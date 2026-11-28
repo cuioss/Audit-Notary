@@ -409,8 +409,11 @@ export interface Person {
   role?: string;
 }
 
+/** The workflow states of a document, in the order of its life. */
+export const WORKFLOW_STATES = ['draft', 'in-review', 'released'] as const;
+
 /** The workflow states of a document. */
-export type WorkflowState = 'draft' | 'in-review' | 'released';
+export type WorkflowState = (typeof WORKFLOW_STATES)[number];
 
 /**
  * One line of a document's signed history: a commit, written by a person at a time (PROVISIONAL shape). The words
@@ -989,6 +992,8 @@ export interface RevisionList {
 /** The body of `POST /api/v1/documents/{repository}`: the first save of a new document. */
 export interface CreateRequest {
   kind: string;
+  /** The reference of the SAMM practice or the threat a new risk is made from (rest-api.adoc, Risks from a Gap or a Threat). */
+  origin?: string;
   parts: Record<string, { fields: Record<string, unknown> }>;
 }
 
@@ -1002,6 +1007,8 @@ export interface Created {
   version: number;
   at: string;
   parts: Record<string, PartVersion>;
+  /** Present when the request named an origin: whether the transfer was written into the threat model (PROVISIONAL). */
+  origin?: { ref: string; recorded: boolean };
 }
 
 /**
@@ -1591,4 +1598,103 @@ export interface StageActed {
   completion?: StageCompletion;
   parts: Record<string, PartVersion>;
   stages: { id: string; status: StageStatus }[];
+}
+
+/*
+ * The risk register as it is worked on, the gaps of a scope and the draft of a risk from an origin (UC-ISMS-2, UC-SAMM-6,
+ * UC-TM-3; rest-api.adoc, ISMS Requests). Every shape is PROVISIONAL.
+ */
+
+/** The treatments of a risk. */
+export const RISK_TREATMENTS = ['mitigate', 'accept', 'transfer', 'avoid'] as const;
+
+/** The treatment of a risk. */
+export type RiskTreatment = (typeof RISK_TREATMENTS)[number];
+
+/** How a review date stands against today, as the server computes it for the register as it is worked on. */
+export type ReviewStatus = 'overdue' | 'due-soon' | 'ok' | 'none';
+
+/** One risk in `GET /api/v1/isms/register`: every entry in every state. */
+export interface RegisterRisk {
+  /** `R-<n>`. */
+  id: string;
+  /** The address segment, in lower case. */
+  entry: string;
+  title: string;
+  state: WorkflowState;
+  /** The number of the working state. */
+  version: number;
+  /** `null` before the first save that names it: a first save needs only the title. */
+  rating: RiskRating | null;
+  treatment: RiskTreatment | null;
+  owner: ReportOwner | null;
+  reviewDue: string | null;
+  reviewStatus: ReviewStatus;
+  /** The SAMM practice or the threat the risk was made from; `null` for none, or for a person who may not read it. */
+  origin: RiskReference | null;
+  /** Whether a release request is pending. */
+  requested: boolean;
+  updatedAt: string;
+  updatedBy: Person;
+  /** The last release; `null` before the first. */
+  release: { tag: string; at: string } | null;
+  address: string;
+}
+
+/** `GET /api/v1/isms/register`: the register as it is worked on, ordered by the running number. */
+export interface RiskList {
+  today: string;
+  risks: RegisterRisk[];
+  /** Whether more entries exist than the list holds (at most 500). */
+  truncated: boolean;
+}
+
+/** The risk that already names an origin, as the gaps and the refusals carry it. */
+export interface RiskLink {
+  id: string;
+  entry: string;
+  title: string;
+  address: string;
+}
+
+/** One practice of the latest released assessment whose score is below the target of its scope. */
+export interface SammGap {
+  practice: string;
+  /** The id of the business function. */
+  function: string;
+  score: number;
+  target: number;
+  gap: number;
+  /** The date of the target, or `null`. */
+  due: string | null;
+  /** `samm-assessments:assessment/<id>#<practice>`: the origin of a risk made from the gap. */
+  reference: string;
+  /** The risk that names the gap as its origin; `null` for none, or for a person who may not read the register. */
+  risk: RiskLink | null;
+}
+
+/** `GET /api/v1/samm/{scope}/gaps` (UC-SAMM-6). */
+export interface SammGaps {
+  scope: string;
+  today: string;
+  /** The latest released assessment the gaps are those of; `null` for a scope without one. */
+  assessment: {
+    id: string;
+    document: string;
+    title: string;
+    date: string;
+    modelVersion: string;
+    release: { tag: string; at: string };
+  } | null;
+  gaps: SammGap[];
+}
+
+/** What a risk is made from: a gap of a scope or a threat of a model. */
+export type RiskOriginKind = 'samm-gap' | 'threat';
+
+/** `GET /api/v1/isms/risks/draft?origin=`: the risk the server prepares from an origin; nothing is stored. */
+export interface RiskDraft {
+  origin: { ref: string; kind: RiskOriginKind; title: string; address: string };
+  /** A JSON Pointer into the value of the risk to the prefilled value. */
+  fields: Record<string, JsonValue>;
 }

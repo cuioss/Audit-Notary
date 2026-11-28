@@ -287,3 +287,21 @@ describe('the document in the chain', () => {
     expect(screen.queryByTestId('document-sheet')).toBeNull();
   });
 });
+
+describe('a register that cannot be read', () => {
+  it('is no failure of the documents: no banner, and the documents are drawn', async () => {
+    await open('workshop', 'isms', {}, {}, 'en', {
+      'GET /api/v1/isms/register': new Response('{}', { status: 503 }),
+    });
+    expect(await screen.findByTestId('type-list')).toBeInTheDocument();
+    expect(screen.queryByText(/could not be read|cannot be read/)).toBeNull();
+  });
+
+  it('is a failure of the documents, in words of a read, when they cannot be read', async () => {
+    await open('workshop', 'isms', {}, {}, 'en', {
+      'GET /api/v1/documents/isms-core': new Response('{}', { status: 503 }),
+    });
+    expect(await screen.findByTestId('lists-retry')).toBeInTheDocument();
+    expect(screen.queryByText(/save again/)).toBeNull();
+  });
+});

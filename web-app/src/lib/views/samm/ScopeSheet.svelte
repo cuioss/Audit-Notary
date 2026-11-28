@@ -30,6 +30,7 @@
   import { targetErrorsOf } from '../../samm/targets';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
+  import GapsSection from './GapsSection.svelte';
   import TargetsEditor from './TargetsEditor.svelte';
   import { stateTone } from './workflow';
 
@@ -302,6 +303,8 @@
         {/each}
       </ol>
     </section>
+
+    <GapsSection {scope} {model} />
 
     <!-- The refusal stands at the targets it is about, not above the trend: the rows it marks are below. -->
     {#if controller.failure}

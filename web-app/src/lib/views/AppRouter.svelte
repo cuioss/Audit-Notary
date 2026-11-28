@@ -2,6 +2,7 @@
   import { hasNoRights } from '../access/access';
   import { lensOf, parseAddress, routesUnder, routeTitleKey } from '../routes';
   import { DOCUMENT_ROUTES } from '../isms/model';
+  import { RISK_ROUTES } from '../isms/risks';
   import { session } from '../stores/app';
   import LoginProblemView from './access/LoginProblemView.svelte';
   import LoginView from './access/LoginView.svelte';
@@ -24,7 +25,10 @@
   import IncidentsView from './incidents/IncidentsView.svelte';
   import DocumentCompareView from './isms/DocumentCompareView.svelte';
   import IsmsDocumentReleaseView from './isms/IsmsDocumentReleaseView.svelte';
+  import IsmsRiskReleaseView from './isms/IsmsRiskReleaseView.svelte';
   import IsmsView from './isms/IsmsView.svelte';
+  import RiskCompareView from './isms/RiskCompareView.svelte';
+  import RisksView from './isms/RisksView.svelte';
   import ReportsView from './reports/ReportsView.svelte';
   import RiskRegisterView from './reports/RiskRegisterView.svelte';
   import SammCompareView from './reports/SammCompareView.svelte';
@@ -110,6 +114,16 @@
   {#key address.params.ismsdocument}
     <DocumentCompareView params={address.params} query={address.query} />
   {/key}
+{:else if route === 'isms.risk.release' && address}
+  {#key address.params.entry}
+    <IsmsRiskReleaseView params={address.params} />
+  {/key}
+{:else if route === 'isms.risk.compare' && address}
+  {#key address.params.entry}
+    <RiskCompareView params={address.params} query={address.query} />
+  {/key}
+{:else if RISK_ROUTES.includes(route) && address}
+  <RisksView {route} params={address.params} query={address.query} {onnavigate} />
 {:else if DOCUMENT_ROUTES.includes(route) && address}
   <IsmsView {route} params={address.params} query={address.query} {onnavigate} />
 {:else if route === 'reports'}

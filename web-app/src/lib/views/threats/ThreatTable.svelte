@@ -18,6 +18,7 @@
   import { t } from '../../i18n';
   import {
     categorySlug,
+    isTransferable,
     isUntreated,
     MAX_DESCRIPTION,
     MAX_NAME,
@@ -26,9 +27,11 @@
     nextId,
     percentOf,
     riskOf,
+    threatOrigin,
     treatmentOf,
     type RowErrors,
   } from '../../threats/model';
+  import { tryNewRiskAddress } from '../../isms/risks';
 
   /**
    * The threats of a model as a table (UC-TM-2, AUN-TM-4): the threat with its kinds, its likelihood and impact, its
@@ -38,6 +41,10 @@
    *
    * An open threat that no countermeasure names and that is not transferred is the one that needs the person: it carries
    * the box *Untreated*. The editor holds nothing: it reports the whole lists, as the save carries them.
+   *
+   * A threat that is accepted, or open with no countermeasure, and not transferred yet offers *Transfer to risk register*
+   * (UC-TM-3), which opens the form of a new risk made from it; the act reads the saved threat, so it says why it cannot be
+   * taken while the model has changes that are not saved, or without the right to edit the register.
    */
   interface Props {
     /** The threats as they stand. */
@@ -50,6 +57,13 @@
     errors?: RowErrors;
     /** Called with both whole lists after a threat was added, changed, moved or removed. */
     onchange?: (threats: OtmThreat[], mitigations: OtmMitigation[]) => void;
+    /** What the table offers for carrying a threat into the risk register; none draws no act (an earlier state). */
+    transfer?: {
+      /** The id of the threat model document, which the origin of the risk names. */
+      document: string;
+      /** Why no threat can be transferred now, `null` when one can. */
+      reason: string | null;
+    };
     /** A test id prefix. */
     testId?: string;
   }
@@ -60,6 +74,7 @@
     readonly = false,
     errors = {},
     onchange,
+    transfer,
     testId = 'threats',
   }: Props = $props();
 
@@ -424,6 +439,27 @@
           {:else}
             <span class="meta">{$t('threats.treated.none')}</span>
           {/if}
+          {#if transfer && isTransferable(threat, mitigations)}
+            {@const address = tryNewRiskAddress(threatOrigin(transfer.document, threat.id))}
+            {#if transfer.reason || !address}
+              <Button
+                disabledReason={transfer.reason ?? $t('threats.transfer.unavailable')}
+                aria-label={$t('threats.transfer.for', { id: threat.id })}
+                data-testid="threat-transfer-{threat.id}"
+              >
+                {$t('threats.transfer')}
+              </Button>
+            {:else}
+              <Link
+                href={address}
+                look="secondary"
+                aria-label={$t('threats.transfer.for', { id: threat.id })}
+                data-testid="threat-transfer-{threat.id}"
+              >
+                {$t('threats.transfer')}
+              </Link>
+            {/if}
+          {/if}
         </span>
       {/if}
     {/snippet}
@@ -588,6 +624,14 @@
     font-family: var(--font-serif);
     font-weight: var(--weight-semibold);
     font-feature-settings: 'lnum' 1;
+  }
+
+  /* The act of the transfer reads in the longer German words too: it may take a second line and never leaves the cell. */
+  .cell :global(.link--button),
+  .cell :global(.btn) {
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
   }
 
   /* The id of the risk is never broken in the middle. */

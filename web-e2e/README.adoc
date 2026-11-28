@@ -102,6 +102,15 @@ and the shared steps: the sign-in at an address, at a sheet, at the comparison a
 `loginToSheet`, `loginToCompare`, `loginToRelease`, each with the clock pinned by `pinClock` of `incidents.js`), the ids of the
 rows of the list (`listedIds`) and `countDiffReads`, which counts the reads of a diff so that a test can say that the same
 version on both sides asks the server for none
+
+|`tests/helpers/isms-risks.js`
+|The addresses and paths of the risk register (the list, a risk and an earlier release of it, a new risk with or without an
+origin, the release and the comparison), the static fixtures (the eight risks of the mock in the order of the register with the
+words of each row, the references of the gaps `sm` and `st` and of the threats `T-02`, `T-03` and `T-07`, the number the first
+save assigns) and the shared steps: the sign-in at the register, at a risk, at a new risk, at the release and at the comparison
+(`loginToRegister`, `loginToRisk`, `loginToNewRisk`, `loginToRiskRelease`, `loginToRiskCompare`, and `loginTo` for a page of
+another lens, each with the clock pinned), the numbers of the rows (`listedRisks`) and `fillNewRisk`, which fills the three
+mandatory fields by the words of the options (the value of an option is its index)
 |===
 
 == Specs
@@ -253,6 +262,26 @@ of the four, a person who may only read, the Git server down); the review and re
 act that reads only "Release" or "Freigeben", the fresh login before the release, the release without it, the Git server
 down, no approve right, a draft, an unknown document); the conflict and the refusals of a save; and German
 
+|`isms-risks.spec.js`
+|The risk register of the lens ISMS (UC-ISMS-2, UC-SAMM-6, UC-TM-3, AUN-WEB-3, AUN-WEB-4, AUN-WEB-6), against `workshop`,
+`read-only`, `release` and `empty` and the `risk-*` and `isms-git-unavailable` states: the list (the eight risks by number,
+the rating as a word, the state in words, the review date as a fact, the origin of a risk, the filters by rating, treatment
+and state with their count, none that matches and the one act that clears them, the empty register, a person who may only read,
+a register that may not be read, a cut-off list, the Git server down); the sheet (the review date as of the pinned day, the
+risk in review with the way to its release, the way to compare the last two releases, an earlier state, an address that does not
+exist, no right to read); the save and the transitions (a save by another person decided per field, the refusal of the server,
+the Git server down, the submit of a draft without a treatment, the walk from a draft to a submitted risk, the origin that is
+read only); the review and release (the diff since the last release, the fresh login, a change saved since the review, a risk
+released meanwhile, a threat model that does not name the risk yet, the Git server down, no approve right, a draft); the
+comparison of the three pairs of the risk that has them, the pickers, the same version refused with no request, a pair the
+mock does not route, a risk with one release; a new risk (no number before the first save, the number the create answers, a
+number taken meanwhile, the refusals of a create, the first risk of an empty register, no right) and the risk from a gap
+(the prefill and its origin, the create that carries the origin, the gaps section of the scope sheet with *Create risk*, the
+link of a gap that has its risk, a gap that is a risk already, an origin the server does not know, no right, a scope without a
+released assessment, a section that cannot be read) and from a threat (the transfer on the threat table, the create that carries
+the origin, the model after the transfer, a threat that cannot be transferred, the note in the margin of a risk whose threat model
+could not be written, which a reload forgets, no right); and German
+
 |`theme-readability.spec.js`
 |The axe-core audit of every view in both themes, and of the states of the documents lens, the release, the palette, the
 catalogs lens, the directory pages, the SAMM completion (the forms with their refusals and notices, the targets, the
@@ -266,8 +295,10 @@ the refusals and questions of a stage, the conflict and the refusals of a save, 
 released one, the deadlines in Due, the release of an incident with its deadlines, seal, refusals and confirmation, and the
 form of a new incident with its refusals, its questions and its blocked states) and the lens ISMS (the types, the
 lists, the sheet with its review dates, its earlier state, its conflict and its refusals, the comparison in each of its
-states, the form of a new document and the release with its seal and its refusals), each in both themes and in both
-languages
+states, the form of a new document and the release with its seal and its refusals) and the risk register (the list in each
+of its states, the sheet as it is, as it was, overdue, in conflict and refused, a new risk alone and from a gap or a threat, the
+refusals of an origin, the note of a transfer the model does not name, the review and release with each of its refusals, the
+comparison, the gaps of a scope and the transfer on a threat model), each in both themes and in both languages
 
 |`fonts.spec.js`
 |Every request stays on the own origin, and Inter is loaded
@@ -290,13 +321,17 @@ Due, the release of an incident (the record in groups, the open deadlines, the r
 the form of a new incident (its fields and act as targets, its refusals and the questions inside the window); in the lens
 ISMS the types, the documents of a type and the sheet (the way to compare as a target), the comparison (the pickers, the act
 and the pairs as targets, the changes inside the screen, the refused and the too-few states), the release (the act and the
-way back as targets) and the form of a new document with the choice of its type; axe on each page
+way back as targets) and the form of a new document with the choice of its type; in the risk register the list with its
+rows as targets and its filters folded (opened to targets of 44 px), the register of a person who may only read and the empty
+one, the sheet with the way to its release and to the comparison, the form of a new risk with its origin and the refusal of an
+origin, the release and the comparison, the gaps of a scope (*Create risk* and the link of a risk as targets inside the
+stacked table) and the transfer on the threats of a model; axe on each page
 |===
 
 A new view gets its address in `navigation.spec.js` and its audit in `theme-readability.spec.js`; a new profile of
 `web-mock` gets the spec of the flow it exists for.
 
-The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, the audit rows and the
+The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, `isms-risks.spec.js`, the audit rows and the
 phone checks of the lenses Incidents and ISMS) pins it with `pinClock` to `2026-11-26T10:00:00Z`, the instant the mock reads at, and a test that wants
 another day (a deadline the page has overtaken) pins that and reloads.
 

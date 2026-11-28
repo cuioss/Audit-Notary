@@ -27,6 +27,7 @@
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { formatDate, formatDateTime, formatTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
@@ -111,6 +112,8 @@
   let rights = $derived(actionsOn($session, THREAT_REPOSITORY));
   let reading = $derived(model.at ?? null);
   let canEdit = $derived(rights.includes('edit') && reading === null);
+  /** Whether the person may record a risk: a threat is carried into the register with the right to edit it (UC-TM-3). */
+  let canRecordRisks = $derived(actionsOn($session, REGISTER_REPOSITORY).includes('edit'));
   let modelPart = $derived(model.parts[MODEL_PART]);
   let dataPart = $derived(model.parts[DATA_PART]);
   let modelSchema = $derived(modelSchemaOf(schema));
@@ -697,6 +700,16 @@
       errors={threatErrors}
       onchange={(nextThreats, nextMitigations) =>
         setLists({ threats: nextThreats, mitigations: nextMitigations })}
+      transfer={reading
+        ? undefined
+        : {
+            document: model.id,
+            reason: !canRecordRisks
+              ? $t('threats.transfer.no-right')
+              : dirty
+                ? $t('threats.transfer.save-first')
+                : null,
+          }}
     />
   </section>
 

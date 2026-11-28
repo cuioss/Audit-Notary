@@ -56,6 +56,11 @@
   }
 
   .empty__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
     margin-block-start: var(--space-4);
   }
 

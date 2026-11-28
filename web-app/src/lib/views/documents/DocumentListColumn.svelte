@@ -9,7 +9,7 @@
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TextField from '../../components/TextField.svelte';
-  import type { Category, DocumentSummary, WorkflowState } from '../../api/types';
+  import { WORKFLOW_STATES, type Category, type DocumentSummary } from '../../api/types';
   import { actionsOn, categoryName, kindName } from '../../documents/categories';
   import { formatDate } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
@@ -37,7 +37,7 @@
 
   let { category, documents, truncated = false, selected, object = false }: Props = $props();
 
-  const STATES: WorkflowState[] = ['draft', 'in-review', 'released'];
+  const STATES = WORKFLOW_STATES;
 
   /** On a phone the documents come first: the filters stand folded, one tap away. */
   const NARROW = '(max-width: 599px)';
@@ -197,6 +197,7 @@
     flex-direction: column;
     gap: var(--space-3);
     padding-block-end: var(--space-3);
+    max-inline-size: 20rem;
   }
 
   .column__list {
@@ -230,5 +231,12 @@
   .row__meta {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+  }
+
+  /* The summary of the folded filters is a target: 44 px on a phone (AUN-WEB-2). */
+  @media (max-width: 599px) {
+    .column :global(.disclosure__summary) {
+      min-block-size: 44px;
+    }
   }
 </style>

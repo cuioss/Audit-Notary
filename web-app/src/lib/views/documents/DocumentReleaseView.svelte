@@ -1,5 +1,7 @@
 <script lang="ts" module>
+  import type { ApiError } from '../../api/errors';
   import type { Category } from '../../api/types';
+  import type { ReleaseRefusal } from './ReleaseFlow.svelte';
 
   /**
    * A lens that has a category and addresses of its own for the release of its documents (the ISMS): the review and the
@@ -18,6 +20,14 @@
     crumbs: { label: string; href: string }[];
     /** Whether the fields of the type have short labels and long values. */
     shortLabels?: boolean;
+    /**
+     * The words of a document type that is no "document" in the sense of the generic lens (a risk), as catalogue keys: the
+     * way back, the way on to the released one, the name of the fact that names it and the refusal of a release that
+     * somebody made first. What a key leaves out is the generic lens's.
+     */
+    words?: { back?: string; open?: string; fact?: string; releasedMeanwhile?: string };
+    /** The refusal of a release that only this document type knows (a risk whose transfer is not written yet). */
+    explain?: (error: ApiError) => ReleaseRefusal | null;
   }
 </script>
 
@@ -228,10 +238,10 @@
           : diff.sections.length === 0
             ? $t('documents.release.record.none', { version: from })
             : $t('documents.release.record.since', { version: from }),
-    back: $t('documents.release.back'),
-    open: $t('documents.release.open'),
+    back: $t(lens?.words?.back ?? 'documents.release.back'),
+    open: $t(lens?.words?.open ?? 'documents.release.open'),
     passwordLede: $t('release.password.lede', { title: doc?.title ?? '' }),
-    releasedMeanwhile: 'documents.release.released-meanwhile',
+    releasedMeanwhile: lens?.words?.releasedMeanwhile ?? 'documents.release.released-meanwhile',
     count: (count) => $t('documents.release.record.count', { count }),
   });
 
@@ -296,7 +306,7 @@
     <div class="facts-stage">
       <dl class="facts" data-testid="release-facts">
         <div>
-          <dt>{$t('documents.release.fact.document')}</dt>
+          <dt>{$t(lens?.words?.fact ?? 'documents.release.fact.document')}</dt>
           <dd class="facts__title">{doc.title}</dd>
         </div>
         <div>
@@ -356,6 +366,7 @@
     {unavailable}
     {checks}
     shortLabels={lens?.shortLabels ?? false}
+    explain={lens?.explain}
     backHref={documentAddress}
     openHref={documentAddress}
     fieldLabel={labelOf}

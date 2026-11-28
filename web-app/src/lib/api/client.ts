@@ -43,8 +43,11 @@ import type {
   ReportsSummary,
   RenderedAsciiDoc,
   RevisionList,
+  RiskDraft,
+  RiskList,
   RiskRegister,
   SammAssessment,
+  SammGaps,
   SammAssessmentCreated,
   SammAssessmentDraft,
   SammComparison,
@@ -869,6 +872,44 @@ export class ApiClient {
   getRiskRegister(asOf?: string): Promise<RiskRegister> {
     const query = asOf === undefined ? '' : `?as-of=${encodeURIComponent(asOf)}`;
     return this.request<RiskRegister>('GET', `/api/v1/isms/risks${query}`);
+  }
+
+  /**
+   * The risk register as it is worked on, the first column of the lens ISMS: every entry in every state, ordered by the
+   * running number, at most 500 (UC-ISMS-2). PROVISIONAL; the register as of a date is {@link getRiskRegister}.
+   *
+   * @returns the entries with their state, rating, treatment, owning team, review standing and origin
+   * @throws ApiError `FORBIDDEN` without `read` on `isms-register`
+   */
+  getRiskList(): Promise<RiskList> {
+    return this.request<RiskList>('GET', '/api/v1/isms/register');
+  }
+
+  /**
+   * The practices of a scope whose released score is below their target, with the risk that already names each one
+   * (UC-SAMM-6). PROVISIONAL.
+   *
+   * @param scope the scope's address segment
+   * @returns the gaps of the latest released assessment; none for a scope without one
+   * @throws ApiError `NOT_FOUND`, `FORBIDDEN` without `read` on `samm-assessments`
+   */
+  getSammGaps(scope: string): Promise<SammGaps> {
+    return this.request<SammGaps>('GET', `/api/v1/samm/${seg(scope)}/gaps`);
+  }
+
+  /**
+   * The risk the server prepares from a gap or a threat (UC-SAMM-6, UC-TM-3); nothing is stored. PROVISIONAL.
+   *
+   * @param origin `samm-assessments:assessment/<id>#<practice>` or `threat-models:threat-model/<id>#<threat>`
+   * @returns the origin and the prefilled fields
+   * @throws ApiError `NOT_FOUND`, `FORBIDDEN` without `edit` on `isms-register`, `VALIDATION` (`/origin`), and
+   * `ORIGIN_HAS_RISK` (`details.risk`), `ORIGIN_NOT_RELEASED`, `ORIGIN_NOT_A_GAP` or `ORIGIN_NOT_TRANSFERABLE`
+   */
+  getRiskDraft(origin: string): Promise<RiskDraft> {
+    return this.request<RiskDraft>(
+      'GET',
+      `/api/v1/isms/risks/draft?origin=${encodeURIComponent(origin)}`,
+    );
   }
 
   /**

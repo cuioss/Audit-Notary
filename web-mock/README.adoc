@@ -1730,6 +1730,9 @@ the same, `release` those of `isms-register`, `degraded` and `local` the lists, 
 |`GET …/diff?from=released`
 |The release view: `R-018` against `risks/R-018/v1` (three changes), `R-042` and `internal-audit-2026` from nothing (all additions), `secure-development-policy` against `policies/<id>/v1`
 
+|`GET …/isms-register/R-004/diff?from=v<a>&to=v<b>`
+|The compare page of a risk: `R-004` `v1`/`v2`, `v2`/`v3` and `v1`/`v3` (`isms-diff-r-004-v<a>-v<b>.json`, `from` `risks/R-004/v<a>`); every pointer exists in the value of the version it names and `before` and `after` equal the two reads. Another pair or another risk is `404 NOT_FOUND`, as for the documents below
+
 |`GET …/isms-core/<policy>/diff?from=v<a>&to=v<b>`
 |The compare page: the information security policy `v1`/`v2`, `v2`/`v3` and `v1`/`v3` (`from` `policies/<id>/v<a>`), the scope of the ISMS `v1`/`v2`; every pointer exists in the value of the version it names and `before` and `after` equal the two reads. `from=v9` is `404 NOT_FOUND`, `from=zzz` `422 FORMAT`, no `from` `422 REQUIRED`; another pair of the information security policy answers that `422 REQUIRED` too (the key without a query matches every query), of the scope `404 NOT_FOUND` (`requires` `read` on `isms-core`; `MOCK_NO_ROUTE` is only for a repository that the rights do not name)
 

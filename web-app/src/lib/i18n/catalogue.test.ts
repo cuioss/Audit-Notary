@@ -43,6 +43,14 @@ describe('the message catalogue', () => {
     }
   });
 
+  it('names no right by its technical name in a German text', () => {
+    // The names of the rights (`edit`, `approve`) are mechanisms, never words of the screen: "das Recht edit" is a leak.
+    const leaks = Object.entries(de)
+      .filter(([, text]) => /\b(?:Recht|Rechts?)\s+(?:edit|approve|read)\b|\{right\}/.test(text))
+      .map(([key]) => key);
+    expect(leaks).toEqual([]);
+  });
+
   it('holds every key the sources name literally', () => {
     const missing = new Set<string>();
     const KEY = /\$t\(\s*'([a-z0-9.-]+)'|(?:Key|titleKey|labelKey)\s*[:=]\s*'([a-z0-9.-]+)'/g;

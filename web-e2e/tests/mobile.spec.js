@@ -81,6 +81,7 @@ import {
   AUDIT_2025,
   KINDS as ISMS_KINDS,
   POLICY,
+  REGISTER_ADDRESS,
   SCOPE,
   SECURE_DEVELOPMENT,
   compareAddress as ismsCompareAddress,
@@ -93,6 +94,22 @@ import {
   loginToSheet as loginToIsmsSheet,
   newAddress as ismsNewAddress,
 } from './helpers/isms.js';
+import {
+  CHECKOUT_MODEL,
+  COMPARED,
+  GAP_SM,
+  GAP_ST,
+  IN_REVIEW,
+  listedRisks,
+  loginTo,
+  loginToNewRisk,
+  loginToRegister,
+  loginToRisk,
+  loginToRiskCompare,
+  loginToRiskRelease,
+  newRiskAddress,
+  riskAddress,
+} from './helpers/isms-risks.js';
 import {
   CANDIDATES,
   DESCRIPTOR,
@@ -201,6 +218,8 @@ test.describe('at 390 px', () => {
     await loginToDocuments(page, '/categories/test-note');
     await expect(page.getByTestId('document-list')).toBeVisible();
     await expect(page.getByTestId('new-document')).toBeInViewport();
+    // The filters of the list stand folded on a phone; their summary is a target of the phone size.
+    await expectTarget(page.getByTestId('document-filters').locator('summary'));
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'documents list (phone)');
   });
@@ -2093,5 +2112,174 @@ test.describe('at 390 px', () => {
     await expectInsideScreen(page.getByTestId('new-document-sheet'));
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'isms new document (phone)');
+  });
+
+  test('the risk register fits: the rows are targets, the filters stand folded and open to targets of the phone size', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRegister(page);
+    await expectTarget(page.getByTestId('new-risk'));
+    for (const row of await page.getByTestId('risk-list').locator('> li > a').all()) {
+      await expectTarget(row);
+      await expectInsideScreen(row);
+    }
+    expect(await listedRisks(page)).toHaveLength(8);
+    // On a phone the risks come first: the filters are folded, one tap away.
+    const filters = page.getByTestId('risk-filters');
+    await expect(filters.getByTestId('filter-rating')).toBeHidden();
+    await expectTarget(filters.locator('summary'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk register folded filters (phone)');
+    await filters.locator('summary').click();
+    await expectTarget(page.getByTestId('filter-rating'));
+    await expectTarget(page.getByTestId('filter-treatment'));
+    await expectTarget(page.getByTestId('filter-state'));
+    await page.getByTestId('filter-rating').selectOption({ label: 'Low' });
+    await page.getByTestId('filter-treatment').selectOption({ label: 'Mitigate' });
+    await expect(page.getByTestId('register-none-match')).toBeVisible();
+    await expectTarget(page.getByTestId('filter-clear'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk register filters open, none match (phone)');
+    await page.getByTestId('filter-clear').click();
+    expect(await listedRisks(page)).toHaveLength(8);
+    await expectNoSeriousViolations(page, 'risk register filters open (phone)');
+  });
+
+  test('the register of a person who may only read, and the empty one, fit', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'read-only');
+    await loginToRegister(page);
+    await expectInsideScreen(page.getByTestId('risk-new'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk register read only (phone)');
+    await useScenario(request, 'empty');
+    await page.goto(REGISTER_ADDRESS);
+    await expect(page.getByTestId('register-empty')).toBeVisible();
+    await expectTarget(page.getByTestId('new-risk'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk register empty (phone)');
+  });
+
+  test('the sheet of a risk fits: the save, the way to release and the way to compare are reachable', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRisk(page, IN_REVIEW);
+    await expect(page.getByTestId('save-everyone')).toBeAttached();
+    await expectNoSideways(page);
+    await expectTarget(page.getByTestId('transition-isms.release'));
+    await expectNoSeriousViolations(page, 'risk sheet (phone)');
+    await page.goto(riskAddress(COMPARED));
+    await expect(page.getByTestId('compare-link')).toBeVisible();
+    await expectTarget(page.getByTestId('compare-link'));
+    await expectInsideScreen(page.getByTestId('compare-link'));
+    await expectNoSideways(page);
+    await page.goto(riskAddress(COMPARED, 'v1'));
+    await expect(page.getByTestId('revision-notice')).toBeVisible();
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk earlier state (phone)');
+  });
+
+  test('the form of a new risk fits, and the risk from a gap shows its origin inside the screen', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop#risk-origin-gap');
+    await loginToNewRisk(page);
+    await expectTarget(page.getByTestId('save-everyone'));
+    await expectInsideScreen(page.getByTestId('new-document-sheet'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'new risk (phone)');
+    await page.goto(newRiskAddress(GAP_SM));
+    await expect(page.getByTestId('new-risk-origin')).toBeVisible();
+    await expectTarget(page.getByTestId('new-risk-origin-open'));
+    await expectInsideScreen(page.getByTestId('new-risk-origin'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'new risk from a gap (phone)');
+    await page.goto(newRiskAddress(GAP_ST));
+    await expect(page.getByTestId('risk-origin-refused')).toBeVisible();
+    await expectTarget(page.getByTestId('origin-open-risk'));
+    await expectTarget(page.getByTestId('origin-back'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'new risk origin refused (phone)');
+  });
+
+  test('the release of a risk fits: the record is in groups, and the act and the way back are targets', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRiskRelease(page, IN_REVIEW);
+    await expectTarget(page.getByTestId('release-act'));
+    await expectTarget(page.getByTestId('release-back'));
+    await expectInsideScreen(page.getByTestId('release-record'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk release (phone)');
+    await page.getByTestId('release-act').click();
+    await expect(page.getByTestId('release-done')).toBeVisible();
+    await expectTarget(page.getByTestId('release-open'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk release done (phone)');
+  });
+
+  test('the comparison of a risk fits: the pairs are links of the phone size and the changes stay inside the screen', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRiskCompare(page, COMPARED);
+    await expectTarget(page.getByTestId('compare-from'));
+    await expectTarget(page.getByTestId('compare-to'));
+    await expectTarget(page.getByTestId('compare-show'));
+    for (const link of await page.getByTestId('compare-pairs').getByRole('link').all()) {
+      await expectTarget(link);
+      await expectInsideScreen(link);
+    }
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk compare pairs (phone)');
+    await page.getByTestId('compare-pairs').getByRole('link').last().click();
+    await expect(page.getByTestId('compare-record')).toBeVisible();
+    await expectInsideScreen(page.getByTestId('compare-record'));
+    for (const group of await page.getByTestId('compare-record').locator('summary').all()) {
+      await expectInsideScreen(group);
+    }
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'risk compare result (phone)');
+  });
+
+  test('the gaps of a scope fit: the table is stacked, Create risk and the link of a risk are targets, nothing scrolls sideways', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToSamm(page, '/samm/payments');
+    await expect(page.getByTestId('gaps-table')).toBeVisible();
+    await page.getByTestId('gaps-table').scrollIntoViewIfNeeded();
+    await expectTarget(page.getByTestId('gap-create-sm'));
+    await expectInsideScreen(page.getByTestId('gap-create-sm'));
+    await expectTarget(page.getByTestId('gaps-toggle'));
+    await page.getByTestId('gaps-toggle').click();
+    await expectTarget(page.getByTestId('gap-risk-st'));
+    await expectInsideScreen(page.getByTestId('gaps-table'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'scope gaps (phone)');
+  });
+
+  test('the threats of a model fit: the transfer is a target of the phone size', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginTo(page, CHECKOUT_MODEL, 'threat-models-view');
+    await expect(page.getByTestId('threats-table')).toBeVisible();
+    await expectTarget(page.getByTestId('threat-transfer-T-02'));
+    await expectInsideScreen(page.getByTestId('threat-transfer-T-02'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'threat transfer (phone)');
   });
 });

@@ -13,7 +13,7 @@ import { pinClock } from './incidents.js';
 /** The canonical address of the first column of the lens. */
 export const ISMS_ADDRESS = '/isms';
 
-/** The address of the risk register, a lens of its own in the next part. */
+/** The address of the risk register (`helpers/isms-risks.js` and `isms-risks.spec.js`). */
 export const REGISTER_ADDRESS = '/isms/risks';
 
 /** The repository of the documents. */

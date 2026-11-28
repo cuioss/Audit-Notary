@@ -565,6 +565,14 @@ describe('the ISMS lens', () => {
     ['/isms/risks/r-043', '', 'isms.risk', { entry: 'r-043' }, undefined],
     ['/isms/risks/r-004', '?at=v2', 'isms.risk', { entry: 'r-004' }, { at: 'v2' }],
     ['/isms/risks/r-018/release', '', 'isms.risk.release', { entry: 'r-018' }, undefined],
+    ['/isms/risks/r-004/compare', '', 'isms.risk.compare', { entry: 'r-004' }, undefined],
+    [
+      '/isms/risks/r-004/compare',
+      '?from=v2&to=v3',
+      'isms.risk.compare',
+      { entry: 'r-004' },
+      { from: 'v2', to: 'v3' },
+    ],
     ['/isms/documents', '', 'isms.documents', {}, undefined],
     ['/isms/documents', '?kind=policy', 'isms.documents', {}, { kind: 'policy' }],
     [
@@ -612,6 +620,7 @@ describe('the ISMS lens', () => {
     expect(ROUTES.indexOf('isms.documents.new')).toBeLessThan(ROUTES.indexOf('isms.document'));
     expect(parseAddress('/isms/risks/new')?.route).toBe('isms.risks.new');
     expect(parseAddress('/isms/risks/new/release')).toBeNull();
+    expect(parseAddress('/isms/risks/new/compare')).toBeNull();
     expect(parseAddress('/isms/risks/new-2')?.params).toEqual({ entry: 'new-2' });
     expect(parseAddress('/isms/risks/new-2/release')?.route).toBe('isms.risk.release');
     expect(parseAddress('/isms/documents/new')?.route).toBe('isms.documents.new');
@@ -631,6 +640,7 @@ describe('the ISMS lens', () => {
         'isms.risks.new',
         'isms.risk',
         'isms.risk.release',
+        'isms.risk.compare',
         'isms.documents',
         'isms.documents.new',
         'isms.document',

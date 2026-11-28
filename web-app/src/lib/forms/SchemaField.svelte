@@ -56,6 +56,19 @@
       .join(' ') || null,
   );
   let reading = $derived(form.readonly || inheritedReadOnly || node.readOnly);
+  /**
+   * A field the server owns (`readOnly`) that holds nothing, in a form that is edited, has neither a value to read nor one to
+   * type: it is not drawn, so a form never says "No value" for what the person cannot give (the origin of a risk made from
+   * nothing). A form that is read, or a section above that is, keeps the line.
+   */
+  let absent = $derived(
+    node.readOnly &&
+      !form.readonly &&
+      !inheritedReadOnly &&
+      node.kind !== 'section' &&
+      node.kind !== 'table' &&
+      (value === undefined || value === null || value === ''),
+  );
   let level = $derived(Math.min(6, form.headingLevel + depth));
   /** The only part of a form whose heading above already names it: its title is for a screen reader alone. */
   let untitled = $derived(form.untitled === true && depth === 0);
@@ -104,7 +117,9 @@
   }
 </script>
 
-{#if node.kind === 'section'}
+{#if absent}
+  <!-- nothing to read, nothing to type -->
+{:else if node.kind === 'section'}
   <section
     class="section"
     class:section--nested={depth > 0}

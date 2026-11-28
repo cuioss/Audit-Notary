@@ -65,6 +65,7 @@ import {
   newIncidentAddress,
   pinClock,
   readPath,
+  refuseRead,
   releaseAddress as incidentReleaseAddress,
   withOpenDeadlines,
   yearAddress,
@@ -76,6 +77,7 @@ import {
   AUDIT_2026,
   KINDS as ISMS_KINDS,
   POLICY,
+  REGISTER_ADDRESS,
   SCOPE,
   SECURE_DEVELOPMENT,
   compareAddress as ismsCompareAddress,
@@ -85,6 +87,24 @@ import {
   newAddress as ismsNewAddress,
   releaseAddress as ismsReleaseAddress,
 } from './helpers/isms.js';
+import {
+  CHECKOUT_MODEL,
+  COMPARED,
+  DRAFT,
+  FROM_THREAT,
+  GAP_SM,
+  GAP_ST,
+  IN_REVIEW,
+  OVERDUE,
+  REGISTER_PATH,
+  THREAT_T02,
+  THREAT_T03,
+  fillNewRisk,
+  newRiskAddress,
+  riskAddress,
+  riskCompareAddress,
+  riskReleaseAddress,
+} from './helpers/isms-risks.js';
 import {
   addRow,
   addThreat,
@@ -2711,6 +2731,426 @@ for (const theme of ['light', 'dark']) {
         await prepare(page, request, language);
         await shownInScenario(page, request, after, shown);
         await expectNoSeriousViolations(page, `isms: ${name} (${scenario}, ${theme}, ${language})`);
+      });
+    }
+  }
+}
+
+/**
+ * The lens ISMS, the risk register (UC-ISMS-2, UC-SAMM-6, UC-TM-3): the list in each of its states, a risk (as it is, as it was,
+ * with its review overdue, in conflict, refused), a new risk alone and from a gap or a threat, the refusals of an origin, the
+ * review and release in each of its refusals, the comparison of two releases, and the two pages that lead into the register
+ * (the gaps of a scope, the threats of a model). Both themes, one of each kind in German too, the clock pinned.
+ */
+/** The states of the table that are audited in German too: one of each kind of page, so that the longer words are drawn on each. */
+const RISK_GERMAN = new Set();
+
+/**
+ * Marks a state of `RISK_STATES` as audited in German too: the mark is on the state itself, so a rename or a removal cannot
+ * leave a second list behind.
+ *
+ * @param state an entry of the table
+ * @returns the same entry
+ */
+function german(state) {
+  RISK_GERMAN.add(state);
+  return state;
+}
+
+const RISK_STATES = [
+  german(['the register', 'workshop', REGISTER_ADDRESS, 'risks-view', 'risk-list', async () => {}]),
+  german([
+    'a register no filter matches',
+    'workshop',
+    REGISTER_ADDRESS,
+    'risks-view',
+    'register-none-match',
+    async (page, request, language) => {
+      await page
+        .getByTestId('filter-rating')
+        .selectOption({ label: language === 'de' ? 'Niedrig' : 'Low' });
+      await page
+        .getByTestId('filter-treatment')
+        .selectOption({ label: language === 'de' ? 'Mindern' : 'Mitigate' });
+    },
+  ]),
+  ['no risk yet', 'empty', REGISTER_ADDRESS, 'risks-view', 'register-empty', async () => {}],
+  [
+    'the register of a person who may only read',
+    'read-only',
+    REGISTER_ADDRESS,
+    'risks-view',
+    'risk-new',
+    async () => {},
+  ],
+  [
+    'a register the person may not read',
+    'workshop',
+    REGISTER_ADDRESS,
+    'risks-view',
+    'register-forbidden',
+    async (page) => {
+      await refuseRead(page, `**${REGISTER_PATH}**`, 403, { outcome: 'FORBIDDEN' });
+      await page.reload();
+    },
+  ],
+  [
+    'a register that is cut off',
+    'workshop',
+    REGISTER_ADDRESS,
+    'risks-view',
+    'register-truncated',
+    async (page) => {
+      await patchRead(page, `**${REGISTER_PATH}**`, (body) => ({ ...body, truncated: true }));
+      await page.reload();
+    },
+  ],
+  [
+    'the sheet of a risk in review',
+    'workshop',
+    riskAddress(IN_REVIEW),
+    'risks-view',
+    'compare-none',
+    async () => {},
+  ],
+  german([
+    'the sheet of a released risk with two comparable releases',
+    'workshop',
+    riskAddress(COMPARED),
+    'risks-view',
+    'compare-link',
+    async () => {},
+  ]),
+  german([
+    'the sheet of a risk whose review is overdue',
+    'workshop',
+    riskAddress(OVERDUE),
+    'risks-view',
+    'document-sheet',
+    async () => {},
+  ]),
+  [
+    'an earlier state of a risk',
+    'workshop',
+    riskAddress(COMPARED, 'v1'),
+    'risks-view',
+    'revision-notice',
+    async () => {},
+  ],
+  [
+    'the sheet of a draft',
+    'workshop',
+    riskAddress(DRAFT),
+    'risks-view',
+    'transition-isms.submit',
+    async () => {},
+  ],
+  [
+    'the missing fields of a submit',
+    'workshop',
+    riskAddress(DRAFT),
+    'risks-view',
+    'missing-fields',
+    async (page) => {
+      await page.getByTestId('transition-isms.submit').click();
+    },
+  ],
+  german([
+    'a conflict of two saves of a risk to decide',
+    'workshop#risk-saved-by-other',
+    riskAddress(IN_REVIEW),
+    'risks-view',
+    'conflict-panel',
+    async (page) => {
+      await field(page, '/description')
+        .getByRole('textbox')
+        .first()
+        .fill('Backups are taken every night; the restore is tested once a quarter.');
+      await page.getByTestId('save-everyone').click();
+    },
+  ]),
+  [
+    'fields of a risk the server refused',
+    'workshop#risk-invalid',
+    riskAddress(IN_REVIEW),
+    'risks-view',
+    'failure-notice',
+    async (page) => {
+      await field(page, '/title').getByRole('textbox').fill('No tested restore, 2027');
+      await page.getByTestId('save-everyone').click();
+      await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
+    },
+  ],
+  german([
+    'a new risk',
+    'workshop',
+    newRiskAddress(),
+    'risks-view',
+    'new-document-sheet',
+    async () => {},
+  ]),
+  [
+    'a new risk the Git server cannot create',
+    'workshop#isms-git-unavailable',
+    newRiskAddress(),
+    'risks-view',
+    'save-state',
+    async (page) => {
+      await fillNewRisk(page, 'Kept text');
+      await page.getByTestId('save-everyone').click();
+      await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
+    },
+  ],
+  german([
+    'a new risk from a gap',
+    'workshop#risk-origin-gap',
+    newRiskAddress(GAP_SM),
+    'risks-view',
+    'new-risk-origin',
+    async () => {},
+  ]),
+  [
+    'a new risk from a threat',
+    'workshop#risk-origin-threat',
+    newRiskAddress(THREAT_T02),
+    'risks-view',
+    'new-risk-origin',
+    async () => {},
+  ],
+  german([
+    'a gap that is a risk already',
+    'workshop',
+    newRiskAddress(GAP_ST),
+    'risks-view',
+    'risk-origin-refused',
+    async () => {},
+  ]),
+  german([
+    'a threat that cannot be transferred',
+    'workshop',
+    newRiskAddress(THREAT_T03),
+    'risks-view',
+    'risk-origin-refused',
+    async () => {},
+  ]),
+  [
+    'a person who may only read, with a new risk from a gap',
+    'read-only',
+    newRiskAddress(GAP_SM),
+    'risks-view',
+    'new-document-sheet',
+    async () => {},
+  ],
+  german([
+    'the transfer of a threat that the model does not name yet',
+    'workshop#risk-origin-not-recorded',
+    newRiskAddress(THREAT_T02),
+    'risks-view',
+    'transfer-pending',
+    async (page) => {
+      await field(page, '/rating').getByRole('combobox').selectOption({ index: 3 });
+      await field(page, '/treatment').getByRole('combobox').selectOption({ index: 1 });
+      await page.getByTestId('save-everyone').click();
+    },
+    'workshop#risk-created-not-recorded',
+  ]),
+  german([
+    'the review of a release of a risk',
+    'workshop',
+    riskReleaseAddress(IN_REVIEW),
+    'release-view',
+    'release-record',
+    async () => {},
+  ]),
+  german([
+    'the seal of a release of a risk',
+    'workshop',
+    riskReleaseAddress(IN_REVIEW),
+    'release-view',
+    'release-seal',
+    async (page) => {
+      await page.getByTestId('release-act').click();
+      await expect(page.getByTestId('release-done')).toBeVisible();
+    },
+    'workshop#risk-released',
+  ]),
+  [
+    'a release of a risk that asks for a fresh login',
+    'workshop#risk-release-step-up',
+    riskReleaseAddress(IN_REVIEW),
+    'release-view',
+    'release-act',
+    async () => {},
+  ],
+  german([
+    'a release of a risk changed since the review',
+    'workshop#risk-release-changed',
+    riskReleaseAddress(IN_REVIEW),
+    'release-view',
+    'notice',
+    async (page) => {
+      await page.getByTestId('release-act').click();
+      await expect(page.getByTestId('release-view').getByTestId('notice').first()).toBeVisible();
+      // The page reads the diff again after the refusal: that read moves the mock on, so it is waited for.
+      await expect(page.getByTestId('record-issues')).toContainText('OPS-213');
+    },
+    'workshop#risk-release-changed-reviewed',
+  ]),
+  [
+    'a release of a risk whose threat model does not name it',
+    'workshop#risk-release-transfer-pending',
+    `${REGISTER_ADDRESS}/r-043/release`,
+    'release-view',
+    'release-record',
+    async (page) => {
+      await page.getByTestId('release-act').click();
+      await expect(page.getByTestId('release-view').getByTestId('notice').first()).toBeVisible();
+    },
+  ],
+  [
+    'a release of a risk that was released meanwhile',
+    'workshop',
+    riskReleaseAddress(IN_REVIEW),
+    'release-view',
+    'notice',
+    async (page, request) => {
+      await gotoState(request, 'risk-release-released-meanwhile');
+      await page.getByTestId('release-act').click();
+      await expect(page.getByTestId('release-view').getByTestId('notice').first()).toBeVisible();
+    },
+    'workshop#risk-release-released-meanwhile',
+  ],
+  [
+    'a release of a risk of a person who may only read',
+    'read-only',
+    riskReleaseAddress(IN_REVIEW),
+    'release-view',
+    'release-act',
+    async () => {},
+  ],
+  [
+    'the comparison of a risk, the pairs to choose from',
+    'workshop',
+    riskCompareAddress(COMPARED),
+    'document-compare-view',
+    'compare-pairs',
+    async () => {},
+  ],
+  german([
+    'the comparison of two releases of a risk',
+    'workshop',
+    riskCompareAddress(COMPARED, 'v1', 'v2'),
+    'document-compare-view',
+    'compare-result',
+    async () => {},
+  ]),
+  [
+    'the comparison of two releases of a risk, the longer way',
+    'workshop',
+    riskCompareAddress(COMPARED, 'v1', 'v3'),
+    'document-compare-view',
+    'compare-result',
+    async () => {},
+  ],
+  [
+    'the comparison of a risk with the same version twice',
+    'workshop',
+    riskCompareAddress(COMPARED, 'v1', 'v1'),
+    'document-compare-view',
+    'compare-same',
+    async () => {},
+  ],
+  [
+    'the comparison of a pair the server does not know',
+    'workshop',
+    riskCompareAddress(FROM_THREAT, 'v1', 'v2'),
+    'document-compare-view',
+    'compare-refused',
+    async () => {},
+  ],
+  [
+    'the comparison of a risk with one release',
+    'workshop',
+    riskCompareAddress(OVERDUE),
+    'document-compare-view',
+    'compare-too-few',
+    async () => {},
+  ],
+  german([
+    'the gaps of a scope',
+    'workshop',
+    '/samm/payments',
+    'samm-view',
+    'gaps-table',
+    // The long list is folded: the audit draws all of it, the link of a gap that has a risk among them.
+    async (page) => {
+      await page.getByTestId('gaps-toggle').click();
+      await expect(page.getByTestId('gap-risk-st')).toBeVisible();
+    },
+  ]),
+  [
+    'the gaps of a scope of a person who may only read',
+    'read-only',
+    '/samm/payments',
+    'samm-view',
+    'gaps-table',
+    async () => {},
+  ],
+  [
+    'the gaps of a scope that cannot be read',
+    'workshop',
+    '/samm/payments',
+    'samm-view',
+    'gaps-failure',
+    async (page) => {
+      await refuseRead(page, '**/api/v1/samm/*/gaps', 503, { outcome: 'GIT_UNAVAILABLE' });
+      await page.reload();
+    },
+  ],
+  german([
+    'the threats of a model with the transfer',
+    'workshop',
+    CHECKOUT_MODEL,
+    'threat-models-view',
+    'threat-transfer-T-02',
+    async () => {},
+  ]),
+  [
+    'the threats of a model of a person who may only read',
+    'read-only',
+    CHECKOUT_MODEL,
+    'threat-models-view',
+    'threat-transfer-T-02',
+    async () => {},
+  ],
+];
+
+for (const theme of ['light', 'dark']) {
+  for (const language of ['en', 'de']) {
+    for (const state of RISK_STATES) {
+      const [name, scenario, address, view, shown, prepare, after = scenario] = state;
+      if (language === 'de' && !RISK_GERMAN.has(state)) continue;
+      test(`isms risks: ${name} of ${scenario} at ${address} in the ${theme} theme in ${language}`, async ({
+        page,
+        request,
+      }) => {
+        await useScenario(request, scenario);
+        await pinClock(page);
+        await login(page, address);
+        await page.evaluate(
+          (value) => window.localStorage.setItem('audit_notary_locale', value),
+          language,
+        );
+        await useTheme(page, theme);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await expect(page.getByTestId(view).first()).toBeVisible();
+        await expectScenario(request, scenario);
+        await prepare(page, request, language);
+        await shownInScenario(page, request, after, shown);
+        await expectNoSeriousViolations(
+          page,
+          `isms risks: ${name} (${scenario}, ${theme}, ${language})`,
+        );
       });
     }
   }

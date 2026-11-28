@@ -71,7 +71,7 @@
   function reasonOf(transition: DocumentTransition): string | null {
     return rights.includes(transition.right)
       ? (reasonFor?.(transition) ?? null)
-      : $t('documents.transition.no-right', { right: transition.right });
+      : $t(`documents.transition.no-right.${transition.right}`);
   }
 </script>
 

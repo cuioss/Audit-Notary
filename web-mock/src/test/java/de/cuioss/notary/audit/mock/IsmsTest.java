@@ -675,6 +675,33 @@ class IsmsTest {
             assertEquals("2027-05-20", union.get(3).path("after").asText());
         }
 
+        @Test
+        @DisplayName("the compare of two releases of a risk: R-004 v1/v2, v2/v3 and v1/v3, the tags, the values of the two reads, every field that differs and none else")
+        void shouldDiffTwoReleasesOfARisk() {
+            Map<String, int[]> pairs = new LinkedHashMap<>();
+            pairs.put("r-004-v1-v2", new int[] {1, 2});
+            pairs.put("r-004-v2-v3", new int[] {2, 3});
+            pairs.put("r-004-v1-v3", new int[] {1, 3});
+            for (var pair : pairs.entrySet()) {
+                int from = pair.getValue()[0];
+                int to = pair.getValue()[1];
+                var diff = data("isms-diff-" + pair.getKey() + ".json");
+                assertAll(pair.getKey(),
+                        () -> assertEquals("R-004", diff.path("id").asText()),
+                        () -> assertEquals("isms-register", diff.path("repository").asText()),
+                        () -> assertEquals(1, diff.path("sections").size()));
+                assertDiff(diff, riskAt("R-004", from).path("parts").path("data").path("value"), "risks/R-004/v" + from,
+                        riskAt("R-004", to).path("parts").path("data").path("value"), "risks/R-004/v" + to);
+            }
+            assertEquals(List.of("/description", "/rating", "/treatment-notes", "/review-due", "/issues"), pointersOf("isms-diff-r-004-v1-v2.json"));
+            assertEquals(List.of("/description", "/review-due"), pointersOf("isms-diff-r-004-v2-v3.json"));
+            assertEquals(List.of("/description", "/rating", "/treatment-notes", "/review-due", "/issues"), pointersOf("isms-diff-r-004-v1-v3.json"));
+            // the union is the first value against the last one
+            var union = list(data("isms-diff-r-004-v1-v3.json").path("sections").path(0).path("changes"));
+            assertEquals("medium", union.get(1).path("before").asText());
+            assertEquals("high", union.get(1).path("after").asText());
+        }
+
         private List<String> pointersOf(String name) {
             return list(data(name).path("sections").path(0).path("changes")).stream().map(change -> change.path("pointer").asText()).toList();
         }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, errorMessageKey, isApiError, isOutcome } from './errors';
+import { ApiError, errorMessageKey, isApiError, isOutcome, readFailureKey } from './errors';
 
 describe('errors', () => {
   it('knows the outcomes of the server', () => {
@@ -18,6 +18,14 @@ describe('errors', () => {
     // The refusals of the SAMM completion: a second open assessment, two model versions compared.
     expect(isOutcome('ASSESSMENT_OPEN')).toBe(true);
     expect(isOutcome('MODEL_VERSIONS_DIFFER')).toBe(true);
+  });
+
+  it('maps the failure of a read to words that speak of a read, never of a save', () => {
+    expect(readFailureKey(new ApiError('GIT_UNAVAILABLE', 503))).toBe('error.read.git-unavailable');
+    expect(readFailureKey(new ApiError('NETWORK', 0))).toBe('error.read.network');
+    expect(readFailureKey(new ApiError('TIMEOUT', 0))).toBe('error.read.network');
+    expect(readFailureKey(new ApiError('UNEXPECTED', 500))).toBe('error.read.unexpected');
+    expect(readFailureKey(new Error('x'))).toBe('error.read.unexpected');
   });
 
   it('maps a failure to the text a view shows', () => {

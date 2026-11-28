@@ -38,8 +38,7 @@ import { patchRead } from './helpers/samm.js';
  * their counts, the documents of a type, the sheet and an earlier state of it, the comparison of two releases, a new
  * document and the review and release with its diff. They run against the profiles `workshop`, `read-only`, `release` and
  * `empty` of the mock and its `isms-*` states (web-mock/README.adoc, ISMS). Every page is pinned to the instant the mock
- * reads at (2026-11-26T10:00:00Z), and the suite pins the zone to Europe/Berlin. The risk register is the next part of the
- * lens.
+ * reads at (2026-11-26T10:00:00Z), and the suite pins the zone to Europe/Berlin. The risk register is `isms-risks.spec.js`.
  */
 
 /** @returns the line of the release page that a refusal or a success is announced in */

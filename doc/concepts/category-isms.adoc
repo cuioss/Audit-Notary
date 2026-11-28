@@ -181,6 +181,28 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . Opening a document from *All documents* shows the list of its type, because the address of a sheet carries no `kind`.
 . A comparison the server refuses is worded by the page, not by the form.
 
+Decided provisionally with the risk register of the ISMS lens (UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded in
+xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions] (points 85 to 101); the owner may change each one:
+
+. The register is the second column of the lens, every risk in every state in the order of its number, with the rating as its one dot
+  and the state, the treatment, the owning team, the review date and the origin in words; it is filtered in the browser by rating,
+  treatment and state. The review date is a plain fact, as for a document. No filter by owner, review date or origin, and no paging, in
+  this step.
+. Two releases of a risk are compared on a page of its own, `/isms/risks/<entry>/compare`, as two releases of a document are.
+. A new risk shows no number and stores nothing; the create goes through the step-up handler like every create, and what was typed is
+  lost across the redirect of an identity provider, which is the owner question of the incident reports and is not solved differently here.
+. A risk from a gap or a threat starts from what the server prepared (the rating is never prefilled), shows the origin as a reading in
+  the margin, and names it in the first save. An origin that already is a risk, is no gap, is not released or is not transferable is told
+  in place of the form. A transfer that the first save could not write into the threat model is remembered by the page and told on the
+  risk; the release is refused until it is written. Whether the read of a risk should say that its transfer is pending is an owner
+  question.
+. The gaps of a scope are a section of the scope sheet with *Create risk* per gap; a threat that is accepted, or open without a
+  countermeasure, and not transferred offers *Transfer to risk register* in its row of the threat table, from the saved model only.
+. The sheet of a risk names its number as a plain fact; a list that cannot be read says so in words of a read, with *Try again*, in
+  its own column; the page of a new risk is titled *New risk*, as its act; a field the server owns and that holds nothing is not
+  drawn; the German texts never name a right by its name (`edit`, `approve`). Owner questions: whether the English texts should say *the
+  right to edit* too, and whether the register column should fold away beside an open risk at 1440 px (points 100 and 101).
+
 == Related
 
 * xref:category-samm.adoc[SAMM], xref:category-incident-reports.adoc[Incident Reports],
