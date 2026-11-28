@@ -67,6 +67,8 @@ describe('reading a risk', () => {
     expect(sheet).toHaveTextContent(/Version\s*2\s*Last saved/);
     expect(sheet).toHaveTextContent('Jordan Weber');
     expect(sheet).toHaveTextContent(/Review due\s*May 5, 2027/);
+    // The number is a fact of the sheet, not only of the list and the address.
+    expect(sheet).toHaveTextContent(/Number\s*R-018/);
     expect(kit.requests).toContain('GET /api/v1/documents/isms-register/R-018');
     expect(kit.requests).toContain('GET /api/v1/categories/isms/schema');
   });

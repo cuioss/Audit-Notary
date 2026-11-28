@@ -185,3 +185,23 @@ export function errorMessageKey(error: unknown): string {
       return 'error.unexpected';
   }
 }
+
+/**
+ * The catalogue key of the text a view shows when a list could not be read: the wording of a failed read, which keeps no
+ * work and asks for nothing to be saved again (`errorMessageKey` speaks of a save).
+ *
+ * @param error the failure
+ * @returns the message key
+ */
+export function readFailureKey(error: unknown): string {
+  if (!isApiError(error)) return 'error.read.unexpected';
+  switch (error.outcome) {
+    case 'GIT_UNAVAILABLE':
+      return 'error.read.git-unavailable';
+    case 'TIMEOUT':
+    case 'NETWORK':
+      return 'error.read.network';
+    default:
+      return 'error.read.unexpected';
+  }
+}

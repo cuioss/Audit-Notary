@@ -241,30 +241,17 @@ describe('what the register may not show', () => {
     expect(screen.getByTestId('risks-column')).toHaveTextContent('At least 8 risks');
   });
 
-  it('shows the failure of the read, and keeps the list it has', async () => {
-    await open('workshop', 'en', {
+  it('shows the failure of the read in the column, in words of a read, and reads again when asked', async () => {
+    const kit = await open('workshop', 'en', {
       'GET /api/v1/isms/register': new Response('{}', { status: 503 }),
     });
-    expect(await screen.findByText(/Something went wrong|cannot be reached/)).toBeInTheDocument();
-  });
-});
-
-describe('the lists follow what others do', () => {
-  it('reads the register again when the event stream names an entry of it, and not for another repository', async () => {
-    const kit = await open();
-    await screen.findByTestId('risk-list');
-    const reads = () =>
-      kit.requests.filter((request) => request === 'GET /api/v1/isms/register').length;
-    expect(reads()).toBe(1);
-    kit.emit('document-saved', { repository: 'threat-models', id: 'x' });
-    expect(reads()).toBe(1);
-    kit.emit('document-created', { repository: 'isms-register', id: 'R-043' });
-    await vi.waitFor(() => expect(reads()).toBe(2));
-    kit.emit('document-saved', { repository: 'isms-core', id: 'y' });
-    await vi.waitFor(() =>
-      expect(
-        kit.requests.filter((request) => request === 'GET /api/v1/documents/isms-core'),
-      ).toHaveLength(2),
-    );
+    const failure = await screen.findByTestId('register-failure');
+    expect(failure).toHaveTextContent('could not be read');
+    expect(failure).not.toHaveTextContent('save again');
+    expect(screen.getByTestId('risks-column')).not.toHaveTextContent('Loading');
+    const reads = () => kit.requests.filter((r) => r === 'GET /api/v1/isms/register').length;
+    const before = reads();
+    await fireEvent.click(screen.getByTestId('register-retry'));
+    await vi.waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });

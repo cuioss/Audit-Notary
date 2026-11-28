@@ -6294,7 +6294,7 @@ refuses the create under multi-factor with a notice, or leaving the loss.
   (`risk-released-changed`).
 
 *Decided provisionally with the documents of the lens ISMS* (the web app, UC-ISMS-1; points 77 to 84 go on from 76; the risk
-register is the next part of the lens, points 85 to 96):
+register is the next part of the lens, points 85 to 101):
 
 [start=77]
 . *The documents are three levels of the chain.* The first column lists the four document types of `isms-core` (*Policy*,
@@ -6429,12 +6429,37 @@ from 84; the register as of a date is the page of the lens *Reports*, <<_decided
   a treatment that says so (point 70); the register as of a date is read in the lens *Reports*, and the two pages do not link to each
   other in this step.
 
+*Decided provisionally in the review of the risk register* (points 97 to 101 go on from 96):
+
+[start=97]
+. *The sheet of a risk names its number.* The fact *Number* (`R-018`) stands under the title beside *Version* and *Last saved*, as a plain
+  fact (point 80); the number was only in the list, the address and the release tag before. A new risk shows none (point 90).
+. *A list that cannot be read says so in words of a read.* The failure to read the documents or the register is *The Git server cannot
+  be reached, so this list cannot be read* (or *No connection to Audit Notary …*, *This list could not be read*) with *Try again*;
+  the words of a failed save (*Your work is kept; save again later*) are not used for a read. The register's failure stands in its
+  column, in place of "Loading…"; the lens of the documents does not tell a failure of the register, which it needs only for the
+  count on one row. A list that is read again after the person lost the right to read it no longer says that the right is missing when
+  the cause is a failure.
+. *The page of a new risk is titled as its act:* *New risk* (*Neues Risiko*), as the act in the list says; the generic *New <type>*
+  stays for the other document types. A form leaves out a field that the server owns (`readOnly`) and that holds nothing, so *Made from*
+  no longer reads *No value* on a risk made from nothing. An origin that is refused uses the icon of what it says: *done* for an origin
+  that is a risk already, *not applicable* for the other three; its two acts have room between them.
+. *The right names never stand in a German text.* The rights `edit` and `approve` are mechanisms: *das Recht edit* is now *das Recht zum
+  Bearbeiten* or *zum Freigeben*, in every lens, and the step that a person may not take names the right by a text of its own
+  (`documents.transition.no-right.<right>`), not by the name. The catalogue test fails on a German text that names a right by its name.
+  The English texts still say *the edit right*, which an owner may want to rephrase too (see below).
+. *The register column beside an open risk is deliberate (point 85):* the chain stays visible as columns, the narrow second column
+  keeps the list and the number of the risk, and the sheet keeps its minimum of 780 px; a phone shows one column. The gaps of a scope
+  are a compact table of two lines a row where the column is narrow (`GridTable` `compact`), and the filters of a list are as wide as
+  a control needs (20 rem), not as wide as the column.
+
 For the owner, besides the questions of the earlier points: whether the read of a risk should say that its transfer is pending, so that
 the sheet needs no memory of the page (92); whether the create of a risk, which can ask for step-up, should keep what was typed across the
 redirect of the identity provider, as for the incidents (89, the same question as point 48); whether the register should be filtered by owner,
 review date or origin, and paged at a few thousand entries (87); whether the practice sheet of a released assessment should offer *Create
 risk* beside the scope sheet (93); and whether a threat may be transferred from a model with changes that are not saved (94: it may not, because
-the origin names the saved threat).
+the origin names the saved threat); whether the English texts should name the right in words as the German ones now do (*the right to edit*
+instead of *the edit right*, 100); and whether the register column should fold away when a risk is open at 1440 px (101).
 
 For the owner: whether the categories of the ISMS should be one workflow or one per type, and whether a document may be
 released once only (53); whether a generated page of the ISMS documents belongs in the web app (55); the fields of the five

@@ -77,9 +77,9 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'schema' | 'document';
   let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(
-    Object.values(failures).find(Boolean) ?? lists.documentsFailure ?? lists.registerFailure,
-  );
+  // The documents lens does not need the register but for the count on its row: a register that cannot be read leaves the
+  // count out and is not told here (the register lens tells it, in its own column).
+  let failure = $derived(Object.values(failures).find(Boolean) ?? lists.documentsFailure);
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -286,6 +286,10 @@
         {#snippet actions()}
           {#if failures.schema}
             <Button onclick={() => (schemaAttempt += 1)} data-testid="schema-retry">
+              {$t('common.retry')}
+            </Button>
+          {:else if !Object.values(failures).some(Boolean)}
+            <Button onclick={() => lists.retry()} data-testid="lists-retry">
               {$t('common.retry')}
             </Button>
           {/if}

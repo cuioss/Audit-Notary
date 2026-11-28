@@ -77,7 +77,7 @@ describe('the form of a risk of no origin', () => {
   it('shows the empty form, no number, and nothing to save yet', async () => {
     await open();
     expect(await screen.findByTestId('new-document-sheet')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New Risk');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New risk');
     const sheet = screen.getByTestId('new-document-sheet');
     expect(sheet).toHaveTextContent(
       'The risk gets its number, R-<n>, when you save for the first time.',
@@ -85,6 +85,9 @@ describe('the form of a risk of no origin', () => {
     expect(sheet.textContent).not.toMatch(/R-\d/);
     expect(screen.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByLabelText(/^Rating/)).toBeInTheDocument();
+    // The origin is the server's: a form of a risk made from nothing draws no empty line for it.
+    expect(screen.getByTestId('new-document-form')).not.toHaveTextContent('No value');
+    expect(screen.getByTestId('new-document-form')).not.toHaveTextContent('Made from');
   });
 
   it('puts the form in the chain of the register, so that the way back is the list', async () => {
@@ -367,6 +370,27 @@ describe('an origin that cannot be made into a risk', () => {
     expect((await screen.findAllByText('Address not found')).length).toBeGreaterThan(0);
   });
 
+  it('leaves the not-found view with the address: the register is drawn again', async () => {
+    await useProfile('workshop');
+    const view = render(RisksView, {
+      route: 'isms.risks.new',
+      params: {},
+      query: { origin: 'threat-models:threat-model/payment-api-checkout-flow#T-99' },
+      onnavigate: vi.fn(),
+    });
+    expect((await screen.findAllByText('Address not found')).length).toBeGreaterThan(0);
+    await view.rerender({ route: 'isms.risks', params: {}, query: {}, onnavigate: vi.fn() });
+    expect(await screen.findByTestId('risk-list')).toBeInTheDocument();
+    expect(screen.queryByText('Address not found')).toBeNull();
+  });
+
+  it('draws the icon of what the refusal says, not a lock', async () => {
+    await open('workshop', 'samm-assessments:assessment/payments-2026-q2#st');
+    const has = await screen.findByTestId('risk-origin-refused');
+    expect(has.querySelector('[data-icon="state.done"]')).not.toBeNull();
+    expect(has.querySelector('[data-icon="state.lock"]')).toBeNull();
+  });
+
   it('offers to read the draft again after a failure', async () => {
     await useProfile('workshop');
     const read = apiClient.getRiskDraft.bind(apiClient);
@@ -425,7 +449,7 @@ describe('in German', () => {
         'Strategy and Metrics',
       ),
     );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neu: Risiko');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neues Risiko');
     expect(screen.getByTestId('new-risk-origin')).toHaveTextContent(
       'Einer Lücke eines SAMM-Bereichs',
     );

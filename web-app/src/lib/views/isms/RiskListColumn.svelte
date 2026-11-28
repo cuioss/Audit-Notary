@@ -5,6 +5,7 @@
   import Disclosure from '../../components/Disclosure.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Link from '../../components/Link.svelte';
+  import Notice from '../../components/Notice.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import Select from '../../components/Select.svelte';
@@ -49,6 +50,10 @@
     canCreate: boolean;
     /** Whether the list is the page's object, with no risk beside it: it has room. */
     object?: boolean;
+    /** The catalogue key of the failure to read the register, `null` for none. */
+    failure?: string | null;
+    /** Reads the register again, after it failed. */
+    onretry?: () => void;
   }
 
   let {
@@ -58,6 +63,8 @@
     selected,
     canCreate,
     object = false,
+    failure = null,
+    onretry,
   }: Props = $props();
 
   /** On a phone the risks come first: the filters stand folded, one tap away. */
@@ -121,6 +128,14 @@
         title={$t('isms.register.forbidden.title')}
         body={$t('isms.register.forbidden.body')}
       />
+    </div>
+  {:else if risks === null && failure}
+    <div class="column__failure" data-testid="register-failure">
+      <Notice tone="danger" title={$t(failure)} live>
+        {#snippet actions()}
+          <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
+        {/snippet}
+      </Notice>
     </div>
   {:else if risks === null}
     <p class="column__loading">{$t('common.loading')}</p>
@@ -282,6 +297,11 @@
     flex-direction: column;
     gap: var(--space-3);
     padding-block-end: var(--space-3);
+    max-inline-size: 20rem;
+  }
+
+  .column__failure {
+    padding-block: var(--space-3);
   }
 
   .column__list {

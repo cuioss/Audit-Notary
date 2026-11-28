@@ -197,6 +197,7 @@
     flex-direction: column;
     gap: var(--space-3);
     padding-block-end: var(--space-3);
+    max-inline-size: 20rem;
   }
 
   .column__list {

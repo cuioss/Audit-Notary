@@ -52,6 +52,8 @@
     initial?: JsonObject;
     /** The reference of what the document is made from; the first save names it (`origin` of the create). */
     origin?: string;
+    /** The title of the sheet, for a lens whose act has words of its own (the act and the page then read the same). */
+    title?: string;
     /** What a person without the right to create is told, in place of the generic sentence about a document. */
     noRight?: string;
     /** What the margin says in place of the note that nothing is stored before the first save. */
@@ -73,6 +75,7 @@
     backAddress,
     initial,
     origin,
+    title,
     noRight,
     note,
     aside,
@@ -231,7 +234,8 @@
     <SheetHead
       kind="document"
       kindLabel={kindName($messagesStore, category.id, kind)}
-      title={$t('documents.new.title', { kind: kindName($messagesStore, category.id, kind) })}
+      title={title ??
+        $t('documents.new.title', { kind: kindName($messagesStore, category.id, kind) })}
       size="title"
     />
     {#if failure}

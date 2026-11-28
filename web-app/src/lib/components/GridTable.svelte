@@ -16,13 +16,18 @@
     children: Snippet;
     /** A test id. */
     testId?: string;
+    /**
+     * For a long table in a narrow column: a stacked row keeps its row head on a line of its own and the labelled cells run
+     * on one line after it (wrapping where they must), so a row is two lines and not one line per cell.
+     */
+    compact?: boolean;
   }
 
-  let { caption, heads, children, testId }: Props = $props();
+  let { caption, heads, children, testId, compact = false }: Props = $props();
 </script>
 
 <div class="grid-frame">
-  <table class="grid" data-testid={testId}>
+  <table class="grid" class:grid--compact={compact} data-testid={testId}>
     <caption class="sr-only">{caption}</caption>
     <thead class="grid__head">
       <tr>
@@ -118,6 +123,25 @@
       content: attr(data-label);
       font-size: var(--text-xs);
       color: var(--color-text-muted);
+    }
+  }
+
+  @container (max-width: 40rem) {
+    .grid.grid--compact :global(tr) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-5);
+    }
+
+    .grid.grid--compact :global(th) {
+      flex: 1 0 100%;
+      padding-block-end: 0;
+    }
+
+    .grid.grid--compact :global(td) {
+      grid-template-columns: auto auto;
+      gap: var(--space-2);
     }
   }
 

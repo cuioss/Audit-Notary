@@ -96,6 +96,8 @@
   let missing = $state(false);
   let documentForbidden = $state(false);
   let draft = $state<RiskDraft | null>(null);
+  /** The origin of the address leads nowhere; it goes with the address, apart from the risk's own `missing`. */
+  let draftMissing = $state(false);
   /** What the server said of an origin that cannot be made into a risk, and the risk that has it, if one does. */
   let refusal = $state<{ key: string; risk: RiskLink | null } | null>(null);
   /** The server refused the draft for want of the right to record a risk. */
@@ -103,9 +105,8 @@
 
   type Load = 'schema' | 'document' | 'draft';
   let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(
-    failures.schema ?? failures.document ?? lists.documentsFailure ?? lists.registerFailure,
-  );
+  // The register's own failure stands in its column, with its retry; the others stand above the page.
+  let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -234,6 +235,7 @@
     untrack(() => {
       draft = null;
       refusal = null;
+      draftMissing = false;
       draftForbidden = false;
       succeed('draft');
     });
@@ -252,7 +254,8 @@
         }
         const key = originRefusalKey(error);
         if (key) refusal = { key, risk: riskOfRefusal(error) };
-        else if (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION') missing = true;
+        else if (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')
+          draftMissing = true;
         else if (error.outcome === 'FORBIDDEN') draftForbidden = true;
         else fail('draft', error);
       });
@@ -261,7 +264,7 @@
     };
   });
 
-  let notFound = $derived(missing);
+  let notFound = $derived(missing || draftMissing);
   const loading = $derived($t('common.loading'));
 
   let levels: Level[] = $derived.by(() => {
@@ -339,6 +342,10 @@
             <Button onclick={() => (attempt += 1)} data-testid="schema-retry">
               {$t('common.retry')}
             </Button>
+          {:else if !failures.document}
+            <Button onclick={() => lists.retry()} data-testid="lists-retry">
+              {$t('common.retry')}
+            </Button>
           {/if}
         {/snippet}
       </Notice>
@@ -382,12 +389,14 @@
           selected={entry ?? null}
           {canCreate}
           {object}
+          failure={lists.registerFailure}
+          onretry={() => lists.retry()}
         />
       {:else if level.key === 'new'}
         {#if refusal}
           <Sheet testId="risk-origin-refused">
             <EmptyState
-              icon="state.lock"
+              icon={refusal.risk ? 'state.done' : 'state.na'}
               title={$t(refusal.key)}
               body={$t(`${refusal.key}.body`, { id: refusal.risk?.id ?? '' })}
             >
@@ -432,6 +441,7 @@
               noRight={$t('isms.register.new.no-right')}
               {initial}
               origin={draft?.origin.ref}
+              title={$t('isms.register.new')}
               {note}
               aside={originBlock}
               oncreated={(answer) => {
@@ -455,7 +465,7 @@
             {onnavigate}
             addressFor={(ref) => riskAddress(doc!.id, ref)}
             releaseAddress={riskReleaseAddress(doc.id)}
-            moreFacts={reviewFact}
+            moreFacts={[{ term: $t('isms.risk.number'), value: doc.id }, ...reviewFact]}
             aside={riskAside}
           />
         {/key}

@@ -8,7 +8,7 @@
  * the 5 seconds of AUN-WEB-5.
  */
 import { apiClient } from '../api/client';
-import { errorMessageKey, isApiError } from '../api/errors';
+import { isApiError, readFailureKey } from '../api/errors';
 import {
   LIFECYCLE_EVENTS,
   type DocumentSavedEvent,
@@ -52,7 +52,8 @@ export class IsmsLists {
         this.documentsForbidden = true;
         this.documentsFailure = null;
       } else {
-        this.documentsFailure = errorMessageKey(error);
+        this.documentsForbidden = false;
+        this.documentsFailure = readFailureKey(error);
       }
     }
   }
@@ -73,9 +74,16 @@ export class IsmsLists {
         this.registerForbidden = true;
         this.registerFailure = null;
       } else {
-        this.registerFailure = errorMessageKey(error);
+        this.registerForbidden = false;
+        this.registerFailure = readFailureKey(error);
       }
     }
+  }
+
+  /** Reads both lists again, after a read failed and the person asked for it. */
+  retry(): void {
+    void this.readDocuments();
+    void this.readRegister();
   }
 
   /**

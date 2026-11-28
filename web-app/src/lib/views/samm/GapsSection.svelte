@@ -105,6 +105,7 @@
           $t('samm.scope.gaps.col.risk'),
         ]}
         testId="gaps-table"
+        compact
       >
         {#each gaps.gaps as gap (gap.practice)}
           {@const name = practiceName(gap.practice)}
@@ -173,8 +174,9 @@
 {/if}
 
 <style>
+  /* Space on both sides: the targets that follow are a section of their own, not the end of the table. */
   .section {
-    margin-block-start: var(--space-10);
+    margin-block: var(--space-10);
   }
 
   .section__title {
