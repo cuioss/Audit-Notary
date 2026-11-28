@@ -357,11 +357,15 @@ Design:: the configuration editor (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
   document type › document) and an address of its own. Decided provisionally with the document lifecycle: the lens
   *Documents* at `/categories/<category>` (the documents), `/categories/<category>/new` and
   `/categories/<category>/<document>`; the definition and the editor take `/categories/<category>/edit`
-  (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]).
+  (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]); the review of an activation takes
+  `/categories/<category>/activate` and the configuration `/settings/configuration` (decided provisionally with the category editor,
+  xref:../specification/rest-api.adoc#_category_addresses[REST API Register, Category and Configuration Requests]).
 . *What an agent may read.* Agents work on documents of custom document types through the generic tools; whether
   they may also read a category's definition (a tool `read_category`) is open. They never change one.
 . *Blocking or confirming.* Whether a change that would make saved, unreleased documents invalid is refused, or
-  activated after an explicit confirmation, as <<UC-KND-4>> proposes.
+  activated after an explicit confirmation, as <<UC-KND-4>> proposes. Decided provisionally: confirmed, not blocked; released
+  documents never count
+  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112).
 . *Template engine and schema dialect.* The editor checks templates and schemas with the engine and dialect the
   library has not chosen yet
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven

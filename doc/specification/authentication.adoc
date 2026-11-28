@@ -154,6 +154,11 @@ A request is permitted only if one of the user's groups maps the action on the t
 `administer-configuration`, is one of the configuration administrators' groups. No other source
 (directory role, token scope alone) grants a right.
 
+Provisionally (decided with the category editor, xref:rest-api.adoc#_category_rights[REST API Register, The Rights and Where the
+Requests Live]): the action *administer categories* (`administer-categories`) permits changes under `categories/` of the
+configuration repository, is granted through `rights` on the reserved alias `configuration`, and is listed there in the session
+with `administer-configuration`; a configuration administrator may do whatever it permits.
+
 [#AUN-AUTH-3]
 == AUN-AUTH-3: Signed Commits and Identity Trailers
 

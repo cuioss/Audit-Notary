@@ -117,6 +117,13 @@ risk); the segment `new` is reserved as an entry and as a document, the id of a 
 (`/isms/documents/new`) admit `kind`, the sheet of a document (`/isms/documents/<id>`) admits `at`, and the compare page
 (`/isms/documents/<id>/compare` and `/isms/risks/<entry>/compare`) admits `from` and `to`; any other query on a route is refused.
 
+Provisionally (decided with the categories and the operations, xref:rest-api.adoc#_category_addresses[REST API Register,
+Category and Configuration Requests]): the lens *Documents* gains `/categories/<category>/edit` (the definition and the editor
+of a category, with the allowed query `file`) and `/categories/<category>/activate` (the review of an activation), and the lens
+*Settings* gains `/settings/configuration` (the configuration editor, with the allowed query `at`, a commit of the history);
+`edit` and `activate` are reserved as a document id. The list of the definitions and the creation of a category are acts of the
+lens *Documents*, not addresses.
+
 Three more addresses are shown without the shell: `/login` (local users), `/signed-out` and `/login-problem`
 (provisional, xref:rest-api.adoc#_addresses_outside_the_shell[REST API Register, Addresses Outside the Shell]). They are
 in `canonical-addresses.json` as `outsideShell`, so the web app routes them and the check of a login's `return` refuses

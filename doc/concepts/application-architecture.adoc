@@ -169,6 +169,24 @@ specified in xref:../specification/testing.adoc[Testing].
 . Verify that the rest of JGit (HTTPS transport, in-core writing, notes) runs in the native image without the JVM
   fallback; clone and fetch are verified.
 
+Decided provisionally with the configuration editor and the category editor (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4,
+UC-OPS-6), recorded with the bodies in
+xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102 to 125); the owner may
+change each one:
+
+. The rights *administer categories* and *administer configuration* belong to no document repository; the session lists them
+  under the reserved alias `configuration`, and a configuration administrator may do what a category administrator may.
+. The editor of the configuration works on the file in a shape of rows (a right per group and repository), validates the whole
+  value, names the head it saved on, and refuses a save that another change overtook; the validation precedes the step-up. A
+  rejected head and a head written by a newer version are saved on top of.
+. The category editor keeps one draft per administrator on the volume, checks it with every save of the draft, and activates it as
+  one signed commit after the diff and the compatibility report; saved documents that would fail the new schema are confirmed, not
+  blocked, and released documents never change.
+. The activation of a category adds the document types it brings to `exclude-kinds` of a category that is on, so that they stay
+  off, and leaves a new category off until a configuration administrator switches it on.
+. A repository whose retention has ended is a Due item of the kind `expired` for the catalog administrators; its deletion asks the
+  step-up, writes the record and stops serving it, and the entry stays in the configuration, marked deleted, until it is removed.
+
 == Related
 
 * xref:deployment.adoc[Deployment], xref:web-app.adoc[Web App], xref:mcp-server.adoc[MCP Server]

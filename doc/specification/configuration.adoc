@@ -399,6 +399,13 @@ validity period, to `audit-notary.signing.allowed-signers` and pushes commits si
 `application-version` to the version of the application that will apply it; the key is removed from the allowed
 signers once the editor is built. This is the only exception to the application as the only writer.
 
+Provisionally (decided with the configuration editor, xref:rest-api.adoc#_configuration_shape[REST API Register, The
+Configuration, the Shape of the Form]): the editor reads and saves the file as a JSON value in which `rights` is a list of rows
+`{group, repository, actions}`, one per group and repository, which the server converts to and from the map of the file; the save
+carries the head of `main` the editor read, an overtaken head is refused with the new head, the whole value is validated before
+the step-up is asked, and a rejected head or a head written by a newer version is saved on top of. `administer-categories` is
+listed in `rights` on the reserved alias `configuration`.
+
 [#_bootstrap_state]
 == State of the Bootstrap
 

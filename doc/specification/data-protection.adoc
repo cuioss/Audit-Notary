@@ -91,6 +91,11 @@ to `repository-deletions.yaml` in the `directory` repository; this record keeps 
 restart, and the next checkpoint anchors it when an anchor provider is active. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
 name the deletion of the remote repository and require backup expiry to match the period.
 
+Provisionally (decided with the operations, xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an
+expired repository is an item of the kind `expired` in the lens *Due*, its deletion is the confirmed request `POST
+/api/v1/repositories/<alias>/deletion`, which asks for the step-up when it is enabled and refuses a repository whose retention has
+not ended; the entry stays in the configuration, marked deleted, until a configuration administrator removes it.
+
 [#AUN-DP-5]
 == AUN-DP-5: No Personal Details in Documents
 

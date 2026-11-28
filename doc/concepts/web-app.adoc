@@ -327,6 +327,25 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . The register has the rating as the one dot of a row, a filter by rating, treatment and state, and a page to compare two releases of
   a risk, `/isms/risks/<entry>/compare`, as for a document.
 
+Decided provisionally with the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6),
+recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102
+to 125); the owner may change each one:
+
+. The lens *Documents* is also the lens of the category administrators: a category administrator sees the definitions of every
+  category, delivered and custom, switched on and off, in its first column, opens a definition at `/categories/<category>/edit`
+  (read-only for a delivered one, which can only be copied) and starts a new category from a dialog. The editor keeps its draft
+  on the server, checks it while typing with the problems at their lines, builds the form from the typed schema, renders the
+  output of the template on the server, and activates through a page of its own, `/categories/<category>/activate`, with the diff,
+  the compatibility report and the step-up.
+. The configuration editor is a page of the lens *Settings*, `/settings/configuration`: the form over the configuration schema,
+  the applied commit and the head (with a rejected head and a head written by a newer version named), the history with its
+  differences, the repository entries with their state and the switches of the categories. A save that another administrator
+  overtook is refused and offered again on the new state.
+. The empty installation is the same page: a session whose only right is to administer the configuration sees the notice of the
+  empty configuration on the start page and the editor with an empty form; it is no session without rights.
+. An expired repository is an item of the lens *Due* that opens a confirmation dialog, with the step-up when it is enabled; it is
+  shown to a user who may administer the catalogs.
+
 == Related
 
 * xref:authentication-and-identity.adoc[Authentication and Identity]
