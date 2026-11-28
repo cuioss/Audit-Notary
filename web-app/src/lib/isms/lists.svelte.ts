@@ -1,0 +1,102 @@
+/**
+ * The two lists the lens ISMS reads for its first column (rest-api.adoc, ISMS Requests): the documents of `isms-core`
+ * (`GET /api/v1/documents/isms-core`) and the risk register as it is worked on (`GET /api/v1/isms/register`).
+ *
+ * The documents lens and the register lens both draw the first column, so both read both lists the same way: an answer that
+ * was overtaken by a newer read is dropped, a refusal for want of the right is no failure but the person's rights, and the
+ * lists are read again when the event stream names a document of either repository, so a list follows what others do within
+ * the 5 seconds of AUN-WEB-5.
+ */
+import { apiClient } from '../api/client';
+import { errorMessageKey, isApiError } from '../api/errors';
+import {
+  LIFECYCLE_EVENTS,
+  type DocumentSavedEvent,
+  type DocumentSummary,
+  type RiskList,
+} from '../api/types';
+import { DOCUMENTS_REPOSITORY, REGISTER_REPOSITORY } from './model';
+
+/** The lists of the lens ISMS. */
+export class IsmsLists {
+  /** The documents of `isms-core` and whether the server holds more; `null` while they are read. */
+  documents = $state.raw<{ list: DocumentSummary[]; truncated: boolean } | null>(null);
+  /** Whether the person may not read the documents. */
+  documentsForbidden = $state(false);
+  /** The catalogue key of the failure to read them, `null` for none. */
+  documentsFailure = $state<string | null>(null);
+
+  /** The register as it is worked on; `null` while it is read. */
+  register = $state.raw<RiskList | null>(null);
+  /** Whether the person may not read the register. */
+  registerForbidden = $state(false);
+  /** The catalogue key of the failure to read it, `null` for none. */
+  registerFailure = $state<string | null>(null);
+
+  private latestDocuments = 0;
+  private latestRegister = 0;
+
+  /** Reads the documents again, without dropping the list shown: after a creation, a save, a step, here or elsewhere. */
+  async readDocuments(): Promise<void> {
+    const read = ++this.latestDocuments;
+    try {
+      const answer = await apiClient.listDocuments(DOCUMENTS_REPOSITORY);
+      if (read !== this.latestDocuments) return;
+      this.documents = { list: answer.documents, truncated: answer.truncated };
+      this.documentsForbidden = false;
+      this.documentsFailure = null;
+    } catch (error) {
+      if (read !== this.latestDocuments) return;
+      if (isApiError(error) && error.outcome === 'FORBIDDEN') {
+        this.documents = null;
+        this.documentsForbidden = true;
+        this.documentsFailure = null;
+      } else {
+        this.documentsFailure = errorMessageKey(error);
+      }
+    }
+  }
+
+  /** Reads the register again, without dropping the list shown. */
+  async readRegister(): Promise<void> {
+    const read = ++this.latestRegister;
+    try {
+      const answer = await apiClient.getRiskList();
+      if (read !== this.latestRegister) return;
+      this.register = answer;
+      this.registerForbidden = false;
+      this.registerFailure = null;
+    } catch (error) {
+      if (read !== this.latestRegister) return;
+      if (isApiError(error) && error.outcome === 'FORBIDDEN') {
+        this.register = null;
+        this.registerForbidden = true;
+        this.registerFailure = null;
+      } else {
+        this.registerFailure = errorMessageKey(error);
+      }
+    }
+  }
+
+  /**
+   * Reads both lists and keeps them current: a document of either repository that is created, saved or moved along its
+   * workflow changes the list it belongs to.
+   *
+   * @returns the act that stops following
+   */
+  watch(): () => void {
+    void this.readDocuments();
+    void this.readRegister();
+    const stop = apiClient.subscribeEvents((event, data) => {
+      const named = data as DocumentSavedEvent | null;
+      if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event) || !named) return;
+      if (named.repository === DOCUMENTS_REPOSITORY) void this.readDocuments();
+      else if (named.repository === REGISTER_REPOSITORY) void this.readRegister();
+    });
+    return () => {
+      stop();
+      this.latestDocuments += 1;
+      this.latestRegister += 1;
+    };
+  }
+}

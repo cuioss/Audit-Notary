@@ -1,0 +1,270 @@
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { get } from 'svelte/store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { breadcrumb } from '../../stores/breadcrumb';
+import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import type { RegisterRisk } from '../../api/types';
+import RiskListColumn from './RiskListColumn.svelte';
+import RisksView from './RisksView.svelte';
+
+/**
+ * The risk register of the lens ISMS (UC-ISMS-2), its list, against the profiles of the mock (AUN-TEST-1): every entry in every
+ * state, the row with what it says, the filters, the way into a new risk, and the persons who may read or do less. The day is
+ * the mock's, 2026-11-26.
+ */
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-11-26T10:00:00Z'));
+});
+
+afterEach(resetKit);
+
+/** Opens the register. */
+async function open(
+  profile = 'workshop',
+  lang: 'en' | 'de' = 'en',
+  answers: Record<string, unknown> = {},
+): Promise<Kit & { onnavigate: ReturnType<typeof vi.fn> }> {
+  const kit = await useProfile(profile, lang, answers);
+  const onnavigate = vi.fn();
+  render(RisksView, { route: 'isms.risks', params: {}, query: {}, onnavigate });
+  return { ...kit, onnavigate };
+}
+
+describe('the register as a list', () => {
+  it('lists every entry in every state, ordered by number, with the number, the rating and where it stands', async () => {
+    await open();
+    const list = await screen.findByTestId('risk-list');
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((row) => row.getAttribute('data-testid')),
+    ).toEqual([
+      'risk-r-004',
+      'risk-r-007',
+      'risk-r-009',
+      'risk-r-012',
+      'risk-r-015',
+      'risk-r-018',
+      'risk-r-021',
+      'risk-r-042',
+    ]);
+    const released = screen.getByTestId('risk-r-004');
+    expect(released).toHaveAttribute('href', '/isms/risks/r-004');
+    expect(released).toHaveTextContent('Build agents run unpatched images');
+    expect(released).toHaveTextContent('R-004');
+    expect(screen.getByTestId('risk-rating-r-004')).toHaveTextContent('High');
+    expect(screen.getByTestId('risk-state-r-004')).toHaveTextContent(
+      'Released as v3, Oct 21, 2026',
+    );
+    expect(released).toHaveTextContent('Treatment: Mitigate');
+    expect(released).toHaveTextContent('Responsible: Security Office');
+  });
+
+  it('says a risk in review and a draft with the working version and who changed it last', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    expect(screen.getByTestId('risk-state-r-018')).toHaveTextContent(
+      'In review, version 2, changed Nov 25, 2026 by Jordan Weber',
+    );
+    expect(screen.getByTestId('risk-state-r-042')).toHaveTextContent(
+      'Draft, version 1, changed Nov 24, 2026 by Jordan Weber',
+    );
+  });
+
+  it('says what a draft has not been given yet: no treatment is chosen, and a rating that is none is not drawn', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    expect(screen.getByTestId('risk-r-042')).toHaveTextContent('No treatment chosen yet');
+  });
+
+  it('tells the review date as a plain fact, in words only when it is near or past', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    expect(screen.getByTestId('risk-review-r-004')).toHaveTextContent('Review due Apr 21, 2027');
+    expect(screen.getByTestId('risk-review-r-007')).toHaveTextContent(
+      'Review due Nov 18, 2026, 8 days overdue',
+    );
+    expect(screen.getByTestId('risk-review-r-012')).toHaveTextContent(
+      'Review due Dec 15, 2026, in 19 days',
+    );
+    expect(screen.queryByTestId('risk-review-r-042')).toBeNull();
+  });
+
+  it('names where a risk was made from, which the register shows as a fact of the row', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    expect(screen.getByTestId('risk-r-009')).toHaveTextContent(
+      'Made from: Payment API, checkout flow: T-07',
+    );
+    expect(screen.getByTestId('risk-r-004')).not.toHaveTextContent('Made from');
+  });
+
+  it('counts the risks in the head of the column and in the first column, with those in review', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    expect(screen.getByTestId('risks-column')).toHaveTextContent('8 risks');
+    expect(screen.getByTestId('register-count')).toHaveTextContent('8 risks');
+    expect(screen.getByTestId('register-link')).toHaveTextContent('1 in review');
+    expect(screen.getByTestId('register-link')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('puts the register in the chain of the lens, so the way back is the first column', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    expect(get(breadcrumb)).toEqual([{ label: 'Risk register', href: '/isms/risks' }]);
+  });
+
+  it('marks the open risk in the list', async () => {
+    await useProfile('workshop');
+    const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
+      risks: RegisterRisk[];
+    };
+    render(RiskListColumn, { risks, selected: 'r-018', canCreate: true });
+    expect(screen.getByTestId('risk-r-018')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('risk-r-004')).not.toHaveAttribute('aria-current');
+  });
+
+  it('offers a person with the edit right the act New risk, as a link to the form', async () => {
+    await open();
+    const act = await screen.findByTestId('new-risk');
+    expect(act).toHaveAttribute('href', '/isms/risks/new');
+    expect(act).toHaveTextContent('New risk');
+  });
+
+  it('keeps the act for a person who may only read, and says why it is not taken', async () => {
+    await open('read-only');
+    await screen.findByTestId('risk-list');
+    expect(screen.queryByTestId('new-risk')).toBeNull();
+    expect(screen.getByTestId('risk-new')).toHaveTextContent(
+      'Recording a risk needs the edit right in the risk register.',
+    );
+  });
+
+  it('is written in German', async () => {
+    await open('workshop', 'de');
+    await screen.findByTestId('risk-list');
+    expect(screen.getByTestId('risks-column')).toHaveTextContent('8 Risiken');
+    expect(screen.getByTestId('new-risk')).toHaveTextContent('Neues Risiko');
+    expect(screen.getByTestId('risk-state-r-018')).toHaveTextContent(
+      'In Prüfung, Version 2, geändert am',
+    );
+    expect(screen.getByTestId('risk-r-004')).toHaveTextContent('Behandlung: Mindern');
+    expect(screen.getByTestId('risk-review-r-007')).toHaveTextContent('überfällig');
+  });
+});
+
+describe('the filters', () => {
+  const rows = () =>
+    within(screen.getByTestId('risk-list'))
+      .getAllByRole('link')
+      .map((row) => row.getAttribute('data-testid'));
+
+  it('filters by rating, by treatment and by state, which together narrow the list', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    await fireEvent.change(screen.getByTestId('filter-rating'), {
+      target: { value: 'high' },
+    });
+    expect(rows()).toEqual(['risk-r-004', 'risk-r-012', 'risk-r-018', 'risk-r-042']);
+    expect(screen.getByTestId('risks-column')).toHaveTextContent('4 of 8 risks');
+    await fireEvent.change(screen.getByTestId('filter-state'), {
+      target: { value: 'released' },
+    });
+    expect(rows()).toEqual(['risk-r-004', 'risk-r-012']);
+    await fireEvent.change(screen.getByTestId('filter-treatment'), {
+      target: { value: 'accept' },
+    });
+    expect(screen.getByTestId('register-none-match')).toHaveTextContent('No risk matches');
+  });
+
+  it('shows every risk again with the act of the empty answer', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    await fireEvent.change(screen.getByTestId('filter-treatment'), {
+      target: { value: 'avoid' },
+    });
+    await fireEvent.click(screen.getByTestId('filter-clear'));
+    expect(rows()).toHaveLength(8);
+    expect(screen.getByTestId('risks-column')).toHaveTextContent('8 risks');
+  });
+
+  it('lets a choice that is no filter pass everything', async () => {
+    await open();
+    await screen.findByTestId('risk-list');
+    await fireEvent.change(screen.getByTestId('filter-rating'), {
+      target: { value: 'high' },
+    });
+    await fireEvent.change(screen.getByTestId('filter-rating'), {
+      target: { value: '' },
+    });
+    expect(rows()).toHaveLength(8);
+  });
+});
+
+describe('what the register may not show', () => {
+  it('tells a person who may not read it so, in place of the list', async () => {
+    await useProfile('workshop');
+    const kit = await open('workshop', 'en', {
+      'GET /api/v1/isms/register': new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    });
+    expect(await screen.findByTestId('register-forbidden')).toHaveTextContent(
+      'You may not read the risk register',
+    );
+    expect(screen.queryByTestId('risk-list')).toBeNull();
+    expect(kit.requests).toContain('GET /api/v1/isms/register');
+  });
+
+  it('tells an installation without a risk what to do, and a reader what is so', async () => {
+    await open('empty');
+    expect(await screen.findByTestId('register-empty')).toHaveTextContent('No risk recorded yet');
+    expect(screen.getByTestId('register-empty')).toHaveTextContent('Record the first risk');
+  });
+
+  it('says that the list is not complete when the server holds more entries than it', async () => {
+    await useProfile('workshop');
+    const whole = (await (await fetch('/api/v1/isms/register')).json()) as {
+      risks: unknown[];
+    };
+    resetKit();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-11-26T10:00:00Z'));
+    await open('workshop', 'en', {
+      'GET /api/v1/isms/register': { ...whole, truncated: true },
+    });
+    expect(await screen.findByTestId('register-truncated')).toHaveTextContent(
+      'The register holds more risks than the 8 listed here',
+    );
+    expect(screen.getByTestId('risks-column')).toHaveTextContent('At least 8 risks');
+  });
+
+  it('shows the failure of the read, and keeps the list it has', async () => {
+    await open('workshop', 'en', {
+      'GET /api/v1/isms/register': new Response('{}', { status: 503 }),
+    });
+    expect(await screen.findByText(/Something went wrong|cannot be reached/)).toBeInTheDocument();
+  });
+});
+
+describe('the lists follow what others do', () => {
+  it('reads the register again when the event stream names an entry of it, and not for another repository', async () => {
+    const kit = await open();
+    await screen.findByTestId('risk-list');
+    const reads = () =>
+      kit.requests.filter((request) => request === 'GET /api/v1/isms/register').length;
+    expect(reads()).toBe(1);
+    kit.emit('document-saved', { repository: 'threat-models', id: 'x' });
+    expect(reads()).toBe(1);
+    kit.emit('document-created', { repository: 'isms-register', id: 'R-043' });
+    await vi.waitFor(() => expect(reads()).toBe(2));
+    kit.emit('document-saved', { repository: 'isms-core', id: 'y' });
+    await vi.waitFor(() =>
+      expect(
+        kit.requests.filter((request) => request === 'GET /api/v1/documents/isms-core'),
+      ).toHaveLength(2),
+    );
+  });
+});

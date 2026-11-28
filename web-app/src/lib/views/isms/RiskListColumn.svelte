@@ -1,0 +1,320 @@
+<script lang="ts">
+  import Button from '../../components/Button.svelte';
+  import Chip from '../../components/Chip.svelte';
+  import ColumnHead from '../../components/ColumnHead.svelte';
+  import Disclosure from '../../components/Disclosure.svelte';
+  import EmptyState from '../../components/EmptyState.svelte';
+  import Link from '../../components/Link.svelte';
+  import ReasonBadge from '../../components/ReasonBadge.svelte';
+  import RowLink from '../../components/RowLink.svelte';
+  import Select from '../../components/Select.svelte';
+  import StatusLabel from '../../components/StatusLabel.svelte';
+  import type { RegisterRisk } from '../../api/types';
+  import { RISK_RATINGS, RISK_TREATMENTS } from '../../api/types';
+  import { versionOfTag } from '../../documents/history';
+  import { formatDate } from '../../format';
+  import { currentLocale, t } from '../../i18n';
+  import { REGISTER_ADDRESS, reviewOf } from '../../isms/model';
+  import {
+    NO_FILTER,
+    filterRisks,
+    isFiltered,
+    newRiskAddress,
+    ratingChoice,
+    stateChoice,
+    treatmentChoice,
+    type RiskFilter,
+  } from '../../isms/risks';
+  import { ratingTone } from '../../reports/reports';
+  import { now } from '../../stores/clock';
+
+  /**
+   * The list of the risk register (UC-ISMS-2): every entry in every state, ordered by its running number. A row says what the
+   * register is about, the risk with its number, its rating and, in words, where it stands: the release it holds, the working
+   * version with who changed it last, the treatment, the owning team and the review date. A risk with a release request
+   * waiting is a box, because someone needs to act. The list is filtered by rating, treatment and state in the browser, which
+   * is complete while the server holds no more entries than the list (`truncated`); the act *New risk* needs the edit right
+   * and says so when it is missing.
+   */
+  interface Props {
+    /** The entries, or `null` while they are read. */
+    risks: RegisterRisk[] | null;
+    /** Whether the server holds more entries than the list. */
+    truncated?: boolean;
+    /** Whether the person may not read the register. */
+    forbidden?: boolean;
+    /** The selected entry, `r-018`. */
+    selected: string | null;
+    /** Whether the person may record a risk (the right `edit` on the register). */
+    canCreate: boolean;
+    /** Whether the list is the page's object, with no risk beside it: it has room. */
+    object?: boolean;
+  }
+
+  let {
+    risks,
+    truncated = false,
+    forbidden = false,
+    selected,
+    canCreate,
+    object = false,
+  }: Props = $props();
+
+  /** On a phone the risks come first: the filters stand folded, one tap away. */
+  const NARROW = '(max-width: 599px)';
+  const roomForFilters =
+    typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? true
+      : !window.matchMedia(NARROW).matches;
+
+  let filter = $state<RiskFilter>({ ...NO_FILTER });
+  let shown = $derived(filterRisks(risks ?? [], filter));
+  let filtered = $derived(isFiltered(filter));
+
+  /** @returns the sentence of the review date of an entry, in words: the date alone while it is far off */
+  function reviewText(date: string | null): string | null {
+    const review = reviewOf(date, $now);
+    if (!review) return null;
+    const day = formatDate(review.date, $currentLocale);
+    return review.standing === 'overdue'
+      ? $t('isms.review.overdue', { date: day, count: -review.days })
+      : review.standing === 'due-soon'
+        ? $t('isms.review.soon', { date: day, count: review.days })
+        : day;
+  }
+</script>
+
+<div class="column" class:column--object={object} data-testid="risks-column">
+  <ColumnHead
+    kind="category"
+    kindLabel={$t('isms.register.kind')}
+    title={$t('isms.register.title')}
+    href={REGISTER_ADDRESS}
+  >
+    {#snippet meta()}
+      {#if risks !== null}
+        {filtered
+          ? $t('isms.register.filtered', { shown: shown.length, count: risks.length })
+          : $t(truncated ? 'isms.register.count-more' : 'isms.register.count', {
+              count: risks.length,
+            })}
+      {/if}
+    {/snippet}
+  </ColumnHead>
+
+  <div class="column__acts" data-testid="risk-new">
+    {#if canCreate}
+      <Link href={newRiskAddress()} look="primary" data-testid="new-risk">
+        {$t('isms.register.new')}
+      </Link>
+    {:else}
+      <Button icon="act.next" disabledReason={$t('isms.register.new.no-right')}>
+        {$t('isms.register.new')}
+      </Button>
+    {/if}
+  </div>
+
+  {#if forbidden}
+    <div data-testid="register-forbidden">
+      <EmptyState
+        icon="state.lock"
+        title={$t('isms.register.forbidden.title')}
+        body={$t('isms.register.forbidden.body')}
+      />
+    </div>
+  {:else if risks === null}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {:else if risks.length === 0}
+    <div data-testid="register-empty">
+      <EmptyState
+        icon="state.na"
+        title={$t('isms.register.empty.title')}
+        body={canCreate ? $t('isms.register.empty.body') : $t('isms.register.empty.read-only')}
+      />
+    </div>
+  {:else}
+    <Disclosure open={object && roomForFilters} testId="risk-filters">
+      {#snippet summary()}{$t('documents.list.filter')}{/snippet}
+      <div class="column__filters">
+        <Select
+          label={$t('isms.register.filter.rating')}
+          options={RISK_RATINGS.map((value) => ({ value, label: $t(`reports.rating.${value}`) }))}
+          value={filter.rating}
+          placeholder={$t('documents.list.filter.all')}
+          onchange={(value) => (filter = { ...filter, rating: ratingChoice(value) })}
+          testId="filter-rating"
+        />
+        <Select
+          label={$t('isms.register.filter.treatment')}
+          options={RISK_TREATMENTS.map((value) => ({
+            value,
+            label: $t(`reports.treatment.${value}`),
+          }))}
+          value={filter.treatment}
+          placeholder={$t('documents.list.filter.all')}
+          onchange={(value) => (filter = { ...filter, treatment: treatmentChoice(value) })}
+          testId="filter-treatment"
+        />
+        <Select
+          label={$t('documents.list.filter.state')}
+          options={(['draft', 'in-review', 'released'] as const).map((value) => ({
+            value,
+            label: $t(`workflow.${value}`),
+          }))}
+          value={filter.state}
+          placeholder={$t('documents.list.filter.all')}
+          onchange={(value) => (filter = { ...filter, state: stateChoice(value) })}
+          testId="filter-state"
+        />
+      </div>
+    </Disclosure>
+
+    {#if shown.length === 0}
+      <div data-testid="register-none-match">
+        <EmptyState
+          icon="state.na"
+          title={$t('isms.register.none-match.title')}
+          body={$t('isms.register.none-match.body')}
+        >
+          {#snippet actions()}
+            <Button onclick={() => (filter = { ...NO_FILTER })} data-testid="filter-clear">
+              {$t('isms.register.filter.clear')}
+            </Button>
+          {/snippet}
+        </EmptyState>
+      </div>
+    {:else}
+      <ul class="column__list" data-testid="risk-list">
+        {#each shown as risk (risk.id)}
+          {@const review = reviewText(risk.reviewDue)}
+          <li>
+            <RowLink
+              href={risk.address}
+              selected={risk.entry === selected}
+              testId="risk-{risk.entry}"
+            >
+              <span class="row__title">{risk.title}</span>
+              <span class="row__line">
+                <Chip value={risk.id} label={$t('isms.risk.number')} />
+                {#if risk.rating}
+                  <StatusLabel
+                    tone={ratingTone(risk.rating)}
+                    label={$t(`reports.rating.${risk.rating}`)}
+                    testId="risk-rating-{risk.entry}"
+                  />
+                {/if}
+                {#if risk.requested}
+                  <ReasonBadge label={$t('documents.list.requested')} />
+                {/if}
+              </span>
+              <span class="row__meta" data-testid="risk-state-{risk.entry}">
+                {#if risk.state === 'released' && risk.release}
+                  {$t('isms.risk.row.released', {
+                    version: versionOfTag(risk.release.tag),
+                    date: formatDate(risk.release.at, $currentLocale),
+                  })}
+                {:else}
+                  {$t(`isms.risk.row.${risk.state}`, {
+                    version: risk.version,
+                    date: formatDate(risk.updatedAt, $currentLocale),
+                    name: risk.updatedBy.name,
+                  })}
+                {/if}
+              </span>
+              <span class="row__meta">
+                {risk.treatment
+                  ? $t('isms.risk.row.treatment', {
+                      treatment: $t(`reports.treatment.${risk.treatment}`),
+                    })
+                  : $t('isms.risk.row.treatment-none')}
+              </span>
+              <span class="row__meta">
+                {risk.owner
+                  ? $t('isms.risk.row.owner', { name: risk.owner.name })
+                  : $t('isms.risk.row.owner-none')}
+              </span>
+              {#if review}
+                <span class="row__meta" data-testid="risk-review-{risk.entry}">
+                  {$t('isms.risk.row.review', { date: review })}
+                </span>
+              {/if}
+              {#if risk.origin}
+                <span class="row__meta">
+                  {$t('isms.risk.row.origin', { title: risk.origin.title })}
+                </span>
+              {/if}
+            </RowLink>
+          </li>
+        {/each}
+      </ul>
+      {#if truncated}
+        <p class="column__note" data-testid="register-truncated">
+          {$t('isms.register.truncated', { count: risks.length })}
+        </p>
+      {/if}
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .column--object {
+    max-inline-size: 44rem;
+  }
+
+  .column__acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
+  .column__acts :global(.btn-with-reason) {
+    align-items: flex-start;
+  }
+
+  .column__acts :global(.btn__reason) {
+    text-align: start;
+  }
+
+  .column__filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-end: var(--space-3);
+  }
+
+  .column__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    list-style: none;
+  }
+
+  .column__loading,
+  .column__note {
+    padding: var(--space-4);
+    color: var(--color-text-muted);
+  }
+
+  .column__note {
+    font-size: var(--text-sm);
+  }
+
+  .row__title {
+    font-weight: var(--weight-medium);
+  }
+
+  .row__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .row__meta {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

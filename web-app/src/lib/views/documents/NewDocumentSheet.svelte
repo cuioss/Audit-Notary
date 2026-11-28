@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
@@ -9,20 +10,26 @@
   import SheetHead from '../../components/SheetHead.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
-  import type { Category, JsonObject, JsonSchema } from '../../api/types';
+  import type { Category, Created, JsonObject, JsonSchema } from '../../api/types';
   import { kindName } from '../../documents/categories';
   import { diffFields, validationOf } from '../../documents/fields';
   import { guardLeaving } from '../../documents/leave';
   import SchemaForm from '../../forms/SchemaForm.svelte';
+  import { jsonEqual } from '../../forms/schema';
   import { messagesStore, t } from '../../i18n';
-  import { onDestroy } from 'svelte';
   import { formatAddress } from '../../routes';
+  import { StepUpHandler } from '../../stepup/stepUp';
+  import StepUpDialog from '../../stepup/StepUpDialog.svelte';
 
   /**
    * A new document (UC-DOC-3): the form of a document type with its value held in the page. Nothing is stored before the
    * first save, which creates the document and moves the page to its address; until then leaving the page asks, because
    * what was typed lives nowhere else (rest-api.adoc, Decided Provisionally, point 11). Without a `kind` the category's
    * document types are offered as a choice.
+   *
+   * A lens may start the form from a value the server prepared (`initial`, a risk made from a gap or a threat) and name the
+   * origin the first save records; a form that has not been changed from it loses nothing when it is left, because the
+   * server prepares it again. The create goes through the step-up handler like every request that can ask.
    */
   interface Props {
     /** The category. */
@@ -41,6 +48,18 @@
     newAddress?: (kind: string) => string;
     /** The address the way back leads to when the person may not create: the category's list by default. */
     backAddress?: string;
+    /** The value the form starts from: what the server prepared. Nothing is stored; the person decides the rest. */
+    initial?: JsonObject;
+    /** The reference of what the document is made from; the first save names it (`origin` of the create). */
+    origin?: string;
+    /** What a person without the right to create is told, in place of the generic sentence about a document. */
+    noRight?: string;
+    /** What the margin says in place of the note that nothing is stored before the first save. */
+    note?: string;
+    /** What the lens adds to the margin, under the note: the origin as a link. */
+    aside?: Snippet;
+    /** Called after the document was created, before the page moves to it: the lens may keep what the answer says. */
+    oncreated?: (answer: Created) => void;
   }
 
   let {
@@ -52,12 +71,27 @@
     onnavigate,
     newAddress,
     backAddress,
+    initial,
+    origin,
+    noRight,
+    note,
+    aside,
+    oncreated,
   }: Props = $props();
 
   /** The single part of a document type with one file. */
   const PART = 'data';
 
-  let value = $state<JsonObject>({});
+  /** @returns a copy of a value that shares nothing with it (a value of a document is JSON) */
+  function clone(source: JsonObject): JsonObject {
+    return JSON.parse(JSON.stringify(source)) as JsonObject;
+  }
+
+  /** The value the form started from; the form is changed when it differs. */
+  const started: JsonObject = untrack(() => clone(initial ?? {}));
+  let value = $state<JsonObject>(clone(started));
+  const stepUp = new StepUpHandler();
+  const stepUpState = stepUp.state;
   let errors = $state<FieldError[] | null>(null);
   let failure = $state<string | null>(null);
   let saving = $state(false);
@@ -65,17 +99,24 @@
   let destroyed = false;
   onDestroy(() => {
     destroyed = true;
+    stepUp.cancel();
   });
   let created = $state(false);
   let asking = $state(false);
   let proceed: (() => void) | null = null;
 
-  let dirty = $derived(Object.keys(value).length > 0);
+  /** Whether the person changed the form from what it started with: only then is something lost by leaving. */
+  let dirty = $derived(!jsonEqual(value, started));
+  /** The title the person typed, for the words of the confirmation. */
+  let typedTitle = $derived(typeof value.title === 'string' ? value.title.trim() : '');
+  /** Whether the form holds anything a save could write: what the person typed, or what the server prepared. */
+  let filled = $derived(Object.keys(value).length > 0);
+  let busy = $derived(saving || $stepUpState.working);
   let saveState = $derived<SaveStateKind>(
-    saving ? 'saving' : errors || failure ? 'failed' : dirty ? 'changed' : 'clean',
+    busy ? 'saving' : errors || failure ? 'failed' : filled ? 'changed' : 'clean',
   );
   let label = $derived(
-    saving
+    busy
       ? $t('save.saving')
       : errors
         ? $t('documents.new.invalid')
@@ -83,7 +124,9 @@
           ? $t('documents.new.failed')
           : dirty
             ? $t('documents.new.changed')
-            : $t('documents.new.clean'),
+            : filled
+              ? $t('documents.new.prefilled')
+              : $t('documents.new.clean'),
   );
 
   guardLeaving(
@@ -95,23 +138,31 @@
   );
 
   async function save() {
-    if (saving || !dirty || kind === null) return;
+    if (busy || !filled || kind === null) return;
     saving = true;
     failure = null;
     errors = null;
     try {
-      const answer = await apiClient.createDocument(repository, {
+      const body = {
         kind,
+        ...(origin ? { origin } : {}),
         parts: { [PART]: { fields: diffFields({}, value) } },
-      });
-      created = true;
-      // The person may have left while the request ran: the page they went to is not replaced then.
-      if (!destroyed) onnavigate(answer.address, { replace: true });
-    } catch (error) {
-      if (isApiError(error) && error.outcome === 'VALIDATION') {
-        errors = validationOf(error, PART);
+      };
+      const result = await stepUp.run((password) =>
+        apiClient.createDocument(repository, body, password),
+      );
+      if (result.status === 'done') {
+        created = true;
+        oncreated?.(result.value);
+        // The person may have left while the request ran: the page they went to is not replaced then.
+        if (!destroyed) onnavigate(result.value.address, { replace: true });
+      } else if (result.status === 'refused') {
+        const error = result.error;
+        if (isApiError(error) && error.outcome === 'VALIDATION') {
+          errors = validationOf(error, PART);
+        }
+        failure = errorMessageKey(error);
       }
-      failure = errorMessageKey(error);
     } finally {
       saving = false;
     }
@@ -126,7 +177,7 @@
 
 {#if !canCreate}
   <Sheet testId="new-document-sheet">
-    <EmptyState icon="state.lock" title={$t('documents.list.new.no-right')}>
+    <EmptyState icon="state.lock" title={noRight ?? $t('documents.list.new.no-right')}>
       {#snippet actions()}
         <Link href={backAddress ?? `/categories/${category.id}`}>
           {$t('documents.revision.back')}
@@ -166,6 +217,16 @@
     </ul>
   </Sheet>
 {:else}
+  <StepUpDialog
+    handler={stepUp}
+    lede={$t('documents.stepup.lede', {
+      act: $t('documents.save'),
+      title: typedTitle || kindName($messagesStore, category.id, kind),
+    })}
+    actLabel={$t('documents.save')}
+    icon="act.save"
+    testId="create"
+  />
   <Sheet testId="new-document-sheet" marginLabel={$t('sheet.margin')}>
     <SheetHead
       kind="document"
@@ -178,13 +239,18 @@
         <Notice tone="danger" title={$t(failure)} live />
       </div>
     {/if}
+    {#if $stepUpState.notice}
+      <div class="notice">
+        <Notice tone={$stepUpState.notice.tone} title={$t($stepUpState.notice.key)} live />
+      </div>
+    {/if}
     <SchemaForm
       {schema}
       category={category.id}
       {kind}
       bind:value
       {errors}
-      readonly={saving}
+      readonly={busy}
       testId="new-document-form"
     />
 
@@ -194,9 +260,9 @@
         <Button
           variant="primary"
           icon="act.save"
-          busy={saving}
+          {busy}
           onclick={() => void save()}
-          disabledReason={dirty ? null : $t('documents.new.nothing')}
+          disabledReason={filled ? null : $t('documents.new.nothing')}
           data-testid="save-everyone"
         >
           {$t('documents.save')}
@@ -205,7 +271,8 @@
     {/snippet}
 
     {#snippet margin()}
-      <p class="margin__note">{$t('documents.new.lede')}</p>
+      <p class="margin__note">{note ?? $t('documents.new.lede')}</p>
+      {#if aside}{@render aside()}{/if}
     {/snippet}
   </Sheet>
 {/if}

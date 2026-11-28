@@ -1,20 +1,13 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
-  import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
-  import type {
-    CategorySchema,
-    DocumentRead,
-    DocumentSavedEvent,
-    DocumentSummary,
-    Revision,
-  } from '../../api/types';
-  import { LIFECYCLE_EVENTS } from '../../api/types';
+  import type { CategorySchema, DocumentRead, Revision } from '../../api/types';
   import { actionsOn, kindName } from '../../documents/categories';
+  import { IsmsLists } from '../../isms/lists.svelte';
   import {
     DOCUMENTS_REPOSITORY,
     ISMS_ADDRESS,
@@ -25,14 +18,10 @@
     documentAddress,
     documentsAddress,
     isDocumentKind,
-    neighbourPairs,
     newDocumentAddress,
     releaseAddress,
-    releasesOf,
-    reviewOf,
   } from '../../isms/model';
-  import { versionOfTag } from '../../documents/history';
-  import { formatDate } from '../../format';
+  import { reviewFacts } from '../../isms/review';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -41,6 +30,7 @@
   import DocumentSheet from '../documents/DocumentSheet.svelte';
   import NewDocumentSheet from '../documents/NewDocumentSheet.svelte';
   import NotFoundView from '../NotFoundView.svelte';
+  import CompareBlock from './CompareBlock.svelte';
   import DocumentsColumn from './DocumentsColumn.svelte';
   import TypesColumn from './TypesColumn.svelte';
 
@@ -49,11 +39,11 @@
    * column lists the four document types of `isms-core` and the way into the risk register; the second the documents of a
    * type (`?kind=`) or of every type; the object is the document as a sheet over the form of its type, a new one, or an
    * earlier state (`?at=`). The review and release is a page of its own (`IsmsDocumentReleaseView`), the comparison of two
-   * releases too (`DocumentCompareView`). The pages of the risk register are the next part of the lens.
+   * releases too (`DocumentCompareView`). The pages of the risk register are those of `RisksView`.
    *
    * The sheet, the form, the workflow's steps and the release are those of the generic documents lens, drawn on the
-   * addresses of this one. Data is read per address and again when the event stream names a document of `isms-core`, so a
-   * list and an open sheet follow what others do within the 5 seconds of AUN-WEB-5.
+   * addresses of this one. Data is read per address and again when the event stream names a document of `isms-core` or an
+   * entry of the register, so a list and an open sheet follow what others do within the 5 seconds of AUN-WEB-5.
    */
   interface Props {
     /** The route id: `isms`, `isms.documents`, `isms.documents.new` or `isms.document`. */
@@ -72,8 +62,10 @@
   let documentId = $derived(route === 'isms.document' ? params.ismsdocument : undefined);
   let at = $derived(query.at);
 
-  let documents = $state<{ list: DocumentSummary[]; truncated: boolean } | null>(null);
-  let forbidden = $state(false);
+  // The documents and the register of the first column.
+  const lists = new IsmsLists();
+  let documents = $derived(lists.documents);
+  let forbidden = $derived(lists.documentsForbidden);
   let schemas = $state<CategorySchema | null>(null);
   let doc = $state<DocumentRead | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
@@ -83,9 +75,11 @@
   let documentForbidden = $state(false);
 
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
-  type Load = 'documents' | 'schema' | 'document';
+  type Load = 'schema' | 'document';
   let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
+  let failure = $derived(
+    Object.values(failures).find(Boolean) ?? lists.documentsFailure ?? lists.registerFailure,
+  );
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -123,29 +117,6 @@
     doc ? (schemas?.kinds.find((entry) => entry.id === doc!.kind)?.schema ?? null) : null,
   );
   let notFound = $derived(missing || badNew);
-
-  let latestList = 0;
-
-  /** Reads the documents again, without dropping the list shown: after a creation, a save, a step, here or elsewhere. */
-  async function readList() {
-    const read = ++latestList;
-    try {
-      const answer = await apiClient.listDocuments(DOCUMENTS_REPOSITORY);
-      if (read !== latestList) return;
-      documents = { list: answer.documents, truncated: answer.truncated };
-      forbidden = false;
-      succeed('documents');
-    } catch (error) {
-      if (read !== latestList) return;
-      if (isApiError(error) && error.outcome === 'FORBIDDEN') {
-        documents = null;
-        forbidden = true;
-        succeed('documents');
-      } else {
-        fail('documents', error);
-      }
-    }
-  }
 
   let latestRead = 0;
 
@@ -187,15 +158,9 @@
   }
 
   onMount(() => {
-    void readList();
-    // A document of `isms-core` that is created, saved or moved along its workflow changes the list; the open document
-    // follows by its own sheet, which reads it again when the stream names it.
-    const stop = apiClient.subscribeEvents((event, data) => {
-      const named = data as DocumentSavedEvent | null;
-      if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event)) return;
-      if (!named || named.repository !== DOCUMENTS_REPOSITORY) return;
-      void readList();
-    });
+    // A document of `isms-core` or an entry of the register that is created, saved or moved along its workflow changes the
+    // lists; the open document follows by its own sheet, which reads it again when the stream names it.
+    const stop = lists.watch();
     return () => {
       stop();
       breadcrumb.set([]);
@@ -309,28 +274,7 @@
   let sheetKey = $derived(`${documentId}@${at ?? ''}`);
 
   // The review date of the document as the sheet reads it: a fact under the title, in words, without a colour of its own.
-  let reviewFact = $derived.by(() => {
-    if (!doc) return [];
-    const value = doc.parts[Object.keys(doc.parts)[0] ?? 'data']?.value as
-      Record<string, unknown> | undefined;
-    const review = reviewOf(value?.['review-due'], $now);
-    if (!review) return [];
-    const date = formatDate(review.date, $currentLocale);
-    // An earlier state is read as it was: its date says nothing about today.
-    const text =
-      doc.at !== undefined
-        ? date
-        : review.standing === 'overdue'
-          ? $t('isms.review.overdue', { date, count: -review.days })
-          : review.standing === 'due-soon'
-            ? $t('isms.review.soon', { date, count: review.days })
-            : date;
-    return [{ term: $t('isms.fact.review'), value: text }];
-  });
-
-  let releases = $derived(releasesOf(revisions?.list ?? null));
-  /** The latest pair of neighbouring releases: the comparison the sheet offers. */
-  let latestPair = $derived(neighbourPairs(releases)[0] ?? null);
+  let reviewFact = $derived(reviewFacts(doc, $t, $currentLocale, $now));
 </script>
 
 {#if notFound}
@@ -370,6 +314,8 @@
           truncated={documents?.truncated ?? false}
           {forbidden}
           register={canReadRegister}
+          risks={lists.register?.risks ?? null}
+          risksTruncated={lists.register?.truncated ?? false}
           selected={kind}
           all={route === 'isms.documents' && !query.kind}
         />
@@ -427,25 +373,10 @@
 {/if}
 
 {#snippet compareBlock()}
-  {#if doc && revisions !== null}
-    <section class="margin__block" data-testid="compare-block">
-      <h2 class="margin__title">{$t('isms.compare.title')}</h2>
-      {#if latestPair}
-        <Link
-          href={compareAddress(doc.id, latestPair.from.ref, latestPair.to.ref)}
-          look="secondary"
-          data-testid="compare-link"
-        >
-          {$t('isms.compare.link', {
-            from: versionOfTag(latestPair.from.tag ?? latestPair.from.ref),
-            to: versionOfTag(latestPair.to.tag ?? latestPair.to.ref),
-          })}
-        </Link>
-      {:else}
-        <p class="margin__text" data-testid="compare-none">{$t('isms.compare.none')}</p>
-      {/if}
-    </section>
-  {/if}
+  <CompareBlock
+    revisions={revisions?.list ?? null}
+    address={(from, to) => compareAddress(doc!.id, from, to)}
+  />
 {/snippet}
 
 <style>
@@ -457,31 +388,5 @@
   .muted {
     padding: var(--space-4);
     color: var(--color-text-muted);
-  }
-
-  .margin__block {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-3);
-  }
-
-  .margin__title {
-    font-size: var(--text-xs);
-    line-height: var(--line-height-xs);
-    font-weight: var(--weight-semibold);
-    color: var(--color-text-secondary);
-  }
-
-  .margin__text {
-    font-size: var(--text-xs);
-    line-height: var(--line-height-xs);
-    color: var(--color-text-secondary);
-  }
-
-  @media (max-width: 599px) {
-    .margin__block :global(a.link) {
-      min-block-size: 44px;
-    }
   }
 </style>

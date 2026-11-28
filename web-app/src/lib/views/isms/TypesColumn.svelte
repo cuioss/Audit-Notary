@@ -4,7 +4,7 @@
   import Notice from '../../components/Notice.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import type { DocumentSummary } from '../../api/types';
+  import type { DocumentSummary, RegisterRisk } from '../../api/types';
   import { kindName } from '../../documents/categories';
   import { t, messagesStore } from '../../i18n';
   import {
@@ -14,12 +14,14 @@
     REGISTER_ADDRESS,
     documentsAddress,
   } from '../../isms/model';
+  import { inReviewCount } from '../../isms/risks';
 
   /**
    * The first column of the lens ISMS (UC-ISMS-1): the document types with how many documents each holds and how many are
    * in review, and the way into the risk register. A row opens the documents of that type; the first row opens every
    * document. When the server holds more documents than the list, the counts say "at least". A person who may not read the
-   * documents is told so and still finds the register.
+   * documents is told so and still finds the register; its row says how many risks it holds and how many are in review
+   * (UC-ISMS-2).
    */
   interface Props {
     /** The documents of `isms-core`, or `null` while they are read. */
@@ -30,6 +32,12 @@
     forbidden?: boolean;
     /** Whether the person may read the register, which this column links to. */
     register?: boolean;
+    /** The entries of the register, or `null` while they are read or when the person may not read them. */
+    risks?: RegisterRisk[] | null;
+    /** Whether the server holds more entries than the list: the counts of the register are then lower bounds. */
+    risksTruncated?: boolean;
+    /** Whether the register is the open list. */
+    registerOpen?: boolean;
     /** The selected document type; `null` for none. */
     selected: string | null;
     /** Whether the list of every document is the open one. */
@@ -41,6 +49,9 @@
     truncated = false,
     forbidden = false,
     register = true,
+    risks = null,
+    risksTruncated = false,
+    registerOpen = false,
     selected,
     all = false,
   }: Props = $props();
@@ -120,9 +131,27 @@
   {#if register}
     <ul class="column__list column__list--register">
       <li>
-        <RowLink href={REGISTER_ADDRESS} testId="register-link">
+        <RowLink href={REGISTER_ADDRESS} selected={registerOpen} testId="register-link">
           <span class="row__title">{$t('isms.register.title')}</span>
-          <span class="row__meta">{$t('isms.register.lede')}</span>
+          {#if risks === null}
+            <span class="row__meta">{$t('isms.register.lede')}</span>
+          {:else}
+            <span class="row__line">
+              <span class="row__meta" data-testid="register-count">
+                {$t(risksTruncated ? 'isms.register.count-more' : 'isms.register.count', {
+                  count: risks.length,
+                })}
+              </span>
+              {#if inReviewCount(risks) > 0}
+                <StatusLabel
+                  tone="running"
+                  label={$t(risksTruncated ? 'isms.types.in-review-more' : 'isms.types.in-review', {
+                    count: inReviewCount(risks),
+                  })}
+                />
+              {/if}
+            </span>
+          {/if}
         </RowLink>
       </li>
     </ul>

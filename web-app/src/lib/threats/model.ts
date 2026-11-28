@@ -155,6 +155,28 @@ export function isUntreated(threat: OtmThreat, mitigations: readonly OtmMitigati
 }
 
 /**
+ * @param threat a threat as it is saved
+ * @param mitigations the countermeasures of the model as they are saved
+ * @returns whether the threat may be carried into the risk register: it is accepted, or open with no countermeasure, and it
+ * is not transferred already (AUN-TM-4, rest-api.adoc, Risks from a Gap or a Threat)
+ */
+export function isTransferable(threat: OtmThreat, mitigations: readonly OtmMitigation[]): boolean {
+  if (threat.attributes.transferred) return false;
+  const status = treatmentOf(threat.attributes.status);
+  if (status === 'accepted') return true;
+  return status === 'open' && !mitigations.some((entry) => entry.attributes.threat === threat.id);
+}
+
+/**
+ * @param document the id of the threat model document
+ * @param threat the id of a threat of it
+ * @returns the reference a risk made from the threat names as its origin
+ */
+export function threatOrigin(document: string, threat: string): string {
+  return `threat-models:threat-model/${document}#${threat}`;
+}
+
+/**
  * @param status a status of a threat as the file holds it
  * @returns the status when it is one the application knows, `open` otherwise
  */

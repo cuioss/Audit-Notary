@@ -1,3 +1,24 @@
+<script lang="ts" module>
+  import type { DocumentRead } from '../../api/types';
+
+  /**
+   * A kind of document that is compared with addresses of its own (a risk): where it is kept and where its pages are.
+   * Without it the page is the one of the documents of `isms-core`.
+   */
+  export interface CompareLens {
+    /** The repository the document is kept in. */
+    repository: string;
+    /** The id of the document, as every request names it. */
+    document: string;
+    /** The address of the document, as it is now or as it was at a release or a commit. */
+    documentAddress: (id: string, at?: string | null) => string;
+    /** The address of the comparison of two versions of it. */
+    compareAddress: (id: string, from?: string | null, to?: string | null) => string;
+    /** The level of the list above the document, for the way back. */
+    crumb: (document: DocumentRead) => { label: string; href: string };
+  }
+</script>
+
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
@@ -7,7 +28,7 @@
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
-  import type { DocumentDiff, DocumentRead, JsonSchema, Revision } from '../../api/types';
+  import type { DocumentDiff, JsonSchema, Revision } from '../../api/types';
   import { kindName } from '../../documents/categories';
   import { groupDiff } from '../../documents/diff';
   import { versionOfTag } from '../../documents/history';
@@ -42,14 +63,23 @@
     params: Record<string, string>;
     /** The admitted query of the address: `from` and `to`, a release (`v2`) or a commit id; none of them lists the pairs. */
     query?: Record<string, string>;
+    /** The pages and the repository of a kind of document that has its own; the documents of `isms-core` without it. */
+    lens?: CompareLens;
   }
 
-  let { params, query = {} }: Props = $props();
+  let { params, query = {}, lens }: Props = $props();
+
+  // What differs with the kind of document: where it is kept and the addresses of its pages.
+  const repository = $derived(lens?.repository ?? DOCUMENTS_REPOSITORY);
+  const documentLink = (id: string, at?: string | null) =>
+    (lens?.documentAddress ?? documentAddress)(id, at);
+  const compareLink = (id: string, from?: string | null, to?: string | null) =>
+    (lens?.compareAddress ?? compareAddress)(id, from, to);
 
   // One reading of references for the whole record: the names of people and the titles of documents are asked once.
   provideFormServices(createFormServices());
 
-  let documentId = $derived(params.ismsdocument);
+  let documentId = $derived(lens?.document ?? params.ismsdocument);
   let doc = $state<DocumentRead | null>(null);
   let revisions = $state<Revision[] | null>(null);
   let schema = $state<JsonSchema | null>(null);
@@ -77,8 +107,8 @@
     // The document decides whether the address is a document; a failed read of its schema or its revisions is a failure, not
     // a document that does not exist.
     Promise.allSettled([
-      apiClient.getDocument(DOCUMENTS_REPOSITORY, id),
-      apiClient.listRevisions(DOCUMENTS_REPOSITORY, id),
+      apiClient.getDocument(repository, id),
+      apiClient.listRevisions(repository, id),
       apiClient.getCategorySchema(ISMS_CATEGORY),
     ]).then(([read, listed, schemas]) => {
       if (!live) return;
@@ -138,7 +168,7 @@
     });
     if (!from || from === to) return;
     let live = true;
-    apiClient.getDiffBetween(DOCUMENTS_REPOSITORY, id, from, to).then(
+    apiClient.getDiffBetween(repository, id, from, to).then(
       (answer) => {
         if (live) diff = answer;
       },
@@ -162,16 +192,18 @@
 
   onDestroy(() => breadcrumb.set([]));
 
-  let compareHref = $derived(compareAddress(documentId));
+  let compareHref = $derived(compareLink(documentId));
   $effect(() => {
     breadcrumb.set(
       !missing && doc
         ? [
-            {
-              label: kindName($messagesStore, ISMS_CATEGORY, doc.kind),
-              href: documentsAddress(doc.kind),
-            },
-            { label: doc.title, href: documentAddress(doc.id) },
+            lens
+              ? lens.crumb(doc)
+              : {
+                  label: kindName($messagesStore, ISMS_CATEGORY, doc.kind),
+                  href: documentsAddress(doc.kind),
+                },
+            { label: doc.title, href: documentLink(doc.id) },
             { label: $t('isms.compare.crumb'), href: compareHref },
           ]
         : [],
@@ -287,7 +319,7 @@
             </Button>
           {:else}
             <Link
-              href={compareAddress(doc.id, fromPick, toPick || null)}
+              href={compareLink(doc.id, fromPick, toPick || null)}
               look="primary"
               data-testid="compare-show"
             >
@@ -304,7 +336,7 @@
             <ul class="pairs" data-testid="compare-pairs">
               {#each pairs as pair (pair.to.ref)}
                 <li>
-                  <Link href={compareAddress(doc.id, pair.from.ref, pair.to.ref)}>
+                  <Link href={compareLink(doc.id, pair.from.ref, pair.to.ref)}>
                     {$t('isms.compare.pair', {
                       from: versionOfTag(pair.from.tag ?? pair.from.ref),
                       to: versionOfTag(pair.to.tag ?? pair.to.ref),
@@ -342,7 +374,7 @@
               <dt>{$t('isms.compare.from')}</dt>
               <dd data-testid="compare-side-from">
                 {sideOf(query.from)}
-                <Link href={documentAddress(doc.id, query.from)}>
+                <Link href={documentLink(doc.id, query.from)}>
                   {$t('isms.compare.read', { version: query.from })}
                 </Link>
               </dd>
@@ -352,11 +384,11 @@
               <dd data-testid="compare-side-to">
                 {sideOf(query.to)}
                 {#if query.to}
-                  <Link href={documentAddress(doc.id, query.to)}>
+                  <Link href={documentLink(doc.id, query.to)}>
                     {$t('isms.compare.read', { version: query.to })}
                   </Link>
                 {:else}
-                  <Link href={documentAddress(doc.id)}>
+                  <Link href={documentLink(doc.id)}>
                     {$t('isms.compare.read-current')}
                   </Link>
                 {/if}

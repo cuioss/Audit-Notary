@@ -555,6 +555,18 @@ describe('the SAMM and document requests', () => {
     ]);
   });
 
+  it('reads the register as it is worked on, the gaps of a scope and the draft of a risk from an origin, the reference encoded once', async () => {
+    fetchMock.mockImplementation(async () => json(200, { ok: true }));
+    await client.getRiskList();
+    await client.getSammGaps('pay ments');
+    await client.getRiskDraft('samm-assessments:assessment/payments-2026-q2#sm');
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      '/api/v1/isms/register',
+      '/api/v1/samm/pay%20ments/gaps',
+      '/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm',
+    ]);
+  });
+
   it('reads the pinned models and the trend, and creates a scope and an assessment (SAMM Requests)', async () => {
     fetchMock.mockImplementation(async (path: string) =>
       path === '/api/v1/session' ? json(200, SESSION) : json(200, { ok: true }),

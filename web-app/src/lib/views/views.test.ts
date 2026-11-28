@@ -8,6 +8,7 @@ import { currentLocale } from '../i18n';
 import { session } from '../stores/app';
 import AppRouter from './AppRouter.svelte';
 import DueView from './DueView.svelte';
+import LensPlaceholderView from './LensPlaceholderView.svelte';
 import SettingsView from './SettingsView.svelte';
 import WelcomeView from './WelcomeView.svelte';
 
@@ -221,6 +222,14 @@ describe('AppRouter', () => {
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare', 'document-compare-view'],
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&to=v2', 'document-compare-view'],
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'release-view'],
+    ['/isms/risks', 'risks-view'],
+    ['/isms/risks/new', 'risks-view'],
+    ['/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm', 'risks-view'],
+    ['/isms/risks/r-018', 'risks-view'],
+    ['/isms/risks/r-018?at=v1', 'risks-view'],
+    ['/isms/risks/r-018/release', 'release-view'],
+    ['/isms/risks/r-004/compare', 'document-compare-view'],
+    ['/isms/risks/r-004/compare?from=v1&to=v2', 'document-compare-view'],
     ['/catalogs/team', 'catalogs-view'],
     ['/catalogs/service/payment-api', 'catalogs-view'],
     ['/catalogs/service/new', 'catalogs-view'],
@@ -255,6 +264,9 @@ describe('AppRouter', () => {
     vi.spyOn(apiClient, 'getThreatModel').mockReturnValue(new Promise(() => {}));
     vi.spyOn(apiClient, 'getCategorySchema').mockReturnValue(new Promise(() => {}));
     vi.spyOn(apiClient, 'getRiskRegister').mockReturnValue(new Promise(() => {}));
+    vi.spyOn(apiClient, 'getRiskList').mockReturnValue(new Promise(() => {}));
+    vi.spyOn(apiClient, 'getRiskDraft').mockReturnValue(new Promise(() => {}));
+    vi.spyOn(apiClient, 'getSammGaps').mockReturnValue(new Promise(() => {}));
     vi.spyOn(apiClient, 'listDocuments').mockReturnValue(new Promise(() => {}));
     vi.spyOn(apiClient, 'getDocument').mockReturnValue(new Promise(() => {}));
     vi.spyOn(apiClient, 'listRevisions').mockReturnValue(new Promise(() => {}));
@@ -265,8 +277,10 @@ describe('AppRouter', () => {
     expect(await screen.findByTestId(testId)).toBeInTheDocument();
   });
 
-  it('names the route of a lens view that is not built yet', async () => {
-    render(AppRouter, { pathname: '/isms/risks', onnavigate: () => {} });
+  // Every canonical address has a view now, so the placeholder is reached by no route; it stays until it is removed with the
+  // last step of the plan, and its own test keeps it honest until then.
+  it('names the route of a lens view that is not built yet, in the placeholder view', async () => {
+    render(LensPlaceholderView, { titleKey: 'lens.isms', route: 'isms.risks' });
     expect(await screen.findByTestId('lens-route')).toHaveAttribute('data-route', 'isms.risks');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ISMS');
   });

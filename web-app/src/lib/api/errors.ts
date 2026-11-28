@@ -34,6 +34,11 @@ export const OUTCOMES = [
   'STAGE_STATE',
   'STAGE_LOCKED',
   'STAGES_OPEN',
+  'TRANSFER_PENDING',
+  'ORIGIN_HAS_RISK',
+  'ORIGIN_NOT_RELEASED',
+  'ORIGIN_NOT_A_GAP',
+  'ORIGIN_NOT_TRANSFERABLE',
 ] as const;
 
 /** An outcome of a refusal of the server. */
@@ -161,6 +166,16 @@ export function errorMessageKey(error: unknown): string {
       return 'error.stage-locked';
     case 'STAGES_OPEN':
       return 'error.stages-open';
+    case 'TRANSFER_PENDING':
+      return 'error.transfer-pending';
+    case 'ORIGIN_HAS_RISK':
+      return 'error.origin-has-risk';
+    case 'ORIGIN_NOT_RELEASED':
+      return 'error.origin-not-released';
+    case 'ORIGIN_NOT_A_GAP':
+      return 'error.origin-not-a-gap';
+    case 'ORIGIN_NOT_TRANSFERABLE':
+      return 'error.origin-not-transferable';
     case 'VALIDATION':
       return 'error.validation';
     case 'TIMEOUT':

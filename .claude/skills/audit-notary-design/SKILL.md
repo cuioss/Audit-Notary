@@ -100,6 +100,16 @@ Read the concept first, then the component you are about to change.
    comparison), `NewDocumentSheet` takes `newAddress` and `backAddress`, and `DocumentReleaseView` takes a `lens`. The record of changes
    is `DiffRecord` (`documents/`), which the release page and the comparison share; a lens that shows changes uses it, never a list of
    its own. The review date is a fact in words, never a coloured mark.
+   The risk register is `RisksView` (start › register › risk on `TriagePage`; `RiskListColumn`, `IsmsRiskReleaseView`,
+   `RiskCompareView`) with `lib/isms/risks.ts`, `lists.svelte.ts` (the documents and the register of the first column, read the same
+   way by both views), `review.ts` (the review date as a fact) and `pending.ts`. A risk is the generic sheet with `ISMS_RISKS`; the
+   comparison of two releases is `DocumentCompareView` with a `lens` (`CompareLens`) and the margin's `CompareBlock`, and the release
+   is `DocumentReleaseView` with its `lens` (`words` for the nouns, `explain` for the refusal that only a risk knows). A row of the
+   register has one dot, the rating, and says the state in words; a new risk is `NewDocumentSheet` with `initial` (what the server
+   prepared, the rating never), `origin`, `note` and `aside`, whose create goes through `StepUpHandler`; a form that has not been
+   changed from the suggestion asks nothing when it is left. The gaps of a scope are `GapsSection` in the scope sheet and the
+   transfer of a threat is the `transfer` of `ThreatTable`; each is a link to the form of a new risk (navigation is a link), and a
+   disabled one says why (`Button disabledReason`).
 3. For a chart, use the five series colours in model order (`--color-series-1` … `-5`); they are validated for
    colour-vision and normal-vision separation against both sheet colours (`#ffffff`, `#161d2e`). A new chart colour
    needs the same validation before it lands: with the validator of the `dataviz` skill where your agent has that

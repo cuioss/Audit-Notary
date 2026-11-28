@@ -324,6 +324,8 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . The scope sheet of the lens *SAMM* shows the gaps of the latest released assessment and offers *Create risk* for each; a
   threat of the lens *Threat models* offers *Transfer to risk register*. Both open the new risk prefilled, with the origin as a
   link, and the person completes and saves it.
+. The register has the rating as the one dot of a row, a filter by rating, treatment and state, and a page to compare two releases of
+  a risk, `/isms/risks/<entry>/compare`, as for a document.
 
 == Related
 
