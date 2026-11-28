@@ -5,19 +5,25 @@
   import type { Category } from '../../api/types';
   import { categoryName, kindName } from '../../documents/categories';
   import { messagesStore, t } from '../../i18n';
+  import DefinitionsSection from '../categories/DefinitionsSection.svelte';
 
   /**
    * The first column of the documents lens: the categories whose documents it shows (UC-DOC-1). A row opens the
-   * category's documents; its second line names the document types.
+   * category's documents; its second line names the document types. A user with a right on categories finds the section
+   * *Definitions* under them (UC-KND-2).
    */
   interface Props {
     /** The categories the lens shows, or `null` while loading. */
     categories: Category[] | null;
     /** The selected category. */
     selected: string | null;
+    /** Whether the user holds a right on categories: the definitions are offered. */
+    administer?: boolean;
+    /** Opens an address inside the app. */
+    onnavigate?: (href: string, options?: { replace?: boolean }) => void;
   }
 
-  let { categories, selected }: Props = $props();
+  let { categories, selected, administer = false, onnavigate = () => {} }: Props = $props();
 </script>
 
 <ColumnHead
@@ -54,6 +60,9 @@
       </li>
     {/each}
   </ul>
+{/if}
+{#if administer}
+  <DefinitionsSection {onnavigate} />
 {/if}
 
 <style>

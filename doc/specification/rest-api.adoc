@@ -7630,3 +7630,84 @@ deletion of a repository should ask the step-up and whether a configuration admi
 whether the formats of `category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106);
 whether the list of the definitions should have an address of its own (102); and whether the row editor of the form kit may
 show an array of scalars inside a row as a table of one column, so that a `rights` row can be completed (126).
+
+*Decided provisionally* with the category UI (part A of the web app: the definitions, the editor and the review of an activation;
+UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each one. The numbering goes on:
+
+[start=127]
+. *The definitions are a section of the first column of the lens Documents, and the lens stays when it has one category.* A user with
+  `administer-categories` or `administer-configuration` finds *Definitions* under the categories whose documents the lens shows: a
+  row per category of `GET /api/v1/admin/categories` (origin, on or off, the number of document types and of documents, a note when
+  the caller has a draft) linking to `/categories/<category>/edit`, and the act *New category*. The lens does not open the one generic
+  category on its own for such a user, because the column holds the definitions. The section reads the list again on
+  `category-activated` and `configuration-applied`. A `403` of the list, with a right in the session, is a notice in the section; an
+  address of `/edit` or `/activate` whose definition answers `404` or `403` is the not-found view, as the addresses say.
+. *A file is named by what it is for, never by its format.* The files of a definition are *Category*, *Document types*, *Fields of
+  Note*, *Steps of Note*, *Output of Note*, *Guide stride* and *Texts in English*; the path (`note/schema.json`) is neither a label
+  nor a hint, it is only the `file` of the address. The names of the document types are those of the draft's typed texts, then the
+  catalogue's.
+. *The files are text areas set as code, and a problem is shown by an act.* The text of a file is a `TextArea` with the property
+  `code` (monospace, no wrapping, no spell-check): the one exception to "monospace only for what is compared or copied" of the visual
+  design, because the columns of a file carry its meaning. There is no gutter of line numbers; a problem that names a line has the act
+  *Show in the file*, which puts the cursor and the selection on that line. A file with errors carries the box *n to fix* in the list
+  of the files; a warning is a dot in the list of its file only.
+. *The page never writes on opening, so a draft that was read is not checked until it is kept.* The draft is kept after a second of
+  rest and on *Keep and check*, which sends it also when nothing changed (that is how a draft that was read gets its check); before the
+  first keep of the visit the margin says *Not checked in this visit*. A person who leaves with typing the server does not hold yet
+  is asked first. The review is offered as a link when the draft is kept and no error is marked, as *Keep, then review and activate*
+  when typing is not kept, and disabled with its reason while an error is marked or the person has no draft.
+. *The form is built in the browser with the typed texts, the output on the server on demand.* `SchemaForm` takes a new property
+  `messages` (the typed `messages_<language>.properties` of the draft for the language of the interface, else the first messages
+  file); a text the draft lacks shows the property name, which makes the missing text visible. The sample is kept per document type
+  and reset when another one is shown. A schema that does not read or has no properties is told in place of the form (*The form
+  appears as soon as the fields can be read*), and a form that fails to draw is caught and told. The output is asked for with *Show
+  the output*, keeps the draft first, sends the sample with the document type, and then follows every keep and every change of the
+  sample; `TEMPLATE_INVALID` is told with its place, `RENDER_UNAVAILABLE`, `TOO_LARGE` and a document type without an output
+  (`html: null`) in words of their own. A delivered category has the form and no output (it has no draft to render).
+. *The review of an activation is a page of its own that shares the pieces of the release, not the flow.* `ReleaseFlow` is bound to
+  `POST /api/v1/releases`, to the seal and to the words of a release; the activation reads a diff of files, a report of documents
+  and a different act. The page is a `WizardPage` with a `Sheet`, `DiffRecord`, `StepUpHandler` and `StepUpDialog`, no seal and no
+  mascot (an activation is not a release). The act reads *Activate*; the margin says that the person confirms their identity once
+  more before the activation. The diff draws a file as a section named by what the file is for (*new* or *removed* for such a file),
+  a change by its place (`properties › status › enum`; the whole text of a template has none) and a value as text or compact data.
+. *Saved documents that would fail are confirmed in a question the server's answer opens.* The first request is sent with
+  `acknowledgeFailing: false`; `409 DOCUMENTS_WOULD_FAIL` opens a dialog that says, with the counts of the server, how many documents
+  that are not released do not fit, that they stay as they are and that their next save asks for the fields the new form needs, and
+  how many released documents do not fit and stay as they were released; its act *Activate* sends the request again with
+  `acknowledgeFailing: true`, *Back to the review* sends nothing. The report on the page (`GET …/compatibility`) informs; the
+  question is the server's, so that the counts are those of the moment of the activation.
+. *The step-up is the handler's and comes last.* The activation goes through `StepUpHandler` with `asks: false`: the dialog of the
+  password method opens only when the server answers `STEP_UP_REQUIRED`, which it does after every other check, and the redirect of
+  the other methods leaves then. The acknowledgement of the failing documents is kept in `sessionStorage` (one key per category, the
+  value the `at` of the reviewed draft) while the app leaves, and taken on the way back, so that a person who confirmed is not asked
+  a second time (PROVISIONAL: to be replaced by the pending action of Token Sheriff, SESSION-8).
+. *The refusals of an activation are told in words, and those that change what was reviewed read the review again.* `OVERTAKEN` names
+  who activated and when (`active.by.name`, `active.at`), says that the draft is kept and was not merged, and reads the definition, the
+  diff and the report again; `CHANGED_SINCE_REVIEW` does the same and forgets the acknowledgement; `CATEGORY_INVALID` lists the errors
+  with their place and a link to their file in the editor; `NO_DRAFT`, `NO_CHANGES`, `DELIVERED` and `GIT_UNAVAILABLE` are notices;
+  every other refusal is the generic text of its outcome.
+. *A delivered category has a review page that only says so.* `/categories/<delivered>/activate` is no not-found view (the category
+  exists); it says that a delivered category cannot be activated, names the copy as the way on, and asks the server for nothing but
+  the definition. A custom category without a draft, or with no change, shows the empty state *Nothing to activate* and a disabled act.
+. *The result says what stays off.* After `ACTIVATED` the page shows the commit and the time; with `enabled: false` it says that the
+  category stays off until a configuration administrator switches it on, and with `excludedKinds` it names the document types that
+  stay off. The way on is *Open the category*, the editor.
+. *Another activation while the editor is open is told, and nothing typed is touched.* `category-activated` of the open category (and
+  `configuration-applied`) reads the definition again for its active version and its history only; a version other than the one the
+  page started from is a notice naming who activated and when, and the draft is left to the review, whose `OVERTAKEN` is the
+  authority. The shell reads the session and the status again on `configuration-applied`, so that the rail and the rights follow.
+. *One dialog creates a category.* *New category* (from the definitions) asks the id, checked against `[a-z0-9][a-z0-9-]{0,63}` before
+  anything is sent, and, optionally, the category to copy; *Copy this category* (from a definition) asks only the id. A refusal
+  belongs to the id (`ID_TAKEN`, `VALIDATION` at `/id`) or is told above the form (a category to copy that is gone, any other); the
+  page then follows the `address` the server named when it is a canonical address, else the editor of the new id.
+
+For the owner, besides the questions of the earlier points: whether the editor should check the draft when it opens, which writes a
+draft that was only read (130: today the check runs with the first keep); whether a gutter of line numbers, or a real code editor,
+is wanted beside the text areas set as code, which would be a new dependency (129); whether the path of a file should be shown as a
+secondary line under its name, since it is the one identifier a person copies into a ticket (128); whether the review of an
+activation should become a variant of the flow of the release, with the seal and the words of a release, instead of a page that
+shares only its pieces (132); whether the confirmation of the documents that would fail should be a control of the page (a box to
+tick before *Activate*) instead of the server-driven question, which costs one request more and asks again after a step-up without
+the note in `sessionStorage` (133, 134); whether the review of a delivered category should be the not-found view (136); and whether a
+configuration administrator, who may do what a category administrator may, is offered the editing acts of a category (the mock
+answers the writes of `config-admin` with `MOCK_NO_ROUTE`, a documented limit of the mock).

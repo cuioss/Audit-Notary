@@ -302,3 +302,35 @@ describe('SchemaForm: the state it reports', () => {
     expect(component.focusField('')).toBe(false);
   });
 });
+
+describe('SchemaForm: the texts of a draft', () => {
+  const TYPED = {
+    'category.test-note.note.field.title': 'Headline',
+    'category.test-note.note.field.status': 'Stage',
+    'category.test-note.note.field.status.option.open': 'Still open',
+    'category.test-note.note.field.actions': 'To do',
+    'category.test-note.note.field.actions.what': 'Task',
+  };
+
+  it('takes its labels, options and table from the messages it is given, and not from the catalogue', async () => {
+    await open('test-note', {}, { messages: TYPED });
+    expect(field('Headline')).toBeInTheDocument();
+    expect(field('Stage')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Title/)).toBeNull();
+    // A text the draft does not have shows the name of the property, on purpose, even where the catalogue has one.
+    expect(field('noted')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Still open' })).toBeInTheDocument();
+    expect(screen.getByText('To do')).toBeInTheDocument();
+  });
+
+  it('reads the options of a read-only form from them too', async () => {
+    await open('test-note', { status: 'open' }, { messages: TYPED, readonly: true });
+    expect(screen.getAllByText('Still open').length).toBeGreaterThan(0);
+  });
+
+  it('gives the row editor of a table the same texts', async () => {
+    await open('test-note', { actions: [{ what: 'Rotate the keys' }] }, { messages: TYPED });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    expect(screen.getByLabelText(/^Task/)).toBeInTheDocument();
+  });
+});

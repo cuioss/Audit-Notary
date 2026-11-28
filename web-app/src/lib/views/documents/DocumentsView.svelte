@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { get } from 'svelte/store';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
@@ -20,6 +21,7 @@
     repositoriesOf,
   } from '../../documents/categories';
   import { LIFECYCLE_EVENTS } from '../../api/types';
+  import { canAdminister } from '../../categories/model';
   import { messagesStore, t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -76,6 +78,8 @@
     failures = rest;
   }
 
+  /** A category administrator also finds the definitions in the first column, so the list stays even with one category. */
+  let administer = $derived(canAdminister($session));
   let shown = $derived((categories ?? []).filter(isShown));
   let category = $derived(categories?.find((entry) => entry.id === params.category) ?? null);
   /** The schemas of the category of the address: those read for another category are no schemas here. */
@@ -127,7 +131,7 @@
         succeed('categories');
         const only = list.categories.filter(isShown);
         // With one category the lens opens it.
-        if (route === 'categories' && only.length === 1) {
+        if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
           onnavigate(`/categories/${only[0].id}`, { replace: true });
         }
       })
@@ -288,7 +292,7 @@
 
   let levels: Level[] = $derived.by(() => {
     const chain: Level[] = [];
-    if (route === 'categories' || shown.length > 1 || categories === null) {
+    if (route === 'categories' || shown.length > 1 || categories === null || administer) {
       chain.push({
         key: 'categories',
         kind: 'category',
@@ -367,6 +371,8 @@
         <CategoryListColumn
           categories={categories === null ? null : shown}
           selected={params.category ?? null}
+          {administer}
+          {onnavigate}
         />
       {:else if level.key === 'new'}
         {#if category}

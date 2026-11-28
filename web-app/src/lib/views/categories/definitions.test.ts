@@ -1,0 +1,262 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { categoryList } from '../../documents/categories';
+import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import DocumentsView from '../documents/DocumentsView.svelte';
+import DefinitionsSection from './DefinitionsSection.svelte';
+
+/**
+ * The section *Definitions* of the lens Documents and the act that starts a category (UC-KND-2, UC-KND-3), against the
+ * profiles `category-admin`, `config-admin` and `workshop` of the mock (AUN-TEST-1). The day is the mock's, 2026-11-26.
+ */
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-11-26T10:00:00Z'));
+});
+
+afterEach(() => {
+  resetKit();
+  categoryList.set(null);
+});
+
+/** Opens the lens with a profile. */
+async function openLens(
+  profile: string,
+  route = 'categories',
+  params: Record<string, string> = {},
+  lang: 'en' | 'de' = 'en',
+  answers: Record<string, unknown> = {},
+): Promise<Kit & { onnavigate: ReturnType<typeof vi.fn> }> {
+  const kit = await useProfile(profile, lang, answers);
+  const onnavigate = vi.fn();
+  render(DocumentsView, { route, params, onnavigate });
+  return { ...kit, onnavigate };
+}
+
+describe('the definitions of the lens Documents', () => {
+  it('lists every category in the order of the server: delivered or custom, on or off, with its counts', async () => {
+    await openLens('category-admin');
+    const list = await screen.findByTestId('definition-list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+    const samm = screen.getByTestId('definition-samm');
+    expect(samm).toHaveAttribute('href', '/categories/samm/edit');
+    expect(samm).toHaveTextContent('Delivered');
+    expect(samm).toHaveTextContent('On');
+    expect(samm).toHaveTextContent('2 document types');
+    expect(samm).toHaveTextContent('10 documents');
+    const note = screen.getByTestId('definition-test-note');
+    expect(note).toHaveTextContent('Custom');
+    expect(note).toHaveTextContent('One document type');
+    expect(note).toHaveTextContent('9 documents');
+    // The draft of the caller is told on its row, and only there.
+    expect(note).toHaveTextContent('Your draft is kept');
+    expect(samm).not.toHaveTextContent('Your draft');
+    const minutes = screen.getByTestId('definition-meeting-minutes');
+    expect(minutes).toHaveTextContent('Off');
+    expect(minutes).toHaveTextContent('2 documents');
+    expect(screen.getByTestId('definition-supplier-assessment')).toHaveTextContent('No documents');
+    expect(screen.getByRole('heading', { name: 'Definitions' })).toBeInTheDocument();
+  });
+
+  it('keeps the documents of the category above it and stays when the lens has only one category', async () => {
+    const { onnavigate } = await openLens('category-admin');
+    await screen.findByTestId('definition-list');
+    expect(screen.getByTestId('category-list')).toBeInTheDocument();
+    // The one generic category is not opened for an administrator: the definitions stay in the first column.
+    await vi.advanceTimersByTimeAsync(50);
+    expect(onnavigate).not.toHaveBeenCalled();
+  });
+
+  it('is read in German with the words of the domain only', async () => {
+    await openLens('category-admin', 'categories', {}, 'de');
+    const samm = await screen.findByTestId('definition-samm');
+    expect(samm).toHaveTextContent('Mitgeliefert');
+    expect(samm).toHaveTextContent('2 Dokumenttypen');
+    expect(screen.getByTestId('definition-meeting-minutes')).toHaveTextContent('Aus');
+    expect(screen.getByRole('heading', { name: 'Definitionen' })).toBeInTheDocument();
+    expect(screen.getByTestId('definition-new')).toHaveTextContent('Neue Kategorie');
+  });
+
+  it('is the place of a configuration administrator too, who has no category to open', async () => {
+    await openLens('config-admin');
+    const list = await screen.findByTestId('definition-list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+    expect(screen.getByText('No document categories')).toBeInTheDocument();
+    // A draft is the caller's own: this person has none.
+    expect(screen.getByTestId('definition-test-note')).not.toHaveTextContent('Your draft');
+  });
+
+  it('is not offered to a person without a right on categories', async () => {
+    const { requests } = await openLens('workshop');
+    await screen.findByTestId('category-list');
+    expect(screen.queryByTestId('definitions')).not.toBeInTheDocument();
+    expect(requests.some((request) => request.includes('/admin/'))).toBe(false);
+  });
+
+  it('keeps the definitions when a category is opened', async () => {
+    await openLens('category-admin', 'categories.category', { category: 'test-note' });
+    await screen.findByTestId('definition-list');
+    expect(screen.getByTestId('category-test-note')).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('the section when the list cannot be read', () => {
+  it('tells a refusal in words and offers no new category', async () => {
+    await useProfile('category-admin', 'en', {
+      'GET /api/v1/admin/categories': new Response('{"outcome":"FORBIDDEN"}', { status: 403 }),
+    });
+    render(DefinitionsSection, { onnavigate: vi.fn() });
+    expect(await screen.findByTestId('definitions-forbidden')).toHaveTextContent(
+      'You may not see the definitions',
+    );
+    expect(screen.queryByTestId('definition-new')).not.toBeInTheDocument();
+  });
+
+  it('says that the Git server cannot be reached, and reads again on the retry', async () => {
+    const kit = await useProfile('category-admin', 'en', {
+      'GET /api/v1/admin/categories': new Response('{"outcome":"GIT_UNAVAILABLE"}', {
+        status: 503,
+      }),
+    });
+    render(DefinitionsSection, { onnavigate: vi.fn() });
+    const failure = await screen.findByTestId('definitions-failure');
+    expect(failure).toHaveTextContent('Git server');
+    expect(
+      kit.requests.filter((request) => request === 'GET /api/v1/admin/categories'),
+    ).toHaveLength(1);
+    await fireEvent.click(within(failure).getByRole('button', { name: 'Try again' }));
+    await waitFor(() =>
+      expect(
+        kit.requests.filter((request) => request === 'GET /api/v1/admin/categories'),
+      ).toHaveLength(2),
+    );
+  });
+
+  it('reads the list again when a category was activated or a configuration applied', async () => {
+    const kit = await openLens('category-admin');
+    await screen.findByTestId('definition-list');
+    const before = kit.requests.filter(
+      (request) => request === 'GET /api/v1/admin/categories',
+    ).length;
+    kit.emit('category-activated', { category: 'test-note', commit: 'e3a9c52' });
+    await waitFor(() =>
+      expect(
+        kit.requests.filter((request) => request === 'GET /api/v1/admin/categories'),
+      ).toHaveLength(before + 1),
+    );
+    kit.emit('document-saved', {});
+    kit.emit('configuration-applied', { commit: 'x' });
+    await waitFor(() =>
+      expect(
+        kit.requests.filter((request) => request === 'GET /api/v1/admin/categories'),
+      ).toHaveLength(before + 2),
+    );
+  });
+});
+
+describe('the new category', () => {
+  /** Opens the dialog of the section. */
+  async function openDialog(profile = 'category-admin', lang: 'en' | 'de' = 'en') {
+    const kit = await useProfile(profile, lang);
+    const onnavigate = vi.fn();
+    render(DefinitionsSection, { onnavigate });
+    await screen.findByTestId('definition-list');
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    return { ...kit, onnavigate, form: await screen.findByTestId('new-category-form') };
+  }
+
+  it('creates a blank category: the id alone, then the editor of the draft', async () => {
+    const { bodies, onnavigate, form } = await openDialog();
+    expect(within(form).getByText(/only you see/)).toBeInTheDocument();
+    expect(screen.getByTestId('new-category-submit')).toHaveTextContent('Create category');
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'access-review' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/access-review/edit'));
+    expect(bodies.find((entry) => entry.request === 'POST /api/v1/admin/categories')?.body).toEqual(
+      {
+        id: 'access-review',
+      },
+    );
+  });
+
+  it('copies a category the person chooses, and says what the copy does with the document types', async () => {
+    const { bodies, onnavigate } = await openDialog();
+    const choice = screen.getByLabelText('Copy of');
+    await fireEvent.change(choice, { target: { value: 'test-note' } });
+    expect(screen.getByText(/Every document type of the copy gets the new id/)).toBeInTheDocument();
+    expect(screen.getByTestId('new-category-submit')).toHaveTextContent('Create the copy');
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'access-review' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    await waitFor(() => expect(onnavigate).toHaveBeenCalled());
+    expect(bodies.find((entry) => entry.request === 'POST /api/v1/admin/categories')?.body).toEqual(
+      {
+        id: 'access-review',
+        copyOf: 'test-note',
+      },
+    );
+  });
+
+  it('asks for an id of the right form before it sends anything', async () => {
+    const { requests } = await openDialog();
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    expect(screen.getByText('Enter an id for the new category.')).toBeInTheDocument();
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'No Good' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    expect(
+      screen.getByText(/Use lower-case letters, digits and hyphens, starting with/),
+    ).toBeInTheDocument();
+    expect(requests.some((request) => request.startsWith('POST'))).toBe(false);
+  });
+
+  it('tells an id that is taken at the field, and a form the server refused in the words of the id', async () => {
+    const kit = await useProfile('category-admin#category-id-taken');
+    const onnavigate = vi.fn();
+    render(DefinitionsSection, { onnavigate });
+    await screen.findByTestId('definition-list');
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'samm' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    expect(await screen.findByText(/A category with this id exists already/)).toBeInTheDocument();
+    expect(onnavigate).not.toHaveBeenCalled();
+    kit.scenario.goto('category-create-invalid');
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    expect(
+      await screen.findByText(/Use lower-case letters, digits and hyphens, starting with/),
+    ).toBeInTheDocument();
+  });
+
+  it('tells a category to copy that is gone, and any other refusal, above the form', async () => {
+    const kit = await openDialog();
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'x1' },
+    });
+    const missing = new Response('{"outcome":"NOT_FOUND"}', { status: 404 });
+    vi.stubGlobal('fetch', async () => missing.clone());
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    expect(await screen.findByText(/The category to copy no longer exists/)).toBeInTheDocument();
+    vi.stubGlobal('fetch', async () => new Response('{"outcome":"FORBIDDEN"}', { status: 403 }));
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    await waitFor(() => expect(screen.getAllByTestId('notice').length).toBeGreaterThan(0));
+    expect(kit.onnavigate).not.toHaveBeenCalled();
+  });
+
+  it('forgets what was typed when it is cancelled, and is read in German', async () => {
+    await openDialog('category-admin', 'de');
+    expect(screen.getByLabelText('Kennung der neuen Kategorie')).toBeInTheDocument();
+    await fireEvent.input(screen.getByLabelText('Kennung der neuen Kategorie'), {
+      target: { value: 'abc' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    expect(screen.getByLabelText('Kennung der neuen Kategorie')).toHaveValue('');
+    expect(screen.getByTestId('new-category-submit')).toHaveTextContent('Kategorie anlegen');
+  });
+});

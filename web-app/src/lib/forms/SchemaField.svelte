@@ -38,8 +38,9 @@
 
   const form = useForm();
 
-  let label = $derived(labelOf($messagesStore, form.category, form.kind, node.path, node.name));
-  let help = $derived(helpOf($messagesStore, form.category, form.kind, node.path));
+  let words = $derived(form.messages ?? $messagesStore);
+  let label = $derived(labelOf(words, form.category, form.kind, node.path, node.name));
+  let help = $derived(helpOf(words, form.category, form.kind, node.path));
   let hints = $derived(
     [help, node.schema['x-free-text'] === true ? $t('form.hint.no-personal-notes') : null].filter(
       (line): line is string => !!line,
@@ -80,7 +81,7 @@
     const members = enumMembers(node.schema) ?? [];
     const offered = members.map((member, index) => ({
       value: String(index),
-      label: optionOf($messagesStore, form.category, form.kind, node.path, member),
+      label: optionOf(words, form.category, form.kind, node.path, member),
     }));
     return heldIndex() === 'held' ? [{ value: 'held', label: String(value) }, ...offered] : offered;
   }

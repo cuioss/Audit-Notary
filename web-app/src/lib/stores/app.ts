@@ -90,6 +90,11 @@ export async function boot(
     if (event === 'status' && data && typeof data === 'object') {
       status.set(data as Status);
     }
+    if (event === 'configuration-applied') {
+      // A configuration took effect (UC-OPS-6, UC-KND-4): the rights, the categories and the repositories may have changed,
+      // so the session and the status are read again; a changed session makes the shell read the categories again.
+      readAgain(client);
+    }
   });
   bootPhase.set('ready');
   let firstLoginRequired = false;
@@ -104,6 +109,23 @@ export async function boot(
       stopState();
     },
   };
+}
+
+/**
+ * Reads the session and the status again after a configuration took effect (rest-api.adoc, The Rights and Where the Requests
+ * Live). A read that fails leaves what the app has: the next event or the next start reads again.
+ *
+ * @param client the client
+ */
+function readAgain(client: ApiClient): void {
+  client.getSession().then(
+    (current) => session.set(current),
+    () => {},
+  );
+  client.getStatus().then(
+    (current) => status.set(current),
+    () => {},
+  );
 }
 
 /** The pause before a failed session read is repeated while the event stream is connected. */

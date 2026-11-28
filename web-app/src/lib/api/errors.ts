@@ -39,6 +39,13 @@ export const OUTCOMES = [
   'ORIGIN_NOT_RELEASED',
   'ORIGIN_NOT_A_GAP',
   'ORIGIN_NOT_TRANSFERABLE',
+  'DELIVERED',
+  'NO_DRAFT',
+  'NO_CHANGES',
+  'OVERTAKEN',
+  'CATEGORY_INVALID',
+  'DOCUMENTS_WOULD_FAIL',
+  'TEMPLATE_INVALID',
 ] as const;
 
 /** An outcome of a refusal of the server. */
@@ -176,6 +183,14 @@ export function errorMessageKey(error: unknown): string {
       return 'error.origin-not-a-gap';
     case 'ORIGIN_NOT_TRANSFERABLE':
       return 'error.origin-not-transferable';
+    case 'DELIVERED':
+      return 'error.category-delivered';
+    case 'NO_DRAFT':
+      return 'error.category-no-draft';
+    case 'NO_CHANGES':
+      return 'error.category-no-changes';
+    case 'CATEGORY_INVALID':
+      return 'error.category-invalid';
     case 'VALIDATION':
       return 'error.validation';
     case 'TIMEOUT':

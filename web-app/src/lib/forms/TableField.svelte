@@ -43,7 +43,13 @@
   let columns = $derived(
     columnNodes.map((column): TableColumn => ({
       key: column.pointer === '' ? '(item)' : column.name,
-      label: labelOf($messagesStore, form.category, form.kind, column.path, column.name),
+      label: labelOf(
+        form.messages ?? $messagesStore,
+        form.category,
+        form.kind,
+        column.path,
+        column.name,
+      ),
     })),
   );
   let minItems = $derived(typeof node.schema.minItems === 'number' ? node.schema.minItems : 0);

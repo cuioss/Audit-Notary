@@ -13,6 +13,8 @@
   import NotFoundView from './NotFoundView.svelte';
   import SettingsView from './SettingsView.svelte';
   import WelcomeView from './WelcomeView.svelte';
+  import ActivationView from './categories/ActivationView.svelte';
+  import CategoryEditorView from './categories/CategoryEditorView.svelte';
   import DocumentReleaseView from './documents/DocumentReleaseView.svelte';
   import CatalogsView from './catalogs/CatalogsView.svelte';
   import ImportView from './directory/ImportView.svelte';
@@ -92,10 +94,13 @@
   {#key `${address.params.category}/${address.params.document}`}
     <DocumentReleaseView params={address.params} />
   {/key}
-{:else if route === 'categories.edit' || route === 'categories.activate'}
-  <!-- The editor and the review of an activation: addresses of the contract, views of the UI step. -->
-  {#key route}
-    <LensPlaceholderView titleKey={routeTitleKey(route)} {route} />
+{:else if route === 'categories.edit' && address}
+  {#key address.params.category}
+    <CategoryEditorView params={address.params} query={address.query} {onnavigate} />
+  {/key}
+{:else if route === 'categories.activate' && address}
+  {#key address.params.category}
+    <ActivationView params={address.params} />
   {/key}
 {:else if lensOf(route) === 'categories' && address}
   <DocumentsView {route} params={address.params} query={address.query} {onnavigate} />

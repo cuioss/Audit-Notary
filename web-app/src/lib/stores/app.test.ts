@@ -57,6 +57,36 @@ describe('boot', () => {
     result.stop();
   });
 
+  it('reads the session and the status again when a configuration took effect', async () => {
+    let listener: ((event: string, data: unknown) => void) | undefined;
+    const reread: Session = {
+      ...SESSION,
+      firstLoginRequired: false,
+      rights: [{ repository: 'configuration', actions: ['administer-categories'] }],
+    };
+    const getSession = vi.fn().mockResolvedValueOnce(SESSION).mockResolvedValue(reread);
+    const getStatus = vi
+      .fn()
+      .mockResolvedValueOnce(STATUS)
+      .mockResolvedValue({ ...STATUS, version: '2.0' });
+    const client = fakeClient({ getStatus, getSession });
+    vi.spyOn(client, 'subscribeEvents').mockImplementation((fn) => {
+      listener = fn;
+      return () => {};
+    });
+    const result = await boot(client);
+    listener?.('configuration-applied', { commit: 'f2a5c88' });
+    await vi.waitFor(() => expect(get(session)?.rights).toHaveLength(1));
+    await vi.waitFor(() => expect(get(status)?.version).toBe('2.0'));
+    // A read that fails leaves what the app has.
+    getSession.mockRejectedValue(new Error('down'));
+    getStatus.mockRejectedValue(new Error('down'));
+    listener?.('configuration-applied', { commit: 'x' });
+    await Promise.resolve();
+    expect(get(session)?.rights).toHaveLength(1);
+    result.stop();
+  });
+
   it('waits for the login on a 401', async () => {
     const client = fakeClient({
       getStatus: vi.fn().mockRejectedValue(new Error('down')),

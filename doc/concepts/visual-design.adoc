@@ -156,7 +156,8 @@ values in text or a table as well.
   Font License 1.1 (link:https://github.com/adobe-fonts/source-serif/blob/4.005R/LICENSE.md[`LICENSE.md` of
   `adobe-fonts/source-serif`, release 4.005R]).
 * No labels in capitals, no strings of facts joined by dots: facts are a list of terms and values.
-* Monospace only for what a person compares or copies: release tags, pseudonyms.
+* Monospace only for what a person compares or copies: release tags, pseudonyms; and for the text of a file that is edited as text,
+  where the columns carry the meaning (the files of a category's definition, a `TextArea` set as `code`).
 
 == What Stays from pm-web-app
 

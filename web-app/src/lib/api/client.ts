@@ -14,8 +14,16 @@ import type {
   CatalogRetired,
   CatalogSaved,
   CatalogSchema,
+  Activated,
   CategoryList,
   CategorySchema,
+  Compatibility,
+  Definition,
+  DefinitionCreated,
+  DefinitionDiff,
+  DefinitionDraftKept,
+  DefinitionList,
+  DefinitionPreview,
   CreateRequest,
   Created,
   DocumentList,
@@ -387,6 +395,137 @@ export class ApiClient {
    */
   getCategorySchema(category: string): Promise<CategorySchema> {
     return this.request<CategorySchema>('GET', `/api/v1/categories/${seg(category)}/schema`);
+  }
+
+  /**
+   * Every category of the installation, delivered or custom, on or off, with its document types (UC-KND-2). PROVISIONAL
+   * (rest-api.adoc, The Categories).
+   *
+   * @returns the categories, the draft of the caller named on its row
+   * @throws ApiError `FORBIDDEN` for a user without a right on categories
+   */
+  listDefinitions(): Promise<DefinitionList> {
+    return this.request<DefinitionList>('GET', '/api/v1/admin/categories');
+  }
+
+  /**
+   * The definition of a category: its row, its history and its files as text; the files of the caller's draft while it has
+   * one (UC-KND-2, UC-KND-3). PROVISIONAL.
+   *
+   * @param category the category id
+   * @returns the definition
+   * @throws ApiError `NOT_FOUND` for an unknown category, `FORBIDDEN` without a right
+   */
+  getDefinition(category: string): Promise<Definition> {
+    return this.request<Definition>('GET', `/api/v1/admin/categories/${seg(category)}`);
+  }
+
+  /**
+   * Creates the draft of a new category: a blank one, or a copy of another (UC-KND-2, UC-KND-3). Nothing is written to Git.
+   * PROVISIONAL.
+   *
+   * @param id the id of the new category
+   * @param copyOf the category to copy, delivered or custom; none for a blank one
+   * @returns the id and the address of the editor
+   * @throws ApiError `ID_TAKEN`, `NOT_FOUND` for an unknown `copyOf`, `VALIDATION` for an id of a wrong form
+   */
+  createDefinition(id: string, copyOf?: string): Promise<DefinitionCreated> {
+    return this.request<DefinitionCreated>(
+      'POST',
+      '/api/v1/admin/categories',
+      copyOf ? { id, copyOf } : { id },
+    );
+  }
+
+  /**
+   * Keeps the working set of the editor as the caller's own draft and checks it, in one request (UC-KND-3). PROVISIONAL.
+   *
+   * @param category the category id
+   * @param files every file of the draft with its whole text
+   * @returns when the draft was kept, and the problems of the check
+   * @throws ApiError `DELIVERED` for a delivered category, `VALIDATION` for a path or a size the layout refuses
+   */
+  keepDefinitionDraft(
+    category: string,
+    files: { path: string; content: string }[],
+  ): Promise<DefinitionDraftKept> {
+    return this.request<DefinitionDraftKept>(
+      'PUT',
+      `/api/v1/admin/categories/${seg(category)}/draft`,
+      { files },
+    );
+  }
+
+  /**
+   * The output the template of a document type of the draft makes of sample data, rendered and sanitised by the server
+   * (UC-KND-3). Nothing is stored. PROVISIONAL.
+   *
+   * @param category the category id
+   * @param kind the document type
+   * @param sample the sample data of the form; never saved
+   * @returns the sanitised HTML, `null` for a document type without a template
+   * @throws ApiError `TEMPLATE_INVALID` (`details.problems`), `RENDER_UNAVAILABLE`, `TOO_LARGE`
+   */
+  previewDefinition(
+    category: string,
+    kind: string,
+    sample: JsonObject,
+  ): Promise<DefinitionPreview> {
+    return this.request<DefinitionPreview>(
+      'POST',
+      `/api/v1/admin/categories/${seg(category)}/preview`,
+      { kind, sample },
+    );
+  }
+
+  /**
+   * The saved documents of every changed document type validated against the draft, the unreleased ones that would fail
+   * and the released ones apart (UC-KND-4). Writes nothing and asks for no step-up. PROVISIONAL.
+   *
+   * @param category the category id
+   * @returns the report
+   */
+  getCompatibility(category: string): Promise<Compatibility> {
+    return this.request<Compatibility>(
+      'GET',
+      `/api/v1/admin/categories/${seg(category)}/compatibility`,
+    );
+  }
+
+  /**
+   * The diff of the files of a category, the active version against the draft (UC-KND-4). PROVISIONAL.
+   *
+   * @param category the category id
+   * @returns the changes by file
+   */
+  getDefinitionDiff(category: string): Promise<DefinitionDiff> {
+    return this.request<DefinitionDiff>('GET', `/api/v1/admin/categories/${seg(category)}/diff`);
+  }
+
+  /**
+   * Makes the draft the active version of a custom category (UC-KND-4). PROVISIONAL.
+   *
+   * @param category the category id
+   * @param draft the identity (`at`) of the draft the person reviewed
+   * @param acknowledgeFailing whether the person knows that saved documents that are not released would fail the new form
+   * @param password the renewed password of a local user, if step-up asks for it
+   * @returns the commit
+   * @throws ApiError `DOCUMENTS_WOULD_FAIL`, `OVERTAKEN`, `CHANGED_SINCE_REVIEW`, `CATEGORY_INVALID`, `NO_DRAFT`,
+   * `NO_CHANGES`, `DELIVERED`, `STEP_UP_REQUIRED`, `GIT_UNAVAILABLE`, `REJECTED`
+   */
+  activateDefinition(
+    category: string,
+    draft: string,
+    acknowledgeFailing: boolean,
+    password?: string,
+  ): Promise<Activated> {
+    return this.request<Activated>(
+      'POST',
+      `/api/v1/admin/categories/${seg(category)}/activation`,
+      password === undefined
+        ? { draft, acknowledgeFailing }
+        : { draft, acknowledgeFailing, password },
+    );
   }
 
   /**

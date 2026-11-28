@@ -54,7 +54,10 @@ question before a page with typed content is left (`leave.ts`)
 |The views and the router; one catch-all route stub renders `AppRouter`. `src/lib/views/access/` holds the pages outside
 the shell (`/login`, `/signed-out`, `/login-problem`) and the empty state of a session without rights;
 `src/lib/views/documents/` the generic documents lens (the list of a category, the document sheet with its steps,
-conflicts and earlier states, a new document); its tests read the `workshop` and `read-only` profiles of `web-mock`
+conflicts and earlier states, a new document); its tests read the `workshop` and `read-only` profiles of `web-mock`;
+`src/lib/views/categories/` the definitions of the categories (the section *Definitions* of the lens Documents, the editor at
+`/categories/{category}/edit` and the review of an activation at `/categories/{category}/activate`), whose tests read the
+`category-admin` and `config-admin` profiles; what they know is in `src/lib/categories/`
 |===
 
 == Commands

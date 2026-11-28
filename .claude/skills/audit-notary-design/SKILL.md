@@ -110,6 +110,17 @@ Read the concept first, then the component you are about to change.
    changed from the suggestion asks nothing when it is left. The gaps of a scope are `GapsSection` in the scope sheet and the
    transfer of a threat is the `transfer` of `ThreatTable`; each is a link to the form of a new risk (navigation is a link), and a
    disabled one says why (`Button disabledReason`).
+   `web-app/src/lib/views/categories/` holds the definitions of the categories (UC-KND-2 to UC-KND-4) and what they know is in
+   `web-app/src/lib/categories/` (addresses and rights, the words of a file, the check's problems, the diff of the files, the editor
+   as `editor.svelte.ts`). `DefinitionsSection` is the section *Definitions* of the first column of the lens Documents and
+   `NewCategoryDialog` the one dialog that starts a category (blank or a copy); `CategoryEditorView` is `/categories/{category}/edit`
+   (a `Sheet`: the document types as a `GridTable`, the files as `FileList` links over a `FileEditor`, which is a `TextArea` set as `code`
+   with its `ProblemList`, then the form of the typed fields, which is `SchemaForm` with the property `messages` so that it reads the typed
+   texts, and the output as `OutputPreview`); `ActivationView` is `/categories/{category}/activate` (a `WizardPage` with a `Sheet`: the
+   diff of the files as `DiffRecord`, the `CompatibilityReport`, the act *Activate* through the step-up handler, the confirmation of the
+   documents that would fail as a dialog the server's answer opens). A file is named by what it is for (*Fields of Note*), never by its
+   format or its path; the page of the review shares the pieces of the release and not `ReleaseFlow`, which is bound to the release, its seal
+   and its words.
 3. For a chart, use the five series colours in model order (`--color-series-1` … `-5`); they are validated for
    colour-vision and normal-vision separation against both sheet colours (`#ffffff`, `#161d2e`). A new chart colour
    needs the same validation before it lands: with the validator of the `dataviz` skill where your agent has that
@@ -148,7 +159,8 @@ Read the concept first, then the component you are about to change.
   of scores, the daybook's numerals.
 - Inter is for everything around the record: controls, labels, meta.
 - No labels in capitals, no `A · B · C` meta strings (use a `<dl>` of terms), no arrow appended to a link text.
-- Monospace (`Chip`) only for what is compared or copied: tags, pseudonyms, blob ids.
+- Monospace (`Chip`) only for what is compared or copied: tags, pseudonyms, blob ids; and the text of a file that is edited as
+  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition).
 
 **Tags** (the grammar of `pm-web-app`)
 

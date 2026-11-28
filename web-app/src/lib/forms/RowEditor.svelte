@@ -87,6 +87,7 @@
     category: parent.category,
     kind: parent.kind,
     root: parent.root,
+    messages: parent.messages,
     readonly: false,
     headingLevel: parent.headingLevel + 1,
     showMissing: parent.showMissing,

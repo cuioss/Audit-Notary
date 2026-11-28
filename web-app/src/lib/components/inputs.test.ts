@@ -103,6 +103,45 @@ describe('SegmentedControl', () => {
   });
 });
 
+describe('TextArea as the text of a file', () => {
+  it('is set as code: the monospace face, never wrapped, not spell-checked', () => {
+    render(TextArea, { label: 'File', value: 'a: 1', code: true });
+    const area = screen.getByLabelText('File');
+    expect(area).toHaveClass('area__input--code');
+    expect(area).toHaveAttribute('wrap', 'off');
+    expect(area).toHaveAttribute('spellcheck', 'false');
+  });
+
+  it('is plain text without it', () => {
+    render(TextArea, { label: 'Comment' });
+    const area = screen.getByLabelText('Comment');
+    expect(area).not.toHaveClass('area__input--code');
+    expect(area).not.toHaveAttribute('wrap');
+  });
+
+  it('puts the cursor on a place of the text and scrolls to it', () => {
+    const { component } = render(TextArea, { label: 'File', value: 'one\ntwo\nthree', code: true });
+    const area = screen.getByLabelText('File') as HTMLTextAreaElement;
+    const lineHeight = vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      lineHeight: '20px',
+    } as CSSStyleDeclaration);
+    (component as unknown as { select: (start: number, end: number) => void }).select(8, 13);
+    expect(document.activeElement).toBe(area);
+    expect(area.selectionStart).toBe(8);
+    expect(area.selectionEnd).toBe(13);
+    // The third line, two lines down; the area has no height here, so a third of it is nothing.
+    expect(area.scrollTop).toBe(40);
+    lineHeight.mockRestore();
+  });
+
+  it('leaves the scroll alone where the browser has no line height', () => {
+    const { component } = render(TextArea, { label: 'File', value: 'one\ntwo', code: true });
+    const area = screen.getByLabelText('File') as HTMLTextAreaElement;
+    (component as unknown as { select: (start: number, end: number) => void }).select(4, 7);
+    expect(area.selectionStart).toBe(4);
+  });
+});
+
 describe('TextArea', () => {
   it('binds the text, says hint and error and reports every change', async () => {
     const oninput = vi.fn();
