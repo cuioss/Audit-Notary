@@ -151,6 +151,9 @@ class CategoryAdminStatesTest {
                 assertEquals("DRAFT_SAVED", json(saved).path("outcome").asText());
                 assertEquals(0, json(saved).path("problems").size());
                 var report = get(client, CATS + "/access-review/compatibility");
+                assertEquals(json(saved).path("at"), report.path("draft").path("at"), "the compatibility names the draft the save answered");
+                assertEquals(json(saved).path("at"), copy.path("draft").path("at"), "as do the list and the definition");
+                assertEquals(json(saved).path("at"), definition.path("draft").path("at"));
                 assertEquals("access-review-note", report.path("kinds").get(0).path("id").asText());
                 assertEquals(0, report.path("kinds").get(0).path("checked").asInt());
                 assertTrue(report.path("base").isNull());
@@ -272,7 +275,10 @@ class CategoryAdminStatesTest {
                         () -> assertFalse(de.containsKey("category.test-note.note.field.status.option.decided")),
                         () -> assertTrue(en.containsKey("category.test-note.note.field.status.option.decided")),
                         () -> assertTrue(en.containsKey("category.test-note.note.field.legacy")),
-                        () -> assertEquals(data("admin-category-test-note.json").path("draft"), get(client, CATS + "/test-note").path("draft")));
+                        () -> assertEquals(body.path("at"), get(client, CATS + "/test-note").path("draft").path("at"),
+                                "the definition names the draft that the save answered"),
+                        () -> assertEquals(data("admin-category-test-note.json").path("draft").path("base"),
+                                get(client, CATS + "/test-note").path("draft").path("base")));
             }
         }
     }

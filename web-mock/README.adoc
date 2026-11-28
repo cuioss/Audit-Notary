@@ -232,16 +232,18 @@ compatibility and the preview of `test-note`, the copy of a category and its act
 |`config-admin`
 |`ready`, `configuration-saved`, `configuration-step-up`, `configuration-stepped-up`, `configuration-invalid`,
 `configuration-kind-required`, `configuration-overtaken`, `configuration-overtaken-reread`, `configuration-rejected-head`,
-`configuration-rejected-unsigned`, `configuration-newer-version-head`, `configuration-repositories-pending`,
-`configuration-git-unavailable`
+`configuration-rejected-unsigned`, `configuration-newer-version-head`, `configuration-saved-overtaken`, `configuration-saved-rejected`,
+`configuration-saved-rejected-unsigned`, `configuration-saved-newer`, `configuration-repositories-pending`, `configuration-git-unavailable`
 |A configuration administrator: Noor Haddad holds `administer-configuration` on the alias `configuration` and no other right.
 The configuration (`d41c7a9`, six commits), its schema and the seven categories are read, and every outcome of the save is a
 state (_Categories and Configuration_)
 
 |`new-installation`
-|`ready`, `first-configuration-saved`, `first-configuration-invalid`, `first-configuration-rejected-head`
+|`ready`, `first-configuration-stepped-up`, `first-configuration-saved`, `first-configuration-invalid`,
+`first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`
 |The empty installation (UC-OPS-1): Noor Haddad holds `administer-configuration` and nothing else; the configuration is empty,
-the status lists no repository and the four delivered categories are off. The first save writes `1a2b3c4`
+the status lists no repository and the four delivered categories are off. The first save asks the step-up of the default
+configuration, then writes `1a2b3c4`
 (_Categories and Configuration_)
 
 |`login-trouble`
@@ -2081,8 +2083,9 @@ one failing, two released) to `category-activation-acknowledged`
 |
 |`category-copied`
 |`access-review` is a draft of Alex (2026-11-26T10:03:00Z), a copy of `test-note` with every document type id prefixed and every message
-key renamed: the list has eight rows, the definition and the compatibility of the copy are read, its draft is kept without problems, a
-second create answers `ID_TAKEN`
+key renamed: the list has eight rows, the definition and the compatibility of the copy are read, its draft is kept without problems (the
+save answers the identity `at` of the copy, which the list, the definition and the compatibility name too, because a save moves no
+state), a second create answers `ID_TAKEN`
 
 |
 |`category-id-taken`, `category-create-invalid`
@@ -2092,7 +2095,8 @@ second create answers `ID_TAKEN`
 |`category-draft-problems`
 |Keeping the draft of `test-note` answers six problems (five errors and a warning: a syntax error in `note/schema.json`, the alias
 `test-note-archive`, a `rights` key in the workflow, an unclosed `{{` in the template, a message missing in German and a message that
-no field uses), each with the line and the column of the file; `GET …/test-note` holds the files with the faults
+no field uses), each with the line and the column of the file and the identity `at` of the saved draft; `GET …/test-note` holds the
+files with the faults and the same identity (the list of the categories still names the earlier draft)
 
 |
 |`category-preview-invalid`, `category-preview-unavailable`
@@ -2146,17 +2150,25 @@ answers `409 NO_CHANGES`. The event `configuration-applied` is pushed on entry
 |
 |`configuration-overtaken`, `configuration-overtaken-reread`
 |The reads are those of `ready`; the save answers `409 OVERTAKEN` with the head `a19e3d4` (Sam Okafor) and moves to the second state, whose
-reads are those of `a19e3d4` and whose save answers `SAVED` and moves to `configuration-saved`
+reads are those of `a19e3d4` and whose save keeps what Sam changed (`drafts.expiry` `P14D`), switches `supplier-assessment` on, answers
+`SAVED` as `e7c3b19` and moves to `configuration-saved-overtaken`
 
 |
 |`configuration-rejected-head`, `configuration-rejected-unsigned`, `configuration-newer-version-head`
 |The head `9f3c2b8` was rejected as `INVALID` (three violations, no author) or `UNSIGNED`, or `3e7b1c0` was written by `0.2.0` and is
-skipped; `d41c7a9` is applied (`state` `REJECTED_HEAD` or `NEWER_VERSION_HEAD`); the save answers `SAVED` and moves to
-`configuration-saved`
+skipped; `d41c7a9` is applied (`state` `REJECTED_HEAD` or `NEWER_VERSION_HEAD`); the save is made on top of the head and answers `SAVED`
+as `c4d8e02` (`configuration-saved-rejected`, `configuration-saved-rejected-unsigned`) or `d5a1f37` (`configuration-saved-newer`)
+
+|
+|`configuration-saved-overtaken`, `configuration-saved-rejected`, `configuration-saved-rejected-unsigned`, `configuration-saved-newer`
+|The commit saved on top of the head the editor read: its diff starts from `a19e3d4`, `9f3c2b8` or `3e7b1c0`, and the history of eight
+commits keeps that head (`SUPERSEDED`, `REJECTED` or `SKIPPED`) beside the applied one; a save again answers `409 NO_CHANGES`. The event
+`configuration-applied` is pushed on entry
 
 |
 |`configuration-repositories-pending`
-|The applied configuration is `6a41d9e`: `isms-incidents-2027` is `NOT_YET_SERVED`, `isms-incidents-2018` is `DELETED` (2026-11-25)
+|The applied configuration is `6a41d9e`: `isms-incidents-2027` is `NOT_YET_SERVED`, `isms-incidents-2018` is `DELETED` (2026-11-25); the
+status lists twelve repositories, neither of the two. The state only reads: a save answers `409 NO_CHANGES`
 
 |
 |`configuration-git-unavailable`
@@ -2164,24 +2176,35 @@ skipped; `d41c7a9` is applied (`state` `REJECTED_HEAD` or `NEWER_VERSION_HEAD`);
 
 |`new-installation`
 |`ready`
-|`state` `EMPTY`, no commit, `value` `{}`, no repository; the link `save-first-configuration` answers `200 SAVED` as `1a2b3c4` and moves to
-`first-configuration-saved`
+|`state` `EMPTY`, no commit, `value` `{}`, no repository; the link `save-first-configuration` answers `403 STEP_UP_REQUIRED` (the default
+configuration asks it, and no route of the profile answers a save with success) and moves to `first-configuration-stepped-up`
+
+|
+|`first-configuration-stepped-up`
+|The fresh login is done: the link `save-first-configuration` answers `200 SAVED` as `1a2b3c4` and moves to `first-configuration-saved`
 
 |
 |`first-configuration-saved`
 |`1a2b3c4` is applied (three repositories, two rights, `samm` and `isms` on); the read, the history of one commit, the list of the
-categories and the diff (`from` `null`) say so. The rights of the session stay as they were. The event `configuration-applied` is pushed
-on entry
+categories and the diff (`from` `null`) say so. The rights of the session stay as they were; a save again answers `409 NO_CHANGES`. The
+event `configuration-applied` is pushed on entry
 
 |
-|`first-configuration-invalid`, `first-configuration-rejected-head`
-|The save answers `422` with the first four violations (the pointers are those of a value with thirteen repositories); or the read says
-`EMPTY` with a head that is rejected as unsigned and the save moves on
+|`first-configuration-invalid`
+|The save answers `422` with the first four violations (the pointers are those of a value with thirteen repositories); the validation
+comes before the step-up
+
+|
+|`first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`
+|The read says `EMPTY` with a head `9f3c2b8` that is rejected as unsigned; the save asks for a fresh login first, then answers `SAVED` as
+`7b3d9e1` on top of it and moves to `first-configuration-recovered`, where `7b3d9e1` is applied, the history keeps `9f3c2b8` as `REJECTED`
+and the diff of `7b3d9e1` starts from `9f3c2b8` and holds the whole value (the unsigned commit holds no configuration)
 
 |`catalog-admin`
 |`ready`
 |The Due list of the two expired repositories; the links `delete-incidents-2018` and `delete-pilot-notes` answer `200 DELETED`
-and move to `repository-deleted` or `repository-deleted-pilot`
+and move to `repository-deleted` or `repository-deleted-pilot`. The success is a transition of this state and of the states of the
+deletion only: another state, such as `service-created`, answers `404 MOCK_NO_ROUTE` rather than `DELETED` while the repository stays due
 
 |
 |`repository-deleted`, `repository-deleted-pilot`, `repository-deleted-both`
@@ -2194,11 +2217,13 @@ nothing is due
 
 |
 |`repository-deletion-git-unavailable`
-|The deletion of either alias answers `503 GIT_UNAVAILABLE`; the Due list stays
+|The deletion of either alias answers `503 GIT_UNAVAILABLE`; the Due list stays. The state `git-unavailable` refuses the deletion of both
+aliases the same way
 |===
 
 The deletion of `isms-incidents-2019` answers `409 NOT_EXPIRED` and of an unknown alias `404 NOT_FOUND` in every state that does not
-override it.
+override it. The engine does not read the body of a save, so the head and the value that the editor sends are not checked: the
+state decides what the save answers, and the history and the diff of the state show the head it was made on.
 
 *How the activation works.* The engine matches method, path and query, never the body, so a request answers one thing per state. The
 activation of `test-note` is a chain: in `ready` it answers `409 DOCUMENTS_WOULD_FAIL` and moves to
@@ -2221,8 +2246,11 @@ administration with `403 FORBIDDEN`. The rights of the session do not change aft
 * A `from` and `to` pair other than the default one reaches the route without query; `diff?to=<an unknown commit that is valid>` reaches
 the refusal of a missing `to` (a key cannot say "any other value", _Query-Keyed Routes_).
 * The Due item of an expired repository has `address` `null` and `lens` `settings` (the contract: it opens a dialog, not a page). The Due view
-of the web app of Step 9 reads `address` as a text and knows no `expired` item: the start page of `catalog-admin` shows its error until the
-view handles the item.
+of the web app does not list an item without an address: the start page of `catalog-admin` loads and shows no entry for the two
+repositories until the dialog of UC-OPS-4 is built.
+* In `new-installation` every `diff` request without a route of its own answers `404 NOT_FOUND`, a missing `to` included (the contract: `422`
+`REQUIRED`); `first-configuration-saved` and `first-configuration-recovered` answer `404` for the one `from` that the test names
+(`from=0000000`), any other unknown `from` reaches the diff of the commit.
 
 == Query-Keyed Routes
 

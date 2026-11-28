@@ -5558,7 +5558,10 @@ The configuration is the file `audit-notary.yaml` (AUN-CONF-1), validated as a w
 repository*: `{"group", "repository", "actions"}`. The server converts in both directions; the order of the rows is the
 order of the file. `application-version` is not part of the value: it is read-only and the application sets it to the running
 version at every save (AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
-`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`; no key is required.
+`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`; no key is required and no other key is allowed (every object of
+the schema has `additionalProperties` `false`, so `application-version` and a misspelled key are refused with `UNKNOWN_PROPERTY`).
+A period is the shape of ISO 8601 with at least one amount after `P` and after `T`; zero and size are the server's
+(`PERIOD`, <<_configuration_codes>>).
 
 The schema of the form is the answer's member `schema`, in the vocabulary of the form kit (<<_form_kit_requests>>), generated at
 every read: the two enumerations of `categories` (`id`, `exclude-kinds`) hold the categories and document types that exist, so that
@@ -5575,11 +5578,12 @@ a repository may be added in the same edit, and the server decides.
     "alias": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
     "period": {
       "type": "string",
-      "pattern": "^P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
+      "pattern": "^P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
     },
     "level": {"type": "string", "enum": ["normal", "high", "very-high"]}
   },
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "repositories": {
       "type": "array",
@@ -5593,9 +5597,10 @@ a repository may be added in the same edit, and the server decides.
           "confidentiality": {"type": "string", "enum": ["public-internal", "restricted", "strongly-restricted"]},
           "retention": {
             "type": "string",
-            "pattern": "^(unlimited|P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+S)?)?)$"
+            "pattern": "^(unlimited|P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?)$"
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     "rights": {
@@ -5613,7 +5618,8 @@ a repository may be added in the same edit, and the server decides.
             "uniqueItems": true,
             "items": {"type": "string", "enum": ["read", "edit", "approve", "administer-catalogs", "administer-categories"]}
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     "categories": {
@@ -5625,7 +5631,8 @@ a repository may be added in the same edit, and the server decides.
         "properties": {
           "id": {"type": "string", "enum": ["<category ids>"]},
           "exclude-kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<document type ids>"]}}
-        }
+        },
+        "additionalProperties": false
       }
     },
     "step-up": {
@@ -5645,11 +5652,16 @@ a repository may be added in the same edit, and the server decides.
           "items": {"type": "string", "minLength": 1, "maxLength": 64}
         },
         "max-age": {"$ref": "#/$defs/period"}
-      }
+      },
+      "additionalProperties": false
     },
-    "save": {"type": "object", "properties": {"max-attempts": {"type": "integer", "minimum": 1, "maximum": 20}}},
-    "drafts": {"type": "object", "properties": {"expiry": {"$ref": "#/$defs/period"}}},
-    "fetch": {"type": "object", "properties": {"interval": {"$ref": "#/$defs/period"}}},
+    "save": {
+      "type": "object",
+      "properties": {"max-attempts": {"type": "integer", "minimum": 1, "maximum": 20}},
+      "additionalProperties": false
+    },
+    "drafts": {"type": "object", "properties": {"expiry": {"$ref": "#/$defs/period"}}, "additionalProperties": false},
+    "fetch": {"type": "object", "properties": {"interval": {"$ref": "#/$defs/period"}}, "additionalProperties": false},
     "anchor": {
       "type": "object",
       "properties": {
@@ -5657,9 +5669,11 @@ a repository may be added in the same edit, and the server decides.
         "checkpoint-interval": {"$ref": "#/$defs/period"},
         "timestamp": {
           "type": "object",
-          "properties": {"url": {"type": "string", "maxLength": 300, "pattern": "^https://[^\\s]+$"}}
+          "properties": {"url": {"type": "string", "maxLength": 300, "pattern": "^https://[^\\s]+$"}},
+          "additionalProperties": false
         }
-      }
+      },
+      "additionalProperties": false
     },
     "mcp": {
       "type": "object",
@@ -5667,24 +5681,28 @@ a repository may be added in the same edit, and the server decides.
         "allowed-origins": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"type": "string", "maxLength": 300}},
         "canonical-uri": {"type": "string", "maxLength": 300},
         "authorization-servers": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "string", "maxLength": 300}}
-      }
+      },
+      "additionalProperties": false
     },
     "web": {
       "type": "object",
       "properties": {
         "session": {
           "type": "object",
-          "properties": {"idle-timeout": {"$ref": "#/$defs/period"}, "max-lifetime": {"$ref": "#/$defs/period"}}
+          "properties": {"idle-timeout": {"$ref": "#/$defs/period"}, "max-lifetime": {"$ref": "#/$defs/period"}},
+          "additionalProperties": false
         },
         "information-text": {"type": "string", "maxLength": 128}
-      }
+      },
+      "additionalProperties": false
     },
     "directory": {
       "type": "object",
       "properties": {
         "persons": {
           "type": "object",
-          "properties": {"provider": {"type": "string", "enum": ["git"]}, "repository": {"$ref": "#/$defs/alias"}}
+          "properties": {"provider": {"type": "string", "enum": ["git"]}, "repository": {"$ref": "#/$defs/alias"}},
+          "additionalProperties": false
         },
         "confirmation-interval": {"$ref": "#/$defs/period"},
         "backstage": {
@@ -5699,7 +5717,8 @@ a repository may be added in the same edit, and the server decides.
                 "properties": {
                   "from": {"type": "string", "minLength": 1, "maxLength": 64},
                   "to": {"type": "string", "enum": ["planned", "active", "deprecated"]}
-                }
+                },
+                "additionalProperties": false
               }
             },
             "defaults": {
@@ -5712,13 +5731,17 @@ a repository may be added in the same edit, and the server decides.
                     "confidentiality": {"$ref": "#/$defs/level"},
                     "integrity": {"$ref": "#/$defs/level"},
                     "availability": {"$ref": "#/$defs/level"}
-                  }
+                  },
+                  "additionalProperties": false
                 }
-              }
+              },
+              "additionalProperties": false
             }
-          }
+          },
+          "additionalProperties": false
         }
-      }
+      },
+      "additionalProperties": false
     }
   }
 }
@@ -5837,7 +5860,8 @@ of <<_configuration_codes>>. The *validation precedes the step-up*, as the flow 
 
 |`409`
 |`NO_CHANGES`
-|The value equals the applied configuration
+|The value equals the applied configuration *and* `head` is the applied commit. A head that is not applied (rejected or
+skipped) is replaced by a commit with the applied value, so that a save of the unchanged form repairs it
 
 |`403`, `401`
 |`STEP_UP_REQUIRED`, `INVALID_CREDENTIALS`
@@ -7584,6 +7608,11 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
 . *The mock uses a custom `test-note` with an unactivated change, a custom `meeting-minutes` that is off and holds documents, a
   custom `supplier-assessment` that is off, and four delivered categories,* and the third profile `new-installation` for UC-OPS-1;
   the rights of a profile are static, so a save that changes the rights of the session does not change what the session lists.
+. *An array of scalars inside a row of the configuration is edited in the row.* `rights[].actions` (at least one action) and
+  `categories[].exclude-kinds` are arrays inside the rows of a `DataTable`; rule 13 of the form kit
+  (xref:web-app.adoc#_choosing_the_component[AUN-WEB-4, Choosing the Component]) would show them as plain data, and a new `rights` row
+  could never be completed. The row editor therefore shows an array of scalars as a `DataTable` with one column, one level deep; an
+  edit of another field of the row sends the array as it was. The mock needs no change: the schema is the one printed above.
 
 For the owner, besides the questions of the earlier points: whether a configuration administrator should be permitted every
 request of a category administrator, as AUN-CONF-5 says, or only the configuration, and whether the rights `administer-categories`
@@ -7597,5 +7626,6 @@ history of the configuration should include the commits of the categories and wh
 a whole (118); whether the server should demand an acknowledgement of what a save on a newer version's head leaves out, and
 whether the first save of the empty configuration should ask the step-up of the default configuration (116, 120); whether the
 deletion of a repository should ask the step-up and whether a configuration administrator should see the Due item (122, 123);
-whether the formats of `category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106); and
-whether the list of the definitions should have an address of its own (102).
+whether the formats of `category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106);
+whether the list of the definitions should have an address of its own (102); and whether the row editor of the form kit may
+show an array of scalars inside a row as a table of one column, so that a `rights` row can be completed (126).

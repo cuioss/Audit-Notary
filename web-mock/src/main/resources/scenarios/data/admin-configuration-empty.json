@@ -13,7 +13,7 @@
       },
       "period": {
         "type": "string",
-        "pattern": "^P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
+        "pattern": "^P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
       },
       "level": {
         "type": "string",
@@ -25,6 +25,7 @@
       }
     },
     "type": "object",
+    "additionalProperties": false,
     "properties": {
       "repositories": {
         "type": "array",
@@ -56,9 +57,10 @@
             },
             "retention": {
               "type": "string",
-              "pattern": "^(unlimited|P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+S)?)?)$"
+              "pattern": "^(unlimited|P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?)$"
             }
-          }
+          },
+          "additionalProperties": false
         }
       },
       "rights": {
@@ -95,7 +97,8 @@
                 ]
               }
             }
-          }
+          },
+          "additionalProperties": false
         }
       },
       "categories": {
@@ -134,7 +137,8 @@
                 ]
               }
             }
-          }
+          },
+          "additionalProperties": false
         }
       },
       "step-up": {
@@ -166,7 +170,8 @@
           "max-age": {
             "$ref": "#/$defs/period"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "save": {
         "type": "object",
@@ -176,7 +181,8 @@
             "minimum": 1,
             "maximum": 20
           }
-        }
+        },
+        "additionalProperties": false
       },
       "drafts": {
         "type": "object",
@@ -184,7 +190,8 @@
           "expiry": {
             "$ref": "#/$defs/period"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "fetch": {
         "type": "object",
@@ -192,7 +199,8 @@
           "interval": {
             "$ref": "#/$defs/period"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "anchor": {
         "type": "object",
@@ -216,9 +224,11 @@
                 "maxLength": 300,
                 "pattern": "^https://[^\\s]+$"
               }
-            }
+            },
+            "additionalProperties": false
           }
-        }
+        },
+        "additionalProperties": false
       },
       "mcp": {
         "type": "object",
@@ -245,7 +255,8 @@
               "maxLength": 300
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "web": {
         "type": "object",
@@ -259,13 +270,15 @@
               "max-lifetime": {
                 "$ref": "#/$defs/period"
               }
-            }
+            },
+            "additionalProperties": false
           },
           "information-text": {
             "type": "string",
             "maxLength": 128
           }
-        }
+        },
+        "additionalProperties": false
       },
       "directory": {
         "type": "object",
@@ -282,7 +295,8 @@
               "repository": {
                 "$ref": "#/$defs/alias"
               }
-            }
+            },
+            "additionalProperties": false
           },
           "confirmation-interval": {
             "$ref": "#/$defs/period"
@@ -313,7 +327,8 @@
                         "deprecated"
                       ]
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               },
               "defaults": {
@@ -336,13 +351,17 @@
                       "availability": {
                         "$ref": "#/$defs/level"
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   }
-                }
+                },
+                "additionalProperties": false
               }
-            }
+            },
+            "additionalProperties": false
           }
-        }
+        },
+        "additionalProperties": false
       }
     }
   },

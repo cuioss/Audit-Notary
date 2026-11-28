@@ -121,7 +121,10 @@ class ConfigurationAdminTest {
                 value.fields().forEachRemaining(entry -> {
                     var property = schema.path("properties").path(entry.getKey());
                     if (property.isMissingNode()) {
-                        found.add(pointer + "/" + entry.getKey() + ":UNKNOWN_PROPERTY");
+                        // additionalProperties: false of the schema (Draft 2020-12); an open object admits any other key
+                        if (schema.path("additionalProperties").isBoolean() && !schema.path("additionalProperties").asBoolean()) {
+                            found.add(pointer + "/" + entry.getKey() + ":UNKNOWN_PROPERTY");
+                        }
                     } else {
                         validate(root, property, entry.getValue(), pointer + "/" + entry.getKey(), found);
                     }
@@ -165,7 +168,7 @@ class ConfigurationAdminTest {
                 }
             }
             case "integer" -> {
-                if (!value.isIntegralNumber()) {
+                if (!isInteger(value)) {
                     found.add(pointer + ":TYPE");
                     return;
                 }
@@ -183,6 +186,35 @@ class ConfigurationAdminTest {
             }
             default -> throw new AssertionError("a type the validator does not know: " + schema);
         }
+    }
+
+    /** Draft 2020-12: an integer is a number without a fractional part, so {@code 3.0} is one and {@code 3.5} is not. */
+    static boolean isInteger(JsonNode value) {
+        return value.isIntegralNumber()
+                || value.isNumber() && Double.isFinite(value.asDouble()) && value.decimalValue().stripTrailingZeros().scale() <= 0;
+    }
+
+    /** The value at a pointer of a commit's parent, {@code null} for a key that does not exist (an addition). */
+    static JsonNode before(JsonNode parent, String pointer) {
+        var node = parent.at(pointer);
+        return node.isMissingNode() ? JsonNodeFactory.instance.nullNode() : node;
+    }
+
+    /** Every {@code before} of a diff is what the parent held at the pointer. */
+    static void assertBeforeMatchesParent(String commit, JsonNode parent, JsonNode diff) {
+        for (var section : diff.path("sections")) {
+            for (var change : section.path("changes")) {
+                assertEquals(before(parent, change.path("pointer").asText()), change.path("before"),
+                        commit + " " + change.path("pointer").asText() + ": before is the value of the parent");
+            }
+        }
+    }
+
+    /** The value of any commit whose diff is a file: the value of its parent (the diff's {@code from}) with its changes applied. */
+    static JsonNode valueOfCommit(String commit) {
+        var diff = diff(commit);
+        JsonNode parent = diff.path("from").isNull() ? MockClient.MAPPER.createObjectNode() : valueOfCommit(diff.path("from").asText());
+        return apply(parent, diff);
     }
 
     // --------------------------------------------------------------------------------------------------- diffs and history
@@ -295,6 +327,92 @@ class ConfigurationAdminTest {
             }
         }
 
+        @Test
+        @DisplayName("takes the category and document type ids of a read from the list of the categories of the same profile")
+        void shouldOfferTheCategoriesOfTheList() {
+            for (var pair : List.of(List.of("admin-configuration.json", "admin-categories-config-admin.json"),
+                    List.of("admin-configuration-empty.json", "admin-categories-delivered.json"),
+                    List.of("admin-configuration-first.json", "admin-categories-first.json"),
+                    List.of("admin-configuration-saved.json", "admin-categories-saved.json"))) {
+                var rows = list(data(pair.get(1)).path("categories"));
+                var ids = rows.stream().map(row -> row.path("id").asText()).toList();
+                var kinds = rows.stream().flatMap(row -> list(row.path("kinds")).stream()).map(kind -> kind.path("id").asText()).toList();
+                var item = data(pair.get(0)).path("schema").path("properties").path("categories").path("items").path("properties");
+                assertAll(pair.toString(),
+                        () -> assertEquals(ids, list(item.path("id").path("enum")).stream().map(JsonNode::asText).toList()),
+                        () -> assertEquals(kinds, list(item.path("exclude-kinds").path("items").path("enum")).stream().map(JsonNode::asText).toList()));
+            }
+        }
+
+        @Test
+        @DisplayName("closes every object: application-version and a misspelled key are unknown properties, the empty value is valid")
+        void shouldRefuseUnknownKeys() {
+            var schema = withEnumerations(data("admin-configuration-schema.json"), IDS);
+            var json = MockClient.MAPPER;
+            assertAll(
+                    () -> assertEquals(List.of(), violations(schema, json.createObjectNode())),
+                    () -> assertEquals(List.of("/application-version:UNKNOWN_PROPERTY"), violations(schema, parse("{\"application-version\":\"0.2.0\"}"))),
+                    () -> assertEquals(List.of("/web/session/idleTimeout:UNKNOWN_PROPERTY"),
+                            violations(schema, parse("{\"web\":{\"session\":{\"idleTimeout\":\"PT1H\"}}}"))),
+                    () -> assertEquals(List.of("/rights/0/action:UNKNOWN_PROPERTY"), violations(schema,
+                            parse("{\"rights\":[{\"group\":\"g\",\"repository\":\"r\",\"actions\":[\"read\"],\"action\":\"read\"}]}"))));
+            assertTrue(allObjectsAreClosed(schema, ""), "every object of the schema has additionalProperties: false");
+        }
+
+        private boolean allObjectsAreClosed(JsonNode node, String pointer) {
+            if (node.isObject()) {
+                if ("object".equals(node.path("type").asText()) && !(node.path("additionalProperties").isBoolean()
+                        && !node.path("additionalProperties").asBoolean())) {
+                    return false;
+                }
+                for (String key : fieldNames(node)) {
+                    if (!allObjectsAreClosed(node.get(key), pointer + "/" + key)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        @Test
+        @DisplayName("reads a period as a shape with an amount after P and after T: PT and P1DT fail, PT5M, P30D and unlimited pass")
+        void shouldReadThePeriodAsAShape() {
+            var schema = withEnumerations(data("admin-configuration-schema.json"), IDS);
+            for (String valid : List.of("PT5M", "P30D", "P7Y", "P1DT2H", "PT0S", "P1Y2M3W4DT5H6M7S")) {
+                assertEquals(List.of(), violations(schema, parse("{\"fetch\":{\"interval\":\"" + valid + "\"}}")), valid);
+            }
+            for (String invalid : List.of("PT", "P", "P1DT", "PT5", "P1", "5M", "")) {
+                assertEquals(List.of("/fetch/interval:PATTERN"), violations(schema, parse("{\"fetch\":{\"interval\":\"" + invalid + "\"}}")), invalid);
+            }
+            String repository = "{\"repositories\":[{\"alias\":\"a\",\"remote\":\"https://git.example.org/a.git\",\"confidentiality\":\"restricted\",\"retention\":\"%s\"}]}";
+            for (String valid : List.of("unlimited", "P10Y", "PT1H")) {
+                assertEquals(List.of(), violations(schema, parse(repository.formatted(valid))), valid);
+            }
+            for (String invalid : List.of("PT", "P1DT", "forever", "P")) {
+                assertEquals(List.of("/repositories/0/retention:PATTERN"), violations(schema, parse(repository.formatted(invalid))), invalid);
+            }
+        }
+
+        @Test
+        @DisplayName("takes an integer written with a decimal point (3.0), and refuses 3.5 as a type and 21 and 0 as the limits")
+        void shouldTakeIntegersWithADecimalPoint() {
+            var schema = withEnumerations(data("admin-configuration-schema.json"), IDS);
+            assertAll(
+                    () -> assertEquals(List.of(), violations(schema, parse("{\"save\":{\"max-attempts\":3}}"))),
+                    () -> assertEquals(List.of(), violations(schema, parse("{\"save\":{\"max-attempts\":3.0}}"))),
+                    () -> assertEquals(List.of("/save/max-attempts:TYPE"), violations(schema, parse("{\"save\":{\"max-attempts\":3.5}}"))),
+                    () -> assertEquals(List.of("/save/max-attempts:MAXIMUM"), violations(schema, parse("{\"save\":{\"max-attempts\":21.0}}"))),
+                    () -> assertEquals(List.of("/save/max-attempts:MINIMUM"), violations(schema, parse("{\"save\":{\"max-attempts\":0}}"))));
+        }
+
+        private JsonNode parse(String json) {
+            try {
+                return MockClient.MAPPER.readTree(json);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
         private void collectDifferences(JsonNode a, JsonNode b, String pointer, List<String> differing) {
             if (a.isObject() && b.isObject()) {
                 for (String key : fieldNames(a)) {
@@ -399,6 +517,7 @@ class ConfigurationAdminTest {
             var sections = new ArrayList<String>();
             for (String commit : COMMITS) {
                 var diff = diff(commit);
+                assertBeforeMatchesParent(commit, parent, diff);
                 var value = apply(parent, diff);
                 if (parentCommit == null) {
                     assertTrue(diff.path("from").isNull(), "the first commit has no parent");

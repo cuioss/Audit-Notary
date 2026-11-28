@@ -1567,8 +1567,10 @@ class DirectoryAndCatalogsTest {
             List<String> missing = new ArrayList<>();
             scenario.routes().forEach((key, route) -> {
                 // The import preview only reads the pasted file; it writes nothing.
-                // The deletion of a repository has a state of its own (repository-deletion-git-unavailable).
-                if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview") && !key.endsWith("/deletion")) {
+                // The refusals of a deletion (NOT_EXPIRED, 404) answer before anything is written; the deletion of an expired
+                // repository is a transition of its own, and git-unavailable refuses it too.
+                if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview")
+                        && !key.endsWith("/isms-incidents-2019/deletion") && !key.endsWith("/nope/deletion")) {
                     var refusal = down.get(key);
                     if (refusal == null || refusal.status() != 503) {
                         missing.add(key);

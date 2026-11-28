@@ -3,7 +3,13 @@
  */
 
 /** The actions a right names (AUN-AUTH-2). */
-export type Action = 'read' | 'edit' | 'approve' | 'administer-catalogs';
+export type Action =
+  | 'read'
+  | 'edit'
+  | 'approve'
+  | 'administer-catalogs'
+  | 'administer-categories'
+  | 'administer-configuration';
 
 /** One mapped right: the actions the user may take on one repository. */
 export interface Right {
@@ -64,11 +70,23 @@ export interface Status {
 
 /** One entry of the Due lens. */
 export interface DueItem {
-  kind: 'deadline' | 'review' | 'release';
-  lens: 'samm' | 'threat-models' | 'incidents' | 'isms' | 'categories';
+  kind: 'deadline' | 'review' | 'release' | 'expired';
+  lens: 'samm' | 'threat-models' | 'incidents' | 'isms' | 'categories' | 'settings';
   title: string;
-  address: string;
+  /**
+   * The page the item opens; `null` for an `expired` item, which has no page and opens a dialog on the start page
+   * (rest-api.adoc, Expired Repositories; PROVISIONAL).
+   */
+  address: string | null;
   due: string;
+  /**
+   * The repository behind an `expired` item (rest-api.adoc, Expired Repositories; PROVISIONAL): its alias, its
+   * retention, whether the end counts from the year end or from the creation, and the day it counts from.
+   */
+  repository?: string;
+  retention?: string;
+  basis?: 'YEAR_END' | 'CREATION';
+  startedOn?: string;
   /**
    * The deadline behind a `deadline` item of an incident (rest-api.adoc, The Deadlines; PROVISIONAL): its rule and
    * whether it is still open or already missed, so that the web app words it without parsing the title.

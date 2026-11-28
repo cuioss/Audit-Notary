@@ -415,32 +415,6 @@
         "confirmedAt": "2026-11-26"
       }
     },
-    "POST /api/v1/repositories/isms-incidents-2018/deletion": {
-      "status": 200,
-      "body": {
-        "outcome": "DELETED",
-        "alias": "isms-incidents-2018",
-        "deletedOn": "2026-11-26",
-        "record": "repository-deletions.yaml"
-      },
-      "requires": {
-        "repository": "directory",
-        "action": "administer-catalogs"
-      }
-    },
-    "POST /api/v1/repositories/pilot-notes/deletion": {
-      "status": 200,
-      "body": {
-        "outcome": "DELETED",
-        "alias": "pilot-notes",
-        "deletedOn": "2026-11-26",
-        "record": "repository-deletions.yaml"
-      },
-      "requires": {
-        "repository": "directory",
-        "action": "administer-catalogs"
-      }
-    },
     "POST /api/v1/repositories/isms-incidents-2019/deletion": {
       "status": 409,
       "body": {
@@ -838,7 +812,7 @@
       }
     },
     "git-unavailable": {
-      "description": "The Git server of the directory cannot be reached: every write answers GIT_UNAVAILABLE; the reads, the lists and the import preview still work.",
+      "description": "The Git server of the directory cannot be reached: every write answers GIT_UNAVAILABLE, the deletion of an expired repository too; the reads, the lists and the import preview still work.",
       "routes": {
         "GET /api/v1/status": {
           "status": 200,
@@ -992,6 +966,26 @@
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/repositories/isms-incidents-2018/deletion": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        },
+        "POST /api/v1/repositories/pilot-notes/deletion": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
           }
         }
       }

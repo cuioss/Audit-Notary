@@ -1864,6 +1864,10 @@ class ProfilesTest {
                         () -> assertGet(client, ADMIN + "configuration/history", 200, noCommits()),
                         () -> assertGet(client, ADMIN + "configuration/diff?to=1a2b3c4", 404, "NOT_FOUND"),
                         () -> assertGet(client, ADMIN + "configuration/diff", 404, "NOT_FOUND"));
+                // the first save needs the step-up of the default configuration: the first answer asks for it
+                var asked = client.change("PUT", ADMIN + "configuration", "{}");
+                assertEquals(403, asked.statusCode());
+                assertEquals("STEP_UP_REQUIRED", json(asked).path("outcome").asText());
                 var saved = client.change("PUT", ADMIN + "configuration", "{}");
                 assertEquals(200, saved.statusCode());
                 assertEquals("1a2b3c4", json(saved).path("commit").asText());

@@ -204,14 +204,17 @@ another type than the one named (`x-catalog` on a number) is ignored.
 |11 |`type: object` with `properties` |A section: a heading and the fields of its properties
 |12 |`type: array` whose `items` follow rules 2 to 11
 |`DataTable`: one column for a scalar item, the scalar properties of an object item
-|13 |Anything else, an array inside a row of a `DataTable` included |The value as plain data, read-only
+|13 |Anything else, an array of objects inside a row of a `DataTable` included |The value as plain data, read-only
 |===
 
 `x-free-text: true` adds the hint to the property whatever its component, to an `AsciiDocField` too. A `DataTable`
 shows the first four scalar properties of a row as columns; the row editor, a dialog, edits every property of one
 row with the components above. A row can be added, edited, removed and moved up or down; `minItems`, `maxItems` and
-`uniqueItems` limit what the table lets the user do and are checked like any other constraint. A property that rule 13
-leaves as plain data is never changed by the form: a save sends it as the document holds it.
+`uniqueItems` limit what the table lets the user do and are checked like any other constraint. An array of scalars inside a
+row (`rights[].actions` and `categories[].exclude-kinds` of the configuration, which a row cannot be completed without) is
+edited in the row editor as a `DataTable` with one column, one level deep (`PROVISIONAL`,
+xref:rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 126); the other values of the row keep it as
+it is. A property that rule 13 leaves as plain data is never changed by the form: a save sends it as the document holds it.
 
 [#_values]
 === Values

@@ -459,7 +459,7 @@
       }
     },
     "category-copied": {
-      "description": "access-review exists as a draft of Alex, a copy of test-note: the list has eight rows, the definition holds the renamed files, the draft is kept and checked without problems, the compatibility holds the one document type with no document. A second create of the same id answers ID_TAKEN.",
+      "description": "access-review exists as a draft of Alex, a copy of test-note: the list has eight rows, the definition holds the renamed files, the draft is kept and checked without problems (its identity, at, stays that of the copy in the list, the definition and the compatibility, because the state does not move on a save), the compatibility holds the one document type with no document. A second create of the same id answers ID_TAKEN.",
       "routes": {
         "GET /api/v1/admin/categories": {
           "status": 200,
@@ -481,7 +481,7 @@
           "status": 200,
           "body": {
             "outcome": "DRAFT_SAVED",
-            "at": "2026-11-26T10:12:00Z",
+            "at": "2026-11-26T10:03:00Z",
             "problems": []
           },
           "requires": {
@@ -563,7 +563,7 @@
       }
     },
     "category-draft-problems": {
-      "description": "The draft of test-note has six faults: a syntax error in note/schema.json, the alias test-note-archive in kinds.yaml, a rights key in the workflow, an unclosed {{ in the template, the German message of the new option missing and a message no field uses (the last is a warning). Keeping it answers the six problems with their place, and the definition holds the files with the faults.",
+      "description": "The draft of test-note has six faults: a syntax error in note/schema.json, the alias test-note-archive in kinds.yaml, a rights key in the workflow, an unclosed {{ in the template, the German message of the new option missing and a message no field uses (the last is a warning). Keeping it answers the six problems with their place and the identity (at) of the saved draft; the definition holds the files with the faults and the same identity (the list of the categories still shows the earlier one, the state does not move on a save).",
       "routes": {
         "PUT /api/v1/admin/categories/test-note/draft": {
           "status": 200,

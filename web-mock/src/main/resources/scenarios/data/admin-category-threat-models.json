@@ -23,7 +23,7 @@
     {
       "path": "kinds.yaml",
       "type": "kinds",
-      "content": "kinds:\n  - id: threat-model\n    repository: threat-models\n    collection: threat-models\n    schema: threat-model/schema.json\n    workflow: threat-model/workflow.yaml\n    template: threat-model/template.adoc\n"
+      "content": "kinds:\n  - id: threat-model\n    repository: threat-models\n    collection: models\n    schema: threat-model/schema.json\n    workflow: threat-model/workflow.yaml\n    template: threat-model/template.adoc\n"
     },
     {
       "path": "threat-model/schema.json",
@@ -46,12 +46,12 @@
     {
       "path": "recipes/quick-start.yaml",
       "type": "recipe",
-      "content": "id: quick-start\ntitle: Quick start\ndescription: Four steps: the frame, the zones, the parts, the threats.\nsteps:\n  - id: project\n    fills: /project\n  - id: zones\n    fills: /trustZones\n  - id: components\n    fills: /components\n  - id: threats\n    fills: /threats\n"
+      "content": "id: quick-start\ntitle: \"Quick start\"\ndescription: \"Four steps: the frame, the zones, the parts, the threats.\"\nsteps:\n  - id: project\n    title: \"The service\"\n    guidance: \"Describe what the model covers…\"\n    fills: /project\n  - id: zones\n    title: \"Trust zones\"\n    guidance: \"Name the areas that trust each other…\"\n    fills: /trustZones\n  - id: components\n    title: \"Components\"\n    guidance: \"List every process, store and outside party…\"\n    fills: /components\n  - id: threats\n    title: \"Threats\"\n    guidance: \"For each component and flow ask the six STRIDE questions…\"\n    fills: /threats\n"
     },
     {
       "path": "recipes/stride.yaml",
       "type": "recipe",
-      "content": "id: stride\ntitle: STRIDE, step by step\ndescription: Every component, every data flow, six kinds of threat.\nsteps:\n  - id: project\n    fills: /project\n  - id: zones\n    fills: /trustZones\n  - id: components\n    fills: /components\n  - id: dataflows\n    fills: /dataFlows\n  - id: threats\n    fills: /threats\n  - id: review\n    fills: /lastReview\n"
+      "content": "id: stride\ntitle: \"STRIDE, step by step\"\ndescription: \"Every component, every data flow, six kinds of threat.\"\nsteps:\n  - id: project\n    title: \"The service\"\n    guidance: \"Describe what the model covers…\"\n    fills: /project\n  - id: zones\n    title: \"Trust zones\"\n    guidance: \"Name the areas that trust each other…\"\n    fills: /trustZones\n  - id: components\n    title: \"Components\"\n    guidance: \"List every process, store and outside party…\"\n    fills: /components\n  - id: dataflows\n    title: \"Data flows\"\n    guidance: \"Draw every path between two components…\"\n    fills: /dataflows\n  - id: threats\n    title: \"Threats\"\n    guidance: \"For each component and flow ask the six STRIDE questions…\"\n    fills: /threats\n  - id: mitigations\n    title: \"Countermeasures\"\n    guidance: \"For each threat you do not accept, name a countermeasure…\"\n    fills: /mitigations\n"
     },
     {
       "path": "messages_en.properties",

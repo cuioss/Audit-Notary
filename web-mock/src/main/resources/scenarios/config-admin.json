@@ -531,7 +531,7 @@
       }
     },
     "configuration-overtaken-reread": {
-      "description": "The editor read the configuration again: the head is a19e3d4 (drafts.expiry P14D); the save (save-configuration) answers SAVED and moves to configuration-saved.",
+      "description": "The editor read the configuration again: the head is a19e3d4 (drafts.expiry P14D); the save (save-configuration) keeps P14D, switches supplier-assessment on, answers SAVED as e7c3b19 and moves to configuration-saved-overtaken.",
       "routes": {
         "GET /api/v1/admin/configuration": {
           "status": 200,
@@ -562,12 +562,12 @@
         "save-configuration": {
           "method": "PUT",
           "path": "/api/v1/admin/configuration",
-          "next": "configuration-saved",
+          "next": "configuration-saved-overtaken",
           "status": 200,
           "body": {
             "outcome": "SAVED",
-            "commit": "f2a5c88",
-            "at": "2026-11-26T10:20:00Z",
+            "commit": "e7c3b19",
+            "at": "2026-11-26T10:21:00Z",
             "applicationVersion": "0.1.0-SNAPSHOT"
           },
           "requires": {
@@ -577,8 +577,64 @@
         }
       }
     },
+    "configuration-saved-overtaken": {
+      "description": "e7c3b19 (Noor, 2026-11-26T10:21:00Z) was saved on top of a19e3d4: drafts.expiry stays P14D, supplier-assessment is on, the history has eight commits and the diff of e7c3b19 starts from a19e3d4. The event configuration-applied is pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-saved-overtaken.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-saved-overtaken.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=e7c3b19": {
+          "status": 200,
+          "body_file": "admin-configuration-diff-e7c3b19.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-saved.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "e7c3b19"
+          }
+        }
+      ]
+    },
     "configuration-rejected-head": {
-      "description": "The head 9f3c2b8 was rejected as invalid (three violations, no author); d41c7a9 is applied. The save is made on top of the head and moves to configuration-saved.",
+      "description": "The head 9f3c2b8 was rejected as invalid (three violations, no author); d41c7a9 is applied. The save (save-configuration) is made on top of the head, answers SAVED as c4d8e02 and moves to configuration-saved-rejected.",
       "routes": {
         "GET /api/v1/admin/configuration": {
           "status": 200,
@@ -609,12 +665,12 @@
         "save-configuration": {
           "method": "PUT",
           "path": "/api/v1/admin/configuration",
-          "next": "configuration-saved",
+          "next": "configuration-saved-rejected",
           "status": 200,
           "body": {
             "outcome": "SAVED",
-            "commit": "f2a5c88",
-            "at": "2026-11-26T10:20:00Z",
+            "commit": "c4d8e02",
+            "at": "2026-11-26T10:22:00Z",
             "applicationVersion": "0.1.0-SNAPSHOT"
           },
           "requires": {
@@ -624,8 +680,64 @@
         }
       }
     },
+    "configuration-saved-rejected": {
+      "description": "c4d8e02 (Noor, 2026-11-26T10:22:00Z) was saved on top of the rejected head 9f3c2b8, which stays in the history as REJECTED: c4d8e02 is applied, its diff starts from 9f3c2b8 and gives the corrected value (supplier-assessment on). The event configuration-applied is pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-saved-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-saved-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=c4d8e02": {
+          "status": 200,
+          "body_file": "admin-configuration-diff-c4d8e02.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-saved.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "c4d8e02"
+          }
+        }
+      ]
+    },
     "configuration-rejected-unsigned": {
-      "description": "The head 9f3c2b8 was rejected as unsigned; d41c7a9 is applied. The save moves to configuration-saved.",
+      "description": "The head 9f3c2b8 was rejected as unsigned; d41c7a9 is applied. The save (save-configuration) answers SAVED as c4d8e02 and moves to configuration-saved-rejected-unsigned.",
       "routes": {
         "GET /api/v1/admin/configuration": {
           "status": 200,
@@ -656,12 +768,12 @@
         "save-configuration": {
           "method": "PUT",
           "path": "/api/v1/admin/configuration",
-          "next": "configuration-saved",
+          "next": "configuration-saved-rejected-unsigned",
           "status": 200,
           "body": {
             "outcome": "SAVED",
-            "commit": "f2a5c88",
-            "at": "2026-11-26T10:20:00Z",
+            "commit": "c4d8e02",
+            "at": "2026-11-26T10:22:00Z",
             "applicationVersion": "0.1.0-SNAPSHOT"
           },
           "requires": {
@@ -671,8 +783,169 @@
         }
       }
     },
+    "configuration-saved-rejected-unsigned": {
+      "description": "c4d8e02 was saved on top of the unsigned head 9f3c2b8, which stays in the history as REJECTED (UNSIGNED); the reads are those of configuration-saved-rejected.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-saved-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body": {
+            "commits": [
+              {
+                "commit": "c4d8e02",
+                "at": "2026-11-26T10:22:00Z",
+                "by": {
+                  "pseudonym": "p-7d2e58",
+                  "name": "Noor Haddad"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "APPLIED",
+                "reason": null,
+                "head": true,
+                "changes": 4
+              },
+              {
+                "commit": "9f3c2b8",
+                "at": "2026-11-25T18:02:00Z",
+                "by": null,
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "REJECTED",
+                "reason": "UNSIGNED",
+                "head": false,
+                "changes": 3
+              },
+              {
+                "commit": "d41c7a9",
+                "at": "2026-11-24T16:40:00Z",
+                "by": {
+                  "pseudonym": "p-7d2e58",
+                  "name": "Noor Haddad"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "SUPERSEDED",
+                "reason": null,
+                "head": false,
+                "changes": 2
+              },
+              {
+                "commit": "b82f0e5",
+                "at": "2026-11-20T09:05:00Z",
+                "by": {
+                  "pseudonym": "p-9e33a1",
+                  "name": "Sam Okafor"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "SUPERSEDED",
+                "reason": null,
+                "head": false,
+                "changes": 2
+              },
+              {
+                "commit": "7c3a9d1",
+                "at": "2026-11-12T13:22:00Z",
+                "by": {
+                  "pseudonym": "p-7d2e58",
+                  "name": "Noor Haddad"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "SUPERSEDED",
+                "reason": null,
+                "head": false,
+                "changes": 5
+              },
+              {
+                "commit": "c91e6d2",
+                "at": "2026-10-08T09:45:00Z",
+                "by": {
+                  "pseudonym": "p-9e33a1",
+                  "name": "Sam Okafor"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "SUPERSEDED",
+                "reason": null,
+                "head": false,
+                "changes": 6
+              },
+              {
+                "commit": "5a7c1f3",
+                "at": "2026-09-17T14:10:00Z",
+                "by": {
+                  "pseudonym": "p-7d2e58",
+                  "name": "Noor Haddad"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "SUPERSEDED",
+                "reason": null,
+                "head": false,
+                "changes": 3
+              },
+              {
+                "commit": "0b9d2e4",
+                "at": "2026-09-03T08:30:00Z",
+                "by": {
+                  "pseudonym": "p-7d2e58",
+                  "name": "Noor Haddad"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "SUPERSEDED",
+                "reason": null,
+                "head": false,
+                "changes": 5
+              }
+            ],
+            "truncated": false
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=c4d8e02": {
+          "status": 200,
+          "body_file": "admin-configuration-diff-c4d8e02.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-saved.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "c4d8e02"
+          }
+        }
+      ]
+    },
     "configuration-newer-version-head": {
-      "description": "The head 3e7b1c0 was written by 0.2.0 and is skipped; d41c7a9 is applied. The save is made on top of it and moves to configuration-saved.",
+      "description": "The head 3e7b1c0 was written by 0.2.0 and is skipped; d41c7a9 is applied. The save (save-configuration) is made on top of it, leaves its changes out, answers SAVED as d5a1f37 and moves to configuration-saved-newer.",
       "routes": {
         "GET /api/v1/admin/configuration": {
           "status": 200,
@@ -703,12 +976,12 @@
         "save-configuration": {
           "method": "PUT",
           "path": "/api/v1/admin/configuration",
-          "next": "configuration-saved",
+          "next": "configuration-saved-newer",
           "status": 200,
           "body": {
             "outcome": "SAVED",
-            "commit": "f2a5c88",
-            "at": "2026-11-26T10:20:00Z",
+            "commit": "d5a1f37",
+            "at": "2026-11-26T10:23:00Z",
             "applicationVersion": "0.1.0-SNAPSHOT"
           },
           "requires": {
@@ -718,8 +991,64 @@
         }
       }
     },
+    "configuration-saved-newer": {
+      "description": "d5a1f37 (Noor, 2026-11-26T10:23:00Z) was saved on top of 3e7b1c0, which stays in the history as SKIPPED (NEWER_VERSION): the diff of d5a1f37 starts from 3e7b1c0 and gives the applied value back, with supplier-assessment on. The event configuration-applied is pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-saved-newer.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-saved-newer.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=d5a1f37": {
+          "status": 200,
+          "body_file": "admin-configuration-diff-d5a1f37.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-saved.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "d5a1f37"
+          }
+        }
+      ]
+    },
     "configuration-repositories-pending": {
-      "description": "The applied configuration is 6a41d9e: isms-incidents-2027 is not served yet and isms-incidents-2018 was deleted on 2026-11-25.",
+      "description": "The applied configuration is 6a41d9e: isms-incidents-2027 is not served yet and isms-incidents-2018 was deleted on 2026-11-25, so the status of the shell lists twelve repositories (the deleted one is no longer fetched, the new one not yet). The state only reads: a save answers NO_CHANGES.",
       "routes": {
         "GET /api/v1/admin/configuration": {
           "status": 200,
@@ -740,6 +1069,74 @@
         "GET /api/v1/admin/configuration/diff?to=6a41d9e": {
           "status": 200,
           "body_file": "admin-configuration-diff-6a41d9e.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/status": {
+          "status": 200,
+          "body": {
+            "version": "0.1.0-SNAPSHOT",
+            "degraded": false,
+            "loginProvider": "oidc",
+            "repositories": [
+              {
+                "alias": "samm-assessments",
+                "fetch": "UP"
+              },
+              {
+                "alias": "threat-models",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-register",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-core",
+                "fetch": "UP"
+              },
+              {
+                "alias": "directory",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-incidents-2025",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-incidents-2026",
+                "fetch": "UP"
+              },
+              {
+                "alias": "test-notes",
+                "fetch": "UP"
+              },
+              {
+                "alias": "meeting-minutes",
+                "fetch": "UP"
+              },
+              {
+                "alias": "supplier-assessments",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-incidents-2019",
+                "fetch": "UP"
+              },
+              {
+                "alias": "pilot-notes",
+                "fetch": "UP"
+              }
+            ]
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
           "requires": {
             "repository": "configuration",
             "action": "administer-configuration"

@@ -63,8 +63,9 @@ class ConfigurationAdminStatesTest {
         return list(errors).stream().map(error -> error.path("code").asText()).toList();
     }
 
+    /** AUN-CONF-5: versions are compared by their numbers (major, minor, patch); a {@code -SNAPSHOT} version sorts before its release. */
     private static boolean isNewerThan(String version, String running) {
-        var pattern = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+).*");
+        var pattern = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)(-SNAPSHOT)?");
         var a = pattern.matcher(version);
         var b = pattern.matcher(running);
         assertTrue(a.matches() && b.matches(), version + " " + running);
@@ -74,7 +75,22 @@ class ConfigurationAdminStatesTest {
                 return compared > 0;
             }
         }
-        return false;
+        return a.group(4) == null && b.group(4) != null;
+    }
+
+    /** The commit whose value the form shows for a read: the applied one. */
+    private static void assertValueIsTheAppliedCommit(String file) {
+        var read = data(file);
+        if (!read.path("applied").isNull()) {
+            assertEquals(ConfigurationAdminTest.valueOfCommit(read.path("applied").path("commit").asText()), read.path("value"), file);
+        }
+    }
+
+    /** A diff from a commit outside the history answers {@code 404 NOT_FOUND}. */
+    private static void assertNotFound(MockClient client, String path) {
+        var response = client.get(path);
+        assertEquals(404, response.statusCode(), path);
+        assertEquals("NOT_FOUND", json(response).path("outcome").asText(), path);
     }
 
     /** The commit rows of a history file against the diffs: the parent, the number of changes and the value, for the commits of a state. */
@@ -82,6 +98,7 @@ class ConfigurationAdminStatesTest {
         var history = list(data(file).path("commits"));
         var read = data(readFile);
         assertConsistentRead(readFile, installed);
+        assertValueIsTheAppliedCommit(readFile);
         assertAll(state,
                 () -> assertEquals(read.path("head").path("commit"), history.get(0).path("commit")),
                 () -> assertEquals(List.of(true), history.stream().map(r -> r.path("head").asBoolean()).filter(h -> h).toList(), "one head"),
@@ -98,7 +115,9 @@ class ConfigurationAdminStatesTest {
                     () -> assertEquals(changeCount(diff), row.path("changes").asInt()),
                     () -> assertEquals(parent, diff.path("from").isNull() ? null : diff.path("from").asText()),
                     () -> assertEquals(row.path("commit").asText(), diff.path("to").asText()),
-                    () -> assertEquals(row.path("applicationVersion").asText().equals(RUNNING), !"NEWER_VERSION".equals(row.path("reason").asText())),
+                    () -> assertEquals(isNewerThan(row.path("applicationVersion").asText(), RUNNING), "NEWER_VERSION".equals(row.path("reason").asText())),
+                    () -> ConfigurationAdminTest.assertBeforeMatchesParent(row.path("commit").asText(),
+                            parent == null ? MockClient.MAPPER.createObjectNode() : ConfigurationAdminTest.valueOfCommit(parent), diff),
                     () -> assertEquals(isNewerThan(row.path("applicationVersion").asText(), RUNNING),
                             "3e7b1c0".equals(row.path("commit").asText()), "only 3e7b1c0 was written by a newer version"));
         }
@@ -182,11 +201,20 @@ class ConfigurationAdminStatesTest {
                 ((ObjectNode) faulty.path("categories").get(0)).putArray("exclude-kinds").add("scope");
                 ((com.fasterxml.jackson.databind.node.ArrayNode) faulty.path("categories")).addObject().put("id", "supplier-assessment");
                 ((com.fasterxml.jackson.databind.node.ArrayNode) faulty.path("categories")).addObject().put("id", "warranty");
+                var repositories = (com.fasterxml.jackson.databind.node.ArrayNode) faulty.path("repositories");
+                for (int i = repositories.size() - 1; i >= 0; i--) {
+                    if ("supplier-assessments".equals(repositories.get(i).path("alias").asText())) {
+                        repositories.remove(i);
+                    }
+                }
                 assertAll(
                         () -> assertEquals(List.of("KIND_REQUIRED", "REPOSITORY_NOT_CONFIGURED", "UNKNOWN_CATEGORY"), codes(switches)),
                         () -> assertEquals("scope", switches.get(0).path("detail").path("kind").asText()),
                         () -> assertEquals("assessment", switches.get(0).path("detail").path("requiredBy").asText()),
                         () -> assertEquals("supplier-assessments", switches.get(1).path("detail").path("repository").asText()),
+                        () -> assertFalse(ConfigurationAdminTest.aliases(faulty).contains(switches.get(1).path("detail").path("repository").asText()),
+                                "the repository that the category needs is not configured in the value"),
+                        () -> assertEquals("supplier-assessment", faulty.at(switches.get(1).path("pointer").asText()).asText()),
                         () -> assertTrue(CategoryAdminTest.KINDS.get("samm").stream()
                                 .anyMatch(k -> "assessment".equals(k.get(0)) && "scope".equals(k.get(2)))),
                         () -> assertTrue(list(switches).stream().allMatch(e -> resolves(faulty, e.path("pointer").asText()))));
@@ -194,7 +222,7 @@ class ConfigurationAdminStatesTest {
         }
 
         @Test
-        @DisplayName("configuration-overtaken answers OVERTAKEN with the head a19e3d4, configuration-overtaken-reread reads it and saves on top")
+        @DisplayName("configuration-overtaken answers OVERTAKEN with the head a19e3d4, configuration-overtaken-reread reads it and the retry is saved as e7c3b19 on top of it")
         void shouldBeOvertaken() {
             try (var client = start("config-admin")) {
                 goTo(client, "configuration-overtaken");
@@ -220,8 +248,26 @@ class ConfigurationAdminStatesTest {
                 assertConsistentHistory("configuration-overtaken-reread", "admin-configuration-history-overtaken.json", "admin-configuration-overtaken.json",
                         CategoryAdminTest.IDS);
                 assertEquals(apply(valueOf(HEAD), diff("a19e3d4")), read.path("value"));
-                assertEquals("SAVED", answer(client, "PUT", CONFIG, 200, "SAVED").path("outcome").asText());
-                assertEquals("configuration-saved", stateOf(client));
+                var retry = answer(client, "PUT", CONFIG, 200, "SAVED");
+                assertEquals("e7c3b19", retry.path("commit").asText());
+                assertEquals("configuration-saved-overtaken", stateOf(client));
+                var after = get(client, CONFIG);
+                var history = list(get(client, CONFIG + "/history").path("commits"));
+                assertAll(
+                        () -> assertEquals("e7c3b19", after.path("applied").path("commit").asText()),
+                        () -> assertEquals("P14D", after.path("value").path("drafts").path("expiry").asText(), "what Sam saved is kept"),
+                        () -> assertTrue(list(after.path("value").path("categories")).stream()
+                                .anyMatch(c -> "supplier-assessment".equals(c.path("id").asText())), "and the category is on"),
+                        () -> assertEquals(8, history.size()),
+                        () -> assertEquals(List.of("e7c3b19", "a19e3d4", HEAD), history.stream().limit(3).map(r -> r.path("commit").asText()).toList()),
+                        () -> assertEquals(List.of("APPLIED", "SUPERSEDED", "SUPERSEDED"),
+                                history.stream().limit(3).map(r -> r.path("status").asText()).toList()),
+                        () -> assertEquals("a19e3d4", get(client, CONFIG + "/diff?to=e7c3b19").path("from").asText(), "the save is on top of the head the editor read"),
+                        () -> assertEquals(1, changeCount(get(client, CONFIG + "/diff?to=e7c3b19"))));
+                assertConsistentHistory("configuration-saved-overtaken", "admin-configuration-history-saved-overtaken.json",
+                        "admin-configuration-saved-overtaken.json", CategoryAdminTest.IDS);
+                assertEquals(apply(valueOf(HEAD), diff("a19e3d4")).path("drafts"), ConfigurationAdminTest.valueOfCommit("e7c3b19").path("drafts"));
+                answer(client, "PUT", CONFIG, 409, "NO_CHANGES");
             }
         }
     }
@@ -260,8 +306,19 @@ class ConfigurationAdminStatesTest {
                 assertConsistentHistory("rejected", "admin-configuration-history-rejected.json", "admin-configuration-rejected.json", CategoryAdminTest.IDS);
                 assertEquals("REJECTED", list(get(client, CONFIG + "/history").path("commits")).get(0).path("status").asText());
                 assertEquals(3, get(client, CONFIG + "/diff?to=9f3c2b8").path("sections").get(0).path("changes").size());
-                answer(client, "PUT", CONFIG, 200, "SAVED");
-                assertEquals("configuration-saved", stateOf(client));
+                assertEquals("c4d8e02", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
+                assertEquals("configuration-saved-rejected", stateOf(client));
+                var history = list(get(client, CONFIG + "/history").path("commits"));
+                assertAll(
+                        () -> assertEquals(List.of("c4d8e02", "9f3c2b8", HEAD), history.stream().limit(3).map(r -> r.path("commit").asText()).toList()),
+                        () -> assertEquals(List.of("APPLIED", "REJECTED", "SUPERSEDED"), history.stream().limit(3).map(r -> r.path("status").asText()).toList(),
+                                "the rejected head stays in the history"),
+                        () -> assertEquals("INVALID", history.get(1).path("reason").asText()),
+                        () -> assertEquals("9f3c2b8", get(client, CONFIG + "/diff?to=c4d8e02").path("from").asText(), "the save is on top of the rejected head"),
+                        () -> assertEquals("CURRENT", get(client, CONFIG).path("state").asText()));
+                assertConsistentHistory("saved-rejected", "admin-configuration-history-saved-rejected.json", "admin-configuration-saved-rejected.json",
+                        CategoryAdminTest.IDS);
+                answer(client, "PUT", CONFIG, 409, "NO_CHANGES");
             }
         }
 
@@ -280,8 +337,14 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(data("admin-configuration-diff-9f3c2b8.json"), get(client, CONFIG + "/diff?to=9f3c2b8")));
                 assertConsistentHistory("rejected-unsigned", "admin-configuration-history-rejected-unsigned.json",
                         "admin-configuration-rejected-unsigned.json", CategoryAdminTest.IDS);
-                answer(client, "PUT", CONFIG, 200, "SAVED");
-                assertEquals("configuration-saved", stateOf(client));
+                assertEquals("c4d8e02", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
+                assertEquals("configuration-saved-rejected-unsigned", stateOf(client));
+                var history = list(get(client, CONFIG + "/history").path("commits"));
+                assertAll(
+                        () -> assertEquals(List.of("APPLIED", "REJECTED"), history.stream().limit(2).map(r -> r.path("status").asText()).toList()),
+                        () -> assertEquals("UNSIGNED", history.get(1).path("reason").asText(), "the rejected head stays in the history as it was"),
+                        () -> assertEquals(data("admin-configuration-diff-c4d8e02.json"), get(client, CONFIG + "/diff?to=c4d8e02")));
+                assertEquals(data("admin-configuration-saved-rejected.json"), get(client, CONFIG));
             }
         }
 
@@ -305,8 +368,19 @@ class ConfigurationAdminStatesTest {
                         () -> assertTrue(isNewerThan("0.2.0", RUNNING)));
                 assertConsistentHistory("newer", "admin-configuration-history-newer.json", "admin-configuration-newer.json", CategoryAdminTest.IDS);
                 assertEquals("SKIPPED", list(get(client, CONFIG + "/history").path("commits")).get(0).path("status").asText());
-                answer(client, "PUT", CONFIG, 200, "SAVED");
-                assertEquals("configuration-saved", stateOf(client));
+                assertEquals("d5a1f37", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
+                assertEquals("configuration-saved-newer", stateOf(client));
+                var history = list(get(client, CONFIG + "/history").path("commits"));
+                assertAll(
+                        () -> assertEquals(List.of("d5a1f37", "3e7b1c0", HEAD), history.stream().limit(3).map(r -> r.path("commit").asText()).toList()),
+                        () -> assertEquals(List.of("APPLIED", "SKIPPED", "SUPERSEDED"), history.stream().limit(3).map(r -> r.path("status").asText()).toList(),
+                                "the changes of the newer version stay in the history"),
+                        () -> assertEquals("3e7b1c0", get(client, CONFIG + "/diff?to=d5a1f37").path("from").asText()),
+                        () -> assertEquals(3, changeCount(get(client, CONFIG + "/diff?to=d5a1f37")), "the two changes of 0.2.0 are left out, the category is added"));
+                assertConsistentHistory("saved-newer", "admin-configuration-history-saved-newer.json", "admin-configuration-saved-newer.json",
+                        CategoryAdminTest.IDS);
+                assertEquals(valueOf(HEAD).path("fetch"), get(client, CONFIG).path("value").path("fetch"), "the value is the applied one, not the newer head's");
+                answer(client, "PUT", CONFIG, 409, "NO_CHANGES");
             }
         }
 
@@ -330,6 +404,15 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(1, changeCount(get(client, CONFIG + "/diff?to=6a41d9e"))),
                         () -> assertEquals("/repositories", get(client, CONFIG + "/diff?to=6a41d9e").path("sections").get(0).path("changes").get(0).path("pointer").asText()));
                 assertConsistentHistory("pending", "admin-configuration-history-pending.json", "admin-configuration-pending.json", CategoryAdminTest.IDS);
+                var status = list(get(client, "/api/v1/status").path("repositories")).stream().map(r -> r.path("alias").asText()).toList();
+                assertAll(
+                        () -> assertEquals(12, status.size()),
+                        () -> assertFalse(status.contains("isms-incidents-2018"), "a deleted repository is no longer fetched"),
+                        () -> assertFalse(status.contains("isms-incidents-2027"), "a repository that is not served yet is not fetched"),
+                        () -> assertTrue(served.stream().filter(r -> "SERVED".equals(r.path("state").asText()))
+                                .allMatch(r -> status.contains(r.path("alias").asText())), "every served repository is in the status"));
+                answer(client, "PUT", CONFIG, 409, "NO_CHANGES");
+                assertEquals("configuration-repositories-pending", stateOf(client));
             }
         }
 
@@ -369,6 +452,14 @@ class ConfigurationAdminStatesTest {
                         () -> assertTrue(empty.path("applied").isNull() && empty.path("head").isNull()),
                         () -> assertEquals(0, empty.path("value").size()));
                 var stream = new CategoryAdminStatesTest.Stream(client);
+                // the default configuration asks the step-up for the first save: the person confirms, then the save is accepted
+                var asked = client.change("PUT", CONFIG, "{\"head\":null,\"value\":{}}");
+                assertAll(
+                        () -> assertEquals(403, asked.statusCode()),
+                        () -> assertEquals("STEP_UP_REQUIRED", json(asked).path("outcome").asText()),
+                        () -> assertEquals("/api/v1/auth/login?step-up=mfa", json(asked).path("stepUp").asText()),
+                        () -> assertEquals("first-configuration-stepped-up", stateOf(client)),
+                        () -> assertEquals(data("admin-configuration-empty.json"), get(client, CONFIG), "nothing is written before the confirmation"));
                 var saved = client.change("PUT", CONFIG, "{\"head\":null,\"value\":{}}");
                 assertAll(
                         () -> assertEquals(200, saved.statusCode()),
@@ -392,11 +483,31 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(apply(MockClient.MAPPER.createObjectNode(), diff("1a2b3c4")), read.path("value")),
                         () -> assertEquals(1, get(client, "/api/v1/session").path("rights").size(), "the rights of the session stay"));
                 assertConsistentHistory("first", "admin-configuration-history-first.json", "admin-configuration-first.json", CategoryAdminTest.DELIVERED);
+                var status = get(client, "/api/v1/status");
+                assertEquals(List.of("samm-assessments", "isms-register", "isms-core"),
+                        list(status.path("repositories")).stream().map(r -> r.path("alias").asText()).toList(),
+                        "the shell reads the status again after configuration-applied: the served repositories are the ones of the value");
+                assertEquals(read.path("value").path("repositories").findValuesAsText("alias"),
+                        list(status.path("repositories")).stream().map(r -> r.path("alias").asText()).toList());
+                assertNotFound(client, CONFIG + "/diff?to=1a2b3c4&from=0000000");
             }
         }
 
         @Test
-        @DisplayName("first-configuration-invalid answers four violations; first-configuration-rejected-head reads EMPTY with an unsigned head and saves")
+        @DisplayName("has no fallback that saves: a state without a save of its own answers STEP_UP_REQUIRED, and the saved state answers NO_CHANGES")
+        void shouldNotSaveWithoutTheConfirmation() {
+            var fallback = IsmsTest.endpoints(IsmsTest.scenario("new-installation")).stream().filter(e -> e.state().isEmpty()
+                    && e.method().equals("PUT") && e.path().equals(CONFIG)).findFirst().orElseThrow();
+            assertEquals(403, fallback.answer().path("status").asInt());
+            assertEquals("STEP_UP_REQUIRED", fallback.answer().path("body").path("outcome").asText());
+            try (var client = start("new-installation")) {
+                goTo(client, "first-configuration-saved");
+                answer(client, "PUT", CONFIG, 409, "NO_CHANGES");
+            }
+        }
+
+        @Test
+        @DisplayName("first-configuration-invalid answers four violations; first-configuration-rejected-head reads EMPTY with an unsigned head, asks the step-up and saves on top of it")
         void shouldRefuseAndReadTheRejectedHead() {
             try (var client = start("new-installation")) {
                 goTo(client, "first-configuration-invalid");
@@ -414,8 +525,30 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(read.path("head").path("commit"), history.get(0).path("commit")),
                         () -> assertEquals("REJECTED", history.get(0).path("status").asText()),
                         () -> assertEquals(0, read.path("value").size()));
-                assertEquals("1a2b3c4", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
-                assertEquals("first-configuration-saved", stateOf(client));
+                answer(client, "PUT", CONFIG, 403, "STEP_UP_REQUIRED");
+                assertEquals("first-configuration-rejected-stepped-up", stateOf(client));
+                assertEquals(read, get(client, CONFIG), "the reads are those of the rejected head until the save");
+                assertEquals("7b3d9e1", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
+                assertEquals("first-configuration-recovered", stateOf(client));
+                var recovered = get(client, CONFIG);
+                var after = list(get(client, CONFIG + "/history").path("commits"));
+                var diff = get(client, CONFIG + "/diff?to=7b3d9e1");
+                assertAll(
+                        () -> assertEquals("CURRENT", recovered.path("state").asText()),
+                        () -> assertEquals("7b3d9e1", recovered.path("applied").path("commit").asText()),
+                        () -> assertEquals(List.of("7b3d9e1", "9f3c2b8"), after.stream().map(r -> r.path("commit").asText()).toList()),
+                        () -> assertEquals(List.of("APPLIED", "REJECTED"), after.stream().map(r -> r.path("status").asText()).toList(),
+                                "the rejected head stays in the history"),
+                        () -> assertEquals("UNSIGNED", after.get(1).path("reason").asText()),
+                        () -> assertEquals(List.of(true, false), after.stream().map(r -> r.path("head").asBoolean()).toList()),
+                        () -> assertEquals("9f3c2b8", diff.path("from").asText(), "the save is on top of the rejected head"),
+                        () -> assertEquals(after.get(0).path("changes").asInt(), changeCount(diff)),
+                        () -> assertEquals(recovered.path("value"), apply(MockClient.MAPPER.createObjectNode(), diff)),
+                        () -> assertEquals(List.of("samm", "isms"), recovered.path("value").path("categories").findValuesAsText("id")));
+                assertConsistentRead("admin-configuration-recovered.json", CategoryAdminTest.DELIVERED);
+                assertEquals(3, get(client, "/api/v1/status").path("repositories").size());
+                assertNotFound(client, CONFIG + "/diff?to=7b3d9e1&from=0000000");
+                answer(client, "PUT", CONFIG, 409, "NO_CHANGES");
             }
         }
     }
@@ -483,6 +616,34 @@ class ConfigurationAdminStatesTest {
         }
 
         @Test
+        @DisplayName("is a transition of ready and of the states of the deletion only: no other state answers DELETED while the repository stays due")
+        void shouldNotDeleteWhereTheListWouldStay() {
+            try (var client = start("catalog-admin")) {
+                goTo(client, "service-created");
+                answer(client, "POST", DELETION + "isms-incidents-2018/deletion", 404, "MOCK_NO_ROUTE");
+                assertEquals(List.of("isms-incidents-2018", "pilot-notes"), due(client));
+                assertEquals("service-created", stateOf(client));
+            }
+            var scenario = IsmsTest.endpoints(IsmsTest.scenario("catalog-admin"));
+            for (String alias : List.of("isms-incidents-2018", "pilot-notes")) {
+                assertTrue(scenario.stream().noneMatch(e -> e.state().isEmpty() && e.method().equals("POST")
+                        && e.path().equals(DELETION + alias + "/deletion")), "the scenario has no route that answers for " + alias);
+            }
+        }
+
+        @Test
+        @DisplayName("git-unavailable refuses the deletion of both repositories with GIT_UNAVAILABLE, as it refuses every other write")
+        void shouldRefuseTheDeletionWhileTheDirectoryIsDown() {
+            try (var client = start("catalog-admin")) {
+                goTo(client, "git-unavailable");
+                answer(client, "POST", DELETION + "isms-incidents-2018/deletion", 503, "GIT_UNAVAILABLE");
+                answer(client, "POST", DELETION + "pilot-notes/deletion", 503, "GIT_UNAVAILABLE");
+                assertEquals(List.of("isms-incidents-2018", "pilot-notes"), due(client));
+                assertEquals("git-unavailable", stateOf(client));
+            }
+        }
+
+        @Test
         @DisplayName("repository-deletion-git-unavailable refuses the deletion of either repository with GIT_UNAVAILABLE and leaves the Due list")
         void shouldMeetAnUnreachableServer() {
             try (var client = start("catalog-admin")) {
@@ -493,6 +654,18 @@ class ConfigurationAdminStatesTest {
                 assertNotEquals("repository-deleted", stateOf(client));
             }
         }
+    }
+
+    @Test
+    @DisplayName("compares versions by their numbers and sorts a -SNAPSHOT before its release (AUN-CONF-5)")
+    void shouldOrderTheVersions() {
+        assertAll(
+                () -> assertTrue(isNewerThan("0.2.0", RUNNING)),
+                () -> assertTrue(isNewerThan("0.1.0", "0.1.0-SNAPSHOT"), "a release is newer than its snapshot"),
+                () -> assertFalse(isNewerThan("0.1.0-SNAPSHOT", "0.1.0")),
+                () -> assertFalse(isNewerThan("0.1.0-SNAPSHOT", RUNNING), "the same version is not newer"),
+                () -> assertFalse(isNewerThan("0.0.9", RUNNING), "an older version is not newer"),
+                () -> assertFalse(isNewerThan("0.1.0", "0.1.1-SNAPSHOT")));
     }
 
     @Nested
