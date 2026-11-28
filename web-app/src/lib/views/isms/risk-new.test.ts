@@ -80,8 +80,10 @@ describe('the form of a risk of no origin', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New risk');
     const sheet = screen.getByTestId('new-document-sheet');
     expect(sheet).toHaveTextContent(
-      'The risk gets its number, R-<n>, when you save for the first time.',
+      'The risk gets its number, R\u2011<n>, when you save it for the first time.',
     );
+    // The status says once that nothing is kept: the note adds no second sentence of it.
+    expect(sheet.textContent?.match(/Nothing is (kept|stored)/g)).toHaveLength(1);
     expect(sheet.textContent).not.toMatch(/R-\d/);
     expect(screen.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByLabelText(/^Rating/)).toBeInTheDocument();
@@ -454,6 +456,8 @@ describe('in German', () => {
       'Einer Lücke eines SAMM-Bereichs',
     );
     expect(screen.getByTestId('new-risk-origin-open')).toHaveTextContent('Praxis öffnen');
-    expect(screen.getByTestId('new-document-sheet')).toHaveTextContent('erhält dann seine Nummer');
+    expect(screen.getByTestId('new-document-sheet')).toHaveTextContent(
+      'erhält seine Nummer, wenn Sie es zum ersten Mal speichern',
+    );
   });
 });

@@ -626,6 +626,14 @@
     font-feature-settings: 'lnum' 1;
   }
 
+  /* The act of the transfer reads in the longer German words too: it may take a second line and never leaves the cell. */
+  .cell :global(.link--button),
+  .cell :global(.btn) {
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
+  }
+
   /* The id of the risk is never broken in the middle. */
   .meta :global(.link) {
     white-space: nowrap;

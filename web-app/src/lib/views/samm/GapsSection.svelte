@@ -22,6 +22,9 @@
    * the form of a new risk from the gap (nothing is written there before the person saves); a gap that has one names it and
    * opens it. Creating a risk needs the right to edit the register and says so when it is missing.
    *
+   * A long list is folded: the first gaps are drawn, and the rest is one act away (*Show all 15 gaps*), so the gaps do not
+   * outweigh the roadmap that follows them.
+   *
    * The section is drawn only when there is something to say: a scope without a released assessment or without targets has no
    * gap, and a person who may not read the assessments (or a scope that does not exist) gets no section.
    */
@@ -34,12 +37,19 @@
 
   let { scope, model }: Props = $props();
 
+  /** The gaps drawn before the rest is asked for; a list only a little longer is drawn whole. */
+  const PREVIEW = 5;
+  const FOLD_ABOVE = 8;
+
   let gaps = $state<SammGaps | null>(null);
   let failure = $state<string | null>(null);
   let gapsOf: string | null = null;
 
   let canCreate = $derived(actionsOn($session, REGISTER_REPOSITORY).includes('edit'));
   let hasTargets = $derived(Object.keys(scope.targets).length > 0);
+  let showAll = $state(false);
+  let folded = $derived((gaps?.gaps.length ?? 0) > FOLD_ABOVE);
+  let drawn = $derived(gaps ? (folded && !showAll ? gaps.gaps.slice(0, PREVIEW) : gaps.gaps) : []);
 
   // The gaps are those of the latest released assessment: they follow the scope and its releases.
   $effect(() => {
@@ -50,6 +60,7 @@
     if (gapsOf !== id) {
       gaps = null;
       gapsOf = id;
+      showAll = false;
     }
     failure = null;
     apiClient.getSammGaps(id).then(
@@ -107,7 +118,7 @@
         testId="gaps-table"
         compact
       >
-        {#each gaps.gaps as gap (gap.practice)}
+        {#each drawn as gap (gap.practice)}
           {@const name = practiceName(gap.practice)}
           {@const create = tryNewRiskAddress(gap.reference)}
           {@const open = gap.risk ? linkTarget(gap.risk.address) : null}
@@ -157,7 +168,6 @@
                 {:else if create}
                   <Link
                     href={create}
-                    look="secondary"
                     aria-label={$t('samm.scope.gaps.create.for', { name })}
                     data-testid="gap-create-{gap.practice}"
                   >
@@ -169,6 +179,20 @@
           </tr>
         {/each}
       </GridTable>
+      {#if folded && gaps}
+        <div class="more">
+          <Button
+            variant="ghost"
+            aria-expanded={showAll}
+            onclick={() => (showAll = !showAll)}
+            data-testid="gaps-toggle"
+          >
+            {showAll
+              ? $t('samm.scope.gaps.show-fewer')
+              : $t('samm.scope.gaps.show-all', { count: gaps.gaps.length })}
+          </Button>
+        </div>
+      {/if}
     {/if}
   </section>
 {/if}
@@ -198,6 +222,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-1);
+  }
+
+  .more {
+    margin-block-start: var(--space-3);
   }
 
   .name {

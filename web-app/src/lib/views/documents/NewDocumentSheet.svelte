@@ -314,7 +314,9 @@
     list-style: none;
   }
 
+  /* What the lens adds under the note stands apart from it, as the blocks of a sheet's margin do. */
   .margin__note {
+    margin-block-end: var(--space-6);
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
     color: var(--color-text-muted);

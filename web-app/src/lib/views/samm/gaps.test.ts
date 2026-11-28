@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
@@ -41,6 +41,11 @@ async function open(
   return { scope, model };
 }
 
+/** Asks for the gaps that the folded list leaves out. */
+async function showAll(): Promise<void> {
+  await fireEvent.click(await screen.findByTestId('gaps-toggle'));
+}
+
 describe('the gaps of a scope', () => {
   it('lists the practices below their target of the latest released assessment, with the practice, the score and the target', async () => {
     await open('workshop');
@@ -49,7 +54,17 @@ describe('the gaps of a scope', () => {
     expect(screen.getByTestId('gaps-section')).toHaveTextContent(
       'The practices of Payments 2026 Q2, the latest released assessment',
     );
+    // Fifteen gaps are a long list: the first five are drawn and the rest is one act away.
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
+    expect(screen.getByTestId('gaps-toggle')).toHaveTextContent('Show all 15 gaps');
+    expect(screen.getByTestId('gaps-toggle')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('gap-st')).toBeNull();
+    await showAll();
     expect(within(table).getAllByRole('row')).toHaveLength(16);
+    expect(screen.getByTestId('gaps-toggle')).toHaveTextContent('Show fewer gaps');
+    expect(screen.getByTestId('gaps-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.click(screen.getByTestId('gaps-toggle'));
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
     const row = screen.getByTestId('gap-sm');
     expect(row).toHaveTextContent('Strategy and Metrics');
     expect(row).toHaveTextContent('Governance');
@@ -67,6 +82,7 @@ describe('the gaps of a scope', () => {
   it('opens the risk that names a gap, and offers to create one for a gap that has none', async () => {
     await open('workshop');
     await screen.findByTestId('gaps-table');
+    await showAll();
     const open_ = screen.getByTestId('gap-risk-st');
     expect(open_).toHaveAttribute('href', '/isms/risks/r-015');
     expect(open_).toHaveTextContent('R-015');
@@ -87,6 +103,7 @@ describe('the gaps of a scope', () => {
   it('keeps the act for a person who may not edit the register, and says why it is not taken', async () => {
     await open('read-only');
     await screen.findByTestId('gaps-table');
+    await showAll();
     const create = screen.getByTestId('gap-create-sm');
     expect(create).toHaveAttribute('aria-disabled', 'true');
     expect(create).not.toHaveAttribute('href');
@@ -159,6 +176,8 @@ describe('the gaps of a scope', () => {
     await open('workshop', 'payments', 'de');
     await screen.findByTestId('gaps-table');
     expect(screen.getByRole('heading', { level: 2, name: 'Lücken' })).toBeInTheDocument();
+    expect(screen.getByTestId('gaps-toggle')).toHaveTextContent('Alle 15 Lücken zeigen');
+    await showAll();
     expect(screen.getByTestId('gap-ta')).toHaveTextContent('bis');
     expect(screen.getByTestId('gap-create-sm')).toHaveTextContent('Risiko anlegen');
     expect(screen.getByTestId('gap-risk-st')).toHaveAccessibleName('Risiko R-015 öffnen');

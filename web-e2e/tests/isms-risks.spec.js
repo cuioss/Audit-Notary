@@ -931,9 +931,7 @@ test.describe('a new risk (UC-ISMS-2)', () => {
     await clearActs(request);
     await loginToNewRisk(page);
     await expect(page).toHaveURL(newRiskAddress());
-    await expect(page.getByTestId('new-document-sheet')).toContainText(
-      'Nothing is stored before the first save.',
-    );
+    await expect(page.getByTestId('new-document-sheet')).toContainText('The risk gets its number');
     await expect(page.getByTestId('new-document-sheet')).not.toContainText(/R-\d{3}\b/);
     await expect(page.getByTestId('save-state')).toContainText('Not saved yet');
     await expect(page.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
@@ -968,7 +966,7 @@ test.describe('a new risk (UC-ISMS-2)', () => {
     await loginToNewRisk(page);
     await useLanguage(page, 'de');
     await expect(page.getByTestId('new-document-sheet')).toContainText(
-      'Vor dem ersten Speichern wird nichts abgelegt.',
+      'Das Risiko erhält seine Nummer',
     );
     await expect(page.getByTestId('new-document-sheet')).toContainText('Titel');
     await expect(page.getByTestId('save-state')).toContainText('Noch nicht gespeichert');
@@ -1109,7 +1107,9 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     await expect(page.getByTestId('gap-sm')).toContainText('Strategy');
     await expect(page.getByTestId('gap-create-sm')).toHaveText('Create risk');
     await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('href', newRiskAddress(GAP_SM));
-    // `st` has its risk: it is named, a link, and no second one is offered.
+    // Fifteen gaps fold to the first five; `st` has its risk: it is named, a link, and no second one is offered.
+    await expect(page.getByTestId('gap-st')).toHaveCount(0);
+    await page.getByTestId('gaps-toggle').click();
     await expect(page.getByTestId('gap-st')).toContainText('R-015');
     await expect(page.getByTestId('gap-risk-st')).toHaveAttribute('href', riskAddress(FROM_GAP));
     await expect(page.getByTestId('gap-create-st')).toHaveCount(0);
@@ -1122,6 +1122,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
   test('the link of a gap that has a risk opens that risk', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginTo(page, '/samm/payments', 'samm-view');
+    await page.getByTestId('gaps-toggle').click();
     await page.getByTestId('gap-risk-st').click();
     await expect(page).toHaveURL(riskAddress(FROM_GAP));
     await expect(page.getByTestId('document-sheet')).toContainText(FROM_GAP.title);
@@ -1172,6 +1173,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     await expect(page.getByTestId('gaps-section')).toContainText(
       'Creating a risk needs the edit right in the risk register.',
     );
+    await page.getByTestId('gaps-toggle').click();
     await expect(page.getByTestId('gap-risk-st')).toBeVisible();
     await expectNoSeriousViolations(page, 'scope sheet gaps read only');
   });
@@ -1225,6 +1227,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     await useLanguage(page, 'de');
     await expect(page.getByTestId('gaps-section')).toContainText('Lücken');
     await expect(page.getByTestId('gap-create-sm')).toHaveText('Risiko anlegen');
+    await page.getByTestId('gaps-toggle').click();
     await expect(page.getByTestId('gap-risk-st')).toBeVisible();
     await expectNoSeriousViolations(page, 'scope sheet gaps (de)');
   });

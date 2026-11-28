@@ -3054,7 +3054,18 @@ const RISK_STATES = [
     'compare-too-few',
     async () => {},
   ],
-  ['the gaps of a scope', 'workshop', '/samm/payments', 'samm-view', 'gaps-table', async () => {}],
+  [
+    'the gaps of a scope',
+    'workshop',
+    '/samm/payments',
+    'samm-view',
+    'gaps-table',
+    // The long list is folded: the audit draws all of it, the link of a gap that has a risk among them.
+    async (page) => {
+      await page.getByTestId('gaps-toggle').click();
+      await expect(page.getByTestId('gap-risk-st')).toBeVisible();
+    },
+  ],
   [
     'the gaps of a scope of a person who may only read',
     'read-only',

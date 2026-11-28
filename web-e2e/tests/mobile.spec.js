@@ -2262,6 +2262,8 @@ test.describe('at 390 px', () => {
     await page.getByTestId('gaps-table').scrollIntoViewIfNeeded();
     await expectTarget(page.getByTestId('gap-create-sm'));
     await expectInsideScreen(page.getByTestId('gap-create-sm'));
+    await expectTarget(page.getByTestId('gaps-toggle'));
+    await page.getByTestId('gaps-toggle').click();
     await expectTarget(page.getByTestId('gap-risk-st'));
     await expectInsideScreen(page.getByTestId('gaps-table'));
     await expectNoSideways(page);
