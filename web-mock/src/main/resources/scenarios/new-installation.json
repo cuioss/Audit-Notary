@@ -99,7 +99,146 @@
   },
   "states": {
     "ready": {
-      "description": "The installation has no configuration: the first save writes it."
+      "description": "The installation has no configuration. The first save (save-first-configuration) writes 1a2b3c4 and moves to first-configuration-saved.",
+      "links": {
+        "save-first-configuration": {
+          "method": "PUT",
+          "path": "/api/v1/admin/configuration",
+          "next": "first-configuration-saved",
+          "status": 200,
+          "body": {
+            "outcome": "SAVED",
+            "commit": "1a2b3c4",
+            "at": "2026-11-26T10:08:00Z",
+            "applicationVersion": "0.1.0-SNAPSHOT"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-saved": {
+      "description": "1a2b3c4 is applied (three repositories, two rights, samm and isms on): the read, the history, the list of the categories and the diff say so. The rights of the session stay as they were. The event configuration-applied is pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=1a2b3c4": {
+          "status": 200,
+          "body_file": "admin-configuration-diff-1a2b3c4.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "1a2b3c4"
+          }
+        }
+      ]
+    },
+    "first-configuration-invalid": {
+      "description": "The first value breaks rules: the save answers 422 with four violations (the pointers are those of a value with thirteen repositories).",
+      "routes": {
+        "PUT /api/v1/admin/configuration": {
+          "status": 422,
+          "body": {
+            "outcome": "VALIDATION",
+            "errors": [
+              {
+                "pointer": "/repositories/3/alias",
+                "code": "DUPLICATE_ALIAS",
+                "detail": {
+                  "with": "/repositories/1/alias"
+                }
+              },
+              {
+                "pointer": "/repositories/4/alias",
+                "code": "RESERVED_ALIAS"
+              },
+              {
+                "pointer": "/repositories/6/retention",
+                "code": "PERIOD"
+              },
+              {
+                "pointer": "/rights/2/repository",
+                "code": "REFERENCE_NOT_FOUND"
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-rejected-head": {
+      "description": "The repository holds a commit that is unsigned: the read says EMPTY with a rejected head, the history lists it; the save (save-first-configuration) answers SAVED and moves to first-configuration-saved.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-empty-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-empty-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "links": {
+        "save-first-configuration": {
+          "method": "PUT",
+          "path": "/api/v1/admin/configuration",
+          "next": "first-configuration-saved",
+          "status": 200,
+          "body": {
+            "outcome": "SAVED",
+            "commit": "1a2b3c4",
+            "at": "2026-11-26T10:08:00Z",
+            "applicationVersion": "0.1.0-SNAPSHOT"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
     }
   }
 }

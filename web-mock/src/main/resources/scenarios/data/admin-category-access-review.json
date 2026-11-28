@@ -1,0 +1,62 @@
+{
+  "id": "access-review",
+  "origin": "custom",
+  "enabled": false,
+  "kinds": [
+    {
+      "id": "access-review-note",
+      "repository": "test-notes",
+      "enabled": false,
+      "requires": [],
+      "documents": 0
+    }
+  ],
+  "active": null,
+  "draft": {
+    "at": "2026-11-26T10:03:00Z",
+    "base": null
+  },
+  "history": [],
+  "files": [
+    {
+      "path": "category.yaml",
+      "type": "category",
+      "content": "id: access-review\nrequires: {}\n"
+    },
+    {
+      "path": "kinds.yaml",
+      "type": "kinds",
+      "content": "kinds:\n  - id: access-review-note\n    repository: test-notes\n    collection: notes\n    schema: access-review-note/schema.json\n    workflow: access-review-note/workflow.yaml\n    template: access-review-note/template.adoc\n"
+    },
+    {
+      "path": "access-review-note/schema.json",
+      "type": "schema",
+      "kind": "access-review-note",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"noted\",\n    \"status\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 120\n    },\n    \"noted\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"open\",\n        \"agreed\",\n        \"dropped\"\n      ]\n    },\n    \"pinned\": {\n      \"type\": \"boolean\"\n    },\n    \"service\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"x-catalog\": \"service\"\n    },\n    \"owner\": {\n      \"type\": \"string\",\n      \"x-person\": true\n    },\n    \"related\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"maxLength\": 500,\n      \"x-free-text\": true\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"actions\": {\n      \"type\": \"array\",\n      \"maxItems\": 20,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"what\"\n        ],\n        \"properties\": {\n          \"what\": {\n            \"type\": \"string\",\n            \"maxLength\": 200\n          },\n          \"who\": {\n            \"type\": \"string\",\n            \"x-person\": true\n          },\n          \"due\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"done\": {\n            \"type\": \"boolean\"\n          }\n        }\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "access-review-note/workflow.yaml",
+      "type": "workflow",
+      "kind": "access-review-note",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: access-review.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: access-review.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "access-review-note/template.adoc",
+      "type": "template",
+      "kind": "access-review-note",
+      "content": "== {{title}}\n\nNoted on {{noted}}, status: {{status}}.\n\n{{body}}\n"
+    },
+    {
+      "path": "messages_en.properties",
+      "type": "messages",
+      "language": "en",
+      "content": "category.access-review.name=Test notes\ncategory.access-review.access-review-note.field.actions=Actions\ncategory.access-review.access-review-note.field.actions.done=Done\ncategory.access-review.access-review-note.field.actions.due=Due on\ncategory.access-review.access-review-note.field.actions.what=What\ncategory.access-review.access-review-note.field.actions.who=Who\ncategory.access-review.access-review-note.field.body=Details\ncategory.access-review.access-review-note.field.noted=Noted at\ncategory.access-review.access-review-note.field.owner=Owner\ncategory.access-review.access-review-note.field.pinned=Pinned\ncategory.access-review.access-review-note.field.related=Related document\ncategory.access-review.access-review-note.field.related.help=A document of the register, as repository:kind/id.\ncategory.access-review.access-review-note.field.service=Service\ncategory.access-review.access-review-note.field.service.help=The service the note is about.\ncategory.access-review.access-review-note.field.status=Status\ncategory.access-review.access-review-note.field.status.option.agreed=Agreed\ncategory.access-review.access-review-note.field.status.option.dropped=Dropped\ncategory.access-review.access-review-note.field.status.option.open=Open\ncategory.access-review.access-review-note.field.summary=Summary\ncategory.access-review.access-review-note.field.title=Title\ncategory.access-review.access-review-note.name=Note\ncategory.access-review.transition.access-review.submit=Submit for review\n"
+    },
+    {
+      "path": "messages_de.properties",
+      "type": "messages",
+      "language": "de",
+      "content": "category.access-review.name=Testnotizen\ncategory.access-review.access-review-note.field.actions=Maßnahmen\ncategory.access-review.access-review-note.field.actions.done=Erledigt\ncategory.access-review.access-review-note.field.actions.due=Fällig am\ncategory.access-review.access-review-note.field.actions.what=Was\ncategory.access-review.access-review-note.field.actions.who=Wer\ncategory.access-review.access-review-note.field.body=Einzelheiten\ncategory.access-review.access-review-note.field.noted=Festgehalten am\ncategory.access-review.access-review-note.field.owner=Verantwortlich\ncategory.access-review.access-review-note.field.pinned=Angeheftet\ncategory.access-review.access-review-note.field.related=Zugehöriges Dokument\ncategory.access-review.access-review-note.field.related.help=Ein Dokument des Registers, als Ablage:Art/Kennung.\ncategory.access-review.access-review-note.field.service=Dienst\ncategory.access-review.access-review-note.field.service.help=Der Dienst, um den es in der Notiz geht.\ncategory.access-review.access-review-note.field.status=Stand\ncategory.access-review.access-review-note.field.status.option.agreed=Vereinbart\ncategory.access-review.access-review-note.field.status.option.dropped=Verworfen\ncategory.access-review.access-review-note.field.status.option.open=Offen\ncategory.access-review.access-review-note.field.summary=Zusammenfassung\ncategory.access-review.access-review-note.field.title=Titel\ncategory.access-review.access-review-note.name=Notiz\ncategory.access-review.transition.access-review.submit=Zur Prüfung einreichen\n"
+    }
+  ]
+}

@@ -421,7 +421,596 @@
   },
   "states": {
     "ready": {
-      "description": "Every category request answers for test-note, which has an unactivated change, and for supplier-assessment; the base answers are static."
+      "description": "Everything is fetched; test-note has a draft that renames the status agreed to decided. Copying a category (copy-category) moves to category-copied, activating test-note (activate-test-note) answers that documents would fail and moves to category-activation-acknowledged.",
+      "links": {
+        "copy-category": {
+          "method": "POST",
+          "path": "/api/v1/admin/categories",
+          "next": "category-copied",
+          "status": 201,
+          "body": {
+            "outcome": "CREATED",
+            "id": "access-review",
+            "address": "/categories/access-review/edit",
+            "kinds": [
+              "access-review-note"
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "activate-test-note": {
+          "method": "POST",
+          "path": "/api/v1/admin/categories/test-note/activation",
+          "next": "category-activation-acknowledged",
+          "status": 409,
+          "body": {
+            "outcome": "DOCUMENTS_WOULD_FAIL",
+            "failing": 1,
+            "released": 2
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-copied": {
+      "description": "access-review exists as a draft of Alex, a copy of test-note: the list has eight rows, the definition holds the renamed files, the draft is kept and checked without problems, the compatibility holds the one document type with no document. A second create of the same id answers ID_TAKEN.",
+      "routes": {
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-copied.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "GET /api/v1/admin/categories/access-review": {
+          "status": 200,
+          "body_file": "admin-category-access-review.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "PUT /api/v1/admin/categories/access-review/draft": {
+          "status": 200,
+          "body": {
+            "outcome": "DRAFT_SAVED",
+            "at": "2026-11-26T10:12:00Z",
+            "problems": []
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "GET /api/v1/admin/categories/access-review/compatibility": {
+          "status": 200,
+          "body": {
+            "category": "access-review",
+            "draft": {
+              "at": "2026-11-26T10:03:00Z"
+            },
+            "base": null,
+            "kinds": [
+              {
+                "id": "access-review-note",
+                "repository": "test-notes",
+                "checked": 0,
+                "failing": [],
+                "failingTotal": 0,
+                "released": [],
+                "releasedTotal": 0
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "POST /api/v1/admin/categories": {
+          "status": 409,
+          "body": {
+            "outcome": "ID_TAKEN"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-id-taken": {
+      "description": "A new category with an id that is taken (a delivered category, an active custom one or an own draft): the create answers ID_TAKEN.",
+      "routes": {
+        "POST /api/v1/admin/categories": {
+          "status": 409,
+          "body": {
+            "outcome": "ID_TAKEN"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-create-invalid": {
+      "description": "The id of the new category does not follow the pattern: the create answers 422 with /id PATTERN.",
+      "routes": {
+        "POST /api/v1/admin/categories": {
+          "status": 422,
+          "body": {
+            "outcome": "VALIDATION",
+            "errors": [
+              {
+                "pointer": "/id",
+                "code": "PATTERN"
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-draft-problems": {
+      "description": "The draft of test-note has six faults: a syntax error in note/schema.json, the alias test-note-archive in kinds.yaml, a rights key in the workflow, an unclosed {{ in the template, the German message of the new option missing and a message no field uses (the last is a warning). Keeping it answers the six problems with their place, and the definition holds the files with the faults.",
+      "routes": {
+        "PUT /api/v1/admin/categories/test-note/draft": {
+          "status": 200,
+          "body": {
+            "outcome": "DRAFT_SAVED",
+            "at": "2026-11-26T10:12:00Z",
+            "problems": [
+              {
+                "file": "note/schema.json",
+                "line": 14,
+                "column": 5,
+                "severity": "error",
+                "code": "SYNTAX"
+              },
+              {
+                "file": "kinds.yaml",
+                "line": 3,
+                "column": 17,
+                "severity": "error",
+                "code": "REPOSITORY_NOT_CONFIGURED",
+                "detail": {
+                  "repository": "test-note-archive"
+                }
+              },
+              {
+                "file": "note/workflow.yaml",
+                "line": 7,
+                "column": 5,
+                "severity": "error",
+                "code": "WORKFLOW_FORMAT",
+                "detail": {
+                  "keyword": "right"
+                }
+              },
+              {
+                "file": "note/template.adoc",
+                "line": 3,
+                "column": 10,
+                "severity": "error",
+                "code": "TEMPLATE_SYNTAX"
+              },
+              {
+                "file": "messages_de.properties",
+                "line": null,
+                "column": null,
+                "severity": "error",
+                "code": "MESSAGES_MISSING",
+                "detail": {
+                  "language": "de",
+                  "key": "category.test-note.note.field.status.option.decided"
+                }
+              },
+              {
+                "file": "messages_en.properties",
+                "line": null,
+                "column": null,
+                "severity": "warning",
+                "code": "UNUSED_MESSAGE",
+                "detail": {
+                  "key": "category.test-note.note.field.legacy"
+                }
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "GET /api/v1/admin/categories/test-note": {
+          "status": 200,
+          "body_file": "admin-category-test-note-problems.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-preview-invalid": {
+      "description": "The template of the draft does not parse: the preview answers 422 TEMPLATE_INVALID with the place.",
+      "routes": {
+        "POST /api/v1/admin/categories/test-note/preview": {
+          "status": 422,
+          "body": {
+            "outcome": "TEMPLATE_INVALID",
+            "problems": [
+              {
+                "file": "note/template.adoc",
+                "line": 3,
+                "column": 12,
+                "severity": "error",
+                "code": "TEMPLATE_SYNTAX"
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-preview-unavailable": {
+      "description": "The renderer cannot run: the preview answers 503 RENDER_UNAVAILABLE.",
+      "routes": {
+        "POST /api/v1/admin/categories/test-note/preview": {
+          "status": 503,
+          "body": {
+            "outcome": "RENDER_UNAVAILABLE"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-activation-acknowledged": {
+      "description": "The review reported the documents that would fail and the person acknowledged them: the activation (activate-acknowledged) answers ACTIVATED with the commit e3a9c52 and moves to category-activated.",
+      "links": {
+        "activate-acknowledged": {
+          "method": "POST",
+          "path": "/api/v1/admin/categories/test-note/activation",
+          "next": "category-activated",
+          "status": 200,
+          "body": {
+            "outcome": "ACTIVATED",
+            "commit": "e3a9c52",
+            "at": "2026-11-26T10:25:00Z",
+            "enabled": true,
+            "excludedKinds": []
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-activated": {
+      "description": "test-note is active as e3a9c52 (Alex, 2026-11-26T10:25:00Z) and has no draft: the list and the definition say so (three activations), the diff and the compatibility are empty and an activation again answers NO_DRAFT. The events category-activated and configuration-applied are pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-activated.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "GET /api/v1/admin/categories/test-note": {
+          "status": 200,
+          "body_file": "admin-category-test-note-activated.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "GET /api/v1/admin/categories/test-note/diff": {
+          "status": 200,
+          "body": {
+            "category": "test-note",
+            "from": "e3a9c52",
+            "to": "draft",
+            "sections": []
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "GET /api/v1/admin/categories/test-note/compatibility": {
+          "status": 200,
+          "body": {
+            "category": "test-note",
+            "draft": null,
+            "base": null,
+            "kinds": []
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        },
+        "POST /api/v1/admin/categories/test-note/activation": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_DRAFT"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "category-activated",
+          "data": {
+            "category": "test-note",
+            "commit": "e3a9c52"
+          }
+        },
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "e3a9c52"
+          }
+        }
+      ]
+    },
+    "category-activation-step-up": {
+      "description": "The documents that would fail are acknowledged; the activation asks for a fresh login first and moves to category-activation-stepped-up.",
+      "links": {
+        "activate-step-up": {
+          "method": "POST",
+          "path": "/api/v1/admin/categories/test-note/activation",
+          "next": "category-activation-stepped-up",
+          "status": 403,
+          "body": {
+            "outcome": "STEP_UP_REQUIRED",
+            "stepUp": "/api/v1/auth/login?step-up=mfa"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-activation-stepped-up": {
+      "description": "The fresh login of the activation is done: the activation is accepted and the mock moves to category-activated.",
+      "links": {
+        "activate-stepped-up": {
+          "method": "POST",
+          "path": "/api/v1/admin/categories/test-note/activation",
+          "next": "category-activated",
+          "status": 200,
+          "body": {
+            "outcome": "ACTIVATED",
+            "commit": "e3a9c52",
+            "at": "2026-11-26T10:25:00Z",
+            "enabled": true,
+            "excludedKinds": []
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-compat-clean": {
+      "description": "The draft fails no document (the two released notes are listed apart): the compatibility lists none, and the activation answers ACTIVATED at once without an acknowledgement and moves to category-activated.",
+      "routes": {
+        "GET /api/v1/admin/categories/test-note/compatibility": {
+          "status": 200,
+          "body_file": "admin-category-test-note-compatibility-clean.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      },
+      "links": {
+        "activate-clean": {
+          "method": "POST",
+          "path": "/api/v1/admin/categories/test-note/activation",
+          "next": "category-activated",
+          "status": 200,
+          "body": {
+            "outcome": "ACTIVATED",
+            "commit": "e3a9c52",
+            "at": "2026-11-26T10:25:00Z",
+            "enabled": true,
+            "excludedKinds": []
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-activation-overtaken": {
+      "description": "The files of test-note changed since the draft started (Lea Brandt activated 4c8d0e1): the activation answers OVERTAKEN with the new active version.",
+      "routes": {
+        "POST /api/v1/admin/categories/test-note/activation": {
+          "status": 409,
+          "body": {
+            "outcome": "OVERTAKEN",
+            "active": {
+              "commit": "4c8d0e1",
+              "at": "2026-11-26T09:50:00Z",
+              "by": {
+                "pseudonym": "p-61c0d4",
+                "name": "Lea Brandt"
+              }
+            }
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-activation-invalid": {
+      "description": "The draft is invalid by now: the activation answers 422 CATEGORY_INVALID with the five errors of category-draft-problems.",
+      "routes": {
+        "POST /api/v1/admin/categories/test-note/activation": {
+          "status": 422,
+          "body": {
+            "outcome": "CATEGORY_INVALID",
+            "problems": [
+              {
+                "file": "note/schema.json",
+                "line": 14,
+                "column": 5,
+                "severity": "error",
+                "code": "SYNTAX"
+              },
+              {
+                "file": "kinds.yaml",
+                "line": 3,
+                "column": 17,
+                "severity": "error",
+                "code": "REPOSITORY_NOT_CONFIGURED",
+                "detail": {
+                  "repository": "test-note-archive"
+                }
+              },
+              {
+                "file": "note/workflow.yaml",
+                "line": 7,
+                "column": 5,
+                "severity": "error",
+                "code": "WORKFLOW_FORMAT",
+                "detail": {
+                  "keyword": "right"
+                }
+              },
+              {
+                "file": "note/template.adoc",
+                "line": 3,
+                "column": 10,
+                "severity": "error",
+                "code": "TEMPLATE_SYNTAX"
+              },
+              {
+                "file": "messages_de.properties",
+                "line": null,
+                "column": null,
+                "severity": "error",
+                "code": "MESSAGES_MISSING",
+                "detail": {
+                  "language": "de",
+                  "key": "category.test-note.note.field.status.option.decided"
+                }
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-changed-since-review": {
+      "description": "The draft was saved after the review read it: the activation answers CHANGED_SINCE_REVIEW.",
+      "routes": {
+        "POST /api/v1/admin/categories/test-note/activation": {
+          "status": 409,
+          "body": {
+            "outcome": "CHANGED_SINCE_REVIEW"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
+    "category-git-unavailable": {
+      "description": "The Git server of test-notes and meeting-minutes cannot be reached: the status is degraded, the reads and the draft PUT still work, the activation answers GIT_UNAVAILABLE.",
+      "routes": {
+        "GET /api/v1/status": {
+          "status": 200,
+          "body": {
+            "version": "0.1.0-SNAPSHOT",
+            "degraded": true,
+            "loginProvider": "oidc",
+            "repositories": [
+              {
+                "alias": "samm-assessments",
+                "fetch": "UP"
+              },
+              {
+                "alias": "threat-models",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-register",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-core",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-incidents-2026",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-incidents-2025",
+                "fetch": "UP"
+              },
+              {
+                "alias": "directory",
+                "fetch": "UP"
+              },
+              {
+                "alias": "test-notes",
+                "fetch": "DOWN"
+              },
+              {
+                "alias": "meeting-minutes",
+                "fetch": "DOWN"
+              }
+            ]
+          }
+        },
+        "POST /api/v1/admin/categories/test-note/activation": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
     }
   }
 }

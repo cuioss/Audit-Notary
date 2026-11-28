@@ -1113,7 +1113,9 @@ class DirectoryAndCatalogsTest {
                     () -> assertEquals(List.of("ready", "service-created", "service-retired", "catalog-invalid", "catalog-id-taken",
                                     "catalog-rejected", "catalog-changed-elsewhere", "import-invalid", "import-too-large",
                                     "import-nothing-new", "persons-invalid", "persons-added", "person-erased",
-                                    "erase-managed-by-source", "git-unavailable"),
+                                    "erase-managed-by-source", "git-unavailable", "repository-deleted", "repository-deleted-pilot",
+                                    "repository-deleted-both", "repository-deletion-step-up", "repository-deletion-stepped-up",
+                                    "repository-deletion-git-unavailable"),
                             new ArrayList<>(scenario.states().keySet())),
                     () -> scenario.states().values().forEach(state ->
                             assertFalse(state.description().isBlank(), state.id())),

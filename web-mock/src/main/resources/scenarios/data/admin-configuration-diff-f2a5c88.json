@@ -1,0 +1,51 @@
+{
+  "from": "d41c7a9",
+  "to": "f2a5c88",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/categories",
+          "before": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "threat-models"
+            },
+            {
+              "id": "incident-reports"
+            },
+            {
+              "id": "isms"
+            },
+            {
+              "id": "test-note"
+            }
+          ],
+          "after": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "threat-models"
+            },
+            {
+              "id": "incident-reports"
+            },
+            {
+              "id": "isms"
+            },
+            {
+              "id": "test-note"
+            },
+            {
+              "id": "supplier-assessment"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

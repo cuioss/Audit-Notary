@@ -1,0 +1,18 @@
+{
+  "commits": [
+    {
+      "commit": "1a2b3c4",
+      "at": "2026-11-26T10:08:00Z",
+      "by": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "APPLIED",
+      "reason": null,
+      "head": true,
+      "changes": 3
+    }
+  ],
+  "truncated": false
+}

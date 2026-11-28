@@ -1,0 +1,183 @@
+{
+  "categories": [
+    {
+      "id": "samm",
+      "origin": "delivered",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "scope",
+          "repository": "samm-assessments",
+          "enabled": true,
+          "requires": [],
+          "documents": 4
+        },
+        {
+          "id": "assessment",
+          "repository": "samm-assessments",
+          "enabled": true,
+          "requires": [
+            "scope"
+          ],
+          "documents": 6
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "threat-models",
+      "origin": "delivered",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "threat-model",
+          "repository": "threat-models",
+          "enabled": true,
+          "requires": [],
+          "documents": 6
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "incident-reports",
+      "origin": "delivered",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "incident",
+          "repository": "isms-incidents-<year>",
+          "enabled": true,
+          "requires": [],
+          "documents": 9
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "isms",
+      "origin": "delivered",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "policy",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 3
+        },
+        {
+          "id": "isms-scope",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 1
+        },
+        {
+          "id": "audit-report",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 2
+        },
+        {
+          "id": "management-review",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 2
+        },
+        {
+          "id": "risk",
+          "repository": "isms-register",
+          "enabled": true,
+          "requires": [],
+          "documents": 8
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "test-note",
+      "origin": "custom",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "note",
+          "repository": "test-notes",
+          "enabled": true,
+          "requires": [],
+          "documents": 9
+        }
+      ],
+      "active": {
+        "commit": "6d1e8b3",
+        "at": "2026-10-08T09:40:00Z",
+        "by": {
+          "pseudonym": "p-4c1a9e",
+          "name": "Alex Example"
+        }
+      },
+      "draft": null
+    },
+    {
+      "id": "meeting-minutes",
+      "origin": "custom",
+      "enabled": false,
+      "kinds": [
+        {
+          "id": "minutes",
+          "repository": "meeting-minutes",
+          "enabled": false,
+          "requires": [],
+          "documents": 2
+        }
+      ],
+      "active": {
+        "commit": "2fa7c04",
+        "at": "2026-09-24T15:12:00Z",
+        "by": {
+          "pseudonym": "p-4c1a9e",
+          "name": "Alex Example"
+        }
+      },
+      "draft": null
+    },
+    {
+      "id": "supplier-assessment",
+      "origin": "custom",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "supplier-questionnaire",
+          "repository": "supplier-assessments",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        },
+        {
+          "id": "supplier-review",
+          "repository": "supplier-assessments",
+          "enabled": true,
+          "requires": [
+            "supplier-questionnaire"
+          ],
+          "documents": 0
+        }
+      ],
+      "active": {
+        "commit": "b07e5d9",
+        "at": "2026-11-18T11:30:00Z",
+        "by": {
+          "pseudonym": "p-4c1a9e",
+          "name": "Alex Example"
+        }
+      },
+      "draft": null
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "category": "test-note",
+  "draft": {
+    "at": "2026-11-25T17:20:00Z"
+  },
+  "base": "6d1e8b3",
+  "kinds": [
+    {
+      "id": "note",
+      "repository": "test-notes",
+      "checked": 9,
+      "failing": [],
+      "failingTotal": 0,
+      "released": [
+        {
+          "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+          "title": "Key rotation, decision of 24 November",
+          "state": "released",
+          "version": 1,
+          "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+          "errors": [
+            {
+              "part": "data",
+              "pointer": "/status",
+              "code": "ENUM"
+            }
+          ]
+        },
+        {
+          "id": "01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+          "title": "Vendor onboarding questions",
+          "state": "released",
+          "version": 2,
+          "address": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+          "errors": [
+            {
+              "part": "data",
+              "pointer": "/status",
+              "code": "ENUM"
+            }
+          ]
+        }
+      ],
+      "releasedTotal": 2
+    }
+  ]
+}

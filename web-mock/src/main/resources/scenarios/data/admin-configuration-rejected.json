@@ -1,0 +1,701 @@
+{
+  "state": "REJECTED_HEAD",
+  "runningVersion": "0.1.0-SNAPSHOT",
+  "applied": {
+    "commit": "d41c7a9",
+    "at": "2026-11-24T16:40:00Z",
+    "by": {
+      "pseudonym": "p-7d2e58",
+      "name": "Noor Haddad"
+    },
+    "applicationVersion": "0.1.0-SNAPSHOT"
+  },
+  "head": {
+    "commit": "9f3c2b8",
+    "at": "2026-11-25T18:02:00Z",
+    "by": null,
+    "applicationVersion": "0.1.0-SNAPSHOT",
+    "status": "REJECTED",
+    "reason": "INVALID",
+    "violations": [
+      {
+        "pointer": "/repositories/13/retention",
+        "code": "PERIOD"
+      },
+      {
+        "pointer": "/rights/12/repository",
+        "code": "REFERENCE_NOT_FOUND"
+      },
+      {
+        "pointer": "/web/session/idle-timeout",
+        "code": "SESSION_LIFETIME",
+        "detail": {
+          "with": "/web/session/max-lifetime"
+        }
+      }
+    ]
+  },
+  "value": {
+    "repositories": [
+      {
+        "alias": "samm-assessments",
+        "remote": "https://git.example.org/audit/samm-assessments.git",
+        "confidentiality": "restricted",
+        "retention": "P10Y"
+      },
+      {
+        "alias": "threat-models",
+        "remote": "https://git.example.org/audit/threat-models.git",
+        "confidentiality": "restricted",
+        "retention": "P10Y"
+      },
+      {
+        "alias": "isms-register",
+        "remote": "https://git.example.org/audit/isms-register.git",
+        "confidentiality": "restricted",
+        "retention": "P10Y"
+      },
+      {
+        "alias": "isms-core",
+        "remote": "https://git.example.org/audit/isms-core.git",
+        "confidentiality": "restricted",
+        "retention": "unlimited"
+      },
+      {
+        "alias": "directory",
+        "remote": "https://git.example.org/audit/directory.git",
+        "confidentiality": "restricted",
+        "retention": "unlimited"
+      },
+      {
+        "alias": "isms-incidents-2025",
+        "remote": "https://git.example.org/audit/isms-incidents-2025.git",
+        "confidentiality": "strongly-restricted",
+        "retention": "P5Y"
+      },
+      {
+        "alias": "isms-incidents-2026",
+        "remote": "https://git.example.org/audit/isms-incidents-2026.git",
+        "confidentiality": "strongly-restricted",
+        "retention": "P5Y"
+      },
+      {
+        "alias": "test-notes",
+        "remote": "https://git.example.org/audit/test-notes.git",
+        "confidentiality": "public-internal",
+        "retention": "P2Y"
+      },
+      {
+        "alias": "meeting-minutes",
+        "remote": "https://git.example.org/audit/meeting-minutes.git",
+        "confidentiality": "public-internal",
+        "retention": "P2Y"
+      },
+      {
+        "alias": "supplier-assessments",
+        "remote": "https://git.example.org/audit/supplier-assessments.git",
+        "confidentiality": "restricted",
+        "retention": "P5Y"
+      },
+      {
+        "alias": "isms-incidents-2018",
+        "remote": "https://git.example.org/audit/isms-incidents-2018.git",
+        "confidentiality": "strongly-restricted",
+        "retention": "P7Y"
+      },
+      {
+        "alias": "isms-incidents-2019",
+        "remote": "https://git.example.org/audit/isms-incidents-2019.git",
+        "confidentiality": "strongly-restricted",
+        "retention": "P7Y"
+      },
+      {
+        "alias": "pilot-notes",
+        "remote": "https://git.example.org/audit/pilot-notes.git",
+        "confidentiality": "public-internal",
+        "retention": "P1Y"
+      }
+    ],
+    "rights": [
+      {
+        "group": "samm-assessors",
+        "repository": "samm-assessments",
+        "actions": [
+          "read",
+          "edit"
+        ]
+      },
+      {
+        "group": "threat-modelers",
+        "repository": "threat-models",
+        "actions": [
+          "read",
+          "edit",
+          "approve"
+        ]
+      },
+      {
+        "group": "isms-readers",
+        "repository": "isms-register",
+        "actions": [
+          "read"
+        ]
+      },
+      {
+        "group": "isms-readers",
+        "repository": "isms-core",
+        "actions": [
+          "read"
+        ]
+      },
+      {
+        "group": "security-office",
+        "repository": "isms-register",
+        "actions": [
+          "read",
+          "edit",
+          "approve"
+        ]
+      },
+      {
+        "group": "security-office",
+        "repository": "isms-core",
+        "actions": [
+          "read",
+          "edit",
+          "approve"
+        ]
+      },
+      {
+        "group": "security-office",
+        "repository": "directory",
+        "actions": [
+          "read",
+          "edit",
+          "administer-catalogs"
+        ]
+      },
+      {
+        "group": "security-champions",
+        "repository": "isms-incidents-2026",
+        "actions": [
+          "read",
+          "edit"
+        ]
+      },
+      {
+        "group": "security-champions",
+        "repository": "isms-incidents-2025",
+        "actions": [
+          "read"
+        ]
+      },
+      {
+        "group": "security-champions",
+        "repository": "test-notes",
+        "actions": [
+          "read",
+          "edit"
+        ]
+      },
+      {
+        "group": "security-champions",
+        "repository": "meeting-minutes",
+        "actions": [
+          "read",
+          "edit"
+        ]
+      },
+      {
+        "group": "category-admins",
+        "repository": "configuration",
+        "actions": [
+          "administer-categories"
+        ]
+      }
+    ],
+    "categories": [
+      {
+        "id": "samm"
+      },
+      {
+        "id": "threat-models"
+      },
+      {
+        "id": "incident-reports"
+      },
+      {
+        "id": "isms"
+      },
+      {
+        "id": "test-note"
+      }
+    ],
+    "step-up": {
+      "enabled": true,
+      "amr": [
+        "mfa"
+      ],
+      "max-age": "PT5M"
+    },
+    "fetch": {
+      "interval": "PT5M"
+    },
+    "save": {
+      "max-attempts": 3
+    },
+    "drafts": {
+      "expiry": "P30D"
+    },
+    "anchor": {
+      "provider": "signed",
+      "checkpoint-interval": "P1D"
+    },
+    "web": {
+      "session": {
+        "idle-timeout": "PT30M",
+        "max-lifetime": "PT8H"
+      },
+      "information-text": "directory-information.adoc"
+    },
+    "directory": {
+      "persons": {
+        "provider": "git",
+        "repository": "directory"
+      },
+      "confirmation-interval": "P12M",
+      "backstage": {
+        "lifecycle": [
+          {
+            "from": "production",
+            "to": "active"
+          },
+          {
+            "from": "deprecated",
+            "to": "deprecated"
+          }
+        ],
+        "defaults": {
+          "owner-role": "role:service-owner",
+          "protection-needs": {
+            "confidentiality": "normal",
+            "integrity": "normal",
+            "availability": "normal"
+          }
+        }
+      }
+    },
+    "mcp": {
+      "allowed-origins": [
+        "https://notary.example.org"
+      ],
+      "canonical-uri": "https://notary.example.org/mcp",
+      "authorization-servers": [
+        "https://id.example.org/realms/audit"
+      ]
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "alias": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "period": {
+        "type": "string",
+        "pattern": "^P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
+      },
+      "level": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "high",
+          "very-high"
+        ]
+      }
+    },
+    "type": "object",
+    "properties": {
+      "repositories": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": "object",
+          "required": [
+            "alias",
+            "remote",
+            "confidentiality",
+            "retention"
+          ],
+          "properties": {
+            "alias": {
+              "$ref": "#/$defs/alias"
+            },
+            "remote": {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^(https://|file:)[^\\s]+$"
+            },
+            "confidentiality": {
+              "type": "string",
+              "enum": [
+                "public-internal",
+                "restricted",
+                "strongly-restricted"
+              ]
+            },
+            "retention": {
+              "type": "string",
+              "pattern": "^(unlimited|P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+S)?)?)$"
+            }
+          }
+        }
+      },
+      "rights": {
+        "type": "array",
+        "maxItems": 500,
+        "items": {
+          "type": "object",
+          "required": [
+            "group",
+            "repository",
+            "actions"
+          ],
+          "properties": {
+            "group": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "repository": {
+              "$ref": "#/$defs/alias"
+            },
+            "actions": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "edit",
+                  "approve",
+                  "administer-catalogs",
+                  "administer-categories"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "categories": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "enum": [
+                "samm",
+                "threat-models",
+                "incident-reports",
+                "isms",
+                "test-note",
+                "meeting-minutes",
+                "supplier-assessment"
+              ]
+            },
+            "exclude-kinds": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "scope",
+                  "assessment",
+                  "threat-model",
+                  "incident",
+                  "policy",
+                  "isms-scope",
+                  "audit-report",
+                  "management-review",
+                  "risk",
+                  "note",
+                  "minutes",
+                  "supplier-questionnaire",
+                  "supplier-review"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "step-up": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "acr": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "amr": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "max-age": {
+            "$ref": "#/$defs/period"
+          }
+        }
+      },
+      "save": {
+        "type": "object",
+        "properties": {
+          "max-attempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        }
+      },
+      "drafts": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "$ref": "#/$defs/period"
+          }
+        }
+      },
+      "fetch": {
+        "type": "object",
+        "properties": {
+          "interval": {
+            "$ref": "#/$defs/period"
+          }
+        }
+      },
+      "anchor": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "signed",
+              "rfc3161",
+              "none"
+            ]
+          },
+          "checkpoint-interval": {
+            "$ref": "#/$defs/period"
+          },
+          "timestamp": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 300,
+                "pattern": "^https://[^\\s]+$"
+              }
+            }
+          }
+        }
+      },
+      "mcp": {
+        "type": "object",
+        "properties": {
+          "allowed-origins": {
+            "type": "array",
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "canonical-uri": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "authorization-servers": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "web": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "object",
+            "properties": {
+              "idle-timeout": {
+                "$ref": "#/$defs/period"
+              },
+              "max-lifetime": {
+                "$ref": "#/$defs/period"
+              }
+            }
+          },
+          "information-text": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "directory": {
+        "type": "object",
+        "properties": {
+          "persons": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "git"
+                ]
+              },
+              "repository": {
+                "$ref": "#/$defs/alias"
+              }
+            }
+          },
+          "confirmation-interval": {
+            "$ref": "#/$defs/period"
+          },
+          "backstage": {
+            "type": "object",
+            "properties": {
+              "lifecycle": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "to": {
+                      "type": "string",
+                      "enum": [
+                        "planned",
+                        "active",
+                        "deprecated"
+                      ]
+                    }
+                  }
+                }
+              },
+              "defaults": {
+                "type": "object",
+                "properties": {
+                  "owner-role": {
+                    "type": "string",
+                    "format": "gdr-link",
+                    "x-catalog": "role"
+                  },
+                  "protection-needs": {
+                    "type": "object",
+                    "properties": {
+                      "confidentiality": {
+                        "$ref": "#/$defs/level"
+                      },
+                      "integrity": {
+                        "$ref": "#/$defs/level"
+                      },
+                      "availability": {
+                        "$ref": "#/$defs/level"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "repositories": [
+    {
+      "alias": "samm-assessments",
+      "state": "SERVED"
+    },
+    {
+      "alias": "threat-models",
+      "state": "SERVED"
+    },
+    {
+      "alias": "isms-register",
+      "state": "SERVED"
+    },
+    {
+      "alias": "isms-core",
+      "state": "SERVED"
+    },
+    {
+      "alias": "directory",
+      "state": "SERVED"
+    },
+    {
+      "alias": "isms-incidents-2025",
+      "state": "SERVED"
+    },
+    {
+      "alias": "isms-incidents-2026",
+      "state": "SERVED"
+    },
+    {
+      "alias": "test-notes",
+      "state": "SERVED"
+    },
+    {
+      "alias": "meeting-minutes",
+      "state": "SERVED"
+    },
+    {
+      "alias": "supplier-assessments",
+      "state": "SERVED"
+    },
+    {
+      "alias": "isms-incidents-2018",
+      "state": "SERVED"
+    },
+    {
+      "alias": "isms-incidents-2019",
+      "state": "SERVED"
+    },
+    {
+      "alias": "pilot-notes",
+      "state": "SERVED"
+    }
+  ]
+}

@@ -465,7 +465,7 @@
   },
   "states": {
     "ready": {
-      "description": "The administrator reads and changes the catalogs: creating a service, retiring the Customer Portal, prefilling persons and erasing one move to the state that shows the result.",
+      "description": "The administrator reads and changes the catalogs: creating a service, retiring the Customer Portal, prefilling persons and erasing one move to the state that shows the result; deleting isms-incidents-2018 (delete-incidents-2018) or pilot-notes (delete-pilot-notes) moves to the state that no longer lists it.",
       "links": {
         "create-service": {
           "method": "POST",
@@ -520,6 +520,38 @@
             "outcome": "ERASED",
             "pseudonym": "p-2b7f10",
             "erasedOn": "2026-11-26"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        },
+        "delete-incidents-2018": {
+          "method": "POST",
+          "path": "/api/v1/repositories/isms-incidents-2018/deletion",
+          "next": "repository-deleted",
+          "status": 200,
+          "body": {
+            "outcome": "DELETED",
+            "alias": "isms-incidents-2018",
+            "deletedOn": "2026-11-26",
+            "record": "repository-deletions.yaml"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        },
+        "delete-pilot-notes": {
+          "method": "POST",
+          "path": "/api/v1/repositories/pilot-notes/deletion",
+          "next": "repository-deleted-pilot",
+          "status": 200,
+          "body": {
+            "outcome": "DELETED",
+            "alias": "pilot-notes",
+            "deletedOn": "2026-11-26",
+            "record": "repository-deletions.yaml"
           },
           "requires": {
             "repository": "directory",
@@ -960,6 +992,204 @@
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "repository-deleted": {
+      "description": "isms-incidents-2018 is deleted: the Due list holds pilot-notes only, a second deletion answers 404, and deleting pilot-notes (delete-pilot-notes) moves to repository-deleted-both.",
+      "routes": {
+        "GET /api/v1/due": {
+          "status": 200,
+          "body": {
+            "items": [
+              {
+                "kind": "expired",
+                "lens": "settings",
+                "title": "Repository pilot-notes",
+                "address": null,
+                "due": "2026-03-14",
+                "repository": "pilot-notes",
+                "retention": "P1Y",
+                "basis": "CREATION",
+                "startedOn": "2025-03-14"
+              }
+            ]
+          }
+        },
+        "POST /api/v1/repositories/isms-incidents-2018/deletion": {
+          "status": 404,
+          "body": {
+            "outcome": "NOT_FOUND"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      },
+      "links": {
+        "delete-pilot-notes": {
+          "method": "POST",
+          "path": "/api/v1/repositories/pilot-notes/deletion",
+          "next": "repository-deleted-both",
+          "status": 200,
+          "body": {
+            "outcome": "DELETED",
+            "alias": "pilot-notes",
+            "deletedOn": "2026-11-26",
+            "record": "repository-deletions.yaml"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      }
+    },
+    "repository-deleted-pilot": {
+      "description": "pilot-notes is deleted: the Due list holds isms-incidents-2018 only, a second deletion answers 404, and deleting isms-incidents-2018 (delete-incidents-2018) moves to repository-deleted-both.",
+      "routes": {
+        "GET /api/v1/due": {
+          "status": 200,
+          "body": {
+            "items": [
+              {
+                "kind": "expired",
+                "lens": "settings",
+                "title": "Repository isms-incidents-2018",
+                "address": null,
+                "due": "2025-12-31",
+                "repository": "isms-incidents-2018",
+                "retention": "P7Y",
+                "basis": "YEAR_END",
+                "startedOn": "2018-12-31"
+              }
+            ]
+          }
+        },
+        "POST /api/v1/repositories/pilot-notes/deletion": {
+          "status": 404,
+          "body": {
+            "outcome": "NOT_FOUND"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      },
+      "links": {
+        "delete-incidents-2018": {
+          "method": "POST",
+          "path": "/api/v1/repositories/isms-incidents-2018/deletion",
+          "next": "repository-deleted-both",
+          "status": 200,
+          "body": {
+            "outcome": "DELETED",
+            "alias": "isms-incidents-2018",
+            "deletedOn": "2026-11-26",
+            "record": "repository-deletions.yaml"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      }
+    },
+    "repository-deleted-both": {
+      "description": "Both repositories are deleted: nothing is due and both deletions answer 404.",
+      "routes": {
+        "GET /api/v1/due": {
+          "status": 200,
+          "body": {
+            "items": []
+          }
+        },
+        "POST /api/v1/repositories/isms-incidents-2018/deletion": {
+          "status": 404,
+          "body": {
+            "outcome": "NOT_FOUND"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        },
+        "POST /api/v1/repositories/pilot-notes/deletion": {
+          "status": 404,
+          "body": {
+            "outcome": "NOT_FOUND"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      }
+    },
+    "repository-deletion-step-up": {
+      "description": "The deletion of isms-incidents-2018 asks for a fresh login first and moves to repository-deletion-stepped-up.",
+      "links": {
+        "delete-step-up": {
+          "method": "POST",
+          "path": "/api/v1/repositories/isms-incidents-2018/deletion",
+          "next": "repository-deletion-stepped-up",
+          "status": 403,
+          "body": {
+            "outcome": "STEP_UP_REQUIRED",
+            "stepUp": "/api/v1/auth/login?step-up=mfa"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      }
+    },
+    "repository-deletion-stepped-up": {
+      "description": "The fresh login of the deletion is done: the deletion is accepted and the mock moves to repository-deleted.",
+      "links": {
+        "delete-stepped-up": {
+          "method": "POST",
+          "path": "/api/v1/repositories/isms-incidents-2018/deletion",
+          "next": "repository-deleted",
+          "status": 200,
+          "body": {
+            "outcome": "DELETED",
+            "alias": "isms-incidents-2018",
+            "deletedOn": "2026-11-26",
+            "record": "repository-deletions.yaml"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        }
+      }
+    },
+    "repository-deletion-git-unavailable": {
+      "description": "The Git server of the directory cannot be reached: the deletion of either repository answers GIT_UNAVAILABLE and the Due list stays.",
+      "routes": {
+        "POST /api/v1/repositories/isms-incidents-2018/deletion": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
+          }
+        },
+        "POST /api/v1/repositories/pilot-notes/deletion": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          },
+          "requires": {
+            "repository": "directory",
+            "action": "administer-catalogs"
           }
         }
       }

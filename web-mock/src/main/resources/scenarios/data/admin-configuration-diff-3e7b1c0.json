@@ -1,0 +1,21 @@
+{
+  "from": "d41c7a9",
+  "to": "3e7b1c0",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/fetch/interval",
+          "before": "PT5M",
+          "after": "PT10M"
+        },
+        {
+          "pointer": "/directory/confirmation-interval",
+          "before": "P12M",
+          "after": "P6M"
+        }
+      ]
+    }
+  ]
+}
