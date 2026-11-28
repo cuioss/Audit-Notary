@@ -14,7 +14,7 @@ import type {
   RiskTreatment,
   WorkflowState,
 } from '../api/types';
-import { RISK_RATINGS, RISK_TREATMENTS } from '../api/types';
+import { RISK_RATINGS, RISK_TREATMENTS, WORKFLOW_STATES } from '../api/types';
 import { formatAddress, routesUnder } from '../routes';
 import { ISMS_CATEGORY, REGISTER_REPOSITORY } from './model';
 
@@ -156,7 +156,7 @@ export function treatmentChoice(value: string): RiskFilter['treatment'] {
  * @returns it when it is a state, else the empty choice
  */
 export function stateChoice(value: string): RiskFilter['state'] {
-  return value === 'draft' || value === 'in-review' || value === 'released' ? value : '';
+  return (WORKFLOW_STATES as readonly string[]).includes(value) ? (value as WorkflowState) : '';
 }
 
 /**

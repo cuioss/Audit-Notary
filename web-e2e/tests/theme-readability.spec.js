@@ -2742,9 +2742,24 @@ for (const theme of ['light', 'dark']) {
  * review and release in each of its refusals, the comparison of two releases, and the two pages that lead into the register
  * (the gaps of a scope, the threats of a model). Both themes, one of each kind in German too, the clock pinned.
  */
+/** The states of the table that are audited in German too: one of each kind of page, so that the longer words are drawn on each. */
+const RISK_GERMAN = new Set();
+
+/**
+ * Marks a state of `RISK_STATES` as audited in German too: the mark is on the state itself, so a rename or a removal cannot
+ * leave a second list behind.
+ *
+ * @param state an entry of the table
+ * @returns the same entry
+ */
+function german(state) {
+  RISK_GERMAN.add(state);
+  return state;
+}
+
 const RISK_STATES = [
-  ['the register', 'workshop', REGISTER_ADDRESS, 'risks-view', 'risk-list', async () => {}],
-  [
+  german(['the register', 'workshop', REGISTER_ADDRESS, 'risks-view', 'risk-list', async () => {}]),
+  german([
     'a register no filter matches',
     'workshop',
     REGISTER_ADDRESS,
@@ -2758,7 +2773,7 @@ const RISK_STATES = [
         .getByTestId('filter-treatment')
         .selectOption({ label: language === 'de' ? 'Mindern' : 'Mitigate' });
     },
-  ],
+  ]),
   ['no risk yet', 'empty', REGISTER_ADDRESS, 'risks-view', 'register-empty', async () => {}],
   [
     'the register of a person who may only read',
@@ -2798,22 +2813,22 @@ const RISK_STATES = [
     'compare-none',
     async () => {},
   ],
-  [
+  german([
     'the sheet of a released risk with two comparable releases',
     'workshop',
     riskAddress(COMPARED),
     'risks-view',
     'compare-link',
     async () => {},
-  ],
-  [
+  ]),
+  german([
     'the sheet of a risk whose review is overdue',
     'workshop',
     riskAddress(OVERDUE),
     'risks-view',
     'document-sheet',
     async () => {},
-  ],
+  ]),
   [
     'an earlier state of a risk',
     'workshop',
@@ -2840,7 +2855,7 @@ const RISK_STATES = [
       await page.getByTestId('transition-isms.submit').click();
     },
   ],
-  [
+  german([
     'a conflict of two saves of a risk to decide',
     'workshop#risk-saved-by-other',
     riskAddress(IN_REVIEW),
@@ -2853,7 +2868,7 @@ const RISK_STATES = [
         .fill('Backups are taken every night; the restore is tested once a quarter.');
       await page.getByTestId('save-everyone').click();
     },
-  ],
+  ]),
   [
     'fields of a risk the server refused',
     'workshop#risk-invalid',
@@ -2866,7 +2881,14 @@ const RISK_STATES = [
       await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
     },
   ],
-  ['a new risk', 'workshop', newRiskAddress(), 'risks-view', 'new-document-sheet', async () => {}],
+  german([
+    'a new risk',
+    'workshop',
+    newRiskAddress(),
+    'risks-view',
+    'new-document-sheet',
+    async () => {},
+  ]),
   [
     'a new risk the Git server cannot create',
     'workshop#isms-git-unavailable',
@@ -2879,14 +2901,14 @@ const RISK_STATES = [
       await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
     },
   ],
-  [
+  german([
     'a new risk from a gap',
     'workshop#risk-origin-gap',
     newRiskAddress(GAP_SM),
     'risks-view',
     'new-risk-origin',
     async () => {},
-  ],
+  ]),
   [
     'a new risk from a threat',
     'workshop#risk-origin-threat',
@@ -2895,22 +2917,22 @@ const RISK_STATES = [
     'new-risk-origin',
     async () => {},
   ],
-  [
+  german([
     'a gap that is a risk already',
     'workshop',
     newRiskAddress(GAP_ST),
     'risks-view',
     'risk-origin-refused',
     async () => {},
-  ],
-  [
+  ]),
+  german([
     'a threat that cannot be transferred',
     'workshop',
     newRiskAddress(THREAT_T03),
     'risks-view',
     'risk-origin-refused',
     async () => {},
-  ],
+  ]),
   [
     'a person who may only read, with a new risk from a gap',
     'read-only',
@@ -2919,7 +2941,7 @@ const RISK_STATES = [
     'new-document-sheet',
     async () => {},
   ],
-  [
+  german([
     'the transfer of a threat that the model does not name yet',
     'workshop#risk-origin-not-recorded',
     newRiskAddress(THREAT_T02),
@@ -2931,16 +2953,16 @@ const RISK_STATES = [
       await page.getByTestId('save-everyone').click();
     },
     'workshop#risk-created-not-recorded',
-  ],
-  [
+  ]),
+  german([
     'the review of a release of a risk',
     'workshop',
     riskReleaseAddress(IN_REVIEW),
     'release-view',
     'release-record',
     async () => {},
-  ],
-  [
+  ]),
+  german([
     'the seal of a release of a risk',
     'workshop',
     riskReleaseAddress(IN_REVIEW),
@@ -2951,7 +2973,7 @@ const RISK_STATES = [
       await expect(page.getByTestId('release-done')).toBeVisible();
     },
     'workshop#risk-released',
-  ],
+  ]),
   [
     'a release of a risk that asks for a fresh login',
     'workshop#risk-release-step-up',
@@ -2960,7 +2982,7 @@ const RISK_STATES = [
     'release-act',
     async () => {},
   ],
-  [
+  german([
     'a release of a risk changed since the review',
     'workshop#risk-release-changed',
     riskReleaseAddress(IN_REVIEW),
@@ -2973,7 +2995,7 @@ const RISK_STATES = [
       await expect(page.getByTestId('record-issues')).toContainText('OPS-213');
     },
     'workshop#risk-release-changed-reviewed',
-  ],
+  ]),
   [
     'a release of a risk whose threat model does not name it',
     'workshop#risk-release-transfer-pending',
@@ -3014,14 +3036,14 @@ const RISK_STATES = [
     'compare-pairs',
     async () => {},
   ],
-  [
+  german([
     'the comparison of two releases of a risk',
     'workshop',
     riskCompareAddress(COMPARED, 'v1', 'v2'),
     'document-compare-view',
     'compare-result',
     async () => {},
-  ],
+  ]),
   [
     'the comparison of two releases of a risk, the longer way',
     'workshop',
@@ -3054,7 +3076,7 @@ const RISK_STATES = [
     'compare-too-few',
     async () => {},
   ],
-  [
+  german([
     'the gaps of a scope',
     'workshop',
     '/samm/payments',
@@ -3065,7 +3087,7 @@ const RISK_STATES = [
       await page.getByTestId('gaps-toggle').click();
       await expect(page.getByTestId('gap-risk-st')).toBeVisible();
     },
-  ],
+  ]),
   [
     'the gaps of a scope of a person who may only read',
     'read-only',
@@ -3085,14 +3107,14 @@ const RISK_STATES = [
       await page.reload();
     },
   ],
-  [
+  german([
     'the threats of a model with the transfer',
     'workshop',
     CHECKOUT_MODEL,
     'threat-models-view',
     'threat-transfer-T-02',
     async () => {},
-  ],
+  ]),
   [
     'the threats of a model of a person who may only read',
     'read-only',
@@ -3103,40 +3125,11 @@ const RISK_STATES = [
   ],
 ];
 
-/** The states of the register that are audited in German too: one of each kind of page, so that the longer words are drawn on each. */
-const RISK_GERMAN = new Set([
-  'the register',
-  'a register no filter matches',
-  'the sheet of a released risk with two comparable releases',
-  'the sheet of a risk whose review is overdue',
-  'a conflict of two saves of a risk to decide',
-  'a new risk',
-  'a new risk from a gap',
-  'a gap that is a risk already',
-  'a threat that cannot be transferred',
-  'the transfer of a threat that the model does not name yet',
-  'the review of a release of a risk',
-  'the seal of a release of a risk',
-  'a release of a risk changed since the review',
-  'the comparison of two releases of a risk',
-  'the gaps of a scope',
-  'the threats of a model with the transfer',
-]);
-
-// A name that is no state of the table would drop its German audits without a word: the table is the one place of the names.
-const UNKNOWN_RISK_GERMAN = [...RISK_GERMAN].filter(
-  (name) => !RISK_STATES.some((state) => state[0] === name),
-);
-if (UNKNOWN_RISK_GERMAN.length > 0) {
-  throw new Error(
-    `RISK_GERMAN names states that RISK_STATES does not have: ${UNKNOWN_RISK_GERMAN.join('; ')}`,
-  );
-}
-
 for (const theme of ['light', 'dark']) {
   for (const language of ['en', 'de']) {
-    for (const [name, scenario, address, view, shown, prepare, after = scenario] of RISK_STATES) {
-      if (language === 'de' && !RISK_GERMAN.has(name)) continue;
+    for (const state of RISK_STATES) {
+      const [name, scenario, address, view, shown, prepare, after = scenario] = state;
+      if (language === 'de' && !RISK_GERMAN.has(state)) continue;
       test(`isms risks: ${name} of ${scenario} at ${address} in the ${theme} theme in ${language}`, async ({
         page,
         request,

@@ -409,8 +409,11 @@ export interface Person {
   role?: string;
 }
 
+/** The workflow states of a document, in the order of its life. */
+export const WORKFLOW_STATES = ['draft', 'in-review', 'released'] as const;
+
 /** The workflow states of a document. */
-export type WorkflowState = 'draft' | 'in-review' | 'released';
+export type WorkflowState = (typeof WORKFLOW_STATES)[number];
 
 /**
  * One line of a document's signed history: a commit, written by a person at a time (PROVISIONAL shape). The words

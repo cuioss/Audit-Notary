@@ -342,7 +342,11 @@
             <Button onclick={() => (attempt += 1)} data-testid="schema-retry">
               {$t('common.retry')}
             </Button>
-          {:else if !failures.document}
+          {:else if failures.document}
+            <Button onclick={() => void readDocument()} data-testid="document-retry">
+              {$t('common.retry')}
+            </Button>
+          {:else}
             <Button onclick={() => lists.retry()} data-testid="lists-retry">
               {$t('common.retry')}
             </Button>

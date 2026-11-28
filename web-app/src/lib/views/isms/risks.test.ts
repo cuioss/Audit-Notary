@@ -241,6 +241,45 @@ describe('what the register may not show', () => {
     expect(screen.getByTestId('risks-column')).toHaveTextContent('At least 8 risks');
   });
 
+  it('keeps the list read before when a refresh fails, and shows the failure above it with its retry', async () => {
+    await useProfile('workshop');
+    const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
+      risks: RegisterRisk[];
+    };
+    const onretry = vi.fn();
+    render(RiskListColumn, {
+      risks,
+      selected: null,
+      canCreate: true,
+      failure: 'error.read.unexpected',
+      onretry,
+    });
+    expect(screen.getByTestId('register-failure')).toHaveTextContent('could not be read');
+    expect(within(screen.getByTestId('risk-list')).getAllByRole('link')).toHaveLength(8);
+    await fireEvent.click(screen.getByTestId('register-retry'));
+    expect(onretry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that no loaded risk matches, and that the list is cut off, when a filter finds nothing in a cut-off list', async () => {
+    await useProfile('workshop');
+    const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
+      risks: RegisterRisk[];
+    };
+    render(RiskListColumn, {
+      risks: risks.filter((risk) => risk.treatment !== 'avoid'),
+      truncated: true,
+      selected: null,
+      canCreate: true,
+    });
+    await fireEvent.change(screen.getByTestId('filter-treatment'), {
+      target: { value: 'avoid' },
+    });
+    expect(screen.getByTestId('register-none-match')).toHaveTextContent(
+      'None of the 8 risks listed here matches',
+    );
+    expect(screen.getByTestId('register-truncated')).toBeInTheDocument();
+  });
+
   it('shows the failure of the read in the column, in words of a read, and reads again when asked', async () => {
     const kit = await open('workshop', 'en', {
       'GET /api/v1/isms/register': new Response('{}', { status: 503 }),

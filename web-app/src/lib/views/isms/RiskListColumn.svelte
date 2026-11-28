@@ -11,7 +11,7 @@
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { RegisterRisk } from '../../api/types';
-  import { RISK_RATINGS, RISK_TREATMENTS } from '../../api/types';
+  import { RISK_RATINGS, RISK_TREATMENTS, WORKFLOW_STATES } from '../../api/types';
   import { versionOfTag } from '../../documents/history';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
@@ -129,16 +129,18 @@
         body={$t('isms.register.forbidden.body')}
       />
     </div>
-  {:else if risks === null && failure}
-    <div class="column__failure" data-testid="register-failure">
-      <Notice tone="danger" title={$t(failure)} live>
-        {#snippet actions()}
-          <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
-        {/snippet}
-      </Notice>
-    </div>
   {:else if risks === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if failure}
+      <div class="column__failure" data-testid="register-failure">
+        <Notice tone="danger" title={$t(failure)} live>
+          {#snippet actions()}
+            <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
+          {/snippet}
+        </Notice>
+      </div>
+    {:else}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else if risks.length === 0}
     <div data-testid="register-empty">
       <EmptyState
@@ -148,6 +150,16 @@
       />
     </div>
   {:else}
+    <!-- A refresh that failed leaves the list read before it: the failure stands above it, with its retry. -->
+    {#if failure}
+      <div class="column__failure" data-testid="register-failure">
+        <Notice tone="danger" title={$t(failure)} live>
+          {#snippet actions()}
+            <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
+          {/snippet}
+        </Notice>
+      </div>
+    {/if}
     <Disclosure open={object && roomForFilters} testId="risk-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
@@ -172,7 +184,7 @@
         />
         <Select
           label={$t('documents.list.filter.state')}
-          options={(['draft', 'in-review', 'released'] as const).map((value) => ({
+          options={WORKFLOW_STATES.map((value) => ({
             value,
             label: $t(`workflow.${value}`),
           }))}
@@ -189,7 +201,9 @@
         <EmptyState
           icon="state.na"
           title={$t('isms.register.none-match.title')}
-          body={$t('isms.register.none-match.body')}
+          body={truncated
+            ? $t('isms.register.none-match.truncated', { count: risks.length })
+            : $t('isms.register.none-match.body')}
         >
           {#snippet actions()}
             <Button onclick={() => (filter = { ...NO_FILTER })} data-testid="filter-clear">
@@ -262,11 +276,11 @@
           </li>
         {/each}
       </ul>
-      {#if truncated}
-        <p class="column__note" data-testid="register-truncated">
-          {$t('isms.register.truncated', { count: risks.length })}
-        </p>
-      {/if}
+    {/if}
+    {#if truncated}
+      <p class="column__note" data-testid="register-truncated">
+        {$t('isms.register.truncated', { count: risks.length })}
+      </p>
     {/if}
   {/if}
 </div>

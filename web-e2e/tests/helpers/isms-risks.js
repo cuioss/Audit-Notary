@@ -1,11 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { pinClock } from './incidents.js';
 import { loginToIsms, REGISTER_ADDRESS } from './isms.js';
 
 /**
  * What the register of risks of the lens ISMS (UC-ISMS-2) needs of the page and of the mock (web-mock/README.adoc, ISMS):
- * the addresses, the paths of the requests, the eight risks of the mock and the shared steps. The fixtures are static: a
- * change of the mock fails the tests that read the value. Every step that opens a page pins the clock to the instant the
+ * the addresses, the paths of the requests, the risks of the mock and the shared steps. The risks are read from the mock's own
+ * fixture; the words the page says of them are written out here. Every step that opens a page pins the clock to the instant the
  * mock reads at (2026-11-26T10:00:00Z), because the review date of a risk is compared with it.
  */
 
@@ -13,109 +14,109 @@ import { loginToIsms, REGISTER_ADDRESS } from './isms.js';
 export const REGISTER_REPOSITORY = 'isms-register';
 
 /**
- * The eight risks in the order of the register (by number). `entry` is the address segment, `state` the state of the
- * working version, `rating` and `treatment` the words of the filters in English.
+ * The register of the mock (`isms-register.json`), read when the suite loads: the membership, the order, the number, the
+ * address segment, the title and the state of the working version are the fixture's, so a risk added to it or moved in it is a
+ * change of the tests, not a copy to keep in step.
  */
-export const RISKS = [
-  {
-    id: 'R-004',
-    entry: 'r-004',
-    title: 'Build agents run unpatched images',
+const FIXTURE = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../../web-mock/src/main/resources/scenarios/data/isms-register.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+).risks;
+
+/**
+ * What the page says of a risk, written out on purpose and independent of the fixture: the words of the filters in English,
+ * the sentence of the row and the review date as the page formats them at the instant of the mock. A risk of the fixture that
+ * is not named here fails the suite at once.
+ */
+const SAID = {
+  'R-004': {
     rating: 'High',
     treatment: 'Mitigate',
-    state: 'released',
     row: 'Released as v3, Oct 21, 2026',
     review: 'Review due Apr 21, 2027',
   },
-  {
-    id: 'R-007',
-    entry: 'r-007',
-    title: 'Signing keys held by a single administrator',
+  'R-007': {
     rating: 'Low',
     treatment: 'Accept',
-    state: 'released',
     row: 'Released as v1, Feb 18, 2026',
     review: 'Review due Nov 18, 2026, 8 days overdue',
   },
-  {
-    id: 'R-009',
-    entry: 'r-009',
-    title: 'Replay of payment authorisations in the checkout flow',
+  'R-009': {
     rating: 'Critical',
     treatment: 'Mitigate',
-    state: 'released',
     row: 'Released as v2, Aug 11, 2026',
     review: 'Review due Feb 11, 2027',
   },
-  {
-    id: 'R-012',
-    entry: 'r-012',
-    title: 'Supplier access to production',
+  'R-012': {
     rating: 'High',
     treatment: 'Mitigate',
-    state: 'released',
     row: 'Released as v2, Sep 3, 2026',
     review: 'Review due Dec 15, 2026, in 19 days',
   },
-  {
-    id: 'R-015',
-    entry: 'r-015',
-    title: 'Security Testing of the payments scope is below its target',
+  'R-015': {
     rating: 'Medium',
     treatment: 'Mitigate',
-    state: 'released',
     row: 'Released as v1, Jul 2, 2026',
     review: 'Review due Jan 2, 2027',
   },
-  {
-    id: 'R-018',
-    entry: 'r-018',
-    title: 'No tested restore of the customer database',
+  'R-018': {
     rating: 'High',
     treatment: 'Mitigate',
-    state: 'in-review',
     row: 'In review, version 2, changed Nov 25, 2026 by Jordan Weber',
     review: 'Review due May 5, 2027',
   },
-  {
-    id: 'R-021',
-    entry: 'r-021',
-    title: 'Personal data in application logs',
+  'R-021': {
     rating: 'Medium',
     treatment: 'Accept',
-    state: 'released',
     row: 'Released as v1, Nov 12, 2026',
     review: 'Review due Nov 12, 2027',
   },
-  {
-    id: 'R-042',
-    entry: 'r-042',
-    title: 'Unpatched build agents',
+  'R-042': {
     rating: 'High',
     treatment: null,
-    state: 'draft',
     row: 'Draft, version 1, changed Nov 24, 2026 by Jordan Weber',
     review: null,
   },
-];
+};
+
+/**
+ * The risks in the order of the register (by number). `entry` is the address segment, `state` the state of the working
+ * version, `rating` and `treatment` the words of the filters in English.
+ */
+export const RISKS = FIXTURE.map(({ id, entry, title, state }) => {
+  if (!SAID[id]) throw new Error(`The risk ${id} of isms-register.json has no words in SAID`);
+  return { id, entry, title, state, ...SAID[id] };
+});
+
+/** @returns the risk with the number `id` */
+export function riskById(id) {
+  const found = RISKS.find((candidate) => candidate.id === id);
+  if (!found) throw new Error(`The risk ${id} is not in isms-register.json`);
+  return found;
+}
 
 /** The risk in review: the one that is released, saved by two persons, its review date far ahead. */
-export const IN_REVIEW = RISKS[5];
+export const IN_REVIEW = riskById('R-018');
 
 /** The draft without a treatment: the submit is refused until one is chosen. */
-export const DRAFT = RISKS[7];
+export const DRAFT = riskById('R-042');
 
 /** The risk released three times: the one to compare. */
-export const COMPARED = RISKS[0];
+export const COMPARED = riskById('R-004');
 
 /** The risk made from the gap `st` of the scope Payments. */
-export const FROM_GAP = RISKS[4];
+export const FROM_GAP = riskById('R-015');
 
 /** The risk made from the threat `T-07`. */
-export const FROM_THREAT = RISKS[2];
+export const FROM_THREAT = riskById('R-009');
 
 /** The risk released once, whose review date is overdue at the instant of the mock: no pair to compare. */
-export const OVERDUE = RISKS[1];
+export const OVERDUE = riskById('R-007');
 
 /** The number the first save of a new risk assigns in the mock, and its address. */
 export const CREATED = { id: 'R-043', entry: 'r-043' };

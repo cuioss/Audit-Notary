@@ -14,8 +14,10 @@ import {
   GAP_SM,
   GAP_ST,
   IN_REVIEW,
+  OVERDUE,
   REGISTER_PATH,
   RISKS,
+  riskById,
   THREAT_T02,
   THREAT_T07,
   fillNewRisk,
@@ -352,9 +354,9 @@ test.describe('the sheet of a risk (UC-ISMS-2)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToRisk(page, RISKS[1]);
+    await loginToRisk(page, OVERDUE);
     await expect(page.getByTestId('document-sheet')).toContainText('Nov 18, 2026, 8 days overdue');
-    await page.goto(riskAddress(RISKS[3]));
+    await page.goto(riskAddress(riskById('R-012')));
     await expect(page.getByTestId('document-sheet')).toContainText('Dec 15, 2026, in 19 days');
   });
 
@@ -403,7 +405,7 @@ test.describe('the sheet of a risk (UC-ISMS-2)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToRisk(page, RISKS[1]);
+    await loginToRisk(page, OVERDUE);
     await useLanguage(page, 'de');
     await expect(page.getByTestId('document-sheet')).toContainText('Nächste Überprüfung');
     await expect(page.getByTestId('document-sheet')).toContainText(
@@ -864,7 +866,7 @@ test.describe('the comparison of two releases of a risk (UC-ISMS-2)', () => {
     );
     await expect(page.getByTestId('compare-result')).toHaveCount(0);
     // The diff of another risk is not routed: the server says it knows no such pair, in the words of a pair.
-    await page.goto(riskCompareAddress(RISKS[2], 'v1', 'v2'));
+    await page.goto(riskCompareAddress(FROM_THREAT, 'v1', 'v2'));
     await expect(page.getByTestId('compare-refused')).toBeVisible();
     await expect(page.getByTestId('compare-result')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'risk compare refused');
@@ -875,7 +877,7 @@ test.describe('the comparison of two releases of a risk (UC-ISMS-2)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToRiskCompare(page, RISKS[1]);
+    await loginToRiskCompare(page, OVERDUE);
     await expect(page.getByTestId('compare-too-few')).toContainText('Not two releases yet');
     await expect(page.getByTestId('compare-from')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'risk compare too few');

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import RisksView from './RisksView.svelte';
 
@@ -120,6 +122,23 @@ describe('reading a risk', () => {
       'You may not read the risk register',
     );
     expect(screen.queryByTestId('document-sheet')).toBeNull();
+  });
+
+  it('offers to read a risk again when its read failed, and shows the sheet once it is read', async () => {
+    await useProfile('workshop');
+    const read = apiClient.getDocument.bind(apiClient);
+    vi.spyOn(apiClient, 'getDocument')
+      .mockImplementation(read)
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503, [], {}));
+    render(RisksView, {
+      route: 'isms.risk',
+      params: { entry: 'r-018' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await fireEvent.click(await screen.findByTestId('document-retry'));
+    expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('document-retry')).toBeNull();
   });
 
   it('is the not-found view for a risk that does not exist, and for a release that does not', async () => {
