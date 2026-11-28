@@ -1413,6 +1413,12 @@ class IsmsStatesTest {
                     assertEquals("policies/" + POLICY + "/v" + pair.get(1), diff.path("to").asText());
                 }
                 assertEquals(data("isms-diff-isms-scope-v1-v2.json"), get(client, CORE + SCOPE + "/diff?from=v1&to=v2"));
+                for (var pair : List.of(List.of(1, 2), List.of(2, 3), List.of(1, 3))) {
+                    var risk = get(client, "/api/v1/documents/isms-register/R-004/diff?from=v" + pair.get(0) + "&to=v" + pair.get(1));
+                    assertEquals(data("isms-diff-r-004-v" + pair.get(0) + "-v" + pair.get(1) + ".json"), risk, pair.toString());
+                    assertEquals("risks/R-004/v" + pair.get(0), risk.path("from").asText());
+                    assertEquals("risks/R-004/v" + pair.get(1), risk.path("to").asText());
+                }
                 var missing = client.get(SECURITY_DIFF + "?from=v9&to=v2");
                 var format = client.get(SECURITY_DIFF + "?from=zzz&to=v2");
                 var required = client.get(SECURITY_DIFF);
@@ -1437,6 +1443,7 @@ class IsmsStatesTest {
         void shouldReadTheComparisonInTheProfiles() {
             for (String profile : List.of("read-only", "workshop")) {
                 try (var client = MockClient.start(profile).login()) {
+                    assertEquals(data("isms-diff-r-004-v1-v3.json"), get(client, "/api/v1/documents/isms-register/R-004/diff?from=v1&to=v3"), profile);
                     assertEquals(data("isms-diff-information-security-policy-v1-v3.json"), get(client, SECURITY_DIFF + "?from=v1&to=v3"), profile);
                     assertEquals(data("isms-doc-information-security-policy-at-v2.json"), get(client, CORE + POLICY + "?at=v2"), profile);
                 }
@@ -1492,6 +1499,7 @@ class IsmsStatesTest {
             addresses.add("/isms/risks/new?origin=" + java.net.URLEncoder.encode(reference, StandardCharsets.UTF_8));
         }
         addresses.addAll(List.of("/isms/documents/" + POLICY + "/compare?from=v1&to=v3", "/isms/documents/" + SCOPE + "/compare?from=v1&to=v2",
+                "/isms/risks/r-004/compare?from=v2&to=v3",
                 "/isms/risks/r-018?at=v2", "/isms/documents/" + SDP + "?at=v2", "/isms/risks/r-043/release"));
         assertTrue(addresses.size() >= 12, addresses.toString());
         addresses.forEach(address -> assertEquals(address, ADDRESSES.checkReturn(address), address));

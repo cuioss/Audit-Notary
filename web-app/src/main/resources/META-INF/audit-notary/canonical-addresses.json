@@ -57,6 +57,11 @@
     { "route": "isms.risks.new", "pattern": "/isms/risks/new", "query": ["origin"] },
     { "route": "isms.risk", "pattern": "/isms/risks/{entry}", "query": ["at"] },
     { "route": "isms.risk.release", "pattern": "/isms/risks/{entry}/release" },
+    {
+      "route": "isms.risk.compare",
+      "pattern": "/isms/risks/{entry}/compare",
+      "query": ["from", "to"]
+    },
     { "route": "isms.documents", "pattern": "/isms/documents", "query": ["kind"] },
     { "route": "isms.documents.new", "pattern": "/isms/documents/new", "query": ["kind"] },
     { "route": "isms.document", "pattern": "/isms/documents/{ismsdocument}", "query": ["at"] },

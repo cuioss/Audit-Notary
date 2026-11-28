@@ -4823,6 +4823,30 @@
         "action": "read"
       }
     },
+    "GET /api/v1/documents/isms-register/R-004/diff?from=v1&to=v2": {
+      "status": 200,
+      "body_file": "isms-diff-r-004-v1-v2.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004/diff?from=v2&to=v3": {
+      "status": 200,
+      "body_file": "isms-diff-r-004-v2-v3.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004/diff?from=v1&to=v3": {
+      "status": 200,
+      "body_file": "isms-diff-r-004-v1-v3.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
     "GET /api/v1/documents/isms-core/01JZB4F6H8K0N2Q4S6V8X0Z2C5/diff?from=v1&to=v2": {
       "status": 200,
       "body_file": "isms-diff-isms-scope-v1-v2.json",

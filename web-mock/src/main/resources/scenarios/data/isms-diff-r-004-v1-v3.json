@@ -1,0 +1,43 @@
+{
+  "repository": "isms-register",
+  "id": "R-004",
+  "from": "risks/R-004/v1",
+  "to": "risks/R-004/v3",
+  "sections": [
+    {
+      "part": "data",
+      "changes": [
+        {
+          "pointer": "/description",
+          "before": "The build agents are started from a base image that is rebuilt only when somebody asks for it. Known vulnerabilities in the image reach the agents that compile and sign our releases.",
+          "after": "The build agents are started from a base image that is rebuilt only when somebody asks for it. Known vulnerabilities in the image reach the agents that compile and sign our releases. Two agents were found with a kernel that was older than the last security update of the vendor. The images are now rebuilt every week, but an agent that was started before the rebuild is not replaced."
+        },
+        {
+          "pointer": "/rating",
+          "before": "medium",
+          "after": "high"
+        },
+        {
+          "pointer": "/treatment-notes",
+          "before": "Rebuild the base image on a schedule.",
+          "after": "Rebuild the base image every week and replace the agents that run longer than a week."
+        },
+        {
+          "pointer": "/review-due",
+          "before": "2026-05-06",
+          "after": "2027-04-21"
+        },
+        {
+          "pointer": "/issues",
+          "before": [
+            "SEC-312"
+          ],
+          "after": [
+            "SEC-312",
+            "SEC-377"
+          ]
+        }
+      ]
+    }
+  ]
+}
