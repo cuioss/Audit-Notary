@@ -739,7 +739,7 @@ class DirectoryAndCatalogsTest {
     class CatalogAdmin {
 
         @Test
-        @DisplayName("is Noor Haddad with the right administer-catalogs, a read right on the SAMM assessments, nothing due, and no primary profile")
+        @DisplayName("is Noor Haddad with the right administer-catalogs, a read right on the SAMM assessments, the two expired repositories due, and no primary profile")
         void shouldBeTheAdministrator() {
             try (var client = start("catalog-admin")) {
                 var session = get(client, "/api/v1/session");
@@ -760,7 +760,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertTrue(up.contains("directory:UP")),
                         () -> assertTrue(up.contains("samm-assessments:UP")),
                         () -> assertFalse(status.path("degraded").asBoolean(true)),
-                        () -> assertEquals(0, get(client, "/api/v1/due").path("items").size()),
+                        () -> assertEquals(2, get(client, "/api/v1/due").path("items").size(), "the two repositories whose retention has ended are due"),
                         () -> assertEquals("ready", stateOf(client)));
             }
         }
@@ -1565,7 +1565,8 @@ class DirectoryAndCatalogsTest {
             List<String> missing = new ArrayList<>();
             scenario.routes().forEach((key, route) -> {
                 // The import preview only reads the pasted file; it writes nothing.
-                if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview")) {
+                // The deletion of a repository has a state of its own (repository-deletion-git-unavailable).
+                if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview") && !key.endsWith("/deletion")) {
                     var refusal = down.get(key);
                     if (refusal == null || refusal.status() != 503) {
                         missing.add(key);

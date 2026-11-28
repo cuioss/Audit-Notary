@@ -1,0 +1,427 @@
+{
+  "format_version": 1,
+  "name": "category-admin",
+  "description": "A category administrator: Alex Example holds administer-categories (a right on the reserved alias configuration) and reads and edits the notes. The seven categories, the definition of each, the compatibility, the diff, the preview, the draft and the activation of test-note and the copy of a category answer; the configuration is not readable (403 FORBIDDEN).",
+  "user": {
+    "pseudonym": "p-4c1a9e",
+    "name": "Alex Example",
+    "groups": [
+      "category-admins"
+    ]
+  },
+  "rights": [
+    {
+      "repository": "configuration",
+      "actions": [
+        "administer-categories"
+      ]
+    },
+    {
+      "repository": "test-notes",
+      "actions": [
+        "read",
+        "edit"
+      ]
+    },
+    {
+      "repository": "meeting-minutes",
+      "actions": [
+        "read"
+      ]
+    }
+  ],
+  "first_login_required": false,
+  "start": "ready",
+  "routes": {
+    "GET /api/v1/status": {
+      "status": 200,
+      "body": {
+        "version": "0.1.0-SNAPSHOT",
+        "degraded": false,
+        "loginProvider": "oidc",
+        "repositories": [
+          {
+            "alias": "samm-assessments",
+            "fetch": "UP"
+          },
+          {
+            "alias": "threat-models",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-register",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-core",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-incidents-2026",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-incidents-2025",
+            "fetch": "UP"
+          },
+          {
+            "alias": "directory",
+            "fetch": "UP"
+          },
+          {
+            "alias": "test-notes",
+            "fetch": "UP"
+          },
+          {
+            "alias": "meeting-minutes",
+            "fetch": "UP"
+          }
+        ]
+      }
+    },
+    "GET /api/v1/due": {
+      "status": 200,
+      "body": {
+        "items": []
+      }
+    },
+    "GET /api/v1/categories": {
+      "status": 200,
+      "body_file": "categories-switched-off.json"
+    },
+    "GET /api/v1/directory/me": {
+      "status": 200,
+      "body_file": "directory-me-alex.json"
+    },
+    "POST /api/v1/render/asciidoc": {
+      "handler": "render-asciidoc"
+    },
+    "GET /api/v1/search": {
+      "handler": "search-documents",
+      "data_file": "documents-index.json"
+    },
+    "GET /api/v1/categories/test-note/schema": {
+      "status": 200,
+      "body_file": "categories-test-note-schema.json"
+    },
+    "GET /api/v1/documents/test-notes": {
+      "status": 200,
+      "body_file": "documents-test-notes.json"
+    },
+    "GET /api/v1/categories/meeting-minutes/schema": {
+      "status": 200,
+      "body_file": "categories-meeting-minutes-schema.json"
+    },
+    "GET /api/v1/documents/meeting-minutes": {
+      "status": 200,
+      "body_file": "documents-meeting-minutes.json"
+    },
+    "GET /api/v1/admin/categories": {
+      "status": 200,
+      "body_file": "admin-categories.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/samm": {
+      "status": 200,
+      "body_file": "admin-category-samm.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/threat-models": {
+      "status": 200,
+      "body_file": "admin-category-threat-models.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/incident-reports": {
+      "status": 200,
+      "body_file": "admin-category-incident-reports.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/isms": {
+      "status": 200,
+      "body_file": "admin-category-isms.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/test-note": {
+      "status": 200,
+      "body_file": "admin-category-test-note.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/meeting-minutes": {
+      "status": 200,
+      "body_file": "admin-category-meeting-minutes.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/supplier-assessment": {
+      "status": 200,
+      "body_file": "admin-category-supplier-assessment.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/nope": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/test-note/compatibility": {
+      "status": 200,
+      "body_file": "admin-category-test-note-compatibility.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/supplier-assessment/compatibility": {
+      "status": 200,
+      "body": {
+        "category": "supplier-assessment",
+        "draft": null,
+        "base": null,
+        "kinds": []
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/supplier-assessment/diff": {
+      "status": 200,
+      "body": {
+        "category": "supplier-assessment",
+        "from": "b07e5d9",
+        "to": "draft",
+        "sections": []
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/meeting-minutes/compatibility": {
+      "status": 200,
+      "body": {
+        "category": "meeting-minutes",
+        "draft": null,
+        "base": null,
+        "kinds": []
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/meeting-minutes/diff": {
+      "status": 200,
+      "body": {
+        "category": "meeting-minutes",
+        "from": "2fa7c04",
+        "to": "draft",
+        "sections": []
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/test-note/diff": {
+      "status": 200,
+      "body_file": "admin-category-test-note-diff.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "PUT /api/v1/admin/categories/test-note/draft": {
+      "status": 200,
+      "body": {
+        "outcome": "DRAFT_SAVED",
+        "at": "2026-11-26T10:12:00Z",
+        "problems": []
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "PUT /api/v1/admin/categories/supplier-assessment/draft": {
+      "status": 200,
+      "body": {
+        "outcome": "DRAFT_SAVED",
+        "at": "2026-11-26T10:12:00Z",
+        "problems": []
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "PUT /api/v1/admin/categories/samm/draft": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "PUT /api/v1/admin/categories/threat-models/draft": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "PUT /api/v1/admin/categories/incident-reports/draft": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "PUT /api/v1/admin/categories/isms/draft": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/test-note/preview": {
+      "status": 200,
+      "body": {
+        "kind": "note",
+        "html": "<h2>Key rotation</h2><div><p>Noted on 2026-11-26T09:30:00Z, status: open.</p></div><div><p>We <strong>agree</strong> to rotate the keys.</p></div>"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/test-note/activation": {
+      "status": 409,
+      "body": {
+        "outcome": "DOCUMENTS_WOULD_FAIL",
+        "failing": 1,
+        "released": 2
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/supplier-assessment/activation": {
+      "status": 409,
+      "body": {
+        "outcome": "NO_CHANGES"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/samm/activation": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/threat-models/activation": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/incident-reports/activation": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories/isms/activation": {
+      "status": 409,
+      "body": {
+        "outcome": "DELIVERED"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "POST /api/v1/admin/categories": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "id": "access-review",
+        "address": "/categories/access-review/edit",
+        "kinds": [
+          "access-review-note"
+        ]
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/configuration": {
+      "status": 200,
+      "body_file": "admin-configuration.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    }
+  },
+  "states": {
+    "ready": {
+      "description": "Every category request answers for test-note, which has an unactivated change, and for supplier-assessment; the base answers are static."
+    }
+  }
+}

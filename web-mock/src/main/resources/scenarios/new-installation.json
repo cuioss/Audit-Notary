@@ -1,0 +1,105 @@
+{
+  "format_version": 1,
+  "name": "new-installation",
+  "description": "The empty installation (UC-OPS-1): Noor Haddad holds administer-configuration and nothing else; the repository has no configuration and the four delivered categories are off. The first save writes the configuration.",
+  "user": {
+    "pseudonym": "p-7d2e58",
+    "name": "Noor Haddad",
+    "groups": [
+      "security-office"
+    ]
+  },
+  "rights": [
+    {
+      "repository": "configuration",
+      "actions": [
+        "administer-configuration"
+      ]
+    }
+  ],
+  "first_login_required": false,
+  "start": "ready",
+  "routes": {
+    "GET /api/v1/status": {
+      "status": 200,
+      "body": {
+        "version": "0.1.0-SNAPSHOT",
+        "degraded": false,
+        "loginProvider": "oidc",
+        "repositories": []
+      }
+    },
+    "GET /api/v1/due": {
+      "status": 200,
+      "body": {
+        "items": []
+      }
+    },
+    "GET /api/v1/categories": {
+      "status": 200,
+      "body_file": "categories-none.json"
+    },
+    "GET /api/v1/directory/me": {
+      "status": 200,
+      "body_file": "directory-me-noor.json"
+    },
+    "POST /api/v1/render/asciidoc": {
+      "handler": "render-asciidoc"
+    },
+    "GET /api/v1/admin/categories": {
+      "status": 200,
+      "body_file": "admin-categories-delivered.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration": {
+      "status": 200,
+      "body_file": "admin-configuration-empty.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/history": {
+      "status": 200,
+      "body": {
+        "commits": [],
+        "truncated": false
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "PUT /api/v1/admin/configuration": {
+      "status": 200,
+      "body": {
+        "outcome": "SAVED",
+        "commit": "1a2b3c4",
+        "at": "2026-11-26T10:08:00Z",
+        "applicationVersion": "0.1.0-SNAPSHOT"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    }
+  },
+  "states": {
+    "ready": {
+      "description": "The installation has no configuration: the first save writes it."
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "name": "catalog-admin",
-  "description": "The administrator of the catalogs and the directory: the right administer-catalogs on the directory; every catalog, the Backstage import, the person directory and the erasure work.",
+  "description": "The administrator of the catalogs and the directory: the right administer-catalogs on the directory; every catalog, the Backstage import, the person directory and the erasure work. The Due list holds the two repositories whose retention has ended (isms-incidents-2018, pilot-notes), which the administrator may delete; isms-incidents-2019 has not expired.",
   "user": {
     "pseudonym": "p-7d2e58",
     "name": "Noor Haddad",
@@ -66,7 +66,30 @@
     "GET /api/v1/due": {
       "status": 200,
       "body": {
-        "items": []
+        "items": [
+          {
+            "kind": "expired",
+            "lens": "settings",
+            "title": "Repository isms-incidents-2018",
+            "address": null,
+            "due": "2025-12-31",
+            "repository": "isms-incidents-2018",
+            "retention": "P7Y",
+            "basis": "YEAR_END",
+            "startedOn": "2018-12-31"
+          },
+          {
+            "kind": "expired",
+            "lens": "settings",
+            "title": "Repository pilot-notes",
+            "address": null,
+            "due": "2026-03-14",
+            "repository": "pilot-notes",
+            "retention": "P1Y",
+            "basis": "CREATION",
+            "startedOn": "2025-03-14"
+          }
+        ]
       }
     },
     "GET /api/v1/categories": {
@@ -390,6 +413,53 @@
       "body": {
         "outcome": "CONFIRMED",
         "confirmedAt": "2026-11-26"
+      }
+    },
+    "POST /api/v1/repositories/isms-incidents-2018/deletion": {
+      "status": 200,
+      "body": {
+        "outcome": "DELETED",
+        "alias": "isms-incidents-2018",
+        "deletedOn": "2026-11-26",
+        "record": "repository-deletions.yaml"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/repositories/pilot-notes/deletion": {
+      "status": 200,
+      "body": {
+        "outcome": "DELETED",
+        "alias": "pilot-notes",
+        "deletedOn": "2026-11-26",
+        "record": "repository-deletions.yaml"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/repositories/isms-incidents-2019/deletion": {
+      "status": 409,
+      "body": {
+        "outcome": "NOT_EXPIRED",
+        "endsOn": "2026-12-31"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/repositories/nope/deletion": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
       }
     }
   },

@@ -1,0 +1,74 @@
+{
+  "id": "samm",
+  "origin": "delivered",
+  "enabled": true,
+  "kinds": [
+    {
+      "id": "scope",
+      "repository": "samm-assessments",
+      "enabled": true,
+      "requires": [],
+      "documents": 4
+    },
+    {
+      "id": "assessment",
+      "repository": "samm-assessments",
+      "enabled": true,
+      "requires": [
+        "scope"
+      ],
+      "documents": 6
+    }
+  ],
+  "active": null,
+  "draft": null,
+  "history": [],
+  "files": [
+    {
+      "path": "category.yaml",
+      "type": "category",
+      "content": "id: samm\nrequires: {}\n"
+    },
+    {
+      "path": "kinds.yaml",
+      "type": "kinds",
+      "content": "kinds:\n  - id: scope\n    repository: samm-assessments\n    collection: scopes\n    schema: scope/schema.json\n    workflow: scope/workflow.yaml\n  - id: assessment\n    repository: samm-assessments\n    collection: assessments\n    schema: assessment/schema.json\n    workflow: assessment/workflow.yaml\n    requires: [scope]\n"
+    },
+    {
+      "path": "scope/schema.json",
+      "type": "schema",
+      "kind": "scope",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 120\n    },\n    \"subject\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\"\n    },\n    \"description\": {\n      \"type\": \"string\",\n      \"maxLength\": 500,\n      \"x-free-text\": true\n    }\n  }\n}\n"
+    },
+    {
+      "path": "scope/workflow.yaml",
+      "type": "workflow",
+      "kind": "scope",
+      "content": "initial: draft\nstates: [draft, released]\ntransitions:\n  - id: samm.release\n    from: draft\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "assessment/schema.json",
+      "type": "schema",
+      "kind": "assessment",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"date\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 120\n    },\n    \"date\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"modelVersion\": {\n      \"type\": \"string\",\n      \"maxLength\": 20\n    },\n    \"assessors\": {\n      \"type\": \"array\",\n      \"maxItems\": 20,\n      \"items\": {\n        \"type\": \"string\",\n        \"x-person\": true\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "assessment/workflow.yaml",
+      "type": "workflow",
+      "kind": "assessment",
+      "content": "initial: draft\nstates: [draft, released]\ntransitions:\n  - id: samm.release\n    from: draft\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "messages_en.properties",
+      "type": "messages",
+      "language": "en",
+      "content": "category.samm.name=OWASP SAMM\ncategory.samm.scope.name=Scope\ncategory.samm.scope.field.title=Title\ncategory.samm.scope.field.subject=Subject\ncategory.samm.scope.field.description=Description\ncategory.samm.assessment.name=Assessment\ncategory.samm.assessment.field.title=Title\ncategory.samm.assessment.field.date=Date\ncategory.samm.assessment.field.modelVersion=Model version\ncategory.samm.assessment.field.assessors=Assessors\ncategory.samm.transition.samm.release=Release\n"
+    },
+    {
+      "path": "messages_de.properties",
+      "type": "messages",
+      "language": "de",
+      "content": "category.samm.name=OWASP SAMM\ncategory.samm.scope.name=Geltungsbereich\ncategory.samm.scope.field.title=Titel\ncategory.samm.scope.field.subject=Gegenstand\ncategory.samm.scope.field.description=Beschreibung\ncategory.samm.assessment.name=Bewertung\ncategory.samm.assessment.field.title=Titel\ncategory.samm.assessment.field.date=Datum\ncategory.samm.assessment.field.modelVersion=Modellversion\ncategory.samm.assessment.field.assessors=Beurteilende\ncategory.samm.transition.samm.release=Freigeben\n"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "test-note",
+  "origin": "custom",
+  "enabled": true,
+  "kinds": [
+    {
+      "id": "note",
+      "repository": "test-notes",
+      "enabled": true,
+      "requires": [],
+      "documents": 9
+    }
+  ],
+  "active": {
+    "commit": "6d1e8b3",
+    "at": "2026-10-08T09:40:00Z",
+    "by": {
+      "pseudonym": "p-4c1a9e",
+      "name": "Alex Example"
+    }
+  },
+  "draft": {
+    "at": "2026-11-25T17:20:00Z",
+    "base": "6d1e8b3"
+  },
+  "history": [
+    {
+      "commit": "6d1e8b3",
+      "at": "2026-10-08T09:40:00Z",
+      "by": {
+        "pseudonym": "p-4c1a9e",
+        "name": "Alex Example"
+      },
+      "summary": "Activated version 2"
+    },
+    {
+      "commit": "91c4a7e",
+      "at": "2026-09-30T13:05:00Z",
+      "by": {
+        "pseudonym": "p-4c1a9e",
+        "name": "Alex Example"
+      },
+      "summary": "Activated version 1"
+    }
+  ],
+  "files": [
+    {
+      "path": "category.yaml",
+      "type": "category",
+      "content": "id: test-note\nrequires: {}\n"
+    },
+    {
+      "path": "kinds.yaml",
+      "type": "kinds",
+      "content": "kinds:\n  - id: note\n    repository: test-notes\n    collection: notes\n    schema: note/schema.json\n    workflow: note/workflow.yaml\n    template: note/template.adoc\n"
+    },
+    {
+      "path": "note/schema.json",
+      "type": "schema",
+      "kind": "note",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"noted\",\n    \"status\",\n    \"priority\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 120\n    },\n    \"noted\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"open\",\n        \"decided\",\n        \"dropped\"\n      ]\n    },\n    \"pinned\": {\n      \"type\": \"boolean\"\n    },\n    \"service\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"x-catalog\": \"service\"\n    },\n    \"owner\": {\n      \"type\": \"string\",\n      \"x-person\": true\n    },\n    \"related\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"maxLength\": 500,\n      \"x-free-text\": true\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"actions\": {\n      \"type\": \"array\",\n      \"maxItems\": 20,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"what\"\n        ],\n        \"properties\": {\n          \"what\": {\n            \"type\": \"string\",\n            \"maxLength\": 200\n          },\n          \"who\": {\n            \"type\": \"string\",\n            \"x-person\": true\n          },\n          \"due\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"done\": {\n            \"type\": \"boolean\"\n          }\n        }\n      }\n    },\n    \"priority\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"low\",\n        \"normal\",\n        \"high\"\n      ]\n    }\n  }\n}\n"
+    },
+    {
+      "path": "note/workflow.yaml",
+      "type": "workflow",
+      "kind": "note",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: test-note.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: test-note.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "note/template.adoc",
+      "type": "template",
+      "kind": "note",
+      "content": "== {{title}}\n\nNoted on {{noted}}, status: {{status}}.\n\n{{body}}\n"
+    },
+    {
+      "path": "messages_en.properties",
+      "type": "messages",
+      "language": "en",
+      "content": "category.test-note.name=Test notes\ncategory.test-note.note.field.actions=Actions\ncategory.test-note.note.field.actions.done=Done\ncategory.test-note.note.field.actions.due=Due on\ncategory.test-note.note.field.actions.what=What\ncategory.test-note.note.field.actions.who=Who\ncategory.test-note.note.field.body=Details\ncategory.test-note.note.field.noted=Noted at\ncategory.test-note.note.field.owner=Owner\ncategory.test-note.note.field.pinned=Pinned\ncategory.test-note.note.field.related=Related document\ncategory.test-note.note.field.related.help=A document of the register, as repository:kind/id.\ncategory.test-note.note.field.service=Service\ncategory.test-note.note.field.service.help=The service the note is about.\ncategory.test-note.note.field.status=Status\ncategory.test-note.note.field.status.option.agreed=Agreed\ncategory.test-note.note.field.status.option.dropped=Dropped\ncategory.test-note.note.field.status.option.open=Open\ncategory.test-note.note.field.summary=Summary\ncategory.test-note.note.field.title=Title\ncategory.test-note.note.name=Note\ncategory.test-note.transition.test-note.submit=Submit for review\ncategory.test-note.note.field.priority=Priority\ncategory.test-note.note.field.status.option.decided=Decided\n"
+    },
+    {
+      "path": "messages_de.properties",
+      "type": "messages",
+      "language": "de",
+      "content": "category.test-note.name=Testnotizen\ncategory.test-note.note.field.actions=Maßnahmen\ncategory.test-note.note.field.actions.done=Erledigt\ncategory.test-note.note.field.actions.due=Fällig am\ncategory.test-note.note.field.actions.what=Was\ncategory.test-note.note.field.actions.who=Wer\ncategory.test-note.note.field.body=Einzelheiten\ncategory.test-note.note.field.noted=Festgehalten am\ncategory.test-note.note.field.owner=Verantwortlich\ncategory.test-note.note.field.pinned=Angeheftet\ncategory.test-note.note.field.related=Zugehöriges Dokument\ncategory.test-note.note.field.related.help=Ein Dokument des Registers, als Ablage:Art/Kennung.\ncategory.test-note.note.field.service=Dienst\ncategory.test-note.note.field.service.help=Der Dienst, um den es in der Notiz geht.\ncategory.test-note.note.field.status=Stand\ncategory.test-note.note.field.status.option.agreed=Vereinbart\ncategory.test-note.note.field.status.option.dropped=Verworfen\ncategory.test-note.note.field.status.option.open=Offen\ncategory.test-note.note.field.summary=Zusammenfassung\ncategory.test-note.note.field.title=Titel\ncategory.test-note.note.name=Notiz\ncategory.test-note.transition.test-note.submit=Zur Prüfung einreichen\ncategory.test-note.note.field.priority=Priorität\ncategory.test-note.note.field.status.option.decided=Entschieden\n"
+    }
+  ]
+}

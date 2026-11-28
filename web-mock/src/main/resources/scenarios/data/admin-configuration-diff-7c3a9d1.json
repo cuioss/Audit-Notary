@@ -1,0 +1,339 @@
+{
+  "from": "c91e6d2",
+  "to": "7c3a9d1",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/repositories",
+          "before": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "threat-models",
+              "remote": "https://git.example.org/audit/threat-models.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "directory",
+              "remote": "https://git.example.org/audit/directory.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "isms-incidents-2025",
+              "remote": "https://git.example.org/audit/isms-incidents-2025.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "isms-incidents-2026",
+              "remote": "https://git.example.org/audit/isms-incidents-2026.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "test-notes",
+              "remote": "https://git.example.org/audit/test-notes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            }
+          ],
+          "after": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "threat-models",
+              "remote": "https://git.example.org/audit/threat-models.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "directory",
+              "remote": "https://git.example.org/audit/directory.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "isms-incidents-2025",
+              "remote": "https://git.example.org/audit/isms-incidents-2025.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "isms-incidents-2026",
+              "remote": "https://git.example.org/audit/isms-incidents-2026.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "test-notes",
+              "remote": "https://git.example.org/audit/test-notes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            },
+            {
+              "alias": "meeting-minutes",
+              "remote": "https://git.example.org/audit/meeting-minutes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            }
+          ]
+        },
+        {
+          "pointer": "/rights",
+          "before": [
+            {
+              "group": "samm-assessors",
+              "repository": "samm-assessments",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "threat-modelers",
+              "repository": "threat-models",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-register",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-core",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-register",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-core",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "directory",
+              "actions": [
+                "read",
+                "edit",
+                "administer-catalogs"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "isms-incidents-2026",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "isms-incidents-2025",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "test-notes",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            }
+          ],
+          "after": [
+            {
+              "group": "samm-assessors",
+              "repository": "samm-assessments",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "threat-modelers",
+              "repository": "threat-models",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-register",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-core",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-register",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-core",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "directory",
+              "actions": [
+                "read",
+                "edit",
+                "administer-catalogs"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "isms-incidents-2026",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "isms-incidents-2025",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "test-notes",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "meeting-minutes",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "category-admins",
+              "repository": "configuration",
+              "actions": [
+                "administer-categories"
+              ]
+            }
+          ]
+        },
+        {
+          "pointer": "/web",
+          "before": null,
+          "after": {
+            "session": {
+              "idle-timeout": "PT30M",
+              "max-lifetime": "PT8H"
+            },
+            "information-text": "directory-information.adoc"
+          }
+        },
+        {
+          "pointer": "/directory",
+          "before": null,
+          "after": {
+            "persons": {
+              "provider": "git",
+              "repository": "directory"
+            },
+            "confirmation-interval": "P12M"
+          }
+        },
+        {
+          "pointer": "/mcp",
+          "before": null,
+          "after": {
+            "allowed-origins": [
+              "https://notary.example.org"
+            ],
+            "canonical-uri": "https://notary.example.org/mcp",
+            "authorization-servers": [
+              "https://id.example.org/realms/audit"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

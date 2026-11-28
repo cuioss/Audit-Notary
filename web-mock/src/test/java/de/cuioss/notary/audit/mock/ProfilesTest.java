@@ -1670,4 +1670,259 @@ class ProfilesTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("the profiles of the categories and the operations")
+    class Categories {
+
+        private static final String ADMIN = "/api/v1/admin/";
+
+        private JsonNode file(String name) {
+            return IncidentFixtures.data(name);
+        }
+
+        private Map<String, List<String>> rights(MockClient client) {
+            Map<String, List<String>> rights = new java.util.LinkedHashMap<>();
+            json(client.get("/api/v1/session")).path("rights").forEach(right -> {
+                List<String> actions = new ArrayList<>();
+                right.path("actions").forEach(action -> actions.add(action.asText()));
+                rights.put(right.path("repository").asText(), actions);
+            });
+            return rights;
+        }
+
+        private List<String> aliases(MockClient client) {
+            List<String> aliases = new ArrayList<>();
+            json(client.get("/api/v1/status")).path("repositories").forEach(repository -> aliases.add(repository.path("alias").asText()));
+            return aliases;
+        }
+
+        private JsonNode noCommits() {
+            var node = MAPPER.createObjectNode();
+            node.putArray("commits");
+            node.put("truncated", false);
+            return node;
+        }
+
+        private void assertGet(MockClient client, String path, int status, JsonNode body) {
+            var response = client.get(path);
+            assertAll(path, () -> assertEquals(status, response.statusCode()), () -> assertEquals(body, json(response)));
+        }
+
+        private void assertGet(MockClient client, String path, int status, String outcome) {
+            var response = client.get(path);
+            assertAll(path, () -> assertEquals(status, response.statusCode()),
+                    () -> assertEquals(outcome, json(response).path("outcome").asText()));
+        }
+
+        private void assertChange(MockClient client, String method, String path, int status, String outcome) {
+            var response = client.change(method, path, "{}");
+            assertAll(method + " " + path, () -> assertEquals(status, response.statusCode()),
+                    () -> assertEquals(outcome, json(response).path("outcome").asText()));
+        }
+
+        @Test
+        @DisplayName("category-admin is Alex with administer-categories on the alias configuration, edit on the notes and read on the minutes")
+        void shouldLoadTheCategoryAdmin() {
+            var scenario = REGISTRY.resolve("category-admin").orElseThrow();
+            try (var client = MockClient.start("category-admin").login()) {
+                var session = json(client.get("/api/v1/session"));
+                var aliases = aliases(client);
+                assertAll(
+                        () -> assertEquals("ready", scenario.state()),
+                        () -> assertEquals("p-4c1a9e", session.path("user").path("pseudonym").asText()),
+                        () -> assertEquals(Map.of("configuration", List.of("administer-categories"), "test-notes", List.of("read", "edit"),
+                                "meeting-minutes", List.of("read")), rights(client)),
+                        () -> assertEquals(List.of("configuration", "test-notes", "meeting-minutes"), new ArrayList<>(rights(client).keySet())),
+                        () -> assertEquals(file("categories-switched-off.json"), json(client.get("/api/v1/categories"))),
+                        () -> assertTrue(aliases.containsAll(List.of("samm-assessments", "threat-models", "isms-register", "isms-core",
+                                "isms-incidents-2026", "isms-incidents-2025", "directory", "test-notes", "meeting-minutes"))),
+                        () -> assertEquals(9, aliases.size()),
+                        () -> assertEquals(file("directory-me-alex.json"), json(client.get("/api/v1/directory/me"))),
+                        () -> assertEquals(0, json(client.get("/api/v1/due")).path("items").size()),
+                        () -> assertEquals(file("documents-test-notes.json"), json(client.get("/api/v1/documents/test-notes"))),
+                        () -> assertEquals(file("documents-meeting-minutes.json"), json(client.get("/api/v1/documents/meeting-minutes"))),
+                        () -> assertEquals(file("categories-test-note-schema.json"), json(client.get("/api/v1/categories/test-note/schema"))),
+                        () -> assertEquals(file("categories-meeting-minutes-schema.json"),
+                                json(client.get("/api/v1/categories/meeting-minutes/schema"))),
+                        () -> assertEquals(200, client.change("POST", "/api/v1/render/asciidoc", "{\"source\":\"== A\"}").statusCode()),
+                        () -> assertEquals(200, client.get("/api/v1/search?q=access").statusCode()));
+            }
+        }
+
+        @Test
+        @DisplayName("category-admin reads the seven categories, every definition, the diff and the compatibility of test-note")
+        void shouldReadTheCategories() {
+            try (var client = MockClient.start("category-admin").login()) {
+                assertGet(client, ADMIN + "categories", 200, file("admin-categories.json"));
+                for (String id : CategoryAdminTest.IDS) {
+                    assertGet(client, ADMIN + "categories/" + id, 200, file("admin-category-" + id + ".json"));
+                }
+                assertGet(client, ADMIN + "categories/nope", 404, "NOT_FOUND");
+                assertGet(client, ADMIN + "categories/test-note/diff", 200, file("admin-category-test-note-diff.json"));
+                assertGet(client, ADMIN + "categories/test-note/diff?from=active&to=draft", 200, file("admin-category-test-note-diff.json"));
+                assertGet(client, ADMIN + "categories/test-note/compatibility", 200, file("admin-category-test-note-compatibility.json"));
+                for (String id : List.of("supplier-assessment", "meeting-minutes")) {
+                    var empty = MAPPER.createObjectNode().put("category", id);
+                    empty.putNull("draft");
+                    empty.putNull("base");
+                    empty.putArray("kinds");
+                    assertGet(client, ADMIN + "categories/" + id + "/compatibility", 200, empty);
+                    var diff = MAPPER.createObjectNode().put("category", id).put("from", "supplier-assessment".equals(id) ? "b07e5d9" : "2fa7c04")
+                            .put("to", "draft");
+                    diff.putArray("sections");
+                    assertGet(client, ADMIN + "categories/" + id + "/diff", 200, diff);
+                }
+                assertGet(client, ADMIN + "configuration", 403, "FORBIDDEN");
+                assertGet(client, ADMIN + "configuration/history", 404, "MOCK_NO_ROUTE");
+            }
+        }
+
+        @Test
+        @DisplayName("category-admin keeps a draft of test-note and supplier-assessment, refuses a delivered category, and previews the template")
+        void shouldWriteTheDrafts() {
+            try (var client = MockClient.start("category-admin").login()) {
+                for (String id : List.of("test-note", "supplier-assessment")) {
+                    var saved = client.change("PUT", ADMIN + "categories/" + id + "/draft", "{\"files\":[]}");
+                    assertEquals(200, saved.statusCode());
+                    assertEquals("DRAFT_SAVED", json(saved).path("outcome").asText());
+                    assertEquals("2026-11-26T10:12:00Z", json(saved).path("at").asText());
+                    assertEquals(0, json(saved).path("problems").size());
+                }
+                for (String id : CategoryAdminTest.DELIVERED) {
+                    assertChange(client, "PUT", ADMIN + "categories/" + id + "/draft", 409, "DELIVERED");
+                    assertChange(client, "POST", ADMIN + "categories/" + id + "/activation", 409, "DELIVERED");
+                }
+                assertChange(client, "POST", ADMIN + "categories/supplier-assessment/activation", 409, "NO_CHANGES");
+                var counts = client.change("POST", ADMIN + "categories/test-note/activation", "{}");
+                assertEquals(409, counts.statusCode());
+                assertEquals(1, json(counts).path("failing").asInt());
+                assertEquals(2, json(counts).path("released").asInt());
+                var preview = client.change("POST", ADMIN + "categories/test-note/preview", "{\"kind\":\"note\"}");
+                var html = json(preview).path("html").asText();
+                // the same rendering as the handler of the profile workshop gives the source the template makes of the sample
+                try (var workshop = MockClient.start("workshop").login()) {
+                    var source = "== Key rotation\n\nNoted on 2026-11-26T09:30:00Z, status: open.\n\nWe *agree* to rotate the keys.";
+                    var rendered = workshop.change("POST", "/api/v1/render/asciidoc", MAPPER.createObjectNode().put("source", source).toString());
+                    assertEquals(json(rendered).path("html").asText(), html);
+                }
+                assertEquals("note", json(preview).path("kind").asText());
+                assertEquals(404, client.change("PUT", ADMIN + "categories/meeting-minutes/draft", "{}").statusCode());
+            }
+        }
+
+        @Test
+        @DisplayName("config-admin is Noor with administer-configuration on the alias configuration and no other right, and reads the configuration")
+        void shouldLoadTheConfigAdmin() {
+            try (var client = MockClient.start("config-admin").login()) {
+                var aliases = aliases(client);
+                assertAll(
+                        () -> assertEquals(Map.of("configuration", List.of("administer-configuration")), rights(client)),
+                        () -> assertEquals(file("categories-none.json"), json(client.get("/api/v1/categories"))),
+                        () -> assertEquals(file("directory-me-noor.json"), json(client.get("/api/v1/directory/me"))),
+                        () -> assertEquals(13, aliases.size()),
+                        () -> assertEquals(file("admin-configuration.json").path("repositories").findValuesAsText("alias"), aliases),
+                        () -> assertTrue(json(client.get("/api/v1/status")).path("repositories").findValuesAsText("fetch").stream().allMatch("UP"::equals)),
+                        () -> assertGet(client, ADMIN + "categories", 200, file("admin-categories-config-admin.json")),
+                        () -> assertGet(client, ADMIN + "categories/test-note", 200, file("admin-category-test-note-active.json")),
+                        () -> assertGet(client, ADMIN + "categories/isms", 200, file("admin-category-isms.json")),
+                        () -> assertGet(client, ADMIN + "categories/nope", 404, "NOT_FOUND"),
+                        () -> assertGet(client, ADMIN + "configuration", 200, file("admin-configuration.json")),
+                        () -> assertGet(client, ADMIN + "configuration/history", 200, file("admin-configuration-history.json")),
+                        () -> assertGet(client, ADMIN + "configuration/diff", 422, "VALIDATION"),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=zzz", 422, "VALIDATION"),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=0000000", 404, "NOT_FOUND"),
+                        () -> assertEquals(404, client.change("POST", ADMIN + "categories", "{}").statusCode()),
+                        () -> assertEquals(404, client.change("PUT", ADMIN + "categories/test-note/draft", "{}").statusCode()));
+                for (String commit : ConfigurationAdminTest.COMMITS) {
+                    assertGet(client, ADMIN + "configuration/diff?to=" + commit, 200, file("admin-configuration-diff-" + commit + ".json"));
+                }
+                var missing = json(client.get(ADMIN + "configuration/diff"));
+                assertEquals("/to", missing.path("errors").get(0).path("pointer").asText());
+                assertEquals("REQUIRED", missing.path("errors").get(0).path("code").asText());
+                assertEquals("FORMAT", json(client.get(ADMIN + "configuration/diff?to=zzz")).path("errors").get(0).path("code").asText());
+                var saved = client.change("PUT", ADMIN + "configuration", "{}");
+                assertEquals(200, saved.statusCode());
+                assertEquals("f2a5c88", json(saved).path("commit").asText());
+                assertEquals("SAVED", json(saved).path("outcome").asText());
+            }
+        }
+
+        @Test
+        @DisplayName("new-installation is Noor with administer-configuration only, no repository and no configuration; the first save answers 1a2b3c4")
+        void shouldLoadTheNewInstallation() {
+            try (var client = MockClient.start("new-installation").login()) {
+                var status = json(client.get("/api/v1/status"));
+                assertAll(
+                        () -> assertEquals(Map.of("configuration", List.of("administer-configuration")), rights(client)),
+                        () -> assertEquals(0, status.path("repositories").size()),
+                        () -> assertFalse(status.path("degraded").asBoolean()),
+                        () -> assertEquals("oidc", status.path("loginProvider").asText()),
+                        () -> assertEquals("0.1.0-SNAPSHOT", status.path("version").asText()),
+                        () -> assertGet(client, ADMIN + "categories", 200, file("admin-categories-delivered.json")),
+                        () -> assertGet(client, ADMIN + "configuration", 200, file("admin-configuration-empty.json")),
+                        () -> assertGet(client, ADMIN + "configuration/history", 200, noCommits()),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=1a2b3c4", 404, "NOT_FOUND"),
+                        () -> assertGet(client, ADMIN + "configuration/diff", 404, "NOT_FOUND"));
+                var saved = client.change("PUT", ADMIN + "configuration", "{}");
+                assertEquals(200, saved.statusCode());
+                assertEquals("1a2b3c4", json(saved).path("commit").asText());
+                assertEquals("2026-11-26T10:08:00Z", json(saved).path("at").asText());
+                assertEquals("0.1.0-SNAPSHOT", json(saved).path("applicationVersion").asText());
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"workshop", "read-only"})
+        @DisplayName("workshop and read-only hold neither right: the reads of the administration answer 403 FORBIDDEN")
+        void shouldRefuseTheAdministrationWithoutTheRights(String profile) {
+            try (var client = MockClient.start(profile).login()) {
+                assertAll(
+                        () -> assertFalse(rights(client).containsKey("configuration")),
+                        () -> assertGet(client, ADMIN + "categories", 403, "FORBIDDEN"),
+                        () -> assertGet(client, ADMIN + "categories/test-note", 403, "FORBIDDEN"),
+                        () -> assertGet(client, ADMIN + "configuration", 403, "FORBIDDEN"));
+            }
+            try (var client = MockClient.start("read-only").login()) {
+                assertChange(client, "POST", "/api/v1/repositories/isms-incidents-2018/deletion", 403, "FORBIDDEN");
+            }
+        }
+
+        @Test
+        @DisplayName("catalog-admin lists the two expired repositories in Due, deletes either, and refuses the one that has not expired and the unknown one")
+        void shouldDeleteTheExpiredRepositories() {
+            try (var client = MockClient.start("catalog-admin").login()) {
+                var items = json(client.get("/api/v1/due")).path("items");
+                assertEquals(2, items.size());
+                assertEquals("isms-incidents-2018", items.get(0).path("repository").asText());
+                assertEquals("pilot-notes", items.get(1).path("repository").asText());
+                assertEquals(Map.of("directory", List.of("read", "edit", "approve", "administer-catalogs"), "samm-assessments", List.of("read")),
+                        rights(client));
+                for (String alias : List.of("isms-incidents-2018", "pilot-notes")) {
+                    var deleted = client.change("POST", "/api/v1/repositories/" + alias + "/deletion", "{}");
+                    assertEquals(200, deleted.statusCode());
+                    assertEquals("DELETED", json(deleted).path("outcome").asText());
+                    assertEquals(alias, json(deleted).path("alias").asText());
+                    assertEquals("2026-11-26", json(deleted).path("deletedOn").asText());
+                    assertEquals("repository-deletions.yaml", json(deleted).path("record").asText());
+                }
+                var notExpired = client.change("POST", "/api/v1/repositories/isms-incidents-2019/deletion", "{}");
+                assertEquals(409, notExpired.statusCode());
+                assertEquals("NOT_EXPIRED", json(notExpired).path("outcome").asText());
+                assertEquals("2026-12-31", json(notExpired).path("endsOn").asText());
+                assertChange(client, "POST", "/api/v1/repositories/nope/deletion", 404, "NOT_FOUND");
+            }
+        }
+
+        @Test
+        @DisplayName("no other profile lists an expired repository in Due")
+        void shouldKeepTheDueListOfTheOthers() {
+            for (String profile : List.of("workshop", "read-only", "empty", "degraded", "release", "no-rights")) {
+                try (var client = MockClient.start(profile).login()) {
+                    json(client.get("/api/v1/due")).path("items").forEach(item ->
+                            assertNotEquals("expired", item.path("kind").asText(), profile));
+                }
+            }
+        }
+    }
 }

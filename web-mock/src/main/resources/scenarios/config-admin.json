@@ -1,0 +1,301 @@
+{
+  "format_version": 1,
+  "name": "config-admin",
+  "description": "A configuration administrator: Noor Haddad holds administer-configuration (a right on the reserved alias configuration) and no right on a document repository. The configuration with its six commits and the seven categories can be read; saving it answers one outcome per state.",
+  "user": {
+    "pseudonym": "p-7d2e58",
+    "name": "Noor Haddad",
+    "groups": [
+      "security-office"
+    ]
+  },
+  "rights": [
+    {
+      "repository": "configuration",
+      "actions": [
+        "administer-configuration"
+      ]
+    }
+  ],
+  "first_login_required": false,
+  "start": "ready",
+  "routes": {
+    "GET /api/v1/status": {
+      "status": 200,
+      "body": {
+        "version": "0.1.0-SNAPSHOT",
+        "degraded": false,
+        "loginProvider": "oidc",
+        "repositories": [
+          {
+            "alias": "samm-assessments",
+            "fetch": "UP"
+          },
+          {
+            "alias": "threat-models",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-register",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-core",
+            "fetch": "UP"
+          },
+          {
+            "alias": "directory",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-incidents-2025",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-incidents-2026",
+            "fetch": "UP"
+          },
+          {
+            "alias": "test-notes",
+            "fetch": "UP"
+          },
+          {
+            "alias": "meeting-minutes",
+            "fetch": "UP"
+          },
+          {
+            "alias": "supplier-assessments",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-incidents-2018",
+            "fetch": "UP"
+          },
+          {
+            "alias": "isms-incidents-2019",
+            "fetch": "UP"
+          },
+          {
+            "alias": "pilot-notes",
+            "fetch": "UP"
+          }
+        ]
+      }
+    },
+    "GET /api/v1/due": {
+      "status": 200,
+      "body": {
+        "items": []
+      }
+    },
+    "GET /api/v1/categories": {
+      "status": 200,
+      "body_file": "categories-none.json"
+    },
+    "GET /api/v1/directory/me": {
+      "status": 200,
+      "body_file": "directory-me-noor.json"
+    },
+    "POST /api/v1/render/asciidoc": {
+      "handler": "render-asciidoc"
+    },
+    "GET /api/v1/admin/categories": {
+      "status": 200,
+      "body_file": "admin-categories-config-admin.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/samm": {
+      "status": 200,
+      "body_file": "admin-category-samm.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/threat-models": {
+      "status": 200,
+      "body_file": "admin-category-threat-models.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/incident-reports": {
+      "status": 200,
+      "body_file": "admin-category-incident-reports.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/isms": {
+      "status": 200,
+      "body_file": "admin-category-isms.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/test-note": {
+      "status": 200,
+      "body_file": "admin-category-test-note-active.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/meeting-minutes": {
+      "status": 200,
+      "body_file": "admin-category-meeting-minutes.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/supplier-assessment": {
+      "status": 200,
+      "body_file": "admin-category-supplier-assessment.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/categories/nope": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration": {
+      "status": 200,
+      "body_file": "admin-configuration.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/history": {
+      "status": 200,
+      "body_file": "admin-configuration-history.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=0b9d2e4": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-0b9d2e4.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=5a7c1f3": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-5a7c1f3.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=c91e6d2": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-c91e6d2.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=7c3a9d1": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-7c3a9d1.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=b82f0e5": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-b82f0e5.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=d41c7a9": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-d41c7a9.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff": {
+      "status": 422,
+      "body": {
+        "outcome": "VALIDATION",
+        "errors": [
+          {
+            "pointer": "/to",
+            "code": "REQUIRED"
+          }
+        ]
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=zzz": {
+      "status": 422,
+      "body": {
+        "outcome": "VALIDATION",
+        "errors": [
+          {
+            "pointer": "/to",
+            "code": "FORMAT"
+          }
+        ]
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=0000000": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "PUT /api/v1/admin/configuration": {
+      "status": 200,
+      "body": {
+        "outcome": "SAVED",
+        "commit": "f2a5c88",
+        "at": "2026-11-26T10:20:00Z",
+        "applicationVersion": "0.1.0-SNAPSHOT"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    }
+  },
+  "states": {
+    "ready": {
+      "description": "The configuration is the head d41c7a9, applied; its six commits can be read."
+    }
+  }
+}

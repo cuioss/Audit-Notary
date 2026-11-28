@@ -4896,6 +4896,36 @@
         "repository": "isms-core",
         "action": "read"
       }
+    },
+    "GET /api/v1/admin/categories": {
+      "status": 403,
+      "body": {
+        "outcome": "FORBIDDEN"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/categories/test-note": {
+      "status": 403,
+      "body": {
+        "outcome": "FORBIDDEN"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-categories"
+      }
+    },
+    "GET /api/v1/admin/configuration": {
+      "status": 403,
+      "body": {
+        "outcome": "FORBIDDEN"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
     }
   },
   "states": {

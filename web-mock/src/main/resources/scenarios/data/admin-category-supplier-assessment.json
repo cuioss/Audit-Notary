@@ -1,0 +1,97 @@
+{
+  "id": "supplier-assessment",
+  "origin": "custom",
+  "enabled": false,
+  "kinds": [
+    {
+      "id": "supplier-questionnaire",
+      "repository": "supplier-assessments",
+      "enabled": false,
+      "requires": [],
+      "documents": 0
+    },
+    {
+      "id": "supplier-review",
+      "repository": "supplier-assessments",
+      "enabled": false,
+      "requires": [
+        "supplier-questionnaire"
+      ],
+      "documents": 0
+    }
+  ],
+  "active": {
+    "commit": "b07e5d9",
+    "at": "2026-11-18T11:30:00Z",
+    "by": {
+      "pseudonym": "p-4c1a9e",
+      "name": "Alex Example"
+    }
+  },
+  "draft": null,
+  "history": [
+    {
+      "commit": "b07e5d9",
+      "at": "2026-11-18T11:30:00Z",
+      "by": {
+        "pseudonym": "p-4c1a9e",
+        "name": "Alex Example"
+      },
+      "summary": "Activated version 1"
+    }
+  ],
+  "files": [
+    {
+      "path": "category.yaml",
+      "type": "category",
+      "content": "id: supplier-assessment\nrequires: {}\n"
+    },
+    {
+      "path": "kinds.yaml",
+      "type": "kinds",
+      "content": "kinds:\n  - id: supplier-questionnaire\n    repository: supplier-assessments\n    collection: questionnaires\n    schema: supplier-questionnaire/schema.json\n    workflow: supplier-questionnaire/workflow.yaml\n  - id: supplier-review\n    repository: supplier-assessments\n    collection: reviews\n    schema: supplier-review/schema.json\n    workflow: supplier-review/workflow.yaml\n    template: supplier-review/template.adoc\n    requires: [supplier-questionnaire]\n"
+    },
+    {
+      "path": "supplier-questionnaire/schema.json",
+      "type": "schema",
+      "kind": "supplier-questionnaire",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"supplier\"\n  ],\n  \"properties\": {\n    \"supplier\": {\n      \"type\": \"string\",\n      \"maxLength\": 120\n    },\n    \"sent\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"answers\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    }\n  }\n}\n"
+    },
+    {
+      "path": "supplier-questionnaire/workflow.yaml",
+      "type": "workflow",
+      "kind": "supplier-questionnaire",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: supplier-assessment.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: supplier-assessment.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "supplier-review/schema.json",
+      "type": "schema",
+      "kind": "supplier-review",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"questionnaire\",\n    \"verdict\"\n  ],\n  \"properties\": {\n    \"questionnaire\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\"\n    },\n    \"verdict\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"accepted\",\n        \"follow-up\",\n        \"rejected\"\n      ]\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"maxLength\": 500,\n      \"x-free-text\": true\n    }\n  }\n}\n"
+    },
+    {
+      "path": "supplier-review/workflow.yaml",
+      "type": "workflow",
+      "kind": "supplier-review",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: supplier-assessment.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: supplier-assessment.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "supplier-review/template.adoc",
+      "type": "template",
+      "kind": "supplier-review",
+      "content": "== Review of {{questionnaire}}\n\nVerdict: {{verdict}}.\n\n{{summary}}\n"
+    },
+    {
+      "path": "messages_en.properties",
+      "type": "messages",
+      "language": "en",
+      "content": "category.supplier-assessment.name=Supplier assessment\ncategory.supplier-assessment.supplier-questionnaire.name=Supplier questionnaire\ncategory.supplier-assessment.supplier-questionnaire.field.supplier=Supplier\ncategory.supplier-assessment.supplier-questionnaire.field.sent=Sent\ncategory.supplier-assessment.supplier-questionnaire.field.answers=Answers\ncategory.supplier-assessment.supplier-review.name=Supplier review\ncategory.supplier-assessment.supplier-review.field.questionnaire=Questionnaire\ncategory.supplier-assessment.supplier-review.field.verdict=Verdict\ncategory.supplier-assessment.supplier-review.field.verdict.option.accepted=Accepted\ncategory.supplier-assessment.supplier-review.field.verdict.option.follow-up=Follow up\ncategory.supplier-assessment.supplier-review.field.verdict.option.rejected=Rejected\ncategory.supplier-assessment.supplier-review.field.summary=Summary\ncategory.supplier-assessment.transition.supplier-assessment.release=Release\ncategory.supplier-assessment.transition.supplier-assessment.submit=Submit for review\n"
+    },
+    {
+      "path": "messages_de.properties",
+      "type": "messages",
+      "language": "de",
+      "content": "category.supplier-assessment.name=Lieferantenbewertung\ncategory.supplier-assessment.supplier-questionnaire.name=Lieferantenfragebogen\ncategory.supplier-assessment.supplier-questionnaire.field.supplier=Lieferant\ncategory.supplier-assessment.supplier-questionnaire.field.sent=Versendet am\ncategory.supplier-assessment.supplier-questionnaire.field.answers=Antworten\ncategory.supplier-assessment.supplier-review.name=Lieferantenprüfung\ncategory.supplier-assessment.supplier-review.field.questionnaire=Fragebogen\ncategory.supplier-assessment.supplier-review.field.verdict=Urteil\ncategory.supplier-assessment.supplier-review.field.verdict.option.accepted=Angenommen\ncategory.supplier-assessment.supplier-review.field.verdict.option.follow-up=Nachfassen\ncategory.supplier-assessment.supplier-review.field.verdict.option.rejected=Abgelehnt\ncategory.supplier-assessment.supplier-review.field.summary=Zusammenfassung\ncategory.supplier-assessment.transition.supplier-assessment.release=Freigeben\ncategory.supplier-assessment.transition.supplier-assessment.submit=Zur Prüfung einreichen\n"
+    }
+  ]
+}

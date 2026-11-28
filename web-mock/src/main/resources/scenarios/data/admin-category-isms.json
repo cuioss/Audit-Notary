@@ -1,0 +1,135 @@
+{
+  "id": "isms",
+  "origin": "delivered",
+  "enabled": true,
+  "kinds": [
+    {
+      "id": "policy",
+      "repository": "isms-core",
+      "enabled": true,
+      "requires": [],
+      "documents": 3
+    },
+    {
+      "id": "isms-scope",
+      "repository": "isms-core",
+      "enabled": true,
+      "requires": [],
+      "documents": 1
+    },
+    {
+      "id": "audit-report",
+      "repository": "isms-core",
+      "enabled": true,
+      "requires": [],
+      "documents": 2
+    },
+    {
+      "id": "management-review",
+      "repository": "isms-core",
+      "enabled": true,
+      "requires": [],
+      "documents": 2
+    },
+    {
+      "id": "risk",
+      "repository": "isms-register",
+      "enabled": true,
+      "requires": [],
+      "documents": 8
+    }
+  ],
+  "active": null,
+  "draft": null,
+  "history": [],
+  "files": [
+    {
+      "path": "category.yaml",
+      "type": "category",
+      "content": "id: isms\nrequires: {}\n"
+    },
+    {
+      "path": "kinds.yaml",
+      "type": "kinds",
+      "content": "kinds:\n  - id: policy\n    repository: isms-core\n    collection: policies\n    schema: policy/schema.json\n    workflow: policy/workflow.yaml\n    template: policy/template.adoc\n  - id: isms-scope\n    repository: isms-core\n    collection: scope\n    schema: isms-scope/schema.json\n    workflow: isms-scope/workflow.yaml\n  - id: audit-report\n    repository: isms-core\n    collection: audits\n    schema: audit-report/schema.json\n    workflow: audit-report/workflow.yaml\n  - id: management-review\n    repository: isms-core\n    collection: management-reviews\n    schema: management-review/schema.json\n    workflow: management-review/workflow.yaml\n  - id: risk\n    repository: isms-register\n    collection: risks\n    schema: risk/schema.json\n    workflow: risk/workflow.yaml\n"
+    },
+    {
+      "path": "policy/schema.json",
+      "type": "schema",
+      "kind": "policy",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"owner\",\n    \"statements\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 200\n    },\n    \"owner\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"x-catalog\": \"role\"\n    },\n    \"purpose\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"statements\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"applies-to\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"gdr-link\"\n      }\n    },\n    \"review-due\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"related\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"gdr-link\"\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "policy/workflow.yaml",
+      "type": "workflow",
+      "kind": "policy",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: isms.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: isms.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "policy/template.adoc",
+      "type": "template",
+      "kind": "policy",
+      "content": "== {{title}}\n\nOwner: {{owner}}. Review due: {{review-due}}.\n\n{{purpose}}\n"
+    },
+    {
+      "path": "isms-scope/schema.json",
+      "type": "schema",
+      "kind": "isms-scope",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"owner\",\n    \"boundaries\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 200\n    },\n    \"owner\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"x-catalog\": \"role\"\n    },\n    \"boundaries\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"exclusions\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"what\",\n          \"reason\"\n        ],\n        \"properties\": {\n          \"what\": {\n            \"type\": \"string\",\n            \"maxLength\": 200\n          },\n          \"reason\": {\n            \"type\": \"string\",\n            \"maxLength\": 500\n          }\n        }\n      }\n    },\n    \"interested-parties\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"review-due\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"related\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"gdr-link\"\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "isms-scope/workflow.yaml",
+      "type": "workflow",
+      "kind": "isms-scope",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: isms.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: isms.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "audit-report/schema.json",
+      "type": "schema",
+      "kind": "audit-report",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"year\",\n    \"conclusion\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 200\n    },\n    \"year\": {\n      \"type\": \"integer\",\n      \"minimum\": 2000,\n      \"maximum\": 2100\n    },\n    \"period\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"from\",\n        \"to\"\n      ],\n      \"properties\": {\n        \"from\": {\n          \"type\": \"string\",\n          \"format\": \"date\"\n        },\n        \"to\": {\n          \"type\": \"string\",\n          \"format\": \"date\"\n        }\n      }\n    },\n    \"auditors\": {\n      \"type\": \"array\",\n      \"maxItems\": 20,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"x-person\": true\n      }\n    },\n    \"audited\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"findings\": {\n      \"type\": \"array\",\n      \"maxItems\": 100,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"severity\",\n          \"text\"\n        ],\n        \"properties\": {\n          \"severity\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"major\",\n              \"minor\",\n              \"observation\"\n            ]\n          },\n          \"text\": {\n            \"type\": \"string\",\n            \"maxLength\": 1000\n          },\n          \"issues\": {\n            \"type\": \"array\",\n            \"maxItems\": 50,\n            \"uniqueItems\": true,\n            \"items\": {\n              \"type\": \"string\",\n              \"minLength\": 1,\n              \"maxLength\": 64\n            }\n          }\n        }\n      }\n    },\n    \"conclusion\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"review-due\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"related\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"gdr-link\"\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "audit-report/workflow.yaml",
+      "type": "workflow",
+      "kind": "audit-report",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: isms.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: isms.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "management-review/schema.json",
+      "type": "schema",
+      "kind": "management-review",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"year\",\n    \"held-at\",\n    \"conclusion\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 200\n    },\n    \"year\": {\n      \"type\": \"integer\",\n      \"minimum\": 2000,\n      \"maximum\": 2100\n    },\n    \"held-at\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"participants\": {\n      \"type\": \"array\",\n      \"maxItems\": 30,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"x-person\": true\n      }\n    },\n    \"inputs\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"decisions\": {\n      \"type\": \"array\",\n      \"maxItems\": 100,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"what\"\n        ],\n        \"properties\": {\n          \"what\": {\n            \"type\": \"string\",\n            \"maxLength\": 500\n          },\n          \"role\": {\n            \"type\": \"string\",\n            \"format\": \"gdr-link\",\n            \"x-catalog\": \"role\"\n          },\n          \"due\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"issues\": {\n            \"type\": \"array\",\n            \"maxItems\": 50,\n            \"uniqueItems\": true,\n            \"items\": {\n              \"type\": \"string\",\n              \"minLength\": 1,\n              \"maxLength\": 64\n            }\n          }\n        }\n      }\n    },\n    \"conclusion\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"review-due\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"related\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"gdr-link\"\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "management-review/workflow.yaml",
+      "type": "workflow",
+      "kind": "management-review",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: isms.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: isms.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "risk/schema.json",
+      "type": "schema",
+      "kind": "risk",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"rating\",\n    \"treatment\",\n    \"owner\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 200\n    },\n    \"description\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"rating\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"low\",\n        \"medium\",\n        \"high\",\n        \"critical\"\n      ]\n    },\n    \"treatment\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"mitigate\",\n        \"accept\",\n        \"transfer\",\n        \"avoid\"\n      ]\n    },\n    \"treatment-notes\": {\n      \"type\": \"string\",\n      \"x-asciidoc\": true\n    },\n    \"owner\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"x-catalog\": \"team\"\n    },\n    \"owner-role\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"x-catalog\": \"role\"\n    },\n    \"review-due\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"issues\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"minLength\": 1,\n        \"maxLength\": 64\n      }\n    },\n    \"origin\": {\n      \"type\": \"string\",\n      \"format\": \"gdr-link\",\n      \"readOnly\": true\n    },\n    \"related\": {\n      \"type\": \"array\",\n      \"maxItems\": 50,\n      \"uniqueItems\": true,\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"gdr-link\"\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "risk/workflow.yaml",
+      "type": "workflow",
+      "kind": "risk",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: isms.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: isms.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "messages_en.properties",
+      "type": "messages",
+      "language": "en",
+      "content": "category.isms.name=ISMS\ncategory.isms.policy.name=Policy\ncategory.isms.isms-scope.name=Scope of the ISMS\ncategory.isms.audit-report.name=Audit report\ncategory.isms.management-review.name=Management review\ncategory.isms.transition.isms.submit=Submit for review\ncategory.isms.policy.field.title=Title\ncategory.isms.policy.field.owner=Owner\ncategory.isms.policy.field.owner.help=The role that answers for this policy.\ncategory.isms.policy.field.purpose=Purpose\ncategory.isms.policy.field.statements=Policy statements\ncategory.isms.policy.field.applies-to=Applies to\ncategory.isms.policy.field.applies-to.help=Teams, services or the organisation: what the policy covers.\ncategory.isms.policy.field.review-due=Review due\ncategory.isms.policy.field.review-due.help=The day the policy is to be reviewed next. You type it; it is not computed.\ncategory.isms.policy.field.related=Related documents\ncategory.isms.isms-scope.field.title=Title\ncategory.isms.isms-scope.field.owner=Owner\ncategory.isms.isms-scope.field.owner.help=The role that answers for the scope.\ncategory.isms.isms-scope.field.boundaries=Boundaries of the ISMS\ncategory.isms.isms-scope.field.exclusions=Exclusions\ncategory.isms.isms-scope.field.exclusions.what=What is excluded\ncategory.isms.isms-scope.field.exclusions.reason=Reason\ncategory.isms.isms-scope.field.interested-parties=Interested parties\ncategory.isms.isms-scope.field.review-due=Review due\ncategory.isms.isms-scope.field.review-due.help=The day the scope is to be reviewed next. You type it; it is not computed.\ncategory.isms.isms-scope.field.related=Related documents\ncategory.isms.audit-report.field.title=Title\ncategory.isms.audit-report.field.year=Year\ncategory.isms.audit-report.field.period=Audit period\ncategory.isms.audit-report.field.period.from=From\ncategory.isms.audit-report.field.period.to=To\ncategory.isms.audit-report.field.auditors=Auditors\ncategory.isms.audit-report.field.audited=What was audited\ncategory.isms.audit-report.field.findings=Findings\ncategory.isms.audit-report.field.findings.severity=Severity\ncategory.isms.audit-report.field.findings.severity.option.major=Major\ncategory.isms.audit-report.field.findings.severity.option.minor=Minor\ncategory.isms.audit-report.field.findings.severity.option.observation=Observation\ncategory.isms.audit-report.field.findings.text=Finding\ncategory.isms.audit-report.field.findings.issues=Issues\ncategory.isms.audit-report.field.findings.issues.help=The ids of the issues that carry out the work, separated by commas. Audit Notary is not connected to an issue tracker.\ncategory.isms.audit-report.field.conclusion=Conclusion\ncategory.isms.audit-report.field.review-due=Review due\ncategory.isms.audit-report.field.review-due.help=The day the report is to be looked at again. You type it; it is not computed.\ncategory.isms.audit-report.field.related=Related documents\ncategory.isms.management-review.field.title=Title\ncategory.isms.management-review.field.year=Year\ncategory.isms.management-review.field.held-at=Held on\ncategory.isms.management-review.field.participants=Participants\ncategory.isms.management-review.field.inputs=Inputs\ncategory.isms.management-review.field.inputs.help=What the review looked at: audit results, risks, incidents, objectives.\ncategory.isms.management-review.field.decisions=Decisions\ncategory.isms.management-review.field.decisions.what=Decision\ncategory.isms.management-review.field.decisions.role=Responsible role\ncategory.isms.management-review.field.decisions.due=Due\ncategory.isms.management-review.field.decisions.issues=Issues\ncategory.isms.management-review.field.decisions.issues.help=The ids of the issues that carry out the work, separated by commas. Audit Notary is not connected to an issue tracker.\ncategory.isms.management-review.field.conclusion=Conclusion\ncategory.isms.management-review.field.review-due=Review due\ncategory.isms.management-review.field.review-due.help=The day the management review is to be looked at again. You type it; it is not computed.\ncategory.isms.management-review.field.related=Related documents\ncategory.isms.risk.name=Risk\ncategory.isms.risk.field.title=Title\ncategory.isms.risk.field.description=Description\ncategory.isms.risk.field.rating=Rating\ncategory.isms.risk.field.rating.help=Your judgement of how serious the risk is. Nothing is derived from a score or a threat.\ncategory.isms.risk.field.rating.option.low=Low\ncategory.isms.risk.field.rating.option.medium=Medium\ncategory.isms.risk.field.rating.option.high=High\ncategory.isms.risk.field.rating.option.critical=Critical\ncategory.isms.risk.field.treatment=Treatment\ncategory.isms.risk.field.treatment.option.mitigate=Mitigate\ncategory.isms.risk.field.treatment.option.accept=Accept\ncategory.isms.risk.field.treatment.option.transfer=Transfer\ncategory.isms.risk.field.treatment.option.avoid=Avoid\ncategory.isms.risk.field.treatment-notes=Notes on the treatment\ncategory.isms.risk.field.owner=Responsible team\ncategory.isms.risk.field.owner.help=The team that answers for this risk. The register names teams and roles, not persons.\ncategory.isms.risk.field.owner-role=Role in the team\ncategory.isms.risk.field.review-due=Review due\ncategory.isms.risk.field.review-due.help=The day the risk is to be reviewed next. You type it; it is not computed.\ncategory.isms.risk.field.issues=Measures\ncategory.isms.risk.field.issues.help=The ids of the issues that carry out the measures, separated by commas. Audit Notary is not connected to an issue tracker.\ncategory.isms.risk.field.origin=Made from\ncategory.isms.risk.field.related=Related entries\n"
+    },
+    {
+      "path": "messages_de.properties",
+      "type": "messages",
+      "language": "de",
+      "content": "category.isms.name=ISMS\ncategory.isms.policy.name=Richtlinie\ncategory.isms.isms-scope.name=Geltungsbereich des ISMS\ncategory.isms.audit-report.name=Auditbericht\ncategory.isms.management-review.name=Managementbewertung\ncategory.isms.transition.isms.submit=Zur Prüfung einreichen\ncategory.isms.policy.field.title=Titel\ncategory.isms.policy.field.owner=Verantwortlich\ncategory.isms.policy.field.owner.help=Die Rolle, die für diese Richtlinie einsteht.\ncategory.isms.policy.field.purpose=Zweck\ncategory.isms.policy.field.statements=Regelungen der Richtlinie\ncategory.isms.policy.field.applies-to=Gilt für\ncategory.isms.policy.field.applies-to.help=Teams, Dienste oder die Organisation: was die Richtlinie abdeckt.\ncategory.isms.policy.field.review-due=Nächste Überprüfung\ncategory.isms.policy.field.review-due.help=Der Tag, an dem die Richtlinie das nächste Mal überprüft wird. Sie tragen ihn ein; er wird nicht berechnet.\ncategory.isms.policy.field.related=Verwandte Dokumente\ncategory.isms.isms-scope.field.title=Titel\ncategory.isms.isms-scope.field.owner=Verantwortlich\ncategory.isms.isms-scope.field.owner.help=Die Rolle, die für den Geltungsbereich einsteht.\ncategory.isms.isms-scope.field.boundaries=Grenzen des ISMS\ncategory.isms.isms-scope.field.exclusions=Ausschlüsse\ncategory.isms.isms-scope.field.exclusions.what=Was ausgeschlossen ist\ncategory.isms.isms-scope.field.exclusions.reason=Begründung\ncategory.isms.isms-scope.field.interested-parties=Interessierte Parteien\ncategory.isms.isms-scope.field.review-due=Nächste Überprüfung\ncategory.isms.isms-scope.field.review-due.help=Der Tag, an dem der Geltungsbereich das nächste Mal überprüft wird. Sie tragen ihn ein; er wird nicht berechnet.\ncategory.isms.isms-scope.field.related=Verwandte Dokumente\ncategory.isms.audit-report.field.title=Titel\ncategory.isms.audit-report.field.year=Jahr\ncategory.isms.audit-report.field.period=Prüfzeitraum\ncategory.isms.audit-report.field.period.from=Von\ncategory.isms.audit-report.field.period.to=Bis\ncategory.isms.audit-report.field.auditors=Auditorinnen und Auditoren\ncategory.isms.audit-report.field.audited=Gegenstand der Prüfung\ncategory.isms.audit-report.field.findings=Feststellungen\ncategory.isms.audit-report.field.findings.severity=Schweregrad\ncategory.isms.audit-report.field.findings.severity.option.major=Schwerwiegend\ncategory.isms.audit-report.field.findings.severity.option.minor=Geringfügig\ncategory.isms.audit-report.field.findings.severity.option.observation=Hinweis\ncategory.isms.audit-report.field.findings.text=Feststellung\ncategory.isms.audit-report.field.findings.issues=Vorgänge\ncategory.isms.audit-report.field.findings.issues.help=Die Kennungen der Vorgänge, die die Arbeit tragen, durch Kommas getrennt. Audit Notary ist an kein Vorgangssystem angebunden.\ncategory.isms.audit-report.field.conclusion=Fazit\ncategory.isms.audit-report.field.review-due=Nächste Überprüfung\ncategory.isms.audit-report.field.review-due.help=Der Tag, an dem der Bericht wieder angesehen wird. Sie tragen ihn ein; er wird nicht berechnet.\ncategory.isms.audit-report.field.related=Verwandte Dokumente\ncategory.isms.management-review.field.title=Titel\ncategory.isms.management-review.field.year=Jahr\ncategory.isms.management-review.field.held-at=Durchgeführt am\ncategory.isms.management-review.field.participants=Teilnehmende\ncategory.isms.management-review.field.inputs=Eingaben\ncategory.isms.management-review.field.inputs.help=Was die Bewertung angesehen hat: Auditergebnisse, Risiken, Vorfälle, Ziele.\ncategory.isms.management-review.field.decisions=Beschlüsse\ncategory.isms.management-review.field.decisions.what=Beschluss\ncategory.isms.management-review.field.decisions.role=Verantwortliche Rolle\ncategory.isms.management-review.field.decisions.due=Fällig bis\ncategory.isms.management-review.field.decisions.issues=Vorgänge\ncategory.isms.management-review.field.decisions.issues.help=Die Kennungen der Vorgänge, die die Arbeit tragen, durch Kommas getrennt. Audit Notary ist an kein Vorgangssystem angebunden.\ncategory.isms.management-review.field.conclusion=Fazit\ncategory.isms.management-review.field.review-due=Nächste Überprüfung\ncategory.isms.management-review.field.review-due.help=Der Tag, an dem die Managementbewertung wieder angesehen wird. Sie tragen ihn ein; er wird nicht berechnet.\ncategory.isms.management-review.field.related=Verwandte Dokumente\ncategory.isms.risk.name=Risiko\ncategory.isms.risk.field.title=Titel\ncategory.isms.risk.field.description=Beschreibung\ncategory.isms.risk.field.rating=Einstufung\ncategory.isms.risk.field.rating.help=Ihre Beurteilung, wie schwer das Risiko wiegt. Aus einem Wert oder einer Bedrohung wird nichts abgeleitet.\ncategory.isms.risk.field.rating.option.low=Niedrig\ncategory.isms.risk.field.rating.option.medium=Mittel\ncategory.isms.risk.field.rating.option.high=Hoch\ncategory.isms.risk.field.rating.option.critical=Kritisch\ncategory.isms.risk.field.treatment=Behandlung\ncategory.isms.risk.field.treatment.option.mitigate=Mindern\ncategory.isms.risk.field.treatment.option.accept=Akzeptieren\ncategory.isms.risk.field.treatment.option.transfer=Übertragen\ncategory.isms.risk.field.treatment.option.avoid=Vermeiden\ncategory.isms.risk.field.treatment-notes=Anmerkungen zur Behandlung\ncategory.isms.risk.field.owner=Verantwortliches Team\ncategory.isms.risk.field.owner.help=Das Team, das für dieses Risiko einsteht. Das Register nennt Teams und Rollen, keine Personen.\ncategory.isms.risk.field.owner-role=Rolle im Team\ncategory.isms.risk.field.review-due=Nächste Überprüfung\ncategory.isms.risk.field.review-due.help=Der Tag, an dem das Risiko wieder überprüft wird. Sie tragen ihn ein; er wird nicht berechnet.\ncategory.isms.risk.field.issues=Maßnahmen\ncategory.isms.risk.field.issues.help=Die Kennungen der Tickets, die die Maßnahmen umsetzen, durch Kommas getrennt. Audit Notary ist an kein Ticketsystem angeschlossen.\ncategory.isms.risk.field.origin=Entstanden aus\ncategory.isms.risk.field.related=Verwandte Einträge\n"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "from": "b82f0e5",
+  "to": "d41c7a9",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/step-up/max-age",
+          "before": "PT10M",
+          "after": "PT5M"
+        },
+        {
+          "pointer": "/fetch/interval",
+          "before": "PT15M",
+          "after": "PT5M"
+        }
+      ]
+    }
+  ]
+}

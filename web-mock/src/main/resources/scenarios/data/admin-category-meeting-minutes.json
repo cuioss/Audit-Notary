@@ -1,0 +1,76 @@
+{
+  "id": "meeting-minutes",
+  "origin": "custom",
+  "enabled": false,
+  "kinds": [
+    {
+      "id": "minutes",
+      "repository": "meeting-minutes",
+      "enabled": false,
+      "requires": [],
+      "documents": 2
+    }
+  ],
+  "active": {
+    "commit": "2fa7c04",
+    "at": "2026-09-24T15:12:00Z",
+    "by": {
+      "pseudonym": "p-4c1a9e",
+      "name": "Alex Example"
+    }
+  },
+  "draft": null,
+  "history": [
+    {
+      "commit": "2fa7c04",
+      "at": "2026-09-24T15:12:00Z",
+      "by": {
+        "pseudonym": "p-4c1a9e",
+        "name": "Alex Example"
+      },
+      "summary": "Activated version 1"
+    }
+  ],
+  "files": [
+    {
+      "path": "category.yaml",
+      "type": "category",
+      "content": "id: meeting-minutes\nrequires: {}\n"
+    },
+    {
+      "path": "kinds.yaml",
+      "type": "kinds",
+      "content": "kinds:\n  - id: minutes\n    repository: meeting-minutes\n    collection: minutes\n    schema: minutes/schema.json\n    workflow: minutes/workflow.yaml\n    template: minutes/template.adoc\n"
+    },
+    {
+      "path": "minutes/schema.json",
+      "type": "schema",
+      "kind": "minutes",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\n    \"title\",\n    \"held\"\n  ],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"maxLength\": 120\n    },\n    \"held\": {\n      \"type\": \"string\",\n      \"format\": \"date\"\n    },\n    \"attendees\": {\n      \"type\": \"array\",\n      \"maxItems\": 20,\n      \"items\": {\n        \"type\": \"string\",\n        \"x-person\": true\n      }\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"maxLength\": 500,\n      \"x-free-text\": true\n    }\n  }\n}\n"
+    },
+    {
+      "path": "minutes/workflow.yaml",
+      "type": "workflow",
+      "kind": "minutes",
+      "content": "initial: draft\nstates: [draft, in-review, released]\ntransitions:\n  - id: meeting-minutes.submit\n    from: draft\n    to: in-review\n    right: edit\n  - id: meeting-minutes.release\n    from: in-review\n    to: released\n    right: approve\n    step-up: true\n"
+    },
+    {
+      "path": "minutes/template.adoc",
+      "type": "template",
+      "kind": "minutes",
+      "content": "== {{title}}\n\nHeld on {{held}}.\n\n{{summary}}\n"
+    },
+    {
+      "path": "messages_en.properties",
+      "type": "messages",
+      "language": "en",
+      "content": "category.meeting-minutes.minutes.field.attendees=Attendees\ncategory.meeting-minutes.minutes.field.held=Held on\ncategory.meeting-minutes.minutes.field.summary=Summary\ncategory.meeting-minutes.minutes.field.title=Title\ncategory.meeting-minutes.minutes.name=Minutes\ncategory.meeting-minutes.name=Meeting minutes\ncategory.meeting-minutes.transition.meeting-minutes.submit=Submit for review\n"
+    },
+    {
+      "path": "messages_de.properties",
+      "type": "messages",
+      "language": "de",
+      "content": "category.meeting-minutes.minutes.field.attendees=Teilnehmende\ncategory.meeting-minutes.minutes.field.held=Gehalten am\ncategory.meeting-minutes.minutes.field.summary=Zusammenfassung\ncategory.meeting-minutes.minutes.field.title=Titel\ncategory.meeting-minutes.minutes.name=Protokoll\ncategory.meeting-minutes.name=Besprechungsprotokolle\ncategory.meeting-minutes.transition.meeting-minutes.submit=Zur Prüfung einreichen\n"
+    }
+  ]
+}

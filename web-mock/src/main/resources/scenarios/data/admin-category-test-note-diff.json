@@ -1,0 +1,84 @@
+{
+  "category": "test-note",
+  "from": "6d1e8b3",
+  "to": "draft",
+  "sections": [
+    {
+      "part": "messages_de.properties",
+      "status": "changed",
+      "changes": [
+        {
+          "pointer": "/category.test-note.note.field.priority",
+          "before": null,
+          "after": "Priorität"
+        },
+        {
+          "pointer": "/category.test-note.note.field.status.option.decided",
+          "before": null,
+          "after": "Entschieden"
+        }
+      ]
+    },
+    {
+      "part": "messages_en.properties",
+      "status": "changed",
+      "changes": [
+        {
+          "pointer": "/category.test-note.note.field.priority",
+          "before": null,
+          "after": "Priority"
+        },
+        {
+          "pointer": "/category.test-note.note.field.status.option.decided",
+          "before": null,
+          "after": "Decided"
+        }
+      ]
+    },
+    {
+      "part": "note/schema.json",
+      "status": "changed",
+      "changes": [
+        {
+          "pointer": "/required",
+          "before": [
+            "title",
+            "noted",
+            "status"
+          ],
+          "after": [
+            "title",
+            "noted",
+            "status",
+            "priority"
+          ]
+        },
+        {
+          "pointer": "/properties/status/enum",
+          "before": [
+            "open",
+            "agreed",
+            "dropped"
+          ],
+          "after": [
+            "open",
+            "decided",
+            "dropped"
+          ]
+        },
+        {
+          "pointer": "/properties/priority",
+          "before": null,
+          "after": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
