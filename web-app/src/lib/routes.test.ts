@@ -944,6 +944,133 @@ describe('the generic documents lens', () => {
   });
 });
 
+describe('the category administration and the configuration editor', () => {
+  it.each([
+    ['/categories/test-note/edit', '', 'categories.edit', { category: 'test-note' }, undefined],
+    [
+      '/categories/test-note/edit',
+      '?file=note%2Fschema.json',
+      'categories.edit',
+      { category: 'test-note' },
+      { file: 'note/schema.json' },
+    ],
+    [
+      '/categories/isms/edit',
+      '?file=messages_de.properties',
+      'categories.edit',
+      { category: 'isms' },
+      { file: 'messages_de.properties' },
+    ],
+    [
+      '/categories/test-note/activate',
+      '',
+      'categories.activate',
+      { category: 'test-note' },
+      undefined,
+    ],
+    ['/settings/configuration', '', 'settings.configuration', {}, undefined],
+    ['/settings/configuration', '?at=d41c7a9', 'settings.configuration', {}, { at: 'd41c7a9' }],
+    ['/settings/appearance', '', 'settings.section', { section: 'appearance' }, undefined],
+  ])('reads %s%s as %s', (path, search, route, params, query) => {
+    const address = parseAddress(path, search);
+    expect(address?.route).toBe(route);
+    expect(address?.params).toEqual(params);
+    if (query) {
+      expect(address?.query).toEqual(query);
+    } else {
+      expect(address).not.toHaveProperty('query');
+    }
+  });
+
+  it('reads edit and activate before the document, so that neither is a document id', () => {
+    expect(ROUTES.indexOf('categories.edit')).toBeLessThan(ROUTES.indexOf('categories.document'));
+    expect(ROUTES.indexOf('categories.activate')).toBeLessThan(
+      ROUTES.indexOf('categories.document'),
+    );
+    expect(ROUTES.indexOf('settings.configuration')).toBeLessThan(
+      ROUTES.indexOf('settings.section'),
+    );
+    expect(parseAddress('/categories/test-note/edit')?.route).toBe('categories.edit');
+    expect(parseAddress('/categories/test-note/activate')?.route).toBe('categories.activate');
+    expect(parseAddress('/categories/test-note/editor')?.route).toBe('categories.document');
+    expect(parseAddress('/settings/configuration')?.route).toBe('settings.configuration');
+    expect(parseAddress('/settings/configurations')?.route).toBe('settings.section');
+  });
+
+  it('keeps the new addresses in their lens and gives them a title', () => {
+    expect(lensOf('categories.edit')).toBe('categories');
+    expect(lensOf('categories.activate')).toBe('categories');
+    expect(lensOf('settings.configuration')).toBe('settings');
+    expect(routeTitleKey('categories.edit')).toBe('lens.categories');
+    expect(routeTitleKey('categories.activate')).toBe('lens.categories');
+    expect(routeTitleKey('settings.configuration')).toBe('lens.settings');
+    expect(routesUnder('categories')).toEqual(
+      expect.arrayContaining(['categories.edit', 'categories.activate']),
+    );
+    expect(routesUnder('settings')).toContain('settings.configuration');
+  });
+
+  it('writes a file path in the order of the file and reads it back', () => {
+    const address = {
+      route: 'categories.edit',
+      params: { category: 'test-note' },
+      query: { file: 'note/schema.json' },
+    };
+    const text = formatAddress(address);
+    expect(text).toBe('/categories/test-note/edit?file=note%2Fschema.json');
+    const [path, search] = text.split('?');
+    expect(parseAddress(path, `?${search}`)).toEqual(address);
+    expect(formatAddress({ route: 'categories.activate', params: { category: 'test-note' } })).toBe(
+      '/categories/test-note/activate',
+    );
+    expect(
+      formatAddress({ route: 'settings.configuration', params: {}, query: { at: 'd41c7a9' } }),
+    ).toBe('/settings/configuration?at=d41c7a9');
+  });
+
+  it.each([
+    '?file=../x',
+    '?file=a/../b',
+    '?file=a//b',
+    '?file=.hidden',
+    '?file=/etc/passwd',
+    '?file=Note',
+    '?file=',
+    '?file=a&file=b',
+  ])('makes an editor address with the value %s not found', (search) => {
+    expect(parseAddress('/categories/test-note/edit', search)).toBeNull();
+  });
+
+  it.each([
+    '/categories/test-note/edit',
+    '/categories/test-note/edit?file=note%2Fschema.json',
+    '/categories/test-note/edit?file=category.yaml',
+    '/categories/test-note/activate',
+    '/settings/configuration',
+    '/settings/configuration?at=d41c7a9',
+    '/settings/configuration?at=0123456789abcdef0123456789abcdef01234567',
+  ])('lets %s pass as a return of a login', (address) => {
+    expect(checkReturn(address)).toBe(address);
+  });
+
+  it.each([
+    '/categories/test-note/edit?file=../x',
+    '/categories/test-note/edit?file=a//b',
+    '/categories/test-note/edit?at=v1',
+    '/categories/test-note/edit?kind=note',
+    '/categories/test-note/edit#x',
+    '/categories/test-note/activate?file=a',
+    '/categories/test-note/activate?at=v1',
+    '/settings/configuration?file=a',
+    '/settings/configuration?at=zzz',
+    '/settings/configuration?at=d41c7a9&at=b82f0e5',
+    '/settings/configuration#x',
+    '/settings/configuration/history',
+  ])('replaces %s by the start page', (candidate) => {
+    expect(checkReturn(candidate)).toBe('/');
+  });
+});
+
 describe('the query of an address', () => {
   const document = `/categories/test-note/${N1}`;
 

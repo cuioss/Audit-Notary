@@ -196,6 +196,42 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"/categories/test-note/edit", "/categories/test-note/edit?file=note%2Fschema.json",
+            "/categories/test-note/edit?file=category.yaml", "/categories/isms/edit?file=messages_de.properties",
+            "/categories/test-note/activate", "/settings/configuration", "/settings/configuration?at=d41c7a9",
+            "/settings/configuration?at=0123456789abcdef0123456789abcdef01234567", "/settings/appearance"})
+    @DisplayName("keeps a return address of the category administration and the configuration editor, with its allowed query")
+    void shouldKeepAdministrationAddressesWithAllowedQuery(String address) {
+        assertEquals(address, addresses.checkReturn(address));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/categories/test-note/edit?file=../x", "/categories/test-note/edit?file=a%2F..%2Fb",
+            "/categories/test-note/edit?file=a%2F%2Fb", "/categories/test-note/edit?file=.hidden",
+            "/categories/test-note/edit?file=Note", "/categories/test-note/edit?file=",
+            "/categories/test-note/edit?file=a&file=b", "/categories/test-note/edit?at=v1",
+            "/categories/test-note/edit?kind=note", "/categories/test-note/edit#x",
+            "/categories/test-note/activate?file=a", "/categories/test-note/activate?at=v1",
+            "/settings/configuration?file=a", "/settings/configuration?at=zzz",
+            "/settings/configuration?at=d41c7a9&at=b82f0e5", "/settings/configuration#x",
+            "/settings/configuration/history"})
+    @DisplayName("replaces a return address of the administration with a name it does not admit or a bad value by /")
+    void shouldReplaceAdministrationAddressesWithOtherQueries(String candidate) {
+        assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
+    }
+
+    @Test
+    @DisplayName("reads edit and activate as routes, not as a document id")
+    void shouldReserveEditAndActivate() {
+        assertAll(
+                () -> assertTrue(addresses.isCanonical("/categories/test-note/edit")),
+                () -> assertTrue(addresses.isCanonical("/categories/test-note/activate")),
+                () -> assertTrue(addresses.isCanonical("/categories/test-note/editor")),
+                () -> assertTrue(addresses.isCanonical("/settings/configuration")),
+                () -> assertFalse(addresses.isCanonical("/settings/configuration/history")));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"/reports/samm-trend", "/reports/samm-compare", "/reports/threat-evaluation",
             "/reports/risk-register", "/reports/trends"})
     @DisplayName("knows every report as a canonical path")
