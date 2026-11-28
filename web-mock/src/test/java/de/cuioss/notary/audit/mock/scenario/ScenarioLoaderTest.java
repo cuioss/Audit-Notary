@@ -552,6 +552,22 @@ class ScenarioLoaderTest {
         }
 
         @Test
+        @DisplayName("the rights on the reserved alias configuration are known actions, for a right and for a requires")
+        void shouldKnowTheRightsOfTheConfiguration() {
+            var root = valid();
+            var rights = (com.fasterxml.jackson.databind.node.ArrayNode) root.path("rights");
+            rights.addObject().put("repository", "configuration").putArray("actions").add("administer-categories")
+                    .add("administer-configuration");
+            ((ObjectNode) root.path("routes")).putObject("GET /api/v1/admin/configuration").put("status", 200).putObject("requires")
+                    .put("repository", "configuration").put("action", "administer-configuration");
+            var scenario = loader.read("sample.json", root);
+            assertAll(
+                    () -> assertTrue(scenario.rights().stream().anyMatch(right -> "configuration".equals(right.repository())
+                            && right.actions().equals(java.util.List.of("administer-categories", "administer-configuration")))),
+                    () -> assertTrue(scenario.routes().get("GET /api/v1/admin/configuration").requires().heldBy(scenario.rights())));
+        }
+
+        @Test
         @DisplayName("a start that names no state")
         void shouldRefuseUnknownStart() {
             assertTrue(rejectionOf(root -> root.put("start", "missing")).contains("start"));

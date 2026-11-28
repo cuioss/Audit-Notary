@@ -22,8 +22,12 @@ import java.util.Set;
  */
 public record Right(String repository, List<String> actions) {
 
-    /** The actions a right may name. */
-    public static final Set<String> ALLOWED_ACTIONS = Set.of("read", "edit", "approve", "administer-catalogs");
+    /**
+     * The actions a right may name. {@code administer-categories} and {@code administer-configuration} are rights on the
+     * reserved alias {@code configuration} (doc/specification/rest-api.adoc, <em>The Rights and Where the Requests Live</em>).
+     */
+    public static final Set<String> ALLOWED_ACTIONS = Set.of("read", "edit", "approve", "administer-catalogs", "administer-categories",
+            "administer-configuration");
 
     /**
      * Copies the actions.
