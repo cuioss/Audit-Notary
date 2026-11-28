@@ -260,6 +260,22 @@ describe('what the register may not show', () => {
     expect(onretry).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the failure of a refresh above the empty answer when the register read before was empty', async () => {
+    await useProfile('workshop');
+    const onretry = vi.fn();
+    render(RiskListColumn, {
+      risks: [],
+      selected: null,
+      canCreate: true,
+      failure: 'error.read.unexpected',
+      onretry,
+    });
+    expect(screen.getByTestId('register-failure')).toHaveTextContent('could not be read');
+    expect(screen.getByTestId('register-empty')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('register-retry'));
+    expect(onretry).toHaveBeenCalledTimes(1);
+  });
+
   it('says that no loaded risk matches, and that the list is cut off, when a filter finds nothing in a cut-off list', async () => {
     await useProfile('workshop');
     const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {

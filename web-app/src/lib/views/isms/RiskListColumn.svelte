@@ -91,6 +91,16 @@
   }
 </script>
 
+{#snippet failed(key: string)}
+  <div class="column__failure" data-testid="register-failure">
+    <Notice tone="danger" title={$t(key)} live>
+      {#snippet actions()}
+        <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
+      {/snippet}
+    </Notice>
+  </div>
+{/snippet}
+
 <div class="column" class:column--object={object} data-testid="risks-column">
   <ColumnHead
     kind="category"
@@ -131,17 +141,14 @@
     </div>
   {:else if risks === null}
     {#if failure}
-      <div class="column__failure" data-testid="register-failure">
-        <Notice tone="danger" title={$t(failure)} live>
-          {#snippet actions()}
-            <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
-          {/snippet}
-        </Notice>
-      </div>
+      {@render failed(failure)}
     {:else}
       <p class="column__loading">{$t('common.loading')}</p>
     {/if}
   {:else if risks.length === 0}
+    {#if failure}
+      {@render failed(failure)}
+    {/if}
     <div data-testid="register-empty">
       <EmptyState
         icon="state.na"
@@ -152,13 +159,7 @@
   {:else}
     <!-- A refresh that failed leaves the list read before it: the failure stands above it, with its retry. -->
     {#if failure}
-      <div class="column__failure" data-testid="register-failure">
-        <Notice tone="danger" title={$t(failure)} live>
-          {#snippet actions()}
-            <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
-          {/snippet}
-        </Notice>
-      </div>
+      {@render failed(failure)}
     {/if}
     <Disclosure open={object && roomForFilters} testId="risk-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
