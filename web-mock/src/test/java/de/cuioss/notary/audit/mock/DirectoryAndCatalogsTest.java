@@ -739,7 +739,7 @@ class DirectoryAndCatalogsTest {
     class CatalogAdmin {
 
         @Test
-        @DisplayName("is Noor Haddad with the right administer-catalogs, a read right on the SAMM assessments, nothing due, and no primary profile")
+        @DisplayName("is Noor Haddad with the right administer-catalogs, a read right on the SAMM assessments, the two expired repositories due, and no primary profile")
         void shouldBeTheAdministrator() {
             try (var client = start("catalog-admin")) {
                 var session = get(client, "/api/v1/session");
@@ -760,7 +760,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertTrue(up.contains("directory:UP")),
                         () -> assertTrue(up.contains("samm-assessments:UP")),
                         () -> assertFalse(status.path("degraded").asBoolean(true)),
-                        () -> assertEquals(0, get(client, "/api/v1/due").path("items").size()),
+                        () -> assertEquals(2, get(client, "/api/v1/due").path("items").size(), "the two repositories whose retention has ended are due"),
                         () -> assertEquals("ready", stateOf(client)));
             }
         }
@@ -1113,7 +1113,9 @@ class DirectoryAndCatalogsTest {
                     () -> assertEquals(List.of("ready", "service-created", "service-retired", "catalog-invalid", "catalog-id-taken",
                                     "catalog-rejected", "catalog-changed-elsewhere", "import-invalid", "import-too-large",
                                     "import-nothing-new", "persons-invalid", "persons-added", "person-erased",
-                                    "erase-managed-by-source", "git-unavailable"),
+                                    "erase-managed-by-source", "git-unavailable", "repository-deleted", "repository-deleted-pilot",
+                                    "repository-deleted-both", "repository-deletion-step-up", "repository-deletion-stepped-up",
+                                    "repository-deletion-git-unavailable"),
                             new ArrayList<>(scenario.states().keySet())),
                     () -> scenario.states().values().forEach(state ->
                             assertFalse(state.description().isBlank(), state.id())),
@@ -1565,7 +1567,10 @@ class DirectoryAndCatalogsTest {
             List<String> missing = new ArrayList<>();
             scenario.routes().forEach((key, route) -> {
                 // The import preview only reads the pasted file; it writes nothing.
-                if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview")) {
+                // The refusals of a deletion (NOT_EXPIRED, 404) answer before anything is written; the deletion of an expired
+                // repository is a transition of its own, and git-unavailable refuses it too.
+                if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview")
+                        && !key.endsWith("/isms-incidents-2019/deletion") && !key.endsWith("/nope/deletion")) {
                     var refusal = down.get(key);
                     if (refusal == null || refusal.status() != 503) {
                         missing.add(key);

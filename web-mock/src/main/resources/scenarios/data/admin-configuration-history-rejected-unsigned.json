@@ -1,0 +1,93 @@
+{
+  "commits": [
+    {
+      "commit": "9f3c2b8",
+      "at": "2026-11-25T18:02:00Z",
+      "by": null,
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "REJECTED",
+      "reason": "UNSIGNED",
+      "head": true,
+      "changes": 3
+    },
+    {
+      "commit": "d41c7a9",
+      "at": "2026-11-24T16:40:00Z",
+      "by": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "APPLIED",
+      "reason": null,
+      "head": false,
+      "changes": 2
+    },
+    {
+      "commit": "b82f0e5",
+      "at": "2026-11-20T09:05:00Z",
+      "by": {
+        "pseudonym": "p-9e33a1",
+        "name": "Sam Okafor"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 2
+    },
+    {
+      "commit": "7c3a9d1",
+      "at": "2026-11-12T13:22:00Z",
+      "by": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 5
+    },
+    {
+      "commit": "c91e6d2",
+      "at": "2026-10-08T09:45:00Z",
+      "by": {
+        "pseudonym": "p-9e33a1",
+        "name": "Sam Okafor"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 6
+    },
+    {
+      "commit": "5a7c1f3",
+      "at": "2026-09-17T14:10:00Z",
+      "by": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 3
+    },
+    {
+      "commit": "0b9d2e4",
+      "at": "2026-09-03T08:30:00Z",
+      "by": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 5
+    }
+  ],
+  "truncated": false
+}

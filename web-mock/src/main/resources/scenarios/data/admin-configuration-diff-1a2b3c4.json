@@ -1,0 +1,71 @@
+{
+  "from": null,
+  "to": "1a2b3c4",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/repositories",
+          "before": null,
+          "after": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            }
+          ]
+        },
+        {
+          "pointer": "/rights",
+          "before": null,
+          "after": [
+            {
+              "group": "security-office",
+              "repository": "samm-assessments",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-register",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            }
+          ]
+        },
+        {
+          "pointer": "/categories",
+          "before": null,
+          "after": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "isms"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

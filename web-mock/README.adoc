@@ -124,7 +124,9 @@ It reads the years, both lists, the nine incidents with their revisions and repo
 reports (right `read` on both years); every write (save, draft, complete, reopen, submit, release, create) answers
 `403 FORBIDDEN` (_Incident Reports_). It reads the schema, both lists, the eight risks and the eight documents with their revisions,
 releases and diffs, the gaps and the search (right `read` on `isms-register` and `isms-core`); every write, and the draft of a risk from
-an origin, answers `403 FORBIDDEN` (_ISMS_)
+an origin, answers `403 FORBIDDEN` (_ISMS_). The reads of the administration (`GET /api/v1/admin/categories`, `…/categories/test-note`,
+`…/configuration`) and, in `read-only` only, the deletion of an expired repository answer `403 FORBIDDEN` by `requires`: neither profile
+holds a right on the alias `configuration` nor `administer-catalogs` (_Categories and Configuration_)
 
 |`degraded`
 |`unreachable`, `recovered`
@@ -208,10 +210,41 @@ gaps of `payments` as `workshop` does; the user holds `read` and `edit` on both 
 |`catalog-admin`
 |`ready`, `service-created`, `service-retired`, `catalog-invalid`, `catalog-id-taken`, `catalog-rejected`,
 `catalog-changed-elsewhere`, `import-invalid`, `import-too-large`, `import-nothing-new`, `persons-invalid`,
-`persons-added`, `person-erased`, `erase-managed-by-source`, `git-unavailable`
+`persons-added`, `person-erased`, `erase-managed-by-source`, `git-unavailable`, `repository-deleted`,
+`repository-deleted-pilot`, `repository-deleted-both`, `repository-deletion-step-up`, `repository-deletion-stepped-up`,
+`repository-deletion-git-unavailable`
 |The administrator of the catalogs: Noor Haddad (`p-7d2e58`) holds `read`, `edit`, `approve` and `administer-catalogs` on
-`directory` and `read` on `samm-assessments`; nothing is due and the profile answers no document request. Every catalog
-and directory write works; the states show what its answers do (_Directory and Catalogs_, the table of the states)
+`directory` and `read` on `samm-assessments`; the Due list holds the two repositories whose retention has ended
+(`isms-incidents-2018`, `pilot-notes`) and the profile answers no document request. Every catalog and directory write works;
+the states show what its answers do (_Directory and Catalogs_, the table of the states); the deletion of an expired
+repository and its states are in _Categories and Configuration_
+
+|`category-admin`
+|`ready`, `category-copied`, `category-id-taken`, `category-create-invalid`, `category-draft-problems`,
+`category-preview-invalid`, `category-preview-unavailable`, `category-activation-acknowledged`, `category-activated`,
+`category-activation-step-up`, `category-activation-stepped-up`, `category-compat-clean`, `category-activation-overtaken`,
+`category-activation-invalid`, `category-changed-since-review`, `category-git-unavailable`
+|A category administrator: Alex Example (`p-4c1a9e`) holds `administer-categories` on the reserved alias `configuration`, `read`
+and `edit` on `test-notes` and `read` on `meeting-minutes`. The seven categories, their definitions, the draft, the diff, the
+compatibility and the preview of `test-note`, the copy of a category and its activation are walked through by states
+(_Categories and Configuration_); the lens *Documents* of the two generic categories is answered, a single document is not
+
+|`config-admin`
+|`ready`, `configuration-saved`, `configuration-step-up`, `configuration-stepped-up`, `configuration-invalid`,
+`configuration-kind-required`, `configuration-overtaken`, `configuration-overtaken-reread`, `configuration-rejected-head`,
+`configuration-rejected-unsigned`, `configuration-newer-version-head`, `configuration-saved-overtaken`, `configuration-saved-rejected`,
+`configuration-saved-rejected-unsigned`, `configuration-saved-newer`, `configuration-repositories-pending`, `configuration-git-unavailable`
+|A configuration administrator: Noor Haddad holds `administer-configuration` on the alias `configuration` and no other right.
+The configuration (`d41c7a9`, six commits), its schema and the seven categories are read, and every outcome of the save is a
+state (_Categories and Configuration_)
+
+|`new-installation`
+|`ready`, `first-configuration-stepped-up`, `first-configuration-saved`, `first-configuration-invalid`,
+`first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`
+|The empty installation (UC-OPS-1): Noor Haddad holds `administer-configuration` and nothing else; the configuration is empty,
+the status lists no repository and the four delivered categories are off. The first save asks the step-up of the default
+configuration, then writes `1a2b3c4`
+(_Categories and Configuration_)
 
 |`login-trouble`
 |`idp-unavailable` (start), `too-many-logins`, `unknown-transaction`, `recovered`
@@ -481,13 +514,21 @@ the new persons and the erased Jordan Weber
 
 |`directory-me-<user>.json`
 |`GET /api/v1/directory/me` of Alex (`alex`, `alex-due`, `alex-confirmed`), Noor, Kim and Sam
+
+|`admin-categories*.json`, `admin-category-<id>*.json`
+|The list and the definitions of the categories of the administration, and the files of the states (_Categories and
+Configuration_)
+
+|`admin-configuration*.json`
+|The configuration of the administration: the read, the history and the diff of every commit, the schema of the form, the empty
+configuration and the files of the states (_Categories and Configuration_)
 |===
 
 The answers are generated once from the model and are consistent with each other: the comparison holds the scores the
 answers give (`web-app` checks this in `scores.test.ts`).
 * Checked on load (the templates and `requires` as in _Path Templates and requires_): format version `1`; the login provider `oidc` or `local`, users with `local` only; name, user name and start present; every `next` names a state; methods `GET`,
   `POST`, `PUT`, `DELETE`; paths below `/api/v1/`, each optionally with a query of names and values that are not empty, no `#`, no name twice; status 100 to 599; actions `read`, `edit`,
-  `approve`, `administer-catalogs`; no negative delay. A violation names file, location and rule.
+  `approve`, `administer-catalogs`, `administer-categories`, `administer-configuration`; no negative delay. A violation names file, location and rule.
 
 == Fixtures and Drift Tests
 
@@ -495,7 +536,7 @@ The scenario files and their data files are static fixtures, and the format has 
 (no generator, no `derive_from`). Where a fixture mirrors another source (the catalog lists and the entries behind them,
 the service states and their baseline, the retired snapshot and the dependency graph, the outage refusals and the write
 routes, the reserved ids and the routes, the handler ids and `Handler`), a test reads both and fails on drift
-(`DirectoryAndCatalogsTest`, `SammCompletionTest`, `ReportsLensTest`, `ThreatModelsTest`, `scenarioFetch.test.ts`). That is the accepted guard (decided provisionally; the
+(`DirectoryAndCatalogsTest`, `SammCompletionTest`, `ReportsLensTest`, `ThreatModelsTest`, `CategoryAdminTest`, `ConfigurationAdminTest`, `scenarioFetch.test.ts`). That is the accepted guard (decided provisionally; the
 alternative is a scenario-format change that derives the lists when a scenario is loaded).
 
 == Fixture Categories
@@ -1882,6 +1923,334 @@ write route, so a write answers `404` for the repository of its rights.
 * *The status lists `isms-core`* right after `isms-register` in `workshop`, `read-only`, `degraded` and `local`; `release` and `empty` list what they listed before.
 * *The transfer is written only in `risk-created-from-threat`* (and it makes the model a draft there, the submit of the model is not a
 link); the threat model of that state has no way back to the base but `POST /mock/goto/ready`.
+
+== Categories and Configuration
+
+The requests of the use cases UC-KND-2 to UC-KND-5 (inspect, copy, create, activate and switch categories) and UC-OPS-1, UC-OPS-2,
+UC-OPS-4 and UC-OPS-6 (the empty installation, an added repository, the deletion of an expired repository, the configuration);
+`doc/specification/rest-api.adoc`, _Category and Configuration Requests_; everything PROVISIONAL, the decisions are the points 102 to
+125 of _Decided provisionally with the categories and the operations_. Today is the fixed 2026-11-26, the base time of the working
+state is `2026-11-26T10:00:00Z`. The data files are static: they were written by a script that is not part of the repository (it
+asserted every consistency rule of the contract) and are maintained by hand from now on; `CategoryAdminTest`,
+`ConfigurationAdminTest`, `CategoryAdminStatesTest` and `ConfigurationAdminStatesTest` read them, recompute the derived figures (the
+number of documents, the diff of the draft, the compatibility, the chain of the six commits) and fail on drift.
+
+*The rights* (point 104). `administer-categories` and `administer-configuration` are rights on the reserved alias `configuration`:
+`GET /api/v1/session` lists them as `{"repository": "configuration", "actions": [...]}`, the engine compares the strings like any
+other right (`requires` `{"repository": "configuration", "action": "administer-categories"}`), and the loader knows the two actions.
+The rights of a profile are static: the session of `new-installation` does not change when the first configuration is saved, and a
+save that changes the rights of the session changes nothing a test can read. A configuration administrator would be permitted
+every request of a category administrator in the real server (AUN-CONF-5); `config-admin` reads the categories but writes none, and
+`category-admin` reads no configuration (`403 FORBIDDEN`).
+
+*The seven categories* (the order of the list; the id is the address segment; `enabled` is whether the configuration lists it):
+
+[cols="2,1,1,4,2,2"]
+|===
+|Id |Origin |On |Document types (repository, `requires`, documents) |Active version |Draft of Alex
+
+|`samm`
+|delivered
+|yes
+|`scope` (`samm-assessments`, 4), `assessment` (`samm-assessments`, `scope`, 6)
+|none
+|none
+
+|`threat-models`
+|delivered
+|yes
+|`threat-model` (`threat-models`, 6)
+|none
+|none
+
+|`incident-reports`
+|delivered
+|yes
+|`incident` (`isms-incidents-<year>`, 9)
+|none
+|none
+
+|`isms`
+|delivered
+|yes
+|`policy` (3), `isms-scope` (1), `audit-report` (2), `management-review` (2) on `isms-core`, `risk` (`isms-register`, 8)
+|none
+|none
+
+|`test-note`
+|custom
+|yes
+|`note` (`test-notes`, 9)
+|`6d1e8b3`, 2026-10-08, Alex
+|2026-11-25T17:20:00Z, base `6d1e8b3`
+
+|`meeting-minutes`
+|custom
+|*no*, and holds two documents
+|`minutes` (`meeting-minutes`, 2)
+|`2fa7c04`, 2026-09-24, Alex
+|none
+
+|`supplier-assessment`
+|custom
+|no
+|`supplier-questionnaire`, `supplier-review` (`requires` the questionnaire) on `supplier-assessments`, no document
+|`b07e5d9`, 2026-11-18, Alex
+|none
+|===
+
+`admin-categories.json` is the list of `category-admin` (the draft of `test-note` as `{at}`), `admin-categories-config-admin.json` the
+same without any draft (a draft is the caller's own), `admin-categories-delivered.json` the four delivered categories, all off with no
+document, of `new-installation`. `admin-category-<id>.json` is the definition: the row, the `history` (two activations for
+`test-note`, one for the other custom categories, none for a delivered one) and the files in the order `category.yaml`, `kinds.yaml`,
+then per document type `<kind>/schema.json`, `workflow.yaml` and, where it has one, `template.adoc`, the recipes of `threat-models`
+(`recipes/quick-start.yaml`, `recipes/stride.yaml`), `messages_en.properties` and `messages_de.properties`. The definition of `test-note`
+is its *draft* (for `category-admin`), `admin-category-test-note-active.json` its active version (for `config-admin`). The schemas are the
+`categories-<id>-schema.json` of the fixtures (`samm` and `supplier-assessment` have short ones written for the mock), the messages are the
+keys of the category's prefix of the catalogue of the web app or of the mock; the formats of `category.yaml`, `kinds.yaml` and
+`workflow.yaml` and the template syntax `{{name}}` are placeholders of the library's own formats (point 106).
+
+*The draft of `test-note`* renames the status `agreed` of a note to `decided` and adds a mandatory `priority`
+(`admin-category-test-note-diff.json`: three files, `messages_de.properties`, `messages_en.properties` and `note/schema.json`, with two,
+two and three changes). Of the nine notes one in review (*Access review cadence*) and two released ones (*Key rotation, decision of 24
+November*, *Vendor onboarding questions*) would fail it (`admin-category-test-note-compatibility.json`; `required` is excepted, so the new
+field fails none).
+
+*The configuration* (`admin-configuration.json`, `config-admin`) is the head `d41c7a9` (Noor Haddad, 2026-11-24T16:40:00Z, version
+`0.1.0-SNAPSHOT`), applied: thirteen repositories, twelve rights rows (one on the alias `configuration` for the group `category-admins`),
+the five categories that are on and the sections `step-up`, `save`, `drafts`, `fetch`, `anchor`, `web`, `directory` and `mcp`. The history
+is the chain of six commits of `audit-notary.yaml`, each the value of its parent with the changes of its diff
+(`admin-configuration-diff-<commit>.json`):
+
+[cols="1,2,1,3"]
+|===
+|Commit |At, by |Changes |What it did
+
+|`0b9d2e4`
+|2026-09-03, Noor
+|5
+|The first configuration: five repositories, seven rights, three categories
+
+|`5a7c1f3`
+|2026-09-17, Noor
+|3
+|The incident repositories of 2025 and 2026, their rights and the category
+
+|`c91e6d2`
+|2026-10-08, Sam Okafor
+|6
+|The test notes, `save`, `drafts` and `anchor`
+
+|`7c3a9d1`
+|2026-11-12, Noor
+|5
+|The minutes, the right of the category administrators, `web`, `directory` and `mcp`
+
+|`b82f0e5`
+|2026-11-20, Sam Okafor
+|2
+|The repositories `supplier-assessments`, `isms-incidents-2018`, `isms-incidents-2019` and `pilot-notes`, the Backstage defaults
+
+|`d41c7a9`
+|2026-11-24, Noor
+|2
+|The step-up age (`PT10M` to `PT5M`) and the fetch interval (`PT15M` to `PT5M`)
+|===
+
+`admin-configuration-schema.json` is the JSON Schema of the form, exactly the block of the register (_The Configuration, the Shape of
+the Form_); the schema of a read is that file with the two enumerations of `categories` (the category ids, the document type ids)
+replaced by the ids that exist, which the unit tests check. The commits of the states are `f2a5c88` (supplier-assessment switched on),
+`a19e3d4` (a second administrator changed `drafts.expiry` to `P14D`), `9f3c2b8` (rejected, unsigned or invalid with three violations, no
+author), `3e7b1c0` (written by `0.2.0`), `6a41d9e` (`isms-incidents-2027` added) and `1a2b3c4` (the first configuration).
+
+*The expired repositories.* `catalog-admin` lists `isms-incidents-2018` (retention `P7Y` from 31 December 2018, ended 2025-12-31, basis
+`YEAR_END`) and `pilot-notes` (`P1Y` from its creation on 2025-03-14, ended 2026-03-14, basis `CREATION`) in the Due list, with `kind`
+`expired`, `lens` `settings` and `address` `null`; `isms-incidents-2019` ends on 2026-12-31 and is not listed (its deletion answers
+`409 NOT_EXPIRED` with `endsOn`). The deletion answers `200 DELETED` with `deletedOn` 2026-11-26 and the record
+`repository-deletions.yaml`.
+
+*The states.*
+
+[cols="1,2,4"]
+|===
+|Profile |State |What it answers
+
+|`category-admin`
+|`ready`
+|Every read; the link `copy-category` (the create) moves to `category-copied`, the link `activate-test-note` (`409 DOCUMENTS_WOULD_FAIL`,
+one failing, two released) to `category-activation-acknowledged`
+
+|
+|`category-copied`
+|`access-review` is a draft of Alex (2026-11-26T10:03:00Z), a copy of `test-note` with every document type id prefixed and every message
+key renamed: the list has eight rows, the definition and the compatibility of the copy are read, its draft is kept without problems (the
+save answers the identity `at` of the copy, which the list, the definition and the compatibility name too, because a save moves no
+state), a second create answers `ID_TAKEN`
+
+|
+|`category-id-taken`, `category-create-invalid`
+|The create answers `409 ID_TAKEN`, or `422` with `/id` `PATTERN`
+
+|
+|`category-draft-problems`
+|Keeping the draft of `test-note` answers six problems (five errors and a warning: a syntax error in `note/schema.json`, the alias
+`test-note-archive`, a `rights` key in the workflow, an unclosed `{{` in the template, a message missing in German and a message that
+no field uses), each with the line and the column of the file and the identity `at` of the saved draft; `GET …/test-note` holds the
+files with the faults and the same identity (the list of the categories still names the earlier draft)
+
+|
+|`category-preview-invalid`, `category-preview-unavailable`
+|The preview answers `422 TEMPLATE_INVALID` with the place, or `503 RENDER_UNAVAILABLE`
+
+|
+|`category-activation-acknowledged`
+|The documents that would fail are acknowledged; the link `activate-acknowledged` answers `200 ACTIVATED` as `e3a9c52` and moves to
+`category-activated`
+
+|
+|`category-activated`
+|`test-note` is active as `e3a9c52` (Alex, 2026-11-26T10:25:00Z), has no draft and three activations; the diff and the compatibility are
+empty and an activation again answers `409 NO_DRAFT`. The events `category-activated` and `configuration-applied` are pushed on entry
+
+|
+|`category-activation-step-up`, `category-activation-stepped-up`
+|The activation asks for a fresh login and moves to the second state, where it answers `ACTIVATED` and moves to `category-activated`
+
+|
+|`category-compat-clean`
+|No document fails: the activation (`activate-clean`) answers `ACTIVATED` at once
+
+|
+|`category-activation-overtaken`, `category-activation-invalid`, `category-changed-since-review`, `category-git-unavailable`
+|The activation answers `409 OVERTAKEN` (Lea Brandt activated `4c8d0e1`), `422 CATEGORY_INVALID` (the five errors), `409
+CHANGED_SINCE_REVIEW` or `503 GIT_UNAVAILABLE` (the status is degraded, `test-notes` and `meeting-minutes` are `DOWN`; the reads and the
+draft `PUT` stay `200`)
+
+|`config-admin`
+|`ready`
+|The read, the history, the diff of each of the six commits (`diff?to=<commit>`), the three refusals of the diff (without `to`: `422`
+`REQUIRED`, `to=zzz`: `422` `FORMAT`, `to=0000000`: `404`); the link `save-configuration` (`200 SAVED` as `f2a5c88`) moves to
+`configuration-saved`
+
+|
+|`configuration-saved`
+|`supplier-assessment` is on, the head is `f2a5c88` (seven commits, `d41c7a9` superseded, one change at `/categories`); a save again
+answers `409 NO_CHANGES`. The event `configuration-applied` is pushed on entry
+
+|
+|`configuration-step-up`, `configuration-stepped-up`
+|The save asks for a fresh login, then answers `SAVED` and moves to `configuration-saved`
+
+|
+|`configuration-invalid`, `configuration-kind-required`
+|The save answers `422` with eight violations (`DUPLICATE_ALIAS`, `RESERVED_ALIAS`, `PERIOD`, `REFERENCE_NOT_FOUND`, `ENUM`,
+`SESSION_LIFETIME`, `FILE_NOT_FOUND`, `URI`), or with the three of the switches (`KIND_REQUIRED` naming `scope` and `assessment`,
+`REPOSITORY_NOT_CONFIGURED`, `UNKNOWN_CATEGORY`)
+
+|
+|`configuration-overtaken`, `configuration-overtaken-reread`
+|The reads are those of `ready`; the save answers `409 OVERTAKEN` with the head `a19e3d4` (Sam Okafor) and moves to the second state, whose
+reads are those of `a19e3d4` and whose save keeps what Sam changed (`drafts.expiry` `P14D`), switches `supplier-assessment` on, answers
+`SAVED` as `e7c3b19` and moves to `configuration-saved-overtaken`
+
+|
+|`configuration-rejected-head`, `configuration-rejected-unsigned`, `configuration-newer-version-head`
+|The head `9f3c2b8` was rejected as `INVALID` (three violations, no author) or `UNSIGNED`, or `3e7b1c0` was written by `0.2.0` and is
+skipped; `d41c7a9` is applied (`state` `REJECTED_HEAD` or `NEWER_VERSION_HEAD`); the save is made on top of the head and answers `SAVED`
+as `c4d8e02` (`configuration-saved-rejected`, `configuration-saved-rejected-unsigned`) or `d5a1f37` (`configuration-saved-newer`)
+
+|
+|`configuration-saved-overtaken`, `configuration-saved-rejected`, `configuration-saved-rejected-unsigned`, `configuration-saved-newer`
+|The commit saved on top of the head the editor read: its diff starts from `a19e3d4`, `9f3c2b8` or `3e7b1c0`, and the history of eight
+commits keeps that head (`SUPERSEDED`, `REJECTED` or `SKIPPED`) beside the applied one; a save again answers `409 NO_CHANGES`. The event
+`configuration-applied` is pushed on entry
+
+|
+|`configuration-repositories-pending`
+|The applied configuration is `6a41d9e`: `isms-incidents-2027` is `NOT_YET_SERVED`, `isms-incidents-2018` is `DELETED` (2026-11-25); the
+status lists twelve repositories, neither of the two. The state only reads: a save answers `409 NO_CHANGES`
+
+|
+|`configuration-git-unavailable`
+|The status is degraded (`isms-incidents-2026` and `test-notes` are `DOWN`), the reads work, the save answers `503 GIT_UNAVAILABLE`
+
+|`new-installation`
+|`ready`
+|`state` `EMPTY`, no commit, `value` `{}`, no repository; the link `save-first-configuration` answers `403 STEP_UP_REQUIRED` (the default
+configuration asks it, and no route of the profile answers a save with success) and moves to `first-configuration-stepped-up`
+
+|
+|`first-configuration-stepped-up`
+|The fresh login is done: the link `save-first-configuration` answers `200 SAVED` as `1a2b3c4` and moves to `first-configuration-saved`
+
+|
+|`first-configuration-saved`
+|`1a2b3c4` is applied (three repositories, two rights, `samm` and `isms` on); the read, the history of one commit, the list of the
+categories and the diff (`from` `null`) say so. The rights of the session stay as they were; a save again answers `409 NO_CHANGES`. The
+event `configuration-applied` is pushed on entry
+
+|
+|`first-configuration-invalid`
+|The save answers `422` with the first four violations (the pointers are those of a value with thirteen repositories); the validation
+comes before the step-up
+
+|
+|`first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`
+|The read says `EMPTY` with a head `9f3c2b8` that is rejected as unsigned; the save asks for a fresh login first, then answers `SAVED` as
+`7b3d9e1` on top of it and moves to `first-configuration-recovered`, where `7b3d9e1` is applied, the history keeps `9f3c2b8` as `REJECTED`
+and the diff of `7b3d9e1` starts from `9f3c2b8` and holds the whole value (the unsigned commit holds no configuration)
+
+|`catalog-admin`
+|`ready`
+|The Due list of the two expired repositories; the links `delete-incidents-2018` and `delete-pilot-notes` answer `200 DELETED`
+and move to `repository-deleted` or `repository-deleted-pilot`. The success is a transition of this state and of the states of the
+deletion only: another state, such as `service-created`, answers `404 MOCK_NO_ROUTE` rather than `DELETED` while the repository stays due
+
+|
+|`repository-deleted`, `repository-deleted-pilot`, `repository-deleted-both`
+|The deleted repository is no longer due and its deletion answers `404`; deleting the other moves to `repository-deleted-both`, where
+nothing is due
+
+|
+|`repository-deletion-step-up`, `repository-deletion-stepped-up`
+|The deletion of `isms-incidents-2018` asks for a fresh login, then answers `DELETED` and moves to `repository-deleted`
+
+|
+|`repository-deletion-git-unavailable`
+|The deletion of either alias answers `503 GIT_UNAVAILABLE`; the Due list stays. The state `git-unavailable` refuses the deletion of both
+aliases the same way
+|===
+
+The deletion of `isms-incidents-2019` answers `409 NOT_EXPIRED` and of an unknown alias `404 NOT_FOUND` in every state that does not
+override it. The engine does not read the body of a save, so the head and the value that the editor sends are not checked: the
+state decides what the save answers, and the history and the diff of the state show the head it was made on.
+
+*How the activation works.* The engine matches method, path and query, never the body, so a request answers one thing per state. The
+activation of `test-note` is a chain: in `ready` it answers `409 DOCUMENTS_WOULD_FAIL` and moves to
+`category-activation-acknowledged`, where the same request answers `200 ACTIVATED` and moves to `category-activated`; the web app sends
+`acknowledgeFailing` in the second request, the mock does not read it. The step-up and the clean draft are states that the test reaches
+by `POST /mock/goto/<state>`. A link has the same answer as the route of the base for the same request, so that a state entered by
+`goto` still answers it.
+
+*Limits.*
+
+* The answers are static: a `PUT` of a draft changes no state, the preview is a fixed string whatever the sample is (the template of
+`test-note` rendered with the sample of the register), only the default diff (`from` the active version, `to` the draft) is answered, the
+writes of a category are those of `test-note` and `supplier-assessment` (and `access-review` after the copy), the others answer
+`404 MOCK_NO_ROUTE`; the activation of the copy has no diff.
+* A state overrides only the files it names: the Due list, the status, the search and the lists of the documents are not recomputed (the
+list of the documents of `test-note` does not change with an activation, the Due list of `catalog-admin` changes with a deletion only in
+the states above).
+* `config-admin` writes no category and `category-admin` reads no configuration; `workshop` and `read-only` answer the reads of the
+administration with `403 FORBIDDEN`. The rights of the session do not change after the first configuration.
+* A `from` and `to` pair other than the default one reaches the route without query; `diff?to=<an unknown commit that is valid>` reaches
+the refusal of a missing `to` (a key cannot say "any other value", _Query-Keyed Routes_).
+* The Due item of an expired repository has `address` `null` and `lens` `settings` (the contract: it opens a dialog, not a page). The Due view
+of the web app does not list an item without an address: the start page of `catalog-admin` loads and shows no entry for the two
+repositories until the dialog of UC-OPS-4 is built.
+* In `new-installation` every `diff` request without a route of its own answers `404 NOT_FOUND`, a missing `to` included (the contract: `422`
+`REQUIRED`); `first-configuration-saved` and `first-configuration-recovered` answer `404` for the one `from` that the test names
+(`from=0000000`), any other unknown `from` reaches the diff of the commit.
 
 == Query-Keyed Routes
 

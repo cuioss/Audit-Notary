@@ -1,0 +1,16 @@
+{
+  "from": "d41c7a9",
+  "to": "a19e3d4",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/drafts/expiry",
+          "before": "P30D",
+          "after": "P14D"
+        }
+      ]
+    }
+  ]
+}

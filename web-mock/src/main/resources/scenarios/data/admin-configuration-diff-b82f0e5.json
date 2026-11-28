@@ -1,0 +1,174 @@
+{
+  "from": "7c3a9d1",
+  "to": "b82f0e5",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/repositories",
+          "before": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "threat-models",
+              "remote": "https://git.example.org/audit/threat-models.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "directory",
+              "remote": "https://git.example.org/audit/directory.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "isms-incidents-2025",
+              "remote": "https://git.example.org/audit/isms-incidents-2025.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "isms-incidents-2026",
+              "remote": "https://git.example.org/audit/isms-incidents-2026.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "test-notes",
+              "remote": "https://git.example.org/audit/test-notes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            },
+            {
+              "alias": "meeting-minutes",
+              "remote": "https://git.example.org/audit/meeting-minutes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            }
+          ],
+          "after": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "threat-models",
+              "remote": "https://git.example.org/audit/threat-models.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "directory",
+              "remote": "https://git.example.org/audit/directory.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "isms-incidents-2025",
+              "remote": "https://git.example.org/audit/isms-incidents-2025.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "isms-incidents-2026",
+              "remote": "https://git.example.org/audit/isms-incidents-2026.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "test-notes",
+              "remote": "https://git.example.org/audit/test-notes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            },
+            {
+              "alias": "meeting-minutes",
+              "remote": "https://git.example.org/audit/meeting-minutes.git",
+              "confidentiality": "public-internal",
+              "retention": "P2Y"
+            },
+            {
+              "alias": "supplier-assessments",
+              "remote": "https://git.example.org/audit/supplier-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "isms-incidents-2018",
+              "remote": "https://git.example.org/audit/isms-incidents-2018.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P7Y"
+            },
+            {
+              "alias": "isms-incidents-2019",
+              "remote": "https://git.example.org/audit/isms-incidents-2019.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P7Y"
+            },
+            {
+              "alias": "pilot-notes",
+              "remote": "https://git.example.org/audit/pilot-notes.git",
+              "confidentiality": "public-internal",
+              "retention": "P1Y"
+            }
+          ]
+        },
+        {
+          "pointer": "/directory/backstage",
+          "before": null,
+          "after": {
+            "lifecycle": [
+              {
+                "from": "production",
+                "to": "active"
+              },
+              {
+                "from": "deprecated",
+                "to": "deprecated"
+              }
+            ],
+            "defaults": {
+              "owner-role": "role:service-owner",
+              "protection-needs": {
+                "confidentiality": "normal",
+                "integrity": "normal",
+                "availability": "normal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

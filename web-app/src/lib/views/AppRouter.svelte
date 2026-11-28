@@ -92,6 +92,11 @@
   {#key `${address.params.category}/${address.params.document}`}
     <DocumentReleaseView params={address.params} />
   {/key}
+{:else if route === 'categories.edit' || route === 'categories.activate'}
+  <!-- The editor and the review of an activation: addresses of the contract, views of the UI step. -->
+  {#key route}
+    <LensPlaceholderView titleKey={routeTitleKey(route)} {route} />
+  {/key}
 {:else if lensOf(route) === 'categories' && address}
   <DocumentsView {route} params={address.params} query={address.query} {onnavigate} />
 {:else if route === 'threat-models.release' && address}

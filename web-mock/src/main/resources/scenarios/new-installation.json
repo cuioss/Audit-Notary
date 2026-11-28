@@ -1,0 +1,525 @@
+{
+  "format_version": 1,
+  "name": "new-installation",
+  "description": "The empty installation (UC-OPS-1): Noor Haddad holds administer-configuration and nothing else; the repository has no configuration and the four delivered categories are off. The first save asks the step-up of the default configuration, then writes the configuration.",
+  "user": {
+    "pseudonym": "p-7d2e58",
+    "name": "Noor Haddad",
+    "groups": [
+      "security-office"
+    ]
+  },
+  "rights": [
+    {
+      "repository": "configuration",
+      "actions": [
+        "administer-configuration"
+      ]
+    }
+  ],
+  "first_login_required": false,
+  "start": "ready",
+  "routes": {
+    "GET /api/v1/status": {
+      "status": 200,
+      "body": {
+        "version": "0.1.0-SNAPSHOT",
+        "degraded": false,
+        "loginProvider": "oidc",
+        "repositories": []
+      }
+    },
+    "GET /api/v1/due": {
+      "status": 200,
+      "body": {
+        "items": []
+      }
+    },
+    "GET /api/v1/categories": {
+      "status": 200,
+      "body_file": "categories-none.json"
+    },
+    "GET /api/v1/directory/me": {
+      "status": 200,
+      "body_file": "directory-me-noor.json"
+    },
+    "POST /api/v1/render/asciidoc": {
+      "handler": "render-asciidoc"
+    },
+    "GET /api/v1/admin/categories": {
+      "status": 200,
+      "body_file": "admin-categories-delivered.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration": {
+      "status": 200,
+      "body_file": "admin-configuration-empty.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/history": {
+      "status": 200,
+      "body": {
+        "commits": [],
+        "truncated": false
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "PUT /api/v1/admin/configuration": {
+      "status": 403,
+      "body": {
+        "outcome": "STEP_UP_REQUIRED",
+        "stepUp": "/api/v1/auth/login?step-up=mfa"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    }
+  },
+  "states": {
+    "ready": {
+      "description": "The installation has no configuration and the step-up is the default one. The first save (save-first-configuration) asks for a fresh login and moves to first-configuration-stepped-up.",
+      "links": {
+        "save-first-configuration": {
+          "method": "PUT",
+          "path": "/api/v1/admin/configuration",
+          "next": "first-configuration-stepped-up",
+          "status": 403,
+          "body": {
+            "outcome": "STEP_UP_REQUIRED",
+            "stepUp": "/api/v1/auth/login?step-up=mfa"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-stepped-up": {
+      "description": "The fresh login of the first save is done: the save (save-first-configuration) writes 1a2b3c4 and moves to first-configuration-saved.",
+      "links": {
+        "save-first-configuration": {
+          "method": "PUT",
+          "path": "/api/v1/admin/configuration",
+          "next": "first-configuration-saved",
+          "status": 200,
+          "body": {
+            "outcome": "SAVED",
+            "commit": "1a2b3c4",
+            "at": "2026-11-26T10:08:00Z",
+            "applicationVersion": "0.1.0-SNAPSHOT"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-saved": {
+      "description": "1a2b3c4 is applied (three repositories, two rights, samm and isms on): the read, the history, the list of the categories and the diff say so. The status lists the three repositories (the shell reads it again), the diff of an unknown from answers 404. The rights of the session stay as they were; a save again answers NO_CHANGES. The event configuration-applied is pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=1a2b3c4": {
+          "status": 200,
+          "body_file": "admin-configuration-diff-1a2b3c4.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=1a2b3c4&from=0000000": {
+          "status": 404,
+          "body": {
+            "outcome": "NOT_FOUND"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/status": {
+          "status": 200,
+          "body": {
+            "version": "0.1.0-SNAPSHOT",
+            "degraded": false,
+            "loginProvider": "oidc",
+            "repositories": [
+              {
+                "alias": "samm-assessments",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-register",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-core",
+                "fetch": "UP"
+              }
+            ]
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "1a2b3c4"
+          }
+        }
+      ]
+    },
+    "first-configuration-invalid": {
+      "description": "The first value breaks rules: the save answers 422 with four violations (the pointers are those of a value with thirteen repositories); the validation comes before the step-up.",
+      "routes": {
+        "PUT /api/v1/admin/configuration": {
+          "status": 422,
+          "body": {
+            "outcome": "VALIDATION",
+            "errors": [
+              {
+                "pointer": "/repositories/3/alias",
+                "code": "DUPLICATE_ALIAS",
+                "detail": {
+                  "with": "/repositories/1/alias"
+                }
+              },
+              {
+                "pointer": "/repositories/4/alias",
+                "code": "RESERVED_ALIAS"
+              },
+              {
+                "pointer": "/repositories/6/retention",
+                "code": "PERIOD"
+              },
+              {
+                "pointer": "/rights/2/repository",
+                "code": "REFERENCE_NOT_FOUND"
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-rejected-head": {
+      "description": "The repository holds a commit that is unsigned: the read says EMPTY with a rejected head, the history lists it; the save (save-first-configuration) asks for a fresh login first and moves to first-configuration-rejected-stepped-up.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-empty-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-empty-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "links": {
+        "save-first-configuration": {
+          "method": "PUT",
+          "path": "/api/v1/admin/configuration",
+          "next": "first-configuration-rejected-stepped-up",
+          "status": 403,
+          "body": {
+            "outcome": "STEP_UP_REQUIRED",
+            "stepUp": "/api/v1/auth/login?step-up=mfa"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-rejected-stepped-up": {
+      "description": "The fresh login is done, the reads are those of first-configuration-rejected-head: the save (save-first-configuration) is made on top of the rejected head, answers SAVED as 7b3d9e1 and moves to first-configuration-recovered.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-empty-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body_file": "admin-configuration-history-empty-rejected.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "links": {
+        "save-first-configuration": {
+          "method": "PUT",
+          "path": "/api/v1/admin/configuration",
+          "next": "first-configuration-recovered",
+          "status": 200,
+          "body": {
+            "outcome": "SAVED",
+            "commit": "7b3d9e1",
+            "at": "2026-11-26T10:09:00Z",
+            "applicationVersion": "0.1.0-SNAPSHOT"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
+    "first-configuration-recovered": {
+      "description": "7b3d9e1 (Noor, 2026-11-26T10:09:00Z) was saved on top of the unsigned head 9f3c2b8, which stays in the history as REJECTED: the first value is applied (three repositories, two rights, samm and isms on), the diff of 7b3d9e1 starts from 9f3c2b8 and holds the whole value (the unsigned commit holds no configuration). The event configuration-applied is pushed on entry.",
+      "routes": {
+        "GET /api/v1/admin/configuration": {
+          "status": 200,
+          "body_file": "admin-configuration-recovered.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/history": {
+          "status": 200,
+          "body": {
+            "commits": [
+              {
+                "commit": "7b3d9e1",
+                "at": "2026-11-26T10:09:00Z",
+                "by": {
+                  "pseudonym": "p-7d2e58",
+                  "name": "Noor Haddad"
+                },
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "APPLIED",
+                "reason": null,
+                "head": true,
+                "changes": 3
+              },
+              {
+                "commit": "9f3c2b8",
+                "at": "2026-11-25T18:02:00Z",
+                "by": null,
+                "applicationVersion": "0.1.0-SNAPSHOT",
+                "status": "REJECTED",
+                "reason": "UNSIGNED",
+                "head": false,
+                "changes": 3
+              }
+            ],
+            "truncated": false
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/categories": {
+          "status": 200,
+          "body_file": "admin-categories-first.json",
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=7b3d9e1": {
+          "status": 200,
+          "body": {
+            "from": "9f3c2b8",
+            "to": "7b3d9e1",
+            "sections": [
+              {
+                "part": "configuration",
+                "changes": [
+                  {
+                    "pointer": "/repositories",
+                    "before": null,
+                    "after": [
+                      {
+                        "alias": "samm-assessments",
+                        "remote": "https://git.example.org/audit/samm-assessments.git",
+                        "confidentiality": "restricted",
+                        "retention": "P10Y"
+                      },
+                      {
+                        "alias": "isms-register",
+                        "remote": "https://git.example.org/audit/isms-register.git",
+                        "confidentiality": "restricted",
+                        "retention": "P10Y"
+                      },
+                      {
+                        "alias": "isms-core",
+                        "remote": "https://git.example.org/audit/isms-core.git",
+                        "confidentiality": "restricted",
+                        "retention": "unlimited"
+                      }
+                    ]
+                  },
+                  {
+                    "pointer": "/rights",
+                    "before": null,
+                    "after": [
+                      {
+                        "group": "security-office",
+                        "repository": "samm-assessments",
+                        "actions": [
+                          "read",
+                          "edit",
+                          "approve"
+                        ]
+                      },
+                      {
+                        "group": "security-office",
+                        "repository": "isms-register",
+                        "actions": [
+                          "read",
+                          "edit",
+                          "approve"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "pointer": "/categories",
+                    "before": null,
+                    "after": [
+                      {
+                        "id": "samm"
+                      },
+                      {
+                        "id": "isms"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/admin/configuration/diff?to=7b3d9e1&from=0000000": {
+          "status": 404,
+          "body": {
+            "outcome": "NOT_FOUND"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        },
+        "GET /api/v1/status": {
+          "status": 200,
+          "body": {
+            "version": "0.1.0-SNAPSHOT",
+            "degraded": false,
+            "loginProvider": "oidc",
+            "repositories": [
+              {
+                "alias": "samm-assessments",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-register",
+                "fetch": "UP"
+              },
+              {
+                "alias": "isms-core",
+                "fetch": "UP"
+              }
+            ]
+          }
+        },
+        "PUT /api/v1/admin/configuration": {
+          "status": 409,
+          "body": {
+            "outcome": "NO_CHANGES"
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "7b3d9e1"
+          }
+        }
+      ]
+    }
+  }
+}

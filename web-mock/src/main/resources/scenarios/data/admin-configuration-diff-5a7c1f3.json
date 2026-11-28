@@ -1,0 +1,256 @@
+{
+  "from": "0b9d2e4",
+  "to": "5a7c1f3",
+  "sections": [
+    {
+      "part": "configuration",
+      "changes": [
+        {
+          "pointer": "/repositories",
+          "before": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "threat-models",
+              "remote": "https://git.example.org/audit/threat-models.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "directory",
+              "remote": "https://git.example.org/audit/directory.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            }
+          ],
+          "after": [
+            {
+              "alias": "samm-assessments",
+              "remote": "https://git.example.org/audit/samm-assessments.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "threat-models",
+              "remote": "https://git.example.org/audit/threat-models.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-register",
+              "remote": "https://git.example.org/audit/isms-register.git",
+              "confidentiality": "restricted",
+              "retention": "P10Y"
+            },
+            {
+              "alias": "isms-core",
+              "remote": "https://git.example.org/audit/isms-core.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "directory",
+              "remote": "https://git.example.org/audit/directory.git",
+              "confidentiality": "restricted",
+              "retention": "unlimited"
+            },
+            {
+              "alias": "isms-incidents-2025",
+              "remote": "https://git.example.org/audit/isms-incidents-2025.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            },
+            {
+              "alias": "isms-incidents-2026",
+              "remote": "https://git.example.org/audit/isms-incidents-2026.git",
+              "confidentiality": "strongly-restricted",
+              "retention": "P5Y"
+            }
+          ]
+        },
+        {
+          "pointer": "/rights",
+          "before": [
+            {
+              "group": "samm-assessors",
+              "repository": "samm-assessments",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "threat-modelers",
+              "repository": "threat-models",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-register",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-core",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-register",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-core",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "directory",
+              "actions": [
+                "read",
+                "edit",
+                "administer-catalogs"
+              ]
+            }
+          ],
+          "after": [
+            {
+              "group": "samm-assessors",
+              "repository": "samm-assessments",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "threat-modelers",
+              "repository": "threat-models",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-register",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "isms-readers",
+              "repository": "isms-core",
+              "actions": [
+                "read"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-register",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "isms-core",
+              "actions": [
+                "read",
+                "edit",
+                "approve"
+              ]
+            },
+            {
+              "group": "security-office",
+              "repository": "directory",
+              "actions": [
+                "read",
+                "edit",
+                "administer-catalogs"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "isms-incidents-2026",
+              "actions": [
+                "read",
+                "edit"
+              ]
+            },
+            {
+              "group": "security-champions",
+              "repository": "isms-incidents-2025",
+              "actions": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "pointer": "/categories",
+          "before": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "threat-models"
+            },
+            {
+              "id": "isms"
+            }
+          ],
+          "after": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "threat-models"
+            },
+            {
+              "id": "incident-reports"
+            },
+            {
+              "id": "isms"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -27,10 +27,20 @@
    * approvers' `review` item alike, so the comment is read before the document is opened. The list is read again when
    * the event stream names a request or a document that moved along its workflow.
    */
-  let items = $state<DueItem[] | null>(null);
+  let items = $state<Entry[] | null>(null);
   let failure = $state<string | null>(null);
 
-  const KINDS: Record<DueItem['lens'], Kind> = {
+  /**
+   * An entry the list shows: an item with an address the app has a view for. An item without one (an expired
+   * repository, which opens a dialog, rest-api.adoc, Expired Repositories) is not listed until that dialog is built.
+   */
+  type Entry = DueItem & { address: string; lens: Exclude<DueItem['lens'], 'settings'> };
+
+  function isListed(item: DueItem): item is Entry {
+    return item.address !== null && item.lens !== 'settings' && parseHref(item.address) !== null;
+  }
+
+  const KINDS: Record<Entry['lens'], Kind> = {
     samm: 'samm',
     'threat-models': 'threat-model',
     incidents: 'incident',
@@ -52,7 +62,7 @@
       const list = await apiClient.getDue();
       if (read !== latest) return;
       // An address the app has no view for is not offered.
-      items = list.items.filter((item) => parseHref(item.address) !== null);
+      items = list.items.filter(isListed);
     } catch (error) {
       if (read === latest) failure = errorMessageKey(error);
     }
@@ -66,13 +76,13 @@
   }
 
   let grouped = $derived.by(() => {
-    const result: { group: Group; days: { date: string; items: DueItem[] }[] }[] = [];
+    const result: { group: Group; days: { date: string; items: Entry[] }[] }[] = [];
     if (!items) return result;
     const sorted = [...items].sort((a, b) => a.due.localeCompare(b.due));
     for (const group of GROUPS) {
       const inGroup = sorted.filter((item) => groupOf(daysFrom(item.due, $now)) === group);
       if (inGroup.length === 0) continue;
-      const days: { date: string; items: DueItem[] }[] = [];
+      const days: { date: string; items: Entry[] }[] = [];
       for (const item of inGroup) {
         const day = days.at(-1);
         if (day && day.date === item.due) day.items.push(item);
@@ -97,7 +107,7 @@
     try {
       const list = await apiClient.getDue();
       if (read !== latest) return;
-      items = list.items.filter((item) => parseHref(item.address) !== null);
+      items = list.items.filter(isListed);
       failure = null;
     } catch (error) {
       // The list on the page stays: it was true when it was read. Only a page that has none says why.

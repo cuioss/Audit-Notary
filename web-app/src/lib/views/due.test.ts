@@ -238,3 +238,15 @@ describe('the reviews of the ISMS', () => {
     expect(entryOf('Scope of the ISMS', 'de')).toHaveTextContent('Prüfung in ISMS');
   });
 });
+
+describe('the expired repositories of the profile catalog-admin', () => {
+  it('loads the start page although an expired item has no address, and does not list the item', async () => {
+    await useProfile('catalog-admin');
+    render(DueView);
+    // The two expired repositories have `address: null` (they open a dialog, which is no part of this view yet): the
+    // list is read without a failure and holds no entry for them.
+    await screen.findByText('Nothing is due for you.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/isms-incidents-2018|pilot-notes/)).toBeNull();
+  });
+});

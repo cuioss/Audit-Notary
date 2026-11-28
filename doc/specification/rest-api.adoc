@@ -110,7 +110,9 @@ defaults of xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]. The web app and the
 |`{"user": {"pseudonym", "name"}, "rights": [{"repository", "actions"}], "csrfToken", "firstLoginRequired",
 "directoryConfirmationDue"}`; `directoryConfirmationDue` (PROVISIONAL) is `true` when the own directory entry is due for
 its confirmation (<<_decided_directory>>, point 13), absent reads `false`; a session
-without a mapped right answers `"rights": []` and is a session like any other (<<_a_session_without_rights>>);
+without a mapped right answers `"rights": []` and is a session like any other (<<_a_session_without_rights>>); the rights
+`administer-configuration` and `administer-categories`, which belong to no document repository, are listed under the repository
+`configuration` (PROVISIONAL, <<_category_rights>>);
 `csrfToken` belongs to the session, so another value on a later read means another session
 (<<_a_session_that_is_replaced>>, PROVISIONAL)
 |none
@@ -119,28 +121,32 @@ without a mapped right answers `"rights": []` and is a session like any other (<
 
 |`GET /api/v1/due`
 |none
-|`{"items": [{"kind", "lens", "title", "address", "due"}]}`; `kind` is `deadline`, `review` or `release`. A pending
+|`{"items": [{"kind", "lens", "title", "address", "due"}]}`; `kind` is `deadline`, `review`, `release` or `expired`. A pending
 release request of an agent (xref:../use-cases/02-documents.adoc#UC-DOC-8[UC-DOC-8]) adds the members `requestId`,
 `requestedBy` `{"pseudonym", "name"}`, `requestedAt` and `comment` to its item (PROVISIONAL); `lens` is one of the
 lenses of the rail, `categories` for the documents of the generic lens (<<_the_document_lifecycle>>). The item of a
 deadline of an incident (<<_incident_deadlines>>) has the member `deadline` `{"rule", "status"}` (PROVISIONAL). The item of
-the review of a released ISMS document or risk (<<_isms_due>>) is `kind` `review`, lens `isms` (PROVISIONAL)
+the review of a released ISMS document or risk (<<_isms_due>>) is `kind` `review`, lens `isms` (PROVISIONAL). The item of a
+repository whose retention has ended (<<_expired_repositories>>) is `kind` `expired`, lens `settings`, with `address` `null` and
+the members `repository`, `retention`, `basis` and `startedOn`; only a user with `administer-catalogs` on `directory` gets it
+(PROVISIONAL)
 |none
 |xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
-|`SPECIFIED`; the members of a release request, the member `deadline`, the lens `categories` and the ISMS review items `PROVISIONAL`
+|`SPECIFIED`; the members of a release request, the member `deadline`, the lens `categories`, the ISMS review items and the kind `expired` (the list of expired repositories itself is `SPECIFIED`, AUN-DP-4) `PROVISIONAL`
 
 |`GET /api/v1/events`
 |none
 |`text/event-stream`: the event `document-saved` `{"repository", "id", "fields"}`, the event `status` with the body
 of `GET /api/v1/status`, and the events of the document lifecycle `document-created`, `document-transitioned` and
 `release-requested` (PROVISIONAL, <<_the_document_lifecycle>>) and `catalog-changed` `{"catalog", "id", "by"}`
-(PROVISIONAL, <<_directory_and_catalog_requests>>). The stream belongs to the session that opened it and closes when that session ends: a
+(PROVISIONAL, <<_directory_and_catalog_requests>>), `configuration-applied` `{"commit"}` and `category-activated`
+`{"category", "commit"}` (PROVISIONAL, <<_category_rights>>). The stream belongs to the session that opened it and closes when that session ends: a
 logout, a back-channel logout, a refused refresh, the end of idle time or lifetime, a bound, or a new login in the same
 browser that replaced it (xref:../use-cases/01-access.adoc#change-events[UC-ACC changes, event stream])
 |none
 |xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5], xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
 |`SPECIFIED`; the closing with the session `PROVISIONAL` until the use cases are agreed; the three lifecycle events,
-`catalog-changed` and the optional members of `document-saved` `PROVISIONAL`
+`catalog-changed`, `configuration-applied`, `category-activated` and the optional members of `document-saved` `PROVISIONAL`
 
 6+h|Login and logout
 
@@ -363,7 +369,7 @@ ISMS). The web app shows the lens *Documents* in the rail only when one category
 (<<_the_document_lifecycle>>). The exact body is in <<_document_lifecycle_requests>>
 |`403 FORBIDDEN`
 |xref:../use-cases/09-categories.adoc#change-web-3[UC-KND, AUN-WEB-3 change], xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]
-|`PROVISIONAL`; step 10 extends it with the administration of categories
+|`PROVISIONAL`; the administration of categories is not part of it: `GET /api/v1/admin/categories` (<<_category_requests>>)
 
 |`GET /api/v1/categories/{category}/schema`
 |none
@@ -1035,6 +1041,143 @@ xref:../use-cases/07-isms.adoc#UC-ISMS-3[UC-ISMS-3]
 xref:../use-cases/05-threat-models.adoc#UC-TM-4[UC-TM-4]
 |`PROVISIONAL`; the evaluation per service is specified, the request, the list of the services without a model and the
 members of the status are not
+
+6+h|Categories and configuration
+
+|`GET /api/v1/admin/categories`
+|none
+|`{"categories": [{"id", "origin", "enabled", "kinds": [{"id", "repository", "enabled", "requires", "documents"}], "active",
+"draft"}]}`: every category of the installation, delivered and custom, switched on and off, delivered first. `origin` is
+`delivered` or `custom`; `enabled` is whether `categories` of the configuration lists it; a document type is `enabled` when
+its category is and `exclude-kinds` leaves it in; `requires` the ids of the document types it needs; `documents` the number
+of its documents; `active` the last activation of a custom category `{"commit", "at", "by"}` (`null` for a delivered one and
+for a copy that was never activated); `draft` the caller's own unactivated change `{"at"}` or `null`. The exact body is in
+<<_category_list>>
+|`403 FORBIDDEN` without `administer-categories` or `administer-configuration`
+|xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2], xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
+|`PROVISIONAL`
+
+|`GET /api/v1/admin/categories/{category}`
+|none
+|The definition of one category: the row of the list with `history` (the last 20 activations, newest first) and `files`, the
+files of its layout as text, `{"path", "type", "kind", "language", "content"}`; the working set, that is the caller's draft
+when there is one and the active version otherwise. The exact body is in <<_category_definition>>
+|`404 NOT_FOUND` for an unknown category; `403 FORBIDDEN`
+|xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2], xref:../use-cases/09-categories.adoc#UC-KND-3[UC-KND-3]
+|`PROVISIONAL`
+
+|`POST /api/v1/admin/categories`
+|`{"id", "copyOf"}`: the id of the new category and, optional, the id of the category it is copied from, delivered or
+custom
+|`201 {"outcome": "CREATED", "id", "address", "kinds"}`: a draft of a custom category that nothing uses yet, a blank one with
+one minimal document type or the copy with every document type id prefixed by the new id; `address` is its editor
+(`/categories/<id>/edit`), `kinds` the ids of its document types. Nothing is written to Git (<<_category_create>>)
+|`409 ID_TAKEN`; `422 VALIDATION` with `/id` `REQUIRED` or `PATTERN`; `404 NOT_FOUND` for an unknown `copyOf`; `403 FORBIDDEN`
+|xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2], xref:../use-cases/09-categories.adoc#UC-KND-3[UC-KND-3]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/categories/{category}/draft`
+|`{"files": [{"path", "content"}]}`: the whole working set of the draft; a file that is not listed is not in the draft
+|`200 {"outcome": "DRAFT_SAVED", "at", "problems": [{"file", "line", "column", "severity", "code", "detail"}]}`: the draft is
+kept on the volume and checked in the same request; a draft with problems is kept (<<_category_draft>>)
+|`409 DELIVERED` for a delivered category; `404 NOT_FOUND`; `422 VALIDATION` with `/files` and `/files/<n>/path`, `/content`;
+`403 FORBIDDEN`. The draft is written also while the Git server is unreachable
+|xref:../use-cases/09-categories.adoc#UC-KND-3[UC-KND-3], xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4]
+|`PROVISIONAL`
+
+|`POST /api/v1/admin/categories/{category}/preview`
+|`{"kind", "sample"}`: a document type of the draft and sample data (an object, at most 64 KiB), which is never saved
+|`200 {"kind", "html"}`: the output generated from the sample data and the template of the draft, rendered and sanitised by
+the server as the AsciiDoc preview is; `html` is `null` for a document type without a template (<<_category_preview>>)
+|`422 TEMPLATE_INVALID` with `problems`; `422 VALIDATION` (`/kind` `REQUIRED`, `/sample` `TYPE`); `404 NOT_FOUND` for an
+unknown category or document type; `413 TOO_LARGE`; `503 RENDER_UNAVAILABLE`; `403 FORBIDDEN`
+|xref:../use-cases/09-categories.adoc#UC-KND-3[UC-KND-3], xref:web-app.adoc#AUN-WEB-8[AUN-WEB-8]
+|`PROVISIONAL`
+
+|`GET /api/v1/admin/categories/{category}/compatibility`
+|none
+|The compatibility report of the caller's draft: per changed document type the saved documents that the new schema would
+refuse, released ones listed apart: `{"category", "draft", "base", "kinds": [{"id", "repository", "checked", "failing",
+"failingTotal", "released", "releasedTotal"}]}`. Nothing is changed (<<_category_compatibility>>)
+|`404 NOT_FOUND`; `403 FORBIDDEN`; a category without a draft answers `"draft": null` and `"kinds": []`
+|xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4]
+|`PROVISIONAL`
+
+|`GET /api/v1/admin/categories/{category}/diff?from=<revision>&to=<revision>`
+|none; `from` is `active` (the default) or a commit id, `to` is `draft` (the default) or a commit id
+|The diff of the files of the category: `{"category", "from", "to", "sections": [{"part", "status", "changes": [{"pointer",
+"before", "after"}]}]}`, one section per file, in the shape of the diff of a document (<<_category_review>>); a category
+without a draft answers `"sections": []`
+|`422 VALIDATION` with `/from` or `/to` and `FORMAT`; `404 NOT_FOUND` for a commit that does not exist; `403 FORBIDDEN`
+|xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4], xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6]
+|`PROVISIONAL`
+
+|`POST /api/v1/admin/categories/{category}/activation`
+|`{"draft", "acknowledgeFailing", "password"}`: `draft` is the `at` of the draft the review read; `acknowledgeFailing` says
+that the person has seen that saved documents would fail the new schema; with step-up by password `"password"`
+|`200 {"outcome": "ACTIVATED", "commit", "at", "enabled", "excludedKinds"}`: the draft is saved as one signed commit of the
+configuration repository and applied; `excludedKinds` are the document types the commit added to `exclude-kinds` of an
+enabled category so that they stay off (<<_category_activation>>)
+|`409 DOCUMENTS_WOULD_FAIL` with `failing`, `released`; `409 CHANGED_SINCE_REVIEW`; `409 OVERTAKEN` with `active`;
+`409 NO_DRAFT`; `409 NO_CHANGES`; `409 DELIVERED`; `409 ID_TAKEN`; `422 CATEGORY_INVALID` with `problems`; `STEP_UP_REQUIRED`;
+`INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
+|xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4], xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4],
+xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
+|`PROVISIONAL`; the step-up of an activation is no requirement yet (the use case says so)
+
+|`GET /api/v1/admin/configuration`
+|none
+|The configuration as the editor shows it: `{"state", "runningVersion", "applied", "head", "value", "schema",
+"repositories"}`: the applied commit and the head of `main` with their status, the applied configuration in the shape the
+form edits, the schema of that form and, per repository entry, whether it is served. The exact body is in
+<<_configuration_read>>
+|`403 FORBIDDEN` without `administer-configuration`
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:../use-cases/10-operations.adoc#UC-OPS-1[UC-OPS-1],
+xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]
+|`PROVISIONAL`; the management port's report of the applied commit is `SPECIFIED` (AUN-CONF-4), this read is not
+
+|`GET /api/v1/admin/configuration/history`
+|none
+|`{"commits": [{"commit", "at", "by", "applicationVersion", "status", "reason", "head", "changes"}], "truncated"}`: the
+commits of `audit-notary.yaml`, newest first, at most 100, each with the pseudonym of its author (`null` for a commit that
+carries none), its status and the number of its changes (<<_configuration_history>>)
+|`403 FORBIDDEN`
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
+|`PROVISIONAL`
+
+|`GET /api/v1/admin/configuration/diff?to=<commit>&from=<commit>`
+|none; `to` is required, `from` is optional and is the parent of `to` by default
+|The difference of two commits of `audit-notary.yaml` in the shape of the diff of a document: `{"from", "to", "sections":
+[{"part": "configuration", "changes": [{"pointer", "before", "after"}]}]}`; `from` is `null` for the first commit
+(<<_configuration_history>>)
+|`422 VALIDATION` with `/to` (`REQUIRED`, `FORMAT`) or `/from` (`FORMAT`); `404 NOT_FOUND` for a commit that is none of the
+history; `422 UNREADABLE` for a commit that cannot be read as a configuration; `403 FORBIDDEN`
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/configuration`
+|`{"head", "value", "password"}`: `head` is the commit the editor read as the head of `main` (`null` when there was none),
+`value` the whole configuration in the editing shape; with step-up by password `"password"`
+|`200 {"outcome": "SAVED", "commit", "at", "applicationVersion"}`: the whole configuration validated, saved as a commit
+signed with the commit-signing key and applied; the application sets `application-version` itself
+(<<_configuration_save>>)
+|`409 OVERTAKEN` with `head`; `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
+`STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `409 NO_CHANGES`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
+|xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5],
+xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4], xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
+|`SPECIFIED` as far as AUN-CONF-5 fixes the editor's duties (validation of the whole, step-up, refusal of an overtaken save);
+method, path, bodies and the codes `PROVISIONAL`
+
+|`POST /api/v1/repositories/{alias}/deletion`
+|none, or `{"password"}`
+|`200 {"outcome": "DELETED", "alias", "deletedOn", "record"}`: the alias and the date are appended to
+`repository-deletions.yaml` in the `directory` repository, the local repository is removed and no longer served or fetched,
+also after a restart; it stays in the configuration until a configuration administrator removes it
+(<<_expired_repositories>>)
+|`409 NOT_EXPIRED` with `endsOn`; `404 NOT_FOUND` for an alias that is not served or was deleted; `STEP_UP_REQUIRED`;
+`INVALID_CREDENTIALS`; `403 FORBIDDEN` without `administer-catalogs` on `directory`; `REJECTED`; `GIT_UNAVAILABLE`
+|xref:data-protection.adoc#AUN-DP-4[AUN-DP-4], xref:../use-cases/10-operations.adoc#UC-OPS-4[UC-OPS-4]
+|`SPECIFIED` for the effects (record, removal, no longer served); the request, its body and the step-up `PROVISIONAL`
 |===
 
 [#_form_kit_requests]
@@ -1234,8 +1377,8 @@ read-only
 
 `{category}` is a category id, a segment as in the other addresses. `{document}` is a document id, a ULID: it needs its
 own placeholder pattern `document`, `[0-9A-Za-z][0-9A-Za-z._-]{0,127}`, because the default pattern of a segment is
-lower case and a ULID is upper case. The segments `new` and `edit` (the editor of step 10) are reserved: their routes
-come before `categories.document` in the file, and no document has such an id. The address names the category and the
+lower case and a ULID is upper case. The segments `new`, `edit` and `activate` (the editor and the activation of
+<<_category_addresses>>) are reserved: their routes come before `categories.document` in the file, and no document has such an id. The address names the category and the
 document, never the repository: the web app finds the document among the repositories of the category's document types
 (`GET /api/v1/categories` names them) and reads `404 NOT_FOUND` as an address that does not exist. An address under
 `/categories/{category}` of a category that is not `generic` shows the not-found view, and so does one of a custom
@@ -1291,6 +1434,8 @@ before `categories.document`.) The rules:
   The threat models add `at` on `threat-models.model` and the name `recipe` on the recipe wizard
   (<<_threat_model_addresses>>).
   The incident reports add `at` and the name `stage` on `incidents.incident` (<<_incident_addresses>>).
+  The categories and the operations add the name `file` on `categories.edit` and use `at` on `settings.configuration` for a
+  commit of the configuration (<<_category_addresses>>).
   The ISMS adds the name `origin` on `isms.risks.new`, `kind` on `isms.documents` and `isms.documents.new`, `at` on
   `isms.document` and `from` and `to` on `isms.document.compare` and on `isms.risk.compare` (<<_isms_addresses>>).
 
@@ -4998,6 +5143,873 @@ The files of the mock must agree with each other and with the earlier steps:
   (<<_threat_model_data>>).
 * *The Due items* are those of <<_isms_due>>.
 
+[#_category_requests]
+== Category and Configuration Requests
+
+The requests of the use cases UC-KND-2 to UC-KND-5 (xref:../use-cases/09-categories.adoc[Use Cases: Categories]) and
+UC-OPS-1, UC-OPS-2, UC-OPS-4 and UC-OPS-6 (xref:../use-cases/10-operations.adoc[Use Cases: Operations]): to see, copy, write
+and activate a custom category, to administer the configuration, and to delete a repository whose retention has ended. The
+rows are in <<_requests>>, *Categories and configuration*; this section fixes their bodies, the addresses of the views, the
+rights and the form of the configuration. Every body is PROVISIONAL unless a row says otherwise; the decisions are in
+<<_decided_categories>>. The values are those of the mock: the categories of <<_category_list>>, the configuration of
+<<_configuration_read>>, the persons of the directory, and today, 2026-11-26.
+
+[#_category_rights]
+=== The Rights and Where the Requests Live
+
+* *Two rights, on the reserved alias `configuration`.* The right *administer categories* (`administer-categories`,
+  xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND, AUN-AUTH-2 change]) and the right *administer configuration*
+  (`administer-configuration`, AUN-AUTH-2) are rights on no document repository. The session lists them under the
+  repository `configuration`, the alias that no repository may take (AUN-CONF-2), so that `GET /api/v1/session` keeps its
+  shape: `{"repository": "configuration", "actions": ["administer-configuration"]}`. `administer-categories` is the one
+  action of `rights` that names `configuration` (a row `{group, repository: configuration, actions:
+  [administer-categories]}` of the form); `administer-configuration` is not among the actions of `rights`
+  (AUN-CONF-1) and is set by the service-level groups only.
+* *Which right permits what.* A configuration administrator may change everything in the repository (AUN-CONF-5), so
+  `administer-configuration` permits every request of this section but the deletion of a repository, which needs
+  `administer-catalogs` on `directory` (AUN-DP-4). `administer-categories` permits the requests on categories and none on the
+  configuration. A request without its right answers `403 FORBIDDEN`.
+* *The path `/api/v1/admin/`.* The administration is apart from the reads that every user makes: `GET /api/v1/categories`
+  (the categories the documents lens shows) and `GET /api/v1/categories/{category}/schema` (the form kit) are unchanged and are
+  not the way to the definitions.
+* *Events* (PROVISIONAL, on `GET /api/v1/events`): `configuration-applied` `{"commit"}` after the configuration of that
+  commit took effect, to every session, so that the web app reads the session, the categories and the status again (the rights
+  of an open session are mapped again, AUN-CONF-4); `category-activated` `{"category", "commit"}` after an activation, to every
+  session that may read a repository of the category or holds a right of this section, so that an open form reads its schema
+  again.
+
+[#_category_addresses]
+=== The Addresses
+
+The lens *Documents* (`/categories`, <<_the_generic_documents_lens>>) is the home of the categories; the lens *Settings* is
+the home of the configuration. The step adds three addresses and one allowed query name (<<_allowed_queries>>):
+
+[cols="2,3,2,3"]
+|===
+|Route id |Address |Query |Shows
+
+|`categories.edit`
+|`/categories/{category}/edit`
+|`file`
+|The definition of the category: for a delivered category and for a user who cannot change it, the files as they are,
+read-only, with the form that the schema generates; for a custom category the editor: the files as text with the problems at
+their lines, the form generated from the typed schema with sample data, the output generated from the template, and the acts
+*Keep* and *Activate*. `file` is the path of the file shown (`note/schema.json`); without it the first file. The act *Copy*
+is here too
+
+|`categories.activate`
+|`/categories/{category}/activate`
+|none
+|The review of the activation (the shared flow of the release: the diff of the files against the active version, the
+compatibility report, step-up, the confirmation of the result). It is an address of its own, as `…/release` is, so that a
+step-up returns to it and the draft, which is kept on the server, is read again
+
+|`settings.configuration`
+|`/settings/configuration`
+|`at`
+|The configuration editor (UC-OPS-6): the form over the configuration schema, the head and the applied commit, the history;
+with `at` the commit of the history whose changes are shown. The route comes before `settings.section` in the file, as
+`settings.profile` does
+|===
+
+* `categories.edit` and `categories.activate` come before `categories.document` in the file, and `edit` and `activate` are
+  reserved: the segments are no document id (a document id is a ULID). `/categories/{category}` of a category that is not
+  `generic` stays the not-found view for its documents; its definition is `/categories/{category}/edit`.
+* `{category}` of both is the id of any category, delivered or custom, switched on or off. An id that does not exist is the
+  not-found view; so is a user without a right of <<_category_rights>>.
+* *New category and the list of definitions have no address of their own.* The first column of the lens *Documents* shows, for
+  a user with a right of this section, the section *Definitions* with every category of `GET /api/v1/admin/categories`, each a
+  link to its `categories.edit`, and the act *New category* (a dialog that asks the id and, optional, the category to copy);
+  `new` as the first segment cannot be an address because it would be a category id. The rail shows the lens *Documents* when a
+  category is `generic` **or** the user holds a right of this section (<<_decided_categories>>, point 103).
+* `file` has the value pattern `(?!.*(\.\.|//))[a-z0-9][a-z0-9._/-]{0,127}`; a path that the category does not have shows the
+  first file. `at` of `settings.configuration` is the existing pattern: a commit id of seven to forty hexadecimal characters
+  (`v<n>` is no commit of the configuration and shows nothing).
+
+[#_category_list]
+=== The Categories
+
+`GET /api/v1/admin/categories` lists the seven categories of the mock: the four delivered ones (they ship in the application
+and are read-only) and the three custom ones (`test-note` is on, with an unactivated change; `meeting-minutes` is off and
+still holds two documents; `supplier-assessment` is off). The list is shortened to three of them:
+
+[source,json]
+----
+{
+  "categories": [
+    { "id": "samm", "origin": "delivered", "enabled": true,
+      "kinds": [
+        { "id": "scope", "repository": "samm-assessments", "enabled": true, "requires": [], "documents": 4 },
+        { "id": "assessment", "repository": "samm-assessments", "enabled": true, "requires": ["scope"], "documents": 6 } ],
+      "active": null, "draft": null },
+    { "id": "test-note", "origin": "custom", "enabled": true,
+      "kinds": [ { "id": "note", "repository": "test-notes", "enabled": true, "requires": [], "documents": 9 } ],
+      "active": { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+      "draft": { "at": "2026-11-25T17:20:00Z" } },
+    { "id": "supplier-assessment", "origin": "custom", "enabled": false,
+      "kinds": [
+        { "id": "supplier-questionnaire", "repository": "supplier-assessments", "enabled": false, "requires": [], "documents": 0 },
+        { "id": "supplier-review", "repository": "supplier-assessments", "enabled": false,
+          "requires": ["supplier-questionnaire"], "documents": 0 } ],
+      "active": { "commit": "b07e5d9", "at": "2026-11-18T11:30:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+      "draft": null }
+  ]
+}
+----
+
+The repository of the incident reports is the pattern `isms-incidents-<year>`: one repository per year. `documents` is the
+number of the document type's documents in every repository the type uses, whoever asks; the number of a category that
+holds documents the user may not read is not personal data. A category that is `enabled: false` and holds documents is the
+case of <<_the_generic_documents_lens>>: its documents stay readable.
+
+[#_category_definition]
+=== The Definition of a Category
+
+`GET /api/v1/admin/categories/test-note` answers the row of the list and the files of the layout of
+xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category], as text (`content` is shortened); the files are
+those of the draft while the caller has one:
+
+[source,json]
+----
+{
+  "id": "test-note", "origin": "custom", "enabled": true,
+  "kinds": [ { "id": "note", "repository": "test-notes", "enabled": true, "requires": [], "documents": 9 } ],
+  "active": { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+  "draft": { "at": "2026-11-25T17:20:00Z", "base": "6d1e8b3" },
+  "history": [
+    { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+      "summary": "Activated version 2" },
+    { "commit": "91c4a7e", "at": "2026-09-30T13:05:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+      "summary": "Activated version 1" } ],
+  "files": [
+    { "path": "category.yaml", "type": "category", "content": "id: test-note\nrequires: {}\n" },
+    { "path": "kinds.yaml", "type": "kinds", "content": "kinds:\n  - id: note\n    repository: test-notes\n    …" },
+    { "path": "note/schema.json", "type": "schema", "kind": "note", "content": "{\n  \"$schema\": …" },
+    { "path": "note/workflow.yaml", "type": "workflow", "kind": "note", "content": "initial: draft\nstates: […]\n…" },
+    { "path": "note/template.adoc", "type": "template", "kind": "note", "content": "== {{title}}\n\n…" },
+    { "path": "messages_en.properties", "type": "messages", "language": "en", "content": "category.test-note.name=Test notes\n…" },
+    { "path": "messages_de.properties", "type": "messages", "language": "de", "content": "category.test-note.name=Testnotizen\n…" } ]
+}
+----
+
+* `type` is one of `category`, `kinds`, `schema`, `workflow`, `template`, `recipe` and `messages`; `kind` names the document type
+  of a file below `<kind>/`, `language` the one of a `messages` file. `path` is relative to the category's directory
+  (`categories/<category>/`, the same layout in the `categories` module and in the configuration repository).
+* `draft` is `null` without a draft; `base` is the commit of the active version the draft started from. `history` is the
+  activations of the category, the commits of its files, newest first, at most 20 (the history of a delivered category is
+  empty). A file whose text the server cannot hold (over 256 KiB) is not part of the layout; no document type has one.
+* The *form that the schema generates* is built by the web app from the text of `<kind>/schema.json` and the catalogue keys of
+  the category's messages (`category.<category>.<kind>.field.<path>`), as it is for a document of that category; the request
+  reads no schema of its own. The texts of a draft that are not saved yet are the typed `messages_*.properties`.
+
+[#_category_create]
+=== A New Category and a Copy
+
+`POST /api/v1/admin/categories` is one request for UC-KND-2 (*Copy*) and UC-KND-3 (*New*): with `copyOf` the new category is a
+copy of that category, delivered or custom; without it a blank one with one minimal document type.
+
+[source,json]
+----
+{ "id": "access-review", "copyOf": "test-note" }
+----
+
+answers `201`
+
+[source,json]
+----
+{ "outcome": "CREATED", "id": "access-review", "address": "/categories/access-review/edit", "kinds": ["access-review-note"] }
+----
+
+* The new category is a *draft*: its files are kept on the volume like the drafts of every repository and are never pushed;
+  nothing is written to Git and no right of a repository is needed. It is no category of the installation until it is
+  activated, and then it is off until a configuration administrator switches it on (UC-KND-3, UC-KND-5). `GET
+  /api/v1/admin/categories` lists the draft of the caller with `"origin": "custom"`, `"enabled": false`, `"active": null`.
+* *The prefix.* Every document type id of a copy gets the new id and a hyphen in front when it does not start with it
+  (`note` of `test-note` becomes `access-review-note`); the files are renamed in step. A copy of a custom category carries
+  its repository aliases as they are, so that the problems that follow name the aliases the administrator has to change
+  (<<_category_draft>>). A blank category has one document type `<id>-document` whose repository alias is the new id, an alias
+  that is not configured yet.
+* *Refusals.* `409 ID_TAKEN`: the id is that of a delivered category, of an active custom category, or of a draft of the caller
+  (another person's draft is no one's business until it is activated, `409 ID_TAKEN` again at the activation). `422 VALIDATION`
+  `/id` `REQUIRED` or `PATTERN` (the segment pattern `[a-z0-9][a-z0-9-]{0,63}`); `404 NOT_FOUND` for an unknown `copyOf`.
+
+[#_category_draft]
+=== The Draft and the Check
+
+`PUT /api/v1/admin/categories/test-note/draft` keeps the working set of the editor and checks it, in one request. The editor
+sends it when the typing has paused for a second and when the person presses *Keep*; the web app has no request that discards
+a draft (<<_decided_categories>>, point 107). The body names every file of the draft with its whole text:
+
+[source,json]
+----
+{ "files": [
+    { "path": "category.yaml", "content": "id: test-note\nrequires: {}\n" },
+    { "path": "kinds.yaml", "content": "kinds:\n  - id: note\n    …" },
+    { "path": "note/schema.json", "content": "{\n  \"$schema\": …" },
+    { "path": "messages_en.properties", "content": "…" } ] }
+----
+
+answers `200`, with the problems of the check, none for a draft that is in order:
+
+[source,json]
+----
+{ "outcome": "DRAFT_SAVED", "at": "2026-11-26T10:12:00Z",
+  "problems": [
+    { "file": "note/schema.json", "line": 14, "column": 9, "severity": "error", "code": "SYNTAX" },
+    { "file": "kinds.yaml", "line": 4, "column": 15, "severity": "error", "code": "REPOSITORY_NOT_CONFIGURED",
+      "detail": { "repository": "test-note-archive" } },
+    { "file": "messages_de.properties", "line": null, "column": null, "severity": "error", "code": "MESSAGES_MISSING",
+      "detail": { "language": "de", "key": "category.test-note.note.field.status.option.decided" } },
+    { "file": "messages_en.properties", "line": null, "column": null, "severity": "warning", "code": "UNUSED_MESSAGE",
+      "detail": { "key": "category.test-note.note.field.legacy" } } ] }
+----
+
+* *What is checked* is the list of UC-KND-1 and UC-KND-3 while typing: every file against its meta-schema, the ids and their
+  clashes with a delivered or another custom category, the repository aliases, the catalogs named by the markers, `requires`,
+  the messages of both languages, the template and the workflow. `line` and `column` are counted from 1; they are `null` for a
+  problem of a file as a whole or one across files.
+* *The codes* (PROVISIONAL; the text is the catalogue key `category.problem.<code in lower case, with hyphens>`, with the
+  members of `detail` as its values): `SYNTAX` (a file that does not parse), `META_SCHEMA` (a file that parses and does not
+  follow its meta-schema, `detail.keyword`), `ID_PATTERN`, `ID_CLASH` (`detail.with`), `REPOSITORY_NOT_CONFIGURED`
+  (`detail.repository`), `CATALOG_UNKNOWN` (`detail.catalog`), `REQUIRES_UNKNOWN`, `REQUIRES_CYCLE`, `MESSAGES_MISSING`
+  (`detail.language`, `detail.key`), `TEMPLATE_SYNTAX`, `WORKFLOW_FORMAT` (`detail.keyword`), `FILE_MISSING` and `KIND_REMOVED`
+  (a document type that has documents is no longer in the files, UC-KND-4); `severity` `error` blocks an activation, `warning`
+  (`UNUSED_MESSAGE`) does not.
+* *A draft with problems is kept.* It is a draft; only the activation refuses it. A draft that holds a file whose `path` is not
+  a path of the layout is refused: `422 VALIDATION` `/files/<n>/path` `PATTERN`; more than 200 files `/files` `MAX_ITEMS`; a
+  text over 256 KiB `/files/<n>/content` `MAX_LENGTH`.
+* *The draft is the caller's own,* as every draft of the library is, and `at` is its identity: the review and the activation
+  carry it. A delivered category answers `409 DELIVERED`: it can be read and copied, never changed.
+
+[#_category_preview]
+=== The Preview of the Output
+
+The form that the schema generates is built in the browser from the typed `schema.json`; sample data lives in that form and is
+never saved (UC-KND-3). The *output* needs the template and the server (AUN-WEB-8): `POST
+/api/v1/admin/categories/test-note/preview` renders the template of a document type of the *draft* (the last `PUT`) with the
+sample data:
+
+[source,json]
+----
+{ "kind": "note", "sample": { "title": "Key rotation", "noted": "2026-11-26T09:30:00Z", "status": "open",
+                              "body": "We *agree* to rotate the keys." } }
+----
+
+answers `200 {"kind": "note", "html": "<h2>Key rotation</h2><div><p>Noted on 2026-11-26T09:30:00Z, status: open.</p>…</div>"}`:
+the generated AsciiDoc rendered in the safe mode `secure` and sanitised against the allow-list of
+xref:web-app.adoc#_asciidoc_preview[AUN-WEB-4, AsciiDoc Preview], an embeddable fragment, so the web app shows it as it shows the
+preview of an AsciiDoc field. `html` is `null` for a document type without a template (a numbered one, UC-KND, Layout).
+
+A template that does not parse answers `422 {"outcome": "TEMPLATE_INVALID", "problems": [{"file": "note/template.adoc", "line": 3,
+"column": 12, "severity": "error", "code": "TEMPLATE_SYNTAX"}]}`; the renderer that cannot run answers `503 RENDER_UNAVAILABLE`
+(the editor shows no output and goes on), a sample over 64 KiB `413 TOO_LARGE` with `limit` 65536. The request asks no step-up and
+changes no state; the template engine and its syntax (`{{name}}` here) are an open point of the library
+(xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 6).
+
+[#_category_compatibility]
+=== The Compatibility Report
+
+`GET /api/v1/admin/categories/test-note/compatibility` validates every saved document of each changed document type against the
+draft's schema, as a save does: *`required` is excepted*, because a save accepts a document without its mandatory fields
+(GDR-FORMS-2). The draft of the mock renames the status `agreed` of a note to `decided` and adds a mandatory `priority`:
+
+[source,json]
+----
+{
+  "category": "test-note", "draft": { "at": "2026-11-25T17:20:00Z" }, "base": "6d1e8b3",
+  "kinds": [
+    { "id": "note", "repository": "test-notes", "checked": 9,
+      "failing": [
+        { "id": "01JZ8V8D0F2H4K6N8Q0S2W4Y6A", "title": "Access review cadence", "state": "in-review", "version": 2,
+          "address": "/categories/test-note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A",
+          "errors": [ { "part": "data", "pointer": "/status", "code": "ENUM" } ] } ],
+      "failingTotal": 1,
+      "released": [
+        { "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G", "title": "Key rotation, decision of 24 November", "state": "released", "version": 1,
+          "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+          "errors": [ { "part": "data", "pointer": "/status", "code": "ENUM" } ] },
+        { "id": "01JZ8W1E3G5J7M9P1R3T5X7Z9B", "title": "Vendor onboarding questions", "state": "released", "version": 2,
+          "address": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+          "errors": [ { "part": "data", "pointer": "/status", "code": "ENUM" } ] } ],
+      "releasedTotal": 2 } ]
+}
+----
+
+* `kinds` holds the document types whose files changed (a new one has `"checked": 0`); `checked` is the number of saved
+  documents that were validated. `failing` are the documents that are not released (a draft, a document in review), validated by
+  their working value; `released` the released ones, validated by the value of their last release, listed apart because they
+  are never changed (UC-KND-4, UC-KND-5). Each list holds at most 200 documents; `failingTotal` and `releasedTotal` are the
+  counts. The errors are those of a save (`part`, `pointer`, `code` of the form kit).
+* An open draft *of a document* is no document of the report: it is validated at its next save (UC-KND-4, Variations).
+* The documents are named by id, title, state and address only for the repositories the user may read
+  (xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]); for another repository the entries carry `"title": null, "address": null`.
+  The request writes nothing and takes no step-up.
+
+[#_category_review]
+=== The Review: the Diff of the Files
+
+`GET /api/v1/admin/categories/test-note/diff` (`from` the active version, `to` the draft) is the diff of the category's files,
+the shape of the diff of a document with the path of the file as the `part` and the `status` of the file:
+
+[source,json]
+----
+{
+  "category": "test-note", "from": "6d1e8b3", "to": "draft",
+  "sections": [
+    { "part": "messages_de.properties", "status": "changed", "changes": [
+        { "pointer": "/category.test-note.note.field.priority", "before": null, "after": "Priorität" },
+        { "pointer": "/category.test-note.note.field.status.option.decided", "before": null, "after": "Entschieden" } ] },
+    { "part": "note/schema.json", "status": "changed", "changes": [
+        { "pointer": "/required", "before": ["title", "noted", "status"], "after": ["title", "noted", "status", "priority"] },
+        { "pointer": "/properties/status/enum", "before": ["open", "agreed", "dropped"], "after": ["open", "decided", "dropped"] },
+        { "pointer": "/properties/priority", "before": null, "after": { "type": "string", "enum": ["low", "normal", "high"] } } ] } ]
+}
+----
+
+* A file in JSON or YAML is compared by its parsed value, a `.properties` file by its keys (the pointer is `/<key>`), and a file
+  of text (a template) as one change at the pointer `""`, the whole text before and after. The sections are ordered by
+  `part`, `status` is `added`, `removed` or `changed`; a file that did not change is no section.
+* `from` and `to` take a commit id (seven to forty hexadecimal characters) besides `active` and `draft`, so that the history of
+  a category is read as a document's is: the diff of two activations. A value of another shape answers `422 VALIDATION` with
+  `/from` or `/to` and `FORMAT`; a commit that does not exist `404 NOT_FOUND`.
+
+[#_category_activation]
+=== The Activation
+
+`POST /api/v1/admin/categories/test-note/activation` makes the draft the active version of the category (UC-KND-4):
+
+[source,json]
+----
+{ "draft": "2026-11-25T17:20:00Z", "acknowledgeFailing": true }
+----
+
+answers `200`
+
+[source,json]
+----
+{ "outcome": "ACTIVATED", "commit": "e3a9c52", "at": "2026-11-26T10:25:00Z", "enabled": true, "excludedKinds": [] }
+----
+
+The draft is saved as one commit of the configuration repository, signed with the commit-signing key and carrying the
+administrator's pseudonym in its trailers (AUN-AUTH-3), and applied at once without a restart (AUN-CONF-4): the new forms and
+saves of the category use the new schema, no document is rewritten, and the activation is one audit record with the pseudonym,
+the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it. A document type that the draft
+adds to a category that is *on* is added to its `exclude-kinds` in the same commit, so that it stays off until a configuration
+administrator switches it on (UC-KND-4): `excludedKinds` names them. The category itself stays as the configuration has it;
+a new category stays off.
+
+The server checks in this order, and the first that applies answers (nothing is written for any of them):
+
+[cols="1,1,3"]
+|===
+|Status |`outcome` |When
+
+|`404`
+|`NOT_FOUND`
+|No such category, or no right to see it
+
+|`409`
+|`DELIVERED`
+|The category is delivered; copy it
+
+|`409`
+|`NO_DRAFT`, `NO_CHANGES`
+|The caller has no draft, or the draft equals the active version
+
+|`409`
+|`CHANGED_SINCE_REVIEW`
+|`draft` is not the `at` of the draft now: it was saved after the review read it (the outcome of AUN-WEB-6)
+
+|`409`
+|`OVERTAKEN`
+|The files of the category changed in the repository since `base` of the draft; `active` is the new active version
+`{"commit", "at", "by"}`. The draft is not merged; the editor offers it again on the new state (as AUN-CONF-5 says of the
+configuration)
+
+|`409`
+|`ID_TAKEN`
+|The id of a new category was taken meanwhile by another activation or by a delivered category
+
+|`422`
+|`CATEGORY_INVALID`
+|The draft is invalid by now (UC-KND-4, "invalid by now"): `problems` as of the draft, the errors only
+
+|`409`
+|`DOCUMENTS_WOULD_FAIL`
+|Saved documents that are not released fail the new schema and `acknowledgeFailing` is not `true`: `{"failing": <n>,
+"released": <n>}`, the counts of the report. Released documents never block (UC-KND-4); an acknowledged activation leaves the
+failing ones as they are, and their next save asks for the fields the new schema needs
+
+|`403`, `401`
+|`STEP_UP_REQUIRED`, `INVALID_CREDENTIALS`
+|<<_the_step_up_handler>>: the step-up comes last, so that a person confirms only an activation that would be made
+|===
+
+Then the commit is written: `502 REJECTED` and `503 GIT_UNAVAILABLE` leave the draft where it is; the draft is never lost by a
+refusal. The events are `category-activated` and, because the active categories can change, `configuration-applied`
+(<<_category_rights>>).
+
+[#_configuration_shape]
+=== The Configuration, the Shape of the Form
+
+The configuration is the file `audit-notary.yaml` (AUN-CONF-1), validated as a whole. The editor works on it in the
+*editing shape*, the JSON of the file with one difference: `rights` is the map of the file, a group to a list of
+`{repository, actions}`, and the form kit has no map, so the editing shape is a list of rows, *one row per group and
+repository*: `{"group", "repository", "actions"}`. The server converts in both directions; the order of the rows is the
+order of the file. `application-version` is not part of the value: it is read-only and the application sets it to the running
+version at every save (AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
+`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`; no key is required and no other key is allowed (every object of
+the schema has `additionalProperties` `false`, so `application-version` and a misspelled key are refused with `UNKNOWN_PROPERTY`).
+A period is the shape of ISO 8601 with at least one amount after `P` and after `T`; zero and size are the server's
+(`PERIOD`, <<_configuration_codes>>).
+
+The schema of the form is the answer's member `schema`, in the vocabulary of the form kit (<<_form_kit_requests>>), generated at
+every read: the two enumerations of `categories` (`id`, `exclude-kinds`) hold the categories and document types that exist, so that
+the form offers only those (the file below shows a placeholder). The labels are the catalogue keys
+`category.configuration.audit-notary.field.<path>` (the form kit given the category `configuration` and the document type
+`audit-notary`, as the catalogs are given `catalog`). The fields `repositories[].alias` and `rights[].repository` are free text:
+a repository may be added in the same edit, and the server decides.
+
+[source,json]
+----
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "alias": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+    "period": {
+      "type": "string",
+      "pattern": "^P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
+    },
+    "level": {"type": "string", "enum": ["normal", "high", "very-high"]}
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "repositories": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["alias", "remote", "confidentiality", "retention"],
+        "properties": {
+          "alias": {"$ref": "#/$defs/alias"},
+          "remote": {"type": "string", "maxLength": 300, "pattern": "^(https://|file:)[^\\s]+$"},
+          "confidentiality": {"type": "string", "enum": ["public-internal", "restricted", "strongly-restricted"]},
+          "retention": {
+            "type": "string",
+            "pattern": "^(unlimited|P(?=[0-9T])([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?)$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "rights": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["group", "repository", "actions"],
+        "properties": {
+          "group": {"type": "string", "minLength": 1, "maxLength": 200},
+          "repository": {"$ref": "#/$defs/alias"},
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "string", "enum": ["read", "edit", "approve", "administer-catalogs", "administer-categories"]}
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "categories": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {"type": "string", "enum": ["<category ids>"]},
+          "exclude-kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<document type ids>"]}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "step-up": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "acr": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 200}
+        },
+        "amr": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 64}
+        },
+        "max-age": {"$ref": "#/$defs/period"}
+      },
+      "additionalProperties": false
+    },
+    "save": {
+      "type": "object",
+      "properties": {"max-attempts": {"type": "integer", "minimum": 1, "maximum": 20}},
+      "additionalProperties": false
+    },
+    "drafts": {"type": "object", "properties": {"expiry": {"$ref": "#/$defs/period"}}, "additionalProperties": false},
+    "fetch": {"type": "object", "properties": {"interval": {"$ref": "#/$defs/period"}}, "additionalProperties": false},
+    "anchor": {
+      "type": "object",
+      "properties": {
+        "provider": {"type": "string", "enum": ["signed", "rfc3161", "none"]},
+        "checkpoint-interval": {"$ref": "#/$defs/period"},
+        "timestamp": {
+          "type": "object",
+          "properties": {"url": {"type": "string", "maxLength": 300, "pattern": "^https://[^\\s]+$"}},
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "mcp": {
+      "type": "object",
+      "properties": {
+        "allowed-origins": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"type": "string", "maxLength": 300}},
+        "canonical-uri": {"type": "string", "maxLength": 300},
+        "authorization-servers": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "string", "maxLength": 300}}
+      },
+      "additionalProperties": false
+    },
+    "web": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "object",
+          "properties": {"idle-timeout": {"$ref": "#/$defs/period"}, "max-lifetime": {"$ref": "#/$defs/period"}},
+          "additionalProperties": false
+        },
+        "information-text": {"type": "string", "maxLength": 128}
+      },
+      "additionalProperties": false
+    },
+    "directory": {
+      "type": "object",
+      "properties": {
+        "persons": {
+          "type": "object",
+          "properties": {"provider": {"type": "string", "enum": ["git"]}, "repository": {"$ref": "#/$defs/alias"}},
+          "additionalProperties": false
+        },
+        "confirmation-interval": {"$ref": "#/$defs/period"},
+        "backstage": {
+          "type": "object",
+          "properties": {
+            "lifecycle": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "required": ["from", "to"],
+                "properties": {
+                  "from": {"type": "string", "minLength": 1, "maxLength": 64},
+                  "to": {"type": "string", "enum": ["planned", "active", "deprecated"]}
+                },
+                "additionalProperties": false
+              }
+            },
+            "defaults": {
+              "type": "object",
+              "properties": {
+                "owner-role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+                "protection-needs": {
+                  "type": "object",
+                  "properties": {
+                    "confidentiality": {"$ref": "#/$defs/level"},
+                    "integrity": {"$ref": "#/$defs/level"},
+                    "availability": {"$ref": "#/$defs/level"}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
+----
+
+[#_configuration_read]
+=== Reading the Configuration
+
+`GET /api/v1/admin/configuration` (`value` shortened to two keys, `schema` left out):
+
+[source,json]
+----
+{
+  "state": "CURRENT",
+  "runningVersion": "0.1.0-SNAPSHOT",
+  "applied": { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+               "applicationVersion": "0.1.0-SNAPSHOT" },
+  "head": { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+            "applicationVersion": "0.1.0-SNAPSHOT", "status": "APPLIED", "reason": null, "violations": [] },
+  "value": { "step-up": { "enabled": true, "amr": ["mfa"], "max-age": "PT5M" }, "fetch": { "interval": "PT5M" }, "…": "…" },
+  "schema": { "…": "…" },
+  "repositories": [
+    { "alias": "samm-assessments", "state": "SERVED" },
+    { "alias": "isms-incidents-2018", "state": "SERVED" },
+    { "alias": "pilot-notes", "state": "SERVED" } ]
+}
+----
+
+* `state` says what the editor shows (AUN-CONF-4, UC-OPS-6): `CURRENT` (the head of `main` is applied), `REJECTED_HEAD` (the
+  head is not applied, an older commit is), `NEWER_VERSION_HEAD` (the head was written by a newer version of the application,
+  after a rollback of it; the older commit is applied) and `EMPTY` (nothing is applied: a repository without a commit, or
+  without a signed, valid commit of a version the application knows). With `EMPTY` the answer holds `"applied": null`, `"value":
+  {}` and the schema, and `head` is `null` for a repository without any commit.
+* `head` is the head of `main`: `commit`, `at`, `by` (the pseudonym of its author, `null` when the commit carries none),
+  `applicationVersion` and `status`: `APPLIED`, `REJECTED` or `SKIPPED` (a newer version). `reason` is `null` for an applied
+  head and otherwise `UNSIGNED`, `SIGNER_NOT_ALLOWED` (signed by a key outside `signing.allowed-signers`), `INVALID` (signed and
+  not valid; `violations` is the list of `{pointer, code}` that the boot validation named, the `ERROR` records of
+  AUN-CONF-4, in the codes of <<_configuration_codes>>) or `NEWER_VERSION`.
+* `repositories` has one entry per entry of `repositories` of the *applied* configuration: `SERVED`, `NOT_YET_SERVED` (applied,
+  the clone is retried with every fetch, UC-OPS-2) or `DELETED` (`deletedOn`: deleted by <<_expired_repositories>> and still
+  listed, to be removed from the configuration by a configuration administrator). It reads the same facts as the `status` of the
+  shell, which stays unchanged.
+* The read is for the configuration administrators only: the configuration says who may do what in which repository, which no
+  one else should read (ADR-0006; the MCP server has no tool for it).
+* *Reading while the Git server is unreachable* answers `200` from the last fetched state; the save answers `503`.
+
+[#_configuration_history]
+=== The History and the Differences
+
+`GET /api/v1/admin/configuration/history` lists the commits of `audit-notary.yaml`, newest first (shortened to the head and one
+more):
+
+[source,json]
+----
+{
+  "commits": [
+    { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+      "applicationVersion": "0.1.0-SNAPSHOT", "status": "APPLIED", "reason": null, "head": true, "changes": 2 },
+    { "commit": "b82f0e5", "at": "2026-11-20T09:05:00Z", "by": { "pseudonym": "p-9e33a1", "name": "Sam Okafor" },
+      "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 2 } ],
+  "truncated": false
+}
+----
+
+`status` is `APPLIED` (the commit in force), `SUPERSEDED` (applied once, replaced since), `REJECTED` (never applied: `reason` as
+in the read) or `SKIPPED` (written by a newer version, `reason` `NEWER_VERSION`). `changes` is the number of changes against
+the parent. The commits of the files under `categories/` are no part of this list; the history of a category is part of its
+definition (<<_category_definition>>).
+
+`GET /api/v1/admin/configuration/diff?to=d41c7a9` is the difference to the commit before, the diff of a document with one
+section `configuration` (an array, such as `rights` or `repositories`, is one change, as `applies-to` is in
+<<_isms_documents>>):
+
+[source,json]
+----
+{ "from": "b82f0e5", "to": "d41c7a9",
+  "sections": [ { "part": "configuration", "changes": [
+      { "pointer": "/step-up/max-age", "before": "PT10M", "after": "PT5M" },
+      { "pointer": "/fetch/interval", "before": "PT15M", "after": "PT5M" } ] } ] }
+----
+
+The first commit has `"from": null` and every key an addition. `from` is optional and may be any commit of the history. A
+rejected or a skipped commit has a diff like any other when it can be read as a configuration; `422 UNREADABLE` otherwise. The
+page shows the diff of the commit that `at` of `settings.configuration` names.
+
+[#_configuration_save]
+=== Saving the Configuration
+
+`PUT /api/v1/admin/configuration` saves the whole configuration the form shows. The body names the head the editor read, so
+that a save on a state that has moved is refused:
+
+[source,json]
+----
+{ "head": "d41c7a9", "value": { "repositories": [ "…" ], "rights": [ "…" ], "categories": [ { "id": "samm" }, "…" ] } }
+----
+
+answers `200 {"outcome": "SAVED", "commit": "f2a5c88", "at": "2026-11-26T10:20:00Z", "applicationVersion": "0.1.0-SNAPSHOT"}`:
+the whole resulting configuration was validated (<<_configuration_codes>>), saved as a commit signed with the commit-signing
+key, the administrator's pseudonym in its trailers and `application-version` the running version, pushed by the technical user
+and applied as a whole. No second approval (AUN-CONF-5). The server checks in this order, and the first that applies answers:
+
+[cols="1,1,3"]
+|===
+|Status |`outcome` |When
+
+|`409`
+|`OVERTAKEN`
+|`head` is not the head of `main` now: another change was saved since the editor read it. The save is refused, not merged;
+`head` of the answer is the new head `{"commit", "at", "by", "applicationVersion", "status"}`, and the editor reads the
+configuration again and offers the person's value on the new state (AUN-CONF-5)
+
+|`422`
+|`VALIDATION`
+|One error per violation, `{"pointer", "code", "detail"}` with a pointer into the value (`/rights/2/repository`) and the code
+of <<_configuration_codes>>. The *validation precedes the step-up*, as the flow of UC-OPS-6 has it
+
+|`409`
+|`NO_CHANGES`
+|The value equals the applied configuration *and* `head` is the applied commit. A head that is not applied (rejected or
+skipped) is replaced by a commit with the applied value, so that a save of the unchanged form repairs it
+
+|`403`, `401`
+|`STEP_UP_REQUIRED`, `INVALID_CREDENTIALS`
+|<<_the_step_up_handler>>, when `step-up.enabled` of the *applied* configuration is `true` (the default with the identity
+provider, also with the empty configuration)
+|===
+
+Then the commit is written: `502 REJECTED` and `503 GIT_UNAVAILABLE` leave the form as the person left it; a write that finds the
+head moved meanwhile answers `409 OVERTAKEN` as well. The event is `configuration-applied`.
+
+* *A rejected head* does not block the editor: the form shows the applied configuration, the notice names the rejected head and
+  the violations, and the save is made on top of the head (`head` is the rejected commit) with a corrected value (UC-OPS-6).
+* *A head written by a newer version* (`NEWER_VERSION_HEAD`): the web app says before the save that the change starts from the
+  applied configuration and leaves out the changes of the newer version, which stay in the history (AUN-CONF-5). The server needs
+  no confirmation member for it (<<_decided_categories>>, point 116); the save is on top of the head too.
+* *The categories switches and the repository entries* are `categories` and `repositories` of the same value; there is no request
+  of their own. The category list of <<_category_list>> tells the form what exists and what a document type needs.
+
+[#_configuration_codes]
+==== The Codes of a Violation
+
+The codes of the form kit apply to the schema's keywords (`REQUIRED`, `TYPE`, `ENUM`, `PATTERN`, `MIN_LENGTH`, `MAX_LENGTH`,
+`MINIMUM`, `MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`, `REFERENCE_NOT_FOUND`, xref:web-app.adoc#_validation[AUN-WEB-4, Validation]). The rules that the schema
+cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; the text of each is the catalogue key
+`form.error.<code in lower case, with hyphens>` and `detail` holds what the text needs:
+
+[cols="2,3"]
+|===
+|Code |Violation
+
+|`DUPLICATE_ALIAS`
+|Two repositories with one alias (`detail.with`: the pointer of the first)
+
+|`RESERVED_ALIAS`
+|The alias `configuration`, or a `rights` row on it with another action than `administer-categories`
+
+|`PERIOD`
+|A retention or interval that is no usable ISO 8601 period: zero (`P0D`) or too large (the pattern of the schema admits only the shape)
+
+|`REFERENCE_NOT_FOUND`
+|A `rights` row or `directory.persons.repository` names an alias that is not in `repositories`
+
+|`PLACEHOLDER`
+|A `${` in a string value
+
+|`URI`
+|`mcp.canonical-uri` is no absolute HTTPS URI without a fragment
+
+|`SESSION_LIFETIME`
+|`web.session.idle-timeout` is longer than `web.session.max-lifetime` (`detail.with`)
+
+|`FILE_NOT_FOUND`
+|`web.information-text` names no file under `texts/`
+
+|`NOT_WITH_LOCAL_LOGIN`, `AMR_NOT_PWD`
+|With the login provider `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` is set, or `step-up.amr` is not
+`pwd`
+
+|`SERVICE_SETTING_MISSING`
+|`anchor.provider` `signed` without the service-level key references, or `rfc3161` without a trust (`detail.setting`)
+
+|`UNKNOWN_CATEGORY`, `DUPLICATE_CATEGORY`
+|A category id that exists nowhere, or listed twice
+
+|`UNKNOWN_KIND`
+|A document type in `exclude-kinds` that the category does not have
+
+|`KIND_REQUIRED`
+|A document type left out that an enabled one requires (`detail.kind`, `detail.requiredBy`): "refused, naming both"
+(UC-KND-5)
+
+|`REPOSITORY_NOT_CONFIGURED`
+|An enabled category with a document type whose repository alias is not in `repositories` (`detail.repository`)
+|===
+
+[#_empty_installation]
+=== The Empty Installation
+
+UC-OPS-1 ends in the empty configuration when the repository has no commit or no commit that is signed, valid and of a known
+version: no repository, no right but `administer-configuration`. The path of a configuration administrator is made of what is
+above and needs no request of its own:
+
+* The session holds the one right `{"repository": "configuration", "actions": ["administer-configuration"]}` and nothing else.
+  It is no session without rights (<<_a_session_without_rights>>): the web app shows no *no access* notice. A session that holds
+  this right and no right on a document repository reads `GET /api/v1/admin/configuration`.
+* `state` `EMPTY`: the notice on the start page says that the installation has no configuration yet and links to
+  `/settings/configuration`; a rejected head (`head.status` `REJECTED`) is named there. The form starts from `"value": {}`.
+* The first save is `PUT /api/v1/admin/configuration` with `"head": null` (or the rejected head) and the first value; it needs
+  the step-up of the applied configuration, which is the default one. The rights of the session are mapped again when the
+  configuration is applied (`configuration-applied`).
+* A first start without a local copy of the configuration repository is not ready (AUN-CONF-4): the web app is not reached at all.
+  The service-level settings of UC-OPS-1 are the operator's, never a request.
+
+[#_expired_repositories]
+=== Expired Repositories
+
+AUN-DP-4 lists the repositories whose retention has ended to the users with the right *administer catalogs* in the lens *Due*.
+`GET /api/v1/due` gets the item `kind` `expired` (PROVISIONAL), `lens` `settings`, one per expired repository, `due` the day the
+retention ended:
+
+[source,json]
+----
+{ "kind": "expired", "lens": "settings", "title": "Repository isms-incidents-2018", "address": null, "due": "2025-12-31",
+  "repository": "isms-incidents-2018", "retention": "P7Y", "basis": "YEAR_END", "startedOn": "2018-12-31" }
+----
+
+`basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year) and `CREATION` for another repository
+(`startedOn` the day it was created); `end = startedOn + retention`. `address` is `null`: the item has no page, it opens a
+dialog on the start page. The user needs `administer-catalogs` on `directory`; a repository with `retention: unlimited` is never
+listed. The daily job of AUN-DP-4 is the server's.
+
+`POST /api/v1/repositories/isms-incidents-2018/deletion` is the confirmed deletion. The web app asks first, in a dialog that
+names the repository, says that its documents leave the application, and that the remote repository and the backups are the
+operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmation and asks the step-up when `step-up.enabled`
+(PROVISIONAL, <<_decided_categories>>, point 123):
+
+[source,json]
+----
+{ "outcome": "DELETED", "alias": "isms-incidents-2018", "deletedOn": "2026-11-26", "record": "repository-deletions.yaml" }
+----
+
+* The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository (a commit, anchored at the
+  next checkpoint when an anchor provider is active); the local repository is removed and the repository is no longer served
+  or fetched, also after a restart. The configuration still lists it, as `DELETED` in <<_configuration_read>>, until a
+  configuration administrator removes the entry (UC-OPS-4, UC-OPS-6); the Due list no longer holds the item.
+* `409 NOT_EXPIRED` `{"outcome": "NOT_EXPIRED", "endsOn": "2026-12-31"}` for a repository whose retention has not ended (the
+  server does not rely on the list); `404 NOT_FOUND` for an alias that is not served or was deleted.
+* The deletion of the remote and of the backups is the operator's (UC-OPS-4); no request.
+
+[#_category_derivation]
+=== Where the Figures Come From
+
+The files of the mock must agree with each other and with the earlier steps:
+
+* *The categories* are the four delivered ones and three custom ones. The list of `categories` of the *applied* configuration
+  decides `enabled`: `samm`, `threat-models`, `incident-reports`, `isms` and `test-note` are listed, `meeting-minutes` and
+  `supplier-assessment` are not. `documents` is the count of the lists of the earlier steps (SAMM scopes 4 and assessments 6,
+  threat models 6, incidents 9, ISMS documents 3, 1, 2 and 2 and risks 8, test notes 9, minutes 2).
+* *The repositories* of a document type are `repositories` of the configuration (`isms-incidents-<year>` stands for the years that
+  exist); a right of the configuration names an alias of it, or `configuration` with `administer-categories`.
+* *The compatibility* is computed from the notes of `test-notes`: nine documents, one unreleased with `status` `agreed`
+  (*Access review cadence*), two released with it (*Key rotation, decision of 24 November*, *Vendor onboarding questions*).
+* *The history of the configuration* is the chain of six commits of `audit-notary.yaml`, each the value of its parent with the
+  change of its diff; the head `d41c7a9` is the applied configuration of the base state, the commits of the states
+  (`f2a5c88`, `a19e3d4`, `9f3c2b8`, `3e7b1c0`, `6a41d9e`, `1a2b3c4`) follow it. The expired repositories are computed from `retention` of
+  the entries (`isms-incidents-2018`: 31 December 2018 plus seven years; `pilot-notes`: created 14 March 2025 plus one year;
+  `isms-incidents-2019` ends on 31 December 2026 and is not listed).
+
 [#_the_step_up_handler]
 == The Step-Up Handler
 
@@ -5027,12 +6039,16 @@ shape of the web app's handling.
 |*Incident reports* above
 
 |Save of the configuration
-|The request that writes the configuration repository (PROVISIONAL, added with the configuration editor)
-|with its step
+|`PUT /api/v1/admin/configuration` (PROVISIONAL, <<_configuration_save>>)
+|*Categories and configuration* above
 
 |Activation of a category
-|The request that activates a category (PROVISIONAL, added with the category editor)
-|with its step
+|`POST /api/v1/admin/categories/{category}/activation` (PROVISIONAL, <<_category_activation>>)
+|*Categories and configuration* above
+
+|Deletion of an expired repository
+|`POST /api/v1/repositories/{alias}/deletion` (PROVISIONAL, <<_expired_repositories>>)
+|*Categories and configuration* above
 |===
 
 *The method* comes from `status.stepUp` (see `GET /api/v1/status`), read before the control is pressed:
@@ -5069,8 +6085,8 @@ the dialog and is the view's. The password is never kept, logged or shown
 the view's own refusal, or `handled`) and `StepUpDialog.svelte` (the dialog and the notice). The release, the submit
 for review (`transition`) and the save for everyone of a SAMM practice send through it; `POST
 /api/v1/documents/{repository}/{id}/transitions/{t}` and `.../save` carry the member `password` like the release. The
-row of stage completion (<<_incident_stages_requests>>) uses it, and the rows of configuration save and category activation
-use it when their steps add them.
+row of stage completion (<<_incident_stages_requests>>) uses it, and so do the rows of the configuration save, the category activation
+and the deletion of an expired repository (<<_category_requests>>).
 
 *The line in the margin* ("You confirm your identity once more before the release.") is shown whenever `stepUp` is not
 `off` and the control asks; the control itself names the domain act only
@@ -5842,8 +6858,9 @@ change each one. The bodies and addresses are in <<_threat_model_requests>>:
 . *A save keeps the stored `transferred`.* `attributes.transferred` is `readOnly` in the schema and the server takes it from the
   stored file by the `id` of the threat, ignoring a value in the sent `/threats` list (a refusal code would add a request outcome
   the form kit has no text for); the transfer of UC-TM-3 is the only writer. A threat added by a save carries none.
-. *The issues of a countermeasure cannot be edited in the form kit's table.* `mitigations` is a `DataTable` and rule 13 of the form kit
-  (`web-app.adoc`) keeps an array inside a row read-only. The sheet of the lens does not use that table for the countermeasures:
+. *The issues of a countermeasure cannot be edited in the form kit's table.* `mitigations` is a `DataTable` and the form kit
+  as built (`RowEditor`) keeps an array inside a row read-only, rule 13 (`web-app.adoc`); the provisional rule of point 126
+  (<<_decided_categories>>) would edit an array of scalars one level deep, which the issues are, but no control does it yet. The sheet of the lens does not use that table for the countermeasures:
   its own editor (`CountermeasureEditor`, decision 21) takes the issue ids as one field, separated by commas, and an agent enters
   them through the REST API as well (AUN-TM-4). Left open: whether the form kit should get a control for a list of short texts, so
   that the generic form and the lens read alike. The bounds stay `maxItems` 20, unique, 1 to 64 characters. The editor keeps the
@@ -6475,3 +7492,141 @@ entries in review and the reviews of drafts (71); whether the first save of a ri
 absent (61); whether the application should keep a "next number" visible, which the first-save numbering of the library
 forbids (60); and whether the release of a risk that somebody released meanwhile answers `DOCUMENT_RELEASED` as in the other repositories (the last
 item).
+
+[#_decided_categories]
+*Decided provisionally* with the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4,
+UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodies and addresses are in
+<<_category_requests>>; the numbering goes on from the ISMS:
+
+[start=102]
+. *The addresses.* The definition and the editor of a category are `/categories/{category}/edit` (`categories.edit`, query
+  `file`, the file shown), as `change-web-3` and the open point 3 of UC-KND have it; the review of an activation is
+  `/categories/{category}/activate` (`categories.activate`), an address of its own so that a step-up returns to it, as `…/release`
+  does; the configuration editor is `/settings/configuration` (`settings.configuration`, query `at`, the commit whose changes are
+  shown), before `settings.section`. `edit` and `activate` are reserved as a document id (the routes come before
+  `categories.document`; a document id is a ULID). The query name `file` is new in `queries` of `canonical-addresses.json`, its
+  pattern refuses `..` and `//`. The list of the definitions and the creation of a category have no address: `/categories/new`
+  would be a category.
+. *The lens *Documents* is also the lens of the category administrators.* The rail shows it when a category is `generic` or the
+  user holds `administer-categories` or `administer-configuration`; its first column has the section *Definitions*
+  (`GET /api/v1/admin/categories`), a link per category to its `categories.edit`, and the act *New category*, a dialog for the id
+  and the category to copy. The start of the lens opens the documents of the one generic category as before when there is no
+  right.
+. *The rights are rights on the alias `configuration`.* `GET /api/v1/session` lists `administer-categories` and
+  `administer-configuration` as `{"repository": "configuration", "actions": [...]}`, so that its shape is unchanged. A `rights`
+  row of the configuration may name `configuration` only with `administer-categories` (AUN-AUTH-2 said "not bound to a
+  repository"); `administer-configuration` stays out of `rights` and comes from the service-level groups. A configuration
+  administrator may do whatever a category administrator may (AUN-CONF-5: "permit every change"); a category administrator
+  reads and changes no configuration. The deletion of a repository is `administer-catalogs` on `directory` (AUN-DP-4) and no
+  right of the other two.
+. *The administration is under `/api/v1/admin/`;* `GET /api/v1/categories` (the categories the documents lens shows, which its row
+  announced to extend) and `GET /api/v1/categories/{category}/schema` stay as the form kit and the lifecycle use them. The reads
+  of the administration list every category, off ones and delivered ones included, and answer `403 FORBIDDEN` to a user who
+  holds neither right. The deletion of a repository has no `admin` in its path: it belongs to the repositories, and its right
+  is the one of the directory.
+. *A definition is its files as text; the form is built in the browser, the output on the server.* `GET
+  /api/v1/admin/categories/{category}` answers the files of the layout of UC-KND (`category.yaml`, `kinds.yaml`, per document type
+  `schema.json`, `workflow.yaml` and `template.adoc`, the recipes, `messages_en.properties` and `messages_de.properties`); the
+  web app generates the form from the typed `schema.json` with the form kit and the keys of the typed messages, with sample data
+  that is never saved; only the output, which needs the template, is a request (`POST …/preview`, sanitised as the AsciiDoc
+  preview is). The formats of `category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax `{{name}}` of the mock
+  are placeholders of the library's own formats, which UC-KND, open point 6, leaves open.
+. *The draft is the caller's own and is kept with every check.* `PUT …/draft` takes the whole working set, writes it to the volume
+  (also while the Git server is unreachable) and answers the problems of the check in the same request; the editor sends it after a
+  second of rest and on *Keep*. A draft with problems is kept; only the activation refuses one. The web app has no request that
+  discards a draft (as the plan decided for documents); a draft that is never activated stays. An activation of a category does
+  not read another person's draft.
+. *One request creates a blank category or a copy.* `POST /api/v1/admin/categories` takes `id` and an optional `copyOf`, writes
+  nothing to Git and answers the address of the editor; every document type id gets the new id as its prefix, a blank category
+  has one document type `<id>-document` on a repository alias that is not configured yet. A copy is allowed of every category,
+  delivered or custom (UC-KND-2).
+. *The problems are codes with a place.* A problem is `{file, line, column, severity, code, detail}`; the codes are those of
+  <<_category_draft>>, the texts the catalogue keys `category.problem.<code>`; `error` blocks an activation, `warning` does not.
+  The check is the one of UC-KND-3 and UC-KND-1 (meta-schemas, ids, aliases, catalogs, `requires`, messages in both languages,
+  template, workflow), plus `KIND_REMOVED` for a document type that has documents and left the files (UC-KND-4).
+. *The compatibility report is a read of the draft.* `GET …/compatibility` validates the saved documents of each changed document
+  type against the draft's schema as a save does (`required` excepted), lists the unreleased ones that fail and the released
+  ones apart, at most 200 of each with the totals, and names a document only for a repository the user may read. A document's own
+  draft is not part of it. It is a `GET` because it changes nothing, and it does not need to be run before the activation: the
+  activation counts for itself.
+. *The review is the diff of the files.* `GET …/diff` has the shape of the diff of a document; a file of JSON, YAML or properties
+  is compared by its keys, a template as one change of the whole text at `""`; `from` and `to` take `active`, `draft` or a commit,
+  so that two activations compare as two releases do.
+. *The activation confirms, it does not block.* `POST …/activation` refuses with `409 DOCUMENTS_WOULD_FAIL` while saved documents
+  that are not released would fail the new schema and `acknowledgeFailing` is not `true` (UC-KND-4 proposes "activated after an
+  explicit confirmation"; the open point 5 of UC-KND is decided that way); released documents never count. The order of the
+  refusals is fixed: no right, not found, delivered, no draft or no change, the draft changed since the review
+  (`CHANGED_SINCE_REVIEW`), overtaken, id taken, invalid by now, failing documents, then the step-up, then the write.
+. *An activation is overtaken by a change of the category's files, not by every commit.* `base` of the draft is the commit of the
+  active version it started from; `409 OVERTAKEN` names the new active version, the draft stays and is not merged. A change of
+  `audit-notary.yaml` by someone else does not overtake it. The commit carries the document types the draft added to a category
+  that is on in `exclude-kinds` (`excludedKinds`), so that they stay off; a new category stays off until a configuration
+  administrator switches it on.
+. *The configuration is edited in a shape of rows.* The form kit has no map, so `rights` of the editing shape is one row per group
+  and repository; the server converts it to the map of the file. `application-version` is not part of the value. The schema of
+  the form comes with the read, generated every time, so that `categories[].id` and `exclude-kinds` offer the categories and
+  document types that exist; the labels are `category.configuration.audit-notary.field.<path>`. Every section of AUN-CONF-1 is
+  in it, and no key is required.
+. *The read of the configuration says what is applied and what is the head.* `state` is `CURRENT`, `REJECTED_HEAD`,
+  `NEWER_VERSION_HEAD` or `EMPTY`; the head carries its `status` (`APPLIED`, `REJECTED`, `SKIPPED`), its `reason` (`UNSIGNED`,
+  `SIGNER_NOT_ALLOWED`, `INVALID` with the violations, `NEWER_VERSION`) and the pseudonym of its author or `null`. The
+  `repositories` of the answer say per entry whether it is `SERVED`, `NOT_YET_SERVED` or `DELETED`, so that the editor needs no
+  second request for UC-OPS-2. Only a configuration administrator reads it.
+. *A save names the head it was made against.* `PUT /api/v1/admin/configuration` carries `head`, the commit the editor read; a
+  head that moved answers `409 OVERTAKEN` with the new head and saves nothing (AUN-CONF-5: refused, not merged). The validation
+  precedes the step-up (the flow of UC-OPS-6), and the step-up is the one of the *applied* configuration, also for the empty
+  one. A head written by a newer version, and a rejected head, are saved on top of; the server asks for no acknowledgement of
+  the newer version's changes that the save leaves out, because the web app tells it before the save (AUN-CONF-5); the
+  alternative is a member of the body that the server demands.
+. *The violations are the codes of the form kit and fifteen of the configuration.* <<_configuration_codes>>; `detail` names the
+  other pointer or the ids that the text needs (`KIND_REQUIRED` names the document type left out and the one that needs it).
+  A violation of a category switch is one of the same list; the validation is of the whole value.
+. *The history is that of `audit-notary.yaml`.* `GET …/history` lists its commits (at most 100) with their status and number of
+  changes, `GET …/diff?to=` the changes against the parent, an array as one change; the commits under `categories/` are the
+  history of their category. The page `at` selects the commit whose diff is shown; an old configuration is not read as a whole,
+  because the use case wants the difference to the one before.
+. *The switches and the repository entries are the same value.* `categories` (id and `exclude-kinds` per category, delivered
+  and custom, anything not listed is off) and `repositories` are saved with the rest; the form shows the categories with what each
+  document type needs and refuses `KIND_REQUIRED`, `UNKNOWN_KIND`, `UNKNOWN_CATEGORY` and `REPOSITORY_NOT_CONFIGURED` in words
+  that name both sides. A repository whose remote is missing or not reachable is applied and shows `NOT_YET_SERVED`; the remote is
+  not checked at the save.
+. *The empty installation needs no request of its own.* A session whose only right is `administer-configuration` is a session
+  with a right: the start page shows the notice of the empty configuration, with the rejected head named, and the link to
+  `/settings/configuration`; the first save has `"head": null`. The mock walks it with a profile of its own, `new-installation`,
+  because a state cannot change the rights of a session.
+. *Two events.* `configuration-applied` `{"commit"}` goes to every session after a configuration took effect, so that the web app
+  reads the session, the categories and the status again; `category-activated` `{"category", "commit"}` goes to the sessions that
+  may read a repository of the category and to the administrators, so that an open form reads its schema again.
+. *An expired repository is a Due item of the kind `expired`,* with the lens `settings`, `address` `null` and the members
+  `repository`, `retention`, `basis` (`YEAR_END`, `CREATION`) and `startedOn`; `due` is the day the retention ended. It is shown to
+  a user with `administer-catalogs` on `directory` only (AUN-DP-4). The item opens a dialog on the start page, not a page.
+. *The deletion is a confirmed request that asks the step-up.* `POST /api/v1/repositories/{alias}/deletion` writes the record and
+  removes the local copy; the dialog names the repository, says that its documents leave the application and that the remote
+  and the backups are the operator's; it asks the step-up when it is enabled (AUN-DP-4 and UC-OPS-4 ask none; a deletion cannot be
+  undone). The server refuses a repository that has not expired (`409 NOT_EXPIRED`, `endsOn`).
+. *A deleted repository stays in the configuration until it is removed,* shown as `DELETED` with its date in the read of the
+  configuration; removing it is a save of the editor. There is no request that removes it from `repositories` on its own.
+. *The mock uses a custom `test-note` with an unactivated change, a custom `meeting-minutes` that is off and holds documents, a
+  custom `supplier-assessment` that is off, and four delivered categories,* and the third profile `new-installation` for UC-OPS-1;
+  the rights of a profile are static, so a save that changes the rights of the session does not change what the session lists.
+. *An array of scalars inside a row of the configuration is edited in the row.* `rights[].actions` (at least one action) and
+  `categories[].exclude-kinds` are arrays inside the rows of a `DataTable`; rule 13 of the form kit
+  (xref:web-app.adoc#_choosing_the_component[AUN-WEB-4, Choosing the Component]) would show them as plain data, and a new `rights` row
+  could never be completed. The row editor therefore shows an array of scalars as a `DataTable` with one column, one level deep; an
+  edit of another field of the row sends the array as it was. The mock needs no change: the schema is the one printed above.
+
+For the owner, besides the questions of the earlier points: whether a configuration administrator should be permitted every
+request of a category administrator, as AUN-CONF-5 says, or only the configuration, and whether the rights `administer-categories`
+and `administer-configuration` should be listed under the alias `configuration` in the session or in a member of their own (104);
+whether the `rights` of the file should be a list of rows instead of a map, so that the form needs no conversion, and whether the
+schema of the configuration form should be bundled with the application instead of generated at every read (114); whether the
+draft of a category may be shared between category administrators and whether a draft may be discarded (107); whether an activation
+should be blocked, not confirmed, while saved documents would fail the new schema (112, the open point 5 of UC-KND); whether the
+compatibility report may name documents of a restricted repository to an administrator who may not read it (110); whether the
+history of the configuration should include the commits of the categories and whether an old configuration should be readable as
+a whole (118); whether the server should demand an acknowledgement of what a save on a newer version's head leaves out, and
+whether the first save of the empty configuration should ask the step-up of the default configuration (116, 120); whether the
+deletion of a repository should ask the step-up and whether a configuration administrator should see the Due item (122, 123);
+whether the formats of `category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106);
+whether the list of the definitions should have an address of its own (102); and whether the row editor of the form kit may
+show an array of scalars inside a row as a table of one column, so that a `rights` row can be completed (126).

@@ -180,6 +180,32 @@ describe('scenarioFetch', () => {
       });
     });
 
+    it('answers the administration of the categories and the configuration by the rights on the alias configuration, like the mock', async () => {
+      const ADMIN = '/api/v1/admin';
+      const configuration = scenarioFetch('config-admin');
+      const diff = async (query: string) =>
+        await configuration.fetch(`${ADMIN}/configuration/diff${query}`);
+      expect((await (await diff('?to=d41c7a9')).json()).to).toBe('d41c7a9');
+      expect((await (await diff('?to=0b9d2e4')).json()).from).toBeNull();
+      expect((await diff('')).status).toBe(422);
+      expect((await diff('?to=zzz')).status).toBe(422);
+      expect((await diff('?to=0000000')).status).toBe(404);
+      // a key without query answers any query: the default diff of a category with a pair of names
+      const categories = scenarioFetch('category-admin');
+      const pair = await categories.fetch(
+        `${ADMIN}/categories/test-note/diff?from=active&to=draft`,
+      );
+      expect((await pair.json()).sections).toHaveLength(3);
+      expect((await categories.fetch(`${ADMIN}/categories/test-note`)).status).toBe(200);
+      expect((await categories.fetch(`${ADMIN}/categories/nope`)).status).toBe(404);
+      // the right belongs to the profile: the other administrator and the workshop are refused
+      expect((await categories.fetch(`${ADMIN}/configuration`)).status).toBe(403);
+      expect((await scenarioFetch('workshop').fetch(`${ADMIN}/categories`)).status).toBe(403);
+      expect((await (await configuration.fetch('/api/v1/session')).json()).rights).toEqual([
+        { repository: 'configuration', actions: ['administer-configuration'] },
+      ]);
+    });
+
     it('searches the index of the repositories the rights read, like the handler of the mock', async () => {
       const scenario = scenarioFetch('workshop');
       const search = async (query: string) => await scenario.fetch(`/api/v1/search${query}`);

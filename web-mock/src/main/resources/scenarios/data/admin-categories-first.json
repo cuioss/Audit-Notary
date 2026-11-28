@@ -1,0 +1,105 @@
+{
+  "categories": [
+    {
+      "id": "samm",
+      "origin": "delivered",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "scope",
+          "repository": "samm-assessments",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        },
+        {
+          "id": "assessment",
+          "repository": "samm-assessments",
+          "enabled": true,
+          "requires": [
+            "scope"
+          ],
+          "documents": 0
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "threat-models",
+      "origin": "delivered",
+      "enabled": false,
+      "kinds": [
+        {
+          "id": "threat-model",
+          "repository": "threat-models",
+          "enabled": false,
+          "requires": [],
+          "documents": 0
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "incident-reports",
+      "origin": "delivered",
+      "enabled": false,
+      "kinds": [
+        {
+          "id": "incident",
+          "repository": "isms-incidents-<year>",
+          "enabled": false,
+          "requires": [],
+          "documents": 0
+        }
+      ],
+      "active": null,
+      "draft": null
+    },
+    {
+      "id": "isms",
+      "origin": "delivered",
+      "enabled": true,
+      "kinds": [
+        {
+          "id": "policy",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        },
+        {
+          "id": "isms-scope",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        },
+        {
+          "id": "audit-report",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        },
+        {
+          "id": "management-review",
+          "repository": "isms-core",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        },
+        {
+          "id": "risk",
+          "repository": "isms-register",
+          "enabled": true,
+          "requires": [],
+          "documents": 0
+        }
+      ],
+      "active": null,
+      "draft": null
+    }
+  ]
+}
