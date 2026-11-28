@@ -453,14 +453,17 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(0, empty.path("value").size()));
                 var stream = new CategoryAdminStatesTest.Stream(client);
                 // the default configuration asks the step-up for the first save: the person confirms, then the save is accepted
-                var asked = client.change("PUT", CONFIG, "{\"head\":null,\"value\":{}}");
+                // the editor sends the value of the first configuration with `head: null`; the mock does not read the body, the state decides
+                var value = MockClient.MAPPER.writeValueAsString(data("admin-configuration-first.json").path("value"));
+                var request = "{\"head\":null,\"value\":" + value + "}";
+                var asked = client.change("PUT", CONFIG, request);
                 assertAll(
                         () -> assertEquals(403, asked.statusCode()),
                         () -> assertEquals("STEP_UP_REQUIRED", json(asked).path("outcome").asText()),
                         () -> assertEquals("/api/v1/auth/login?step-up=mfa", json(asked).path("stepUp").asText()),
                         () -> assertEquals("first-configuration-stepped-up", stateOf(client)),
                         () -> assertEquals(data("admin-configuration-empty.json"), get(client, CONFIG), "nothing is written before the confirmation"));
-                var saved = client.change("PUT", CONFIG, "{\"head\":null,\"value\":{}}");
+                var saved = client.change("PUT", CONFIG, request);
                 assertAll(
                         () -> assertEquals(200, saved.statusCode()),
                         () -> assertEquals("1a2b3c4", json(saved).path("commit").asText()),
@@ -469,6 +472,7 @@ class ConfigurationAdminStatesTest {
                 var read = get(client, CONFIG);
                 var categories = list(get(client, "/api/v1/admin/categories").path("categories"));
                 assertAll(
+                        () -> assertEquals(MockClient.MAPPER.readTree(value), read.path("value"), "what was saved is the value that was sent"),
                         () -> assertEquals("CURRENT", read.path("state").asText()),
                         () -> assertEquals("1a2b3c4", read.path("applied").path("commit").asText()),
                         () -> assertEquals(3, read.path("value").path("repositories").size()),

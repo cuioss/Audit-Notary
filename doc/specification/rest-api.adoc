@@ -6858,8 +6858,9 @@ change each one. The bodies and addresses are in <<_threat_model_requests>>:
 . *A save keeps the stored `transferred`.* `attributes.transferred` is `readOnly` in the schema and the server takes it from the
   stored file by the `id` of the threat, ignoring a value in the sent `/threats` list (a refusal code would add a request outcome
   the form kit has no text for); the transfer of UC-TM-3 is the only writer. A threat added by a save carries none.
-. *The issues of a countermeasure cannot be edited in the form kit's table.* `mitigations` is a `DataTable` and rule 13 of the form kit
-  (`web-app.adoc`) keeps an array inside a row read-only. The sheet of the lens does not use that table for the countermeasures:
+. *The issues of a countermeasure cannot be edited in the form kit's table.* `mitigations` is a `DataTable` and the form kit
+  as built (`RowEditor`) keeps an array inside a row read-only, rule 13 (`web-app.adoc`); the provisional rule of point 126
+  (<<_decided_categories>>) would edit an array of scalars one level deep, which the issues are, but no control does it yet. The sheet of the lens does not use that table for the countermeasures:
   its own editor (`CountermeasureEditor`, decision 21) takes the issue ids as one field, separated by commas, and an agent enters
   them through the REST API as well (AUN-TM-4). Left open: whether the form kit should get a control for a list of short texts, so
   that the generic form and the lens read alike. The bounds stay `maxItems` 20, unique, 1 to 64 characters. The editor keeps the
