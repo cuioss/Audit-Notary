@@ -231,4 +231,11 @@
     font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
+
+  /* The summary of the folded filters is a target: 44 px on a phone (AUN-WEB-2). */
+  @media (max-width: 599px) {
+    .column :global(.disclosure__summary) {
+      min-block-size: 44px;
+    }
+  }
 </style>

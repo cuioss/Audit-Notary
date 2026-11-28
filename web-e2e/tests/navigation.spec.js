@@ -45,8 +45,20 @@ const ADDRESSES = [
   ['/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1', 'incidents-view', 'Incidents', 'Incidents'],
   // Part B of the lens (the new incident and the release) shows the placeholder until it is built.
   ['/incidents/2026/new', 'incidents-view', 'Incidents', 'Incidents'],
-  // The risk register is the next part of the lens ISMS and shows the placeholder until it is built.
-  ['/isms/risks/r-012', 'lens-view', 'ISMS', 'ISMS'],
+  // The risk register of the lens ISMS: the list, a risk and an earlier release of it, a new risk (alone and from a gap), the
+  // release and the comparison of two releases.
+  ['/isms/risks', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risks/r-012', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risks/r-004?at=v1', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risks/new', 'risks-view', 'ISMS', 'ISMS'],
+  [
+    `/isms/risks/new?origin=${encodeURIComponent('samm-assessments:assessment/payments-2026-q2#sm')}`,
+    'risks-view',
+    'ISMS',
+    'ISMS',
+  ],
+  ['/isms/risks/r-018/release', 'release-view', 'ISMS', 'Release'],
+  ['/isms/risks/r-004/compare?from=v2&to=v3', 'document-compare-view', 'ISMS', 'ISMS'],
   ['/isms', 'isms-view', 'ISMS', 'ISMS'],
   ['/isms/documents', 'isms-view', 'ISMS', 'ISMS'],
   ['/isms/documents?kind=policy', 'isms-view', 'ISMS', 'ISMS'],
