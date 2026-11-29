@@ -4,13 +4,15 @@
  * the view that proves the page is drawn. The sweep checks the table against the file, so a new route fails the suite until
  * it has a row here.
  *
- * A row is `[name, route, scenario, address, view]`:
+ * A row is `[name, route, scenario, address, view, ready]`:
  *
  * - `name` names the state in the title of a test; the first row of a route carries the route id as its name.
  * - `route` is the route id of `canonical-addresses.json` the address belongs to.
  * - `scenario` is the profile of the mock, `name` or `name#state` (web-mock/README.adoc).
  * - `address` is a canonical address, with its query.
  * - `view` is the test id the page shows when it is drawn (the same ids as `router-coverage.test.ts`).
+ * - `ready` is optional: the test id of a part that the view draws only after its own request is answered (the view test id
+ *   is there before). The passes wait for it before they audit, so that the part is not left out.
  */
 
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
@@ -32,7 +34,7 @@ export const SHELL_VIEWS = [
 
   ['samm', 'samm', 'workshop', '/samm', 'samm-view'],
   ['samm.new', 'samm.new', 'workshop', '/samm/new', 'samm-view'],
-  ['samm.scope', 'samm.scope', 'workshop', '/samm/payments', 'samm-view'],
+  ['samm.scope', 'samm.scope', 'workshop', '/samm/payments', 'samm-view', 'targets'],
   ['samm.assessment.new', 'samm.assessment.new', 'workshop', '/samm/payments/new', 'samm-view'],
   ['samm.assessment', 'samm.assessment', 'workshop', '/samm/payments/2026-q4', 'samm-view'],
   ['samm.release', 'samm.release', 'release', '/samm/payments/2026-q4/release', 'release-view'],

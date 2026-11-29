@@ -97,9 +97,12 @@ function nameOf(element) {
  *
  * @param page the page
  * @param view the test id of the view
+ * @param ready the test id of a part that the view draws only after its own request is answered, or undefined; the audit
+ * must not run before it is there, or the controls of the part go unchecked
  */
-export async function settle(page, view) {
+export async function settle(page, view, ready) {
   await expect(page.getByTestId(view).first()).toBeVisible();
+  if (ready) await expect(page.getByTestId(ready).first()).toBeVisible();
   await expect(page.locator('main').getByText(/^(Loading…|Wird geladen…)$/)).toHaveCount(0);
   // The shell draws the title of the lens at once; the rest follows the answers of the mock.
   await page.waitForTimeout(150);
@@ -138,9 +141,11 @@ export function smallTargets(page) {
             return false;
           if (element.matches('.skip')) return false;
           if (element.tagName === 'A' && getComputedStyle(element).display === 'inline') {
-            const own = element.textContent.trim();
-            const around = (element.parentElement?.textContent ?? '').trim();
-            if (around !== own) return false;
+            // A link in a running text has words around it; a row of links (a navigation, the actions of a group) has
+            // nothing but the links and their separators, so every link is a target.
+            const rest = element.parentElement?.cloneNode(true);
+            rest?.querySelectorAll('a').forEach((link) => link.remove());
+            if (/\p{L}/u.test(rest?.textContent ?? '')) return false;
           }
           return true;
         })
@@ -170,9 +175,10 @@ export function smallTargets(page) {
  * it shows a focus ring, and the controls that no stop reached. A radio button stands for its group, as the browser has it.
  *
  * @param page the page
- * @returns `{ stops, missed, positive }`: the stops in order (`index` is the place in the document order of the controls,
+ * @returns `{ stops, missed, positive, end, total }`: the stops in order (`index` is the place in the document order of the controls,
  * -1 for a stop that is no listed control), the names of the controls that were not reached, and the names of the controls
- * that put themselves in front of the order with a positive tabindex
+ * that put themselves in front of the order with a positive tabindex, why the walk ended (`browser`, `wrapped`, `stuck` or
+ * `limit`) and the number of listed controls
  */
 export async function walkWithTab(page) {
   const total = await page.evaluate(
@@ -184,6 +190,9 @@ export async function walkWithTab(page) {
     { selector: REACHABLE, listSource: listControls.toString() },
   );
   const stops = [];
+  // Why the walk ended: `browser` (the focus left the page), `wrapped` (it went back to the start), `stuck` (ten presses on one
+  // control) or `limit` (the presses ran out).
+  let end = 'limit';
   // A date field has three stops, so the round can need more presses than there are controls.
   for (let press = 0; press < Math.min(total * 3 + 10, 600); press += 1) {
     await page.keyboard.press('Tab');
@@ -230,11 +239,19 @@ export async function walkWithTab(page) {
     // After the last control the focus goes to the browser (or stays, in a headless one): the walk is one round, and a
     // control with parts (a date with a time has seven stops) keeps the focus for a few presses only. A trap shows as controls that are not reached.
     const before = stops.at(-1);
-    if (stop.body && stops.length > 0) break;
-    if (before && !before.body && stop.index >= 0 && stop.index < before.index) break;
-    const run = stops.slice(-10);
-    if (run.length === 10 && run.every((other) => other.index === stop.index && stop.index >= 0))
+    if (stop.body && stops.length > 0) {
+      end = 'browser';
       break;
+    }
+    if (before && !before.body && stop.index >= 0 && stop.index < before.index) {
+      end = 'wrapped';
+      break;
+    }
+    const run = stops.slice(-10);
+    if (run.length === 10 && run.every((other) => other.index === stop.index && stop.index >= 0)) {
+      end = 'stuck';
+      break;
+    }
     stops.push(stop);
   }
   const reached = new Set(stops.filter((stop) => !stop.body).map((stop) => stop.index));
@@ -259,7 +276,7 @@ export async function walkWithTab(page) {
       .filter((element) => Number(element.getAttribute('tabindex')) > 0)
       .map((element) => element.tagName.toLowerCase()),
   );
-  return { stops, missed, positive };
+  return { stops, missed, positive, end, total };
 }
 
 /**
@@ -270,7 +287,7 @@ export async function walkWithTab(page) {
  * @param view the name of the view, for the message
  */
 export async function expectKeyboardWalk(page, view) {
-  const { stops, missed, positive } = await walkWithTab(page);
+  const { stops, missed, positive, end, total } = await walkWithTab(page);
   const real = stops.filter((stop) => !stop.body);
   expect(positive, `${view}: a positive tabindex puts a control in front of the order`).toEqual([]);
   const last = real.slice(-3).map((stop) => `${stop.index} ${stop.name}`);
@@ -278,6 +295,16 @@ export async function expectKeyboardWalk(page, view) {
     missed,
     `${view}: controls the Tab key does not reach (${real.length} stops, the last: ${last.join(' | ')})`,
   ).toEqual([]);
+  // The end of the walk: the focus leaves the page or goes back to the start, or, in a headless browser that does not hand the
+  // focus to its chrome, it stays on the last control. It stays anywhere else when a control holds it (a trap), and the presses
+  // never run out on a page whose controls all have stops.
+  expect(end, `${view}: the walk ended because the presses ran out`).not.toBe('limit');
+  if (end === 'stuck') {
+    expect(
+      real.at(-1)?.index,
+      `${view}: the focus sticks on a control that is not the last one`,
+    ).toBeGreaterThanOrEqual(total - 1);
+  }
   const indexes = real.map((stop) => stop.index).filter((index) => index >= 0);
   expect(indexes, `${view}: the order of the Tab key is the order of the document`).toEqual(
     [...indexes].sort((a, b) => a - b),
