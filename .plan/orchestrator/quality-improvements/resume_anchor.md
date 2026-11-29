@@ -1,0 +1,1 @@
+Run /plan-orchestrator next slug=quality-improvements: wave 1 is PLAN-01 (shared kit) with PLAN-02 (logic modules); they share PersonPicker, ReadValue and both message catalogues, so next asks before pairing them. PLAN-05 (validation timing) waits for PLAN-01 and then pairs with a free view plan. All design questions are settled (handle-open 2026-11-29).

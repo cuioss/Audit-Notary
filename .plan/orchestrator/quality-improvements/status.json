@@ -1,0 +1,21 @@
+{
+  "kind": "orchestrator",
+  "title": "Quality improvements",
+  "phase": "orchestrating",
+  "workstreams": [
+    {
+      "id": "WS-01",
+      "slug": "foundations",
+      "status": "active"
+    },
+    {
+      "id": "WS-02",
+      "slug": "views",
+      "status": "active"
+    }
+  ],
+  "metadata": {
+    "parallelization_scope": "2"
+  },
+  "created": "2026-11-29T18:27:49Z"
+}

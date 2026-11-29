@@ -1,0 +1,24 @@
+<!-- GENERATED FILE — never hand-edit. Rendered from this epic's ledger (status.json, resume_anchor.md, queue/*.json) by `orchestrator regenerate-view --slug quality-improvements`. On a merge conflict in this file, do not merge it by hand: merge the source files, run `orchestrator regenerate-view --slug quality-improvements`, and `git add` the result. -->
+
+# Queue view: Quality improvements
+
+## START HERE
+
+**Resume anchor**: Run /plan-orchestrator next slug=quality-improvements: wave 1 is PLAN-01 (shared kit) with PLAN-02 (logic modules); they share PersonPicker, ReadValue and both message catalogues, so next asks before pairing them. PLAN-05 (validation timing) waits for PLAN-01 and then pairs with a free view plan. All design questions are settled (handle-open 2026-11-29).
+**Phase**: orchestrating
+**Queue** (staged, in order):
+1. PLAN-01 (WS-01)
+2. PLAN-02 (WS-01)
+3. PLAN-03 (WS-02)
+4. PLAN-04 (WS-02)
+5. PLAN-05 (WS-01)
+
+## Ordered Queue
+
+| # | Plan | Workstream | Status | Surface (expected) | Lane |
+|---|------|------------|--------|--------------------|------|
+| 1 | PLAN-01 | WS-01 | staged | .claude/skills/audit-notary-design/SKILL.md; doc/concepts/visual-design.adoc; web-app/.stylelintrc.json; web-app/src/lib/brand/MascotFigure.svelte; web-app/src/lib/components/; web-app/src/lib/documents/LeaveGuard.svelte; web-app/src/lib/focus.ts; web-app/src/lib/forms/AsciiDocField.svelte; web-app/src/lib/forms/AsciiDocView.svelte; web-app/src/lib/forms/CatalogPicker.svelte; web-app/src/lib/forms/DataTable.svelte; web-app/src/lib/forms/DocumentRefField.svelte; web-app/src/lib/forms/PersonPicker.svelte; web-app/src/lib/forms/ReadValue.svelte; web-app/src/lib/forms/ResolvedValue.svelte; web-app/src/lib/forms/SafeNodes.svelte; web-app/src/lib/forms/SchemaField.svelte; web-app/src/lib/forms/SchemaForm.svelte; web-app/src/lib/forms/TableField.svelte; web-app/src/lib/forms/sanitize.ts; web-app/src/lib/shell/; web-app/src/lib/stepup/StepUpDialog.svelte; web-app/src/lib/templates/; web-app/src/lib/views/SettingsView.svelte; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-app/src/routes/+layout.svelte; web-app/src/styles/; web-e2e/ | plan-marshall |
+| 2 | PLAN-02 | WS-01 | staged | web-app/src/lib/api/client.ts; web-app/src/lib/categories/editor.svelte.ts; web-app/src/lib/configuration/editor.svelte.ts; web-app/src/lib/configuration/period.ts; web-app/src/lib/directory/directory.ts; web-app/src/lib/documents/saveLabel.ts; web-app/src/lib/forms/DateTimeField.svelte; web-app/src/lib/forms/PersonPicker.svelte; web-app/src/lib/forms/ReadValue.svelte; web-app/src/lib/forms/dateTime.ts; web-app/src/lib/i18n/format.ts; web-app/src/lib/i18n/index.ts; web-app/src/lib/incidents/model.ts; web-app/src/lib/reports/chart.ts; web-app/src/lib/reports/reports.ts; web-app/src/lib/theme.ts; web-app/src/lib/threats/wizard.svelte.ts; web-app/src/lib/views/documents/CategoryListColumn.svelte; web-app/src/lib/views/documents/DocumentSheet.svelte; web-app/src/lib/views/documents/ReleaseFlow.svelte; web-app/src/lib/views/incidents/IncidentSheet.svelte; web-app/src/lib/views/threats/RecipeWizardSheet.svelte; web-app/src/lib/views/threats/ThreatModelSheet.svelte; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties | plan-marshall |
+| 3 | PLAN-03 | WS-02 | staged | web-app/src/lib/views/DueView.svelte; web-app/src/lib/views/NotFoundView.svelte; web-app/src/lib/views/WelcomeView.svelte; web-app/src/lib/views/access/; web-app/src/lib/views/catalogs/; web-app/src/lib/views/categories/; web-app/src/lib/views/configuration/; web-app/src/lib/views/directory/; web-app/src/lib/views/documents/; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/ | plan-marshall |
+| 4 | PLAN-04 | WS-02 | staged | doc/specification/rest-api.adoc; web-app/src/lib/api/; web-app/src/lib/views/incidents/; web-app/src/lib/views/isms/; web-app/src/lib/views/reports/; web-app/src/lib/views/samm/; web-app/src/lib/views/threats/; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/; web-mock/src/main/resources/scenarios/data/ | plan-marshall |
+| 5 | PLAN-05 | WS-01 | staged | .claude/skills/audit-notary-design/SKILL.md; doc/specification/web-app.adoc; web-app/src/lib/forms/RowEditor.svelte; web-app/src/lib/forms/SchemaField.svelte; web-app/src/lib/forms/SchemaForm.svelte; web-app/src/lib/forms/SchemaForm.test.ts; web-app/src/lib/forms/table.test.ts | plan-marshall |
