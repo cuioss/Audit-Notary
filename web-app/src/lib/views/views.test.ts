@@ -8,7 +8,6 @@ import { currentLocale } from '../i18n';
 import { session } from '../stores/app';
 import AppRouter from './AppRouter.svelte';
 import DueView from './DueView.svelte';
-import LensPlaceholderView from './LensPlaceholderView.svelte';
 import SettingsView from './SettingsView.svelte';
 import WelcomeView from './WelcomeView.svelte';
 
@@ -277,13 +276,5 @@ describe('AppRouter', () => {
     const [path, search = ''] = pathname.split('?');
     render(AppRouter, { pathname: path, search: search ? `?${search}` : '', onnavigate: () => {} });
     expect(await screen.findByTestId(testId)).toBeInTheDocument();
-  });
-
-  // Every canonical address has a view now, so the placeholder is reached by no route; it stays until it is removed with the
-  // last step of the plan, and its own test keeps it honest until then.
-  it('names the route of a lens view that is not built yet, in the placeholder view', async () => {
-    render(LensPlaceholderView, { titleKey: 'lens.isms', route: 'isms.risks' });
-    expect(await screen.findByTestId('lens-route')).toHaveAttribute('data-route', 'isms.risks');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ISMS');
   });
 });
