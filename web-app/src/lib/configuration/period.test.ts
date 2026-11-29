@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { periodWords } from './period';
+import { isPeriodField, periodWords } from './period';
 
 /** The periods of the configuration in words (rest-api.adoc, The Configuration, the Shape of the Form). */
 describe('periodWords', () => {
@@ -34,5 +34,16 @@ describe('periodWords', () => {
     ]) {
       expect(periodWords(text, 'en', 'x'), text).toBeNull();
     }
+  });
+});
+
+/** Where a period is read as words: the form of the configuration, by the name of the property. */
+describe('isPeriodField', () => {
+  it('holds for the periods of the configuration and for nothing else', () => {
+    expect(isPeriodField('configuration', 'retention')).toBe(true);
+    expect(isPeriodField('configuration', 'max-age')).toBe(true);
+    expect(isPeriodField('configuration', 'alias')).toBe(false);
+    // A property of a document that happens to be called like one stays as it is.
+    expect(isPeriodField('isms', 'interval')).toBe(false);
   });
 });

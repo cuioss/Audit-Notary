@@ -89,9 +89,8 @@ describe('the confirmation of a deletion', () => {
     expect(
       within(dialog).getByRole('heading', { name: 'Delete the repository isms-incidents-2018?' }),
     ).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(
-      'Dec 31, 2025'.replace('Dec', 'December').replace('Dec 31', 'December 31'),
-    );
+    expect(dialog).toHaveTextContent('Ended on');
+    expect(dialog).toHaveTextContent('December 31, 2025');
     expect(dialog).toHaveTextContent('Its documents leave this application');
     expect(dialog).toHaveTextContent(
       'The copy on the Git server and the backups are not touched. Your operator deletes them.',
@@ -232,6 +231,9 @@ describe('what the answers of the server say', () => {
     expect(failure).toHaveAttribute('data-kind', 'not-expired');
     expect(failure).toHaveTextContent('has not ended: it ends on December 31, 2026');
     expect(failure).toHaveTextContent('Nothing was deleted.');
+    // The day the list said it ended on is no longer true: the question does not say it.
+    expect(screen.getByTestId('expired-dialog')).not.toHaveTextContent('Ended on');
+    expect(screen.getByTestId('expired-dialog')).not.toHaveTextContent('December 31, 2025');
     expect(screen.queryByTestId('expired-act')).toBeNull();
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });

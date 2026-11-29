@@ -193,7 +193,7 @@ each one:
 
 . The configuration editor is one page, `/settings/configuration`, which is also the first save of an installation without a
   configuration; a configuration administrator is led there from the start page and from the settings, in words.
-. A violation is listed once with its place in words and marked where it stands; the save is offered when something changed or the
+. A violation is listed once with its place in words, marked where it stands, and leads there; the save is offered when something changed or the
   head is not in force, and the identity is asked last, with the edit kept for the return from the identity provider.
 . An edit that another change overtook is carried over section by section, and the sections both changed are named.
 . An expired repository is an entry of *Due* with the act *Review deletion*; the deletion is confirmed in a dialog that says what

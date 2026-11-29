@@ -1003,7 +1003,9 @@ describe('the category administration and the configuration editor', () => {
     expect(lensOf('settings.configuration')).toBe('settings');
     expect(routeTitleKey('categories.edit')).toBe('lens.categories');
     expect(routeTitleKey('categories.activate')).toBe('lens.categories');
-    expect(routeTitleKey('settings.configuration')).toBe('lens.settings');
+    // The editor names itself in the title of the document; its way back to the settings is the breadcrumb.
+    expect(routeTitleKey('settings.configuration')).toBe('configuration.title');
+    expect(routeTitleKey('settings.profile')).toBe('lens.settings');
     expect(routesUnder('categories')).toEqual(
       expect.arrayContaining(['categories.edit', 'categories.activate']),
     );

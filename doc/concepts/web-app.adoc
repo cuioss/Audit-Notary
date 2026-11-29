@@ -370,10 +370,10 @@ each one:
 . The configuration editor is a sheet on the desk: what the installation does with its repositories, the form generated from the
   schema of the read, the categories at a glance, the history with the record of a chosen change. The form speaks the domain (the
   rights as *Read*, *Edit*, *Approve and release*), shows no hash and no technical term, and lists a violation once with its place in
-  words. The act is *Save for everyone*; the identity is asked last and the edit is kept for the return.
+  words, each line leading to the field or the row it is about. The page names itself *Configuration* in the top bar, with the settings as the way back. The act is *Save for everyone*; the identity is asked last and the edit is kept for the return.
 . The head is told before the form: a rejected head with its reason and the rules it broke, a head of a newer version with what a save
   leaves out, an empty installation with what to enter first. The start page leads a configuration administrator there in words.
-. An edit that was overtaken is carried over section by section, naming the sections both changed.
+. An edit that was overtaken is carried over section by section, naming the sections both changed, each as a way to its place.
 . An expired repository is an entry of the daybook with the act *Review deletion*; its confirmation says what leaves the application and
   what stays with the operator, and cannot be undone.
 . The row editor shows an array of scalars inside a row as a table of one column (point 126, built).

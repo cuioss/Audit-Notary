@@ -7750,17 +7750,21 @@ may change each one. The numbering goes on:
   other control), the categories at a glance and the history. The way there is a section of `/settings` and, on the start page, a
   notice of the state of the configuration; a person without `administer-configuration` sees one sentence that the configuration is
   not theirs to change and the page asks the server for nothing (also in `workshop`, `read-only`, `category-admin` and
-  `catalog-admin`); a `403` of the read says the same. A read that fails says that the page cannot be opened.
+  `catalog-admin`); a `403` of the read says the same. A read that fails says that the page cannot be opened. The page names itself
+  *Configuration* in the title of the document and in the path of the top bar, whose first step, *Settings*, is the way back (the
+  breadcrumb, as for the entry of the person); a form of lists gives its tables the whole width of the form, so that the rows of the
+  repositories, the access and the categories read as table rows on a desk and only stand as blocks on a phone.
 . *The form speaks the domain and shows no identity of a commit.* The labels, helps and offered values are the catalogue keys
   `category.configuration.audit-notary.field.<path>` (`.help`, `.option.<value>`); a right is *Read*, *Edit*, *Approve and release*,
   *Administer the catalogs*, *Administer the categories*, never its name; the offered categories and document types are named from
   `GET /api/v1/admin/categories` (the name of the category, the typed name of the document type), so the form needs no key per
-  category. A period is typed in the shape of the file (the help explains `PT5M` and `P7Y`) and read as words wherever it is shown
-  without being typed (*7 years*, *5 minutes*, *Without an end*). A change of the history is named by its time and its author; the
+  category. A period is typed in the shape of the file (said once for the form, `PT5M` and `P7Y`; each field has a short example of its
+  own) and read as words wherever it is shown without being typed: the cells of the lists and the record of a change (*7 years*,
+  *5 minutes*, *Without an end*). A change of the history is named by its time and its author; the
   hash is only in the address (`?at=`) and is shown nowhere.
 . *A violation is told once as a list and marked where it stands.* After a `422 VALIDATION` the page lists every violation as its
-  place in words (*Repositories, entry 4 › Alias*) and the text `form.error.<code>`, and the form marks the field or the row; the
-  validation comes before the identity is asked. `detail` is put into words by the page before it reaches the text: the other
+  place in words (*Repositories, entry 4 › Alias*) and the text `form.error.<code>`, and the form marks the field or the row, and each line leads to it (the field is shown and takes the focus, a row leads to
+  the first act of the row); the validation comes before the identity is asked. `detail` is put into words by the page before it reaches the text: the other
   place of a pair (`with`) as its place, the document types of `KIND_REQUIRED` as their names. `FieldError` gains the optional
   `detail`, the form kit puts it into the text of the error (`FormContext.detailAt`), and the other errors of a form and of a row
   editor carry it too.
@@ -7769,14 +7773,15 @@ may change each one. The numbering goes on:
   installation with an empty form does not (a first configuration without a repository is nothing to write), and says so beside the
   act. The request is sent through the step-up handler with `asks: false`: the password dialog opens, or the app leaves for the
   confirmation of the identity, only when the server answers `STEP_UP_REQUIRED`, after the check of the value. The edit is kept in
-  `sessionStorage` (`audit_notary_configuration_pending`: the head and the value) while the app leaves, and taken back once on the
+  `sessionStorage` (`audit_notary_configuration_pending`: the head and the value) while the app leaves, with no question asked about leaving
+  the page then (the edit is kept; where the tab refuses it, the question stays), and taken back once on the
   return when the head is still the one it was typed on, with the note *Your changes are back*; a head that moved meanwhile
   drops it and says so (PROVISIONAL: to be replaced by the pending action of Token Sheriff, SESSION-8). The commit of a save is
   not shown; the result says *Saved for everyone at <time>*.
 . *An overtaken edit is carried over, section by section.* After `409 OVERTAKEN`, and when `configuration-applied` names a commit
   that is not the page's own, the configuration is read again; a top-level section the person did not change takes the newer
   content, a section they changed stays as they typed it, and the sections both changed are named (*yours replace the other
-  ones: Drafts*), so that saving does not undo the other change unawares. The notice names who saved and when. The save then names
+  ones:* and a link to each section, which shows it and takes the focus), so that saving does not undo the other change unawares. The notice names who saved and when. The save then names
   the new head. A change by someone else while nothing was typed is taken over with a short notice.
 . *The head is told before the form, in domain words.* A rejected head names its time, its reason (*It was not signed*, *It was signed
   by someone who may not sign configurations*, *It breaks rules of the configuration*, each with the rules as the list of point 149
@@ -7815,8 +7820,8 @@ may change each one. The numbering goes on:
   *Do not delete* first, and a line says that the identity is confirmed once more where it is. The request is sent through the step-up
   handler with `asks: false`; when the app leaves for the confirmation, the alias is kept in `sessionStorage`
   (`audit_notary_deletion_pending`) and the question is asked again on the return with the note that nothing is deleted yet and one
-  act finishes it (nothing is deleted by a return). `409 NOT_EXPIRED` names the day the retention ends, `404 NOT_FOUND` says that the
-  repository is not served; both read the list again and leave only the way out; `503 GIT_UNAVAILABLE` and every other refusal say that
+  act finishes it (nothing is deleted by a return). `409 NOT_EXPIRED` names the day the retention ends (the question then no longer says the day it ended on), `404 NOT_FOUND` says
+  that the repository is not served; both read the list again and leave only the way out; `503 GIT_UNAVAILABLE` and every other refusal say that
   nothing was deleted and leave the act. After `DELETED` the dialog closes, the list is read again and a notice above it names the
   repository and the day.
 . *The pieces of the part.* `lib/configuration/` (`model.ts`, `diff.ts`, `period.ts`, `pending.ts`, `expired.ts`, `editor.svelte.ts`:

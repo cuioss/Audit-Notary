@@ -6,7 +6,10 @@
  */
 import type { JsonObject } from '../api/types';
 
-/** The key under which the edit is kept. */
+/**
+ * The key under which the edit is kept (PROVISIONAL: to be replaced by the pending action of Token Sheriff
+ * `token-sheriff-session`, SESSION-8, ADR-0004).
+ */
 export const PENDING_KEY = 'audit_notary_configuration_pending';
 
 /** An edit that waits. */
@@ -22,13 +25,15 @@ interface Pending {
  *
  * @param head the commit the edit was typed on, `null` for none
  * @param value what was typed
+ * @returns whether the edit is kept: a storage that refuses leaves the person to type it again after the return
  */
-export function rememberEdit(head: string | null, value: JsonObject): void {
+export function rememberEdit(head: string | null, value: JsonObject): boolean {
   try {
     const pending: Pending = { head: head ?? '', value };
     window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    return true;
   } catch {
-    // Storage refused: the person types it again after the return.
+    return false;
   }
 }
 

@@ -113,8 +113,11 @@
         <dd>{item.repository}</dd>
         <dt>{$t('expired.facts.retention')}</dt>
         <dd>{retentionWords(item, $currentLocale, $t)}</dd>
-        <dt>{$t('expired.facts.ended')}</dt>
-        <dd>{formatDate(item.due, $currentLocale, 'long')}</dd>
+        {#if failure?.kind !== 'not-expired'}
+          <!-- The server knows better: a retention that has not ended after all has no day it ended on. -->
+          <dt>{$t('expired.facts.ended')}</dt>
+          <dd>{formatDate(item.due, $currentLocale, 'long')}</dd>
+        {/if}
       </dl>
       <p>{$t('expired.leaves')}</p>
       <p>{$t('expired.operator')}</p>

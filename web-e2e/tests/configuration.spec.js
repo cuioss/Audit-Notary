@@ -96,6 +96,10 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
       'https://git.example.org/audit/samm-assessments.git',
     );
     await expect(repositories.getByRole('row').nth(1)).toContainText('Restricted');
+    // A length of time is words wherever it is not typed, as the record of a change reads it.
+    await expect(repositories.getByRole('row').nth(1)).toContainText('10 years');
+    await expect(repositories.getByRole('row').nth(4)).toContainText('Without an end');
+    await expect(repositories).not.toContainText(/P\d+Y|unlimited/);
     await expect(repositories.getByRole('row').nth(6)).toContainText('Strongly restricted');
     await expect(repositories.getByRole('row').nth(8)).toContainText(
       'Public inside the organisation',
@@ -133,6 +137,14 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     await expect(page.getByRole('heading', { name: 'Repositories', exact: true })).toHaveCount(0);
     await expect(setting(page, '/step-up/enabled')).toContainText('Ask for the confirmation');
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT5M');
+    // How a length of time is written is said once for the form; each field has a short example of its own, which describes it.
+    await expect(page.getByText('A length of time is written as P, then years')).toHaveCount(1);
+    await expect(
+      setting(page, '/step-up/max-age').getByRole('textbox'),
+    ).toHaveAccessibleDescription('For example PT5M: five minutes.');
+    await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toHaveAccessibleDescription(
+      'For example P7D: seven days.',
+    );
     await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toHaveValue('P30D');
     await expect(setting(page, '/web/session/idle-timeout').getByRole('textbox')).toHaveValue(
       'PT30M',
@@ -250,7 +262,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await editor.getByRole('textbox', { name: /^Retention/ }).fill('P12Y');
     await editor.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
-    await expect(table.getByRole('row').nth(1)).not.toContainText('P12Y');
+    await expect(table.getByRole('row').nth(1)).not.toContainText('12 years');
     await expect(page.getByTestId('configuration-save')).toBeDisabled();
     await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
     await page
@@ -258,7 +270,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
       .getByRole('textbox', { name: /^Retention/ })
       .fill('P12Y');
     await page.getByRole('dialog').getByRole('button', { name: 'Apply changes' }).click();
-    await expect(table.getByRole('row').nth(1)).toContainText('P12Y');
+    await expect(table.getByRole('row').nth(1)).toContainText('12 years');
     await expect(page.getByTestId('configuration-save-state')).toHaveText(
       'Changed. Not saved for everyone yet.',
     );
@@ -586,6 +598,10 @@ test.describe('the person without the right to administer the configuration (UC-
     await expect(page.getByTestId('configuration-no-right')).toContainText(
       'Die Konfiguration können Sie nicht ändern',
     );
+    await expect(page.getByTestId('configuration-no-right')).toContainText(
+      'Um die Konfiguration zu lesen oder zu ändern, brauchen Sie das Recht, sie zu verwalten.',
+    );
+    await expect(page.getByTestId('configuration-no-right')).not.toContainText('administer');
     await expectNoSeriousViolations(page, 'configuration: no right (de)');
   });
 });
@@ -874,6 +890,17 @@ test.describe('the violations of a save (UC-OPS-6, AUN-CONF-1)', () => {
     );
     const lines = violations.getByRole('listitem');
     await expect(lines).toHaveCount(8);
+    // Each is a way to its place, in the same words: a row leads to the first act of the row, a field to the field.
+    await lines.nth(0).getByRole('button').click();
+    await expect(
+      tableOf(page, 'repositories').getByRole('button', { name: 'Edit row 4', exact: true }),
+    ).toBeFocused();
+    await expect(
+      tableOf(page, 'repositories').getByRole('button', { name: 'Edit row 4', exact: true }),
+    ).toBeInViewport();
+    await lines.nth(5).getByRole('button').press('Enter');
+    await expect(setting(page, '/web/session/idle-timeout').getByRole('textbox')).toBeFocused();
+    await expect(setting(page, '/web/session/idle-timeout')).toBeInViewport();
     // The place of each is in words, never a pointer; the other place of a pair is told in words too.
     await expect(lines.nth(0)).toContainText('Repositories, entry 4 › Alias');
     await expect(lines.nth(0)).toContainText(
@@ -1026,9 +1053,14 @@ test.describe('another change that came in between (UC-OPS-6, AUN-CONF-5)', () =
     await setting(page, '/drafts/expiry').getByRole('textbox').fill('P3D');
     await saveAnswered(page, 409);
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-kind', 'overtaken');
-    await expect(page.getByTestId('overtaken-replaced')).toHaveText(
-      'In these parts both of you made changes, and yours replace the other ones: Drafts.',
+    const replaced = page.getByTestId('overtaken-replaced');
+    await expect(replaced).toContainText(
+      'In these parts both of you made changes, and yours replace the other ones:',
     );
+    await expect(replaced.getByRole('listitem')).toHaveText(['Drafts']);
+    // The section is a way to its place: the field is shown and takes the focus, by the keyboard as well.
+    await replaced.getByRole('button', { name: 'Drafts' }).press('Enter');
+    await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toBeFocused();
     await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toHaveValue('P3D');
     await expectNoSeriousViolations(page, 'configuration: overtaken, a section both changed');
   });
@@ -1932,6 +1964,8 @@ test.describe('the refusals of a deletion (UC-OPS-4)', () => {
       'The retention of this repository has not ended: it ends on December 31, 2026',
     );
     await expect(failure).toContainText('Nothing was deleted.');
+    // The day the list gave is not true any more: the question no longer says the retention ended.
+    await expect(page.getByTestId('expired-dialog')).not.toContainText('Ended on');
     await expect(page.getByTestId('expired-act')).toHaveCount(0);
     await expect(page.getByTestId('expired-back')).toBeVisible();
     expect(reads(DUE_PATH)).toBe(1);

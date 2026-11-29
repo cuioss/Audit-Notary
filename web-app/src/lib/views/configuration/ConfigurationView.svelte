@@ -30,6 +30,7 @@
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session, status } from '../../stores/app';
+  import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
   import CategoryOverview from './CategoryOverview.svelte';
   import ConfigurationHistory from './ConfigurationHistory.svelte';
@@ -80,7 +81,7 @@
   // The confirmation of the identity comes last, after the check of the value: the request is sent without asking, and the
   // dialog opens only when the server asks. An app that leaves for the confirmation keeps what was typed for the return.
   const stepUp = new StepUpHandler(apiClient, undefined, async () => {
-    rememberEdit(editor.head, editor.value);
+    editor.kept = rememberEdit(editor.head, editor.value);
   });
   const stepUpState = stepUp.state;
 
@@ -104,6 +105,19 @@
     }
   }
 
+  /** The form, to take the person to the field a line of the notices is about. */
+  let form: SchemaForm | undefined = $state();
+
+  /** @param pointer the place in the form a violation or an overtaken section is about: it is shown and takes the focus */
+  function jump(pointer: string): void {
+    form?.focusField(pointer);
+  }
+
+  // The path below the lens is the one breadcrumb of the page: the way back to Settings (as the entry of the person has).
+  $effect(() => {
+    breadcrumb.set([{ label: $t('configuration.title'), href: configurationAddress() }]);
+  });
+
   onMount(() => {
     if (!untrack(() => allowed)) return;
     void editor.open();
@@ -122,6 +136,7 @@
   onDestroy(() => {
     editor.dispose();
     stepUp.cancel();
+    breadcrumb.set([]);
   });
 
   let saveKind = $derived<SaveStateKind>(
@@ -150,9 +165,12 @@
       : $t('configuration.save.clean');
   });
 
-  /** The lines of the violations the last save was refused with. */
+  /** The lines of the violations the last save was refused with, each with the place it leads to. */
   let violations = $derived(
-    (editor.errors ?? []).map((error) => violationLine(error, messages, $t)),
+    (editor.errors ?? []).map((error) => ({
+      ...violationLine(error, messages, $t),
+      pointer: error.pointer,
+    })),
   );
 
   /** @returns the name of a section of the configuration, as the form labels it */
@@ -172,7 +190,7 @@
     </div>
   </DashboardPage>
 {:else}
-  <LeaveGuard dirty={() => editor.dirty} stays={(to) => to.pathname === configurationAddress()} />
+  <LeaveGuard dirty={() => editor.unkept} stays={(to) => to.pathname === configurationAddress()} />
   <DashboardPage
     title={$t('configuration.title')}
     intro={read ? $t('configuration.intro') : ''}
@@ -229,11 +247,18 @@
               live
             />
             {#if refusal.replaced.length > 0}
-              <p class="replaced" data-testid="overtaken-replaced">
-                {$t('configuration.overtaken.replaced', {
-                  sections: refusal.replaced.map(sectionName).join(', '),
-                })}
-              </p>
+              <div class="replaced" data-testid="overtaken-replaced">
+                <p>{$t('configuration.overtaken.replaced')}</p>
+                <ul class="jumps jumps--names">
+                  {#each refusal.replaced as name (name)}
+                    <li>
+                      <Button variant="ghost" onclick={() => jump(`/${name}`)}>
+                        {sectionName(name)}
+                      </Button>
+                    </li>
+                  {/each}
+                </ul>
+              </div>
             {/if}
           </div>
         {:else if editor.refusal?.kind === 'no-changes'}
@@ -262,11 +287,18 @@
               body={$t('configuration.invalid.body')}
               live
             />
-            <ul class="violations">
+            <ul class="violations jumps">
               {#each violations as line, index (index)}
                 <li>
-                  {#if line.place !== ''}<span class="violations__place">{line.place}</span>{/if}
-                  {line.text}
+                  {#if line.pointer !== ''}
+                    <Button variant="ghost" onclick={() => jump(line.pointer)}>
+                      {#if line.place !== ''}<span class="violations__place">{line.place}</span
+                        >{/if}
+                      {line.text}
+                    </Button>
+                  {:else}
+                    {line.text}
+                  {/if}
                 </li>
               {/each}
             </ul>
@@ -295,7 +327,9 @@
               {$t('configuration.settings.title')}
             </h2>
             <p class="settings__lede">{$t('configuration.settings.lede')}</p>
+            <p class="settings__lede">{$t('configuration.period.help')}</p>
             <SchemaForm
+              bind:this={form}
               schema={read.schema}
               category={CONFIGURATION_CATEGORY}
               kind={CONFIGURATION_KIND}
@@ -304,6 +338,7 @@
               errors={editor.errors}
               readonly={editor.working}
               headingLevel={3}
+              wide
               testId="configuration-form"
             />
           </section>
@@ -402,12 +437,31 @@
     font-size: var(--text-sm);
   }
 
-  .violations {
+  /* A line that leads to the place it is about: a quiet act whose words wrap like a sentence. */
+  .jumps {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding-inline-start: var(--space-6);
-    list-style: disc;
+    gap: var(--space-1);
+    list-style: none;
+  }
+
+  .jumps :global(.btn) {
+    justify-content: flex-start;
+    inline-size: 100%;
+    white-space: normal;
+    text-align: start;
+    color: var(--color-text-primary);
+  }
+
+  /* What leads to a place reads as a link: the place of a violation, the name of a section, in the ink of links and underlined. */
+  .jumps :global(.btn:hover) {
+    background-color: var(--color-bg-subtle);
+  }
+
+  .violations__place,
+  .jumps--names :global(.btn) {
+    color: var(--color-brand);
+    text-decoration: underline;
   }
 
   .violations__place {

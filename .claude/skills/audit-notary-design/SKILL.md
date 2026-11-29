@@ -127,8 +127,12 @@ Read the concept first, then the component you are about to change.
    editor `editor.svelte.ts`, `diff.ts` for the record of a change read row by row, `period.ts`, `pending.ts`, `expired.ts`). The form is
    `SchemaForm` over the schema the server sends with the read, category `configuration`, kind `audit-notary`, with `messages` that add the
    names of the categories and document types; a right is its words (*Read*, *Approve and release*), a period is read as words wherever it is
-   not typed, no hash is shown, and a violation is listed once with its place in words and marked where it stands (`FormContext.detailAt` puts
-   the values a text needs into it). An array of scalars inside a row is a table of one column in the row editor (a dialog over a dialog, one
+   not typed (the cells of a list too, `isPeriodField`; how it is written is said once for the form, each field has a short example), no hash is
+   shown, and a violation is listed once with its place in words and marked where it stands; each line of the list, and each section named by an
+   overtaken save, is an act that shows the field and takes the focus (`SchemaForm.focusField`, which leads a field of a row to the first act of
+   that row). `FormContext.detailAt` puts the values a text needs into the text; the prop `wide` gives the tables of a form of lists the whole
+   width of the form, so that their rows read as rows on a desk. The page names itself in the path of the top bar (`breadcrumb`), whose first
+   step, the settings, is the way back. An array of scalars inside a row is a table of one column in the row editor (a dialog over a dialog, one
    level deep). The act is *Save for everyone*, offered when something changed or the head is not in force; the identity is asked last
    (`asks: false`) and the typed edit is kept in `sessionStorage` for the return. An entry of the Due list without a page (an expired
    repository) is text with a button, `KindMark` kind `settings`; the deletion it opens is the danger act with the way out first, and says

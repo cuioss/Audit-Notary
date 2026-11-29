@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isPeriodField, periodWords } from '../configuration/period';
   import { currentLocale, messagesStore, t } from '../i18n';
   import { formatDate, formatDateTime } from '../format';
   import AsciiDocView from './AsciiDocView.svelte';
@@ -65,6 +66,12 @@
   }
 
   let text = $derived(typeof value === 'string' ? value : '');
+  /** A length of time of the configuration is read as words, `7 years`, wherever it is shown without being typed. */
+  let period = $derived(
+    isPeriodField(form.category, node.name)
+      ? periodWords(text, $currentLocale, $t('configuration.period.unlimited'))
+      : null,
+  );
 </script>
 
 {#if isEmptyValue(value)}
@@ -72,7 +79,7 @@
     ><span aria-hidden="true">–</span><span class="sr-only">{$t('form.read.empty')}</span></span
   >
 {:else if node.kind === 'text'}
-  <span class="read__text" class:read__text--lines={!compact}>{text}</span>
+  <span class="read__text" class:read__text--lines={!compact}>{period ?? text}</span>
 {:else if node.kind === 'number'}
   <span class="read__number">{numberText(value)}</span>
 {:else if node.kind === 'date-time'}

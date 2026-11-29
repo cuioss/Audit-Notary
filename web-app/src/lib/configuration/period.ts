@@ -44,6 +44,15 @@ export const PERIOD_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * @param category the category of the form a field stands in
+ * @param name the name of the property
+ * @returns whether the property holds a period of the configuration, which is read as words where it is not typed
+ */
+export function isPeriodField(category: string, name: string): boolean {
+  return category === 'configuration' && PERIOD_FIELDS.has(name);
+}
+
+/**
  * @param value the text of a period field
  * @param locale the language
  * @param unlimited the word for a retention without an end

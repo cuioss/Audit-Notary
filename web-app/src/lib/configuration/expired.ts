@@ -47,7 +47,10 @@ export function retentionWords(
     : t('expired.retention.creation', { period, date: formatDate(item.startedOn, locale, 'long') });
 }
 
-/** The key under which the repository whose deletion was confirmed is kept across the detour to the identity provider. */
+/**
+ * The key under which the repository whose deletion was confirmed is kept across the detour to the identity provider
+ * (PROVISIONAL: to be replaced by the pending action of Token Sheriff `token-sheriff-session`, SESSION-8, ADR-0004).
+ */
 const DELETION_KEY = 'audit_notary_deletion_pending';
 
 /**

@@ -9,7 +9,7 @@ afterEach(() => {
 /** The edit that waits for the confirmation of the identity. */
 describe('the kept edit', () => {
   it('is taken back once, for the commit it was typed on', () => {
-    rememberEdit('d41c7a9', { fetch: { interval: 'PT1M' } });
+    expect(rememberEdit('d41c7a9', { fetch: { interval: 'PT1M' } })).toBe(true);
     expect(takeEdit('d41c7a9')).toEqual({
       kind: 'restored',
       value: { fetch: { interval: 'PT1M' } },
@@ -42,7 +42,8 @@ describe('the kept edit', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('full');
     });
-    expect(() => rememberEdit('x', {})).not.toThrow();
+    // The page learns that the edit is kept nowhere, so that it still asks before the person leaves.
+    expect(rememberEdit('x', {})).toBe(false);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
     });

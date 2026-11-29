@@ -147,7 +147,7 @@
     </div>
   </section>
 {:else if node.kind === 'table'}
-  <div class="field" data-pointer={node.pointer}>
+  <div class="field" class:field--wide={form.wide === true} data-pointer={node.pointer}>
     <TableField {node} {label} {hints} {error} {reading} {untitled} />
   </div>
 {:else if reading || node.kind === 'plain'}
@@ -278,6 +278,11 @@
 
   .field {
     max-inline-size: var(--measure);
+  }
+
+  /* A table of a form of lists has the width of the form: its rows read as rows where the form is wide enough. */
+  .field--wide {
+    max-inline-size: none;
   }
 
   .section {

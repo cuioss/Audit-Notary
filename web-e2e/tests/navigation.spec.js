@@ -134,8 +134,8 @@ for (const [address, view, title] of DEFINITION_ADDRESSES) {
 // The configuration editor (UC-OPS-6) is for a configuration administrator: [address, view, page title]. The lens is the
 // settings; the query `at` names the change of the history whose differences are shown.
 const CONFIGURATION_ADDRESSES = [
-  ['/settings/configuration', 'configuration-view', 'Settings'],
-  ['/settings/configuration?at=7c3a9d1', 'configuration-view', 'Settings'],
+  ['/settings/configuration', 'configuration-view', 'Configuration'],
+  ['/settings/configuration?at=7c3a9d1', 'configuration-view', 'Configuration'],
 ];
 
 for (const [address, view, title] of CONFIGURATION_ADDRESSES) {
@@ -147,7 +147,14 @@ for (const [address, view, title] of CONFIGURATION_ADDRESSES) {
     await login(page, address);
     await expect(page.getByTestId(view)).toBeVisible();
     await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    // The page names itself, and the settings are the way back, as for the entry of the person.
+    const crumbs = page.getByRole('navigation', { name: 'You are here' });
     await expect(page.getByTestId('view-title')).toHaveText('Settings');
+    await expect(crumbs.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Configuration');
     await expect(page.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page');
     await page.reload();
     await expect(page).toHaveURL(address);
@@ -165,6 +172,10 @@ test('the address of the editor is the same view, with its sentence, for a perso
   await login(page, '/settings/configuration');
   await expect(page.getByTestId('configuration-view')).toBeVisible();
   await expect(page.getByTestId('configuration-no-right')).toBeVisible();
+  await expect(page).toHaveTitle('Configuration – Audit Notary');
+  await expect(
+    page.getByRole('navigation', { name: 'You are here' }).getByRole('link', { name: 'Settings' }),
+  ).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL('/settings/configuration');
   await expect(page.getByTestId('configuration-no-right')).toBeVisible();

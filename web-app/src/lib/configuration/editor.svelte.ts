@@ -56,6 +56,8 @@ export class ConfigurationEditor {
   forbidden = $state(false);
   /** What was found of an edit that waited for the confirmation of the identity. */
   waited = $state<Waited>(null);
+  /** Whether the typed edit is kept in this tab for the return from the confirmation of the identity. */
+  kept = $state(false);
   private gone = false;
   private ownCommit: string | null = null;
 
@@ -76,6 +78,11 @@ export class ConfigurationEditor {
   /** @returns whether the head is not in force, so that saving the form as it is repairs it */
   get repairs(): boolean {
     return this.read !== null && this.read.state !== 'EMPTY' && headNeedsRepair(this.read);
+  }
+
+  /** @returns whether the person typed something that is kept nowhere: leaving the page would lose it */
+  get unkept(): boolean {
+    return this.dirty && !this.kept;
   }
 
   /** @returns whether there is something to save */
@@ -187,6 +194,7 @@ export class ConfigurationEditor {
     this.errors = null;
     this.refusal = null;
     this.waited = null;
+    this.kept = false;
     const head = this.head;
     const sent = ConfigurationEditor.copy(this.value);
     try {

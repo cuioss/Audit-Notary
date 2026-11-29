@@ -66,6 +66,11 @@
      * several parts draws them all.
      */
     untitled?: boolean;
+    /**
+     * Whether a table has the whole width of the form, so that its rows read as a table where the form is wide enough and
+     * not as blocks of labelled lines (a form of lists, the configuration); a field of text keeps the measure.
+     */
+    wide?: boolean;
     /** The reading services, replaced in tests. */
     services?: FormServices;
     /** Called after every change with the new value and the state of the form. */
@@ -85,6 +90,7 @@
     showMissing = false,
     headingLevel = 2,
     untitled = false,
+    wide = false,
     services,
     onchange,
     testId,
@@ -131,6 +137,9 @@
     get untitled() {
       return untitled && fields.length === 1;
     },
+    get wide() {
+      return wide;
+    },
     get showMissing() {
       return showMissing;
     },
@@ -165,8 +174,8 @@
   let root: HTMLElement | undefined = $state();
 
   /**
-   * Moves the focus to a field, for a list of the mandatory fields that are empty. A field in a row of a table, which
-   * has no control until the row is opened, leads to the table.
+   * Moves the focus to a field and shows it, for a list of the mandatory fields that are empty and of the violations of a
+   * save. A field in a row of a table, which has no control until the row is opened, leads to the first act of that row.
    *
    * @param pointer the JSON Pointer of the field
    * @returns whether a field of the form was found
@@ -178,8 +187,13 @@
         (element) => element.dataset.pointer === current,
       );
       if (holder) {
-        const control = holder.querySelector<HTMLElement>('input, select, textarea, button');
-        (control ?? holder).focus();
+        const row = /^\/(\d+)(?:\/|$)/.exec(pointer.slice(current.length));
+        const control =
+          (row ? holder.querySelector<HTMLElement>(`tr[data-row="${row[1]}"] button`) : null) ??
+          holder.querySelector<HTMLElement>('input, select, textarea, button');
+        const target = control ?? holder;
+        target.focus();
+        target.scrollIntoView?.({ block: 'center' });
         return true;
       }
       const cut = current.lastIndexOf('/');

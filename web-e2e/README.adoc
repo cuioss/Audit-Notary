@@ -151,7 +151,7 @@ session
 document address; an unknown address answers with the not-found view; the editor and the review of the definitions of a category
 (`/categories/{category}/edit` with its `file`, `/categories/{category}/activate`) open and reload into the same view for a
 category administrator; the editor of the configuration (`/settings/configuration` with its `at`) opens and reloads into the same view
-for a configuration administrator, says in a sentence that it is not theirs to anyone else, and keeps its name rules (a name it does
+for a configuration administrator (titled *Configuration*, with the settings as the way back in the path of the top bar), says in a sentence that it is not theirs to anyone else, and keeps its name rules (a name it does
 not admit is ignored, one given twice is not found)
 
 |`first-login.spec.js`
@@ -331,14 +331,14 @@ files, the Git server down, a refusal without words); and German
 AUN-WEB-6), against `config-admin`, `new-installation`, `catalog-admin` and `read-only` and their `configuration-*`,
 `first-configuration-*` and `repository-*` states: the page read (the repositories, the rights, the categories and the settings as
 one form, what is in force, the categories at a glance that follow the value being edited and write nothing, the history with the
-changes of a chosen commit read row by row and with periods in words, an unknown or unreadable entry, a history that cannot be
+changes of a chosen commit read row by row and with periods in words, as the cells of the lists are, an unknown or unreadable entry, a history that cannot be
 read); the lists of the form edited in dialogs over a copy, the actions of a right in a dialog inside the dialog of its row, the
 question before the page is left; the save (the whole value on top of the head, the second save that changes nothing, the Git
 server that cannot be reached, a refusal without words, the own event of the save that is no change of someone else); the
 confirmation of the identity last (the app that leaves for it and takes the typed changes back in `sessionStorage`, the changes
 that could not be kept, the password in a dialog, a cancel); the violations of a save (listed once with their place in words, marked
-at their field and row, before the identity is asked) and the switches of the categories; the save that another administrator
-overtook (carried over section by section, the sections both changed, a change told by the event stream); the head that is not in
+at their field and row, each line leading there by mouse and keyboard, before the identity is asked) and the switches of the categories; the save that another administrator
+overtook (carried over section by section, the sections both changed and the way to each, a change told by the event stream); the head that is not in
 force (broke the rules, not signed, written by a newer version) and the repositories that are not served or were deleted; the
 person without the right (no request sent, `workshop`, `read-only`, `category-admin`, `catalog-admin`); the empty installation (the
 editor, the notice on the start page, the first save with the confirmation of the identity, its violations, a first change that was

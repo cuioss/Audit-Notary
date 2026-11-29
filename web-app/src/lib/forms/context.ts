@@ -26,6 +26,8 @@ export interface FormContext {
   readonly headingLevel: number;
   /** Whether the form is one part that a heading above it already names: that part's own title is not drawn. */
   readonly untitled?: boolean;
+  /** Whether a table has the whole width of the form and not only the measure of a line of text (the lists of a configuration). */
+  readonly wide?: boolean;
   /** @returns the value of the field at a pointer into this context's value */
   valueAt(pointer: string): unknown;
   /**

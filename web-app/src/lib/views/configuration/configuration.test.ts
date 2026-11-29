@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import type { ConfigurationSaved } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
 import { status } from '../../stores/app';
+import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ConfigurationView from './ConfigurationView.svelte';
 
@@ -85,6 +87,44 @@ describe('reading the configuration', () => {
     expect(
       screen.getByText('You confirm your identity once more before the configuration is saved.'),
     ).toBeInTheDocument();
+  });
+
+  it('reads a length of time as words where it is not typed, and as it is typed where it is', async () => {
+    await open();
+    const rows = [...screen.getByTestId('table--repositories').querySelectorAll('tbody tr')];
+    const retentions = rows.map((row) => row.querySelectorAll('td')[3].textContent?.trim());
+    expect(retentions.slice(0, 5)).toEqual([
+      '10 years',
+      '10 years',
+      '10 years',
+      'Without an end',
+      'Without an end',
+    ]);
+    expect(screen.getByTestId('table--repositories')).not.toHaveTextContent(/P10Y|unlimited/);
+    // The field that is typed keeps the shape of the file.
+    expect(field(/^How recent the confirmation must be/).value).toBe('PT5M');
+  });
+
+  it('reads a length of time in German where it is not typed', async () => {
+    await open('config-admin', undefined, 'de');
+    const row = screen.getByTestId('table--repositories').querySelectorAll('tbody tr')[3];
+    expect(row.querySelectorAll('td')[3].textContent?.trim()).toBe('Ohne Ende');
+  });
+
+  it('says a length of time is written in the shape of the file once for the form, and gives each field a short example', async () => {
+    await open();
+    expect(screen.getByText(/^A length of time is written as P, then years/)).toBeInTheDocument();
+    expect(screen.getAllByText(/^A length of time is written as P/)).toHaveLength(1);
+    const age = field(/^How recent the confirmation must be/);
+    expect(age).toHaveAccessibleDescription('For example PT5M: five minutes.');
+    expect(screen.getByTestId('configuration-form')).not.toHaveTextContent(/A length of time: P,/);
+  });
+
+  it('names itself in the path of the top bar, with the settings as the way back, and leaves it when the page goes', async () => {
+    await open();
+    expect(get(breadcrumb)).toEqual([{ label: 'Configuration', href: '/settings/configuration' }]);
+    cleanup();
+    expect(get(breadcrumb)).toEqual([]);
   });
 
   it('shows the rights as rows, one per group and repository, with the actions in words', async () => {
@@ -334,6 +374,29 @@ describe('saving', () => {
     );
   });
 
+  it('leads from each violation to the field or the row it marks, in the same words', async () => {
+    await open('config-admin#configuration-invalid');
+    await editAge('P0D');
+    await save();
+    const violations = await screen.findByTestId('violations');
+    const entries = within(violations).getAllByRole('button');
+    expect(entries).toHaveLength(8);
+    // A violation of a row leads to the first act of that row: the row of a table has no control until it is opened.
+    expect(entries[0]).toHaveTextContent('Repositories, entry 4 › Alias');
+    await fireEvent.click(entries[0]);
+    expect(
+      within(screen.getByTestId('table--repositories')).getByRole('button', {
+        name: 'Edit row 4',
+      }),
+    ).toHaveFocus();
+    // A violation of a field leads to the field.
+    const idle = entries.find((entry) =>
+      entry.textContent?.includes('Sign out after being idle for'),
+    );
+    await fireEvent.click(idle!);
+    expect(field(/^Sign out after being idle for/)).toHaveFocus();
+  });
+
   it('names both sides where a document type that is needed was left out', async () => {
     await open('config-admin#configuration-kind-required');
     await editAge();
@@ -379,10 +442,14 @@ describe('saving', () => {
     await open('config-admin#configuration-overtaken');
     await fireEvent.input(field(/^How long a draft is kept/), { target: { value: 'P7D' } });
     await save();
-    expect(await screen.findByTestId('overtaken-replaced')).toHaveTextContent(
-      'yours replace the other ones: Drafts.',
+    const replaced = await screen.findByTestId('overtaken-replaced');
+    expect(replaced).toHaveTextContent(
+      'In these parts both of you made changes, and yours replace the other ones:',
     );
     expect(field(/^How long a draft is kept/).value).toBe('P7D');
+    // Each section is a way to its place in the form, in the same words, and the keyboard takes it.
+    await fireEvent.click(within(replaced).getByRole('button', { name: 'Drafts' }));
+    expect(field(/^How long a draft is kept/)).toHaveFocus();
   });
 
   it('tells a change by someone else while the person edits, and takes it over silently where they have typed nothing', async () => {
@@ -722,6 +789,17 @@ describe('who sees the configuration', () => {
       );
     },
   );
+
+  it('says it in German as a sentence, without the name of the right, and keeps the way back to the settings', async () => {
+    await useProfile('workshop', 'de');
+    render(ConfigurationView, {});
+    const sentence = await screen.findByTestId('configuration-no-right');
+    expect(sentence).toHaveTextContent(
+      'Um die Konfiguration zu lesen oder zu ändern, brauchen Sie das Recht, sie zu verwalten.',
+    );
+    expect(sentence).not.toHaveTextContent(/administer|^Sie zu lesen/i);
+    expect(get(breadcrumb)).toEqual([{ label: 'Konfiguration', href: '/settings/configuration' }]);
+  });
 
   it('says the same where the server refuses a person whose session still shows the right', async () => {
     await useProfile('config-admin', 'en', {
