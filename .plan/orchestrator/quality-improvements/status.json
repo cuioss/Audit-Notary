@@ -12,6 +12,11 @@
       "id": "WS-02",
       "slug": "views",
       "status": "active"
+    },
+    {
+      "id": "WS-03",
+      "slug": "build-duration",
+      "status": "active"
     }
   ],
   "metadata": {

@@ -41,6 +41,10 @@ design question is answered. Later quality sources (further audits, review findi
 
 - PLAN-05 — Validation timing in the forms kit (design question 11, the operator's option 2). Depends on PLAN-01;
   disjoint from PLAN-02, PLAN-03 and PLAN-04, so it pairs with whichever view plan is free.
+- PLAN-06 — Build duration: baseline and targets, the Maven reactor, the Vitest runner, the integration-test lane and
+  the CI levers the operator picks. Shares no declared file with PLAN-01 to PLAN-05, so it takes the next free slot.
+- PLAN-07 — Unit test duration: the slowest Vitest files without real-time waits. Last: it depends on PLAN-03, PLAN-04,
+  PLAN-05 and PLAN-06.
 
 ## Decisions
 
@@ -120,6 +124,16 @@ design question is answered. Later quality sources (further audits, review findi
   domain (now also selected by `**/*.svelte` and `**/*.ts`), which carries the specs' standing design constraint
   into each task; no spec change needed. Neither PR touches `web-app/`, so every OBSERVED claim checked at `b540cbe`
   still holds at `ca91c8a`.
+- 2026-11-29 — PLAN-01 and PLAN-02 confirmed running by the operator (rows `running`; plan ids
+  `quality-improvements-plan-01-shared-kit` and `plan-02-logic-modules`).
+- 2026-11-29 — Build duration joins the epic as WS-03 on the operator's request ("make a plan to optimize all
+  durations, local and CI, at least if they are not extremely good yet"). Measured: local `clean verify` 2:50 min
+  (1:21–1:37 three days earlier), of which the Web App 1:33 and its Vitest suite about 60 s (18 s on 2026-11-26); on
+  CI the native integration lane 8.6–9.8 min per run (PRs #50, #55, #60, #62), paid on the PR and again in the merge
+  queue, beside `build` 3–5 min and `sonar-build` 4–6.5 min. Not "extremely good", so two plans: PLAN-06 (runner,
+  reactor, CI lane and levers — runs now, no overlap) and PLAN-07 (the slow test files — after the view and forms plans
+  have changed them). Policy levers (native tests only in the queue, Java 27 only in the queue, `.github/project.yml`)
+  stay the operator's and the owner's decision inside PLAN-06.
 
 ## Open Defects
 
