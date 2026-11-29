@@ -42,4 +42,4 @@ done
 
 echo "---"
 gh pr checks "$PR" --repo "$REPO" 2>&1 | grep -vE "pass|skipping|^hint|^  -|gh event" || true
-echo "inline comments: $(gh api "repos/$REPO/pulls/$PR/comments" --paginate --jq length | paste -sd+ - | bc)"
+echo "inline comments: $(gh api "repos/$REPO/pulls/$PR/comments" --paginate --jq length 2>/dev/null | paste -sd+ - | bc)"
