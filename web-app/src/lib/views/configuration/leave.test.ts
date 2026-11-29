@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({
@@ -95,5 +95,49 @@ describe('leaving the editor', () => {
     navigation.callback!(leaving);
     expect(leaving.cancel).toHaveBeenCalled();
     refuse.mockRestore();
+  });
+
+  it('asks while a row editor holds changes that are not applied, and not once they are applied or given up', async () => {
+    await useProfile('config-admin');
+    render(ConfigurationView, {});
+    await screen.findByTestId('configuration-sheet');
+    const open = async () => {
+      await fireEvent.click(
+        within(screen.getByTestId('table--repositories')).getByRole('button', {
+          name: 'Edit row 1',
+        }),
+      );
+      return screen.findByRole('dialog', { name: /^Repositories: row 1/ });
+    };
+    let dialog = await open();
+    // Opened and not changed: nothing to lose.
+    const quiet = move('/due');
+    navigation.callback!(quiet);
+    expect(quiet.cancel).not.toHaveBeenCalled();
+    await fireEvent.input(within(dialog).getByLabelText(/^Address on the Git server/), {
+      target: { value: 'https://git.example.org/typed.git' },
+    });
+    const asked = move('/due');
+    navigation.callback!(asked);
+    expect(asked.cancel).toHaveBeenCalled();
+    // Given up: the typed address is gone and nothing is asked.
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      const after = move('/due');
+      navigation.callback!(after);
+      expect(after.cancel).not.toHaveBeenCalled();
+    });
+    // Applied: it is part of the form, which asks as it does for any edit of it.
+    dialog = await open();
+    await fireEvent.input(within(dialog).getByLabelText(/^Address on the Git server/), {
+      target: { value: 'https://git.example.org/typed.git' },
+    });
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /^Repositories: row 1/ })).toBeNull(),
+    );
+    const edited = move('/due');
+    navigation.callback!(edited);
+    expect(edited.cancel).toHaveBeenCalled();
   });
 });

@@ -60,14 +60,23 @@ export class ConfigurationEditor {
   kept = $state(false);
   private gone = false;
   private ownCommit: string | null = null;
+  /** The number of the latest reread: the answer of an older one is dropped, whatever the order the answers come in. */
+  private rereadGeneration = 0;
+  /**
+   * The commit of the own last save, until the configuration is read again: a save whose follow-up read failed still stands on
+   * it, so the next save names it and is not refused as overtaken by the person's own change.
+   */
+  private savedHead = $state<string | null>(null);
 
   /**
-   * @param client the client
    * @param word words a violation: the places and the ids it names in the words of the person
+   * @param client the client
+   * @param person who is signed in, the pseudonym, or the name where there is none: an edit that waited is given back to its author only
    */
   constructor(
     private readonly word: (violation: ConfigurationViolation, value: JsonObject) => FieldError,
     private readonly client: ApiClient = apiClient,
+    private readonly person: () => string = () => '',
   ) {}
 
   /** @returns whether the person typed something the installation does not have in force */
@@ -92,6 +101,7 @@ export class ConfigurationEditor {
 
   /** @returns the commit a save is made on top of */
   get head(): string | null {
+    if (this.savedHead !== null) return this.savedHead;
     return this.read ? headOf(this.read) : null;
   }
 
@@ -110,6 +120,7 @@ export class ConfigurationEditor {
    */
   private adopt(next: ConfigurationRead): void {
     this.read = next;
+    this.savedHead = null;
     this.baseline = ConfigurationEditor.copy(next.value);
     this.value = ConfigurationEditor.copy(next.value);
     this.errors = null;
@@ -125,7 +136,7 @@ export class ConfigurationEditor {
       if (this.gone) return;
       this.adopt(next);
       this.failure = null;
-      const taken = takeEdit(headOf(next));
+      const taken = takeEdit(headOf(next), this.person());
       if (taken.kind === 'restored') {
         this.value = ConfigurationEditor.copy(taken.value);
         this.waited = 'restored';
@@ -146,15 +157,18 @@ export class ConfigurationEditor {
    * @returns what the newer state took the place of in the person's edit: the sections both changed
    */
   async reread(): Promise<string[] | null> {
+    const generation = ++this.rereadGeneration;
     try {
       const next = await this.client.getConfiguration();
-      if (this.gone) return null;
+      // A newer reread has started: its answer is the later state, whichever answer comes back last.
+      if (this.gone || generation !== this.rereadGeneration) return null;
       if (!this.dirty) {
         this.adopt(next);
         return [];
       }
       const carried = carryOver(this.value, this.baseline, next.value);
       this.read = next;
+      this.savedHead = null;
       this.baseline = ConfigurationEditor.copy(next.value);
       this.value = carried.value;
       this.errors = null;
@@ -208,7 +222,10 @@ export class ConfigurationEditor {
         const next = await this.client.getConfiguration().catch(() => null);
         if (this.gone) return true;
         if (next) this.adopt(next);
-        else this.baseline = sent;
+        else {
+          this.baseline = sent;
+          this.savedHead = result.value.commit;
+        }
         return true;
       }
       const error = result.error;

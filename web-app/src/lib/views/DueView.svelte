@@ -115,6 +115,9 @@
   /** @param result the deletion: the list is read again, and the notice says what was done */
   function wasDeleted(result: RepositoryDeleted): void {
     deleted = result;
+    // The row goes at once: a read that fails after the deletion must not leave its act behind.
+    items =
+      items?.filter((entry) => !(isExpired(entry) && entry.repository === result.alias)) ?? null;
     void refresh();
   }
 
@@ -159,6 +162,8 @@
       if (read !== latest) return;
       items = list.items.filter(isListed);
       failure = null;
+      // The first read that applies a list asks the question again, whichever it is: the one of the start or one of an event.
+      reopen();
     } catch (error) {
       // The list on the page stays: it was true when it was read. Only a page that has none says why.
       if (read === latest && items === null) failure = errorMessageKey(error);

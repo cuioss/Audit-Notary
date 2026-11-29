@@ -285,10 +285,12 @@ export function deletions(sent, alias) {
  * @param alias the repository
  */
 export async function reviewDeletion(page, alias = 'isms-incidents-2018') {
-  await page
-    .locator('li[data-kind="expired"]')
-    .filter({ hasText: alias })
-    .getByTestId('due-expired-act')
+  // The button is named by its whole alias ("Review deletion of pilot-notes", in German "Löschen prüfen: pilot-notes"): exactly,
+  // so that another repository whose alias starts the same (`pilot-notes-archive`) is another button.
+  const entries = page.locator('li[data-kind="expired"]');
+  await entries
+    .getByRole('button', { name: `Review deletion of ${alias}`, exact: true })
+    .or(entries.getByRole('button', { name: `Löschen prüfen: ${alias}`, exact: true }))
     .click();
   await expect(page.locator('dialog[open]').getByTestId('expired-dialog')).toBeVisible();
 }

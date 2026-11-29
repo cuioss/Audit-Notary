@@ -304,9 +304,13 @@
       overflow-wrap: anywhere;
     }
 
-    /* The first column names the row (an alias, a group): it breaks at its hyphens and never inside a word. */
+    /*
+     * The first column names the row (an alias, a group): it breaks at its hyphens, and inside a word only where the name is
+     * longer than the room. It keeps the room of a usual name, so that a table of names does not squeeze it; a name without a
+     * place to break (`break-word` leaves its whole length to the table) must not widen the table past the form either.
+     */
     .field--wide :global(.table__grid tbody td:first-child) {
-      overflow-wrap: break-word;
+      min-inline-size: 10rem;
     }
   }
 

@@ -9,6 +9,9 @@ import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ConfigurationView from './ConfigurationView.svelte';
 
+/** The person of the profiles of this file (`user.pseudonym` of the scenarios). */
+const ME = 'p-7d2e58';
+
 /**
  * The configuration editor (UC-OPS-1, UC-OPS-2, UC-OPS-6) against the profiles of the mock (AUN-TEST-1): the form over the
  * schema of the read, the states of the head, the repositories, the categories at a glance, the history with its record of
@@ -618,11 +621,27 @@ describe('confirming the identity', () => {
   it('says that the edit could not be kept where the configuration moved while the person confirmed', async () => {
     window.sessionStorage.setItem(
       PENDING_KEY,
-      JSON.stringify({ head: 'a19e3d4', value: { fetch: {} } }),
+      JSON.stringify({ head: 'a19e3d4', person: ME, value: { fetch: {} } }),
     );
     await open();
     expect(screen.getByTestId('waited-notice')).toHaveTextContent('Your changes could not be kept');
     expect(screen.getByTestId('configuration-save')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('does not give an edit that waited to another person, and says nothing of it', async () => {
+    window.sessionStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify({
+        head: 'd41c7a9',
+        person: 'p-someone-else',
+        value: { 'step-up': { 'max-age': 'PT7M' } },
+      }),
+    );
+    await open();
+    expect(screen.queryByTestId('waited-notice')).not.toBeInTheDocument();
+    expect(field(/^How recent the confirmation must be/).value).not.toBe('PT7M');
+    expect(screen.getByTestId('configuration-save')).toHaveAttribute('aria-disabled', 'true');
+    expect(window.sessionStorage.getItem(PENDING_KEY)).toBeNull();
   });
 
   it('asks for the password in a dialog and sends it with the save, where the installation confirms so', async () => {
@@ -724,6 +743,7 @@ describe('the first configuration of an installation that has none', () => {
       PENDING_KEY,
       JSON.stringify({
         head: '',
+        person: ME,
         value: {
           repositories: [
             {

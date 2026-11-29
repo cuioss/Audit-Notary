@@ -50,7 +50,8 @@
       truncated = answer.truncated;
       failure = null;
     } catch (error) {
-      if (ticket === latest && commits === null) failure = readFailureKey(error);
+      // A failure is told after a first read too: the list that stays is the one of an earlier state.
+      if (ticket === latest) failure = readFailureKey(error);
     }
   }
 
@@ -118,9 +119,12 @@
 >
   <h2 class="history__title" id="configuration-history">{$t('configuration.history.title')}</h2>
   {#if failure}
-    <Notice tone="danger" title={$t(failure)} />
-  {:else if commits === null}
-    <p class="history__text">{$t('common.loading')}</p>
+    <div data-testid="history-failure">
+      <Notice tone="danger" title={$t(failure)} live />
+    </div>
+  {/if}
+  {#if commits === null}
+    {#if !failure}<p class="history__text">{$t('common.loading')}</p>{/if}
   {:else if commits.length === 0}
     <p class="history__text" data-testid="history-empty">{$t('configuration.history.none')}</p>
   {:else}

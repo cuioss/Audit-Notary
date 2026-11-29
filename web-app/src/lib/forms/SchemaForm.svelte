@@ -115,7 +115,21 @@
   let unplaced = $derived(placed.filter((error) => error.place === null));
   let missingSet = $derived(new Set(missing));
 
+  /** The number of the row editors that hold changes not applied yet. */
+  let drafts = $state(0);
+
+  /** @returns whether a row editor of the form holds changes that are not applied yet: a page that is left would lose them */
+  export function holdsDraft(): boolean {
+    return drafts > 0;
+  }
+
   const context: FormContext = {
+    holdDraft() {
+      drafts += 1;
+      return () => {
+        drafts -= 1;
+      };
+    },
     get category() {
       return category;
     },

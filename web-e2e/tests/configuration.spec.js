@@ -204,9 +204,25 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
   }) => {
     await useScenario(request, 'config-admin');
     await clearActs(request);
+    // The categories of the installation are the registry's: the overview has a row for each of them, and for no other.
+    const registry = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/api/v1/admin/categories',
+    );
     await loginToConfiguration(page);
+    const registered = ((await (await registry).json()).categories ?? []).map(
+      (category) => category.id,
+    );
+    expect(registered.length).toBeGreaterThan(0);
     const overview = page.getByTestId('category-overview');
     await expect(overview).toContainText('Categories at a glance');
+    await expect(overview.locator('tr[data-testid^="category-overview-"]')).toHaveCount(
+      registered.length,
+    );
+    for (const id of registered) {
+      await expect(page.getByTestId(`category-overview-${id}`)).toHaveCount(1);
+    }
+    // Which of them the configuration switches on is the fixture's: every registered category has its expected state.
+    expect(OVERVIEW.map((entry) => entry.id).sort()).toEqual([...registered].sort());
     for (const entry of OVERVIEW) {
       const row = page.getByTestId(`category-overview-${entry.id}`);
       await expect(row).toContainText(entry.state);
@@ -392,7 +408,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expect(page.getByTestId('due-view')).toBeVisible();
   });
 
-  test('choosing a change of the history is no departure and a reload with changes reads the configuration again', async ({
+  test('choosing a change of the history is no departure and keeps what was typed', async ({
     page,
     request,
   }) => {
@@ -784,7 +800,9 @@ test.describe('the confirmation of the identity comes last (UC-ACC-3, UC-OPS-6)'
     await expect(page.getByTestId('waited-notice')).toBeVisible();
     const kept = (await page.evaluate(() => window.name)).slice('kept:'.length);
     const note = JSON.parse(kept);
-    expect(Object.keys(note).sort()).toEqual(['head', 'value']);
+    // The head, who typed it (the pseudonym of the session: the note is given back to them alone) and the value.
+    expect(Object.keys(note).sort()).toEqual(['head', 'person', 'value']);
+    expect(note.person).toBe('p-7d2e58');
     expect(note.head).toBe(HEAD);
     expect(note.value['step-up']['max-age']).toBe('PT10M');
     expect(JSON.stringify(note)).not.toContain('password');
@@ -803,7 +821,10 @@ test.describe('the confirmation of the identity comes last (UC-ACC-3, UC-OPS-6)'
     });
     await page.evaluate(
       ([key, held]) =>
-        window.sessionStorage.setItem(key, JSON.stringify({ head: '0000000', value: held })),
+        window.sessionStorage.setItem(
+          key,
+          JSON.stringify({ head: '0000000', person: 'p-7d2e58', value: held }),
+        ),
       [PENDING_KEY, value],
     );
     await page.reload();
@@ -1643,7 +1664,10 @@ test.describe('the question before a repository is deleted (UC-OPS-4)', () => {
   }) => {
     await useScenario(request, 'catalog-admin');
     await clearActs(request);
+    const reads = countReads(page);
+    const admin = adminRequests(page);
     await loginToStart(page);
+    const listed = { due: reads(DUE_PATH), admin: admin() };
     await reviewDeletion(page, 'isms-incidents-2018');
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toHaveAccessibleName('Delete the repository isms-incidents-2018?');
@@ -1669,8 +1693,10 @@ test.describe('the question before a repository is deleted (UC-OPS-4)', () => {
     await expect(page.getByTestId('expired-returned')).toHaveCount(0);
     await expect(page.getByTestId('expired-failure')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'start: the question before a deletion');
-    // Opening the question deletes nothing, and reads nothing but the list.
+    // Opening the question deletes nothing, and reads nothing at all: no read of the list, none of the administration.
     expect(await acts(request)).toEqual([]);
+    expect(reads(DUE_PATH)).toBe(listed.due);
+    expect(admin()).toEqual(listed.admin);
   });
 
   test('the second repository has its own facts, with the day it was created', async ({
@@ -1807,6 +1833,15 @@ test.describe('the deletion of an expired repository (UC-OPS-4, AUN-DP-4)', () =
   }) => {
     await useScenario(request, 'catalog-admin#repository-deletion-step-up');
     await clearActs(request);
+    // The write of the app is observed, not injected: every value stored under the key is copied to a key of its own, which
+    // the app does not touch and which outlives the detour to the identity provider.
+    await page.addInitScript((key) => {
+      const store = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) store.call(this, `${key}.written`, value);
+        return store.call(this, name, value);
+      };
+    }, DELETION_KEY);
     await loginToStart(page);
     await reviewDeletion(page, 'isms-incidents-2018');
     const demanded = page.waitForResponse(
@@ -1828,6 +1863,10 @@ test.describe('the deletion of an expired repository (UC-OPS-4, AUN-DP-4)', () =
     expect(
       await page.evaluate((key) => window.sessionStorage.getItem(key), DELETION_KEY),
     ).toBeNull();
+    // What the app kept while it was away is exactly the alias: no object, no more than the repository.
+    expect(
+      await page.evaluate((key) => window.sessionStorage.getItem(`${key}.written`), DELETION_KEY),
+    ).toBe('isms-incidents-2018');
     expect(deletions(await acts(request), 'isms-incidents-2018')).toHaveLength(1);
     await expect(page.locator('li[data-kind="expired"]')).toHaveCount(2);
     await expectNoSeriousViolations(page, 'start: back from the confirmation');
@@ -1842,7 +1881,7 @@ test.describe('the deletion of an expired repository (UC-OPS-4, AUN-DP-4)', () =
     await expect(page.locator('dialog[open]')).toHaveCount(0);
   });
 
-  test('keeps only the alias in the tab while the app is away, and drops a note of a repository that is gone', async ({
+  test('takes back a kept alias only for a repository that is still listed', async ({
     page,
     request,
   }) => {

@@ -3697,7 +3697,8 @@ for (const theme of ['light', 'dark']) {
  * UC-OPS-4, UC-OPS-6): the page clean, with the changes of a commit, with each head that is not in force, the violations of
  * a save, a save that was overtaken, saved, refused and asked for the password; the dialogs of a row and of the actions of a
  * right; a person without the right; the way to it from the settings and the start page; the empty installation; the Due list
- * with the expired repositories, the question before a deletion and each refusal. Each is reached on the page after the theme
+ * with the expired repositories, the question before a deletion and its two refusals (the Git server that is down, a retention
+ * that has not ended; the refusals of a repository that is gone or of a person without the right are the functional suite's). Each is reached on the page after the theme
  * and the language are chosen, which reload it, so what a state needs (a click, a route, a typed text) is done by `prepare`.
  * Both themes, one of each kind in German too, the clock pinned.
  */
@@ -4059,6 +4060,7 @@ const CONFIGURATION_STATES = [
     async (page) => {
       await askToDelete(page);
       await page.getByTestId('expired-act').click();
+      await expect(page.getByTestId('expired-failure')).toHaveAttribute('data-kind', 'git');
     },
   ]),
   inGermanToo([
@@ -4072,6 +4074,8 @@ const CONFIGURATION_STATES = [
       await page.reload();
       await reviewDeletion(page, 'isms-incidents-2019');
       await page.getByTestId('expired-act').click();
+      // The refusal that is audited is the one of a retention that has not ended, and no other.
+      await expect(page.getByTestId('expired-failure')).toHaveAttribute('data-kind', 'not-expired');
     },
   ]),
 ];

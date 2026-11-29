@@ -2497,6 +2497,9 @@ test.describe('at 390 px', () => {
       await expectInsideScreen(table);
       // The acts of the first row and the act that adds one are targets of the phone size.
       const buttons = table.getByRole('row').nth(1).getByRole('button');
+      // `all()` does not wait: a row that lost its acts would leave nothing to measure, so the acts must be there first.
+      await expect(buttons.first()).toBeVisible();
+      expect(await buttons.count()).toBeGreaterThanOrEqual(2);
       for (const button of await buttons.all()) {
         await expectTarget(button);
         await expectInsideScreen(button);
@@ -2550,7 +2553,10 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'configuration: a right (phone)');
     const actions = outer.getByTestId('table--actions');
     await actions.scrollIntoViewIfNeeded();
-    for (const button of await actions.getByRole('row').nth(1).getByRole('button').all()) {
+    const rowActs = actions.getByRole('row').nth(1).getByRole('button');
+    await expect(rowActs.first()).toBeVisible();
+    expect(await rowActs.count()).toBeGreaterThanOrEqual(2);
+    for (const button of await rowActs.all()) {
       await expectTarget(button);
     }
     await expectTarget(actions.getByRole('button', { name: 'Add row' }));

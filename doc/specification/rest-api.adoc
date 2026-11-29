@@ -7773,9 +7773,9 @@ may change each one. The numbering goes on:
   installation with an empty form does not (a first configuration without a repository is nothing to write), and says so beside the
   act. The request is sent through the step-up handler with `asks: false`: the password dialog opens, or the app leaves for the
   confirmation of the identity, only when the server answers `STEP_UP_REQUIRED`, after the check of the value. The edit is kept in
-  `sessionStorage` (`audit_notary_configuration_pending`: the head and the value) while the app leaves, with no question asked about leaving
+  `sessionStorage` (`audit_notary_configuration_pending`: the head, the person who typed it and the value) while the app leaves, with no question asked about leaving
   the page then (the edit is kept; where the tab refuses it, the question stays), and taken back once on the
-  return when the head is still the one it was typed on, with the note *Your changes are back*; a head that moved meanwhile
+  return when the head is still the one it was typed on and the person who is signed in is the one who typed it (the note of another person is used up and never given back), with the note *Your changes are back*; a head that moved meanwhile
   drops it and says so (PROVISIONAL: to be replaced by the pending action of Token Sheriff, SESSION-8). The commit of a save is
   not shown; the result says *Saved for everyone at <time>*.
 . *An overtaken edit is carried over, section by section.* After `409 OVERTAKEN`, and when `configuration-applied` names a commit

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import { apiClient } from '../../api/client';
@@ -22,22 +21,38 @@
    */
   let read = $state<ConfigurationRead | null>(null);
   let kind = $derived<HeadKind>(read ? headKindOf(read) : 'current');
+  let allowed = $derived(canConfigure($session));
+
+  /** The number of the latest read: the answer of an older one, a result or a failure, is dropped. */
+  let latest = 0;
 
   async function load(): Promise<void> {
+    const request = ++latest;
     try {
-      read = await apiClient.getConfiguration();
+      const next = await apiClient.getConfiguration();
+      if (request === latest) read = next;
     } catch {
       // The notice is an addition to the start page: a read that fails leaves it out.
-      read = null;
+      if (request === latest) read = null;
     }
   }
 
-  onMount(() => {
-    if (!canConfigure($session)) return;
+  // The right is read from the session, which is refreshed while the page stays open: the notice and its subscription follow it.
+  $effect(() => {
+    if (!allowed) {
+      latest++;
+      read = null;
+      return;
+    }
     void load();
-    return apiClient.subscribeEvents((event) => {
+    const stop = apiClient.subscribeEvents((event) => {
       if (event === 'configuration-applied') void load();
     });
+    return () => {
+      // What is still on its way no longer concerns the page.
+      latest++;
+      stop();
+    };
   });
 </script>
 

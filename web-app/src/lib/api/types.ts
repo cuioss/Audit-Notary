@@ -68,9 +68,12 @@ export interface Status {
   stepUp?: StepUpMethod;
 }
 
+/** The kinds of an entry of the Due lens: the catalogue holds a text for each (`due.kind.<kind>`). */
+export const DUE_KINDS = ['deadline', 'review', 'release', 'expired'] as const;
+
 /** One entry of the Due lens. */
 export interface DueItem {
-  kind: 'deadline' | 'review' | 'release' | 'expired';
+  kind: (typeof DUE_KINDS)[number];
   lens: 'samm' | 'threat-models' | 'incidents' | 'isms' | 'categories' | 'settings';
   title: string;
   /**

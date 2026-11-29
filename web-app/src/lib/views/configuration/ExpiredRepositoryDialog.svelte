@@ -47,10 +47,17 @@
     | { kind: 'other'; key: string };
   let failure = $state<Failure | null>(null);
   let working = $state(false);
+  /**
+   * The repository whose deletion is under way: while a request runs, this is the only repository the dialog shows, names in the
+   * password question and remembers for the return, whatever `item` says meanwhile. The page may close the dialog and ask about
+   * another repository while the request runs; the answer then does not belong to the other one.
+   */
+  let running = $state<ExpiredItem | null>(null);
+  let shown = $derived(running ?? item);
 
   // The app may leave for the confirmation of the identity: the dialog is opened again on the return (`takeDeletion`).
   const stepUp = new StepUpHandler(apiClient, undefined, async () => {
-    if (item) rememberDeletion(item.repository);
+    if (running) rememberDeletion(running.repository);
   });
   const stepUpState = stepUp.state;
   onDestroy(() => stepUp.cancel());
@@ -65,12 +72,15 @@
   async function remove(): Promise<void> {
     if (working || !item) return;
     const alias = item.repository;
+    running = item;
     working = true;
     failure = null;
+    /** @returns whether the dialog still asks about the repository of this request: only then the answer is told in it */
+    const asks = () => item?.repository === alias;
     try {
       const result = await stepUp.run((password) => apiClient.deleteRepository(alias, password));
       if (result.status === 'done') {
-        open = false;
+        if (asks()) open = false;
         ondeleted(result.value);
         return;
       }
@@ -78,45 +88,48 @@
       const error = result.error;
       if (error.outcome === 'NOT_EXPIRED') {
         const endsOn = error.details.endsOn;
-        failure = { kind: 'not-expired', endsOn: typeof endsOn === 'string' ? endsOn : null };
+        if (asks()) {
+          failure = { kind: 'not-expired', endsOn: typeof endsOn === 'string' ? endsOn : null };
+        }
         onstale();
       } else if (error.outcome === 'NOT_FOUND') {
-        failure = { kind: 'not-found' };
+        if (asks()) failure = { kind: 'not-found' };
         onstale();
       } else if (error.outcome === 'GIT_UNAVAILABLE') {
-        failure = { kind: 'git' };
-      } else {
+        if (asks()) failure = { kind: 'git' };
+      } else if (asks()) {
         failure = { kind: 'other', key: errorMessageKey(error) };
       }
     } finally {
       working = false;
+      running = null;
     }
   }
 </script>
 
 <StepUpDialog
   handler={stepUp}
-  lede={$t('expired.password.lede', { repository: item?.repository ?? '' })}
+  lede={$t('expired.password.lede', { repository: shown?.repository ?? '' })}
   actLabel={$t('expired.act')}
   testId="expired"
 />
 
 <Dialog
   bind:open
-  title={$t('expired.title', { repository: item?.repository ?? '' })}
+  title={$t('expired.title', { repository: shown?.repository ?? '' })}
   closeLabel={$t('common.close')}
 >
-  {#if item}
+  {#if shown}
     <div class="confirm" data-testid="expired-dialog">
       <dl class="facts">
         <dt>{$t('expired.facts.repository')}</dt>
-        <dd>{item.repository}</dd>
+        <dd>{shown.repository}</dd>
         <dt>{$t('expired.facts.retention')}</dt>
-        <dd>{retentionWords(item, $currentLocale, $t)}</dd>
+        <dd>{retentionWords(shown, $currentLocale, $t)}</dd>
         {#if failure?.kind !== 'not-expired'}
           <!-- The server knows better: a retention that has not ended after all has no day it ended on. -->
           <dt>{$t('expired.facts.ended')}</dt>
-          <dd>{formatDate(item.due, $currentLocale, 'long')}</dd>
+          <dd>{formatDate(shown.due, $currentLocale, 'long')}</dd>
         {/if}
       </dl>
       <p>{$t('expired.leaves')}</p>

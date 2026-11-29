@@ -19,7 +19,7 @@
     violationLine,
     worded,
   } from '../../configuration/model';
-  import { rememberEdit } from '../../configuration/pending';
+  import { personOf, rememberEdit } from '../../configuration/pending';
   import { categoryName, kindName } from '../../documents/categories';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
@@ -74,14 +74,16 @@
     return { ...$messagesStore, ...names };
   });
 
-  const editor = new ConfigurationEditor((violation, value) =>
-    worded(violation, value, messages, $t),
+  const editor = new ConfigurationEditor(
+    (violation, value) => worded(violation, value, messages, $t),
+    apiClient,
+    () => personOf($session),
   );
 
   // The confirmation of the identity comes last, after the check of the value: the request is sent without asking, and the
   // dialog opens only when the server asks. An app that leaves for the confirmation keeps what was typed for the return.
   const stepUp = new StepUpHandler(apiClient, undefined, async () => {
-    editor.kept = rememberEdit(editor.head, editor.value);
+    editor.kept = rememberEdit(editor.head, editor.value, personOf($session));
   });
   const stepUpState = stepUp.state;
 
@@ -101,7 +103,9 @@
     try {
       definitions = (await apiClient.listDefinitions()).categories;
     } catch {
-      // The names of the offered values fall back to the ids and the overview is left out.
+      // The names of the offered values fall back to the ids and the overview is left out: what was read before is no longer
+      // known to be true.
+      definitions = null;
     }
   }
 
@@ -190,7 +194,10 @@
     </div>
   </DashboardPage>
 {:else}
-  <LeaveGuard dirty={() => editor.unkept} stays={(to) => to.pathname === configurationAddress()} />
+  <LeaveGuard
+    dirty={() => editor.unkept || (form?.holdsDraft() ?? false)}
+    stays={(to) => to.pathname === configurationAddress()}
+  />
   <DashboardPage
     title={$t('configuration.title')}
     intro={read ? $t('configuration.intro') : ''}

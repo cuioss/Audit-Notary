@@ -52,6 +52,13 @@ export interface FormContext {
   isMissing(pointer: string): boolean;
   /** Whether the form has been asked to say which mandatory fields are empty. */
   readonly showMissing: boolean;
+  /**
+   * Tells the form that a row editor holds changes that are not applied yet (the guard of a page that is left asks about
+   * them). Absent, nothing is told.
+   *
+   * @returns the call that tells that the changes are applied or given up
+   */
+  holdDraft?(): () => void;
   /** @returns the errors of the server that still stand, with pointers into this context's value; `null` before an answer */
   serverErrors(): FieldError[] | null;
 }
