@@ -265,10 +265,11 @@ and reads the catalogue once, at its start. `src/lib/i18n/catalogue.test.ts` kee
 * no key is unused (no orphans): a key that no source names, literally or under a listed prefix, fails the build;
 * the German checks: no right by its technical name, no mechanism word, typographic quotes and a closed ellipsis, and the release
   act is the plain verb;
-* the texts of every lens and due kind the app builds keys for exist; a key of a category (`category.<category>.…`) has one of
-  the shapes the app looks it up by, so that a misspelt key is found. The test does not check that every category holds every
-  key it could be asked for: a field without a label shows its property name (`forms/texts.ts`), so that the gap is
-  visible in the form, not in this test.
+* the texts of every lens and due kind the app builds keys for exist; a key of the catalogue of the web app that starts with
+  `category.` has one of the shapes the app looks it up by, so that a key of a wrong shape is found. It is a shape check of
+  that catalogue only: it does not read the fixture messages of the mock, does not find a misspelt name inside a valid shape
+  (`…field.titel`), and does not check that every category holds every key it could be asked for. A field without a label shows
+  its property name (`forms/texts.ts`), so that the gap is visible in the form, not in this test.
 
 `npm run lint` adds `scripts/text-literal-lint.mjs`: no literal text in markup and no raw `<button>`, `<input>` or `<a>` in a
 view or in the form kit.

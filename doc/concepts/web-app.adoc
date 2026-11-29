@@ -180,7 +180,8 @@ margin says, in domain words and whatever the method, that the user confirms the
   (xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] names the outcome, not yet the request field).
 . Whether the route inventory in `web-app/README.adoc` stays a hand-written table or is kept in step with
   `canonical-addresses.json` (a check in `router-coverage.test.ts` that fails when an address of the registry is not named in
-  the README, or a table that is generated); until then the table is corrected by hand.
+  the README, or a table that is generated); until then the table is corrected by hand. The same question holds for the profile
+  index of `web-mock/README.adoc` against the files of `scenarios/`.
 
 Decided provisionally with the access use cases (UC-ACC-1, -2, -3, -6, -7), recorded with their reasons in
 xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions] (points 1 to 17); the owner may change each one:

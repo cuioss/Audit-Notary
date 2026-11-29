@@ -56,7 +56,9 @@ Without the scripts: `java -cp … de.cuioss.notary.audit.mock.cli.WebMockCli --
 == Profiles
 
 *The index.* Thirteen profiles, in `src/main/resources/scenarios/<name>.json`; the six that `primary.txt` lists are the menu of
-the mock (`GET /mock/scenarios`), the others serve one flow or one area and are started by name. The state counts and the users
+the mock (`GET /mock/scenarios`), the others serve one flow or one area and are started by name. The table is written by hand (`ScenarioRegistryTest` and
+`ProfilesTest` read the files, not the table; whether a check or a generated index keeps it complete is an open question of
+`doc/concepts/web-app.adoc`). The state counts and the users
 are those of the files; a test (`ProfilesTest`) serves every primary profile and walks the flows of the others.
 
 [cols="2,1,1,2,3"]

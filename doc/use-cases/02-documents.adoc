@@ -431,8 +431,8 @@ Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure 
 `DashboardPage`).
 Built: `/` (`DueView` on a `DashboardPage`): deadlines, reviews, release requests and expired repositories, each
 opening its address, except an expired repository, which has no address and opens the dialog that asks whether to delete
-it; a failed read says so, and the list reads again on `release-requested` and
-`document-transitioned`. Mock: `workshop` (every kind, `forbidden`), `empty`, `no-rights`, `catalog-admin` (the
+it; a failed first read says so; the list reads again on `release-requested` and
+`document-transitioned`, and a failed read of that kind leaves the list as it was read, without an error, unless there is no list yet. Mock: `workshop` (every kind, `forbidden`), `empty`, `no-rights`, `catalog-admin` (the
 expired repositories).
 
 [#changes-to-the-specification]
