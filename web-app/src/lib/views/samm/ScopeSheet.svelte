@@ -546,4 +546,13 @@
       grid-template-columns: minmax(0, 1fr) auto;
     }
   }
+
+  /* The link of an assessment has the 44 px of a target on a phone. */
+  @media (max-width: 767px) {
+    .entry__title :global(.link) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--control-height);
+    }
+  }
 </style>

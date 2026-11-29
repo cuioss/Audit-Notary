@@ -505,7 +505,10 @@
   @media (max-width: 767px) {
     .pairs :global(.link),
     .sides :global(.link) {
-      padding-block: var(--space-3);
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--control-height);
+      padding-block: var(--space-2);
     }
   }
 </style>

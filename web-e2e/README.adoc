@@ -404,9 +404,21 @@ the report inside the screen, the acts, the question, the done page and the refu
 the acts of their rows as targets, the dialog of a row and the dialog of the actions inside the dialog of a right, the notices
 of a head, the violations and an overtaken save, the changes of a commit, the sentence of a person without the right), the empty
 installation and the expired repositories of the start page (the entries, the question, its refusals and the password); axe on each page
+
+|`a11y-sweep.spec.js`
+|The accessibility sweep, driven by one table (`helpers/sweep-views.js`): every canonical address of
+`canonical-addresses.json` in one or more representative states (the first test fails when a route has no row, or a row
+is at another route). Each row goes through five passes: axe in both themes and both languages; the keyboard (every
+control is reached by Tab, in the order of the document, with a visible focus ring; a control that a group reaches with
+the arrow keys, such as the tabs, is out of the walk); reduced motion (`reducedMotion: 'reduce'`: no animation or
+transition with a duration, no smooth scrolling, no running animation, also after the first keys); the phone at 390 px
+(nothing scrolls sideways, every control is a target of 44 px, axe) and, for the dialogs (the search, *More*, the question
+before a retirement, the dialog of a repository), that Escape closes them, the focus stays in them and goes back to what
+opened them. A native radio button or checkbox counts with its label, a link inside a running text is no target of its
+own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 |===
 
-A new view gets its address in `navigation.spec.js` and its audit in `theme-readability.spec.js`; a new profile of
+A new view gets its address in `navigation.spec.js`, its audit in `theme-readability.spec.js` and its row in `helpers/sweep-views.js`; a new profile of
 `web-mock` gets the spec of the flow it exists for.
 
 The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, `isms-risks.spec.js`, `categories.spec.js`, `configuration.spec.js`, the audit rows and the

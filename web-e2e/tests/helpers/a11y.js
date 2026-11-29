@@ -41,3 +41,306 @@ export async function useTheme(page, theme) {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
+
+/** The target size of a phone control in pixels (AUN-WEB-2), less the rounding of a box. */
+export const PHONE_TARGET = 43.5;
+
+/** The width of the phone the sweep pass uses (the Pixel 7 of the `phone` project). */
+export const PHONE_VIEWPORT = { width: 390, height: 844 };
+
+/**
+ * The controls of a page the user can reach: their selector, and the code the browser runs to find the visible ones. A control
+ * is visible when it has a box of more than one pixel (the visually hidden text is one pixel) and is not hidden, inert or
+ * disabled; a native radio button or checkbox that is drawn by its label counts with the label.
+ */
+const REACHABLE = `
+  a[href], button, input:not([type="hidden"]), select, textarea, summary, audio[controls], video[controls],
+  [contenteditable="true"], [tabindex]:not([tabindex="-1"])
+`;
+
+/**
+ * Runs in the page: the visible, enabled, reachable controls in document order. `window.__sweepControls` keeps the list so
+ * that a later call can say which of them has the focus.
+ */
+function listControls(selector) {
+  const controls = [...document.querySelectorAll(selector)].filter((element) => {
+    // A control that a group reaches with the arrow keys (the tabs) is out of the order of Tab on purpose.
+    if (element.getAttribute('tabindex') === '-1') return false;
+    if (element.disabled || element.closest('[inert], [hidden], [aria-hidden="true"]'))
+      return false;
+    if (element.closest('dialog:not([open])')) return false;
+    // Hidden by display, visibility or content-visibility (the content of a closed disclosure).
+    if (!element.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }))
+      return false;
+    const label =
+      element.type === 'radio' || element.type === 'checkbox' ? element.labels?.[0] : null;
+    const box = (label ?? element).getBoundingClientRect();
+    return box.width > 1 && box.height > 1;
+  });
+  window.__sweepControls = controls;
+  return controls;
+}
+
+/**
+ * Runs in the page: a short name for a control, for the message of a failing test.
+ */
+function nameOf(element) {
+  const id = element.getAttribute('data-testid');
+  const text = (element.getAttribute('aria-label') ?? element.textContent ?? '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  return `${element.tagName.toLowerCase()}${id ? `[${id}]` : ''}${text ? ` "${text.slice(0, 30)}"` : ''}`;
+}
+
+/**
+ * Waits until the page of a view is drawn: the view, and nothing that still says it loads.
+ *
+ * @param page the page
+ * @param view the test id of the view
+ */
+export async function settle(page, view) {
+  await expect(page.getByTestId(view).first()).toBeVisible();
+  await expect(page.locator('main').getByText(/^(Loading…|Wird geladen…)$/)).toHaveCount(0);
+  // The shell draws the title of the lens at once; the rest follows the answers of the mock.
+  await page.waitForTimeout(150);
+}
+
+/**
+ * Fails when the page scrolls sideways.
+ *
+ * @param page the page
+ * @param view the name of the view, for the message
+ */
+export async function expectNoSidewaysScroll(page, view) {
+  const overflow = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    body: document.body.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(overflow.page, `${view}: the page scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(overflow.body, `${view}: the body is wider than the screen`).toBeLessThanOrEqual(0);
+}
+
+/**
+ * The controls of the page smaller than a phone target. A link inside a running text is no target of its own (WCAG 2.5.8,
+ * exception "inline"), and a control that is only focusable (a region that scrolls) is no target to press.
+ *
+ * @param page the page
+ * @returns the names and the sizes of the controls that are too small
+ */
+export function smallTargets(page) {
+  return page.evaluate(
+    ({ selector, limit, listSource, nameSource }) => {
+      const list = new Function(`return (${listSource})`)();
+      const name = new Function(`return (${nameSource})`)();
+      return list(selector)
+        .filter((element) => {
+          if (element.matches('[tabindex]:not(a, button, input, select, textarea, summary)'))
+            return false;
+          if (element.matches('.skip')) return false;
+          if (element.tagName === 'A' && getComputedStyle(element).display === 'inline') {
+            const own = element.textContent.trim();
+            const around = (element.parentElement?.textContent ?? '').trim();
+            if (around !== own) return false;
+          }
+          return true;
+        })
+        .map((element) => {
+          const label =
+            element.type === 'radio' || element.type === 'checkbox' ? element.labels?.[0] : null;
+          const box = (label ?? element).getBoundingClientRect();
+          return {
+            name: name(element),
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+          };
+        })
+        .filter((entry) => entry.width < limit || entry.height < limit);
+    },
+    {
+      selector: REACHABLE,
+      limit: PHONE_TARGET,
+      listSource: listControls.toString(),
+      nameSource: nameOf.toString(),
+    },
+  );
+}
+
+/**
+ * Walks the page with the Tab key and reports what the keyboard finds: every stop with its place in the document and whether
+ * it shows a focus ring, and the controls that no stop reached. A radio button stands for its group, as the browser has it.
+ *
+ * @param page the page
+ * @returns `{ stops, missed, positive }`: the stops in order (`index` is the place in the document order of the controls,
+ * -1 for a stop that is no listed control), the names of the controls that were not reached, and the names of the controls
+ * that put themselves in front of the order with a positive tabindex
+ */
+export async function walkWithTab(page) {
+  const total = await page.evaluate(
+    ({ selector, listSource }) => {
+      const list = new Function(`return (${listSource})`)();
+      document.activeElement?.blur?.();
+      return list(selector).length;
+    },
+    { selector: REACHABLE, listSource: listControls.toString() },
+  );
+  const stops = [];
+  // A date field has three stops, so the round can need more presses than there are controls.
+  for (let press = 0; press < Math.min(total * 3 + 10, 600); press += 1) {
+    await page.keyboard.press('Tab');
+    const stop = await page.evaluate(
+      ({ nameSource }) => {
+        const name = new Function(`return (${nameSource})`)();
+        const element = document.activeElement;
+        if (!element || element === document.body) return { body: true };
+        const probe = document.createElement('i');
+        const colours = ['--color-brand', '--color-rail-focus'].map((token) => {
+          probe.style.color = `var(${token})`;
+          document.body.append(probe);
+          const value = getComputedStyle(probe).color;
+          probe.remove();
+          return value;
+        });
+        const ringOf = (candidate) => {
+          const style = getComputedStyle(candidate);
+          const shadow = colours.some((colour) => style.boxShadow.includes(colour));
+          const outline =
+            style.outlineStyle !== 'none' &&
+            parseFloat(style.outlineWidth) > 0 &&
+            !/rgba\(0, 0, 0, 0\)|transparent/.test(style.outlineColor);
+          return shadow || outline;
+        };
+        // A native control that a label draws shows its ring on the label.
+        const ring =
+          ringOf(element) ||
+          (element.labels?.[0] ? ringOf(element.labels[0]) : false) ||
+          ((element.type === 'radio' || element.type === 'checkbox') &&
+            !!element.closest('label') &&
+            ringOf(element.closest('label')));
+        return {
+          body: false,
+          index: (window.__sweepControls ?? []).indexOf(element),
+          name: name(element),
+          ring,
+          name_: element.getAttribute('name') ?? '',
+          type: element.type ?? '',
+        };
+      },
+      { nameSource: nameOf.toString() },
+    );
+    // After the last control the focus goes to the browser (or stays, in a headless one): the walk is one round, and a
+    // control with parts (a date with a time has seven stops) keeps the focus for a few presses only. A trap shows as controls that are not reached.
+    const before = stops.at(-1);
+    if (stop.body && stops.length > 0) break;
+    if (before && !before.body && stop.index >= 0 && stop.index < before.index) break;
+    const run = stops.slice(-10);
+    if (run.length === 10 && run.every((other) => other.index === stop.index && stop.index >= 0))
+      break;
+    stops.push(stop);
+  }
+  const reached = new Set(stops.filter((stop) => !stop.body).map((stop) => stop.index));
+  const groups = new Set(stops.filter((stop) => stop.type === 'radio').map((stop) => stop.name_));
+  const missed = await page.evaluate(
+    ({ reachedIndexes, radioGroups, nameSource }) => {
+      const name = new Function(`return (${nameSource})`)();
+      return (window.__sweepControls ?? [])
+        .map((element, index) => ({ element, index }))
+        .filter(({ element, index }) => {
+          if (reachedIndexes.includes(index)) return false;
+          return !(
+            element.type === 'radio' && radioGroups.includes(element.getAttribute('name') ?? '')
+          );
+        })
+        .map(({ element }) => name(element));
+    },
+    { reachedIndexes: [...reached], radioGroups: [...groups], nameSource: nameOf.toString() },
+  );
+  const positive = await page.evaluate(() =>
+    [...document.querySelectorAll('[tabindex]')]
+      .filter((element) => Number(element.getAttribute('tabindex')) > 0)
+      .map((element) => element.tagName.toLowerCase()),
+  );
+  return { stops, missed, positive };
+}
+
+/**
+ * Fails when the keyboard does not walk the page well: every control is reached, in the order of the document, each with a
+ * visible focus ring, and the focus never sticks.
+ *
+ * @param page the page
+ * @param view the name of the view, for the message
+ */
+export async function expectKeyboardWalk(page, view) {
+  const { stops, missed, positive } = await walkWithTab(page);
+  const real = stops.filter((stop) => !stop.body);
+  expect(positive, `${view}: a positive tabindex puts a control in front of the order`).toEqual([]);
+  const last = real.slice(-3).map((stop) => `${stop.index} ${stop.name}`);
+  expect(
+    missed,
+    `${view}: controls the Tab key does not reach (${real.length} stops, the last: ${last.join(' | ')})`,
+  ).toEqual([]);
+  const indexes = real.map((stop) => stop.index).filter((index) => index >= 0);
+  expect(indexes, `${view}: the order of the Tab key is the order of the document`).toEqual(
+    [...indexes].sort((a, b) => a - b),
+  );
+  // A control with parts (a date) has several stops; the ring is on the control when one of them shows it.
+  const ringed = new Set(real.filter((stop) => stop.ring).map((stop) => stop.index));
+  expect(
+    real
+      .filter((stop) => !stop.ring && !(stop.index >= 0 && ringed.has(stop.index)))
+      .map((stop) => stop.name),
+    `${view}: controls with no visible focus ring`,
+  ).toEqual([]);
+}
+
+/**
+ * The motion that is running or declared on the page: animations and transitions with a duration, smooth scrolling, and
+ * animated SVG. For a page that asked for reduced motion (`prefers-reduced-motion: reduce`) the list is empty.
+ *
+ * @param page the page
+ * @returns the descriptions of the motion
+ */
+export function motionOnPage(page) {
+  return page.evaluate(() => {
+    const found = [];
+    const seconds = (list) =>
+      list.split(',').map((value) => parseFloat(value) * (value.trim().endsWith('ms') ? 0.001 : 1));
+    const name = (element) =>
+      `${element.tagName.toLowerCase()}${element.getAttribute('data-testid') ? `[${element.getAttribute('data-testid')}]` : ''}${typeof element.className === 'string' && element.className ? `.${element.className.split(' ')[0]}` : ''}`;
+    for (const element of document.querySelectorAll('*')) {
+      for (const pseudo of [null, '::before', '::after']) {
+        const style = getComputedStyle(element, pseudo);
+        if (
+          style.animationName !== 'none' &&
+          Math.max(...seconds(style.animationDuration)) > 0.001
+        ) {
+          found.push(
+            `${name(element)}${pseudo ?? ''}: animation ${style.animationName} ${style.animationDuration}`,
+          );
+        }
+        if (
+          style.transitionProperty !== 'none' &&
+          Math.max(...seconds(style.transitionDuration)) > 0.001
+        ) {
+          found.push(
+            `${name(element)}${pseudo ?? ''}: transition ${style.transitionProperty} ${style.transitionDuration}`,
+          );
+        }
+      }
+      if (getComputedStyle(element).scrollBehavior === 'smooth')
+        found.push(`${name(element)}: smooth scrolling`);
+    }
+    for (const animated of document.querySelectorAll(
+      'animate, animateTransform, animateMotion, set',
+    )) {
+      found.push(`${name(animated)}: animated SVG`);
+    }
+    for (const animation of document.getAnimations()) {
+      if (animation.playState === 'running') {
+        found.push(
+          `running animation ${animation.animationName ?? animation.transitionProperty ?? animation.id}`,
+        );
+      }
+    }
+    return found;
+  });
+}
