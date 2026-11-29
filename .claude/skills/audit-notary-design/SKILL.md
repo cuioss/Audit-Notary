@@ -309,7 +309,9 @@ web-mock/start.sh -s workshop                 # port 7420; profiles: workshop, r
                                               # has saved-by-other, conflict, session-replaced, session-ended;
                                               # flow profiles: local (own login page), login-trouble;
                                               # directory: catalog-admin (import, persons, erasure), first-login#candidates,
-                                              # workshop#confirmation-due
+                                              # workshop#confirmation-due; administration: category-admin (definitions,
+                                              # editor, activation), config-admin (configuration), new-installation
+                                              # (first save); every profile and state: web-mock/README.adoc
 (cd web-app && npm run dev)                   # http://127.0.0.1:5173, keeps running
 
 # Terminal 2: switch the profile or the state while the dev server runs.
@@ -346,6 +348,7 @@ viewport; that is the capture, not the page.
 
 A new view also gets:
 
-- a row in `web-e2e/tests/theme-readability.spec.js`;
+- its address in `web-e2e/tests/navigation.spec.js`, a row in `web-e2e/tests/theme-readability.spec.js` and a row in
+  `web-e2e/tests/helpers/sweep-views.js` (the accessibility sweep fails when a canonical address has no row);
 - its flows in a spec of its own;
 - its data in a `web-mock` profile, with large or shared answers as `body_file` under `scenarios/data/`.

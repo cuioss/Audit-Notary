@@ -43,6 +43,9 @@ Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure 
 assessment › practice).
 Decided provisionally for the web app: the page `/samm/new` creates a scope with its targets, the targets are edited in the
 sheet of the scope and saved like a document, and a scope's title and subject cannot change (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `NewScopeSheet` at `/samm/new`, the sheet of the scope with its roadmap (`ScopeSheet`, `TargetsEditor`) and
+`LeaveGuard`. Mock: `workshop` (`scope-created`, `scope-invalid`, `targets-saved`, `targets-invalid`,
+`targets-conflict`, `targets-conflict-resolved`), `empty`, `read-only`.
 
 [#UC-SAMM-2]
 == UC-SAMM-2: Start an Assessment
@@ -75,6 +78,9 @@ xref:../specification/category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2] (scope reference
 xref:../specification/data-protection.adoc#AUN-DP-5[AUN-DP-5] (assessors as pseudonyms).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App]; decided provisionally: the page
 `/samm/<scope>/new`, at most one open assessment per scope, an empty start (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `NewAssessmentSheet` at `/samm/<scope>/new`. Mock: `workshop` (`shop-assessment-created`,
+`organisation-assessment-created`, `assessment-invalid`, `assessment-released-meanwhile`), `empty`
+(`assessment-created`, `no-model`).
 
 [#UC-SAMM-3]
 == UC-SAMM-3: Fill In an Assessment in a Workshop
@@ -120,6 +126,9 @@ Design:: xref:../concepts/category-samm.adoc#_workshop_mode_save_often[SAMM, Wor
 xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Web App, Drafts, Saving and Conflicts]; decided provisionally:
 the comment is an AsciiDoc fragment and the evidence a list of titled `https` links per practice, saved with the answers of
 the practice (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `AssessmentSheet` and `PracticeSheet` (on the `DocumentController`) with `EvidenceEditor` at
+`/samm/<scope>/<assessment>` and `…/<practice>`. Mock: `workshop` (`saved-by-other`, `conflict`, `evidence-invalid`),
+`degraded` (`unreachable`).
 
 [#UC-SAMM-4]
 == UC-SAMM-4: Submit and Release an Assessment
@@ -150,6 +159,9 @@ Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4] (
 xref:../specification/category-samm.adoc#AUN-SAMM-3[AUN-SAMM-3] (`samm.submit`).
 Design:: xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6]; decided provisionally: every write to a released assessment
 answers `DOCUMENT_RELEASED`, and the frozen sheet offers *Start a new assessment*, the link to `/samm/<scope>/new` (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `SammReleaseView` on `ReleaseFlow` at `/samm/<scope>/<assessment>/release`, with `MaturitySeal`. Mock:
+`release` (`review`, `stepped-up`, `password`, `wrong-password`, `changed`, `too-many-logins`, `released`,
+`released-meanwhile`).
 
 [#UC-SAMM-5]
 == UC-SAMM-5: See Scores, Compare and Follow the Trend
@@ -180,6 +192,9 @@ provisionally: the trend of a scope is `GET /api/v1/samm/{scope}/trend` (one mod
 and `MODEL_VERSIONS_DIFFER` is `422` (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]);
 decided provisionally with the Reports lens: the trend of several scopes is `GET /api/v1/reports/samm-trend` and the
 comparison has the page `/reports/samm-compare?scope=&from=&to=` (xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]).
+Built: the trend of a scope in its sheet (`TrendLine`) and the lens *Reports* (`SammTrendView` at
+`/reports/samm-trend`, `SammCompareView` at `/reports/samm-compare`). Mock: `workshop` (`trend-mixed-models`,
+`model-versions-differ`, `models-none`), `empty`.
 
 [#UC-SAMM-6]
 == UC-SAMM-6: Turn Gaps into Risks
@@ -215,6 +230,8 @@ Design:: xref:../concepts/category-isms.adoc#_the_bridge_to_samm[ISMS, The Bridg
 app: the gaps of a scope are read with `GET /api/v1/samm/{scope}/gaps` and shown in the scope sheet; *Create risk* opens
 `/isms/risks/new?origin=` prefilled by the server, and the risk is saved by the person
 (xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]).
+Built: `GapsSection` in the scope sheet with *Create risk* for each gap, which opens `/isms/risks/new?origin=`. Mock:
+`workshop` (`risk-origin-gap`, `risk-created-from-gap`), `empty`.
 
 [#UC-SAMM-7]
 == UC-SAMM-7: Pin a SAMM Model Version
@@ -242,7 +259,8 @@ Open points:: whether the model is a vendored copy in the repository or a fetche
 (xref:../concepts/category-samm.adoc#_open_questions[SAMM, Open Questions]).
 Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1] (`samm.yaml` pins the versions); the
 flow of pinning: none yet.
-Design:: none yet.
+Design:: none yet; the web app only reads the pinned versions (`GET /api/v1/samm/models`), pinning stays
+configuration.
 
 [#changes-to-the-specification]
 == Changes to the Specification

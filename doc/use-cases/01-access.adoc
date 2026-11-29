@@ -107,6 +107,10 @@ Changes:: <<change-auth-2>>, <<change-session>>, <<change-provider-end>>.
 Design:: xref:../concepts/web-app.adoc#_authentication[Web App, Authentication]; Token Sheriff's session layer,
 planned: BFF-1 to BFF-3, BFF-5 to BFF-7, SESSION-1, SESSION-2, SESSION-4 and CLIENT-31; the session request
 through SESSION-10 and BFF-9, with Audit Notary's `SessionViewContributor` (BFF-6).
+Built: `/login` (`LoginView`: the form of the local users; with the identity provider it starts the login) and
+`/login-problem` (`LoginProblemView`); the `ApiClient` leaves for the login on `UNAUTHENTICATED` and keeps the checked
+`return` address. Mock: `workshop` (signed in by the mock), `local` (the login page), `login-trouble`
+(`idp-unavailable`, `too-many-logins`, `unknown-transaction`, `recovered`).
 
 [#UC-ACC-2]
 == UC-ACC-2: Log Out
@@ -150,6 +154,8 @@ Requirements:: xref:../specification/authentication.adoc#AUN-AUTH-1[AUN-AUTH-1] 
 Changes:: <<change-logout>>, <<change-events>>.
 Design:: xref:../concepts/web-app.adoc#_authentication[Web App, Authentication]; Token Sheriff's session layer,
 planned: SESSION-6, SESSION-7 and CLIENT-33.
+Built: the act *Log out* in the user menu of the top bar, then `/signed-out` (`SignedOutView`; the mascot stands there
+only). Mock: every profile answers the logout; `workshop#session-ended` is the end of a session without the person.
 
 [#UC-ACC-3]
 == UC-ACC-3: Confirm a Transition with Step-Up
@@ -225,6 +231,12 @@ Changes:: <<change-step-up>>.
 Design:: xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] (the control says "Release" only; the margin says that the user confirms their identity once more); Token Sheriff:
 CLIENT-12 (step-up), and planned SESSION-3 (the same session updated, not a new one), SESSION-8 (step-up with a
 pending action), BFF-6 (`StepUpRequirement`) and CLIENT-34 (the result bound to the session's `iss` and `sub`).
+Built: `StepUpHandler` and `StepUpDialog` (`web-app/src/lib/stepup/`), the one way every request that can ask for a
+confirmation is sent: a release, a transition that declares it, the completion of a stage, the save of the
+configuration, the activation of a category and the deletion of a repository. Mock: the profile `release` (`review`,
+`stepped-up`, `password`, `wrong-password`, `too-many-logins`) and the step-up states of the other areas, for example
+`workshop#note-release-step-up`, `workshop#incident-review-step-up`, `category-admin#category-activation-step-up`,
+`config-admin#configuration-step-up`, `catalog-admin#repository-deletion-step-up`.
 
 [#UC-ACC-4]
 == UC-ACC-4: Complete the First Login
@@ -281,6 +293,9 @@ Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure 
 `WizardPage`); the gate hooks into Token Sheriff's session layer as its `SessionAugmentor`, planned BFF-6, and the
 first-login flag reaches the session view through its `SessionViewContributor` (BFF-6, SESSION-10); the allow-list
 stays Audit Notary's.
+Built: `/welcome` (`WelcomeView` on a `WizardPage`), with the binding candidates offered by name, team and role. Mock:
+the profile `first-login` (`form`, `invalid-team`, `registered`, `registered-bound`, `candidates`,
+`candidates-chosen`, `candidates-not-bindable`, `candidates-refused`).
 
 [#UC-ACC-5]
 == UC-ACC-5: Keep My Directory Entry Current
@@ -314,6 +329,9 @@ check at login hooks into Token Sheriff's session layer like the first-login gat
 Decided provisionally: the own entry is the page `/settings/profile`; when the confirmation is due, the session view
 carries `directoryConfirmationDue` and the shell shows a notice with a link to the page, which asks "Is this still
 right?"; it is no gate (xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]).
+Built: `/settings/profile` (`ProfileView` with `MembershipsEditor`) and the notice of a due confirmation on every view
+(`ConfirmationNotice`). Mock: `workshop` (`confirmation-due`, `confirmation-done`, `entry-invalid`,
+`entry-git-unavailable`); `read-only` refuses the writes.
 
 [#UC-ACC-6]
 == UC-ACC-6: The Session Ends Without Me
@@ -384,6 +402,9 @@ provider: none yet.
 Changes:: <<change-provider-end>>, <<change-session>>, <<change-events>>.
 Design:: Token Sheriff's session layer, planned: SESSION-2, SESSION-5 to SESSION-7, CLIENT-32 and CLIENT-35; the
 logout token is validated by VALIDATION-13.4 and VALIDATION-13.5, released in Token Sheriff 0.9.10.
+Built: the shell reads the session again when the event stream of a session that had connected ends, leaves for the
+login on `UNAUTHENTICATED`, and reloads the tab when another login in the same browser replaced the session. Mock:
+`workshop` (`session-replaced`, `session-ended`).
 
 [#UC-ACC-7]
 == UC-ACC-7: Log In with a Local Test Account
@@ -443,6 +464,9 @@ xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (`audit-notary.l
 xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9] (the login provider in the status, the refusals).
 Design:: xref:../adr/0005-Local_users_from_a_mounted_file_are_for_evaluation_and_testing_only.adoc[ADR-0005];
 xref:../concepts/authentication-and-identity.adoc#_local_users[Authentication and Identity, Local Users].
+Built: `/login` with the form of the local users, posted by `fetch` to `/j_security_check`, and the notice of local
+test accounts that the shell keeps on every page while the status says `loginProvider: local` (`AccessNotices`). Mock:
+the profile `local`; `release#password` for the step-up by password.
 
 [#changes-to-the-specification]
 == Changes to the Specification

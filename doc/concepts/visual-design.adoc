@@ -484,6 +484,22 @@ warning.
 . Whether the trend across scopes of different model versions should be drawn on one scale at all (decided provisionally:
   yes, with a notice naming the versions; rest-api.adoc, Decided Provisionally with the Reports lens).
 
+Decided provisionally with the completion of the web app (points 162 to 172 of
+xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:
+
+. The configuration page is about 7,300 px high at 1440 px and has neither tabs nor folded main sections; those are not in the closed
+  vocabulary (168).
+. A web address in a table cell breaks wherever the column ends, not after a slash (169); every table has the same *Add row* act and
+  can move a row (170).
+. The register column beside an open risk is deliberate and does not fold away at 1440 px (ISMS, 85, 101); a text area set as code has
+  no gutter of line numbers, and a code editor would be a new dependency (129); the switches of the categories are rows of a list, not
+  controls of their own (154); a period is typed in the shape of the file, not as an amount and a unit (148).
+. The field label *Password* names the mechanism where the person types it (166); the German *Recht* and *Prüfung* are used as the
+  catalogue has them (167).
+
+For the owner: the questions of the points named above, and whether the accessibility sweep may drop the German-light pass or run its
+phone pass in the touch-emulated phone project (165).
+
 == Related
 
 * xref:web-app.adoc[Web App]

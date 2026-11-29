@@ -33,6 +33,12 @@ because the web app posts it.
 * The pages of the web app outside the shell (`/login`, `/signed-out`, `/login-problem`) are no requests of the API;
 <<_addresses_outside_the_shell>> lists them with the requests they make.
 * The control routes of the mock (`/mock/*`) are no part of the API.
+* *What the application serves today.* The application answers the shell requests only: `GET /api/v1/status` (without the
+members `loginProvider` and `stepUp`), `GET /api/v1/messages`, `GET /api/v1/session` (without `directoryConfirmationDue`),
+`GET /api/v1/events`, `GET /api/v1/due` (always an empty list) and the login endpoints `GET /api/v1/auth/login`,
+`GET /api/v1/auth/callback` and `POST /api/v1/auth/logout`. Every other row is answered by the mock server only, until the
+document, directory and administration services are built; the web app is built against the rows, not against the application
+(<<_decided_completion>>, point 171).
 
 [#_common_refusals]
 == Common Refusals
@@ -6405,7 +6411,7 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
   of `at`, is the not-found view; the person's own draft is restored only into a sheet they can edit, so a reader, a
   frozen document, an earlier state and a switched-off category show the saved value; a step acts on the saved document,
   so with unsaved changes the sheet offers "Save for everyone, then <step>", and a refused save sends no step; the step
-  that is the release is a link to `…/release`, the release view of the next item; a new
+  that is the release is a link to `…/release`, the release view (point 25); a new
   document of a category with several document types without `kind` asks which one, and without the right `edit` the
   address says that creating needs it; the address of a document type whose schema the server does not serve is the
   not-found view.
@@ -6422,8 +6428,8 @@ a step that declares `stepUp`.
   decided provisionally with its construction (none adds a request): the diff of the release is grouped by part and then
   by the first segment of the pointer, the property of the schema, with its label from the catalogue, and a change below
   a table names its row ("Row 2, Done"); a value is drawn as the form reads it (the name of a person, the text of an
-  option), so the approver never reads a pseudonym; a document that is released already has nothing to release, so the
-  view does not ask for its diff and shows the record as unchanged since that release; the release always asks for the
+  option), so the approver reads no pseudonym where the form reads the value (the fallback below is the exception); a
+  document that is released already has nothing to release, so the view does not ask for its diff and shows the record as unchanged since that release; the release always asks for the
   confirmation of a local user before it is sent (the final rule of the step-up above: the dialog opens before the
   release, and before a transition that declares `stepUp`); `CHANGED_SINCE_REVIEW` shows a notice and reads the document
   and its diff again, which is the review of the mock (the request names no reviewed revision); `DOCUMENT_RELEASED`
@@ -6436,7 +6442,16 @@ a step that declares `stepUp`.
   date of the request, its `due` is the day that counts), and Due reads its list again on `release-requested` and
   `document-transitioned`. A released document skips the diff of the release ("Nothing changed since v1"): the record of
   a release is the document itself, so the request for the diff is saved. Both are decided provisionally; the owner may
-  want the date of the request on the Due entry, or the diff of a released document as the history of its release.
+  want the date of the request on the Due entry, or the diff of a released document as the history of its release. The
+  value of a change is read field by field with the form's own reading (`DiffValue`); where it cannot be (a field the schema
+  no longer defines, a row with a key the schema does not know, a row or section with a nested table or section) the whole
+  value is told in one line by `plainValue`, which prints a string as it is held, so a stored `person` value can reach the
+  approver as its pseudonym there, and an option without a catalogue text as its code. Decided provisionally in the review of
+  the pull request that built the release flow (#40): the fallback stays as it is. It is reached by a document that no longer matches
+  its schema, and also by a document that matches it: a row or section with a nested table or section is told in one line
+  as well, so a person inside such a nested structure reaches the approver as its pseudonym. The normal path reads a person
+  by name; a reader that recurses into the nested structures is the next step, and sooner if a category with nested tables
+  is delivered. An owner question (see below).
 . *The search of the documents* is part of the command palette (`GET /api/v1/search?q=`): it asks from two characters
   after trimming, 250 milliseconds after the last key, and drops the answer of a text that was left; the hits stand under
   their own group beneath the views, with title, category (the category's own name, or the name of the lens for a
@@ -6460,7 +6475,9 @@ a step that declares `stepUp`.
 For the owner: whether the rail may gain a ninth lens, and whether `/categories/{category}` may list documents, given
 that the use cases of the categories name it for the definition (1); whether a refused draft is right, or the draft
 should be written and the errors only advised (10); whether a pending release request belongs in the approvers' Due as
-well (13); whether the release request should carry the reviewed revision now (14); the status `502` of `REJECTED` (15); whether a switched-off custom category keeps readable, read-only generic addresses (21), and whether the release answers `DOCUMENT_RELEASED` for a document released meanwhile (the last item); whether the Due entry of a release request shows the date of the request, and whether the release view of a released document shows nothing instead of its diff (the release view).
+well (13); whether the release request should carry the reviewed revision now (14); the status `502` of `REJECTED` (15); whether a switched-off custom category keeps readable, read-only generic addresses (21), and whether the release answers `DOCUMENT_RELEASED` for a document released meanwhile (27); whether the Due entry of a release request shows the date of the request, and whether the release view of a released document shows nothing instead of its diff (25); whether the one-line reading of a value in
+the diff of a release (25) may print the pseudonym of a person or the code of an option where the schema no longer describes the field,
+or whether it should read nested rows and sections field by field.
 
 [#_decided_directory]
 *Decided provisionally* with the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), so that no screen
@@ -7281,6 +7298,9 @@ refuses the create under multi-factor with a notice, or leaving the loss.
 . *There is no way to delete, retire or close a risk.* A risk that no longer applies is released with the treatment that says
   so (`accept`, `avoid`) and a review date, or not reviewed again. A retirement (a state `closed`, a request that withdraws the
   entry from the register as of a date) is an owner question.
++
+*A save reopens a released risk; a release that somebody else made first is `DOCUMENT_RELEASED`.* A risk is released more than once, so a save is never refused for a released risk: it starts the next version (a draft, version 3 after the release v2) and the release stays readable with `?at=v2`. A release request for a risk that somebody released while the review was open answers `409 DOCUMENT_RELEASED` with the `tag`, the outcome of the generic release request (decided provisionally with the release flow, like the other repositories; the mock state is `risk-release-released-meanwhile`, a save in it is `risk-release-reopened`). A release after a re-read diff that carries a change saved meanwhile (`risk-release-changed-reviewed`) releases that change with the version (`risk-released-changed`).
+
 . *The Due lens lists the reviews of released entries,* `kind` `review`, lens `isms`, for a review date that is overdue or within 30
   days (<<_isms_due>>); an entry in review is no item in this step. The titles are `Risk R-<n>: <title>` and the document's title.
 . *The generic events, search and references cover the new objects:* `document-created` with `kind` `risk` or a document type; a
@@ -7301,14 +7321,6 @@ refuses the create under multi-factor with a notice, or leaving the loss.
   `origin.recorded: false` (the threat model could not be written); the submit and the release then try the write again as the
   person who acts, the submit goes on, the release answers `409 TRANSFER_PENDING` until the link is written. Otherwise a risk
   could be released without a save in between and leave its threat counted as untreated. Provisional until the owner decides
-  between storing the link and deriving it (68), which would make the point void.
-. *A save reopens a released risk; a release that somebody else made first is `DOCUMENT_RELEASED`.* A risk is released more than once, so
-  a save is never refused for a released risk: it starts the next version (a draft, version 3 after the release v2) and the release
-  stays readable with `?at=v2`. A release request for a risk that somebody released while the review was open answers `409
-  DOCUMENT_RELEASED` with the `tag`, the outcome of the generic release request (decided provisionally with the release flow, like
-  the other repositories; the mock state is `risk-release-released-meanwhile`, a save in it is `risk-release-reopened`). A release
-  after a re-read diff that carries a change saved meanwhile (`risk-release-changed-reviewed`) releases that change with the version
-  (`risk-released-changed`).
 
 *Decided provisionally with the documents of the lens ISMS* (the web app, UC-ISMS-1; points 77 to 84 go on from 76; the risk
 register is the next part of the lens, points 85 to 101):
@@ -7490,8 +7502,7 @@ should be closed, retired or deleted, and whether an owner must accept a residua
 the standard is not checked here, only that the register names the owner by team and role); whether the Due lens should list the
 entries in review and the reviews of drafts (71); whether the first save of a risk may be refused for the title alone being
 absent (61); whether the application should keep a "next number" visible, which the first-save numbering of the library
-forbids (60); and whether the release of a risk that somebody released meanwhile answers `DOCUMENT_RELEASED` as in the other repositories (the last
-item).
+forbids (60); and whether the release of a risk that somebody released meanwhile answers `DOCUMENT_RELEASED` as in the other repositories (70).
 
 [#_decided_categories]
 *Decided provisionally* with the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4,
@@ -7849,3 +7860,62 @@ may be saved on top of a rejected head, which writes an empty configuration (150
 with an act (157) or a page of its own; whether the confirmation that the identity is asked again after the question, not only
 before it, should be one dialog (158); and whether the form of the configuration should be shorter for the first save (the
 repositories and the access only, the rest folded), since the whole form on a phone is long (147).
+
+[#_decided_completion]
+*Decided provisionally* with the completion and the hardening of the web app (every lens built, the texts proofread, the
+accessibility sweep; none adds a request); the numbering goes on from the configuration and operations UI. The reasons are in the
+pull request of the step; the owner may change each one:
+
+[start=162]
+. *An address without a view is not found.* The placeholder view of a lens that was not built yet is gone, with its two texts; the
+router answers an address it has no view for with the not-found view, and a test renders every canonical address and fails when one
+reaches a placeholder. The one canonical address that names no view is `/reports/{report}` (no such report).
+. *The catalogue is checked for use and for wording.* Beside the parity of the two languages (AUN-WEB-7) a test fails for a key that no
+source names (literally or under a listed prefix of keys built from a variable, each prefix with the file that builds it), and for
+German text that names a right by its technical name or a mechanism (*Commit*, *Token*, *MFA*, *Step-up*, *SHA*), writes straight
+quotes, an ellipsis of three dots or one with a space before it, or gives the release act any other word than *Freigeben*. The German of every key was read once as a whole (one
+glossary: *Freigeben*, *Entwurf*, *Stand*, *Dienst*, *Marke*, *aufbewahrt* and *gespeichert*), and no key was renamed.
+. *Two heavy unit tests are load-sensitive.* `views/configuration/configuration.test.ts` and `views/threats/editors.test.ts` render the
+largest forms; under Maven on a heavily loaded machine they can pass the limit of 20 s a test has (`vite.config.ts`); alone and in CI
+they pass. Decided provisionally: the limit stays and the two files are rerun alone when they fail under load; the owner may want a
+higher limit for these two files, or smaller files.
+. *The accessibility sweep is one table of views and costs about 20 minutes of the full end-to-end run.* `a11y-sweep.spec.js` goes
+through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs
+(341 tests). Its phone pass sets a viewport of 390 px in the desktop project; the touch-emulated phone project (Pixel 7) runs
+`mobile.spec.js` only. Decided provisionally; the owner may want the German-light pass dropped (about a quarter of the time) or the
+phone pass run in the phone project.
+. *The password is named where the person types it.* The label of the field of the local login and of the identity dialog is *Password*
+(*Passwort*), and the help and error text that go with it name it (*Enter your password to release …*, *The password is not right.
+Nothing was changed.*), because the person types exactly that and a text that avoided the word would be less clear. No control that
+acts names a mechanism (the design skill). Decided provisionally; the owner may want the rule of
+the design skill, that a mechanism is never a label, to cover a field label and the texts of a dialog as well.
+. *The German words for a right and for a review.* A right is *Recht* in compounds (*Bearbeitungsrecht*, *Freigaberecht*); the word
+*Berechtigung* is not used. *Prüfung* names both the
+state of a document in the workflow (*In Prüfung*, *Zur Prüfung einreichen*) and the periodic review of a released document
+(the Due kind *review*), as the English *review* does for both. Decided provisionally; the owner may want *Berechtigung*,
+or *Überprüfung* for the periodic review.
+. *The configuration page is long on purpose.* At 1440 px the page of the configuration is about 7,300 px high (7,664 px before the tables of
+the form took its whole width, `wide`, 7,290 px after). Making it shorter would need tabs or folded sections of the page, which the
+closed vocabulary does not have; decided provisionally not to add one. The owner may decide for tabs, or for a shorter form for the first
+save only (point 147).
+. *A web address in a table cell breaks anywhere.* The cells of a wide table (`overflow-wrap: anywhere`, `SchemaField.svelte`) break a long address
+wherever the column ends, so that a table never outgrows the form; a break after each slash (`<wbr>`) would read better and is not
+built. The first column, which names the row, breaks at its hyphens. The owner may want the breaks after the slashes.
+. *Every table has the same acts.* The add act of a table reads *Add row* (*Zeile hinzufügen*) whatever the table holds, and every
+table can move a row up or down. For a set (the rights of a group, the actions of a right) the order means nothing, and a label
+that names the thing (*Add a repository*) would say more. Decided provisionally: one label, and the moving stays; the owner may want a
+label per table and no moving for a set.
+. *The web app tolerates a server that is behind the register.* The application's own `GET /api/v1/status` has no `loginProvider` and
+no `stepUp` (the web app reads a status without them as `oidc` and, with it, as `mfa`, point 2 of the access points), its session has
+no `directoryConfirmationDue` (read as `false`) and its Due list is always empty. The mock carries all of them. The three members are
+rows of the register and the application has to carry them when the login provider `local` and the first login are served by it.
+. *The sessionStorage keys of the kept edits are temporary.* The keys `audit_notary_configuration_pending`, `audit_notary_deletion_pending`
+and `audit_notary_activation_ack` keep an edit or a note across the redirect of the identity provider and are marked "to be replaced
+by Token Sheriff SESSION-8" (ADR-0004).
+
+For the owner, besides the questions of the earlier points: whether the limit of 20 s of a unit test may be raised for the two heavy
+files, or the files cut (164); whether the sweep may drop the German-light pass or run its phone pass in the phone project (165);
+whether the rule that a mechanism is never a label covers a field label and the texts of a dialog (166); whether *Berechtigung* and
+*Überprüfung* are wanted (167); whether the configuration page should become tabs or folded sections (168); whether a web address in
+a cell should break after the slashes (169); whether a table should have an add label of its own and no moving for a set (170); and
+the implementation gap of the application's shell requests (171).

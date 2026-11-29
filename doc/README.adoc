@@ -108,7 +108,8 @@ configuration, repositories and refresh
 
 |xref:specification/rest-api.adoc[REST API Register]
 |`AUN-WEB`, `AUN-DIR`, `AUN-SAMM`
-|Every `/api/v1` request in one table: body, answer, outcomes, requirement, and whether it is specified or provisional
+|Every `/api/v1` request in one table: body, answer, outcomes, requirement, and whether it is specified or provisional; the provisional
+decisions of every area, numbered, with the questions for the owner
 
 |xref:specification/category-samm.adoc[SAMM]
 |`AUN-SAMM`

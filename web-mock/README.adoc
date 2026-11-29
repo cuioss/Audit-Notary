@@ -55,6 +55,151 @@ Without the scripts: `java -cp … de.cuioss.notary.audit.mock.cli.WebMockCli --
 
 == Profiles
 
+*The index.* Thirteen profiles, in `src/main/resources/scenarios/<name>.json`; the six that `primary.txt` lists are the menu of
+the mock (`GET /mock/scenarios`), the others serve one flow or one area and are started by name. The table is written by hand (`ScenarioRegistryTest` and
+`ProfilesTest` read the files, not the table; whether a check or a generated index keeps it complete is an open question of
+`doc/concepts/web-app.adoc`). The state counts and the users
+are those of the files; a test (`ProfilesTest`) serves every primary profile and walks the flows of the others.
+
+[cols="2,1,1,2,3"]
+|===
+|Profile |Start state |States |User and rights |Serves
+
+|`workshop`
+|`ready`
+|147
+|Alex Example: `read`, `edit` on `samm-assessments`, `meeting-minutes`; `read`, `edit`, `approve` on `threat-models`,
+`isms-register`, `isms-core`, `test-notes`, `isms-incidents-2026`; `read` on `isms-incidents-2025`
+|The default: a populated installation, every lens of the rail, the access, document, SAMM, report, threat-model, incident and
+ISMS states
+
+|`first-login`
+|`form`
+|8
+|Robin Newcomer: `read`, `edit` on `samm-assessments`; no directory entry
+|The first login (UC-ACC-2)
+
+|`read-only`
+|`ready`
+|3
+|Kim Reader: `read` on the repositories of `workshop` except `meeting-minutes`
+|The same data without a write; every write is refused
+
+|`degraded`
+|`unreachable`
+|2
+|Alex Example: `read`, `edit` on the repositories of `workshop` that hold SAMM, threat models, ISMS and the incidents of 2026 (none on `test-notes`
+and `meeting-minutes`), no `approve`
+|A Git server that cannot be reached, and its recovery
+
+|`empty`
+|`ready`
+|5
+|Sam Firstuser: `read`, `edit`, `approve` and `administer-catalogs` on `samm-assessments`, `threat-models`, `isms-register`,
+`isms-core` and `directory`
+|A fresh installation and the first records of a first user
+
+|`no-rights`
+|`ready`
+|1
+|Sam Outsider: no right
+|A session without rights
+
+|`release`
+|`review`
+|8
+|Noor Haddad: `read`, `edit`, `approve` on `samm-assessments`; `read` on `isms-register`
+|The release of one assessment: step-up by multi-factor method or by password, wrong password, `CHANGED_SINCE_REVIEW`, too many
+logins, released meanwhile
+
+|`local`
+|`ready`
+|1
+|Alex Example, login provider `local`
+|The login page and the local users (UC-ACC-1, AUN-AUTH-6)
+
+|`login-trouble`
+|`idp-unavailable`
+|4
+|Alex Example
+|A login that cannot start or complete
+
+|`catalog-admin`
+|`ready`
+|21
+|Noor Haddad: all four rights on `directory`, `read` on `samm-assessments`
+|The administration of the catalogs and the directory, the Backstage import, the erasure, and the deletion of an expired repository
+
+|`category-admin`
+|`ready`
+|16
+|Alex Example: `administer-categories`, `read`, `edit` on `test-notes`, `read` on `meeting-minutes`
+|The definitions of the categories, the draft, the checks, the previews and the activation
+
+|`config-admin`
+|`ready`
+|17
+|Noor Haddad: `administer-configuration` only
+|The configuration of the installation, its history and every outcome of a save
+
+|`new-installation`
+|`ready`
+|7
+|Noor Haddad: `administer-configuration` only
+|The empty installation and its first save (UC-OPS-1)
+|===
+
+*The states of an area.* A state is one answer of the application to one situation; the start state is the normal one. Where the
+states live, by area (each has a section below that names every state and what it answers):
+
+[cols="1,2,3"]
+|===
+|Area |Profile |State families
+
+|Access (UC-ACC)
+|`workshop`, `first-login`, `local`, `login-trouble`, `release`, `no-rights`
+|`saved-by-other`, `conflict`, `forbidden`, `session-replaced`, `session-ended`, `confirmation-due`, `confirmation-done`,
+`entry-invalid`, `entry-git-unavailable`; the first-login states `form`, `invalid-team`, `registered*`, `candidates*`; the login
+states `idp-unavailable`, `too-many-logins`, `unknown-transaction`, `recovered`
+|Documents (UC-DOC)
+|`workshop`, `read-only`
+|`preview-hostile`, `preview-unavailable`; `note-*` (38 states: create, save, submit, release, reopen, conflict, refusals, step-up)
+and `category-*` (`category-switched-off`, `category-only-switched-off`, …) (_Document Lifecycle_)
+|Directory and catalogs (UC-ACC-4, -5, UC-CAT)
+|`catalog-admin`, and the reads of `workshop`, `read-only`, `empty`
+|`service-created`, `service-retired`, `catalog-invalid`, `catalog-id-taken`, `catalog-rejected`, `catalog-changed-elsewhere`,
+`import-*`, `persons-*`, `person-erased`, `erase-managed-by-source`, `git-unavailable` (_Directory and Catalogs_)
+|SAMM (UC-SAMM)
+|`workshop`, `empty`, `degraded`, `release`
+|`scope-*`, `targets-*`, `shop-assessment-created`, `organisation-assessment-created`, `assessment-*`, `evidence-invalid`,
+`model-versions-differ`, `models-none`, `samm-git-unavailable`; `empty`: `scope-created`, `assessment-created`, `no-model`;
+`release`: the release states (_SAMM Completion_)
+|Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3)
+|`workshop`, `empty`, `degraded`
+|`trend-mixed-models`, `no-threat-models`, `risk-register-git-unavailable`, `risk-register-empty` (_Reports_)
+|Threat models (UC-TM)
+|`workshop`, `degraded`
+|`threat-model-*` (reopen, review, release with step-up, conflicts, refusals, create) and `recipe-draft-saved` (_Threat Models_)
+|Incident reports (UC-IR)
+|`workshop`, `degraded`
+|`incident-*` (stages completed and reopened, submit, release with step-up, deadlines recorded and advanced, create, refusals)
+(_Incident Reports_)
+|ISMS (UC-ISMS)
+|`workshop`, `empty`, `degraded`
+|`risk-*` (create with and without an origin, completion, reopen, release with step-up, comparison) and `isms-*` (_ISMS_)
+|Categories (UC-KND)
+|`category-admin`, `workshop`
+|`category-copied`, `category-id-taken`, `category-create-invalid`, `category-draft-problems`, `category-preview-*`,
+`category-activation-*`, `category-compat-clean`, `category-changed-since-review`, `category-git-unavailable`
+(_Categories and Configuration_)
+|Configuration and operations (UC-OPS)
+|`config-admin`, `new-installation`, `catalog-admin`
+|`configuration-*` (saved, step-up, invalid, overtaken, rejected head, newer version, pending repositories),
+`first-configuration-*`, `repository-deleted*`, `repository-deletion-*` (_Categories and Configuration_)
+|===
+
+The dense description of each profile follows.
+
 [cols="1,1,3"]
 |===
 |Profile |States |Represents
@@ -329,6 +474,39 @@ No login; the Vite dev server forwards `/mock` for loopback clients only.
 |Drops every session
 |===
 
+== Clock, Timing and Recorded Requests
+
+*The pinned clock.* The mock reads no clock: it answers the data of its files, and the data are written at fixed instants, so an
+answer never depends on the day it is read. "Now" of the data is *2026-11-26T10:00:00Z* (`asOf` of the incident lists, the base time
+of the ISMS and of the administration, the review dates and the due dates count from it); the people of the installation read it as
+11:00 in the zone *Europe/Berlin*. Two things keep a test, not the mock, on the same instant:
+
+* the web unit tests run with `TZ=Europe/Berlin` (`web-app/vite.config.ts`) and set the system time of a test that tells a date
+  (`vi.setSystemTime`);
+* the end-to-end suite pins the zone of the browser to `Europe/Berlin` (`web-e2e/playwright.config.js`) and pins the clock of the
+  page with `pinClock` to the same instant in every spec that tells a deadline or a review date.
+
+The only places where an answer is later than the base instant are the states that say so (`incident-clock-advanced` reads the *Phishing mail*
+at a later instant and lists `today` of the year as 2026-11-27; the saves of the states answer a time of their own, for example
+`2026-11-26T09:30:00Z`).
+
+*Timing modes.* `--timing realistic` (the default of `start.sh`) waits for the `after_ms` of an event and of a timed transition
+(`auto`), as a user would see them. `--timing ordered` ignores the delays: events go out at once in the order of the file, and a
+timed transition is taken at once (to a depth of 64 transitions). The end-to-end suite starts the mock with `ordered`, so that nothing waits and nothing races; a manual session wants `realistic`.
+
+*Recorded requests.* Every state-changing `/api/v1` request that passes the anti-CSRF check is recorded as
+`{method, path, state, body}` (the path with its query as sent, the state the mock was in, the body as parsed JSON) and listed by
+`GET /mock/acts` until `DELETE /mock/acts`, a switch of the profile or a reset clears them; the end-to-end suite asserts what the web
+app sent with them. The members `password` (the step-up of a release and of every request that asks)
+and `j_password` (the local login) of a JSON body, at any depth, are replaced by `[redacted]`, because `/mock/acts` needs no login. Nothing else is
+masked: a credential under another member name, and the path with its query as sent, stay visible, so no credential may be sent under
+another name or in a query string (no request of the register does).
+
+*The message catalogue* is read once, when the mock starts (`WebMock.start`): the catalogue of the web app
+(`META-INF/audit-notary/messages/`, from `web-app/target/classes` or the JAR) and the fixture messages of the mock
+(`scenarios/messages/`), merged. A change of a text of the web app is not seen by a running mock: stop and start it (`start.sh` rebuilds
+the contribution of `web-app` when its resources are newer than the last build).
+
 == Scenario Format
 
 [source,json]
@@ -533,7 +711,14 @@ answers give (`web-app` checks this in `scores.test.ts`).
 == Fixtures and Drift Tests
 
 The scenario files and their data files are static fixtures, and the format has no way to derive one list from another
-(no generator, no `derive_from`). Where a fixture mirrors another source (the catalog lists and the entries behind them,
+(no generator, no `derive_from`). *The generators' role:* the large data files (the SAMM answers and scores, the document
+lifecycle, the reports, the threat-model diagrams, the incidents, the ISMS and the administration) were written once by one-off
+scripts that assert the figures they print, so that a card and its report, or a list and its entries, agree in the base and in the
+states that keep its figures; a state that changes one side only does not (`risk-created-from-threat`: the threat evaluation changes and the
+Reports summary keeps the figures of the base, see _ISMS_ below); the scripts
+are not part of the repository and the files are the source from then on. A `body_file` names such a file below
+`src/main/resources/scenarios/data/` (about five hundred of them); a profile that needs another answer names another file or
+carries the answer inline. Where a fixture mirrors another source (the catalog lists and the entries behind them,
 the service states and their baseline, the retired snapshot and the dependency graph, the outage refusals and the write
 routes, the reserved ids and the routes, the handler ids and `Handler`), a test reads both and fails on drift
 (`DirectoryAndCatalogsTest`, `SammCompletionTest`, `ReportsLensTest`, `ThreatModelsTest`, `CategoryAdminTest`, `ConfigurationAdminTest`, `scenarioFetch.test.ts`). That is the accepted guard (decided provisionally; the
@@ -890,7 +1075,8 @@ assessment names Sam Firstuser. After a create the state allows no second create
 The requests of the lens *Reports* (UC-SAMM-5, UC-TM-4, UC-ISMS-3; `doc/specification/rest-api.adoc`, _Reports Requests_;
 everything PROVISIONAL except the request `GET /api/v1/isms/risks?as-of=`, whose answer is PROVISIONAL too). A report only
 reads: it has no write, no event and no state change of its own. Today is the fixed 2026-11-26, and the data files are
-written by a generator that asserts the figures below, so that the card of the dashboard and its report never disagree.
+written by a generator that asserts the figures below, so that the card of the dashboard and its report agree in the base and in the states that keep its figures (the threat evaluation of
+`risk-created-from-threat` is the exception, see _ISMS_).
 
 *The routes.* `workshop`, `read-only`, `degraded` and `local` answer all of them; `release` and `empty` answer them with the
 differences named in the table:

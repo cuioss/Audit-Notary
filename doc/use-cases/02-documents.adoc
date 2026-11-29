@@ -50,6 +50,10 @@ xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (only readable 
 xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`list_documents`, `search`),
 xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] (the index rebuilt from Git).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App].
+Built: the search of the command palette (`CommandPalette`, `GET /api/v1/search`) and the list of a category at
+`/categories/<category>` (`DocumentListColumn`, the filters by type and state in the browser). Mock: `workshop` (ten
+notes of `test-notes`, two documents of `meeting-minutes`, `category-two`, `category-switched-off`,
+`category-only-switched-off`, `note-search-refused`), `read-only`.
 
 [#UC-DOC-2]
 == UC-DOC-2: Read a Document
@@ -78,6 +82,11 @@ xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (references),
 xref:../specification/directory.adoc#AUN-DIR-7[AUN-DIR-7] (former members),
 xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8] (output rendered and sanitised by the server).
 Design:: xref:../concepts/web-app.adoc#_security_of_the_page[Web App, Security of the Page].
+Built: the sheet of a document at `/categories/<category>/<document>` (`DocumentSheet`, read-only when the document is
+frozen (released once and refusing every save, such as a SAMM assessment; a released document of a type that supports
+another release stays editable, and its next save starts the next version), when an earlier state is read, when the
+person has no right to edit it or when its category is switched off; `?at=` with `RevisionPicker`; the signed history in the margin). Mock:
+`workshop` (the ten notes in every state, `note-reopened`), `read-only`.
 
 [#UC-DOC-3]
 == UC-DOC-3: Edit a Document with Drafts
@@ -135,6 +144,10 @@ xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`drafts.expiry`
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2].
 Design:: xref:../concepts/web-app.adoc#_forms_from_schemas[Web App, Forms from Schemas],
 xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Drafts, Saving and Conflicts].
+Built: `DocumentSheet` with `SchemaForm` and the shared `DocumentController` (the draft within seconds, *Save for
+everyone*), `NewDocumentSheet` at `/categories/<category>/new`, the AsciiDoc preview (`RenderedHtml`) and the question
+before a page with typed content is left (`LeaveGuard`). Mock: `workshop` (`note-created`, `note-invalid`,
+`note-git-unavailable`, `preview-hostile`, `preview-unavailable`, `note-save-password`), `read-only`.
 
 [#UC-DOC-4]
 == UC-DOC-4: Save a Document and Resolve a Conflict
@@ -201,6 +214,9 @@ xref:../specification/testing.adoc#AUN-NFR-2[AUN-NFR-2] (save latency); library:
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`].
 Changes:: <<change-reopen>>, <<change-frozen-at-write>>.
 Design:: xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Web App, Drafts, Saving and Conflicts].
+Built: `ConflictPanel`, one panel above the form that decides per field, and the refresh when somebody else saves
+(event `document-saved`). Mock: `workshop` (`note-saved-by-other`, `note-conflict`, `note-conflict-resolved`,
+`note-released-meanwhile`).
 
 [#UC-DOC-5]
 == UC-DOC-5: Discard a Draft
@@ -227,6 +243,9 @@ Open points:: whether the web app should offer discarding a draft too; decided p
 a save or by expiry (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]).
 Requirements:: xref:../specification/architecture-and-modules.adoc#AUN-GEN-2[AUN-GEN-2] (tools without a web-app
 equivalent), xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`discard_draft`).
+Design:: none in the web app: decided provisionally, the web app offers no way to discard a draft; a draft ends by a
+save or by expiry (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions], point
+12).
 
 [#UC-DOC-6]
 == UC-DOC-6: Submit a Document for Review
@@ -258,7 +277,10 @@ Requirements:: xref:../specification/architecture-and-modules.adoc#operation-out
 (transition into review), xref:../specification/category-incident-reports.adoc#AUN-IR-3[AUN-IR-3] (mandatory fields,
 the pattern every category follows); library:
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2].
-Design:: none yet.
+Design:: Built: the steps of the workflow as acts of `TransitionBar`, which act on the saved document (*Save for
+everyone, then <step>* for unsaved changes); a refusal for empty mandatory fields lists them as ways to the fields.
+Mock: `workshop` (`note-submitted`, `note-rejected`, `note-submit-step-up`, `note-submit-password`,
+`note-submit-wrong-password`, `note-submit-too-many-logins`, `threat-model-submit-incomplete`).
 
 [#UC-DOC-7]
 == UC-DOC-7: Review and Release a Document
@@ -322,6 +344,12 @@ release), xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`anch
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`].
 Changes:: <<change-reviewed-revision>>, <<change-back-to-editing>>.
 Design:: xref:../concepts/web-app.adoc#_review_and_release[Web App, Review and Release].
+Built: the release page at `/categories/<category>/<document>/release` (`DocumentReleaseView` on `ReleaseFlow` and
+`DiffRecord`; the act reads *Release* only; `ReleaseSeal` after it); the same flow serves SAMM, threat models,
+incidents and the ISMS on their own addresses. Mock: `workshop` (`note-release-step-up`, `note-release-stepped-up`,
+`note-release-done`, `note-release-password`, `note-release-wrong-password`, `note-release-changed`,
+`note-release-changed-refused`, `note-release-changed-reviewed`, `note-release-incomplete`,
+`note-release-released-meanwhile`, `note-release-too-many-logins`), `release`.
 
 [#UC-DOC-8]
 == UC-DOC-8: An Agent Requests a Release, a Person Completes It
@@ -370,6 +398,9 @@ Requirements:: xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (human
 xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] (open requests are documents),
 xref:../specification/architecture-and-modules.adoc#operation-outcomes[Operation Outcomes] (request a release).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Due*).
+Built: a release request is an item of the Due list of the requester (`release`) and of the approvers (`review`), with
+who asked and the comment, and is shown on the release page (`DueView`, `ReleaseFlow`). Mock: `workshop` (the release
+items of the Due list, `note-release-request`, `note-release-request-done`).
 
 [#UC-DOC-9]
 == UC-DOC-9: Work Through What Is Due
@@ -398,6 +429,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 (deadline rules).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Due*,
 `DashboardPage`).
+Built: `/` (`DueView` on a `DashboardPage`): deadlines, reviews, release requests and expired repositories, each
+opening its address, except an expired repository, which has no address and opens the dialog that asks whether to delete
+it; a failed first read says so; the list reads again on `release-requested` and
+`document-transitioned`, and a failed read of that kind leaves the list as it was read, without an error, unless there is no list yet. Mock: `workshop` (every kind, `forbidden`), `empty`, `no-rights`, `catalog-admin` (the
+expired repositories).
 
 [#changes-to-the-specification]
 == Changes to the Specification

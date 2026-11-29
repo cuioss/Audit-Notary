@@ -187,8 +187,19 @@ change each one:
 . A repository whose retention has ended is a Due item of the kind `expired` for the catalog administrators; its deletion asks the
   step-up, writes the record and stops serving it, and the entry stays in the configuration, marked deleted, until it is removed.
 
+Register: points 102 to 126 of xref:../specification/rest-api.adoc#_decided_categories[Decided provisionally with the categories and the operations]. For the owner: whether
+a configuration administrator may do every request of a category administrator, as AUN-CONF-5 says, and whether the two rights are
+listed under the alias `configuration` in the session or in a member of their own (104); whether the `rights` of the file are a list of
+rows instead of a map and the schema of the configuration form is bundled instead of generated at every read (114); whether the draft of a
+category is shared between administrators and may be discarded (107); whether an activation is blocked, not confirmed, while saved
+documents would fail the new schema (112); whether the compatibility report may name documents of a restricted repository (110); the
+history of the configuration and an old configuration read as a whole (118); the first save of the empty configuration asking the
+step-up of the default configuration, and the acknowledgement of what a save on a newer version's head leaves out (116, 120); the
+deletion of a repository asking the step-up and the Due item for a configuration administrator (122, 123); whether the formats of
+`category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106).
+
 Decided provisionally with the configuration and operations UI (UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 160); the owner may change
+xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 161); the owner may change
 each one:
 
 . The configuration editor is one page, `/settings/configuration`, which is also the first save of an installation without a
@@ -198,6 +209,13 @@ each one:
 . An edit that another change overtook is carried over section by section, and the sections both changed are named.
 . An expired repository is an entry of *Due* with the act *Review deletion*; the deletion is confirmed in a dialog that says what
   leaves the application and what stays with the operator.
+
+Register: points 147 to 161. For the owner: real switches for the categories in place of the rows of a list (154); a period typed as
+an amount and a unit (148); the history opening with a change chosen (155) and a change named by a short identity as well as its time
+(148); an overtaken edit carried over by section or decided per field (151); saving an empty form on a rejected head (150); an expired
+repository as an entry with an act or a page of its own (157); one dialog for the identity asked again after the question (158); a
+shorter form for the first save (147). The application serves none of these requests yet; the register's notice of what the application
+serves today says so (point 171 of the completion).
 
 == Related
 

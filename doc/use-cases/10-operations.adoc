@@ -72,6 +72,12 @@ xref:../specification/testing.adoc#AUN-NFR-5[AUN-NFR-5] (native image verificati
 xref:../specification/testing.adoc#AUN-NFR-1[AUN-NFR-1] (start time).
 Design:: xref:../concepts/deployment.adoc[Deployment],
 xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
+Built, against the mock only: the start page leads a configuration administrator to `/settings/configuration` in words
+(`ConfigurationStartNotice`), and the first save is the same page. The application does not serve the configuration
+API yet (xref:../specification/rest-api.adoc[REST API Register], "What the application serves today"): there the notice shows
+neither a text nor a link when its read fails, and the configuration is written as in the procedure above. Mock: `new-installation` (`ready`,
+`first-configuration-stepped-up`, `first-configuration-saved`, `first-configuration-invalid`,
+`first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`).
 
 [#UC-OPS-2]
 == UC-OPS-2: Add a Repository
@@ -112,6 +118,8 @@ Open Questions]).
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (repositories),
 xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1] (the repository cut).
 Design:: the configuration editor (<<UC-OPS-6>>).
+Built: the repository rows of `ConfigurationView` and `RepositoryStates`. Mock: `config-admin` (`configuration-saved`,
+`configuration-invalid`, `configuration-repositories-pending`).
 
 [#UC-OPS-3]
 == UC-OPS-3: Keep Working While the Git Server Is Away
@@ -147,6 +155,8 @@ Requirements:: xref:../specification/architecture-and-modules.adoc#AUN-GEN-6[AUN
 xref:../specification/deployment.adoc#AUN-OPS-2[AUN-OPS-2] (readiness),
 xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9] (the degraded state in the status).
 Design:: xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9].
+Built: the notice of a degraded status in the top bar, and every save that answers `GIT_UNAVAILABLE` keeps what was
+typed. Mock: `degraded` (`unreachable`, `recovered`) and the `*-git-unavailable` states of the areas.
 
 [#UC-OPS-4]
 == UC-OPS-4: Delete a Repository After Its Retention Period
@@ -186,6 +196,9 @@ the configuration no longer lists it, and the operator has deleted the remote an
 Requirements:: xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4] (retention),
 xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (retention per repository).
 Design:: xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties].
+Built: the entry *Review deletion* in the Due list and `ExpiredRepositoryDialog`. Mock: `catalog-admin`
+(`repository-deleted`, `repository-deleted-pilot`, `repository-deleted-both`, `repository-deletion-step-up`,
+`repository-deletion-stepped-up`, `repository-deletion-git-unavailable`), `read-only`.
 
 [#UC-OPS-5]
 == UC-OPS-5: Watch the Application
@@ -267,5 +280,9 @@ Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] (applying the configuration),
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing the configuration),
 xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (`administer-configuration`).
-Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006];
-the editor: none yet.
+Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
+Built: `ConfigurationView` at `/settings/configuration` (the form generated from the schema with `SchemaForm`,
+`HeadNotice`, `ConfigurationHistory`, `CategoryOverview`). Mock: `config-admin` (`configuration-saved`,
+`configuration-step-up`, `configuration-stepped-up`, `configuration-invalid`, `configuration-kind-required`,
+`configuration-overtaken`, `configuration-rejected-head`, `configuration-newer-version-head`,
+`configuration-git-unavailable`).

@@ -94,6 +94,10 @@ xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Q
 . The Backstage import takes the text of the descriptors, has a preview that writes nothing, and reports what it created,
   updated and left out with a reason for each.
 
+Register: points 1 to 25 of xref:../specification/rest-api.adoc#_decided_directory[Decided provisionally with the directory and the catalogs]. For the owner: `POST`
+for creating and `PUT` for changing (4); reactivating a retired entry (5); `x-catalog` naming several catalogs (7); whether a retired
+service counts for the effective protection needs (8).
+
 == Related
 
 * xref:../specification/directory.adoc#AUN-DIR-5[Directory, AUN-DIR-5 and AUN-DIR-6] -- fields and import

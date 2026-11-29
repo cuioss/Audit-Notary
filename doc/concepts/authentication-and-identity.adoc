@@ -385,6 +385,10 @@ reasons are in xref:../specification/rest-api.adoc#_open_questions[REST API Regi
 . The identity of a session in the browser is its anti-CSRF token; whether the layer's session view (SESSION-10) offers
   an explicit member is open.
 
+Register: points 1 to 17 of xref:../specification/rest-api.adoc#_open_questions[Decided provisionally with the access use cases]. For the owner: whether `/signed-out`
+replaces the start page (4); whether `/login` should exist for `oidc` (5); whether the session needs an explicit identity member
+instead of the anti-CSRF token (6).
+
 Decided provisionally with the first login and the own entry (UC-ACC-4, UC-ACC-5), recorded with the bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions];
 the owner may change each one:
 
@@ -395,6 +399,17 @@ the owner may change each one:
   layer owns the gate (ADR-0004). Whether the confirmation should block until it is done is open.
 . The own entry is read and written with the same request as the first login's form; a saved change counts as a
   confirmation.
+
+Register: points 13 to 15 of xref:../specification/rest-api.adoc#_decided_directory[Decided provisionally with the directory and the catalogs] (the first login and the
+own entry). For the owner: the reconfirmation as a gate, as AUN-DIR-3 reads (13); several memberships of a user with an entry (14); the
+status `409` of `BINDING_CANDIDATES` and `NOT_BINDABLE` (15); whether a user without `administer-catalogs` may change their own entry
+(`read-only` refuses it in the mock).
+
+Where the step-up is asked, the register's open points for the owner are: a create of an incident or of a risk under a multi-factor
+step-up loses what was typed across the redirect (incidents 48, ISMS 89); the first save of the empty configuration and the deletion of
+a repository, whether they should ask for the step-up (116, 120, 122, 123); and whether the field label *Password* and the texts around
+it may name the mechanism, while no control that acts does (166). The application's own `GET /api/v1/status` carries no
+`loginProvider` and `stepUp` yet, and its session no `directoryConfirmationDue` (171).
 
 == Related
 

@@ -27,12 +27,21 @@ need the profiles `e2e` and `integration-tests`.
 ./mvnw clean verify                                           # build and unit tests
 ./mvnw test -Dtest=ClassName                                  # one test class
 ./mvnw test -Dtest=ClassName#methodName                       # one test method
+./mvnw -pl web-mock -am test                                  # the mock (and the web app it embeds): profiles, data files, flows, drift tests
+(cd web-app && npm run lint && npm run check && npx vitest run --coverage)   # the web app, 80 % thresholds
 ./mvnw verify -Pe2e -pl web-e2e -am                           # end-to-end suite
 ./mvnw verify -Pintegration-tests -pl integration-tests -am   # native image + Keycloak, Docker required
 ./mvnw package -Pnative -pl audit-notary -am                     # native runner (Mandrel in a container)
 docker build -f audit-notary/src/main/docker/Dockerfile.native -t audit-notary:dev audit-notary
 ./mvnw -Ppre-commit clean verify -DskipTests                  # license headers, OpenRewrite recipes
 ----
+
+The web app has about three thousand unit tests (Vitest, against the profiles of the mock), the mock has its own JUnit
+tests, and the end-to-end suite has a spec per area and the accessibility sweep of every canonical address
+(`web-e2e/tests/a11y-sweep.spec.js`), which adds about 20 minutes to a full run; a spec is run alone with
+`cd web-e2e && npx playwright test tests/<spec>.spec.js`. Two heavy unit tests of the web app can pass their 20 s limit on a
+heavily loaded machine; run them alone (`npx vitest run <file>`). The details are in `web-app/README.adoc`,
+`web-mock/README.adoc` and `web-e2e/README.adoc`.
 
 The profile `pre-commit` auto-fixes license headers and every configured OpenRewrite recipe (modernisation, not only
 formatting). Review every resulting diff and commit it. The header is the FSL-1.1-ALv2 notice of `src/license/header.txt`;
@@ -53,7 +62,9 @@ web-mock/stop.sh
 ----
 
 The mock signs in by itself; switch the profile while the app runs with
-`curl -X POST http://127.0.0.1:7420/mock/scenario -d '{"scenario":"first-login"}'`.
+`curl -X POST http://127.0.0.1:7420/mock/scenario -d '{"scenario":"first-login"}'`. The thirteen profiles and the states of each
+area are in the mock's `README.adoc`; the mock reads the message catalogue when it starts, so restart it after a change of a text.
+Every change of the look or the interaction of the web app goes through the project skill `/audit-notary-design`.
 
 == Modern Web Guidance
 

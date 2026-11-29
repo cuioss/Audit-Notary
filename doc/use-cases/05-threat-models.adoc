@@ -57,6 +57,9 @@ xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`read_recipe`).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (a recipe as
 `WizardPage`; decided provisionally, the web app draws it as a sheet in the last column of the lens, so that the service stays
 beside the steps: xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions], point 27).
+Built: `RecipeChoice` and `RecipeWizardSheet` (with `Stepper`) at `/threat-models/<service>/new?recipe=`, and
+`NewModelSheet`. Mock: `workshop` (`recipe-draft-saved`, `threat-model-created`, `threat-model-create-invalid`,
+`threat-model-recipes-none`), `empty`.
 
 [#UC-TM-2]
 == UC-TM-2: Review a Threat Model When It Is Due
@@ -105,6 +108,10 @@ xref:../specification/directory.adoc#AUN-DIR-5[AUN-DIR-5] (effective protection 
 Design:: decided provisionally: the sheet of the model starts the review with an act that prefills `last-review` with today,
 the first save starts the next version, and the interval table is served with the model
 (xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions]).
+Built: `ThreatModelSheet` with `ThreatTable` and `CountermeasureEditor`, the act *Start the review*, and
+`ThreatModelReleaseView` at `…/release`. Mock: `workshop` (`threat-model-reopened`, `threat-model-in-review`,
+`threat-model-released`, `threat-model-saved-by-other`, `threat-model-invalid`, `threat-model-release-step-up`,
+`threat-model-release-changed`), `degraded`.
 
 [#UC-TM-3]
 == UC-TM-3: Transfer a Threat to the Risk Register
@@ -139,6 +146,9 @@ Design:: none in the concepts. Decided provisionally for the web app: a threat t
 countermeasure, offers *Transfer to risk register*, which opens `/isms/risks/new?origin=` prefilled by the server; the first save of
 the risk records the transfer in the threat (`transferred`)
 (xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]).
+Built: *Transfer to risk register* in the row of a threat of `ThreatTable`, which opens `/isms/risks/new?origin=`.
+Mock: `workshop` (`risk-origin-threat`, `risk-created-from-threat`, `risk-created-not-recorded`,
+`risk-release-transfer-pending`).
 
 [#UC-TM-4]
 == UC-TM-4: Evaluate Threat Models Across Services
@@ -161,6 +171,9 @@ list of services without a model: none yet (decided provisionally, see Design).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Threat models*); decided
 provisionally: the evaluation is `GET /api/v1/reports/threat-evaluation`, shown in the lens *Threat models* and as the report
 `/reports/threat-evaluation`, with the services without a model beside it (xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]).
+Built: `EvaluationColumn`, the first column of the lens, and the report `/reports/threat-evaluation`
+(`ThreatEvaluationView`, `ThreatEvaluationTable`). Mock: `workshop` (`no-threat-models` and the states of the models),
+`empty`, `release` (no right on the repository).
 
 [#changes-to-the-specification]
 == Changes to the Specification

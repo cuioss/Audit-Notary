@@ -154,6 +154,8 @@ xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing); libr
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]
 (kinds as configuration, in a directory chosen by the application).
 Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
+Built: a category that is on is a lens of the web app or, for a custom one, a category of the lens *Documents*
+(`/categories/<category>`). Mock: `workshop` (`category-two`, `category-switched-off`), `category-admin`.
 
 [#UC-KND-2]
 == UC-KND-2: Inspect the Categories and Copy One
@@ -178,7 +180,9 @@ Variations::
 Outcome:: the administrator knows the category's definition, or holds an unactivated copy of it.
 Changes:: <<change-auth-2>>, <<change-web-3>>.
 Requirements:: none yet.
-Design:: none yet.
+Design:: Built: the section *Definitions* of the lens *Documents* (`DefinitionsSection`), the read-only editor of a
+delivered category and the dialog *New category* with a copy (`NewCategoryDialog`). Mock: `category-admin` (`ready`,
+`category-copied`, `category-id-taken`, `category-create-invalid`).
 
 [#UC-KND-3]
 == UC-KND-3: Create a Custom Category in the Editor
@@ -237,7 +241,9 @@ Changes:: <<change-auth-2>>, <<change-web-3>>, <<change-web-7>>, <<change-gen-3>
 Requirements:: xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4] (the form generated from the schema, the same
 validation in browser and server), xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8] (output rendered and
 sanitised by the server); the editor: none yet.
-Design:: none yet.
+Design:: Built: `CategoryEditorView` at `/categories/<category>/edit` (`FileList`, `FileEditor`, `ProblemList`, the
+form built in the browser, `OutputPreview`). Mock: `category-admin` (`category-draft-problems`,
+`category-preview-invalid`, `category-preview-unavailable`).
 
 [#UC-KND-4]
 == UC-KND-4: Change and Activate a Custom Category
@@ -296,7 +302,11 @@ Changes:: <<change-auth-2>>, <<change-gen-1>>, <<change-gen-3>>.
 Requirements:: xref:../specification/authentication.adoc#AUN-AUTH-4[AUN-AUTH-4] (step-up, when a workflow declares it;
 here asked of an activation, which no requirement names yet), xref:../specification/architecture-and-modules.adoc#AUN-GEN-5[AUN-GEN-5]
 (the audit record); the compatibility check and the activation: none yet.
-Design:: none yet.
+Design:: Built: `ActivationView` at `/categories/<category>/activate` (the diff in `DiffRecord`,
+`CompatibilityReport`, the step-up). Mock: `category-admin` (`category-activation-acknowledged`, `category-activated`,
+`category-activation-step-up`, `category-activation-stepped-up`, `category-compat-clean`,
+`category-activation-overtaken`, `category-activation-invalid`, `category-changed-since-review`,
+`category-git-unavailable`).
 
 [#UC-KND-5]
 == UC-KND-5: Switch Categories and Document Types On or Off
@@ -342,6 +352,8 @@ Changes:: <<change-conf-1>>, <<change-category-yaml>>.
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`categories`, the list of enabled
 categories, boot validation); the document-type switch: none yet.
 Design:: the configuration editor (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
+Built: `CategoryOverview` and the repository rows of the configuration editor at `/settings/configuration`. Mock:
+`config-admin`.
 
 [#open-points]
 == Open Points
