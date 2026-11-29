@@ -14,7 +14,9 @@ Read the concept first, then the component you are about to change, then load th
 ## 1. The lenses
 
 This skill holds what is particular to Audit Notary. What holds for any Svelte app or any web page is in three skills,
-loaded at the step that needs them; this skill does not repeat their rules.
+loaded at the step that needs them; this skill does not repeat their rules. What each covers below is read from the
+skill's own `SKILL.md` (`svelte-core-bestpractices` and `frontend-design` as installed for Claude Code; `modern-web-guidance`
+at version 1.0.2, see `doc/development/modern-web-guidance.adoc`).
 
 | Skill | Load it | It decides |
 |---|---|---|
@@ -28,9 +30,17 @@ How the lenses are used:
   (AUN-WEB) and this skill. Advice of a lens that disagrees with them is not followed; the disagreement is a design
   question for the owner, named in the hand-over and never settled in the code on the side. Until the owner decides, the
   rule here holds.
-- `modern-web-guidance` runs as `doc/development/modern-web-guidance.adoc` says: telemetry off, the version checked there
-  (`DISABLE_TELEMETRY=1 npx -y modern-web-guidance@1.0.2 search "<query>"`, then `retrieve "<id>"`), no `set-allow-*`
-  command and no `.mwgrc`. The commands need no installed skill. A guide is a pattern for plain HTML, CSS and JavaScript:
+- `modern-web-guidance` runs as `doc/development/modern-web-guidance.adoc` says: telemetry off for the whole shell, not
+  for one command, and the version checked there; no `set-allow-*` command and no `.mwgrc`. The commands need no installed
+  skill:
+
+  ```bash
+  export DISABLE_TELEMETRY=1                                   # once per shell, or in the shell profile
+  npx -y modern-web-guidance@1.0.2 search "<query>"            # 2 to 5 words for one platform feature
+  npx -y modern-web-guidance@1.0.2 retrieve "<id>,<discipline>" # e.g. "dialog,html"
+  ```
+
+  A guide is a pattern for plain HTML, CSS and JavaScript:
   it is carried out in the piece that owns the matter (`Dialog`, `LeaveGuard`, `SchemaForm`, the shell), never pasted into
   a view, and it never adds a dependency. The web app declares no browser-support target, so a feature that is not
   _Baseline widely available_ waits until the owner declares one.
@@ -53,8 +63,10 @@ Decided against a lens; do not raise these again:
   stays banned.
 - Monospace (`Chip`) is for what is compared or copied, which is not the monospace label that `frontend-design` calls a tell.
 - The session and the step-up belong to Token Sheriff (ADR-0004); their stores do not move to runes before it.
-- `structuredClone` of a `$state` value throws on its proxy: take `$state.snapshot` first. A suggestion of `legacy-scan`
-  to replace a copy of state by `structuredClone` does not apply as it stands.
+- `structuredClone` of a `$state` value throws on its proxy (`DataCloneError`): take `$state.snapshot` first, which the
+  Svelte documentation names for an API "that doesn't expect a proxy, such as `structuredClone`"
+  (https://svelte.dev/docs/svelte/$state#$state.snapshot). A suggestion of `legacy-scan` to replace a copy of state by
+  `structuredClone` does not apply as it stands.
 
 ## 2. Before you design
 
@@ -304,8 +316,10 @@ it here)
 - A link or a summary that stands in a table or a record is a target of 44 px on a phone (`min-block-size` in the phone
   media query). The phone is the one query of `tokens.css` (`max-width: 767px`); a component sets no breakpoint of its
   own for its targets.
-- Every sheet that edits mounts `LeaveGuard` (`lib/documents/`) while it holds changes that are kept nowhere: the generic
-  `DocumentSheet` as well as the sheet of a new object. A sheet shares the guard, never copies it.
+- Every sheet that edits asks before it is left while it holds changes that are kept nowhere: the generic `DocumentSheet`
+  as well as the sheet of a new object. It uses the guard of `lib/documents/`: `LeaveGuard`, or `guardLeaving`
+  (`leave.ts`) where the sheet asks in a dialog of its own (`NewDocumentSheet`, `EntrySheet`, `ProfileView`); no view
+  calls `beforeNavigate` itself.
 - The preview of AsciiDoc is the server's, cut to the allow-list and drawn with the app's own elements (`SafeNodes`);
   `{@html}` stays banned. An unavailable renderer costs the preview only.
 - Read-only: the same labels, sections and hints, values typeset in the serif as text; the marks belong to the reading.
