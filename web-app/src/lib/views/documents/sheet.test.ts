@@ -559,7 +559,7 @@ describe('the steps of the workflow', () => {
     await fireEvent.input(screen.getByTestId('document-password'), { target: { value: 'again' } });
     await fireEvent.click(screen.getByTestId('document-confirm'));
     expect(
-      await screen.findByText('Many people are logging in right now. Try again in a minute.'),
+      await screen.findByText('Many people are signing in right now. Try again in a minute.'),
     ).toBeInTheDocument();
     expect(transition).toHaveBeenCalledTimes(3);
   });

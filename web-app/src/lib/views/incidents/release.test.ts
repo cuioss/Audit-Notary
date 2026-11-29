@@ -401,7 +401,9 @@ describe('the release', () => {
     );
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(
-      await screen.findByText('Fill in Severity, Title, then release again. Nothing was changed.'),
+      await screen.findByText(
+        'Fill in Severity and Title, then release again. Nothing was changed.',
+      ),
     ).toBeInTheDocument();
   });
 });

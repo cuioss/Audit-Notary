@@ -5,6 +5,7 @@ import {
   formatAgo,
   formatDate,
   formatDateTime,
+  formatList,
   formatRelativeDay,
   formatTime,
   initials,
@@ -42,6 +43,18 @@ describe('format', () => {
     expect(initials('Jordan Weber')).toBe('JW');
     expect(initials('Alex Mary Example')).toBe('AE');
     expect(initials('Noor')).toBe('N');
+  });
+
+  it('joins a list in the words and punctuation of the language', () => {
+    expect(formatList(['Lesen', 'Bearbeiten', 'Freigeben'], 'de')).toBe(
+      'Lesen, Bearbeiten und Freigeben',
+    );
+    expect(formatList(['Lesen', 'Bearbeiten'], 'de')).toBe('Lesen und Bearbeiten');
+    expect(formatList(['Lesen', 'Bearbeiten'], 'de', 'disjunction')).toBe('Lesen oder Bearbeiten');
+    expect(formatList(['Read', 'Edit', 'Approve'], 'en')).toBe('Read, Edit, and Approve');
+    expect(formatList(['Read', 'Edit'], 'en')).toBe('Read and Edit');
+    expect(formatList(['Read'], 'en')).toBe('Read');
+    expect(formatList([], 'de')).toBe('');
   });
 
   it('hands back what is no date instead of throwing', () => {

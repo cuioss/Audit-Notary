@@ -114,6 +114,23 @@ export function dayParts(
 }
 
 /**
+ * A list in the words and punctuation of the language: "Read, Edit and Approve", "Lesen, Bearbeiten und Freigeben". A
+ * view never joins a list by hand, so that a language orders and punctuates it its own way.
+ *
+ * @param items the entries, each already in words
+ * @param locale the language
+ * @param type `conjunction` for "and", the default; `disjunction` for "or"; `unit` for a list of measures
+ * @returns the list as one text
+ */
+export function formatList(
+  items: readonly string[],
+  locale: string,
+  type: 'conjunction' | 'disjunction' | 'unit' = 'conjunction',
+): string {
+  return new Intl.ListFormat(locale, { type, style: 'long' }).format(items);
+}
+
+/**
  * @param name a person's name
  * @returns up to two initials, for an avatar
  */

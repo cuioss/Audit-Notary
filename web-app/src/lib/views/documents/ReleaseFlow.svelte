@@ -103,7 +103,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type ApiError } from '../../api/errors';
   import { stepUpMethodOf } from '../../access/access';
-  import { formatDateTime } from '../../format';
+  import { formatDateTime, formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -272,7 +272,9 @@
           key: 'error.mandatory-fields-missing',
           body:
             missing.length > 0
-              ? $t('release.missing', { fields: missing.map(fieldLabel).join(', ') })
+              ? $t('release.missing', {
+                  fields: formatList(missing.map(fieldLabel), $currentLocale),
+                })
               : undefined,
         };
         break;
