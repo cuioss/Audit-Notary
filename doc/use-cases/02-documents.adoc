@@ -83,7 +83,9 @@ xref:../specification/directory.adoc#AUN-DIR-7[AUN-DIR-7] (former members),
 xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8] (output rendered and sanitised by the server).
 Design:: xref:../concepts/web-app.adoc#_security_of_the_page[Web App, Security of the Page].
 Built: the sheet of a document at `/categories/<category>/<document>` (`DocumentSheet`, read-only when the document is
-released, an earlier state or switched off; `?at=` with `RevisionPicker`; the signed history in the margin). Mock:
+frozen (released once and refusing every save, such as a SAMM assessment; a released document of a type that supports
+another release stays editable, and its next save starts the next version), when an earlier state is read, when the
+person has no right to edit it or when its category is switched off; `?at=` with `RevisionPicker`; the signed history in the margin). Mock:
 `workshop` (the ten notes in every state, `note-reopened`), `read-only`.
 
 [#UC-DOC-3]
@@ -428,7 +430,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Due*,
 `DashboardPage`).
 Built: `/` (`DueView` on a `DashboardPage`): deadlines, reviews, release requests and expired repositories, each
-opening its address; a failed read says so, and the list reads again on `release-requested` and
+opening its address, except an expired repository, which has no address and opens the dialog that asks whether to delete
+it; a failed read says so, and the list reads again on `release-requested` and
 `document-transitioned`. Mock: `workshop` (every kind, `forbidden`), `empty`, `no-rights`, `catalog-admin` (the
 expired repositories).
 

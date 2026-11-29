@@ -27,7 +27,7 @@ need the profiles `e2e` and `integration-tests`.
 ./mvnw clean verify                                           # build and unit tests
 ./mvnw test -Dtest=ClassName                                  # one test class
 ./mvnw test -Dtest=ClassName#methodName                       # one test method
-./mvnw -pl web-mock test                                      # the mock: profiles, data files, flows, drift tests
+./mvnw -pl web-mock -am test                                  # the mock (and the web app it embeds): profiles, data files, flows, drift tests
 (cd web-app && npm run lint && npm run check && npx vitest run --coverage)   # the web app, 80 % thresholds
 ./mvnw verify -Pe2e -pl web-e2e -am                           # end-to-end suite
 ./mvnw verify -Pintegration-tests -pl integration-tests -am   # native image + Keycloak, Docker required

@@ -72,8 +72,10 @@ xref:../specification/testing.adoc#AUN-NFR-5[AUN-NFR-5] (native image verificati
 xref:../specification/testing.adoc#AUN-NFR-1[AUN-NFR-1] (start time).
 Design:: xref:../concepts/deployment.adoc[Deployment],
 xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
-Built: the start page leads a configuration administrator to `/settings/configuration` in words
-(`ConfigurationStartNotice`), and the first save is the same page. Mock: `new-installation` (`ready`,
+Built, against the mock only: the start page leads a configuration administrator to `/settings/configuration` in words
+(`ConfigurationStartNotice`), and the first save is the same page. The application does not serve the configuration
+API yet (xref:../specification/rest-api.adoc[REST API Register], "What the application serves today"): there the notice shows
+neither a text nor a link when its read fails, and the configuration is written as in the procedure above. Mock: `new-installation` (`ready`,
 `first-configuration-stepped-up`, `first-configuration-saved`, `first-configuration-invalid`,
 `first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`).
 

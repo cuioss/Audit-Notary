@@ -243,7 +243,7 @@ placeholder.
 |`/catalogs`, `/catalogs/{catalog}`, `…/new`, `…/{id}`; `/directory/import`, `/directory/persons`
 
 |Reports
-|`/reports`, `/reports/samm-trend`, `/reports/samm-compare`, `/reports/threat-evaluation`, `/reports/risk-register`
+|`/reports`, `/reports/samm-trend`, `/reports/samm-compare`, `/reports/threat-evaluation`, `/reports/risk-register`, `/reports/{report}` (any other report: the view for an address that is not found)
 
 |Settings
 |`/settings`, `/settings/profile`, `/settings/configuration` (`?at=`), `/settings/{section}`
@@ -265,7 +265,10 @@ and reads the catalogue once, at its start. `src/lib/i18n/catalogue.test.ts` kee
 * no key is unused (no orphans): a key that no source names, literally or under a listed prefix, fails the build;
 * the German checks: no right by its technical name, no mechanism word, typographic quotes and a closed ellipsis, and the release
   act is the plain verb;
-* the texts of every lens and kind the app builds keys for, and the keys of a category, exist.
+* the texts of every lens and due kind the app builds keys for exist; a key of a category (`category.<category>.…`) has one of
+  the shapes the app looks it up by, so that a misspelt key is found. The test does not check that every category holds every
+  key it could be asked for: a field without a label shows its property name (`forms/texts.ts`), so that the gap is
+  visible in the form, not in this test.
 
 `npm run lint` adds `scripts/text-literal-lint.mjs`: no literal text in markup and no raw `<button>`, `<input>` or `<a>` in a
 view or in the form kit.

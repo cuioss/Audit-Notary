@@ -6428,8 +6428,8 @@ a step that declares `stepUp`.
   decided provisionally with its construction (none adds a request): the diff of the release is grouped by part and then
   by the first segment of the pointer, the property of the schema, with its label from the catalogue, and a change below
   a table names its row ("Row 2, Done"); a value is drawn as the form reads it (the name of a person, the text of an
-  option), so the approver never reads a pseudonym; a document that is released already has nothing to release, so the
-  view does not ask for its diff and shows the record as unchanged since that release; the release always asks for the
+  option), so the approver reads no pseudonym where the form reads the value (the fallback below is the exception); a
+  document that is released already has nothing to release, so the view does not ask for its diff and shows the record as unchanged since that release; the release always asks for the
   confirmation of a local user before it is sent (the final rule of the step-up above: the dialog opens before the
   release, and before a transition that declares `stepUp`); `CHANGED_SINCE_REVIEW` shows a notice and reads the document
   and its diff again, which is the review of the mock (the request names no reviewed revision); `DOCUMENT_RELEASED`
@@ -6447,9 +6447,11 @@ a step that declares `stepUp`.
   no longer defines, a row with a key the schema does not know, a row or section with a nested table or section) the whole
   value is told in one line by `plainValue`, which prints a string as it is held, so a stored `person` value can reach the
   approver as its pseudonym there, and an option without a catalogue text as its code. Decided provisionally in the review of
-  the pull request that built the release flow (#40): the fallback stays as it is, because the normal path reads a person by
-  name and the fallback is reached only for a document that no longer matches its schema; a reader that recurses into the
-  nested structures is the next step if such documents turn up. An owner question (see below).
+  the pull request that built the release flow (#40): the fallback stays as it is. It is reached by a document that no longer matches
+  its schema, and also by a document that matches it: a row or section with a nested table or section is told in one line
+  as well, so a person inside such a nested structure reaches the approver as its pseudonym. The normal path reads a person
+  by name; a reader that recurses into the nested structures is the next step, and sooner if a category with nested tables
+  is delivered. An owner question (see below).
 . *The search of the documents* is part of the command palette (`GET /api/v1/search?q=`): it asks from two characters
   after trimming, 250 milliseconds after the last key, and drops the answer of a text that was left; the hits stand under
   their own group beneath the views, with title, category (the category's own name, or the name of the lens for a

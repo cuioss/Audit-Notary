@@ -495,8 +495,9 @@ timed transition is taken at once (to a depth of 64 transitions). The end-to-end
 *Recorded requests.* Every state-changing `/api/v1` request that passes the anti-CSRF check is recorded as
 `{method, path, state, body}` (the path with its query as sent, the state the mock was in, the body as parsed JSON) and listed by
 `GET /mock/acts` until `DELETE /mock/acts`, a switch of the profile or a reset clears them; the end-to-end suite asserts what the web
-app sent with them. Credentials are never recorded: the members `password` (the step-up of a release and of every request that asks)
-and `j_password` (the local login) of a body, at any depth, are replaced by `[redacted]`, because `/mock/acts` needs no login.
+app sent with them. Credentials of a body are never recorded: the members `password` (the step-up of a release and of every request that asks)
+and `j_password` (the local login) of a body, at any depth, are replaced by `[redacted]`, because `/mock/acts` needs no login. Only the body is redacted: the path is recorded with its query
+as sent, so a credential must never be sent in a query string (no request of the register does).
 
 *The message catalogue* is read once, when the mock starts (`WebMock.start`): the catalogue of the web app
 (`META-INF/audit-notary/messages/`, from `web-app/target/classes` or the JAR) and the fixture messages of the mock
@@ -709,7 +710,9 @@ answers give (`web-app` checks this in `scores.test.ts`).
 The scenario files and their data files are static fixtures, and the format has no way to derive one list from another
 (no generator, no `derive_from`). *The generators' role:* the large data files (the SAMM answers and scores, the document
 lifecycle, the reports, the threat-model diagrams, the incidents, the ISMS and the administration) were written once by one-off
-scripts that assert the figures they print, so that a card and its report, or a list and its entries, never disagree; the scripts
+scripts that assert the figures they print, so that a card and its report, or a list and its entries, agree in the base and in the
+states that keep its figures; a state that changes one side only does not (`risk-created-from-threat`: the threat evaluation changes and the
+Reports summary keeps the figures of the base, see _ISMS_ below); the scripts
 are not part of the repository and the files are the source from then on. A `body_file` names such a file below
 `src/main/resources/scenarios/data/` (about five hundred of them); a profile that needs another answer names another file or
 carries the answer inline. Where a fixture mirrors another source (the catalog lists and the entries behind them,
