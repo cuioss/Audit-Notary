@@ -38,7 +38,7 @@
       "description": "The browser interface of Audit Notary: a Svelte 5 single-page application (SvelteKit, adapter-static) with one lens per use-case area (documents, SAMM, threat models, incidents, ISMS, categories, configuration), the typed /api/v1 client, the i18n catalogue layer and the design tokens.",
       "generation": {
         "by": "architecture",
-        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+        "tree_sha": "11ac3d606ba642de6269eb22b8d5e66403903729eab8fe26b15f0e13ee4619b0"
       }
     },
     "audit-notary-web-e2e-maven": {
