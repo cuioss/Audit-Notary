@@ -136,7 +136,9 @@ describe('the places and the texts of a violation', () => {
     expect(placeWords('/web/session/idle-timeout', messages, t)).toBe(
       'Web app › Sessions › Sign out after being idle for',
     );
-    expect(placeWords('/rights/5/actions/1', messages, t)).toBe('Access, entry 6 › May, entry 2');
+    expect(placeWords('/rights/5/actions/1', messages, t)).toBe(
+      'Access, entry 6 › Rights, entry 2',
+    );
     expect(placeWords('', messages, t)).toBe('');
     // A property the catalogue has no label for shows its name in words.
     expect(placeWords('/unknown-thing', messages, t)).toBe('Unknown thing');

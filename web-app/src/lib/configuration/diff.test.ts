@@ -99,7 +99,7 @@ describe('configurationGroups', () => {
       words,
     );
     expect(rights.changes).toHaveLength(1);
-    expect(rights.changes[0].label).toBe('Access › g in r › May');
+    expect(rights.changes[0].label).toBe('Access › g in r › Rights');
     expect([rights.changes[0].before, rights.changes[0].after]).toEqual([
       'Read',
       'Read, Approve and release',

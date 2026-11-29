@@ -2555,7 +2555,7 @@ test.describe('at 390 px', () => {
     }
     await expectTarget(actions.getByRole('button', { name: 'Add row' }));
     await actions.getByRole('button', { name: 'Add row' }).click();
-    const inner = page.getByRole('dialog', { name: 'May: new row' });
+    const inner = page.getByRole('dialog', { name: 'Rights: new row' });
     await expectDialogFits(inner);
     await expectTarget(inner.getByRole('combobox'));
     await expectTarget(inner.getByRole('button', { name: 'Add to the list' }));

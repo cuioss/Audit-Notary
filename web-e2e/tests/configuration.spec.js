@@ -319,7 +319,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expectNoSeriousViolations(page, 'configuration: a right');
     // The second dialog opens over the first; both stay in the document, and Escape closes the inner one only.
     await actions.getByRole('button', { name: 'Add row' }).click();
-    const inner = page.getByRole('dialog', { name: 'May: new row' });
+    const inner = page.getByRole('dialog', { name: 'Rights: new row' });
     await expect(inner).toBeVisible();
     await expect(page.locator('dialog[open]')).toHaveCount(2);
     await expectNoSeriousViolations(page, 'configuration: the actions of a right');
@@ -329,11 +329,11 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     // Choose an action, add it to the list: the row's list grows, the outer dialog is still open.
     await actions.getByRole('button', { name: 'Add row' }).click();
     await page
-      .getByRole('dialog', { name: 'May: new row' })
-      .getByRole('combobox', { name: 'May' })
+      .getByRole('dialog', { name: 'Rights: new row' })
+      .getByRole('combobox', { name: 'Rights' })
       .selectOption({ label: 'Administer the catalogs' });
     await page
-      .getByRole('dialog', { name: 'May: new row' })
+      .getByRole('dialog', { name: 'Rights: new row' })
       .getByRole('button', { name: 'Add to the list' })
       .click();
     await expect(page.locator('dialog[open]')).toHaveCount(1);
@@ -348,11 +348,11 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     const again = page.getByRole('dialog', { name: 'Access: row 2' });
     await again.getByTestId('table--actions').getByRole('button', { name: 'Add row' }).click();
     await page
-      .getByRole('dialog', { name: 'May: new row' })
-      .getByRole('combobox', { name: 'May' })
+      .getByRole('dialog', { name: 'Rights: new row' })
+      .getByRole('combobox', { name: 'Rights' })
       .selectOption({ label: 'Administer the catalogs' });
     await page
-      .getByRole('dialog', { name: 'May: new row' })
+      .getByRole('dialog', { name: 'Rights: new row' })
       .getByRole('button', { name: 'Add to the list' })
       .click();
     await again
@@ -360,7 +360,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
       .getByRole('button', { name: 'Remove row 1', exact: true })
       .click();
     await page
-      .getByRole('dialog', { name: /Remove row 1 of May\?/ })
+      .getByRole('dialog', { name: /Remove row 1 of Rights\?/ })
       .getByRole('button', { name: 'Remove row' })
       .click();
     await again.getByRole('button', { name: 'Apply changes' }).click();
@@ -439,9 +439,7 @@ test.describe('the history of the configuration (UC-OPS-6)', () => {
     await expect(page.getByTestId('history-show-d41c7a9')).toHaveAccessibleName(
       'Show changes of Nov 24, 2026, 5:40 PM',
     );
-    await expect(page.getByTestId('history-choose')).toHaveText(
-      'Choose a change to see what it changed.',
-    );
+    await expect(page.getByTestId('history-choose')).toHaveCount(0);
     await expect(page.getByTestId('history-diff')).toHaveCount(0);
     expect(reads(HISTORY_PATH)).toBe(1);
     expect(reads(DIFF_PATH)).toBe(0);
@@ -467,7 +465,7 @@ test.describe('the history of the configuration (UC-OPS-6)', () => {
     await expect(record).toContainText('Confidentiality: Public inside the organisation');
     await expect(record).toContainText('Retention: 2 years');
     await expect(record).toContainText('security-champions in meeting-minutes');
-    await expect(record).toContainText('May: Administer the categories');
+    await expect(record).toContainText('Rights: Administer the categories');
     await expect(record).toContainText('Sign out after being idle for: 30 minutes');
     await expect(record).toContainText('Sign out at the latest after: 8 hours');
     await expect(record).not.toContainText('PT30M');
@@ -910,7 +908,7 @@ test.describe('the violations of a save (UC-OPS-6, AUN-CONF-1)', () => {
     await expect(lines.nth(1)).toContainText('This name is kept for the settings themselves.');
     await expect(lines.nth(2)).toContainText('Repositories, entry 7 › Retention');
     await expect(lines.nth(3)).toContainText('Access, entry 3 › Repository');
-    await expect(lines.nth(4)).toContainText('Access, entry 6 › May, entry 2');
+    await expect(lines.nth(4)).toContainText('Access, entry 6 › Rights, entry 2');
     await expect(lines.nth(5)).toContainText('Web app › Sessions › Sign out after being idle for');
     await expect(lines.nth(5)).toContainText('(Web app › Sessions › Sign out at the latest after)');
     await expect(lines.nth(6)).toContainText('Web app › Information text');

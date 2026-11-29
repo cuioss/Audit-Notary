@@ -157,11 +157,13 @@ describe('reading the configuration', () => {
     });
     const actions = within(dialog).getByTestId('table--actions');
     await fireEvent.click(within(actions).getByRole('button', { name: 'Add row' }));
-    const inner = await screen.findByRole('dialog', { name: 'May: new row' });
+    const inner = await screen.findByRole('dialog', { name: 'Rights: new row' });
     // The offered values are the words of the actions, never their names.
-    const options = [...within(inner).getByLabelText(/^May/).querySelectorAll('option')].map(
-      (option) => option.textContent,
-    );
+    const options = [
+      ...within(inner)
+        .getByLabelText(/^Rights/)
+        .querySelectorAll('option'),
+    ].map((option) => option.textContent);
     expect(options).toEqual(
       expect.arrayContaining([
         'Read',
@@ -171,7 +173,7 @@ describe('reading the configuration', () => {
         'Administer the categories',
       ]),
     );
-    await fireEvent.change(within(inner).getByLabelText(/^May/), { target: { value: '0' } });
+    await fireEvent.change(within(inner).getByLabelText(/^Rights/), { target: { value: '0' } });
     await fireEvent.click(within(inner).getByRole('button', { name: 'Add to the list' }));
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     await save();
@@ -269,7 +271,7 @@ describe('the history', () => {
       '/settings/configuration?at=b82f0e5',
     );
     expect(screen.getByTestId('history-show-b82f0e5')).toHaveAccessibleName(/^Show changes of /);
-    expect(screen.getByTestId('history-choose')).toBeInTheDocument();
+    expect(screen.queryByTestId('history-choose')).not.toBeInTheDocument();
     expect(table).not.toHaveTextContent(/[0-9a-f]{7}/);
   });
 

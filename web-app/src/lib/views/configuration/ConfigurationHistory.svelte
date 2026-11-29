@@ -219,8 +219,6 @@
         </DiffRecord>
       {/if}
     </section>
-  {:else if commits && commits.length > 0}
-    <p class="history__text" data-testid="history-choose">{$t('configuration.changes.choose')}</p>
   {/if}
 </section>
 

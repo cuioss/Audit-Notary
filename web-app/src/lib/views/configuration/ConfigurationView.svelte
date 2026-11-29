@@ -450,6 +450,7 @@
     inline-size: 100%;
     white-space: normal;
     text-align: start;
+    line-height: var(--line-height-sm);
     color: var(--color-text-primary);
   }
 

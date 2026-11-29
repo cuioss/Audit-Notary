@@ -285,6 +285,31 @@
     max-inline-size: none;
   }
 
+  /*
+   * In the table of such a form the acts of a row take the room they need and no more, on one line: the column of the acts
+   * is as wide as its acts, and the other columns share the rest. A long value (a web address has no place to break at) may
+   * break anywhere, so that the table never grows past the form instead; the heads and the first column keep their words. A list of one column
+   * keeps its acts at the end of its rows. A stacked row (a narrow column) keeps its own rules.
+   */
+  @container (min-width: 44rem) {
+    .field--wide :global(.table__actions) {
+      inline-size: 1%;
+    }
+
+    .field--wide :global(.table__buttons) {
+      flex-wrap: nowrap;
+    }
+
+    .field--wide :global(.table__grid tbody td) {
+      overflow-wrap: anywhere;
+    }
+
+    /* The first column names the row (an alias, a group): it breaks at its hyphens and never inside a word. */
+    .field--wide :global(.table__grid tbody td:first-child) {
+      overflow-wrap: break-word;
+    }
+  }
+
   .section {
     display: flex;
     flex-direction: column;
