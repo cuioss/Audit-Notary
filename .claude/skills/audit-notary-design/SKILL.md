@@ -1,6 +1,6 @@
 ---
 name: audit-notary-design
-description: Design and change the look or the interaction of the Audit Notary web app — tokens, components, page templates, views, charts, copy — within its visual language "The Register" (sheet and margin, the seal, the daybook, the file-drawer columns). Covers the rules a change must keep, the copy rules, the accessibility checklist and the screenshot-critique loop against the scenario mock. Use before writing or restyling any part of web-app/src.
+description: Design and change the look or the interaction of the Audit Notary web app — tokens, components, page templates, views, charts, copy — within its visual language "The Register" (sheet and margin, the seal, the daybook, the file-drawer columns). Covers the three lenses it loads (svelte-core-bestpractices, modern-web-guidance, frontend-design) and which rule wins, the rules a change must keep, the copy rules, the accessibility checklist and the screenshot-critique loop against the scenario mock. Use before writing or restyling any part of web-app/src.
 user-invocable: true
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Skill
 ---
@@ -9,9 +9,54 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Skill
 
 The reasoning is `doc/concepts/visual-design.adoc`; this skill is how to work with it. The structure of the app (shell,
 templates, closed vocabulary, tag grammar, column engine) is that of `pm-web-app`; the look is Audit Notary's own.
-Read the concept first, then the component you are about to change.
+Read the concept first, then the component you are about to change, then load the lenses of §1 that the work needs.
 
-## 1. Before you design
+## 1. The lenses
+
+This skill holds what is particular to Audit Notary. What holds for any Svelte app or any web page is in three skills,
+loaded at the step that needs them; this skill does not repeat their rules.
+
+| Skill | Load it | It decides |
+|---|---|---|
+| `svelte-core-bestpractices` | before writing or changing a `.svelte` or `.svelte.ts` file | the runes (`$derived` rather than an `$effect` that copies state, `$state` only for what is read reactively), events, keyed `{#each}`, styling a child through custom properties, the legacy features to avoid |
+| `modern-web-guidance` | before building on a platform feature: a dialog, the focus after an act, a live region, a form and its validation, tabs, a disclosure, a layout by the width of its container, forced colours, dark mode, motion, dates and time zones, sanitizing | the native pattern and its fallbacks: `search` once per feature, then `retrieve` the guide together with the discipline guide it belongs to (`html`, `accessibility`, `forms`, `css`) |
+| `frontend-design` (the plugin skill `frontend-design:frontend-design`) | in the screenshot critique (§6) | the tells of a template default, read against The Register |
+
+How the lenses are used:
+
+- The rules of the repository win: `AGENTS.md`, `doc/concepts/visual-design.adoc`, `doc/specification/web-app.adoc`
+  (AUN-WEB) and this skill. Advice of a lens that disagrees with them is not followed; the disagreement is a design
+  question for the owner, named in the hand-over and never settled in the code on the side. Until the owner decides, the
+  rule here holds.
+- `modern-web-guidance` runs as `doc/development/modern-web-guidance.adoc` says: telemetry off, the version checked there
+  (`DISABLE_TELEMETRY=1 npx -y modern-web-guidance@1.0.2 search "<query>"`, then `retrieve "<id>"`), no `set-allow-*`
+  command and no `.mwgrc`. The commands need no installed skill. A guide is a pattern for plain HTML, CSS and JavaScript:
+  it is carried out in the piece that owns the matter (`Dialog`, `LeaveGuard`, `SchemaForm`, the shell), never pasted into
+  a view, and it never adds a dependency. The web app declares no browser-support target, so a feature that is not
+  _Baseline widely available_ waits until the owner declares one.
+- `frontend-design` is a critique here, not a brief: the look is decided (§3, §4 and the concept). Use its tells and its
+  questions about structure, motion and copy; its push for a new palette, new type or a point of view of its own does not
+  apply.
+- An agent without one of these skills runs `modern-web-guidance` by the commands above all the same; for the other two it
+  follows this skill and the concept and names the missing lens in the hand-over.
+
+Decided against a lens; do not raise these again:
+
+- The theme is `[data-theme]` with light, dark and system (AUN-WEB-2), set before the first paint by the file
+  `static/theme-init.js`, because the page's CSP allows no inline script (AUN-WEB-8); not the `color-scheme` meta element
+  and the inline script of the dark-mode guide.
+- A document is saved by the act in its status and drafts are kept while the person types (AUN-WEB-5): no `<form>` whose
+  Enter sends a signed save.
+- The person picker is a `Select` with a field that narrows it, never a `<datalist>`: the stored pseudonym is never shown
+  (AUN-DP-5).
+- The AsciiDoc preview goes through `sanitize.ts` and `SafeNodes`, which are stricter than the guide on sanitizing; `{@html}`
+  stays banned.
+- Monospace (`Chip`) is for what is compared or copied, which is not the monospace label that `frontend-design` calls a tell.
+- The session and the step-up belong to Token Sheriff (ADR-0004); their stores do not move to runes before it.
+- `structuredClone` of a `$state` value throws on its proxy: take `$state.snapshot` first. A suggestion of `legacy-scan`
+  to replace a copy of state by `structuredClone` does not apply as it stands.
+
+## 2. Before you design
 
 1. Name the document and its moment: whose record is it, who fills it in, who signs it, what is at stake. The design
    follows from the subject (a workshop, a release, an incident under a deadline), never from a template.
@@ -148,7 +193,7 @@ Read the concept first, then the component you are about to change.
    in the `GateFrame` (the name above one column on the desk, no rail, no session), with the notice of local test
    accounts when the installation has them. It is built, not designed again.
 
-## 2. The rules of the register
+## 3. The rules of the register
 
 **Surfaces**
 
@@ -156,8 +201,14 @@ Read the concept first, then the component you are about to change.
   history, the release. The `status` holds what must stay in reach: the save state and its act.
 - No cards inside a sheet, no sheet inside a sheet. Sections are divided by space and hairlines, not by boxes.
 - List columns lie on the desk; only the object column holds a sheet.
+- What stands in a sheet asks the width of its container (`@container`), not of the window: the sheet's width depends on
+  the columns beside it. The window's width is for the shell and the templates, and for the size of a target on a phone.
+- A read that fails says so where its content would stand and offers *Try again* (`common.retry`), as `RisksView` does;
+  a page never stays at *Loading…*.
 
-**Colour** (only through `tokens.css`; a literal anywhere else fails the build)
+**Colour** (only through `tokens.css`; a colour literal anywhere else fails the build. A colour mixed in a component
+with `color-mix()` passes the lint but is a new colour all the same: it goes into `tokens.css`, with its pairs in
+`tokens.test.ts`.)
 
 - Signature ink (`--color-brand`) is the one accent: the primary act, the selection, the focus ring, links.
 - Seal gold (`--color-seal`) is for seals only: the released seal, the sealed state label, a release line in the
@@ -208,6 +259,18 @@ Read the concept first, then the component you are about to change.
 - The search of the command palette offers an address only after the canonical-address check (`checkReturn`); the
   server's text is data, drawn as text.
 
+**Focus** (the pattern is the `html` and `accessibility` guides of `modern-web-guidance`; these are the pieces that carry
+it here)
+
+- The focus follows the act. When an act removes or replaces the element that has the focus (a row removed, a step
+  swapped, a conflict decided, an entry retired, a person erased, a release made), the focus goes, after `await tick()`, to
+  what now stands in its place: the next row or the search of the list, the heading of the new step, the notice of the
+  result. `ConflictPanel` and `DataTable` do it this way; the focus never falls back to the page.
+- A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
+  control that was chosen, although the address changes.
+- A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).
+- The focused element is never hidden under the sticky top bar, the status of a sheet or the bottom bar.
+
 **Motion**
 
 - Only in answer to an act, plus the one orchestrated moment: the seal pressed on a release (`--duration-seal`), the
@@ -235,8 +298,14 @@ Read the concept first, then the component you are about to change.
   removing a row asks first; a limit of the list hides or explains the act, it never leaves a dead control; on a narrow
   column a row stands as a block of its columns, so nothing scrolls sideways.
 - A `Dialog` is at most as tall as the room under its top margin (`max-block-size` from the window height, the margin and one
-  `--space-4`) and scrolls inside; a dialog with a long body (a row editor) adds no limit of its own. A link or a summary that
-  stands in a table or a record is a target of 44 px on a phone (`min-block-size` in the phone media query).
+  `--space-4`) and scrolls inside; a dialog with a long body (a row editor) adds no limit of its own. What the `dialog`
+  guide of `modern-web-guidance` asks of every dialog (where the focus starts, one way to close, the heading as its name)
+  is done once in `Dialog` for all its uses, never in a consumer.
+- A link or a summary that stands in a table or a record is a target of 44 px on a phone (`min-block-size` in the phone
+  media query). The phone is the one query of `tokens.css` (`max-width: 767px`); a component sets no breakpoint of its
+  own for its targets.
+- Every sheet that edits mounts `LeaveGuard` (`lib/documents/`) while it holds changes that are kept nowhere: the generic
+  `DocumentSheet` as well as the sheet of a new object. A sheet shares the guard, never copies it.
 - The preview of AsciiDoc is the server's, cut to the allow-list and drawn with the app's own elements (`SafeNodes`);
   `{@html}` stays banned. An unavailable renderer costs the preview only.
 - Read-only: the same labels, sections and hints, values typeset in the serif as text; the marks belong to the reading.
@@ -246,7 +315,7 @@ Read the concept first, then the component you are about to change.
 - No `style` attribute and no `{@html}`. Set CSS custom properties with `style:--name`.
 - No raw `<button>`, `<a>`, `<input>`, `<select>` or `<textarea>` in views, templates or routes.
 
-## 3. Copy
+## 4. Copy
 
 - Every text is a catalogue key in `messages_en.properties` **and** `messages_de.properties`
   (`web-app/src/main/resources/META-INF/audit-notary/messages/`). Write the German yourself, in the same plain register
@@ -261,10 +330,13 @@ Read the concept first, then the component you are about to change.
 - Never use the words *notarised* or *certified* for what the app does.
 - Texts of a document type's model (SAMM answers, quality criteria) are data served with the model, not catalogue
   keys.
+- A text in another language than the interface carries its `lang`: the report preview of an incident is English in
+  both interfaces.
 
-## 4. Accessibility checklist
+## 5. Accessibility checklist
 
-Check each item before you hand a change over.
+Check the guides of `modern-web-guidance` that the change used (§1), `accessibility` always among them, then each item
+below, which is what this app adds, before you hand a change over.
 
 - [ ] Every new colour pair is in `tokens.test.ts` and passes 4.5:1 for text, 3:1 for graphics and field boundaries,
       in both themes. One documented exception: four of the five chart series stay below 3:1 on the white sheet. A
@@ -279,7 +351,10 @@ Check each item before you hand a change over.
 - [ ] A chart has a legend for two series or more, direct labels where few, and the same figures as a table.
       A chart is drawn at the width it has on the page (`bind:clientWidth`), never scaled down as a whole, so its text keeps
       its size on a phone; the first and the last axis label stay inside the figure.
-- [ ] Forced colours: the component still shows its state (`@media (forced-colors: active)`).
+- [ ] Forced colours: the component still shows its state and its focus (`@media (forced-colors: active)`). A state or a
+      focus drawn only with a background or a `box-shadow` is gone there: keep the transparent outline of `base.css`,
+      and draw the state with an outline or a border in a system colour (`NavRail`: `outline: 2px solid Highlight`).
+- [ ] By keyboard, after every act the focus stands on something you can see (§3 Focus).
 - [ ] Phone (390 px): nothing scrolls sideways, targets are 44 px (a link in a stacked row or in a head gets its
       padding, not a box), the status of a sheet stays above the record.
 - [ ] Notices of a page of sections stand in the width of the sections; a name of a table row is never broken between its
@@ -297,7 +372,7 @@ Check each item before you hand a change over.
 - [ ] A section that states a negative about a set ("every service has a model") is not drawn when the set is empty.
 - [ ] German: no clipped or overlapping text with the longer words.
 
-## 5. The screenshot-critique loop
+## 6. The screenshot-critique loop
 
 Run the app against the scenario mock and look at every screen you touched.
 
@@ -334,10 +409,13 @@ For every screenshot ask:
    all-caps eyebrows)?
 5. Is the copy plain, and does the button say what happens?
 
+Then read the screens with `frontend-design` (§1): its tells of a template default and its questions about structure,
+motion and copy, measured against The Register. Its advice on a new palette or new type does not apply.
+
 Fix what you find and capture again. Full-page captures show the sticky rail and bottom bar cut off at the first
 viewport; that is the capture, not the page.
 
-## 6. Verify
+## 7. Verify
 
 ```bash
 # From the repository root; each module command runs in a subshell, so the next line starts from the root again.
