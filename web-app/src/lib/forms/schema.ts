@@ -272,7 +272,10 @@ function scalarKind(schema: JsonSchema): FieldKind | null {
   return null;
 }
 
-/** Where a property stands, which decides how an array is shown (rule 13: an array in a row is plain data). */
+/**
+ * Where a property stands, which decides how an array is shown (rule 13: an array of scalars in a row is a table of one
+ * column, an array of objects in a row is plain data; rest-api.adoc, decided provisionally, point 126).
+ */
 export interface Placement {
   /** Whether the property is a property of the row of a `DataTable`, in the row editor. */
   inRow: boolean;
@@ -294,9 +297,13 @@ export function chooseKind(
   const scalar = scalarKind(schema);
   if (scalar) return scalar;
   if (schema.type === 'object' && propertiesOf(schema).length > 0) return 'section';
-  if (schema.type === 'array' && !placement.inRow && isObject(schema.items)) {
+  if (schema.type === 'array' && isObject(schema.items)) {
     const items = resolveRef(schema.items, root);
-    const itemKind = scalarKind(items) ?? (isSection(items) ? 'section' : null);
+    // An array inside a row is a table of one column, one level deep: a list of scalars (the actions of a right, the
+    // document types a category leaves out). A list of objects inside a row stays plain data (rule 13).
+    const itemKind = placement.inRow
+      ? scalarKind(items)
+      : (scalarKind(items) ?? (isSection(items) ? 'section' : null));
     if (itemKind) return 'table';
   }
   return 'plain';
@@ -424,7 +431,7 @@ export function itemNode(table: FieldNode, root: JsonSchema): FieldNode {
 
 /**
  * The columns of a table: for a scalar item its one column, for an object item the first four scalar properties
- * (those that are no section, no array and no plain data).
+ * (those that are no section and no plain data; a list of scalars in the row is one, shown as its entries on one line).
  *
  * @param table the table's node
  * @param root the schema of the file
@@ -434,7 +441,7 @@ export function tableColumns(table: FieldNode, root: JsonSchema): FieldNode[] {
   const item = itemNode(table, root);
   if (item.kind !== 'section') return [item];
   return childNodes(item, root)
-    .filter((child) => child.kind !== 'section' && child.kind !== 'table' && child.kind !== 'plain')
+    .filter((child) => child.kind !== 'section' && child.kind !== 'plain')
     .slice(0, 4);
 }
 

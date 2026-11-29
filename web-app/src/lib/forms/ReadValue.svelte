@@ -4,7 +4,7 @@
   import AsciiDocView from './AsciiDocView.svelte';
   import { useForm } from './context';
   import ResolvedValue from './ResolvedValue.svelte';
-  import { catalogsOf, enumMembers, jsonEqual, type FieldNode } from './schema';
+  import { catalogsOf, enumMembers, itemNode, jsonEqual, type FieldNode } from './schema';
   import { optionOf } from './texts';
   import { isEmptyValue } from './validate';
 
@@ -48,6 +48,22 @@
     return JSON.stringify(held, null, 2) ?? '';
   }
 
+  /**
+   * @returns the entries of a list of scalars in a cell of a row (the actions of a right), each as its option's text or as
+   * it is, on one line
+   */
+  function listText(held: unknown): string {
+    const entries = Array.isArray(held) ? held : [];
+    const item = itemNode(node, form.root);
+    return entries
+      .map((entry) =>
+        enumMembers(item.schema)
+          ? optionOf(form.messages ?? $messagesStore, form.category, form.kind, node.path, entry)
+          : String(entry),
+      )
+      .join(', ');
+  }
+
   let text = $derived(typeof value === 'string' ? value : '');
 </script>
 
@@ -73,6 +89,8 @@
   <ResolvedValue kind="person" value={text} />
 {:else if node.kind === 'docref'}
   <ResolvedValue kind="docref" value={text} />
+{:else if node.kind === 'table'}
+  <span class="read__text">{listText(value)}</span>
 {:else if node.kind === 'asciidoc'}
   {#if compact}
     <span class="read__text">{text}</span>

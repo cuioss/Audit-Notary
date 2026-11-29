@@ -39,6 +39,11 @@ export interface FormContext {
   change(pointer: string, next: unknown, touched?: string): void;
   /** @returns the codes of the errors that stand at exactly this pointer */
   errorsAt(pointer: string): string[];
+  /**
+   * @returns the values the text of an error needs (the other pointer of a pair, the document type that a switch left out),
+   * for the error with this code at exactly this pointer; none for a code whose text needs nothing
+   */
+  detailAt?(pointer: string, code: string): Record<string, string> | undefined;
   /** @returns whether an error stands at this pointer or below it (a table row shows that it has one) */
   hasErrorWithin(pointer: string): boolean;
   /** @returns whether the mandatory field at the pointer is empty and the form has been asked to say so */

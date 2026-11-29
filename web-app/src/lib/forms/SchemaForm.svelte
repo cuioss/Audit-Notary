@@ -152,6 +152,8 @@
     errorsAt: (pointer) => [
       ...new Set(placed.filter((error) => error.place === pointer).map((error) => error.code)),
     ],
+    detailAt: (pointer, code) =>
+      placed.find((error) => error.place === pointer && error.code === code)?.detail,
     hasErrorWithin: (pointer) =>
       placed.some((error) => error.place !== null && isWithin(pointer, error.place)),
     isMissing: (pointer) => showMissing && missingSet.has(pointer),

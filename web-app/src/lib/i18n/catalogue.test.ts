@@ -66,7 +66,7 @@ describe('the message catalogue', () => {
   it('holds the texts of every lens and kind the app builds keys for', () => {
     const built = [
       ...LENSES.map((lens) => `lens.${lens}`),
-      ...['deadline', 'review', 'release'].map((kind) => `due.kind.${kind}`),
+      ...['deadline', 'review', 'release', 'expired'].map((kind) => `due.kind.${kind}`),
       'error.validation.REQUIRED',
       'error.validation.REFERENCE_NOT_FOUND',
     ];

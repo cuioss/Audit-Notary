@@ -28,7 +28,7 @@
       {#each errors as error, index (index)}
         <li>
           {#if error.pointer !== ''}<Chip value={error.pointer} />{/if}
-          {$t(errorKey(error.code))}
+          {$t(errorKey(error.code), error.detail)}
         </li>
       {/each}
     </ul>

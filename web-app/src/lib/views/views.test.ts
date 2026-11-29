@@ -236,6 +236,8 @@ describe('AppRouter', () => {
     ['/directory/import', 'import-view'],
     ['/directory/persons', 'persons-view'],
     ['/settings/profile', 'profile-view'],
+    ['/settings/configuration', 'configuration-view'],
+    ['/settings/configuration?at=d41c7a9', 'configuration-view'],
     ['/reports', 'reports-view'],
     ['/reports/samm-trend', 'samm-trend-view'],
     ['/reports/samm-trend?scope=payments', 'samm-trend-view'],

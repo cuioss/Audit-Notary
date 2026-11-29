@@ -2248,8 +2248,7 @@ administration with `403 FORBIDDEN`. The rights of the session do not change aft
 * A `from` and `to` pair other than the default one reaches the route without query; `diff?to=<an unknown commit that is valid>` reaches
 the refusal of a missing `to` (a key cannot say "any other value", _Query-Keyed Routes_).
 * The Due item of an expired repository has `address` `null` and `lens` `settings` (the contract: it opens a dialog, not a page). The Due view
-of the web app does not list an item without an address: the start page of `catalog-admin` loads and shows no entry for the two
-repositories until the dialog of UC-OPS-4 is built.
+of the web app lists it as an entry of its own with the act *Review deletion*, which opens the confirmation of its deletion.
 * In `new-installation` every `diff` request without a route of its own answers `404 NOT_FOUND`, a missing `to` included (the contract: `422`
 `REQUIRED`); `first-configuration-saved` and `first-configuration-recovered` answer `404` for the one `from` that the test names
 (`from=0000000`), any other unknown `from` reaches the diff of the commit.

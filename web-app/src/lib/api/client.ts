@@ -18,6 +18,10 @@ import type {
   CategoryList,
   CategorySchema,
   Compatibility,
+  ConfigurationDiff,
+  ConfigurationHistory,
+  ConfigurationRead,
+  ConfigurationSaved,
   Definition,
   DefinitionCreated,
   DefinitionDiff,
@@ -48,6 +52,7 @@ import type {
   ReferenceAnswer,
   ReferenceList,
   Released,
+  RepositoryDeleted,
   ReportsSummary,
   RenderedAsciiDoc,
   RevisionList,
@@ -525,6 +530,84 @@ export class ApiClient {
       password === undefined
         ? { draft, acknowledgeFailing }
         : { draft, acknowledgeFailing, password },
+    );
+  }
+
+  /**
+   * The configuration of the installation: the commit in force, the head of the repository and the value the form edits, with
+   * the schema of the form and what the installation does with each repository (UC-OPS-6). Only for a configuration
+   * administrator. PROVISIONAL (rest-api.adoc, Reading the Configuration).
+   *
+   * @returns the configuration
+   * @throws ApiError `FORBIDDEN` without the right
+   */
+  getConfiguration(): Promise<ConfigurationRead> {
+    return this.request<ConfigurationRead>('GET', '/api/v1/admin/configuration');
+  }
+
+  /**
+   * The commits of the configuration file, newest first, at most 100 (UC-OPS-6). PROVISIONAL.
+   *
+   * @returns the commits
+   */
+  getConfigurationHistory(): Promise<ConfigurationHistory> {
+    return this.request<ConfigurationHistory>('GET', '/api/v1/admin/configuration/history');
+  }
+
+  /**
+   * What a commit of the configuration changed against the one before it (UC-OPS-6). PROVISIONAL.
+   *
+   * @param to the commit
+   * @param from another commit of the history to compare with; the commit before `to` by default
+   * @returns the changes, an array as one change
+   * @throws ApiError `NOT_FOUND` for a commit that is none, `UNREADABLE` for one that reads as no configuration
+   */
+  getConfigurationDiff(to: string, from?: string): Promise<ConfigurationDiff> {
+    const query = new URLSearchParams({ to });
+    if (from) query.set('from', from);
+    return this.request<ConfigurationDiff>(
+      'GET',
+      `/api/v1/admin/configuration/diff?${query.toString()}`,
+    );
+  }
+
+  /**
+   * Saves the whole configuration the form shows as one commit that is applied as a whole (UC-OPS-6). The validation comes
+   * before the confirmation of the identity. PROVISIONAL.
+   *
+   * @param head the commit the editor read; `null` for an installation without a commit
+   * @param value the whole configuration, in the editing shape
+   * @param password the renewed password of a local user, if step-up asks for it
+   * @returns the commit
+   * @throws ApiError `OVERTAKEN` (`details.head`), `VALIDATION`, `NO_CHANGES`, `STEP_UP_REQUIRED`, `REJECTED`,
+   * `GIT_UNAVAILABLE`
+   */
+  saveConfiguration(
+    head: string | null,
+    value: JsonObject,
+    password?: string,
+  ): Promise<ConfigurationSaved> {
+    return this.request<ConfigurationSaved>(
+      'PUT',
+      '/api/v1/admin/configuration',
+      password === undefined ? { head, value } : { head, value, password },
+    );
+  }
+
+  /**
+   * Deletes the local copy of a repository whose retention has ended and records the deletion (UC-OPS-4). The request is the
+   * person's confirmation. PROVISIONAL (rest-api.adoc, Expired Repositories).
+   *
+   * @param alias the repository alias
+   * @param password the renewed password of a local user, if step-up asks for it
+   * @returns the day and the record
+   * @throws ApiError `NOT_EXPIRED` (`details.endsOn`), `NOT_FOUND`, `STEP_UP_REQUIRED`, `GIT_UNAVAILABLE`, `FORBIDDEN`
+   */
+  deleteRepository(alias: string, password?: string): Promise<RepositoryDeleted> {
+    return this.request<RepositoryDeleted>(
+      'POST',
+      `/api/v1/repositories/${seg(alias)}/deletion`,
+      password === undefined ? undefined : { password },
     );
   }
 

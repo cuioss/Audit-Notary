@@ -7739,3 +7739,108 @@ answers the writes of `config-admin` with `MOCK_NO_ROUTE`, a documented limit of
 in the editor should be open while the fields are shown (142); whether the result of an activation should name the commit at all (a
 technical identity: *Activated as e3a9c52*); and whether the German of a personal draft should be one verb in the documents and in
 the categories, *aufbewahrt* or *gespeichert* (146).
+
+*Decided provisionally* with the configuration and operations UI (part B of the web app: the configuration editor, the empty
+installation's first save, the expired repository; UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), so that no screen is blocked; the owner
+may change each one. The numbering goes on:
+
+[start=147]
+. *The configuration editor is one page, and so is the first save.* `/settings/configuration` shows, in this order, what the
+  installation does with its repositories, the form generated from the schema of the read (every section of AUN-CONF-1, no
+  other control), the categories at a glance and the history. The way there is a section of `/settings` and, on the start page, a
+  notice of the state of the configuration; a person without `administer-configuration` sees one sentence that the configuration is
+  not theirs to change and the page asks the server for nothing (also in `workshop`, `read-only`, `category-admin` and
+  `catalog-admin`); a `403` of the read says the same. A read that fails says that the page cannot be opened.
+. *The form speaks the domain and shows no identity of a commit.* The labels, helps and offered values are the catalogue keys
+  `category.configuration.audit-notary.field.<path>` (`.help`, `.option.<value>`); a right is *Read*, *Edit*, *Approve and release*,
+  *Administer the catalogs*, *Administer the categories*, never its name; the offered categories and document types are named from
+  `GET /api/v1/admin/categories` (the name of the category, the typed name of the document type), so the form needs no key per
+  category. A period is typed in the shape of the file (the help explains `PT5M` and `P7Y`) and read as words wherever it is shown
+  without being typed (*7 years*, *5 minutes*, *Without an end*). A change of the history is named by its time and its author; the
+  hash is only in the address (`?at=`) and is shown nowhere.
+. *A violation is told once as a list and marked where it stands.* After a `422 VALIDATION` the page lists every violation as its
+  place in words (*Repositories, entry 4 › Alias*) and the text `form.error.<code>`, and the form marks the field or the row; the
+  validation comes before the identity is asked. `detail` is put into words by the page before it reaches the text: the other
+  place of a pair (`with`) as its place, the document types of `KIND_REQUIRED` as their names. `FieldError` gains the optional
+  `detail`, the form kit puts it into the text of the error (`FormContext.detailAt`), and the other errors of a form and of a row
+  editor carry it too.
+. *The act is *Save for everyone* and is offered when something changed or the head is not in force.* A form that is clean, on a head
+  that was rejected or skipped, saves all the same (the server replaces the head with the applied value, point 116); an empty
+  installation with an empty form does not (a first configuration without a repository is nothing to write), and says so beside the
+  act. The request is sent through the step-up handler with `asks: false`: the password dialog opens, or the app leaves for the
+  confirmation of the identity, only when the server answers `STEP_UP_REQUIRED`, after the check of the value. The edit is kept in
+  `sessionStorage` (`audit_notary_configuration_pending`: the head and the value) while the app leaves, and taken back once on the
+  return when the head is still the one it was typed on, with the note *Your changes are back*; a head that moved meanwhile
+  drops it and says so (PROVISIONAL: to be replaced by the pending action of Token Sheriff, SESSION-8). The commit of a save is
+  not shown; the result says *Saved for everyone at <time>*.
+. *An overtaken edit is carried over, section by section.* After `409 OVERTAKEN`, and when `configuration-applied` names a commit
+  that is not the page's own, the configuration is read again; a top-level section the person did not change takes the newer
+  content, a section they changed stays as they typed it, and the sections both changed are named (*yours replace the other
+  ones: Drafts*), so that saving does not undo the other change unawares. The notice names who saved and when. The save then names
+  the new head. A change by someone else while nothing was typed is taken over with a short notice.
+. *The head is told before the form, in domain words.* A rejected head names its time, its reason (*It was not signed*, *It was signed
+  by someone who may not sign configurations*, *It breaks rules of the configuration*, each with the rules as the list of point 149
+  when it is `INVALID`) and that the save is made on top of it; a head of a newer version names the version and says before the
+  save that the change starts from the configuration in force and leaves that version's changes out, which stay in the history; an
+  empty installation says that it has no configuration yet and that the first save asks the identity. A line beside the act repeats
+  the rejected and the newer case.
+. *The repositories in use list only what needs a look.* From the `repositories` of the read: *All 13 repositories are served* when
+  none needs a word, else a table of those *Not served yet* (tried again with every update) and *Deleted* (with the day, and that
+  the entry is to be removed from the list when no longer needed). They are the states of the configuration in force, not of what
+  is typed.
+. *The categories at a glance is a reading, not a control.* The switches are the rows of the list of categories in the form
+  (point 119); a table under the form shows every category of `GET /api/v1/admin/categories` as on or off by the value being
+  edited, its document types, what each needs and which the edit leaves out. It writes nothing and offers no refusal of its own:
+  `KIND_REQUIRED` is the server's.
+. *The history shows a change only when one is chosen.* The list has the time, the author (*No one is named* for a commit without
+  one), the state in words (*In force*, *Replaced*, *Not in force*) with the reason of a commit that was not applied, and the number of
+  changes; the act *Show changes* is a link to `?at=<commit>` and the chosen change stands under the list as the record of a
+  release. Without `at` the page says to choose one (no extra request). A list that the server names as one change (`/repositories`,
+  `/rights`, `/categories`) is read row by row in the page (a row that is new, a row that is gone, the fields of a row that changed)
+  and a section that was added as its lines; periods are words. `422 UNREADABLE` and `404` are told in words of their own; more
+  than 100 changes say that only the latest are listed.
+. *The start page says what the configuration needs, to a configuration administrator only.* On the start page a person with
+  `administer-configuration` reads `GET /api/v1/admin/configuration`; for an empty installation it says that nobody can work with
+  documents before the repositories and the access are entered, and leads to the editor (*Enter the configuration*); a latest change
+  that was not applied, and one written by a newer version, say so and lead there (*Open the configuration*); it says nothing while
+  the head is in force, and nothing where the read fails. It reads again on `configuration-applied`.
+. *An expired repository is an entry of the Due list with its own words.* The entry is *Repository <alias>* (the title is built from
+  `repository`, so that the German is German), *Retention ended in Settings*, the retention as *Kept for 7 years from the end of 2018*
+  or *Kept for 1 year from March 14, 2025, the day it was created*, the day it ended in the gutter and *n days overdue*; it has no
+  link, because it has no page, but the act *Review deletion*, a button that opens the confirmation. `KindMark` gains the kind
+  `settings` for its mark.
+. *The confirmation of the deletion is a dialog of its own.* It names the repository, its retention and the day it ended, says that its
+  documents leave this application, that the copy on the Git server and the backups are not touched and are the operator's to delete,
+  and that the deletion is recorded and cannot be undone; the act is the danger act *Delete the repository* with the way out
+  *Do not delete* first, and a line says that the identity is confirmed once more where it is. The request is sent through the step-up
+  handler with `asks: false`; when the app leaves for the confirmation, the alias is kept in `sessionStorage`
+  (`audit_notary_deletion_pending`) and the question is asked again on the return with the note that nothing is deleted yet and one
+  act finishes it (nothing is deleted by a return). `409 NOT_EXPIRED` names the day the retention ends, `404 NOT_FOUND` says that the
+  repository is not served; both read the list again and leave only the way out; `503 GIT_UNAVAILABLE` and every other refusal say that
+  nothing was deleted and leave the act. After `DELETED` the dialog closes, the list is read again and a notice above it names the
+  repository and the day.
+. *The pieces of the part.* `lib/configuration/` (`model.ts`, `diff.ts`, `period.ts`, `pending.ts`, `expired.ts`, `editor.svelte.ts`:
+  the editor's state) and `lib/views/configuration/` (`ConfigurationView`, `HeadNotice`, `RepositoryStates`, `CategoryOverview`,
+  `ConfigurationHistory`, `ConfigurationStartNotice`, `ExpiredRepositoryDialog`); the router renders `ConfigurationView` for
+  `settings.configuration`, with `query.at`.
+. *`config-admin` keeps the category acts of part A.* The page of the configuration adds no category act; whether a configuration
+  administrator, who may do what a category administrator may in the contract, is offered the editing acts of a category stays the
+  open question of point 136 (the mock answers those writes with `MOCK_NO_ROUTE`). The mock of `config-admin` has no catalog `role`,
+  so the field *Owner role* of the Backstage defaults says that its list is not available (a mock limit; the real server would
+  answer it to a person who may read the catalogs).
+. *The row editor shows an array of scalars inside a row as a table of one column (point 126, built).* `chooseKind` gives `table` to an
+  array of scalars when the property stands in a row (an array of objects there stays plain data, rule 13), `RowEditor` draws it with
+  `TableField`, which opens a dialog of its own over a copy of the entry (one level deep: an entry is a scalar), the list is a column
+  of the row's table, shown as its entries on one line (`tableColumns`, `ReadValue`), and an edit of another field of the row sends the
+  array as it was.
+
+For the owner, besides the questions of the earlier points: whether the switches of the categories should be controls of their own (a
+switch per category and per document type, with what each needs) instead of the rows of a list and a reading under the form (154);
+whether a period should be typed as an amount and a unit instead of in the shape of the file (148); whether the history should open
+with the change in force chosen instead of with a hint (155), and whether a change should be named by a short identity as well as by
+its time, since the hash is what a person copies into a ticket (148); whether an edit that was overtaken should be carried over by
+section (151) or the person should decide per field as with a conflict of a document; whether an installation with an empty form
+may be saved on top of a rejected head, which writes an empty configuration (150); whether an expired repository should be an entry
+with an act (157) or a page of its own; whether the confirmation that the identity is asked again after the question, not only
+before it, should be one dialog (158); and whether the form of the configuration should be shorter for the first save (the
+repositories and the access only, the rest folded), since the whole form on a phone is long (147).

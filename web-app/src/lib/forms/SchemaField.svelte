@@ -50,7 +50,9 @@
   let value = $derived(form.valueAt(node.pointer));
   let error = $derived(
     [
-      ...form.errorsAt(node.pointer).map((code) => $t(errorKey(code))),
+      ...form
+        .errorsAt(node.pointer)
+        .map((code) => $t(errorKey(code), form.detailAt?.(node.pointer, code))),
       form.isMissing(node.pointer) ? $t('form.error.missing') : null,
     ]
       .filter((text): text is string => !!text)

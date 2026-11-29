@@ -208,6 +208,31 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
     expect(screen.queryByTestId('form-other-errors')).toBeNull();
   });
 
+  it('puts the values the text of a code needs into it, at a field, in a row of a table and among the other errors', async () => {
+    await open(
+      'test-note',
+      { ...CLEAN_NOTE },
+      {
+        errors: [
+          { pointer: '/title', code: 'DUPLICATE_ALIAS', detail: { with: 'Notes, entry 2' } },
+          {
+            pointer: '/actions/0/what',
+            code: 'SESSION_LIFETIME',
+            detail: { with: 'Notes, entry 3' },
+          },
+          { pointer: '/unknown', code: 'DUPLICATE_ALIAS', detail: { with: 'Notes, entry 4' } },
+        ],
+      },
+    );
+    expect(errorOf('Title')).toBe(
+      'Another repository already has this alias (Notes, entry 2). Every repository needs its own.',
+    );
+    expect(screen.getByTestId('form-other-errors')).toHaveTextContent('(Notes, entry 4)');
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await screen.findByRole('dialog', { name: /Actions: row 1/ });
+    expect(dialog).toHaveTextContent('(Notes, entry 3)');
+  });
+
   it('shows an error of a mapped code with the text of its code in German too', async () => {
     const { default: i18n } = { default: await import('../i18n') };
     i18n.currentLocale.set('de');

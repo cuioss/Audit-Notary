@@ -1883,3 +1883,99 @@ export interface Activated {
 
 /** The events of the categories on the stream (rest-api.adoc, The Rights and Where the Requests Live). */
 export const CATEGORY_EVENTS = ['category-activated', 'configuration-applied'] as const;
+
+/** The commit of `audit-notary.yaml` the configuration read stands on (rest-api.adoc, Reading the Configuration). */
+export interface ConfigurationHead {
+  commit: string;
+  at: string;
+  /** The author's pseudonym and name; `null` for a commit that carries none. */
+  by: DefinitionAuthor | null;
+  /** The version of the application that wrote it. */
+  applicationVersion: string;
+  /** Whether the head is in force, was rejected, or was skipped as written by a newer version. */
+  status: 'APPLIED' | 'REJECTED' | 'SKIPPED';
+  /** Why a head is not applied; `null` for an applied one. */
+  reason: 'UNSIGNED' | 'SIGNER_NOT_ALLOWED' | 'INVALID' | 'NEWER_VERSION' | null;
+  /** The rules a rejected head broke, in the codes of the save. */
+  violations: ConfigurationViolation[];
+}
+
+/** One rule a configuration breaks: a place in the value, the code of the rule and the values its text needs. */
+export interface ConfigurationViolation {
+  pointer: string;
+  code: string;
+  detail?: Record<string, string>;
+}
+
+/** The commit in force. */
+export interface ConfigurationApplied {
+  commit: string;
+  at: string;
+  by: DefinitionAuthor | null;
+  applicationVersion: string;
+}
+
+/** What the installation does with the repository an entry of the configuration names. */
+export interface ConfigurationRepository {
+  alias: string;
+  state: 'SERVED' | 'NOT_YET_SERVED' | 'DELETED';
+  /** The day an expired repository was deleted; only for `DELETED`. */
+  deletedOn?: string;
+}
+
+/** `GET /api/v1/admin/configuration` (PROVISIONAL, rest-api.adoc, Reading the Configuration). */
+export interface ConfigurationRead {
+  state: 'CURRENT' | 'REJECTED_HEAD' | 'NEWER_VERSION_HEAD' | 'EMPTY';
+  runningVersion: string;
+  /** The commit in force; `null` while nothing is applied. */
+  applied: ConfigurationApplied | null;
+  /** The head of the repository; `null` for a repository without any commit. */
+  head: ConfigurationHead | null;
+  /** The configuration the form edits, in the editing shape (the rights as rows). */
+  value: JsonObject;
+  /** The form's schema, generated with the read. */
+  schema: JsonSchema;
+  repositories: ConfigurationRepository[];
+}
+
+/** One commit of the history of `audit-notary.yaml`. */
+export interface ConfigurationCommit {
+  commit: string;
+  at: string;
+  by: DefinitionAuthor | null;
+  applicationVersion: string;
+  status: 'APPLIED' | 'SUPERSEDED' | 'REJECTED' | 'SKIPPED';
+  reason: ConfigurationHead['reason'];
+  head: boolean;
+  /** How many changes the commit made against its parent. */
+  changes: number;
+}
+
+/** `GET /api/v1/admin/configuration/history`. */
+export interface ConfigurationHistory {
+  commits: ConfigurationCommit[];
+  truncated: boolean;
+}
+
+/** `GET /api/v1/admin/configuration/diff?to=`: the shape of the diff of a document, with one part, `configuration`. */
+export interface ConfigurationDiff {
+  from: string | null;
+  to: string;
+  sections: DiffSection[];
+}
+
+/** `PUT /api/v1/admin/configuration`. */
+export interface ConfigurationSaved {
+  outcome: 'SAVED';
+  commit: string;
+  at: string;
+  applicationVersion: string;
+}
+
+/** `POST /api/v1/repositories/{alias}/deletion` (PROVISIONAL, rest-api.adoc, Expired Repositories). */
+export interface RepositoryDeleted {
+  outcome: 'DELETED';
+  alias: string;
+  deletedOn: string;
+  record: string;
+}

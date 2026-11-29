@@ -362,6 +362,22 @@ to 146); the owner may change each one:
   question the server's answer opens; the step-up comes last; a new category and a document type added to a category that is on stay
   off, and the page says so.
 
+Decided provisionally with the configuration and operations UI (the configuration editor, the first save of an empty installation and
+the expired repository; UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
+xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 160); the owner may change
+each one:
+
+. The configuration editor is a sheet on the desk: what the installation does with its repositories, the form generated from the
+  schema of the read, the categories at a glance, the history with the record of a chosen change. The form speaks the domain (the
+  rights as *Read*, *Edit*, *Approve and release*), shows no hash and no technical term, and lists a violation once with its place in
+  words. The act is *Save for everyone*; the identity is asked last and the edit is kept for the return.
+. The head is told before the form: a rejected head with its reason and the rules it broke, a head of a newer version with what a save
+  leaves out, an empty installation with what to enter first. The start page leads a configuration administrator there in words.
+. An edit that was overtaken is carried over section by section, naming the sections both changed.
+. An expired repository is an entry of the daybook with the act *Review deletion*; its confirmation says what leaves the application and
+  what stays with the operator, and cannot be undone.
+. The row editor shows an array of scalars inside a row as a table of one column (point 126, built).
+
 Decided provisionally in the review of that UI (points 140 to 146, same register): a page that cannot be read says so in words of a
 page; the diff of an activation is in the words of the draft (the place of a text or a field, lists as words), and an object stays
 compact data; the form of a document type is folded in the editor; *Review and activate* keeps first and goes on only without an

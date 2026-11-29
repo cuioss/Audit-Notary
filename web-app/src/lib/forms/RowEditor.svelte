@@ -56,7 +56,11 @@
     if (server === null || prefix === null) return null;
     return server
       .filter((error) => isWithin(prefix, error.pointer))
-      .map((error) => ({ pointer: error.pointer.slice(prefix.length), code: error.code }));
+      .map((error) => ({
+        pointer: error.pointer.slice(prefix.length),
+        code: error.code,
+        ...(error.detail ? { detail: error.detail } : {}),
+      }));
   });
   /** The errors of the server that the person has not answered by changing the field since. */
   let standing = $derived(
@@ -99,6 +103,8 @@
     errorsAt: (pointer) => [
       ...new Set(placed.filter((error) => error.place === pointer).map((error) => error.code)),
     ],
+    detailAt: (pointer, code) =>
+      placed.find((error) => error.place === pointer && error.code === code)?.detail,
     hasErrorWithin: (pointer) =>
       placed.some((error) => error.place !== null && isWithin(pointer, error.place)),
     isMissing: (pointer) => parent.showMissing && missing.has(pointer),

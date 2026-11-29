@@ -7,15 +7,24 @@
   import ReasonBadge from '../components/ReasonBadge.svelte';
   import Sheet from '../components/Sheet.svelte';
   import MascotFigure from '../brand/MascotFigure.svelte';
+  import Button from '../components/Button.svelte';
   import { apiClient } from '../api/client';
   import { errorMessageKey } from '../api/errors';
-  import type { DueItem } from '../api/types';
+  import type { DueItem, RepositoryDeleted } from '../api/types';
+  import {
+    isExpired,
+    retentionWords,
+    takeDeletion,
+    type ExpiredItem,
+  } from '../configuration/expired';
   import { dayParts, daysFrom, formatDate, formatRelativeDay } from '../format';
   import { currentLocale, t } from '../i18n';
   import { parseHref } from '../routes';
   import { session } from '../stores/app';
   import { now } from '../stores/clock';
   import DashboardPage from '../templates/DashboardPage.svelte';
+  import ConfigurationStartNotice from './configuration/ConfigurationStartNotice.svelte';
+  import ExpiredRepositoryDialog from './configuration/ExpiredRepositoryDialog.svelte';
 
   /**
    * The start page (lens *Due*, UC-DOC-9): the person's daybook. Deadlines, reviews and releases waiting for them,
@@ -31,16 +40,23 @@
   let failure = $state<string | null>(null);
 
   /**
-   * An entry the list shows: an item with an address the app has a view for. An item without one (an expired
-   * repository, which opens a dialog, rest-api.adoc, Expired Repositories) is not listed until that dialog is built.
+   * An entry the list shows: an item with an address the app has a view for, or the end of a retention, which has no page
+   * and opens the confirmation of a deletion (rest-api.adoc, Expired Repositories).
    */
-  type Entry = DueItem & { address: string; lens: Exclude<DueItem['lens'], 'settings'> };
+  type Listed = DueItem & { address: string; lens: Exclude<DueItem['lens'], 'settings'> };
+  type Entry = Listed | ExpiredItem;
 
   function isListed(item: DueItem): item is Entry {
+    if (isExpired(item)) return true;
     return item.address !== null && item.lens !== 'settings' && parseHref(item.address) !== null;
   }
 
-  const KINDS: Record<Entry['lens'], Kind> = {
+  /** @returns a key that is unique in a day: an expired repository has no address */
+  function keyOf(item: Entry): string {
+    return `${item.kind}:${isExpired(item) ? item.repository : item.address}`;
+  }
+
+  const KINDS: Record<Listed['lens'], Kind> = {
     samm: 'samm',
     'threat-models': 'threat-model',
     incidents: 'incident',
@@ -55,6 +71,14 @@
   /** The number of the latest reading; the answer of an older one is dropped. */
   let latest = 0;
 
+  /** The repository whose deletion is asked about, and whether the question is open. */
+  let deleting = $state<ExpiredItem | null>(null);
+  let asking = $state(false);
+  /** Whether the person comes back from confirming their identity: the question is asked again with a note. */
+  let returned = $state(false);
+  /** The deletion that was made in this visit, for the notice above the list. */
+  let deleted = $state<RepositoryDeleted | null>(null);
+
   async function load() {
     const read = ++latest;
     failure = null;
@@ -63,9 +87,35 @@
       if (read !== latest) return;
       // An address the app has no view for is not offered.
       items = list.items.filter(isListed);
+      reopen();
     } catch (error) {
       if (read === latest) failure = errorMessageKey(error);
     }
+  }
+
+  /** Opens the question again for the repository the person asked about before they left to confirm their identity. */
+  function reopen(): void {
+    const alias = takeDeletion();
+    const item = items?.find(
+      (entry): entry is ExpiredItem => isExpired(entry) && entry.repository === alias,
+    );
+    if (!item) return;
+    deleting = item;
+    returned = true;
+    asking = true;
+  }
+
+  /** @param item the repository the person asked to delete */
+  function askToDelete(item: ExpiredItem): void {
+    deleting = item;
+    returned = false;
+    asking = true;
+  }
+
+  /** @param result the deletion: the list is read again, and the notice says what was done */
+  function wasDeleted(result: RepositoryDeleted): void {
+    deleted = result;
+    void refresh();
   }
 
   function groupOf(days: number): Group {
@@ -146,6 +196,20 @@
 </script>
 
 <DashboardPage title={$t('due.title')} intro={$t('due.intro')} testId="due-view">
+  <ConfigurationStartNotice />
+  {#if deleted}
+    <div data-testid="due-deleted">
+      <Notice
+        tone="success"
+        title={$t('due.expired.deleted.title', {
+          repository: deleted.alias,
+          date: formatDate(deleted.deletedOn, $currentLocale, 'long'),
+        })}
+        body={$t('due.expired.deleted.body')}
+        live
+      />
+    </div>
+  {/if}
   {#if failure}
     <Notice tone="danger" title={$t(failure)} live />
   {:else if items === null}
@@ -182,24 +246,28 @@
                     >
                   </p>
                   <ul class="daybook__entries">
-                    {#each day.items as item (item.address + item.kind)}
+                    {#each day.items as item (keyOf(item))}
                       {@const days = daysFrom(item.due, $now)}
                       <li class="entry" data-kind={item.kind} data-lens={item.lens}>
                         <span class="entry__mark">
                           <KindMark
-                            kind={KINDS[item.lens]}
+                            kind={isExpired(item) ? 'settings' : KINDS[item.lens]}
                             label={$t(`lens.${item.lens}`)}
                             iconOnly
                           />
                         </span>
                         <span class="entry__body">
                           <span class="entry__title">
-                            <Link
-                              href={item.address}
-                              aria-label={$t('due.open', { title: titleOf(item) })}
-                            >
-                              {titleOf(item)}
-                            </Link>
+                            {#if isExpired(item)}
+                              {$t('due.expired.title', { repository: item.repository })}
+                            {:else}
+                              <Link
+                                href={item.address}
+                                aria-label={$t('due.open', { title: titleOf(item) })}
+                              >
+                                {titleOf(item)}
+                              </Link>
+                            {/if}
                           </span>
                           <span class="entry__meta">
                             {$t('due.kind-in', {
@@ -207,7 +275,20 @@
                               lens: $t(`lens.${item.lens}`),
                             })}
                           </span>
-                          {#if item.requestedBy && item.comment !== undefined}
+                          {#if isExpired(item)}
+                            <span class="entry__facts" data-testid="due-expired-facts">
+                              {retentionWords(item, $currentLocale, $t)}
+                            </span>
+                            <span class="entry__act">
+                              <Button
+                                onclick={() => askToDelete(item)}
+                                aria-label={$t('due.expired.open', { repository: item.repository })}
+                                data-testid="due-expired-act"
+                              >
+                                {$t('due.expired.review')}
+                              </Button>
+                            </span>
+                          {:else if item.requestedBy && item.comment !== undefined}
                             <span class="entry__request" data-testid="due-request">
                               <span class="entry__asked">{askedBy(item)}</span>
                               <span class="entry__comment">{item.comment}</span>
@@ -241,6 +322,14 @@
     </div>
   {/if}
 </DashboardPage>
+
+<ExpiredRepositoryDialog
+  item={deleting}
+  bind:open={asking}
+  {returned}
+  ondeleted={wasDeleted}
+  onstale={() => void refresh()}
+/>
 
 <style>
   .due__sheet {
@@ -364,6 +453,16 @@
   .entry__relative {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+  }
+
+  .entry__facts {
+    max-inline-size: var(--measure);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+  }
+
+  .entry__act {
+    margin-block-start: var(--space-1);
   }
 
   .entry__request {
