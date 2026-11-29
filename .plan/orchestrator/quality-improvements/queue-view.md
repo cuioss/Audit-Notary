@@ -4,7 +4,7 @@
 
 ## START HERE
 
-**Resume anchor**: Run /plan-orchestrator next slug=quality-improvements: wave 1 is PLAN-01 (shared kit) with PLAN-02 (logic modules); they share PersonPicker, ReadValue and both message catalogues, so next asks before pairing them. PLAN-05 (validation timing) waits for PLAN-01 and then pairs with a free view plan. All design questions are settled (handle-open 2026-11-29).
+**Resume anchor**: Wave 1 emitted 2026-11-29: PLAN-01 (shared kit) and PLAN-02 (logic modules), the overlap of 4 files accepted by the operator; awaiting the operator's confirmation of each launch (then queue --transition PLAN-NN --status launched). PLAN-05 (validation timing) waits for PLAN-01 and then pairs with a free view plan; PLAN-03 and PLAN-04 wait for PLAN-01 and PLAN-02. All design questions are settled (handle-open 2026-11-29).
 **Phase**: orchestrating
 **Queue** (staged, in order):
 1. PLAN-01 (WS-01)
