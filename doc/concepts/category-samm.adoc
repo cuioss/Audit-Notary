@@ -120,6 +120,15 @@ xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questi
   trend of a scope reads the released assessments of one model version and counts the others as omitted.
 . The pinned model versions are listed by `GET /api/v1/samm/models`; pinning stays configuration.
 
+Register: points 1 to 30 of xref:../specification/rest-api.adoc#_decided_samm[Decided provisionally with the SAMM completion]. For the owner: creating a scope and an
+assessment through the generic `POST` (2, 18); changing the title and the subject of a scope, and several scopes of one subject (4);
+the step of a target and complete targets (6); the creator of an assessment always an assessor (7); more than one open assessment (8);
+starting from the last released answers (9); the file of the evidence and the limits of evidence and comment (10, 11); the status `422` of
+`MODEL_VERSIONS_DIFFER` (14); pinning a model version in the web app (16); and, from the screens, the model version of a new assessment (20),
+a draft for the roadmap, without which a step-up on the save of the targets cannot complete (21, 27), a due day without a target (22), a
+single released assessment in the trend (23), a non-`https` evidence address drawn as text (24) and a refreshed list that interrupts an
+open dialog (28).
+
 Decided provisionally with the Reports lens (UC-SAMM-5), recorded in
 xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
 
@@ -134,12 +143,18 @@ xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Que
   absolute `https` addresses; the act that starts an assessment stands in the scope, in the frozen practice and in the
   released assessment.
 
+Register: points 1 to 15 of xref:../specification/rest-api.adoc#_decided_reports[Decided provisionally with the Reports lens]. For the owner: scopes of different model
+versions in one chart (4), the comparison of two scopes (5), an export (14) and the series colour of a scope (15).
+
 Decided provisionally with the gaps (UC-SAMM-6), recorded in
 xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
 . The gaps of a scope are the practices of its latest released assessment whose score is below their target
   (`GET /api/v1/samm/{scope}/gaps`); a practice without a target has no gap. *Create risk* opens the new risk prefilled, and the
   risk keeps the reference to the practice of that assessment as its `origin`; one risk at a time per gap.
+
+Register: points 63 and 65 of xref:../specification/rest-api.adoc#_decided_isms[Decided provisionally with the ISMS]. For the owner: whether a gap may have more than one
+risk (65).
 
 == Related
 

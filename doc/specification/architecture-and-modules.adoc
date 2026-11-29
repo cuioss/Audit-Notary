@@ -89,7 +89,10 @@ xref:testing.adoc#AUN-NFR-1[AUN-NFR-1] and xref:testing.adoc#AUN-NFR-2[AUN-NFR-2
 
 Reactor order: `categories`, `web-app`, `web-mock`, `audit-notary`, `web-e2e`, `integration-tests`, `deployment`. The
 modules are added as they are built: the bootstrap has `web-app`, `web-mock`, `audit-notary`, `web-e2e` and
-`integration-tests`; `categories` and `deployment` follow.
+`integration-tests`; `categories` and `deployment` follow. The web app is built for every use case that has a screen and runs
+against the mock (`web-app/README.adoc`, `web-mock/README.adoc`); the application itself serves the shell requests only (status,
+messages, session, events, due and the login), as the notice of what the application serves today in the
+xref:rest-api.adoc[REST API Register] says.
 
 [#AUN-GEN-1]
 == AUN-GEN-1: Categories as Configuration

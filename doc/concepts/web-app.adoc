@@ -180,7 +180,7 @@ margin says, in domain words and whatever the method, that the user confirms the
   (xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] names the outcome, not yet the request field).
 
 Decided provisionally with the access use cases (UC-ACC-1, -2, -3, -6, -7), recorded with their reasons in
-xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions] (points 1 to 17); the owner may change each one:
 
 . Three pages outside the shell: `/login` (local users; with the identity provider it starts the login), `/signed-out`
   (the landing of every logout, in place of "the start page") and `/login-problem?reason=` (the provider cannot be
@@ -193,8 +193,11 @@ xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Ques
 . A session that another login in the same browser replaced is recognised by its changed anti-CSRF token when the event
   stream closes, and the tab reloads.
 
+For the owner (access, points 4 to 6): whether `/signed-out` replaces the start page, whether `/login` should exist for `oidc`, and
+whether the session needs an explicit identity member instead of the token.
+
 Decided provisionally with the form kit (xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], recorded with the
-bodies in xref:../specification/rest-api.adoc#_decided_forms[REST API Register, Open Questions]); the owner may change
+bodies in xref:../specification/rest-api.adoc#_decided_forms[REST API Register, Open Questions], points 1 to 13); the owner may change
 each one:
 
 . The form reads the schema of a whole category with one request, and takes every text from the message catalogue
@@ -219,8 +222,11 @@ each one:
   of the specification (xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], AsciiDoc Preview) and of the server's
   allow-list.
 
+For the owner (form kit): whether the server renders the preview with a sanitiser that needs a dependency, whether the browser's
+`format` advice should stop a save, and whether the category schema should carry the field labels instead of the catalogue.
+
 Decided provisionally with the document lifecycle (UC-DOC-1, -2, -3, -4, -6, -7, -8, -9), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]; the owner may change each
+xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions] (points 1 to 28); the owner may change each
 one:
 
 . A generic lens, *Documents*, shows the categories that have no lens of their own (custom categories and the test
@@ -239,8 +245,14 @@ one:
 . The search of the top bar finds documents of every category by title and id, from the index, whatever the state of
   the Git server.
 
+For the owner (lifecycle): whether the rail may gain a ninth lens (1); whether a refused draft is right (10); whether the release
+request should carry the reviewed revision (14); whether a switched-off category keeps readable addresses (21); whether the Due entry
+shows the date of a request and whether a released document's release view shows nothing (25); whether the one-line reading of a value in
+a release diff may print a pseudonym or an option code (25); whether a release of a document released meanwhile answers
+`DOCUMENT_RELEASED` (27).
+
 Decided provisionally with the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the
-bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]; the owner may change each one:
+bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions] (points 1 to 25); the owner may change each one:
 
 . The lens *Catalogs* shows catalog › entry as a `TriagePage`, its entries as generated forms in a sheet; the right
   *administer catalogs* decides whether it is read-only. The administration of the directory, the Backstage import
@@ -259,13 +271,21 @@ bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Regist
 . The release view is one flow for every category (`ReleaseFlow`); the SAMM release and the release of the generic
   lens hand it their words, seal and values. The generic release shows the diff grouped by property, the values as the
   form reads them, and no seal before the release (`ReleaseSeal` after it). A released document skips the diff, and the
-  Due entry of a release request names who asked and the comment but not the date; both decided provisionally.
+  Due entry of a release request names who asked and the comment but not the date; both decided provisionally. The diff reads
+  a value as the form reads it (the name of a person, the text of an option); only where the schema no longer describes the field
+  (or a row holds a nested table or section) a one-line reading prints the value as it is held, a pseudonym or an option code
+  included; it stays so (lifecycle point 25).
 . The documents lens opens its only category in place of `/categories`; a step of the workflow acts on the saved document,
   so a sheet with unsaved changes offers "Save for everyone, then <step>"; the person's own draft comes back only into a
   sheet they can edit; a conflict is decided per field in one panel above the form.
 
+For the owner (directory and catalogs): `POST` for creating and `PUT` for changing (4); reactivating a retired entry (5); several
+catalogs in `x-catalog` (7); a retired service in the effective needs (8); the reconfirmation as a gate (13); several memberships (14);
+the erasure with step-up; `/directory/*` as the home of the administration (1); the status `409` of `BINDING_CANDIDATES`; a user without
+the right changing their own entry; confirming an entry with unsaved changes.
+
 Decided provisionally with the SAMM completion (UC-SAMM-1 to UC-SAMM-5), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions] (points 1 to 30); the owner may change each one:
 
 . A new scope is the page `/samm/new` and a new assessment the page `/samm/<scope>/new`; the targets are edited in the
   sheet of the scope, and the trend of the scope reads its own request.
@@ -275,8 +295,14 @@ xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questi
   an open assessment offers no second one and links the open one.
 . A comparison of two model versions is refused with a notice that names both versions.
 
+For the owner (SAMM): creating a scope and an assessment through the generic `POST` (2, 18); changing a scope's subject (4); the step of a
+target and complete targets (6); several open assessments (8); starting from the last released answers (9); the limits of evidence and
+comment (10, 11); the status of `MODEL_VERSIONS_DIFFER` (14); mixing model versions in the trend (15); pinning a model version (16); a
+draft for the roadmap, without which a step-up on the save of the targets cannot complete (21, 27); a refreshed list interrupting an open
+dialog (28).
+
 Decided provisionally with the Reports lens (UC-SAMM-5, UC-TM-4, UC-ISMS-3), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions] (points 1 to 15); the owner may change each one:
 
 . The lens *Reports* is a `DashboardPage` at `/reports` that links to four reports: the SAMM trend of every scope
   (`/reports/samm-trend`), the comparison of two assessments (`/reports/samm-compare?scope=&from=&to=`), the threat
@@ -287,8 +313,12 @@ xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Que
 . The table of the threat evaluation is one component: the lens *Threat models* shows the same.
 . A report is read-only and has no export.
 
+For the owner (reports): reports as requests of the domain (2); scopes of different model versions in one chart (4); comparing two
+scopes (5); the definition of an untreated threat and the thresholds of "due soon" (3, 7, 8); the draft entries in the register as of a
+date (9); reporting tags created by the web app (10, 11); an export (14); the series colour of a scope (15).
+
 Decided provisionally with the threat models (UC-TM-1, UC-TM-2, UC-TM-4), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions] (points 1 to 34); the owner may change each one:
 
 . The lens *Threat models* has the evaluation of every service as its first column, the models of a service as its second and
   the model sheet beside them; the sheet shows the evaluation of the model, the generated diagram, a threat table with status
@@ -299,8 +329,14 @@ xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Op
   the review date.
 . A review of a released model starts with an act that prefills the review date with today; the first save starts the next version.
 
+For the owner (threat models): OTM as YAML and the place of the treatment (4, 5); `untreated` and `transferred` (6); the generated
+diagram (7); one commit for the two parts (20); the countermeasure editor as the form kit's (21); removing a threat with its
+countermeasures (22); the start of a review in every state (24); recipe texts per language (12); a recipe draft of a model that does not
+exist (13); the recipe wizard as a sheet and not a `WizardPage` (27), the owner prefilled by the server (31), a confirmation before the
+create (32).
+
 Decided provisionally with the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions] (points 1 to 50); the owner may change each one:
 
 . The lens *Incidents* has the years as its first column, the incidents of the year with their stage statuses and deadlines
   as its second, and the incident sheet beside them: the header with the state, the deadlines and the status of every stage,
@@ -313,8 +349,14 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
 . A new incident is a sheet at `/incidents/<year>/new`. The release page shows the diff by stage, then section, and the
   generated report beside it.
 
+For the owner (incident reports, points 1 to 50): the layout of stages as parts (1); `STAGES_OPEN` for `MANDATORY_FIELDS_MISSING` (9);
+a right of its own for completing a stage (11); step-up for reopening a stage (10); a deadline sent late as `MISSED` and the clock at the
+release (15, 16); a release refused while a deadline is open (46); the vocabularies, above all the severity scale (20 to 22); switching
+`gdpr-art33` off for an unlikely risk (21); the statements of the register's sources section that were not checked against EUR-Lex;
+a create that asks for step-up loses what was typed across the redirect (48, as 89 of the ISMS).
+
 Decided provisionally with the ISMS (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions] (points 51 to 101); the owner may change each one:
 
 . The lens *ISMS* has two areas in its first column: the document types with their documents, and the risk register; the
   sheet of a document or a risk stands beside them. Two releases of a document are compared at
@@ -327,9 +369,15 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . The register has the rating as the one dot of a row, a filter by rating, treatment and state, and a page to compare two releases of
   a risk, `/isms/risks/<entry>/compare`, as for a document.
 
+For the owner (ISMS, points 51 to 101): one workflow or one per type, and a document released once only (53); a generated page (55); the
+fields and vocabularies of the five types and likelihood and impact (56, 66); a paged request at a few thousand entries (58, 87); more
+than one origin (65); the transfer stored in the threat model or derived (68, 76); closing a risk (70); the Due list of entries in
+review (71); `team:organisation` as the policy for everyone (82); the sheet remembering the list it was opened from (83); the
+register column at 1440 px (101); English texts naming the right in words (100); the create of a risk under step-up, as 48.
+
 Decided provisionally with the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6),
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102
-to 125); the owner may change each one:
+to 126); the owner may change each one:
 
 . The lens *Documents* is also the lens of the category administrators: a category administrator sees the definitions of every
   category, delivered and custom, switched on and off, in its first column, opens a definition at `/categories/<category>/edit`
@@ -345,6 +393,12 @@ to 125); the owner may change each one:
   empty configuration on the start page and the editor with an empty form; it is no session without rights.
 . An expired repository is an item of the lens *Due* that opens a confirmation dialog, with the step-up when it is enabled; it is
   shown to a user who may administer the catalogs.
+
+For the owner (categories and operations, points 102 to 126): a configuration administrator's requests (104); the rights under the
+alias `configuration` (104); the draft of a category shared between administrators and discarded (107); an activation blocked, not
+confirmed, while saved documents would fail (112); the history of the configuration (118); the first save of the empty configuration
+under step-up (116, 120); the deletion of a repository under step-up (122, 123); the formats and the template syntax of a category
+(106).
 
 Decided provisionally with the category UI (the definitions, the editor and the review of an activation; UC-KND-2 to UC-KND-4),
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 127
@@ -362,9 +416,15 @@ to 146); the owner may change each one:
   question the server's answer opens; the step-up comes last; a new category and a document type added to a category that is on stay
   off, and the page says so.
 
+For the owner (category UI, points 127 to 146): a gutter of line numbers or a real code editor beside the text areas set as code, which
+would be a new dependency (129); the check when the editor opens (130); the review of an activation as a variant of the release flow
+(132); a box to tick instead of the server's question (133, 134); the review of a delivered category as not found (136); the diff of an
+object in words (141); the form open in the editor (142); the commit in the result of an activation; one German verb for a personal draft
+(146).
+
 Decided provisionally with the configuration and operations UI (the configuration editor, the first save of an empty installation and
 the expired repository; UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
-xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 160); the owner may change
+xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 161); the owner may change
 each one:
 
 . The configuration editor is a sheet on the desk: what the installation does with its repositories, the form generated from the
@@ -384,6 +444,34 @@ compact data; the form of a document type is folded in the editor; *Review and a
 error; another file of the editor is no departure; the mock answers the reads of the form preview; the German of a draft. Open for
 the owner: the diff of an object in words, the fold open while the fields are shown, the commit in the result of an activation, and
 one German verb for a personal draft.
+
+For the owner (configuration and operations UI, points 147 to 161): real switches for the categories instead of rows of a list (154); a
+period typed as an amount and a unit (148); the history opening with a change chosen (155) and a change named by a short identity (148);
+carrying an overtaken edit by section or deciding per field (151); saving an empty form on a rejected head (150); an expired repository
+as an entry with an act or a page of its own (157); one dialog for the second identity question (158); a shorter form for the first save
+(147).
+
+Decided provisionally with the completion and hardening of the web app (points 162 to 172 of
+xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:
+
+. Every canonical address has a view; an address without one is the not-found view, and a test renders every address (162). The
+  catalogue is checked for orphans and for German wording, and the German was proofread as a whole (163).
+. Two heavy unit tests are load-sensitive under a loaded machine (the limit of a test is 20 s) and pass alone and in CI (164). The
+  accessibility sweep adds about 20 minutes to the full end-to-end run and passes its phone pass at 390 px in the desktop project, not
+  in the touch-emulated phone project (165).
+. The password is named where the person types it: the field label *Password* of the local login and of the identity dialog and the
+  help and error text that go with it (166). A right is *Recht* in German and *Prüfung* is both the state in the workflow and the
+  periodic review (167).
+. The configuration page is about 7,300 px high at 1440 px and is not folded or split into tabs (168); a web address in a table cell
+  breaks anywhere, not after a slash (169); every table has the same *Add row* act and can move a row, a set included (170).
+. The application's own shell requests are behind the register: no `loginProvider` and `stepUp` in the status, no
+  `directoryConfirmationDue` in the session, an empty Due list (171); the kept edits across the identity provider's redirect are
+  temporary (172).
+
+For the owner (completion, points 162 to 172): a higher limit or smaller files for the two heavy tests (164); dropping the German-light
+pass of the sweep or running its phone pass in the phone project (165); whether the rule that a mechanism is never a label covers the
+field label and the dialog texts (166); *Berechtigung* and *Überprüfung* (167); tabs or folded sections for the configuration (168);
+`<wbr>` after slashes in an address (169); an add label per table and no moving for a set (170).
 
 == Related
 

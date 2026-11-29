@@ -288,6 +288,11 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   a marker for a stage signed off before an earlier one was reopened); the tab is the query `stage`, and the first stage that is open
   and not waiting is shown when the address names none. A stage that does not apply stays a tab so that its kept data can be read.
 
+Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally with the incident reports], and 32 to 50 for the web app. For
+the owner: whether the specification follows the layout of the stages as parts (1); `STAGES_OPEN` in place of `MANDATORY_FIELDS_MISSING`
+for a staged document (9); step-up for reopening a stage, which undoes a sign-off (10); a right of its own for completing a stage (11,
+the open question 3).
+
 == Related
 
 * xref:category-incident-reports.adoc[Incident Response Reports] -- the first staged document type

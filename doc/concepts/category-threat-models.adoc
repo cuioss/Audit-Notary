@@ -116,6 +116,9 @@ xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Que
 . An untreated threat is open, has no countermeasure and is not transferred; a model that was never released is
   `unreleased` and has no review date; the services without a model are listed beside the table, a planned one too.
 
+Register: points 1 to 15 of xref:../specification/rest-api.adoc#_decided_reports[Decided provisionally with the Reports lens]. For the owner: the definition of an
+untreated threat and the thresholds of "due soon" (3, 7, 8).
+
 Decided provisionally with the threat models (UC-TM-1, UC-TM-2, UC-TM-4), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions]; the owner may change each one:
 
@@ -130,6 +133,13 @@ xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Op
   category, and a person's unfinished recipe is a draft of a model that does not exist yet, kept by service and recipe.
 . A review starts with an act that prefills the review date with today; the due date counts from the date of the last release and
   the interval by the highest protection need is served with the model.
+
+Register: points 1 to 19 of xref:../specification/rest-api.adoc#_decided_threat_models[Decided provisionally with the threat models]. For the owner: OTM as YAML
+and the treatment in `attributes` (4, 5); the definition of `untreated` and `transferred` (6); the generated diagram and the tool that
+draws it (7); a request of its own for the first save (8); a conflict per list (9); the review date as the act of the person who starts
+the review (10); the bounds (11); recipe texts per language, which changes AUN-TM-5 (12); a draft of a model that does not exist, which
+the library does not offer (13); the person who edits releasing in the mock (14); several models of a service (15); a save that keeps or
+refuses a changed `transferred` (18); the issues of a countermeasure (19).
 
 Decided provisionally with the screens of the lens (the lens without the recipe wizard), recorded in
 xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions]; the owner may change each one:
@@ -149,6 +159,10 @@ xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Op
   wrote, a field both changed differently is told as a conflict and nothing is applied; an entry that was gone from a list
   once stays gone for the open dialog or prompt even when another entry takes its id later (decided provisionally).
 
+Register: points 20 to 26 (the screens). For the owner: the two parts of the document as one commit (20); the form kit's editor in
+place of the lens's own threat table and countermeasure editor (21); removing a threat with its countermeasures (22); the start of a
+review in every state (24).
+
 Decided provisionally with the recipe wizard (UC-TM-1, the screens of the wizard), recorded in
 xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions]; the owner may change each one:
 
@@ -163,6 +177,9 @@ xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Op
 . A step whose `fills` the form cannot show (a pointer that is no member of the model file) says so and can be passed.
 . The create goes through the shared step-up handler like every write, although the register lists no confirmation for it.
 
+Register: points 27 to 34 (the wizard). For the owner: a sheet in the lens in place of a `WizardPage` (27); the owner prefilled by the
+server (31); a confirmation before the create (32).
+
 Decided provisionally with the transfer to the risk register (UC-TM-3), recorded in
 xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
@@ -170,6 +187,9 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
   risk prefilled from the threat, and nothing is written until the person saves the risk. The first save of the risk records the
   reference in the threat (`transferred`), as a save of the model by the application; a released model is then a draft again.
   Whether the reference should instead be derived from the register is open.
+
+Register: ISMS points 68 and 76 (xref:../specification/rest-api.adoc#_decided_isms[Decided provisionally with the ISMS]). For the owner: whether the reference is
+stored in the threat model at all, or derived from the register (68, 76).
 
 == Related
 
