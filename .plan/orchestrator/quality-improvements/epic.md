@@ -1,0 +1,134 @@
+# Epic: Quality improvements
+
+slug: quality-improvements
+
+> Hand-written narrative for one epic under `.plan/orchestrator/quality-improvements/`. The layout and
+> authority contract live in the central standard — see
+> `persona-plan-orchestrator/standards/orchestration-model.md`. The ledger JSON files
+> (`status.json`, the `queue/{PLAN-ID}.json` rows) and `resume_anchor.md` are the machine
+> authority; any statement here that conflicts with them is stale prose.
+>
+> START HERE and the Ordered Queue are not in this file. They live in the generated,
+> git-tracked `queue-view.md` next to it (see the Persist / Stop-Resume Contract in that
+> standard). `queue-view.md` is never hand-edited. A merge conflict in it is never merged by
+> hand: merge the source files, run
+> `python3 .plan/execute-script.py plan-marshall:plan-orchestrator:orchestrator regenerate-view --slug quality-improvements`
+> on the merged tree, and `git add` the result.
+
+## Vision
+
+A standing, general quality-improvement epic for Audit Notary. Its first source is the UI audit of 2026-11-29
+(`sources/ui-audit-2026-11-29.md`, taken at commit `81b5694`; `web-app/` is unchanged up to `b540cbe`): 124 findings
+(15 MAJOR, 67 MINOR, 42 NIT) and 19 design questions about the web app, measured against Modern Web Guidance, frontend
+design, Svelte best practice and the project's own `audit-notary-design` rules. The findings touch about 120 of the
+175 `.svelte` files, which is too much for one plan and one pull request (the owner's limit is 100 files per PR). The
+epic is done for this source when every accepted finding has shipped, the two deferred findings are decided, and every
+design question is answered. Later quality sources (further audits, review findings) join as new workstreams.
+
+## Queue annotations
+
+- PLAN-01 — The shared kit (components, shell, templates, forms kit, styles, lint). PLAN-03 and PLAN-04 use its
+  `focusAfter` helper, the shell announcer, the bar-height and target-size tokens, the Link target prop, the TextField
+  `url` type and the component styling API. Six deliverables, kept as one plan by decision (see Decisions).
+- PLAN-02 — The logic modules. Independent of PLAN-01; wave 1 pairs PLAN-01 with PLAN-02. They share four files
+  (`PersonPicker.svelte`, `ReadValue.svelte`, `messages_en.properties` and `messages_de.properties`), so `next` asks
+  the operator before running both together. Expected answer: yes, because the catalogue changes are appends of
+  different keys.
+- PLAN-03 — Views I (documents, directory, catalogs, categories, configuration, access, start pages). Depends on
+  PLAN-01 and PLAN-02.
+- PLAN-04 — Views II (SAMM, incidents, threats, ISMS, reports). Depends on PLAN-01 and PLAN-02. It can run beside
+  PLAN-03: they share only the two message catalogues.
+
+- PLAN-05 — Validation timing in the forms kit (design question 11, the operator's option 2). Depends on PLAN-01;
+  disjoint from PLAN-02, PLAN-03 and PLAN-04, so it pairs with whichever view plan is free.
+
+## Decisions
+
+- 2026-11-29 — Epic opened as a general quality-improvements epic; its first source is the UI audit of 2026-11-29.
+  `parallelization_scope` is 2 (the operator's choice; the recommendation was 1).
+- 2026-11-29 — Accepted findings: all except UA-053 and UA-089 (deferred) and UA-085 (declined). Partially accepted:
+  UA-002 (keep the revision Select, which audit-notary-design §1 names a choice; fix only the focus and the
+  announcement after the re-key) and UA-056 (keep the stage word for screen readers only, as `visual-design.adoc:334`
+  decides; correct the misleading CSS comment instead of showing the word). Every cited file:line was re-read at
+  `b540cbe` and matches the audit's description. Corrections to the audit's counts: UA-119 is 65 `class:` directives
+  in 41 files, not 10; UA-052 is 134 `:global(.btn|.chip|.link…)` overrides in 49 files, as reported.
+- 2026-11-29 — UA-085 declined: overtaken reads are already discarded by generation counters, so correctness holds; a
+  caller AbortSignal changes the client API for a NIT-level saving. Reopen only if a measured slowness appears.
+- 2026-11-29 — UA-053 (STRIDE kinds as switches) deferred to design question 9, and UA-089 (a table under each
+  practice Dumbbell) deferred to design question 17: both change the closed vocabulary or the chart rule, which is the
+  operator's call.
+- 2026-11-29 — Cut: four plans in two waves, by layer rather than by audit cluster, so that each wave is a pair that
+  can run in parallel and so that every file is touched by as few plans as possible: PLAN-01 kit ∥ PLAN-02 logic, then
+  PLAN-03 views I ∥ PLAN-04 views II. A cut by cluster (focus, forced colours, vocabulary…) would have touched the same
+  view files in every plan and forced strictly sequential runs. A finding whose fix spans the kit and a view is split:
+  the kit part goes in PLAN-01, the view part in the plan that owns the view.
+- 2026-11-29 — Split guard: PLAN-01 keeps six deliverables. They change the same ~30 component files and define the
+  API (helper, announcer, tokens, props) that PLAN-03 and PLAN-04 consume; two kit plans would overlap on those files
+  and could not run in parallel. If its change set nears 100 files, the plan ships it as stacked PRs by deliverable
+  group (the owner's PR rule), not as a second plan.
+- 2026-11-29 — Design questions 13 (form and Enter), 14 (datalist for the person picker), 16 (the theme mechanism)
+  and 19 (monospace for small labels): no change; the repository's rule stands, as the audit itself concludes.
+- 2026-11-29 — handle-open, watches (decided by the orchestrator, confidence 95 > threshold 90): both watches stand
+  and are not retired — nothing has landed yet (all four rows `staged`). The UA-110 re-check belongs to PLAN-01
+  (`plans/PLAN-01-shared-kit.md:129`, `:205`); the ≤ 100-file count is re-checked by `analyze` at the landings of
+  PLAN-01 and PLAN-04 (`PLAN-01…:177`, `PLAN-04…:151`). Follow-up: `analyze` at those landings, no plan.
+- 2026-11-29 — Design question 1 (reduced motion and colour fades): split the duration token into motion and fade, so
+  that colour fades survive reduced motion? Recommendation: keep "everything collapses to 0 ms" (simplest, no defect).
+  — DECIDED 2026-11-29 by the orchestrator (confidence 82 > 74, the operator's 75 % instruction): no change — `styles/tokens.css:370-374` zeroes every duration and the skill's §2 Motion ("Everything collapses to 0 ms") is a stricter, defect-free reading of reduced motion.
+- 2026-11-29 — Design question 2 (what triggers 44 px targets): `pointer: coarse` or the phone width? PLAN-01 puts the
+  trigger behind one target-size token, so either answer is a one-line change. Recommendation: width or coarse pointer.
+  — DECIDED 2026-11-29 by the orchestrator (80 > 74): `(max-width: 767px), (pointer: coarse)` — phones keep their targets (`styles/tokens.css:378`), touch tablets and laptops gain them. Follow-up: PLAN-01 deliverable 4 (UA-032 bullet), spec amended.
+- 2026-11-29 — Design question 3 (hover fades as motion): instant hover, or name hover feedback as allowed motion?
+  Recommendation: name it as allowed. — DECIDED 2026-11-29 by the operator (option 1): hover feedback is allowed motion — the skill's §2 Motion and `visual-design.adoc` gain "and the colour answer to a pointer (hover, press), at `--duration-fast`"; the four fades (`components/Button.svelte:104`, `components/RowLink.svelte:46`, `shell/NavRail.svelte:157`, `components/Toggle.svelte:58`) stay. Follow-up: PLAN-01 deliverable 4, spec amended.
+- 2026-11-29 — Design question 4 (the translucent top bar): opaque bar, or a `--color-bg-bar` token with contrast
+  pairs in `tokens.test.ts`? Recommendation: the token with its pairs. — DECIDED 2026-11-29 by the operator (option 1): an opaque top bar — `background-color: var(--color-bg-app)`, no backdrop blur (`shell/TopBar.svelte:103-104`), so the pairs already tested against `--color-bg-app` cover it (muted text on the 8 % bleed of near-black content computed at about 4.48:1). Follow-up: PLAN-01 deliverable 4, spec amended.
+- 2026-11-29 — Design question 5 (the mascot beside an attention notice on DueView and SignedOutView): does an
+  attention notice end the calm surface? Recommendation: yes, hide the mascot then. — DECIDED 2026-11-29 by the orchestrator (80 > 74): yes — the skill already bars the mascot from warnings (SKILL.md §2 The mascot, checklist "the mascot is gone while a refusal or an error shows"), and `views/DueView.svelte:224` and `views/access/SignedOutView.svelte:25` can stand under an `attention` notice (`ConfigurationStartNotice.svelte:62`, `shell/AccessNotices.svelte:15`). Follow-up: rule text in PLAN-01 deliverable 5, the views in PLAN-03 deliverable 2; specs amended.
+- 2026-11-29 — Design question 6 (command palette and More as popovers): stay modal Dialogs, or non-modal popovers
+  (Popover Baseline since 2025-01-27)? Recommendation: keep modal until a browser target is declared. — DECIDED 2026-11-29 by the orchestrator (78 > 74): keep the modal Dialogs (`shell/BottomBar.svelte:51`, AUN-WEB-3). PLAN-01 deliverable 2 fixes the dialog contract itself; a non-modal palette is a behaviour change that no finding asks for.
+- 2026-11-29 — Design question 7 (where announcements live): one shell announcer speaking end states only?
+  PLAN-01 builds the persistent announcer (UA-039) but keeps what is spoken unchanged. Recommendation: yes, end states
+  only, as a follow-up plan. — DECIDED 2026-11-29 by the operator (option 1): one shell announcer that speaks end states only, folded into the current plans rather than a follow-up plan — PLAN-01 deliverable 1 (announcer, SaveState, TriagePage), PLAN-03 deliverable 2 and PLAN-04 deliverable 1 move the sheets' status lines onto it. Specs amended the same day.
+- 2026-11-29 — Design question 8 (stage tabs): keep wrapping tabs with manual activation? UA-001's focus fix applies
+  either way. Recommendation: keep. — DECIDED 2026-11-29 by the orchestrator (85 > 74): keep — wrapping tabs and phone rows are the agreed design (`doc/concepts/visual-design.adoc:344`, `components/StageTabs.svelte:37`, `:191`); UA-001's focus fix in PLAN-04 holds. PLAN-04 spec note updated.
+- 2026-11-29 — Design question 9 (multi-select and switch): add a CheckboxGroup member for the STRIDE kinds (decides
+  UA-053)? Recommendation: yes. — DECIDED 2026-11-29 by the orchestrator (80 > 74): yes — the STRIDE kinds are a multi-select drawn as switches (`views/threats/ThreatTable.svelte:507`, `Toggle`). UA-053 is accepted. Follow-up: `CheckboxGroup` in PLAN-01 deliverable 5, its use in PLAN-04 deliverable 2; specs amended.
+- 2026-11-29 — Design question 10 (dialog heading level and `closedby`): h1 in modals, click-outside dismissal?
+  Recommendation: keep h2 and Escape only. — DECIDED 2026-11-29 by the orchestrator (85 > 74): keep h2 and Escape only (`components/Dialog.svelte:44`, `:28` `showModal`); `closedby` has limited availability and no finding needs click-outside dismissal.
+- 2026-11-29 — Design question 11 (validation timing): check on blur and clear on input in SchemaForm and RowEditor?
+  Recommendation: yes, as a later plan. — DECIDED 2026-11-29 by the operator (option 2): check on blur, then live on input, in SchemaForm, SchemaField and RowEditor, with the Validation section of `doc/specification/web-app.adoc` — as its own small plan, not in PLAN-01 (no view plan touches the forms kit, and PLAN-01 is the plan nearest the 100-file limit). Follow-up: stage PLAN-05 (validation timing, WS-01) when the operator asks; it is not staged by this decision.
+- 2026-11-29 — Design question 12 (`aria-required`): add it despite the word *required* in the label?
+  Recommendation: no. — DECIDED 2026-11-29 by the orchestrator (82 > 74): no change. Correction to the audit's premise: `components/TextField.svelte:88` and `Select.svelte:100` already pass native `required`, used by the plain forms (WelcomeView, LoginView, ProfileView, PersonsView, MembershipsEditor, StepUpDialog). SchemaForm marks the word only (`forms/SchemaField.svelte:49`) on purpose, because a missing mandatory field is no error on a draft or a save (`doc/specification/web-app.adoc:301`); `aria-required` there would claim a requirement the save does not have.
+- 2026-11-29 — Design question 15 (stores and runes): move i18n and the app stores to runes, leaving session and
+  step-up to Token Sheriff? Recommendation: not now. — DECIDED 2026-11-29 by the orchestrator (85 > 74): not now — stores remain supported in Svelte 5, session and step-up wait for Token Sheriff (ADR-0004), and moving i18n and the app stores (`stores/app.ts`, `i18n/index.ts`) is a refactor no finding needs. Reopen with the Token Sheriff session layer.
+- 2026-11-29 — Design question 17 (a table under each practice Dumbbell; decides UA-089): Recommendation: no, the rows
+  already state from, to and change in words. — DECIDED 2026-11-29 by the orchestrator (82 > 74): no table — every Dumbbell row carries the name, both scores and the change as text (`components/Dumbbell.svelte:94`), the track is `aria-hidden`, and the rule accepts direct labels or a table. UA-089 is declined; PLAN-04 spec updated.
+- 2026-11-29 — Design question 18 (a heading inside a Disclosure): a Disclosure variant of an h2 and a button with
+  aria-expanded? Recommendation: yes, together with design question 11 as a later plan. — DECIDED 2026-11-29 by the orchestrator (78 > 74): yes, but in the current plans rather than a later one (the same reasoning as design question 7) — the heading variant of `Disclosure` in PLAN-01 deliverable 5, its use at `views/categories/CategoryEditorView.svelte:338` in PLAN-03 deliverable 2; specs amended.
+
+- 2026-11-29 — handle-open: the operator set the bar for this run to "apply all decisions where you are at least 75 %
+  confident" (effective threshold 74 instead of the knob's 90). Every decided design question was re-read at
+  `file:line` in the run. UA-053 moves from deferred to accepted (PLAN-04); UA-089 moves from deferred to declined.
+  Design questions 3, 4 and 11 stayed below 75 % and went to the operator, who answered all three the same day. Every
+  design question of the source is now settled.
+
+- 2026-11-29 — The design skill was renumbered by PR #67 (merged 2026-11-29, `324b7c2`): it gained § 1 *The lenses*,
+  so the audit's § 1 is now § 2 *Before you design*, its § 2 is § 3 *The rules of the register* (Motion, The mascot,
+  Forms), its § 3 is § 4 *Copy* and its § 4 is § 5 *Accessibility checklist*. The rule texts are unchanged. The
+  specs cite the new numbers with the section names; the source report and the entries above keep the audit's
+  numbers. PR #68 (`ca91c8a`) loads `project:audit-notary-design` in every plan-marshall task of the `javascript`
+  domain (now also selected by `**/*.svelte` and `**/*.ts`), which carries the specs' standing design constraint
+  into each task; no spec change needed. Neither PR touches `web-app/`, so every OBSERVED claim checked at `b540cbe`
+  still holds at `ca91c8a`.
+
+## Open Defects
+
+None yet. The accepted findings are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
+
+## Watches
+
+- UA-110 (focus ring of the first list column possibly clipped) was not reproduced at 1440 — PLAN-01 checks it at 390
+  and 1024 before fixing; re-check at its landing. [decided 2026-11-29: stands until PLAN-01's landing — see
+  Decisions, handle-open watches]
+- The PR-size rule (≤ 100 files) for PLAN-01 and PLAN-04 — re-check each landing's file count. [decided 2026-11-29:
+  stands until the landings of PLAN-01 and PLAN-04 — see Decisions, handle-open watches]
