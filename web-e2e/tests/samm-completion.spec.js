@@ -906,7 +906,9 @@ test.describe('a new assessment', () => {
     await useScenario(request, 'workshop');
     await page.goto(newAssessmentAddress('shop'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neues Assessment');
-    await expect(page.getByTestId('assessor-self')).toContainText('Sie, als Erste beteiligt');
+    await expect(page.getByTestId('assessor-self')).toContainText(
+      'Sie, als erste beteiligte Person',
+    );
     await expect(page.getByTestId('create-assessment')).toHaveText('Assessment beginnen');
     await expect(page.getByText('Geben Sie zuerst einen Titel ein.')).toBeVisible();
     await page.getByTestId('assessor-add').click();

@@ -1379,7 +1379,7 @@ test.describe('the origin of a risk in German', () => {
     await useLanguage(page, 'de');
     await expect(page.getByTestId('new-risk-origin')).toContainText('Entstanden aus');
     await expect(page.getByTestId('new-risk-origin')).toContainText(
-      'Einer Lücke eines SAMM-Bereichs',
+      'Eine Lücke eines SAMM-Bereichs',
     );
     await expect(page.getByTestId('new-risk-origin-open')).toHaveText('Praxis öffnen');
     await expectNoSeriousViolations(page, 'new risk from a gap (de)');

@@ -1365,7 +1365,7 @@ test.describe('the sheet is written in German', () => {
     );
     await page.getByTestId('threats-remove-cancel').click();
     await page.getByRole('button', { name: 'Gegenmaßnahme hinzufügen' }).click();
-    await expect(page.getByRole('dialog')).toContainText('Die Nummern der Vorgänge');
+    await expect(page.getByRole('dialog')).toContainText('Die Kennungen der Vorgänge');
     await page.getByTestId('mitigations-cancel').click();
     await expectNoSeriousViolations(page, 'threat model sheet (German)');
   });

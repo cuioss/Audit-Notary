@@ -453,7 +453,7 @@ describe('in German', () => {
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neues Risiko');
     expect(screen.getByTestId('new-risk-origin')).toHaveTextContent(
-      'Einer Lücke eines SAMM-Bereichs',
+      'Eine Lücke eines SAMM-Bereichs',
     );
     expect(screen.getByTestId('new-risk-origin-open')).toHaveTextContent('Praxis öffnen');
     expect(screen.getByTestId('new-document-sheet')).toHaveTextContent(

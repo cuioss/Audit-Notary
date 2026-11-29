@@ -123,7 +123,7 @@ describe('the definition of a custom category', () => {
     await open('category-admin', 'test-note', { file: 'note/schema.json' }, 'de');
     await loaded();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Testnotizen');
-    expect(screen.getByTestId('definition-keep')).toHaveTextContent('Speichern und prüfen');
+    expect(screen.getByTestId('definition-keep')).toHaveTextContent('Aufbewahren und prüfen');
     expect(screen.getByTestId('definition-review')).toHaveTextContent('Prüfen und aktivieren');
     expect(screen.getByTestId('definition-copy')).toHaveTextContent('Diese Kategorie kopieren');
     expect(screen.getByLabelText('Felder von Notiz')).toBeInTheDocument();

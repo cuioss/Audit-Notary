@@ -1382,7 +1382,7 @@ test.describe('the wizard is written in German', () => {
     await useScenario(request, 'read-only');
     await page.goto(newAddress(SERVICE.id));
     await expect(page.getByTestId('new-threat-model-no-right')).toContainText(
-      'Ein Bedrohungsmodell anzulegen setzt das Recht zum Bearbeiten von Bedrohungsmodellen voraus',
+      'Zum Anlegen eines Bedrohungsmodells brauchen Sie das Bearbeitungsrecht für Bedrohungsmodelle',
     );
     await useScenario(request, 'workshop#threat-model-recipes-none');
     await page.goto(newAddress(SERVICE.id));

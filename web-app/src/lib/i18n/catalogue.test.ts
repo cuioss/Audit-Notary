@@ -131,6 +131,34 @@ describe('the message catalogue', () => {
     expect(leaks).toEqual([]);
   });
 
+  it('names no right by its technical name, whatever the wording, in a German text', () => {
+    const leaks = Object.entries(de)
+      .filter(([, text]) => /\badminister-[a-z]+\b|\b(?:read|edit|approve)-right\b/.test(text))
+      .map(([key]) => key);
+    expect(leaks).toEqual([]);
+  });
+
+  it('names no mechanism in a German text: nothing says commit, token, MFA or step-up', () => {
+    // Git's words (a signed entry of the history, a mark) and the ways of confirming are never the words of the screen;
+    // "Tag" is also the German word for a day, so a release is "markiert" and its mark a "Marke", never "getaggt".
+    const leaks = Object.entries(de)
+      .filter(([, text]) => /\b(?:Commits?|getaggt|Token|MFA|Step-up|SHA)\b/.test(text))
+      .map(([key]) => key);
+    expect(leaks).toEqual([]);
+  });
+
+  it('writes the German with typographic quotes and a closed ellipsis', () => {
+    const strays = Object.entries(de)
+      .filter(([, text]) => /"|\s…|\.\.\./.test(text))
+      .map(([key]) => key);
+    expect(strays).toEqual([]);
+  });
+
+  it('keeps the act of releasing as the plain verb on the release button', () => {
+    expect(en['release.act']).toBe('Release');
+    expect(de['release.act']).toBe('Freigeben');
+  });
+
   it('holds every key the sources name literally', () => {
     const missing = new Set<string>();
     const KEY = /\$t\(\s*'([a-z0-9.-]+)'|(?:Key|titleKey|labelKey)\s*[:=]\s*'([a-z0-9.-]+)'/g;

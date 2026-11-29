@@ -102,7 +102,7 @@ test.describe('the definitions of the categories (UC-KND-2)', () => {
     await expect(page.getByTestId('definition-samm')).toContainText('10 Dokumente');
     await expect(page.getByTestId('definition-test-note')).toContainText('Selbst angelegt');
     await expect(page.getByTestId('definition-test-note')).toContainText(
-      'Ihr Entwurf ist gespeichert',
+      'Ihr Entwurf ist aufbewahrt',
     );
     await expect(page.getByTestId('definition-meeting-minutes')).toContainText('Aus');
     await expect(page.getByTestId('definition-supplier-assessment')).toContainText(
@@ -441,10 +441,10 @@ test.describe('the editor of a category (UC-KND-2, UC-KND-3)', () => {
     await loginToEditor(page);
     await useLanguage(page, 'de');
     await expect(page.getByTestId('definition-review')).toHaveText('Prüfen und aktivieren');
-    await expect(page.getByTestId('definition-keep')).toHaveText('Speichern und prüfen');
+    await expect(page.getByTestId('definition-keep')).toHaveText('Aufbewahren und prüfen');
     await expect(page.getByTestId('definition-copy')).toHaveText('Diese Kategorie kopieren');
     await expect(page.getByTestId('definition-check')).toContainText(
-      'In diesem Besuch noch nicht geprüft',
+      'Seit dem Öffnen dieser Seite nicht geprüft',
     );
     for (const text of await page.getByTestId('file-list').getByRole('link').allInnerTexts()) {
       expect(text).not.toMatch(/schema|yaml|json|properties|workflow|template/i);
