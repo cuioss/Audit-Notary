@@ -2,7 +2,7 @@
   "best_practices": [],
   "generation": {
     "by": "architecture",
-    "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+    "tree_sha": "11ac3d606ba642de6269eb22b8d5e66403903729eab8fe26b15f0e13ee4619b0"
   },
   "insights": [],
   "internal_dependencies": [],
@@ -44,6 +44,10 @@
         {
           "description": "Core JavaScript development standards covering ES modules, modern patterns, web component patterns, DOM trust boundaries / XSS prevention, and code quality",
           "skill": "pm-dev-frontend:javascript"
+        },
+        {
+          "description": "Audit Notary's design rules for web-app/src (The Register); loads svelte-core-bestpractices, modern-web-guidance and frontend-design and says which rule wins",
+          "skill": "project:audit-notary-design"
         }
       ]
     },
@@ -72,6 +76,10 @@
         {
           "description": "JavaScript unit testing with Jest, DOM testing, mocking, async patterns",
           "skill": "pm-dev-frontend:jest-testing"
+        },
+        {
+          "description": "Audit Notary's design rules for web-app/src (The Register); loads svelte-core-bestpractices, modern-web-guidance and frontend-design and says which rule wins",
+          "skill": "project:audit-notary-design"
         }
       ]
     },
@@ -88,7 +96,7 @@
       ]
     }
   },
-  "skills_by_profile_reasoning": "",
+  "skills_by_profile_reasoning": "javascript domain defaults; project:audit-notary-design added to implementation and module_testing because every change to the look or interaction of web-app/src goes through it (CLAUDE.md), and it loads svelte-core-bestpractices, modern-web-guidance and frontend-design itself",
   "tips": [],
   "type": "module"
 }

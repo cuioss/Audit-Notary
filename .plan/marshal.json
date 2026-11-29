@@ -297,7 +297,12 @@
         "**/*.js",
         "**/*.mjs",
         "**/*.jsx",
-        "**/*.css"
+        "**/*.css",
+        "**/*.svelte",
+        "**/*.ts"
+      ],
+      "project_skills": [
+        "project:audit-notary-design"
       ]
     },
     "java": {
