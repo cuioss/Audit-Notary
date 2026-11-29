@@ -18,7 +18,7 @@
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { versionOfTag } from '../../documents/history';
   import { saveLabel } from '../../documents/saveLabel';
-  import { formatDate, formatDateTime, formatTime } from '../../format';
+  import { formatDate, formatDateTime, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { incidentHistory } from '../../incidents/history';
   import {
@@ -519,7 +519,7 @@
       <Notice
         tone="info"
         title={$t('documents.draft.restored', {
-          time: formatTime(restored.at, $currentLocale),
+          time: formatStamp(restored.at, $currentLocale, $now),
         })}
       />
     </div>

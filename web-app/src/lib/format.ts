@@ -55,6 +55,28 @@ export function formatTime(value: string | Date, locale: string): string {
 }
 
 /**
+ * The stamp of a save, a draft or a restore: the time alone when it falls on today, otherwise the date with the time,
+ * so that a stamp of another day never reads as one of today. A view never formats a save stamp by hand.
+ *
+ * @param value an ISO date-time or an instant
+ * @param locale the language
+ * @param now the present
+ * @returns the stamp, or the value itself when it is no date
+ */
+export function formatStamp(value: string | Date, locale: string, now: Date = new Date()): string {
+  const date = typeof value === 'string' ? parseInstant(value) : value;
+  if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
+  const today =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  return new Intl.DateTimeFormat(
+    locale,
+    today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' },
+  ).format(date);
+}
+
+/**
  * @param value an ISO date or date-time
  * @param now the present
  * @returns the whole calendar days from today to the day of the value; negative in the past

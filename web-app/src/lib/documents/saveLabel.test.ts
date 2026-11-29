@@ -32,15 +32,28 @@ describe('the sentence of the save state', () => {
     expect(saveLabel(controllerIn(state), t, 'en', null)).toBe(t(key));
   });
 
-  it('names the time of a draft and of a save, in the language asked', () => {
+  it('names the time of a draft and of a save of today, in the language asked', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-26T15:00:00Z'));
     const at = new Date('2026-11-26T09:45:00Z');
     const draft = controllerIn('draft', (c) => (c.stampAt = at));
     const saved = controllerIn('saved', (c) => (c.stampAt = at));
-    expect(saveLabel(draft, t, 'en', null)).toBe(t('save.draft', { time: formatTime(at, 'en') }));
-    expect(saveLabel(saved, t, 'en', null)).toBe(t('save.saved', { time: formatTime(at, 'en') }));
-    expect(saveLabel(saved, t, 'de', null)).toBe(t('save.saved', { time: formatTime(at, 'de') }));
-    expect(formatTime(at, 'de')).not.toBe(formatTime(at, 'en'));
+    expect(saveLabel(draft, t, 'en', null)).toBe(t('save.draft', { time: '10:45 AM' }));
+    expect(saveLabel(saved, t, 'en', null)).toBe(t('save.saved', { time: '10:45 AM' }));
+    expect(saveLabel(saved, t, 'de', null)).toBe(t('save.saved', { time: '10:45' }));
     expect(saveLabel(saved, t, 'de', null)).not.toBe(saveLabel(saved, t, 'en', null));
+  });
+
+  it('names the date with the time of a draft and of a save of an earlier day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-27T08:00:00Z'));
+    const at = new Date('2026-11-26T09:45:00Z');
+    const draft = controllerIn('draft', (c) => (c.stampAt = at));
+    const saved = controllerIn('saved', (c) => (c.stampAt = at));
+    expect(saveLabel(draft, t, 'en', null)).toBe(
+      t('save.draft', { time: 'Nov 26, 2026, 10:45 AM' }),
+    );
+    expect(saveLabel(saved, t, 'de', null)).toBe(t('save.saved', { time: '26.11.2026, 10:45' }));
   });
 
   it('uses the time of now when none is known', () => {

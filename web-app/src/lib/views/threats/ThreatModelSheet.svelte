@@ -25,7 +25,7 @@
   import { saveLabel } from '../../documents/saveLabel';
   import { isWithin } from '../../forms/fieldErrors';
   import SchemaForm from '../../forms/SchemaForm.svelte';
-  import { formatDate, formatDateTime, formatTime } from '../../format';
+  import { formatDate, formatDateTime, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
@@ -502,7 +502,7 @@
       <Notice
         tone="info"
         title={$t('documents.draft.restored', {
-          time: formatTime(restored.at, $currentLocale),
+          time: formatStamp(restored.at, $currentLocale, $now),
         })}
       />
     </div>

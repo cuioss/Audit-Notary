@@ -415,6 +415,36 @@ describe('saving a part', () => {
     expect(body.parts['privacy-assessment'].fields).toEqual({ '/records-approximate': 1800 });
   });
 
+  it('stamps a draft of today with its time alone, through the one stamp helper', async () => {
+    await open('workshop', CARD);
+    await fireEvent.input(screen.getByLabelText(/Records affected, approximate/), {
+      target: { value: '1800' },
+    });
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 50);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
+    );
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at \d{1,2}:\d{2} [AP]M\./,
+    );
+    expect(screen.getByTestId('save-state')).not.toHaveTextContent('2026');
+  });
+
+  it('stamps a draft the server dated on an earlier day with its date and time', async () => {
+    vi.setSystemTime(new Date('2026-11-28T10:00:00Z'));
+    await open('workshop', CARD);
+    await fireEvent.input(screen.getByLabelText(/Records affected, approximate/), {
+      target: { value: '1800' },
+    });
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 50);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
+    );
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at Nov 26, 2026, \d{1,2}:\d{2} [AP]M\./,
+    );
+  });
+
   it('keeps the changes of a stage when the person looks at another tab and back', async () => {
     const kit = await open('workshop', CARD);
     await fireEvent.input(screen.getByLabelText(/Records affected, approximate/), {

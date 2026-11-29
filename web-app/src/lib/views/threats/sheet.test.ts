@@ -90,6 +90,33 @@ describe('the status of a threat', () => {
     );
   });
 
+  it('stamps a draft of today with its time alone, through the one stamp helper', async () => {
+    vi.setSystemTime(new Date('2026-11-26T08:30:00Z'));
+    await open();
+    await choose('threat-status-T-01', 'accepted');
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 50);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
+    );
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at \d{1,2}:\d{2} [AP]M\./,
+    );
+    expect(screen.getByTestId('save-state')).not.toHaveTextContent('2026');
+  });
+
+  it('stamps a draft the server dated on an earlier day with its date and time', async () => {
+    vi.setSystemTime(new Date('2026-11-28T08:30:00Z'));
+    await open();
+    await choose('threat-status-T-01', 'accepted');
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 50);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
+    );
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at Nov 26, 2026, \d{1,2}:\d{2} [AP]M\./,
+    );
+  });
+
   it('starts the next version with the first save and says so', async () => {
     await open();
     await choose('threat-status-T-01', 'mitigated');

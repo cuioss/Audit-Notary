@@ -21,7 +21,7 @@
   import { documentHistory, versionOfTag } from '../../documents/history';
   import { saveLabel } from '../../documents/saveLabel';
   import SchemaForm from '../../forms/SchemaForm.svelte';
-  import { formatDate, formatDateTime, formatTime } from '../../format';
+  import { formatDate, formatDateTime, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { formatAddress } from '../../routes';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -404,7 +404,7 @@
       <Notice
         tone="info"
         title={$t('documents.draft.restored', {
-          time: formatTime(restored.at, $currentLocale),
+          time: formatStamp(restored.at, $currentLocale, $now),
         })}
       />
     </div>
