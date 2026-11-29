@@ -235,6 +235,6 @@ describe('the reviews of the ISMS', () => {
     await useProfile('workshop', 'de');
     render(DueView);
     await screen.findByTestId('due-list');
-    expect(entryOf('Scope of the ISMS', 'de')).toHaveTextContent('Prüfung in ISMS');
+    expect(entryOf('Scope of the ISMS', 'de')).toHaveTextContent('Prüfung, ISMS');
   });
 });

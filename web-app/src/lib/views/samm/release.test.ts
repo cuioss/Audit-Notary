@@ -104,7 +104,7 @@ describe('SammReleaseView', () => {
     ).toBeInTheDocument();
     await fireEvent.click(button);
     const dialog = document.querySelector('dialog') as HTMLDialogElement;
-    expect(dialog).toHaveAttribute('open');
+    await vi.waitFor(() => expect(dialog).toHaveAttribute('open'));
     expect(within(dialog).getByText('Confirm your identity')).toBeInTheDocument();
     await fireEvent.click(within(dialog).getByTestId('release-confirm'));
     expect(within(dialog).getByText('Fill in this field.')).toBeInTheDocument();
@@ -123,6 +123,7 @@ describe('SammReleaseView', () => {
     render(SammReleaseView, { params: PARAMS });
     await fireEvent.click(await act());
     const dialog = document.querySelector('dialog') as HTMLDialogElement;
+    await vi.waitFor(() => expect(dialog).toHaveAttribute('open'));
     await fireEvent.input(within(dialog).getByTestId('release-password'), {
       target: { value: 'wrong' },
     });
@@ -230,11 +231,11 @@ describe('SammReleaseView', () => {
     );
     render(SammReleaseView, { params: PARAMS });
     await fireEvent.click(await act());
-    await fireEvent.input(await screen.findByTestId('release-password'), {
-      target: { value: 'secret' },
-    });
+    const field = await screen.findByTestId('release-password');
+    // The field stands in the page before the question is asked: wait for the open dialog before typing.
+    await vi.waitFor(() => expect(field.closest('dialog')).toHaveAttribute('open'));
+    await fireEvent.input(field, { target: { value: 'secret' } });
     await fireEvent.click(screen.getByTestId('release-confirm'));
-    await vi.waitFor(() => expect(document.querySelector('dialog')).toHaveAttribute('open'));
   });
 
   it('asks a user of the identity provider for no password when a step-up names no address', async () => {

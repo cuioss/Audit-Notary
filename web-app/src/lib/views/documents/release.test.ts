@@ -256,7 +256,7 @@ describe('the release', () => {
   it('asks a local user for the password, refuses an empty one and releases with it', async () => {
     const kit = await open('workshop#note-release-password', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(dialog()).toHaveAttribute('open');
+    await vi.waitFor(() => expect(dialog()).toHaveAttribute('open'));
     expect(within(dialog()).getByText('Confirm your identity')).toBeInTheDocument();
     expect(
       within(dialog()).getByText('Enter your password to release Supplier security questionnaire.'),
@@ -278,6 +278,7 @@ describe('the release', () => {
   it('says when the password is not right and writes nothing', async () => {
     await open('workshop#note-release-wrong-password', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
+    await vi.waitFor(() => expect(dialog()).toHaveAttribute('open'));
     await fireEvent.input(within(dialog()).getByTestId('release-password'), {
       target: { value: 'wrong' },
     });

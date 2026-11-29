@@ -543,6 +543,8 @@ describe('the steps of the workflow', () => {
     await fireEvent.click(screen.getByTestId('transition-test-note.submit'));
     expect(transition).toHaveBeenCalledTimes(1);
     const password = await screen.findByTestId('document-password');
+    // The field stands in the page before the question is asked: wait for the open dialog before typing.
+    await vi.waitFor(() => expect(password.closest('dialog')).toHaveAttribute('open'));
     expect(screen.getByText('Confirm your identity')).toBeInTheDocument();
     expect(
       screen.getByText(

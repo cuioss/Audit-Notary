@@ -9,7 +9,6 @@
   import NoRightsView from './access/NoRightsView.svelte';
   import SignedOutView from './access/SignedOutView.svelte';
   import DueView from './DueView.svelte';
-  import LensPlaceholderView from './LensPlaceholderView.svelte';
   import NotFoundView from './NotFoundView.svelte';
   import SettingsView from './SettingsView.svelte';
   import WelcomeView from './WelcomeView.svelte';
@@ -162,7 +161,5 @@
 {:else if CATALOG_ROUTES.includes(route) && address}
   <CatalogsView {route} params={address.params} {onnavigate} />
 {:else}
-  {#key route}
-    <LensPlaceholderView titleKey={routeTitleKey(route)} {route} />
-  {/key}
+  <NotFoundView />
 {/if}

@@ -7722,8 +7722,8 @@ UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each o
   `GET /api/v1/directory/persons`, so that *Service* and *Owner* of the preview show their lists; the names of
   `supplier-assessment` and of its two document types are in the mock's catalogue in both languages (a custom category's names come
   from the server's catalogue, the typed texts of the draft and the active version in the real server).
-. *The German of a draft.* A draft is *Entwurf*, kept is *gespeichert* (*Speichern und prüfen*), a category that is not delivered is
-  *Selbst angelegt*. The catalogue of the documents says *aufbewahrt* for the personal draft of a document; the two are not yet one.
+. *The German of a draft.* A draft is *Entwurf*, kept is *aufbewahrt* (*Aufbewahren und prüfen*), as in the catalogue of the documents; a category that is not
+  delivered is *Selbst angelegt*.
 
 For the owner, besides the questions of the earlier points: whether the editor should check the draft when it opens, which writes a
 draft that was only read (130: today the check runs with the first keep); whether a gutter of line numbers, or a real code editor,

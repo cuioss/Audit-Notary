@@ -762,6 +762,8 @@ describe('the step-up of the review', () => {
     status.set({ ...get(status)!, stepUp: 'password' });
     await fireEvent.click(screen.getByTestId('stage-complete'));
     const password = await screen.findByTestId('document-password');
+    // The field stands in the page before the question is asked: wait for the open dialog before typing.
+    await vi.waitFor(() => expect(password.closest('dialog')).toHaveAttribute('open'));
     expect(kit.requests).not.toContain(COMPLETE(STUFFING, 'review'));
     await fireEvent.input(password, { target: { value: 'secret' } });
     await fireEvent.click(screen.getByTestId('document-confirm'));

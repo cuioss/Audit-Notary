@@ -512,4 +512,13 @@
       padding-block-start: 0;
     }
   }
+
+  /* The link of an entry has the 44 px of a target on a phone, also when its title is one line. */
+  @media (max-width: 767px) {
+    .entry__title :global(.link) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--control-height);
+    }
+  }
 </style>

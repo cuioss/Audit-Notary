@@ -291,6 +291,8 @@ describe('the release', () => {
     });
     await fireEvent.click(screen.getByTestId('release-act'));
     const field = await screen.findByTestId('release-password');
+    // The field stands in the page before the question is asked: wait for the open dialog before typing.
+    await vi.waitFor(() => expect(field.closest('dialog')).toHaveAttribute('open'));
     expect(
       screen.getByText(
         'Enter your password to release Credential stuffing against the login form.',

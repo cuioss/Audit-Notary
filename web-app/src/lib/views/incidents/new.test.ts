@@ -196,9 +196,10 @@ describe('the create', () => {
       target: { value: '2026-11-26T09:30' },
     });
     await fireEvent.click(screen.getByTestId('create-incident'));
-    await fireEvent.input(await screen.findByTestId('create-password'), {
-      target: { value: 'secret' },
-    });
+    const password = await screen.findByTestId('create-password');
+    // The field stands in the page before the question is asked: wait for the open dialog before typing.
+    await vi.waitFor(() => expect(password.closest('dialog')).toHaveAttribute('open'));
+    await fireEvent.input(password, { target: { value: 'secret' } });
     await fireEvent.click(screen.getByTestId('create-confirm'));
     await vi.waitFor(() =>
       expect(kit.onnavigate).toHaveBeenCalledWith(`/incidents/2026/${NEW_ID}`, { replace: true }),

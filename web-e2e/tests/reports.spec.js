@@ -1057,9 +1057,7 @@ test.describe('the comparison of two assessments', () => {
     await useScenario(request, 'workshop');
     await openPair(page);
     await useLanguage(page, 'de');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Zwei Assessments vergleichen',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Assessments vergleichen');
     await expect(page.getByTestId('dumbbell-governance').locator('.dumbbell__values')).toHaveText(
       '0,96 bis 1,42',
     );
@@ -1332,7 +1330,7 @@ test.describe('the risk register', () => {
     }
     // The commit read is the last one before the day: the page says so, and keeps the value in the field.
     await expect(page.getByTestId('risk-earlier-commit')).toHaveText(
-      'No commit was made on this day itself: the last one before it is shown.',
+      'Nothing was saved on this day itself: the last state before it is shown.',
     );
     await expect(page.getByTestId('risk-asof')).toHaveValue('2026-03-01');
     // A risk of that day opens as it was then.
@@ -1386,7 +1384,7 @@ test.describe('the risk register', () => {
     await useScenario(request, 'workshop');
     await loginToReports(page, risksAddress('2025-06-01'), 'risk-register-view');
     await expect(page.getByTestId('risk-before-first')).toHaveText(
-      'The register had no commit yet on this day.',
+      'Nothing had been saved in the register yet on this day.',
     );
     await expect(page.getByTestId('risk-result')).toContainText(
       'The register held no released risk at the end of Jun 1, 2025.',
@@ -1508,9 +1506,7 @@ test.describe('the risk register', () => {
     await useScenario(request, 'workshop');
     await loginToReports(page, RISKS_ADDRESS, 'risk-register-view');
     await useLanguage(page, 'de');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Risikoregister zu einem Stichtag',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Risikoregister am Stichtag');
     await expect(page.getByTestId('risk-count')).toHaveText('7 freigegebene Risiken');
     await expect(page.getByTestId('risk-review-r-007')).toHaveText('Seit 8 Tagen überfällig');
     await expect(page.getByTestId('risk-review-r-012')).toHaveText('In 19 Tagen fällig');

@@ -1,0 +1,392 @@
+/**
+ * The table of the accessibility sweep (`a11y-sweep.spec.js`): every canonical address of
+ * `canonical-addresses.json` with one representative address, the profile of the mock that shows it, and the test id of
+ * the view that proves the page is drawn. The sweep checks the table against the file, so a new route fails the suite until
+ * it has a row here.
+ *
+ * A row is `[name, route, scenario, address, view, ready]`:
+ *
+ * - `name` names the state in the title of a test; the first row of a route carries the route id as its name.
+ * - `route` is the route id of `canonical-addresses.json` the address belongs to.
+ * - `scenario` is the profile of the mock, `name` or `name#state` (web-mock/README.adoc).
+ * - `address` is a canonical address, with its query.
+ * - `view` is the test id the page shows when it is drawn (the same ids as `router-coverage.test.ts`).
+ * - `ready` is optional: the test id of a part that the view draws only after its own request is answered (the view test id
+ *   is there before). The passes wait for it before they audit, so that the part is not left out.
+ */
+
+const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
+const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
+const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
+const CARD_DATA = '01JZ9T4M6Q8S0V2X4B6D8F0H2K';
+const CREDENTIAL_STUFFING = '01JZ9V7P9S1T3W5Y7A9C1E3G5J';
+const ORIGIN = encodeURIComponent('samm-assessments:assessment/payments-2026-q2#sm');
+
+/** The views inside the shell: the person signs in, then the page is opened. */
+export const SHELL_VIEWS = [
+  ['due', 'due', 'workshop', '/', 'due-view'],
+  ['due without a release request', 'due', 'empty', '/', 'due-view'],
+  ['due while the stream is degraded', 'due', 'degraded', '/', 'due-view'],
+  ['welcome', 'welcome', 'first-login', '/welcome', 'welcome-view'],
+  ['no rights', 'due', 'no-rights', '/', 'no-rights-view'],
+  ['not found', 'reports.report', 'workshop', '/reports/trends', 'not-found-view'],
+  ['no such address', 'none', 'workshop', '/no/such/view/at/all', 'not-found-view'],
+
+  ['samm', 'samm', 'workshop', '/samm', 'samm-view'],
+  ['samm.new', 'samm.new', 'workshop', '/samm/new', 'samm-view'],
+  ['samm.scope', 'samm.scope', 'workshop', '/samm/payments', 'samm-view', 'targets'],
+  ['samm.assessment.new', 'samm.assessment.new', 'workshop', '/samm/payments/new', 'samm-view'],
+  ['samm.assessment', 'samm.assessment', 'workshop', '/samm/payments/2026-q4', 'samm-view'],
+  ['samm.release', 'samm.release', 'release', '/samm/payments/2026-q4/release', 'release-view'],
+  ['samm.practice', 'samm.practice', 'workshop', '/samm/payments/2026-q4/sm', 'samm-view'],
+  [
+    'samm.practice read only',
+    'samm.practice',
+    'read-only',
+    '/samm/payments/2026-q4/sm',
+    'samm-view',
+  ],
+
+  ['threat-models', 'threat-models', 'workshop', '/threat-models', 'threat-models-view'],
+  [
+    'threat-models without the right',
+    'threat-models',
+    'release',
+    '/threat-models',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.service',
+    'threat-models.service',
+    'workshop',
+    '/threat-models/payment-api',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.new',
+    'threat-models.new',
+    'workshop',
+    '/threat-models/report-scheduler/new',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.new with a recipe',
+    'threat-models.new',
+    'workshop',
+    '/threat-models/report-scheduler/new?recipe=quick-start',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.model',
+    'threat-models.model',
+    'workshop',
+    '/threat-models/payment-api/checkout-flow',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.model earlier state',
+    'threat-models.model',
+    'workshop',
+    '/threat-models/payment-api/checkout-flow?at=v1',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.model read only',
+    'threat-models.model',
+    'read-only',
+    '/threat-models/payment-api/checkout-flow',
+    'threat-models-view',
+  ],
+  [
+    'threat-models.release',
+    'threat-models.release',
+    'workshop#threat-model-in-review',
+    '/threat-models/payment-api/checkout-flow/release',
+    'release-view',
+  ],
+
+  ['incidents', 'incidents', 'workshop', '/incidents', 'incidents-view'],
+  ['incidents.year', 'incidents.year', 'workshop', '/incidents/2026', 'incidents-view'],
+  ['incidents.new', 'incidents.new', 'workshop', '/incidents/2026/new', 'incidents-view'],
+  [
+    'incidents.incident',
+    'incidents.incident',
+    'workshop',
+    `/incidents/2026/${CARD_DATA}`,
+    'incidents-view',
+  ],
+  [
+    'incidents.incident stage',
+    'incidents.incident',
+    'workshop',
+    `/incidents/2026/${CARD_DATA}?stage=notifications`,
+    'incidents-view',
+  ],
+  [
+    'incidents.incident earlier state',
+    'incidents.incident',
+    'workshop',
+    '/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1',
+    'incidents-view',
+  ],
+  [
+    'incidents.release',
+    'incidents.release',
+    'workshop',
+    `/incidents/2026/${CREDENTIAL_STUFFING}/release`,
+    'release-view',
+  ],
+
+  ['isms', 'isms', 'workshop', '/isms', 'isms-view'],
+  ['isms.risks', 'isms.risks', 'workshop', '/isms/risks', 'risks-view'],
+  ['isms.risks.new', 'isms.risks.new', 'workshop', '/isms/risks/new', 'risks-view'],
+  [
+    'isms.risks.new from a gap',
+    'isms.risks.new',
+    'workshop',
+    `/isms/risks/new?origin=${ORIGIN}`,
+    'risks-view',
+  ],
+  ['isms.risk', 'isms.risk', 'workshop', '/isms/risks/r-012', 'risks-view'],
+  ['isms.risk earlier state', 'isms.risk', 'workshop', '/isms/risks/r-004?at=v1', 'risks-view'],
+  [
+    'isms.risk.release',
+    'isms.risk.release',
+    'workshop',
+    '/isms/risks/r-018/release',
+    'release-view',
+  ],
+  [
+    'isms.risk.compare',
+    'isms.risk.compare',
+    'workshop',
+    '/isms/risks/r-004/compare?from=v2&to=v3',
+    'document-compare-view',
+  ],
+  ['isms.documents', 'isms.documents', 'workshop', '/isms/documents', 'isms-view'],
+  [
+    'isms.documents of a kind',
+    'isms.documents',
+    'workshop',
+    '/isms/documents?kind=policy',
+    'isms-view',
+  ],
+  [
+    'isms.documents.new',
+    'isms.documents.new',
+    'workshop',
+    '/isms/documents/new?kind=policy',
+    'isms-view',
+  ],
+  ['isms.document', 'isms.document', 'workshop', `/isms/documents/${POLICY}`, 'isms-view'],
+  [
+    'isms.document earlier state',
+    'isms.document',
+    'workshop',
+    `/isms/documents/${POLICY}?at=v1`,
+    'isms-view',
+  ],
+  [
+    'isms.document.compare',
+    'isms.document.compare',
+    'workshop',
+    `/isms/documents/${POLICY}/compare?from=v2&to=v3`,
+    'document-compare-view',
+  ],
+  [
+    'isms.document.release',
+    'isms.document.release',
+    'workshop',
+    `/isms/documents/${POLICY}/release`,
+    'release-view',
+  ],
+
+  ['categories', 'categories', 'workshop', '/categories', 'documents-view'],
+  [
+    'categories.category',
+    'categories.category',
+    'workshop',
+    '/categories/test-note',
+    'documents-view',
+  ],
+  [
+    'categories.new',
+    'categories.new',
+    'workshop',
+    '/categories/test-note/new?kind=note',
+    'documents-view',
+  ],
+  [
+    'categories.document',
+    'categories.document',
+    'workshop',
+    `/categories/test-note/${NOTE}`,
+    'documents-view',
+  ],
+  [
+    'categories.document earlier state',
+    'categories.document',
+    'workshop',
+    `/categories/test-note/${NOTE}?at=v1`,
+    'documents-view',
+  ],
+  [
+    'categories.release',
+    'categories.release',
+    'workshop',
+    `/categories/test-note/${NOTE_IN_REVIEW}/release`,
+    'release-view',
+  ],
+  [
+    'categories.edit',
+    'categories.edit',
+    'category-admin',
+    '/categories/test-note/edit',
+    'definition-view',
+  ],
+  [
+    'categories.edit with a file',
+    'categories.edit',
+    'category-admin',
+    '/categories/test-note/edit?file=note%2Fschema.json',
+    'definition-view',
+  ],
+  [
+    'categories.edit of a delivered category',
+    'categories.edit',
+    'category-admin',
+    '/categories/samm/edit',
+    'definition-view',
+  ],
+  [
+    'categories.activate',
+    'categories.activate',
+    'category-admin',
+    '/categories/test-note/activate',
+    'activation-view',
+  ],
+
+  ['catalogs', 'catalogs', 'workshop', '/catalogs', 'catalogs-view'],
+  ['catalogs.catalog', 'catalogs.catalog', 'workshop', '/catalogs/service', 'catalogs-view'],
+  [
+    'catalogs.catalog without entries',
+    'catalogs.catalog',
+    'empty',
+    '/catalogs/service',
+    'catalogs-view',
+  ],
+  ['catalogs.new', 'catalogs.new', 'catalog-admin', '/catalogs/service/new', 'catalogs-view'],
+  [
+    'catalogs.entry',
+    'catalogs.entry',
+    'workshop',
+    '/catalogs/service/payment-api',
+    'catalogs-view',
+  ],
+  [
+    'catalogs.entry of a team',
+    'catalogs.entry',
+    'workshop',
+    '/catalogs/team/payments',
+    'catalogs-view',
+  ],
+  [
+    'catalogs.entry read only',
+    'catalogs.entry',
+    'read-only',
+    '/catalogs/service/payment-api',
+    'catalogs-view',
+  ],
+  ['catalogs.import', 'catalogs.import', 'catalog-admin', '/directory/import', 'import-view'],
+  ['catalogs.persons', 'catalogs.persons', 'catalog-admin', '/directory/persons', 'persons-view'],
+
+  ['reports', 'reports', 'workshop', '/reports', 'reports-view'],
+  ['reports without registers', 'reports', 'empty', '/reports', 'reports-view'],
+  [
+    'reports.samm-trend',
+    'reports.samm-trend',
+    'workshop',
+    '/reports/samm-trend',
+    'samm-trend-view',
+  ],
+  [
+    'reports.samm-trend of a scope',
+    'reports.samm-trend',
+    'workshop',
+    '/reports/samm-trend?scope=payments',
+    'samm-trend-view',
+  ],
+  [
+    'reports.samm-compare',
+    'reports.samm-compare',
+    'workshop',
+    '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2',
+    'samm-compare-view',
+  ],
+  [
+    'reports.threat-evaluation',
+    'reports.threat-evaluation',
+    'workshop',
+    '/reports/threat-evaluation',
+    'threat-evaluation-view',
+  ],
+  [
+    'reports.risk-register',
+    'reports.risk-register',
+    'workshop',
+    '/reports/risk-register',
+    'risk-register-view',
+  ],
+  [
+    'reports.risk-register as of a day',
+    'reports.risk-register',
+    'workshop',
+    '/reports/risk-register?as-of=2026-03-01',
+    'risk-register-view',
+  ],
+
+  ['settings', 'settings', 'workshop', '/settings', 'settings-view'],
+  ['settings.profile', 'settings.profile', 'workshop', '/settings/profile', 'profile-view'],
+  [
+    'settings.configuration',
+    'settings.configuration',
+    'config-admin',
+    '/settings/configuration',
+    'configuration-view',
+  ],
+  [
+    'settings.configuration of a commit',
+    'settings.configuration',
+    'config-admin',
+    '/settings/configuration?at=7c3a9d1',
+    'configuration-view',
+  ],
+  [
+    'settings.configuration without the right',
+    'settings.configuration',
+    'workshop',
+    '/settings/configuration',
+    'configuration-view',
+  ],
+  ['settings.section', 'settings.section', 'workshop', '/settings/appearance', 'settings-view'],
+];
+
+/** The pages outside the shell (UC-ACC-1, UC-ACC-2): no session, no shell. */
+export const OUTSIDE_VIEWS = [
+  ['login', 'login', 'local', '/login', 'login-view'],
+  ['signed-out', 'signed-out', 'workshop', '/signed-out', 'signed-out-view'],
+  [
+    'login-problem',
+    'login-problem',
+    'login-trouble#idp-unavailable',
+    '/login-problem?reason=idp-unavailable',
+    'login-problem-view',
+  ],
+  [
+    'login-problem recovered',
+    'login-problem',
+    'login-trouble#recovered',
+    '/login-problem',
+    'login-problem-view',
+  ],
+];
