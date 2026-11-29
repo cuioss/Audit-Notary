@@ -1,0 +1,74 @@
+{
+  "description": "Audit Notary is the server application in which a development organisation maintains its OWASP SAMM assessments, threat models, incident response reports and ISMS documents as versioned, signed documents on its own Git server; a Quarkus native application with a Svelte web app and an MCP server for AI agents.",
+  "description_reasoning": "README.md and pom.xml description of audit-notary-parent; AGENTS.md Project section",
+  "extensions_used": [
+    "plan-marshall",
+    "pm-documents"
+  ],
+  "modules": {
+    "audit-notary": {
+      "description": "The Quarkus application: serves the web app and its /api/v1, logs people in through Token Sheriff with the session held on the server (ADR-0001), validates and loads audit-notary.yaml, and keeps the configured repositories as local copies through git-document-repository. Ships as a native image in a distroless container.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-integration-tests": {
+      "description": "The integration lane: the native image of audit-notary in its distroless container with Keycloak in one compose stack, driven over HTTPS by failsafe *IT classes including the Keycloak login form. Runs with the profile integration-tests; deploys nothing.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-parent": {
+      "description": "Aggregator POM of the reactor (de.cuioss.notary.audit:audit-notary-parent): inherits de.cuioss:cui-quarkus-parent, imports the Quarkus, Token Sheriff and git-document-repository BOMs, and owns the pre-commit, coverage and release build configuration. It holds no source code.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-web-app-maven": {
+      "description": "Maven face of the web app: packages the built SvelteKit single-page application as a resource JAR under META-INF/resources, together with the shared message catalogue and canonical addresses under META-INF/audit-notary that the application and web-mock consume.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-web-app-npm": {
+      "description": "The browser interface of Audit Notary: a Svelte 5 single-page application (SvelteKit, adapter-static) with one lens per use-case area (documents, SAMM, threat models, incidents, ISMS, categories, configuration), the typed /api/v1 client, the i18n catalogue layer and the design tokens.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-web-e2e-maven": {
+      "description": "Maven face of the end-to-end suite: wires npm ci, lint, playwright install and playwright test into the e2e profile and depends on web-mock so the suite builds after it.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-web-e2e-npm": {
+      "description": "The end-to-end suite of the web app: Playwright and axe-core specs run against the Vite dev server of web-app, whose /api and /mock go to web-mock; the helpers switch mock profiles and states and check accessibility on every view.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "audit-notary-web-mock": {
+      "description": "Mock server of the /api/v1 requests of the web app, driven by scenario files (profiles); the web unit tests, the end-to-end suite and manual work on views run against it instead of the application, the identity provider and a Git server. Plain Java 25 on the JDK HTTP server; development and tests only, never deployed.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    },
+    "documentation": {
+      "description": "The project documentation in AsciiDoc: concepts (reasoning), ADRs (decisions), use cases with one module per area, and the specification with its AUN requirements and design. The documentation index is doc/README.adoc.",
+      "generation": {
+        "by": "architecture",
+        "tree_sha": "0b9871df5bac895e274466999a437c2724d0b0d99f6ae4c7ecadf87051e95b9b"
+      }
+    }
+  },
+  "name": "Audit-Notary"
+}
