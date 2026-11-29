@@ -243,6 +243,22 @@ export function countReads(page) {
 }
 
 /**
+ * Records every read (GET) the page sends to the API, whatever its path (the files of the app itself are no reads of data).
+ *
+ * @param page the page
+ * @returns a function that gives the reads so far, as `path?query`
+ */
+export function allReads(page) {
+  const sent = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') return;
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/')) sent.push(`${url.pathname}${url.search}`);
+  });
+  return () => [...sent];
+}
+
+/**
  * Counts every request the page sends to the administration of the configuration, reads included.
  *
  * @param page the page

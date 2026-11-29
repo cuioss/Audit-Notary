@@ -71,7 +71,7 @@ export class ConfigurationEditor {
   /**
    * @param word words a violation: the places and the ids it names in the words of the person
    * @param client the client
-   * @param person who is signed in, the pseudonym, or the name where there is none: an edit that waited is given back to its author only
+   * @param person who is signed in, their pseudonym: an edit that waited is given back to its author only
    */
   constructor(
     private readonly word: (violation: ConfigurationViolation, value: JsonObject) => FieldError,

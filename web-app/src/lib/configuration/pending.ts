@@ -16,7 +16,7 @@ export const PENDING_KEY = 'audit_notary_configuration_pending';
 interface Pending {
   /** The commit the edit was typed on; the empty text for an installation without a commit. */
   head: string;
-  /** The person who typed it: the pseudonym, or the name where there is none. */
+  /** The person who typed it: their pseudonym. */
   person: string;
   /** What was typed. */
   value: JsonObject;
@@ -27,10 +27,12 @@ interface Pending {
  *
  * @param head the commit the edit was typed on, `null` for none
  * @param value what was typed
- * @param person who typed it, as {@link personOf} names them
+ * @param person who typed it, as {@link personOf} names them; the empty text is no one, and nothing is kept for no one
  * @returns whether the edit is kept: a storage that refuses leaves the person to type it again after the return
  */
 export function rememberEdit(head: string | null, value: JsonObject, person: string): boolean {
+  // Fails closed: an edit that cannot be bound to a person is kept for no one.
+  if (person === '') return false;
   try {
     const pending: Pending = { head: head ?? '', person, value };
     window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
@@ -66,8 +68,9 @@ export function takeEdit(head: string | null, person: string): Taken {
     ) {
       return { kind: 'none' };
     }
-    // What another person typed is not this person's to save: the note is used up and nothing is told of it.
-    if (pending.person !== person) return { kind: 'none' };
+    // What another person typed is not this person's to save: the note is used up and nothing is told of it. A person who
+    // cannot be named (no pseudonym) is no one: a name is not an identity, two people may share one.
+    if (person === '' || pending.person !== person) return { kind: 'none' };
     return pending.head === (head ?? '')
       ? { kind: 'restored', value: pending.value }
       : { kind: 'stale' };
@@ -78,8 +81,9 @@ export function takeEdit(head: string | null, person: string): Taken {
 
 /**
  * @param session the session of the person who is signed in
- * @returns who they are for the note: the pseudonym, or the name where the session has none; the empty text without a session
+ * @returns who they are for the note: their pseudonym; the empty text for a session without one or without a session, which no
+ * note is kept for and none is given back to (a name is no identity: two people may share one)
  */
 export function personOf(session: Session | null): string {
-  return session ? (session.user.pseudonym ?? session.user.name) : '';
+  return session?.user.pseudonym ?? '';
 }

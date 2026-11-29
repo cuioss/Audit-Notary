@@ -22,6 +22,7 @@ import {
   listAlso,
   loginToStart,
   adminRequests,
+  allReads,
   deletionPath,
   deletions,
   reviewDeletion,
@@ -406,6 +407,28 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await page.getByTestId('leave-confirm').click();
     await expect(page).toHaveURL('/');
     await expect(page.getByTestId('due-view')).toBeVisible();
+  });
+
+  test('a name of 200 letters without a place to break stays inside the form, in the list of repositories', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    const table = tableOf(page, 'repositories');
+    await table.getByRole('button', { name: 'Add row' }).click();
+    const added = page.getByRole('dialog', { name: 'Repositories: new row' });
+    await added.getByRole('textbox', { name: /^Alias/ }).fill('x'.repeat(200));
+    await added.getByRole('button', { name: 'Add to the list' }).click();
+    const row = table.getByRole('row').nth(REPOSITORIES.length + 1);
+    await expect(row).toContainText('x'.repeat(200));
+    const sheet = await page.getByTestId('configuration-sheet').boundingBox();
+    const frame = await table.boundingBox();
+    expect(frame.x + frame.width).toBeLessThanOrEqual(sheet.x + sheet.width + 0.5);
+    // The page itself does not scroll sideways.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
   });
 
   test('choosing a change of the history is no departure and keeps what was typed', async ({
@@ -1664,10 +1687,10 @@ test.describe('the question before a repository is deleted (UC-OPS-4)', () => {
   }) => {
     await useScenario(request, 'catalog-admin');
     await clearActs(request);
-    const reads = countReads(page);
+    const reads = allReads(page);
     const admin = adminRequests(page);
     await loginToStart(page);
-    const listed = { due: reads(DUE_PATH), admin: admin() };
+    const listed = { reads: reads(), admin: admin() };
     await reviewDeletion(page, 'isms-incidents-2018');
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toHaveAccessibleName('Delete the repository isms-incidents-2018?');
@@ -1695,7 +1718,7 @@ test.describe('the question before a repository is deleted (UC-OPS-4)', () => {
     await expectNoSeriousViolations(page, 'start: the question before a deletion');
     // Opening the question deletes nothing, and reads nothing at all: no read of the list, none of the administration.
     expect(await acts(request)).toEqual([]);
-    expect(reads(DUE_PATH)).toBe(listed.due);
+    expect(reads()).toEqual(listed.reads);
     expect(admin()).toEqual(listed.admin);
   });
 

@@ -40,12 +40,22 @@ describe('the kept edit', () => {
     expect(takeEdit('d41c7a9', ME)).toEqual({ kind: 'none' });
   });
 
-  it('names the person by the pseudonym, else by the name, and nobody without a session', () => {
+  it('names the person by the pseudonym, and nobody without one: a name is no identity', () => {
     const session = (pseudonym: string | null) =>
       ({ user: { pseudonym, name: 'Noor Haddad' } }) as Session;
     expect(personOf(session('p-noor'))).toBe('p-noor');
-    expect(personOf(session(null))).toBe('Noor Haddad');
+    expect(personOf(session(null))).toBe('');
     expect(personOf(null)).toBe('');
+  });
+
+  it('keeps nothing for nobody, and gives nothing back to nobody', () => {
+    expect(rememberEdit('d41c7a9', { a: 1 }, '')).toBe(false);
+    expect(window.sessionStorage.getItem(PENDING_KEY)).toBeNull();
+    window.sessionStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify({ head: 'd41c7a9', person: '', value: { a: 1 } }),
+    );
+    expect(takeEdit('d41c7a9', '')).toEqual({ kind: 'none' });
   });
 
   it('ignores a note that is not an edit', () => {
