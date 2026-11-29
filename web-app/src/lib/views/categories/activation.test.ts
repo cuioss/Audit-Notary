@@ -66,7 +66,13 @@ describe('the review', () => {
     expect(record).toHaveTextContent('Fields of Note');
     const fields = screen.getByTestId('record-note/schema.json');
     expect(fields).toHaveTextContent('3 changes');
-    expect(fields).toHaveTextContent('properties › status › enum');
+    // A place and a list are in the words of the draft: no key of a text, no name of a schema keyword, no data.
+    expect(fields).toHaveTextContent('Status › Offered values');
+    expect(fields).toHaveTextContent('Open, Agreed, Dropped');
+    expect(fields).toHaveTextContent('Open, Decided, Dropped');
+    expect(fields).not.toHaveTextContent('properties');
+    expect(record).not.toHaveTextContent('category.test-note');
+    expect(record).toHaveTextContent('Note › Priority');
     expect(fields.querySelectorAll('del').length).toBeGreaterThan(0);
     expect(fields.querySelector('ins')).not.toBeNull();
     // The act, the way back and the identity line are in the margin; the page says nothing of a mechanism.

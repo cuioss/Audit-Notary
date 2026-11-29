@@ -1942,6 +1942,8 @@ The rights of a profile are static: the session of `new-installation` does not c
 save that changes the rights of the session changes nothing a test can read. A configuration administrator would be permitted
 every request of a category administrator in the real server (AUN-CONF-5); `config-admin` reads the categories but writes none, and
 `category-admin` reads no configuration (`403 FORBIDDEN`).
+`category-admin` answers the two reads the form preview of the editor makes for a reference field (the catalog `service` and the
+directory of persons), so that *Service* and *Owner* show their lists.
 
 *The seven categories* (the order of the list; the id is the address segment; `enabled` is whether the configuration lists it):
 

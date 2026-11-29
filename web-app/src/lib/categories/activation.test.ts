@@ -98,6 +98,12 @@ describe('the acknowledgement across the detour of a step-up', () => {
     expect(takeAcknowledgement('test-note', 'a')).toBe(false);
   });
 
+  it('is used up also when there is no draft to review', () => {
+    rememberAcknowledgement('test-note', 'a');
+    expect(takeAcknowledgement('test-note', null)).toBe(false);
+    expect(takeAcknowledgement('test-note', 'a')).toBe(false);
+  });
+
   it('is lost quietly where the storage is refused', () => {
     const spy = Object.getOwnPropertyDescriptor(window, 'sessionStorage');
     Object.defineProperty(window, 'sessionStorage', {

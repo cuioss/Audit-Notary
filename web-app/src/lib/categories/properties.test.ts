@@ -20,6 +20,10 @@ describe('parseProperties', () => {
     });
   });
 
+  it('does not continue a comment that ends in a backslash', () => {
+    expect(parseProperties('# see C:\\temp\\\na=1\n  ! also\\\nb=2')).toEqual({ a: '1', b: '2' });
+  });
+
   it('reads the escapes and the continuation of a line', () => {
     expect(parseProperties('a=line\\none\\ttab \\u00e4 \\\\ \\=')).toEqual({
       a: 'line\none\ttab ä \\ =',

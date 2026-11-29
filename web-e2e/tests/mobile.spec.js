@@ -127,6 +127,7 @@ import {
   loginToCategories,
   loginToDefinitions,
   loginToEditor,
+  openForm,
 } from './helpers/categories.js';
 
 /**
@@ -2343,6 +2344,7 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'categories: editor (phone)');
     await page.getByTestId('file-note/schema.json').click();
+    await openForm(page);
     await expect(page.getByTestId('definition-form-preview')).toBeVisible();
     await page.getByTestId('definition-form-preview').scrollIntoViewIfNeeded();
     await expectInsideScreen(page.getByTestId('definition-form-preview'));

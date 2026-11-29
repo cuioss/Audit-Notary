@@ -60,6 +60,8 @@ export function parseProperties(text: string): Record<string, string> {
   const lines = text.split(/\r\n|\r|\n/);
   let pending = '';
   for (const physical of lines) {
+    // A comment line is a whole line: a trailing backslash does not continue it.
+    if (pending === '' && /^[ \t\f]*[#!]/.test(physical)) continue;
     const line = pending === '' ? physical : physical.replace(/^[ \t\f]+/, '');
     // An odd number of trailing backslashes continues the line.
     const slashes = /\\+$/.exec(line)?.[0].length ?? 0;

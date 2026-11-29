@@ -64,6 +64,11 @@ export function problemText(
   const key = problemKey(problem.code);
   const detail = { ...problem.detail };
   if (detail.language !== undefined) detail.language = language(detail.language);
+  // The rule a file breaks is named in the words of its place in a review ("Required fields"), not by the name of a keyword.
+  const keyword = detail.keyword;
+  if (keyword !== undefined && has(`definition.place.${keyword}`)) {
+    detail.keyword = t(`definition.place.${keyword}`);
+  }
   return t(has(key) ? key : 'category.problem.unknown', detail);
 }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import Disclosure from '../../components/Disclosure.svelte';
   import GridTable from '../../components/GridTable.svelte';
   import HistoryList, { type HistoryEntry } from '../../components/HistoryList.svelte';
   import Link from '../../components/Link.svelte';
@@ -190,7 +191,7 @@
       if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'FORBIDDEN')) {
         missing = true;
       } else {
-        failure = readFailureKey(error);
+        failure = readFailureKey(error, 'page');
       }
     }
   }
@@ -227,9 +228,14 @@
     );
   });
 
-  /** Keeps what was typed, then opens the review: a step acts on the kept draft, never on what only this page has. */
+  /**
+   * Keeps what was typed, then opens the review: a step acts on the kept draft, never on what only this page has. The page
+   * stays when the check of what was kept marks an error: the review is for a draft that can be activated.
+   */
   async function keepAndReview() {
-    if (await editor.keep()) onnavigate(activateAddress(id));
+    if ((await editor.keep()) && countProblems(editor.problems).errors === 0) {
+      onnavigate(activateAddress(id));
+    }
   }
 
   const kindNames = $derived(
@@ -240,7 +246,8 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  <LeaveGuard dirty={() => editor.unkept} />
+  <!-- Another file of this editor is the same page: what was typed stays in it. -->
+  <LeaveGuard dirty={() => editor.unkept} stays={(to) => to.pathname === editAddress(id)} />
   <DashboardPage
     title={categoryName(words, id)}
     intro={definition
@@ -329,34 +336,40 @@
 
         {#if kindId}
           <section class="section" aria-labelledby="definition-form">
-            <h2 class="section__title" id="definition-form">
-              {$t('definition.form.title', { kind: kindName(words, id, kindId) })}
-            </h2>
-            <p class="section__lede">{$t('definition.form.lede')}</p>
-            {#if schema}
-              {#key kindId}
-                <svelte:boundary>
-                  <SchemaForm
-                    {schema}
-                    category={id}
-                    kind={kindId}
-                    messages={words}
-                    bind:value={sample}
-                    headingLevel={3}
-                    testId="definition-form-preview"
-                  />
-                  {#snippet failed()}
-                    <div data-testid="definition-form-failed">
-                      <Notice tone="attention" title={$t('definition.form.failed')} />
-                    </div>
-                  {/snippet}
-                </svelte:boundary>
-              {/key}
-            {:else}
-              <div data-testid="definition-form-waiting">
-                <Notice tone="info" title={$t('definition.form.waiting')} />
-              </div>
-            {/if}
+            <!-- Folded: the form of a document type is long, and the output it feeds comes next. It stays drawn, so the
+                 sample data typed into it is kept while it is folded. -->
+            <Disclosure testId="definition-form-fold">
+              {#snippet summary()}
+                <span class="section__title section__title--fold" id="definition-form">
+                  {$t('definition.form.title', { kind: kindName(words, id, kindId) })}
+                </span>
+              {/snippet}
+              <p class="section__lede">{$t('definition.form.lede')}</p>
+              {#if schema}
+                {#key kindId}
+                  <svelte:boundary>
+                    <SchemaForm
+                      {schema}
+                      category={id}
+                      kind={kindId}
+                      messages={words}
+                      bind:value={sample}
+                      headingLevel={3}
+                      testId="definition-form-preview"
+                    />
+                    {#snippet failed()}
+                      <div data-testid="definition-form-failed">
+                        <Notice tone="attention" title={$t('definition.form.failed')} />
+                      </div>
+                    {/snippet}
+                  </svelte:boundary>
+                {/key}
+              {:else}
+                <div data-testid="definition-form-waiting">
+                  <Notice tone="info" title={$t('definition.form.waiting')} />
+                </div>
+              {/if}
+            </Disclosure>
           </section>
 
           {#if changeable}
@@ -394,7 +407,7 @@
                   onclick={() => void keepAndReview()}
                   data-testid="definition-review"
                 >
-                  {$t('definition.act.keep-review')}
+                  {$t('definition.act.review')}
                 </Button>
               {:else}
                 <Link href={activateAddress(id)} look="primary" data-testid="definition-review">
@@ -525,6 +538,12 @@
     line-height: var(--line-height-xl);
   }
 
+  .section__title--fold {
+    display: block;
+    margin-block-end: 0;
+    color: var(--color-text-primary);
+  }
+
   .section__lede {
     max-inline-size: var(--measure);
     margin-block-end: var(--space-4);
@@ -548,6 +567,17 @@
     max-inline-size: none;
     white-space: normal;
     text-align: center;
+  }
+
+  /* The reason an act is not offered is read in the narrow column: as large as the text beside it, flush with its edge. */
+  .acts :global(.btn-with-reason) {
+    align-items: stretch;
+  }
+
+  .acts :global(.btn__reason) {
+    font-size: var(--text-sm);
+    line-height: var(--line-height-sm);
+    text-align: start;
   }
 
   .margin {

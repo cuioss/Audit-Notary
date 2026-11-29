@@ -101,14 +101,14 @@
       if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'FORBIDDEN')) {
         missing = true;
       } else {
-        failure = readFailureKey(error);
+        failure = readFailureKey(error, 'page');
       }
       return;
     }
     if (ticket !== latest) return;
-    if (firstRead && loaded.draft) {
+    if (firstRead) {
       // The person who confirmed the failing documents and went to confirm their identity is not asked again.
-      acknowledged = takeAcknowledgement(id, loaded.draft.at);
+      acknowledged = takeAcknowledgement(id, loaded.draft?.at ?? null);
     }
     firstRead = false;
     if (!isChangeable(loaded)) {
@@ -126,6 +126,7 @@
     if (changed.status === 'rejected' || compat.status === 'rejected') {
       failure = readFailureKey(
         changed.status === 'rejected' ? changed.reason : (compat as PromiseRejectedResult).reason,
+        'page',
       );
       return;
     }
@@ -160,7 +161,19 @@
     return $t(named.key, named.params);
   }
 
-  let groups = $derived(diff ? definitionGroups(diff, nameOf, $t) : []);
+  let groups = $derived(
+    diff
+      ? definitionGroups(diff, nameOf, $t, {
+          category: id,
+          messages: words,
+          fileOf: (path) => {
+            const file = definition?.files.find((candidate) => candidate.path === path);
+            return file ? { type: file.type, kind: file.kind ?? null } : null;
+          },
+          kindName: (kind) => kindName(words, id, kind),
+        })
+      : [],
+  );
 
   /** Why the activation cannot be taken now; `null` when it can. */
   let unavailable = $derived.by(() => {

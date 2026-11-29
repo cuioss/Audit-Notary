@@ -7650,12 +7650,12 @@ UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each o
   `code` (monospace, no wrapping, no spell-check): the one exception to "monospace only for what is compared or copied" of the visual
   design, because the columns of a file carry its meaning. There is no gutter of line numbers; a problem that names a line has the act
   *Show in the file*, which puts the cursor and the selection on that line. A file with errors carries the box *n to fix* in the list
-  of the files; a warning is a dot in the list of its file only.
+  of the files; a note (a warning) does not mark its file, it is only in the list of the problems and in the count of the margin.
 . *The page never writes on opening, so a draft that was read is not checked until it is kept.* The draft is kept after a second of
   rest and on *Keep and check*, which sends it also when nothing changed (that is how a draft that was read gets its check); before the
   first keep of the visit the margin says *Not checked in this visit*. A person who leaves with typing the server does not hold yet
-  is asked first. The review is offered as a link when the draft is kept and no error is marked, as *Keep, then review and activate*
-  when typing is not kept, and disabled with its reason while an error is marked or the person has no draft.
+  is asked first. The review, *Review and activate*, is a link when the draft is kept and no error is marked; when typing is not kept it keeps
+  first and stays on the page when the check marks an error; it is disabled with its reason while an error is marked or the person has no draft.
 . *The form is built in the browser with the typed texts, the output on the server on demand.* `SchemaForm` takes a new property
   `messages` (the typed `messages_<language>.properties` of the draft for the language of the interface, else the first messages
   file); a text the draft lacks shows the property name, which makes the missing text visible. The sample is kept per document type
@@ -7700,6 +7700,30 @@ UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each o
   anything is sent, and, optionally, the category to copy; *Copy this category* (from a definition) asks only the id. A refusal
   belongs to the id (`ID_TAKEN`, `VALIDATION` at `/id`) or is told above the form (a category to copy that is gone, any other); the
   page then follows the `address` the server named when it is a canonical address, else the editor of the new id.
+. *A read that fails for a page says "page", not "list".* The editor and the review of an activation told "so this list cannot be read"
+  when their definition could not be read; they use `error.read.page.*` ("so this page cannot be opened"), the definitions section
+  keeps the wording of a list.
+. *The diff of an activation is in the words of the draft, not in keys and data.* A text is placed by the document type, the field
+  and what of the field it is (*Note › Status › Decided*, *Note › Name*, *Step › Submit*), with the labels of the typed texts; a
+  part of the fields is placed by the label of the field and what of it changed (*Status › Offered values*, *Required fields*,
+  *Longest text*), the words are `definition.place.*`; a list of names is a list in words (*Open, Decided, Dropped*; the names of
+  the required fields as their labels). An object, such as the schema of a field that was added, stays compact data, and so does a
+  file the words do not know (`kinds.yaml`, a workflow). The rule a file breaks in the check is named in the same words where there
+  are some.
+. *The form of a document type is folded in the editor.* The form of the typed fields is long and the output it feeds is what a
+  person looks for next; the form stands in a fold (`Disclosure`, closed) under its title, stays drawn while folded, so that the
+  sample typed into it is kept, and stays as it was left when another file is shown.
+. *The act to review reads the same whether or not typing waits, and the reason is read.* *Review and activate* keeps what was typed
+  first (when typing is not kept) and opens the review only when the check of what was kept marks no error; the reason it is not
+  offered stands in the margin at the size of the text beside it, flush with the edge, as *Fix the 5 marked problems first.*
+. *Another file of the editor is no departure.* A move to another file of the same editor keeps what was typed (it stays in the
+  page) and is not asked about; leaving the editor, a reload and closing the tab are.
+. *The mock holds what the form preview and the lists read.* `category-admin` answers `GET /api/v1/catalogs/service` and
+  `GET /api/v1/directory/persons`, so that *Service* and *Owner* of the preview show their lists; the names of
+  `supplier-assessment` and of its two document types are in the mock's catalogue in both languages (a custom category's names come
+  from the server's catalogue, the typed texts of the draft and the active version in the real server).
+. *The German of a draft.* A draft is *Entwurf*, kept is *gespeichert* (*Speichern und prüfen*), a category that is not delivered is
+  *Selbst angelegt*. The catalogue of the documents says *aufbewahrt* for the personal draft of a document; the two are not yet one.
 
 For the owner, besides the questions of the earlier points: whether the editor should check the draft when it opens, which writes a
 draft that was only read (130: today the check runs with the first keep); whether a gutter of line numbers, or a real code editor,
@@ -7710,4 +7734,8 @@ shares only its pieces (132); whether the confirmation of the documents that wou
 tick before *Activate*) instead of the server-driven question, which costs one request more and asks again after a step-up without
 the note in `sessionStorage` (133, 134); whether the review of a delivered category should be the not-found view (136); and whether a
 configuration administrator, who may do what a category administrator may, is offered the editing acts of a category (the mock
-answers the writes of `config-admin` with `MOCK_NO_ROUTE`, a documented limit of the mock).
+answers the writes of `config-admin` with `MOCK_NO_ROUTE`, a documented limit of the mock); whether the diff should draw an object
+(the schema of a field that was added) in words, as the kind of value and its options, instead of compact data (141); whether the form
+in the editor should be open while the fields are shown (142); whether the result of an activation should name the commit at all (a
+technical identity: *Activated as e3a9c52*); and whether the German of a personal draft should be one verb in the documents and in
+the categories, *aufbewahrt* or *gespeichert* (146).

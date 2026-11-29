@@ -46,6 +46,24 @@ describe('the texts of the codes', () => {
     expect(Object.hasOwn(de, 'category.problem.unknown')).toBe(true);
   });
 
+  it('name the rule a file breaks in words, and keep a keyword that has none', () => {
+    const language = (code: string) => code;
+    const broken = (keyword: string) =>
+      problemText(problem({ code: 'META_SCHEMA', detail: { keyword } }), t(en), has(en), language);
+    expect(broken('required')).toBe(
+      'This file breaks a rule of its kind of file: Required fields.',
+    );
+    expect(broken('oneOf')).toContain('oneOf');
+    expect(
+      problemText(
+        problem({ code: 'META_SCHEMA', detail: { keyword: 'enum' } }),
+        t(de),
+        has(de),
+        language,
+      ),
+    ).toContain('Angebotene Werte');
+  });
+
   it('use the members of the detail, with a language named in words', () => {
     const language = (code: string) => (code === 'de' ? 'German' : code);
     expect(

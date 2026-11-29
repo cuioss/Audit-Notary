@@ -20,6 +20,7 @@ import {
   loginToCategories,
   loginToDefinitions,
   loginToEditor,
+  openForm,
   typeIntoFile,
 } from './helpers/categories.js';
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
@@ -99,9 +100,9 @@ test.describe('the definitions of the categories (UC-KND-2)', () => {
     await expect(page.getByTestId('definition-new')).toHaveText('Neue Kategorie');
     await expect(page.getByTestId('definition-samm')).toContainText('Mitgeliefert');
     await expect(page.getByTestId('definition-samm')).toContainText('10 Dokumente');
-    await expect(page.getByTestId('definition-test-note')).toContainText('Eigen');
+    await expect(page.getByTestId('definition-test-note')).toContainText('Selbst angelegt');
     await expect(page.getByTestId('definition-test-note')).toContainText(
-      'Ihr Entwurf ist gesichert',
+      'Ihr Entwurf ist gespeichert',
     );
     await expect(page.getByTestId('definition-meeting-minutes')).toContainText('Aus');
     await expect(page.getByTestId('definition-supplier-assessment')).toContainText(
@@ -440,7 +441,7 @@ test.describe('the editor of a category (UC-KND-2, UC-KND-3)', () => {
     await loginToEditor(page);
     await useLanguage(page, 'de');
     await expect(page.getByTestId('definition-review')).toHaveText('Prüfen und aktivieren');
-    await expect(page.getByTestId('definition-keep')).toHaveText('Sichern und prüfen');
+    await expect(page.getByTestId('definition-keep')).toHaveText('Speichern und prüfen');
     await expect(page.getByTestId('definition-copy')).toHaveText('Diese Kategorie kopieren');
     await expect(page.getByTestId('definition-check')).toContainText(
       'In diesem Besuch noch nicht geprüft',
@@ -450,6 +451,7 @@ test.describe('the editor of a category (UC-KND-2, UC-KND-3)', () => {
     }
     await expectNoSeriousViolations(page, 'categories: editor (de)');
     await page.getByTestId('file-note/schema.json').click();
+    await openForm(page);
     await expect(page.getByTestId('definition-form-preview')).toBeVisible();
     await expectNoSeriousViolations(page, 'categories: editor, the form (de)');
   });
@@ -520,7 +522,7 @@ test.describe('the editor of a category (UC-KND-2, UC-KND-3)', () => {
     // The review cannot be taken, and says why in words, to the person who cannot press it too.
     await expect(page.getByTestId('definition-review')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('definition-status')).toContainText(
-      'Fix the 5 problems marked to fix first.',
+      'Fix the 5 marked problems first.',
     );
     await expectNoSeriousViolations(page, 'categories: editor, problems');
     // Show in the file puts the cursor at the place of the problem: its line from the column on.
@@ -573,14 +575,26 @@ test.describe('the editor of a category (UC-KND-2, UC-KND-3)', () => {
     await expect(page).toHaveURL('/settings');
   });
 
+  test('another file of the editor is no departure: what was typed stays and nothing is asked', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await loginToEditor(page);
+    await typeIntoFile(page, 'id: test-note\nname: Not kept yet\n');
+    await page.getByTestId('file-messages_de.properties').click();
+    await expect(page).toHaveURL(editAddress(TEST_NOTE, 'messages_de.properties'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByTestId('file-category.yaml').click();
+    await expect(page.getByTestId('file-text')).toHaveValue('id: test-note\nname: Not kept yet\n');
+  });
+
   test('the review keeps what was typed first, then opens', async ({ page, request }) => {
     await useScenario(request, 'category-admin');
     await loginToEditor(page);
     await typeIntoFile(page, 'id: test-note\nname: Reviewed\n');
     await clearActs(request);
-    await expect(page.getByTestId('definition-review')).toHaveText(
-      'Keep, then review and activate',
-    );
+    await expect(page.getByTestId('definition-review')).toHaveText('Review and activate');
     await page.getByTestId('definition-review').click();
     await expect(page).toHaveURL(activateAddress(TEST_NOTE));
     expect(keeps(await acts(request))).toHaveLength(1);
@@ -670,13 +684,20 @@ test.describe('the form and the output of a document type in the editor (UC-KND-
     await loginToEditor(page, TEST_NOTE, 'note/schema.json');
     await clearActs(request);
     const form = page.getByTestId('definition-form-preview');
-    await expect(page.getByRole('heading', { name: 'Form of Note' })).toBeVisible();
+    // The form is folded: it is long, and the output it feeds comes next; it is opened to be read.
+    await expect(page.getByTestId('definition-form-fold')).toContainText('Form of Note');
+    await expect(page.getByTestId('definition-form-fold')).not.toHaveAttribute('open');
+    await expect(form).toBeHidden();
+    await openForm(page);
     await expect(page.getByTestId('definition-view')).toContainText(
       'What you type here is sample data and is never saved.',
     );
     for (const pointer of ['/title', '/noted', '/status', '/summary', '/actions', '/priority']) {
       await expect(form.locator(`[data-pointer="${pointer}"]`)).toBeVisible();
     }
+    // The lists the fields of a reference read are answered: no field says that its list could not be loaded.
+    await expect(form.locator('[data-pointer="/service"]')).toBeVisible();
+    await expect(form).not.toContainText('could not be loaded');
     await expect(form.locator('[data-pointer="/priority"]')).toContainText('low');
     await expect(form.locator('[data-pointer="/priority"]')).not.toContainText('urgent');
     // A change of the fields is drawn at once, before the draft is kept.
@@ -701,6 +722,7 @@ test.describe('the form and the output of a document type in the editor (UC-KND-
   }) => {
     await useScenario(request, 'category-admin');
     await loginToEditor(page, TEST_NOTE, 'note/schema.json');
+    await openForm(page);
     const good = await page.getByTestId('file-text').inputValue();
     await typeIntoFile(page, '{ "type": "object", "properties": ');
     await expect(page.getByTestId('definition-form-waiting')).toContainText(
@@ -726,6 +748,7 @@ test.describe('the form and the output of a document type in the editor (UC-KND-
     );
     // Nothing is asked of the server before the person asks.
     expect(previews(await acts(request))).toHaveLength(0);
+    await openForm(page);
     await page
       .getByTestId('definition-form-preview')
       .locator('[data-pointer="/title"]')
@@ -937,8 +960,13 @@ test.describe('the review of an activation (UC-KND-4)', () => {
     await expect(page.getByTestId('record-note/schema.json')).toContainText('3 changes');
     await expect(page.getByTestId('record-messages_en.properties')).toContainText('2 changes');
     await expect(page.getByTestId('record-note/schema.json')).toContainText(
-      'properties › status › enum',
+      'Status › Offered values',
     );
+    await expect(page.getByTestId('record-note/schema.json')).toContainText(
+      'Open, Decided, Dropped',
+    );
+    await expect(record).not.toContainText('category.test-note');
+    await expect(record).not.toContainText('properties');
     // The value before is struck through, the value after is marked as added.
     expect(
       await page.getByTestId('record-note/schema.json').locator('del').count(),

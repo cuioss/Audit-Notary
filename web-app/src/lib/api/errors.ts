@@ -202,21 +202,23 @@ export function errorMessageKey(error: unknown): string {
 }
 
 /**
- * The catalogue key of the text a view shows when a list could not be read: the wording of a failed read, which keeps no
+ * The catalogue key of the text a view shows when what it reads could not be read: the wording of a failed read, which keeps no
  * work and asks for nothing to be saved again (`errorMessageKey` speaks of a save).
  *
  * @param error the failure
+ * @param subject what could not be read: a `list` (the default), or the `page` a person opened
  * @returns the message key
  */
-export function readFailureKey(error: unknown): string {
-  if (!isApiError(error)) return 'error.read.unexpected';
+export function readFailureKey(error: unknown, subject: 'list' | 'page' = 'list'): string {
+  const prefix = subject === 'page' ? 'error.read.page' : 'error.read';
+  if (!isApiError(error)) return `${prefix}.unexpected`;
   switch (error.outcome) {
     case 'GIT_UNAVAILABLE':
-      return 'error.read.git-unavailable';
+      return `${prefix}.git-unavailable`;
     case 'TIMEOUT':
     case 'NETWORK':
-      return 'error.read.network';
+      return `${prefix}.network`;
     default:
-      return 'error.read.unexpected';
+      return `${prefix}.unexpected`;
   }
 }

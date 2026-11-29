@@ -122,6 +122,7 @@ import {
   activateAddress,
   adminPath,
   editAddress,
+  openForm,
 } from './helpers/categories.js';
 
 /**
@@ -3319,7 +3320,9 @@ const CATEGORY_STATES = [
     editAddress(TEST_NOTE, 'note/schema.json'),
     'definition-view',
     'definition-form-preview',
-    async () => {},
+    async (page) => {
+      await openForm(page);
+    },
   ]),
   [
     'the editor at fields that cannot be read yet',
@@ -3329,6 +3332,7 @@ const CATEGORY_STATES = [
     'definition-form-waiting',
     async (page) => {
       await page.getByTestId('file-text').fill('{ "type": "object", "properties": ');
+      await openForm(page);
     },
   ],
   [

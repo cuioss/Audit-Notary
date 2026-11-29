@@ -123,7 +123,7 @@ describe('the definition of a custom category', () => {
     await open('category-admin', 'test-note', { file: 'note/schema.json' }, 'de');
     await loaded();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Testnotizen');
-    expect(screen.getByTestId('definition-keep')).toHaveTextContent('Sichern und prüfen');
+    expect(screen.getByTestId('definition-keep')).toHaveTextContent('Speichern und prüfen');
     expect(screen.getByTestId('definition-review')).toHaveTextContent('Prüfen und aktivieren');
     expect(screen.getByTestId('definition-copy')).toHaveTextContent('Diese Kategorie kopieren');
     expect(screen.getByLabelText('Felder von Notiz')).toBeInTheDocument();
@@ -223,7 +223,11 @@ describe('the form and the output of the draft', () => {
     const { requests } = await open('category-admin', 'test-note', { file: 'note/schema.json' });
     await loaded();
     const form = await screen.findByTestId('definition-form-preview');
-    expect(screen.getByRole('heading', { name: 'Form of Note' })).toBeInTheDocument();
+    // The form is folded: it is long, and the output it feeds is the next thing a person looks for. It is drawn all the same.
+    const fold = screen.getByTestId('definition-form-fold');
+    expect(fold).toHaveTextContent('Form of Note');
+    expect(fold).not.toHaveAttribute('open');
+    await fireEvent.click(within(fold).getByText('Form of Note'));
     // `priority` and the option `decided` are in the typed texts only.
     expect(within(form).getByLabelText(/Priority/)).toBeInTheDocument();
     const before = requests.length;
@@ -359,10 +363,28 @@ describe('the way on to the activation', () => {
     await loaded();
     await type('id: test-note\n# more\n');
     const act = screen.getByTestId('definition-review');
-    expect(act).toHaveTextContent('Keep, then review and activate');
+    expect(act).toHaveTextContent('Review and activate');
     await fireEvent.click(act);
     await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/test-note/activate'));
     expect(requests).toContain('PUT /api/v1/admin/categories/test-note/draft');
+  });
+
+  it('stays where it is when the check of what was kept marks an error', async () => {
+    const { onnavigate, requests } = await open(
+      'category-admin#category-draft-problems',
+      'test-note',
+      { file: 'kinds.yaml' },
+    );
+    await loaded();
+    await type('# typed\n');
+    // Before the check nothing is marked, so the act is offered; the check it makes then decides.
+    const act = screen.getByTestId('definition-review');
+    expect(act).not.toHaveAttribute('aria-disabled');
+    await fireEvent.click(act);
+    await screen.findByTestId('file-problems');
+    expect(requests).toContain('PUT /api/v1/admin/categories/test-note/draft');
+    expect(onnavigate).not.toHaveBeenCalled();
+    expect(screen.getByTestId('definition-review')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('stays where it is when the draft cannot be kept', async () => {
@@ -387,7 +409,7 @@ describe('the way on to the activation', () => {
     await screen.findByTestId('file-problems');
     const review = screen.getByTestId('definition-review');
     expect(review).toHaveAttribute('aria-disabled', 'true');
-    expect(review).toHaveAccessibleDescription(/Fix the 5 problems marked to fix first/);
+    expect(review).toHaveAccessibleDescription(/Fix the 5 marked problems first/);
   });
 
   it('is disabled for a category that has no draft, with the reason', async () => {

@@ -191,6 +191,18 @@ export async function typeIntoFile(page, text) {
 }
 
 /**
+ * Opens the fold of the form of the document type: the form is folded until the person asks for it, and stays as it was left.
+ *
+ * @param page the page
+ */
+export async function openForm(page) {
+  const fold = page.getByTestId('definition-form-fold');
+  await expect(fold).toBeVisible();
+  if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();
+  await expect(fold).toHaveAttribute('open', '');
+}
+
+/**
  * @param page the page
  * @returns the text and the selection of the text of the file the editor shows
  */

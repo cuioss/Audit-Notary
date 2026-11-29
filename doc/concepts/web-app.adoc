@@ -348,7 +348,7 @@ to 125); the owner may change each one:
 
 Decided provisionally with the category UI (the definitions, the editor and the review of an activation; UC-KND-2 to UC-KND-4),
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 127
-to 139); the owner may change each one:
+to 146); the owner may change each one:
 
 . The definitions are a section of the first column of the lens *Documents*, and the lens does not open its one category on its own
   for an administrator. A file is named by what it is for (*Fields of Note*, *Output of Note*, *Texts in German*), never by its format
@@ -361,6 +361,13 @@ to 139); the owner may change each one:
   the documents that would fail apart from the released ones, and the act *Activate*. The documents that would fail are confirmed in a
   question the server's answer opens; the step-up comes last; a new category and a document type added to a category that is on stay
   off, and the page says so.
+
+Decided provisionally in the review of that UI (points 140 to 146, same register): a page that cannot be read says so in words of a
+page; the diff of an activation is in the words of the draft (the place of a text or a field, lists as words), and an object stays
+compact data; the form of a document type is folded in the editor; *Review and activate* keeps first and goes on only without an
+error; another file of the editor is no departure; the mock answers the reads of the form preview; the German of a draft. Open for
+the owner: the diff of an object in words, the fold open while the fields are shown, the commit in the result of an activation, and
+one German verb for a personal draft.
 
 == Related
 

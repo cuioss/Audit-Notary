@@ -108,14 +108,14 @@ export function rememberAcknowledgement(category: string, draft: string): void {
 
 /**
  * @param category the category id
- * @param draft the identity of the draft that is reviewed
+ * @param draft the identity of the draft that is reviewed, `null` when there is none (the note is used up all the same)
  * @returns whether the failing documents of exactly this draft were acknowledged before the detour; the note is used up
  */
-export function takeAcknowledgement(category: string, draft: string): boolean {
+export function takeAcknowledgement(category: string, draft: string | null): boolean {
   try {
     const kept = window.sessionStorage.getItem(`${ACK_PREFIX}${category}`);
     window.sessionStorage.removeItem(`${ACK_PREFIX}${category}`);
-    return kept === draft;
+    return draft !== null && kept === draft;
   } catch {
     return false;
   }

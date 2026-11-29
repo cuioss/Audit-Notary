@@ -458,6 +458,12 @@ class CategoryAdminTest {
                     assertEquals(expected, actual, id + " " + language);
                     expected.forEach(key -> assertEquals(fixture.get(key), own.get(key), key));
                 }
+                // The category that is only listed has its names in the catalogue, so that the list says them in both languages.
+                var supplier = properties(filesOf(data("admin-category-supplier-assessment.json")).get("messages_" + language + ".properties").path("content").asText());
+                for (String key : List.of("category.supplier-assessment.name", "category.supplier-assessment.supplier-questionnaire.name",
+                        "category.supplier-assessment.supplier-review.name")) {
+                    assertEquals(supplier.get(key), fixture.get(key), key + " " + language);
+                }
             }
         }
     }

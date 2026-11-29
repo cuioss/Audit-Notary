@@ -12,9 +12,11 @@
   interface Props {
     /** Whether the page holds content that would be lost. */
     dirty: () => boolean;
+    /** Whether a move to an address keeps the content because the page stays: such a move is not asked about. */
+    stays?: (to: URL) => boolean;
   }
 
-  let { dirty }: Props = $props();
+  let { dirty, stays }: Props = $props();
 
   let asking = $state(false);
   let proceed: (() => void) | null = null;
@@ -25,6 +27,7 @@
       proceed = go;
       asking = true;
     },
+    (to) => stays?.(to) ?? false,
   );
 
   function leave() {

@@ -115,8 +115,8 @@ Read the concept first, then the component you are about to change.
    as `editor.svelte.ts`). `DefinitionsSection` is the section *Definitions* of the first column of the lens Documents and
    `NewCategoryDialog` the one dialog that starts a category (blank or a copy); `CategoryEditorView` is `/categories/{category}/edit`
    (a `Sheet`: the document types as a `GridTable`, the files as `FileList` links over a `FileEditor`, which is a `TextArea` set as `code`
-   with its `ProblemList`, then the form of the typed fields, which is `SchemaForm` with the property `messages` so that it reads the typed
-   texts, and the output as `OutputPreview`); `ActivationView` is `/categories/{category}/activate` (a `WizardPage` with a `Sheet`: the
+   with its `ProblemList`, then the form of the typed fields, folded in a `Disclosure`, which is `SchemaForm` with the property `messages` so that it reads the
+   typed texts, and the output as `OutputPreview`); `ActivationView` is `/categories/{category}/activate` (a `WizardPage` with a `Sheet`: the
    diff of the files as `DiffRecord`, the `CompatibilityReport`, the act *Activate* through the step-up handler, the confirmation of the
    documents that would fail as a dialog the server's answer opens). A file is named by what it is for (*Fields of Note*), never by its
    format or its path; the page of the review shares the pieces of the release and not `ReleaseFlow`, which is bound to the release, its seal
