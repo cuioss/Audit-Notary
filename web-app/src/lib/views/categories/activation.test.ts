@@ -300,17 +300,18 @@ describe('the activation', () => {
     status.set({ ...(await apiClient.getStatus()), stepUp: 'password' });
     await reviewed();
     await fireEvent.click(screen.getByTestId('activation-act'));
-    const field = await screen.findByTestId('activation-password');
+    // The field stands in the page before the question is asked: only the open dialog says that the server demanded the
+    // password and that the handler waits for it (typing earlier would be cleared by the question and the submit dropped).
+    const field = screen.getByTestId('activation-password');
     const dialog = field.closest('dialog') as HTMLElement;
+    await waitFor(() => expect(dialog).toHaveAttribute('open'));
     expect(
       within(dialog).getByText('Enter your password to activate Test notes.'),
     ).toBeInTheDocument();
     kit.scenario.goto('category-activation-stepped-up');
     await fireEvent.input(field, { target: { value: 'secret' } });
     await fireEvent.click(within(dialog).getByTestId('activation-confirm'));
-    expect(
-      await screen.findByTestId('activation-done', undefined, { timeout: 8000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('activation-done')).toBeInTheDocument();
     expect(POSTS(kit)[1].body).toMatchObject({ password: 'secret' });
   });
 

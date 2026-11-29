@@ -153,6 +153,43 @@ describe('the editor of a category', () => {
     expect(editor.unkept).toBe(false);
   });
 
+  it('stays unkept while a keep carries text that differs from the typed one, even after typing back to the stored text', async () => {
+    let release: () => void = () => {};
+    const client = clientWith(
+      () =>
+        new Promise(
+          (resolve) =>
+            (release = () => resolve({ outcome: 'DRAFT_SAVED', at: 'at-1', problems: [] })),
+        ),
+    );
+    const editor = new DefinitionEditor('test-note', client);
+    editor.load(DEFINITION);
+    editor.edit('category.yaml', 'B');
+    const keeping = editor.keep();
+    await vi.advanceTimersByTimeAsync(0);
+    // Back to the stored text while the keep of "B" is under way: the server can still store "B", so the person who
+    // leaves now is told that something is unkept.
+    editor.edit('category.yaml', DEFINITION.files[0].content);
+    expect(editor.texts['category.yaml']).toBe(DEFINITION.files[0].content);
+    expect(editor.unkept).toBe(true);
+    expect(editor.phase).toBe('keeping');
+    release();
+    await keeping;
+    // The answer holds "B", the typed text is the old one: still unkept until the next keep stores it.
+    expect(editor.unkept).toBe(true);
+    expect(editor.phase).toBe('changed');
+  });
+
+  it('is clean again once the confirmed keep holds what is typed', async () => {
+    const client = clientWith(() => KEPT());
+    const editor = new DefinitionEditor('test-note', client);
+    editor.load(DEFINITION);
+    editor.edit('category.yaml', 'B');
+    expect(await editor.keep()).toBe(true);
+    expect(editor.unkept).toBe(false);
+    expect(editor.phase).toBe('kept');
+  });
+
   it('says why a keep failed and tries again on the next one', async () => {
     let answer: () => Promise<never> = () => Promise.reject(new ApiError('NETWORK', 0));
     const client = clientWith(() => answer());

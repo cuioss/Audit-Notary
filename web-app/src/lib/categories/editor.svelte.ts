@@ -37,6 +37,8 @@ export class DefinitionEditor {
   working = $state(false);
   /** What the server holds as the draft, by path: the text a keep has stored. */
   private stored = $state<Record<string, string>>({});
+  /** The texts of the keep under way, `null` when none runs: the server may store them before the answer is here. */
+  private sending = $state<Record<string, string> | null>(null);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private gone = false;
@@ -52,9 +54,15 @@ export class DefinitionEditor {
     private readonly delay: number = KEEP_DELAY_MS,
   ) {}
 
-  /** @returns whether a file was typed in that the draft does not hold yet */
+  /**
+   * @returns whether a file was typed in that the draft does not hold yet, or a keep under way carries texts that differ
+   *   from the typed ones: typing back to the stored text while that keep runs does not make the editor clean, because the
+   *   server can still store what the keep carries
+   */
   get unkept(): boolean {
-    return Object.keys(this.texts).some((path) => this.texts[path] !== this.stored[path]);
+    const differs = (held: Record<string, string>) =>
+      Object.keys(this.texts).some((path) => this.texts[path] !== held[path]);
+    return differs(this.stored) || (this.sending !== null && differs(this.sending));
   }
 
   /** @returns where the person's work stands */
@@ -133,6 +141,7 @@ export class DefinitionEditor {
     if (this.gone || !this.definition) return false;
     if (!force && !this.unkept && this.failure === null) return true;
     const snapshot = { ...this.texts };
+    this.sending = snapshot;
     this.working = true;
     this.failure = null;
     try {
@@ -154,6 +163,7 @@ export class DefinitionEditor {
       this.failure = tooLarge ? 'definition.keep.too-large' : errorMessageKey(error);
       return false;
     } finally {
+      this.sending = null;
       this.working = false;
     }
   }
