@@ -201,12 +201,27 @@ describe('the tabs', () => {
 });
 
 describe('a span of time', () => {
-  it('is told in the largest unit that fits, at least a minute', () => {
-    expect(spanOf(10_000)).toEqual({ unit: 'minutes', count: 1 });
-    expect(spanOf(-25 * 60_000)).toEqual({ unit: 'minutes', count: 25 });
-    expect(spanOf(3 * 3_600_000)).toEqual({ unit: 'hours', count: 3 });
-    expect(spanOf(47 * 3_600_000)).toEqual({ unit: 'hours', count: 47 });
-    expect(spanOf(5 * 86_400_000)).toEqual({ unit: 'days', count: 5 });
+  const minute = 60_000;
+  const hour = 60 * minute;
+
+  it('is told in the largest unit that fits, an overdue span at least a minute', () => {
+    expect(spanOf(10_000, 'over')).toEqual({ unit: 'minutes', count: 1 });
+    expect(spanOf(-25 * minute, 'over')).toEqual({ unit: 'minutes', count: 25 });
+    expect(spanOf(3 * hour, 'over')).toEqual({ unit: 'hours', count: 3 });
+    expect(spanOf(47 * hour, 'over')).toEqual({ unit: 'hours', count: 47 });
+    expect(spanOf(5 * 86_400_000, 'over')).toEqual({ unit: 'days', count: 5 });
+  });
+
+  it('never tells more time left than there is', () => {
+    expect(spanOf(hour + 40 * minute, 'left')).toEqual({ unit: 'hours', count: 1 });
+    expect(spanOf(47 * hour + 31 * minute, 'left')).toEqual({ unit: 'hours', count: 47 });
+    expect(spanOf(4 * 24 * hour + 23 * hour, 'left')).toEqual({ unit: 'days', count: 4 });
+    expect(spanOf(59 * minute + 59_000, 'left')).toEqual({ unit: 'minutes', count: 59 });
+    expect(spanOf(30_000, 'left')).toEqual({ unit: 'minutes', count: 0 });
+  });
+
+  it('keeps rounding the time overdue', () => {
+    expect(spanOf(hour + 40 * minute, 'over')).toEqual({ unit: 'hours', count: 2 });
   });
 });
 
@@ -224,6 +239,11 @@ describe('a row of the deadline clock', () => {
       detail: 'Due in 23 hours',
       dueText: 'at 2026-11-27T09:10:00Z',
     });
+  });
+
+  it('floors the time left, so 47 h 31 min left is told as 47 hours', () => {
+    const row = clockRow(deadline({ due: '2026-11-28T09:31:00Z' }), at, english, when);
+    expect(row.detail).toBe('Due in 47 hours');
   });
 
   it('tells a deadline that was missed and never sent as one that needs the person', () => {
