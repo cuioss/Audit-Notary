@@ -103,6 +103,15 @@ and the shared steps: the sign-in at an address, at a sheet, at the comparison a
 rows of the list (`listedIds`) and `countDiffReads`, which counts the reads of a diff so that a test can say that the same
 version on both sides asks the server for none
 
+|`tests/helpers/categories.js`
+|The addresses and paths of the definitions of the categories (the list in the lens Documents, the editor with its `file`, the
+review of an activation, the administration paths at the mock), the static fixtures (the seven categories of the mock in the
+order of the list with the words of each row, the seven files of `test-note` with what the editor calls them, the identity of
+its draft, the saved notes the draft would fail) and the shared steps: the sign-in at the list, the editor and the review
+(`loginToDefinitions`, `loginToEditor`, `loginToActivation`, each with the clock pinned by `pinClock` of `incidents.js`), the
+ids of the rows (`listedDefinitions`), the question about the documents that would fail (`askAboutFailingDocuments`, which waits
+for the dialog to be open: its content is in the page from the start), the text of a file (`typeIntoFile`, `fileSelection`)
+
 |`tests/helpers/isms-risks.js`
 |The addresses and paths of the risk register (the list, a risk and an earlier release of it, a new risk with or without an
 origin, the release and the comparison), the static fixtures (the eight risks of the mock in the order of the register with the
@@ -126,7 +135,9 @@ session
 
 |`navigation.spec.js`
 |The rail offers the eight lenses and marks the current one; the search opens a view; the Due list leads to the
-document address; an unknown address answers with the not-found view
+document address; an unknown address answers with the not-found view; the editor and the review of the definitions of a category
+(`/categories/{category}/edit` with its `file`, `/categories/{category}/activate`) open and reload into the same view for a
+category administrator
 
 |`first-login.spec.js`
 |Every address leads to the first-login form until the entry is saved; a refused team is shown at its field
@@ -282,6 +293,24 @@ released assessment, a section that cannot be read) and from a threat (the trans
 the origin, the model after the transfer, a threat that cannot be transferred, the note in the margin of a risk whose threat model
 could not be written, which a reload forgets, no right); and German
 
+|`categories.spec.js`
+|The definitions of the categories (UC-KND-2 to UC-KND-4, AUN-WEB-3, AUN-WEB-6), against `category-admin`, `config-admin`,
+`workshop` and `read-only` and the `category-*` states: the section *Definitions* of the lens Documents (the seven categories
+with origin, whether they are on, the counts and the note of a draft, no section and a not-found editor without a right, the
+list of an administrator of the configuration with its writes refused by the mock, a list the server refuses or cannot read);
+the new category and the copy (the id asked first with its refusals before anything is sent, a blank category, a copy chosen by
+name, the id that is taken and the one the server calls invalid); the editor (the files named by what they are for and chosen by
+the address, the draft kept after a second of rest as the whole set of files and on *Keep and check*, the problems of a check at
+their files with the review that waits for them and *Show in the file*, the form the fields make and its sample that is never
+saved, the output asked for, kept first and following the sample, the template with an error, the output that is unavailable,
+absent, too large or failed, the question before a page with typed text is left, a keep the server refuses, the version
+another administrator activates meanwhile, the delivered category that is only read and copied); the review of an activation
+(the diff in the words of the files, the report of the documents that would fail apart from the released ones, nothing to
+activate, a delivered category, a review that cannot be read); the activation (the question about the documents that would
+fail, the acknowledgement carried by the second request and kept across the fresh login, the password in a dialog, the category
+that stays off) and each refusal (another activation first, a draft that changed, a draft that is invalid with the links to its
+files, the Git server down, a refusal without words); and German
+
 |`theme-readability.spec.js`
 |The axe-core audit of every view in both themes, and of the states of the documents lens, the release, the palette, the
 catalogs lens, the directory pages, the SAMM completion (the forms with their refusals and notices, the targets, the
@@ -298,7 +327,10 @@ lists, the sheet with its review dates, its earlier state, its conflict and its 
 states, the form of a new document and the release with its seal and its refusals) and the risk register (the list in each
 of its states, the sheet as it is, as it was, overdue, in conflict and refused, a new risk alone and from a gap or a threat, the
 refusals of an origin, the note of a transfer the model does not name, the review and release with each of its refusals, the
-comparison, the gaps of a scope and the transfer on a threat model), each in both themes and in both languages
+comparison, the gaps of a scope comparison, the gaps of a scope and the transfer on a threat model) and the definitions of the categories (the list and its
+refusals, the new category and the copy with their refusals, the editor clean, kept, not yet kept and refused, with the problems of
+a check, the form, the output and a version activated meanwhile, a delivered category, the review of an activation with its
+question, the password, the seal of the done activation and each refusal), each in both themes and in both languages
 
 |`fonts.spec.js`
 |Every request stays on the own origin, and Inter is loaded
@@ -325,14 +357,17 @@ way back as targets) and the form of a new document with the choice of its type;
 rows as targets and its filters folded (opened to targets of 44 px), the register of a person who may only read and the empty
 one, the sheet with the way to its release and to the comparison, the form of a new risk with its origin and the refusal of an
 origin, the release and the comparison, the gaps of a scope (*Create risk* and the link of a risk as targets inside the
-stacked table) and the transfer on the threats of a model; axe on each page
+stacked table) and the transfer on the threats of a model; in the definitions of the categories the list and the dialog of a new category with their
+targets, the editor (the files as targets, the text of a file inside the screen and scrolling in itself, the acts, the form, the
+output and the problems with their target), a delivered category with its copy, and the review of an activation (the changes and
+the report inside the screen, the acts, the question, the done page and the refusals); axe on each page
 |===
 
 A new view gets its address in `navigation.spec.js` and its audit in `theme-readability.spec.js`; a new profile of
 `web-mock` gets the spec of the flow it exists for.
 
-The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, `isms-risks.spec.js`, the audit rows and the
-phone checks of the lenses Incidents and ISMS) pins it with `pinClock` to `2026-11-26T10:00:00Z`, the instant the mock reads at, and a test that wants
+The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, `isms-risks.spec.js`, `categories.spec.js`, the audit rows and the
+phone checks of the lenses Incidents and ISMS and of the definitions of the categories) pins it with `pinClock` to `2026-11-26T10:00:00Z`, the instant the mock reads at, and a test that wants
 another day (a deadline the page has overtaken) pins that and reloads.
 
 A test that depends on the state of the mock says so: `useScenario` checks that the mock answered the profile and the

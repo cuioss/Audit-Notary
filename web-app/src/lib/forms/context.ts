@@ -15,6 +15,11 @@ export interface FormContext {
   readonly kind: string;
   /** The schema of the file, which `$ref` points into. */
   readonly root: JsonSchema;
+  /**
+   * The texts of the form, when they are not the catalogue's: the editor of a category shows the form of a draft with the
+   * texts of the draft. Absent, the form reads the catalogue.
+   */
+  readonly messages?: Record<string, string>;
   /** Whether the form shows its value and offers no control. */
   readonly readonly: boolean;
   /** The level of the heading of a first-level section. */

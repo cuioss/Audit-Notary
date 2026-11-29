@@ -13,11 +13,18 @@ import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
  *
  * @param dirty whether the page holds content that would be lost
  * @param ask shows the question; calls `proceed` when the person leaves anyway
+ * @param stays whether a move inside the app to an address keeps the content, because the page stays (another file of the
+ * same editor): such a move is let go; a departure from the app is asked about all the same
  */
-export function guardLeaving(dirty: () => boolean, ask: (proceed: () => void) => void): void {
+export function guardLeaving(
+  dirty: () => boolean,
+  ask: (proceed: () => void) => void,
+  stays: (to: URL) => boolean = () => false,
+): void {
   let leaving = false;
   beforeNavigate((navigation) => {
     if (leaving || !dirty()) return;
+    if (!navigation.willUnload && navigation.to && stays(navigation.to.url)) return;
     navigation.cancel();
     const target = navigation.to?.url;
     if (navigation.willUnload || !target) return;

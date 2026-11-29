@@ -45,6 +45,11 @@
     category: string;
     /** The kind id, for the keys of the texts. */
     kind: string;
+    /**
+     * The texts of the form where they are not the catalogue's (the form of a draft in the editor of a category, whose texts
+     * are the typed messages): the keys are the same, `category.<category>.<kind>.field.<path>`.
+     */
+    messages?: Record<string, string>;
     /** The value, bindable: the data the form edits. */
     value?: JsonObject;
     /** Whether the form shows its value and offers no control. */
@@ -73,6 +78,7 @@
     schema,
     category,
     kind,
+    messages,
     value = $bindable({}),
     readonly = false,
     errors = null,
@@ -112,6 +118,9 @@
     },
     get root() {
       return schema;
+    },
+    get messages() {
+      return messages;
     },
     get readonly() {
       return readonly;

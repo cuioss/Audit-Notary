@@ -4,6 +4,8 @@
  * category, a document type and a field that the catalogue holds as data.
  */
 import { derived, writable } from 'svelte/store';
+import { canAdminister } from '../categories/model';
+import { session } from '../stores/app';
 import { apiClient, type ApiClient } from '../api/client';
 import { isApiError } from '../api/errors';
 import type { Action, Category, CategoryList, DocumentRead, Session } from '../api/types';
@@ -21,9 +23,13 @@ export function isShown(category: Category): boolean {
   return category.generic && category.enabled !== false;
 }
 
-/** Whether the rail offers the lens: while `GET /api/v1/categories` lists a generic category that is switched on. */
-export const hasDocumentsLens = derived(categoryList, (list) =>
-  (list?.categories ?? []).some(isShown),
+/**
+ * Whether the rail offers the lens: while `GET /api/v1/categories` lists a generic category that is switched on, or the user
+ * holds a right on categories, whose definitions the lens shows (rest-api.adoc, decided provisionally, point 103).
+ */
+export const hasDocumentsLens = derived(
+  [categoryList, session],
+  ([list, current]) => (list?.categories ?? []).some(isShown) || canAdminister(current),
 );
 
 /**

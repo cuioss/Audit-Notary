@@ -1716,3 +1716,170 @@ export interface RiskDraft {
   /** A JSON Pointer into the value of the risk to the prefilled value. */
   fields: Record<string, JsonValue>;
 }
+
+/** Who made a version of a category: the pseudonym and the name the directory has. */
+export interface DefinitionAuthor {
+  pseudonym: string;
+  name: string;
+}
+
+/** The active version of a custom category: the commit of its files, when and by whom. */
+export interface ActiveVersion {
+  commit: string;
+  at: string;
+  by: DefinitionAuthor;
+}
+
+/** One document type of a category in the administration. */
+export interface DefinitionKind {
+  id: string;
+  /** The repository alias; the incident reports keep the pattern `isms-incidents-<year>`. */
+  repository: string;
+  enabled: boolean;
+  /** The ids of the document types of the category this one needs. */
+  requires: string[];
+  /** How many documents of the type the repositories hold. */
+  documents: number;
+}
+
+/** One row of `GET /api/v1/admin/categories` (PROVISIONAL, rest-api.adoc, The Categories). */
+export interface DefinitionRow {
+  id: string;
+  /** A delivered category ships with the application and is read-only; a custom one is the organisation's. */
+  origin: 'delivered' | 'custom';
+  enabled: boolean;
+  kinds: DefinitionKind[];
+  /** The active version of a custom category; `null` for a delivered one and for a draft never activated. */
+  active: ActiveVersion | null;
+  /** The caller's own draft; `null` for none. */
+  draft: { at: string } | null;
+}
+
+/** `GET /api/v1/admin/categories`. */
+export interface DefinitionList {
+  categories: DefinitionRow[];
+}
+
+/** The type of a file of a category's layout. */
+export type DefinitionFileType =
+  'category' | 'kinds' | 'schema' | 'workflow' | 'template' | 'recipe' | 'messages';
+
+/** One file of a category, as text. */
+export interface DefinitionFile {
+  /** The path below the category's directory, `note/schema.json`. */
+  path: string;
+  type: DefinitionFileType;
+  /** The document type a file below `<kind>/` belongs to. */
+  kind?: string;
+  /** The language of a `messages` file. */
+  language?: string;
+  content: string;
+}
+
+/** One activation of a category, newest first. */
+export interface DefinitionHistoryEntry {
+  commit: string;
+  at: string;
+  by: DefinitionAuthor;
+  summary: string;
+}
+
+/** `GET /api/v1/admin/categories/{category}`: the row, the history and the files (the caller's draft when it has one). */
+export interface Definition extends Omit<DefinitionRow, 'draft'> {
+  /** The caller's own draft; `base` is the commit of the active version it started from, `null` for a new category. */
+  draft: { at: string; base: string | null } | null;
+  history: DefinitionHistoryEntry[];
+  files: DefinitionFile[];
+}
+
+/** A problem the check of a draft found (rest-api.adoc, The Draft and the Check). */
+export interface DefinitionProblem {
+  file: string;
+  /** Counted from 1; `null` for a problem of a file as a whole or one across files. */
+  line: number | null;
+  column: number | null;
+  severity: 'error' | 'warning';
+  /** `SYNTAX`, `META_SCHEMA`, `ID_PATTERN`, …; the text is the catalogue key `category.problem.<code>`. */
+  code: string;
+  /** The values the text of the code needs. */
+  detail?: Record<string, string>;
+}
+
+/** `PUT /api/v1/admin/categories/{category}/draft`. */
+export interface DefinitionDraftKept {
+  outcome: 'DRAFT_SAVED';
+  /** The identity of the kept draft; the review and the activation carry it. */
+  at: string;
+  problems: DefinitionProblem[];
+}
+
+/** `POST /api/v1/admin/categories/{category}/preview`: the output of a document type's template, `null` without one. */
+export interface DefinitionPreview {
+  kind: string;
+  html: string | null;
+}
+
+/** `POST /api/v1/admin/categories`. */
+export interface DefinitionCreated {
+  outcome: 'CREATED';
+  id: string;
+  /** The address of the editor of the new draft. */
+  address: string;
+  kinds: string[];
+}
+
+/** One document the compatibility report lists. */
+export interface CompatibilityDocument {
+  id: string;
+  /** `null` for a document of a repository the caller may not read. */
+  title: string | null;
+  state?: string;
+  version?: number;
+  /** `null` for a document of a repository the caller may not read. */
+  address: string | null;
+  errors: { part: string; pointer: string; code: string }[];
+}
+
+/** The report of one changed document type. */
+export interface CompatibilityKind {
+  id: string;
+  repository: string;
+  /** How many saved documents were validated. */
+  checked: number;
+  /** The documents that are not released and fail the new schema, at most 200. */
+  failing: CompatibilityDocument[];
+  failingTotal: number;
+  /** The released documents that would fail it: they are never changed. */
+  released: CompatibilityDocument[];
+  releasedTotal: number;
+}
+
+/** `GET /api/v1/admin/categories/{category}/compatibility`. */
+export interface Compatibility {
+  category: string;
+  draft: { at: string } | null;
+  base: string | null;
+  kinds: CompatibilityKind[];
+}
+
+/** `GET /api/v1/admin/categories/{category}/diff`: the shape of the diff of a document, with the file as the part. */
+export interface DefinitionDiff {
+  category: string;
+  from: string | null;
+  to: string;
+  sections: { part: string; status: 'added' | 'removed' | 'changed'; changes: DiffChange[] }[];
+}
+
+/** `POST /api/v1/admin/categories/{category}/activation`. */
+export interface Activated {
+  outcome: 'ACTIVATED';
+  commit: string;
+  at: string;
+  /** Whether the category is on after the activation. */
+  enabled: boolean;
+  /** The document types the draft added to a category that is on: they stay off until they are switched on. */
+  excludedKinds: string[];
+}
+
+/** The events of the categories on the stream (rest-api.adoc, The Rights and Where the Requests Live). */
+export const CATEGORY_EVENTS = ['category-activated', 'configuration-applied'] as const;

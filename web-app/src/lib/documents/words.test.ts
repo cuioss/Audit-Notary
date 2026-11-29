@@ -4,6 +4,7 @@ import { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { Category, CategoryList, HistoryLine, Revision, Session } from '../api/types';
 import { formatString, messagesStore } from '../i18n';
+import { session } from '../stores/app';
 import { mockMessages, scenarioFetch } from '../test/scenarioFetch';
 import {
   actionsOn,
@@ -60,6 +61,33 @@ describe('the categories', () => {
     expect(get(hasDocumentsLens)).toBe(false);
     categoryList.set({ categories: [NOTE] });
     expect(get(hasDocumentsLens)).toBe(true);
+  });
+
+  it('offers the lens to a user with a right on categories, who finds the definitions in it', () => {
+    categoryList.set({ categories: [] });
+    expect(get(hasDocumentsLens)).toBe(false);
+    session.set({
+      user: { pseudonym: 'p-4c1a9e', name: 'Alex Example' },
+      rights: [{ repository: 'configuration', actions: ['administer-categories'] }],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    expect(get(hasDocumentsLens)).toBe(true);
+    session.set({
+      user: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
+      rights: [{ repository: 'configuration', actions: ['administer-configuration'] }],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    expect(get(hasDocumentsLens)).toBe(true);
+    session.set({
+      user: { pseudonym: 'p', name: 'Reader' },
+      rights: [{ repository: 'test-notes', actions: ['read'] }],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    expect(get(hasDocumentsLens)).toBe(false);
+    session.set(null);
   });
 
   it('reads the categories and keeps them for the rail', async () => {

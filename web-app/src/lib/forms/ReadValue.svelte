@@ -33,7 +33,7 @@
     const member = members.find((candidate) => jsonEqual(candidate, held));
     return member === undefined
       ? String(held)
-      : optionOf($messagesStore, form.category, form.kind, node.path, member);
+      : optionOf(form.messages ?? $messagesStore, form.category, form.kind, node.path, member);
   }
 
   /** @returns the number in the language the app shows */

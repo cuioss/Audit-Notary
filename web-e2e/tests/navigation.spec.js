@@ -106,6 +106,46 @@ for (const [address, view, lens, title] of ADDRESSES) {
   });
 }
 
+// The definitions of the categories (UC-KND-2 to UC-KND-4) are for a category administrator: [address, view, page title].
+const DEFINITION_ADDRESSES = [
+  ['/categories', 'documents-view', 'Documents'],
+  ['/categories/test-note/edit', 'definition-view', 'Documents'],
+  ['/categories/test-note/edit?file=note%2Fschema.json', 'definition-view', 'Documents'],
+  ['/categories/samm/edit', 'definition-view', 'Documents'],
+  ['/categories/test-note/activate', 'activation-view', 'Documents'],
+];
+
+for (const [address, view, title] of DEFINITION_ADDRESSES) {
+  test(`${address} opens and reloads into the same view for a category administrator`, async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await login(page, address);
+    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page.getByTestId('view-title')).toHaveText('Documents');
+    await page.reload();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page).toHaveTitle(`${title} – Audit Notary`);
+  });
+}
+
+test('a name the editor does not admit is ignored, and a name given twice is not found', async ({
+  page,
+  request,
+}) => {
+  await useScenario(request, 'category-admin');
+  await login(page, '/');
+  await page.goto('/categories/test-note/edit?file=kinds.yaml&utm_source=mail');
+  await expect(page.getByTestId('definition-view')).toBeVisible();
+  await expect(page.getByTestId('file-kinds.yaml')).toHaveAttribute('aria-current', 'page');
+  await page.goto('/categories/test-note/edit?file=kinds.yaml&file=category.yaml');
+  await expect(page.getByTestId('not-found-view')).toBeVisible();
+  await page.goto('/categories/test-note/activate?file=kinds.yaml');
+  await expect(page.getByTestId('activation-view')).toBeVisible();
+});
+
 test('the documents lens opens its only category in place of /categories', async ({ page }) => {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/categories')}`);
   await expect(page).toHaveURL('/categories/test-note');

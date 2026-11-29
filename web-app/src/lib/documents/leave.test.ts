@@ -58,6 +58,25 @@ describe('guardLeaving', () => {
     expect(again.cancel).not.toHaveBeenCalled();
   });
 
+  it('lets a move to an address where the page stays go, but asks about a departure from the app', () => {
+    const ask = vi.fn();
+    guardLeaving(
+      () => true,
+      ask,
+      (to) => to.pathname === '/edit',
+    );
+    const within = move('/edit?file=a');
+    navigation.callback!(within);
+    expect(within.cancel).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+    const elsewhere = move('/other');
+    navigation.callback!(elsewhere);
+    expect(elsewhere.cancel).toHaveBeenCalled();
+    const unloading = move('/edit', true);
+    navigation.callback!(unloading);
+    expect(unloading.cancel).toHaveBeenCalled();
+  });
+
   it('guards the page again after a move it let through, which a page that stays mounted needs', () => {
     const ask = vi.fn();
     guardLeaving(() => true, ask);

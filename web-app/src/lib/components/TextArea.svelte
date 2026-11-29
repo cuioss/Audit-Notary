@@ -23,6 +23,11 @@
     rows?: number;
     /** Whether the text can be changed. */
     readonly?: boolean;
+    /**
+     * Whether the text is the text of a file, where the columns carry the meaning: set in the monospace face and never
+     * wrapped (the files of a category definition).
+     */
+    code?: boolean;
     /** Called after every change. */
     oninput?: (value: string) => void;
     /** A test id. */
@@ -38,11 +43,31 @@
     error = null,
     rows = 3,
     readonly = false,
+    code = false,
     oninput,
     testId,
   }: Props = $props();
 
   const id = uniqueId('area');
+  let element: HTMLTextAreaElement | undefined = $state();
+
+  /**
+   * Puts the cursor on a place of the text and brings it into view, for the list of the problems of a file.
+   *
+   * @param start the offset of the first character of the selection
+   * @param end the offset after the last character of the selection
+   */
+  export function select(start: number, end: number): void {
+    if (!element) return;
+    element.focus();
+    element.setSelectionRange(start, end);
+    const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+    if (Number.isFinite(lineHeight)) {
+      const line = element.value.slice(0, start).split('\n').length - 1;
+      element.scrollTop = Math.max(0, line * lineHeight - element.clientHeight / 3);
+    }
+  }
+
   let hints = $derived(
     (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line),
   );
@@ -63,6 +88,10 @@
   <textarea
     {id}
     class="area__input"
+    class:area__input--code={code}
+    wrap={code ? 'off' : undefined}
+    spellcheck={code ? false : undefined}
+    bind:this={element}
     bind:value
     {rows}
     {readonly}
@@ -117,6 +146,14 @@
     font-size: var(--text-md);
     line-height: var(--line-height-md);
     resize: vertical;
+  }
+
+  .area__input--code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: var(--line-height-sm);
+    tab-size: 2;
+    overflow: auto;
   }
 
   .area__input[readonly] {

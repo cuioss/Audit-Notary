@@ -121,6 +121,14 @@ import {
   loginToDirectory,
   pasteDescriptor,
 } from './helpers/directory.js';
+import {
+  activateAddress,
+  loginToActivation,
+  loginToCategories,
+  loginToDefinitions,
+  loginToEditor,
+  openForm,
+} from './helpers/categories.js';
 
 /**
  * The phone layout (pm-web-app design, below 768 px): the rail gives way to the bottom bar with "More".
@@ -2281,5 +2289,183 @@ test.describe('at 390 px', () => {
     await expectInsideScreen(page.getByTestId('threat-transfer-T-02'));
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'threat transfer (phone)');
+  });
+
+  test('the definitions fit: every row and the act of a new category are targets, the dialog is inside the window', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await loginToDefinitions(page);
+    await expectNoSideways(page);
+    await expectTarget(page.getByTestId('definition-new'));
+    for (const row of await page.getByTestId('definition-list').locator('> li > a').all()) {
+      await expectTarget(row);
+      await expectInsideScreen(row);
+    }
+    await expectNoSeriousViolations(page, 'categories: definitions (phone)');
+    await page.getByTestId('definition-new').click();
+    await expectDialogFits(page.locator('dialog[open]'));
+    await expectTarget(page.getByTestId('new-category-id'));
+    await expectTarget(page.getByTestId('new-category-copy'));
+    await expectTarget(page.getByTestId('new-category-submit'));
+    await expectTarget(page.getByTestId('new-category-cancel'));
+    await page.getByTestId('new-category-submit').click();
+    await expectDialogFits(page.locator('dialog[open]'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: new category (phone)');
+  });
+
+  test('the editor fits: the files are targets, the text of a file stays inside the screen and scrolls in itself, the acts are reachable', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await loginToEditor(page);
+    await expectNoSideways(page);
+    for (const link of await page.getByTestId('file-list').getByRole('link').all()) {
+      await expectTarget(link);
+      await expectInsideScreen(link);
+    }
+    // The text of a file is code: never wrapped, so the text area is as wide as the screen and scrolls inside itself.
+    const text = page.getByTestId('file-text');
+    await text.scrollIntoViewIfNeeded();
+    await expectInsideScreen(text);
+    await expectTarget(text);
+    const wide = await text.evaluate((area) => ({
+      scrolls: area.scrollWidth > area.clientWidth,
+      wraps: getComputedStyle(area).whiteSpace,
+    }));
+    expect(wide.wraps).not.toBe('normal');
+    await expectInsideScreen(page.getByTestId('definition-kinds'));
+    await expectTarget(page.getByTestId('definition-review'));
+    await expectTarget(page.getByTestId('definition-keep'));
+    await expectTarget(page.getByTestId('definition-copy'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: editor (phone)');
+    await page.getByTestId('file-note/schema.json').click();
+    await openForm(page);
+    await expect(page.getByTestId('definition-form-preview')).toBeVisible();
+    await page.getByTestId('definition-form-preview').scrollIntoViewIfNeeded();
+    await expectInsideScreen(page.getByTestId('definition-form-preview'));
+    await expectTarget(page.getByTestId('output-show'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: editor, the form (phone)');
+    await page.getByTestId('file-note/template.adoc').click();
+    await page.getByTestId('output-show').click();
+    await expect(page.getByTestId('output-html')).toBeVisible();
+    await expectInsideScreen(page.getByTestId('output-html'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: editor, the output (phone)');
+  });
+
+  test('the problems of a check fit: each is inside the screen, with a target that shows it in the file', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin#category-draft-problems');
+    await loginToEditor(page, 'test-note', 'kinds.yaml');
+    await page.getByTestId('definition-keep').click();
+    await expect(page.getByTestId('file-problems')).toBeVisible();
+    await expectInsideScreen(page.getByTestId('file-problems'));
+    await expectTarget(page.getByTestId('problem-show-0'));
+    await expectInsideScreen(page.getByTestId('problem-show-0'));
+    await expect(page.getByTestId('definition-review')).toHaveAttribute('aria-disabled', 'true');
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: editor, problems (phone)');
+    await page.getByTestId('problem-show-0').click();
+    await expect(page.getByTestId('file-text')).toBeFocused();
+    await expectNoSideways(page);
+  });
+
+  test('a delivered category fits: its text is read inside the screen and its only act is a target', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await loginToEditor(page, 'samm');
+    await expectInsideScreen(page.getByTestId('file-text'));
+    await expectTarget(page.getByTestId('definition-copy'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: a delivered category (phone)');
+    await page.getByTestId('definition-copy').click();
+    await expectDialogFits(page.locator('dialog[open]'));
+    await expectNoSeriousViolations(page, 'categories: the copy of a delivered category (phone)');
+  });
+
+  test('the review of an activation fits: the changes and the report stay inside the screen, the acts are targets, the question is inside the window', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await loginToActivation(page);
+    await expectNoSideways(page);
+    await expectInsideScreen(page.getByTestId('activation-record'));
+    for (const group of await page.getByTestId('activation-record').locator('summary').all()) {
+      await expectTarget(group);
+      await expectInsideScreen(group);
+    }
+    await expectInsideScreen(page.getByTestId('compatibility-report'));
+    for (const table of await page.getByTestId('compatibility-report').locator('table').all()) {
+      await expectInsideScreen(table);
+    }
+    for (const link of await page.getByTestId('compatibility-report').getByRole('link').all()) {
+      await expectTarget(link);
+    }
+    await expectTarget(page.getByTestId('activation-act'));
+    await expectTarget(page.getByTestId('activation-back'));
+    await expectNoSeriousViolations(page, 'categories: activation review (phone)');
+    await page.getByTestId('activation-act').click();
+    await expect(page.locator('dialog[open]').getByTestId('activation-ack')).toBeVisible();
+    await expectDialogFits(page.locator('dialog[open]'));
+    await expectTarget(page.getByTestId('activation-ack-back'));
+    await expectTarget(page.getByTestId('activation-ack-act'));
+    await expectNoSeriousViolations(page, 'categories: activation question (phone)');
+    await page.getByTestId('activation-ack-act').click();
+    await expect(page.getByTestId('activation-done')).toBeVisible();
+    await expectTarget(page.getByTestId('activation-open'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: activation done (phone)');
+  });
+
+  test('the refusals of an activation fit: each is inside the screen and the problems lead to files by targets', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin#category-activation-invalid');
+    await loginToActivation(page);
+    await page.getByTestId('activation-act').click();
+    await expect(page.getByTestId('activation-problems')).toBeVisible();
+    await expectInsideScreen(page.getByTestId('activation-refusal'));
+    for (const link of await page.getByTestId('activation-problems').getByRole('link').all()) {
+      await expectTarget(link);
+      await expectInsideScreen(link);
+    }
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: activation invalid (phone)');
+    await useScenario(request, 'category-admin#category-activation-overtaken');
+    await page.reload();
+    await expect(page.getByTestId('activation-sheet')).toBeVisible();
+    await page.getByTestId('activation-act').click();
+    await expect(page.getByTestId('activation-refusal')).toHaveAttribute('data-kind', 'overtaken');
+    await expectInsideScreen(page.getByTestId('activation-refusal'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: activation overtaken (phone)');
+  });
+
+  test('the review that has nothing to activate and the one of a delivered category fit', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'category-admin');
+    await loginToCategories(page, activateAddress('supplier-assessment'), 'activation-view');
+    await expect(page.getByTestId('activation-no-changes')).toBeVisible();
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: activation, nothing to activate (phone)');
+    await page.goto(activateAddress('samm'));
+    await expect(page.getByTestId('activation-delivered')).toBeVisible();
+    await expectTarget(page.getByTestId('activation-back'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'categories: activation, delivered (phone)');
   });
 });
