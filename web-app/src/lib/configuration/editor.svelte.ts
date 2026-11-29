@@ -165,7 +165,9 @@ export class ConfigurationEditor {
    * @returns what a person who has typed is told, or `null` for nothing to tell
    */
   async followed(commit: string): Promise<Refusal | null> {
-    if (commit === this.ownCommit || commit === this.head) return null;
+    // A server tells the commit when it is made, which is before it answers the save: while the save is under way the event is
+    // the save's own, and the answer says whether it was overtaken. The page reads the configuration again when it is saved.
+    if (this.working || commit === this.ownCommit || commit === this.head) return null;
     const typed = this.dirty;
     const replaced = await this.reread();
     if (replaced === null) return null;

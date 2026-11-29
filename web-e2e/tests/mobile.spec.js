@@ -129,6 +129,21 @@ import {
   loginToEditor,
   openForm,
 } from './helpers/categories.js';
+import {
+  CONFIGURATION_ADDRESS,
+  SETTINGS_ADDRESS,
+  addRepository,
+  atAddress,
+  confirmByPassword,
+  loginToConfiguration,
+  loginToNoRight,
+  loginToStart,
+  reviewDeletion,
+  saveAnswered,
+  setting,
+  tableOf,
+  typeMaxAge,
+} from './helpers/configuration.js';
 
 /**
  * The phone layout (pm-web-app design, below 768 px): the rail gives way to the bottom bar with "More".
@@ -2467,5 +2482,228 @@ test.describe('at 390 px', () => {
     await expectTarget(page.getByTestId('activation-back'));
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'categories: activation, delivered (phone)');
+  });
+  test('the configuration fits: the lists, the acts of a row and of the form are targets, nothing is wider than the screen', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    await expectNoSideways(page);
+    await expectInsideScreen(page.getByTestId('configuration-sheet'));
+    for (const key of ['repositories', 'rights', 'categories']) {
+      const table = tableOf(page, key);
+      await table.scrollIntoViewIfNeeded();
+      await expectInsideScreen(table);
+      // The acts of the first row and the act that adds one are targets of the phone size.
+      const buttons = table.getByRole('row').nth(1).getByRole('button');
+      for (const button of await buttons.all()) {
+        await expectTarget(button);
+        await expectInsideScreen(button);
+      }
+      await expectTarget(table.getByRole('button', { name: 'Add row' }));
+    }
+    await expectTarget(setting(page, '/step-up/max-age').getByRole('textbox'));
+    await expectTarget(setting(page, '/step-up/enabled').getByRole('switch'));
+    await expectInsideScreen(page.getByTestId('category-overview'));
+    for (const table of await page.getByTestId('category-overview').locator('table').all()) {
+      await expectInsideScreen(table);
+    }
+    for (const link of await page.getByTestId('configuration-history').getByRole('link').all()) {
+      await expectTarget(link);
+      await expectInsideScreen(link);
+    }
+    await typeMaxAge(page);
+    await expectTarget(page.getByTestId('configuration-save'));
+    await expectInsideScreen(page.getByTestId('configuration-save-state'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration (phone)');
+  });
+
+  test('the dialog of a repository and the dialog of the actions inside the dialog of a right fit and their controls are targets', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    await addRepository(page, 'audit-evidence');
+    await tableOf(page, 'repositories')
+      .getByRole('button', { name: 'Edit row 14', exact: true })
+      .scrollIntoViewIfNeeded();
+    await tableOf(page, 'repositories')
+      .getByRole('button', { name: 'Edit row 14', exact: true })
+      .click();
+    const row = page.locator('dialog[open]');
+    await expectDialogFits(row);
+    for (const control of await row.getByRole('textbox').all()) await expectTarget(control);
+    await expectTarget(row.getByRole('combobox'));
+    await expectTarget(row.getByRole('button', { name: 'Cancel' }).last());
+    await expectTarget(row.getByRole('button', { name: 'Apply changes' }));
+    await expectNoSeriousViolations(page, 'configuration: a repository (phone)');
+    await row.getByRole('button', { name: 'Cancel' }).last().click();
+    await tableOf(page, 'rights')
+      .getByRole('button', { name: 'Edit row 2', exact: true })
+      .scrollIntoViewIfNeeded();
+    await tableOf(page, 'rights').getByRole('button', { name: 'Edit row 2', exact: true }).click();
+    const outer = page.getByRole('dialog', { name: 'Access: row 2' });
+    await expectInsideScreen(outer);
+    await expectNoSeriousViolations(page, 'configuration: a right (phone)');
+    const actions = outer.getByTestId('table--actions');
+    await actions.scrollIntoViewIfNeeded();
+    for (const button of await actions.getByRole('row').nth(1).getByRole('button').all()) {
+      await expectTarget(button);
+    }
+    await expectTarget(actions.getByRole('button', { name: 'Add row' }));
+    await actions.getByRole('button', { name: 'Add row' }).click();
+    const inner = page.getByRole('dialog', { name: 'May: new row' });
+    await expectDialogFits(inner);
+    await expectTarget(inner.getByRole('combobox'));
+    await expectTarget(inner.getByRole('button', { name: 'Add to the list' }));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: the actions of a right (phone)');
+  });
+
+  test('the notices of the configuration fit: the head, the violations, the overtaken save and the password are inside the screen', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin#configuration-rejected-head');
+    await loginToConfiguration(page);
+    await expectInsideScreen(page.getByTestId('head-notice'));
+    await expectInsideScreen(page.getByTestId('head-violations'));
+    await expectInsideScreen(page.getByTestId('save-rejected-note'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: a rejected head (phone)');
+    await useScenario(request, 'config-admin#configuration-invalid');
+    await page.reload();
+    await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    await typeMaxAge(page);
+    await saveAnswered(page, 422);
+    await expectInsideScreen(page.getByTestId('violations'));
+    for (const line of await page.getByTestId('violations').getByRole('listitem').all()) {
+      await expectInsideScreen(line);
+    }
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: the violations (phone)');
+    await useScenario(request, 'config-admin#configuration-overtaken');
+    await page.reload();
+    await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    await page.locator('[data-pointer="/drafts/expiry"] input').fill('P3D');
+    await saveAnswered(page, 409);
+    await expectInsideScreen(page.getByTestId('refusal'));
+    await expectInsideScreen(page.getByTestId('overtaken-replaced'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: overtaken (phone)');
+    await useScenario(request, 'config-admin#configuration-step-up');
+    await confirmByPassword(page);
+    await page.reload();
+    await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    await typeMaxAge(page);
+    await page.getByTestId('configuration-save').click();
+    await expectDialogFits(
+      page.locator('dialog[open]').filter({ has: page.getByTestId('configuration-password') }),
+    );
+    await expectTarget(page.getByTestId('configuration-password'));
+    await expectTarget(page.getByTestId('configuration-confirm'));
+    await expectNoSeriousViolations(page, 'configuration: the password (phone)');
+  });
+
+  test('the changes of a commit and the repositories that need a look fit: the record and the tables are inside the screen', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin#configuration-repositories-pending');
+    await loginToConfiguration(page, atAddress('7c3a9d1'), 'configuration-record');
+    await expectInsideScreen(page.getByTestId('repository-states-table'));
+    await expectInsideScreen(page.getByTestId('history-table'));
+    await expectInsideScreen(page.getByTestId('configuration-record'));
+    for (const group of await page.getByTestId('configuration-record').locator('summary').all()) {
+      await expectTarget(group);
+      await expectInsideScreen(group);
+    }
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: the changes of a commit (phone)');
+  });
+
+  test('the sentence of a person without the right fits, and the way from the settings is a target', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToNoRight(page);
+    await expectInsideScreen(page.getByTestId('configuration-no-right'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: no right (phone)');
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page, SETTINGS_ADDRESS, 'settings-view');
+    await expectTarget(page.getByTestId('settings-configuration'));
+    await expectNoSeriousViolations(page, 'settings: the way to the configuration (phone)');
+    await page.getByTestId('settings-configuration').click();
+    await expect(page).toHaveURL(CONFIGURATION_ADDRESS);
+  });
+
+  test('the empty installation fits: the notice of the start page and the first save', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'new-installation');
+    await loginToStart(page, 'configuration-notice');
+    await expectInsideScreen(page.getByTestId('configuration-notice'));
+    await expectTarget(page.getByTestId('configuration-notice-open'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'start: the empty installation (phone)');
+    await page.getByTestId('configuration-notice-open').click();
+    await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    await expectInsideScreen(page.getByTestId('head-notice'));
+    await addRepository(page, 'samm-assessments');
+    await expectTarget(page.getByTestId('configuration-save'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'configuration: the empty installation (phone)');
+  });
+
+  test('the expired repositories fit: the entry and its act are targets, the question and its refusals are inside the screen', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await loginToStart(page);
+    await expectNoSideways(page);
+    const entries = page.locator('li[data-kind="expired"]');
+    for (const entry of await entries.all()) {
+      await entry.scrollIntoViewIfNeeded();
+      await expectInsideScreen(entry);
+    }
+    for (const act of await page.getByTestId('due-expired-act').all()) {
+      await expectTarget(act);
+      await expectInsideScreen(act);
+    }
+    await expectNoSeriousViolations(page, 'start: expired repositories (phone)');
+    await reviewDeletion(page, 'isms-incidents-2018');
+    await expectDialogFits(page.locator('dialog[open]'));
+    await expectTarget(page.getByTestId('expired-back'));
+    await expectTarget(page.getByTestId('expired-act'));
+    await expectNoSeriousViolations(page, 'start: the question before a deletion (phone)');
+    await useScenario(request, 'catalog-admin#repository-deletion-git-unavailable');
+    await page.getByTestId('expired-act').click();
+    await expect(page.getByTestId('expired-failure')).toBeVisible();
+    await expectDialogFits(page.locator('dialog[open]'));
+    await expectInsideScreen(page.getByTestId('expired-failure'));
+    await expectNoSeriousViolations(page, 'start: a deletion that failed (phone)');
+    await page.getByTestId('expired-back').click();
+    await useScenario(request, 'catalog-admin#repository-deletion-step-up');
+    await confirmByPassword(page);
+    await page.reload();
+    await expect(page.getByTestId('due-list')).toBeVisible();
+    await reviewDeletion(page, 'isms-incidents-2018');
+    await page.getByTestId('expired-act').click();
+    await expectTarget(page.getByTestId('expired-password'));
+    await expectTarget(page.getByTestId('expired-confirm'));
+    await expectNoSeriousViolations(page, 'start: the password before a deletion (phone)');
+    await page.getByTestId('expired-password').fill('secret');
+    await page.getByTestId('expired-confirm').click();
+    await expect(page.getByTestId('due-deleted')).toBeVisible();
+    await expectInsideScreen(page.getByTestId('due-deleted'));
+    await expectNoSideways(page);
+    await expectNoSeriousViolations(page, 'start: a repository was deleted (phone)');
   });
 });

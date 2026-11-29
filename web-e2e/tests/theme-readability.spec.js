@@ -124,6 +124,18 @@ import {
   editAddress,
   openForm,
 } from './helpers/categories.js';
+import {
+  CONFIGURATION_ADDRESS,
+  CONFIGURATION_PATH,
+  SETTINGS_ADDRESS,
+  addRepository,
+  atAddress,
+  confirmByPassword,
+  listAlso,
+  openActionsOfSecondRight,
+  reviewDeletion,
+  typeMaxAge,
+} from './helpers/configuration.js';
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical.
@@ -3674,6 +3686,421 @@ for (const theme of ['light', 'dark']) {
         await expectNoSeriousViolations(
           page,
           `categories: ${name} (${scenario}, ${theme}, ${language})`,
+        );
+      });
+    }
+  }
+}
+
+/**
+ * The configuration editor, the empty installation and the expired repositories of the start page (UC-OPS-1, UC-OPS-2,
+ * UC-OPS-4, UC-OPS-6): the page clean, with the changes of a commit, with each head that is not in force, the violations of
+ * a save, a save that was overtaken, saved, refused and asked for the password; the dialogs of a row and of the actions of a
+ * right; a person without the right; the way to it from the settings and the start page; the empty installation; the Due list
+ * with the expired repositories, the question before a deletion and each refusal. Each is reached on the page after the theme
+ * and the language are chosen, which reload it, so what a state needs (a click, a route, a typed text) is done by `prepare`.
+ * Both themes, one of each kind in German too, the clock pinned.
+ */
+const CONFIGURATION_GERMAN = new Set();
+
+/**
+ * Marks a state of `CONFIGURATION_STATES` as audited in German too: the mark is on the state itself, so a rename or a removal
+ * cannot leave a second list behind.
+ *
+ * @param state an entry of the table
+ * @returns the same entry
+ */
+function inGermanToo(state) {
+  CONFIGURATION_GERMAN.add(state);
+  return state;
+}
+
+/** Changes a length of time and saves, so that the server answers with what the state holds. */
+async function saveChanged(page) {
+  await typeMaxAge(page);
+  await page.getByTestId('configuration-save').click();
+}
+
+/** Opens the question before the deletion of the first expired repository. */
+async function askToDelete(page) {
+  await reviewDeletion(page);
+}
+
+const CONFIGURATION_STATES = [
+  inGermanToo([
+    'the configuration',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-sheet',
+    async () => {},
+  ]),
+  inGermanToo([
+    'the changes of a commit',
+    'config-admin',
+    atAddress('7c3a9d1'),
+    'configuration-view',
+    'configuration-record',
+    async () => {},
+  ]),
+  [
+    'the first change of the history',
+    'config-admin',
+    atAddress('0b9d2e4'),
+    'configuration-view',
+    'configuration-record',
+    async () => {},
+  ],
+  [
+    'a change that is not in the history',
+    'config-admin',
+    atAddress('0000000'),
+    'configuration-view',
+    'history-diff',
+    async () => {},
+  ],
+  [
+    'a history that cannot be read',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-history',
+    async (page) => {
+      await refuseRead(page, '**/api/v1/admin/configuration/history', 503, {
+        outcome: 'GIT_UNAVAILABLE',
+      });
+      await page.reload();
+    },
+  ],
+  [
+    'a configuration that cannot be read',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'notice',
+    async (page) => {
+      await refuseRead(page, `**${CONFIGURATION_PATH}`, 503, { outcome: 'GIT_UNAVAILABLE' });
+      await page.reload();
+    },
+  ],
+  [
+    'a form that is changed',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-save-state',
+    async (page) => {
+      await typeMaxAge(page);
+      await addRepository(page);
+    },
+  ],
+  [
+    'the dialog of a repository',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'table--repositories',
+    async (page) => {
+      await page
+        .getByTestId('table--repositories')
+        .getByRole('button', { name: 'Edit row 1', exact: true })
+        .click();
+      await expect(page.locator('dialog[open]')).toBeVisible();
+    },
+  ],
+  inGermanToo([
+    'the actions of a right, a dialog inside a dialog',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'table--actions',
+    openActionsOfSecondRight,
+  ]),
+  inGermanToo([
+    'a head that broke the rules',
+    'config-admin#configuration-rejected-head',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'head-violations',
+    async () => {},
+  ]),
+  [
+    'a head that was not signed',
+    'config-admin#configuration-rejected-unsigned',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'head-notice',
+    async () => {},
+  ],
+  inGermanToo([
+    'a head written by a newer version',
+    'config-admin#configuration-newer-version-head',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'save-newer-note',
+    async () => {},
+  ]),
+  [
+    'repositories that are not served',
+    'config-admin#configuration-repositories-pending',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'repository-states-table',
+    async () => {},
+  ],
+  inGermanToo([
+    'the violations of a save',
+    'config-admin#configuration-invalid',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'violations',
+    saveChanged,
+  ]),
+  [
+    'the violations of the switches of the categories',
+    'config-admin#configuration-kind-required',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'violations',
+    saveChanged,
+  ],
+  inGermanToo([
+    'a save that another administrator overtook',
+    'config-admin#configuration-overtaken',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'overtaken-replaced',
+    async (page) => {
+      await page.getByTestId('configuration-sheet').waitFor();
+      await page.locator('[data-pointer="/drafts/expiry"] input').fill('P3D');
+      await page.getByTestId('configuration-save').click();
+    },
+    'config-admin#configuration-overtaken-reread',
+  ]),
+  [
+    'a save that the Git server cannot take',
+    'config-admin#configuration-git-unavailable',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'refusal',
+    saveChanged,
+  ],
+  [
+    'a save that changes nothing',
+    'config-admin#configuration-saved',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'refusal',
+    saveChanged,
+  ],
+  inGermanToo([
+    'a configuration that is saved',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'saved-notice',
+    saveChanged,
+    'config-admin#configuration-saved',
+  ]),
+  [
+    'a configuration back from the confirmation of the identity',
+    'config-admin#configuration-step-up',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'waited-notice',
+    async (page) => {
+      await typeMaxAge(page);
+      await page.getByTestId('configuration-save').click();
+    },
+    'config-admin#configuration-stepped-up',
+  ],
+  [
+    'a save that asks for the password',
+    'config-admin#configuration-step-up',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-password',
+    async (page) => {
+      await confirmByPassword(page);
+      await page.reload();
+      await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+      await saveChanged(page);
+    },
+    'config-admin#configuration-stepped-up',
+  ],
+  inGermanToo([
+    'a person who may not administer the configuration',
+    'workshop',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-no-right',
+    async () => {},
+  ]),
+  [
+    'the settings of a configuration administrator',
+    'config-admin',
+    SETTINGS_ADDRESS,
+    'settings-view',
+    'settings-configuration-section',
+    async () => {},
+  ],
+  inGermanToo([
+    'the empty installation',
+    'new-installation',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'head-notice',
+    async () => {},
+  ]),
+  [
+    'the empty installation with its first repository',
+    'new-installation',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-save-state',
+    (page) => addRepository(page, 'samm-assessments'),
+  ],
+  [
+    'the first save that is invalid',
+    'new-installation#first-configuration-invalid',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'violations',
+    async (page) => {
+      await addRepository(page, 'samm-assessments');
+      await page.getByTestId('configuration-save').click();
+    },
+  ],
+  [
+    'the empty installation whose only change was rejected',
+    'new-installation#first-configuration-rejected-head',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'save-rejected-note',
+    async () => {},
+  ],
+  inGermanToo([
+    'the start page of the empty installation',
+    'new-installation',
+    '/',
+    'due-view',
+    'configuration-notice',
+    async () => {},
+  ]),
+  [
+    'the start page with a head that is not in force',
+    'config-admin#configuration-rejected-head',
+    '/',
+    'due-view',
+    'configuration-notice',
+    async () => {},
+  ],
+  inGermanToo([
+    'the start page with the expired repositories',
+    'catalog-admin',
+    '/',
+    'due-view',
+    'due-expired-facts',
+    async () => {},
+  ]),
+  inGermanToo([
+    'the question before a deletion',
+    'catalog-admin',
+    '/',
+    'due-view',
+    'expired-dialog',
+    askToDelete,
+  ]),
+  inGermanToo([
+    'a repository that was deleted',
+    'catalog-admin',
+    '/',
+    'due-view',
+    'due-deleted',
+    async (page) => {
+      await askToDelete(page);
+      await page.getByTestId('expired-act').click();
+    },
+    'catalog-admin#repository-deleted',
+  ]),
+  [
+    'a deletion back from the confirmation of the identity',
+    'catalog-admin#repository-deletion-step-up',
+    '/',
+    'due-view',
+    'expired-returned',
+    async (page) => {
+      await askToDelete(page);
+      await page.getByTestId('expired-act').click();
+    },
+    'catalog-admin#repository-deletion-stepped-up',
+  ],
+  [
+    'a deletion that asks for the password',
+    'catalog-admin#repository-deletion-step-up',
+    '/',
+    'due-view',
+    'expired-password',
+    async (page) => {
+      await confirmByPassword(page);
+      await page.reload();
+      await expect(page.getByTestId('due-list')).toBeVisible();
+      await askToDelete(page);
+      await page.getByTestId('expired-act').click();
+    },
+    'catalog-admin#repository-deletion-stepped-up',
+  ],
+  inGermanToo([
+    'a deletion while the Git server is down',
+    'catalog-admin#repository-deletion-git-unavailable',
+    '/',
+    'due-view',
+    'expired-failure',
+    async (page) => {
+      await askToDelete(page);
+      await page.getByTestId('expired-act').click();
+    },
+  ]),
+  inGermanToo([
+    'a deletion before the retention has ended',
+    'catalog-admin',
+    '/',
+    'due-view',
+    'expired-failure',
+    async (page) => {
+      await listAlso(page, 'isms-incidents-2019', '2026-12-31');
+      await page.reload();
+      await reviewDeletion(page, 'isms-incidents-2019');
+      await page.getByTestId('expired-act').click();
+    },
+  ]),
+];
+
+for (const theme of ['light', 'dark']) {
+  for (const language of ['en', 'de']) {
+    for (const state of CONFIGURATION_STATES) {
+      const [name, scenario, address, view, shown, prepare, after = scenario] = state;
+      if (language === 'de' && !CONFIGURATION_GERMAN.has(state)) continue;
+      test(`configuration: ${name} of ${scenario} at ${address} in the ${theme} theme in ${language}`, async ({
+        page,
+        request,
+      }) => {
+        await useScenario(request, scenario);
+        await pinClock(page);
+        await login(page, address.split('?')[0] === '/' ? '/' : address);
+        await page.evaluate(
+          (value) => window.localStorage.setItem('audit_notary_locale', value),
+          language,
+        );
+        await useTheme(page, theme);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await expect(page.getByTestId(view).first()).toBeVisible();
+        await expectScenario(request, scenario);
+        await prepare(page, request, language);
+        await shownInScenario(page, request, after, shown);
+        await expectNoSeriousViolations(
+          page,
+          `configuration: ${name} (${scenario}, ${theme}, ${language})`,
         );
       });
     }

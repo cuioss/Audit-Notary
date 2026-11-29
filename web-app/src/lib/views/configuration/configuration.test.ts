@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import type { ConfigurationSaved } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
 import { status } from '../../stores/app';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -419,6 +420,30 @@ describe('saving', () => {
     expect(
       kit.requests.filter((request) => request === 'GET /api/v1/admin/configuration'),
     ).toHaveLength(reads);
+  });
+
+  it('does not tell the own save as the change of someone else when its event comes before the answer', async () => {
+    const kit = await open();
+    await editAge();
+    let answer: (saved: ConfigurationSaved) => void = () => {};
+    const sending = vi.spyOn(apiClient, 'saveConfiguration').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await save();
+    // The server tells the commit when it is made, which is before it answers the save.
+    kit.emit('configuration-applied', { commit: 'f2a5c88' });
+    answer({
+      outcome: 'SAVED',
+      commit: 'f2a5c88',
+      at: '2026-11-26T10:20:00Z',
+      applicationVersion: '0.1.0-SNAPSHOT',
+    });
+    await screen.findByTestId('saved-notice');
+    expect(screen.queryByTestId('refusal')).not.toBeInTheDocument();
+    sending.mockRestore();
   });
 
   it('says that nothing was saved where the server finds no change', async () => {

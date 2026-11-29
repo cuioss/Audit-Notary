@@ -112,6 +112,19 @@ its draft, the saved notes the draft would fail) and the shared steps: the sign-
 ids of the rows (`listedDefinitions`), the question about the documents that would fail (`askAboutFailingDocuments`, which waits
 for the dialog to be open: its content is in the page from the start), the text of a file (`typeIntoFile`, `fileSelection`)
 
+|`tests/helpers/configuration.js`
+|The addresses and paths of the configuration editor (`/settings/configuration` with its `at`, the administration paths, the deletion
+of a repository), the static fixtures (the thirteen repositories and the twelve rights of the mock, the six commits of its history
+with the words of each row, the seven categories at a glance, the two expired repositories with what the entry and the question
+say of them, the day a deletion is recorded) and the shared steps: the sign-in at the editor, at the sentence of a person without
+the right and at the start page (`loginToConfiguration`, `loginToNoRight`, `loginToStart`, each with the clock pinned by `pinClock`
+of `incidents.js`, which also fixes the "n days overdue" of an expired repository), the field and the lists of the form (`setting`,
+`tableOf`, `listOf`, `typeMaxAge`, `addRepository`), the installation that confirms by password (`confirmByPassword`), the save
+that waits for its answer (`saveAnswered`), the counts of the reads and of the administration requests (`countReads`,
+`adminRequests`, the mock records only what changes something) and the bodies of the saves and of the deletions
+(`saveBodies`, `deletions`), the question before a deletion (`reviewDeletion`, which waits for the dialog to be open: it renders
+only once an item is chosen) and `listAlso`, which adds a repository to the Due list so that a refusal of the server can be walked
+
 |`tests/helpers/isms-risks.js`
 |The addresses and paths of the risk register (the list, a risk and an earlier release of it, a new risk with or without an
 origin, the release and the comparison), the static fixtures (the eight risks of the mock in the order of the register with the
@@ -137,7 +150,9 @@ session
 |The rail offers the eight lenses and marks the current one; the search opens a view; the Due list leads to the
 document address; an unknown address answers with the not-found view; the editor and the review of the definitions of a category
 (`/categories/{category}/edit` with its `file`, `/categories/{category}/activate`) open and reload into the same view for a
-category administrator
+category administrator; the editor of the configuration (`/settings/configuration` with its `at`) opens and reloads into the same view
+for a configuration administrator, says in a sentence that it is not theirs to anyone else, and keeps its name rules (a name it does
+not admit is ignored, one given twice is not found)
 
 |`first-login.spec.js`
 |Every address leads to the first-login form until the entry is saved; a refused team is shown at its field
@@ -311,6 +326,28 @@ fail, the acknowledgement carried by the second request and kept across the fres
 that stays off) and each refusal (another activation first, a draft that changed, a draft that is invalid with the links to its
 files, the Git server down, a refusal without words); and German
 
+|`configuration.spec.js`
+|The configuration editor, the empty installation and the expired repositories (UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6, AUN-WEB-3,
+AUN-WEB-6), against `config-admin`, `new-installation`, `catalog-admin` and `read-only` and their `configuration-*`,
+`first-configuration-*` and `repository-*` states: the page read (the repositories, the rights, the categories and the settings as
+one form, what is in force, the categories at a glance that follow the value being edited and write nothing, the history with the
+changes of a chosen commit read row by row and with periods in words, an unknown or unreadable entry, a history that cannot be
+read); the lists of the form edited in dialogs over a copy, the actions of a right in a dialog inside the dialog of its row, the
+question before the page is left; the save (the whole value on top of the head, the second save that changes nothing, the Git
+server that cannot be reached, a refusal without words, the own event of the save that is no change of someone else); the
+confirmation of the identity last (the app that leaves for it and takes the typed changes back in `sessionStorage`, the changes
+that could not be kept, the password in a dialog, a cancel); the violations of a save (listed once with their place in words, marked
+at their field and row, before the identity is asked) and the switches of the categories; the save that another administrator
+overtook (carried over section by section, the sections both changed, a change told by the event stream); the head that is not in
+force (broke the rules, not signed, written by a newer version) and the repositories that are not served or were deleted; the
+person without the right (no request sent, `workshop`, `read-only`, `category-admin`, `catalog-admin`); the empty installation (the
+editor, the notice on the start page, the first save with the confirmation of the identity, its violations, a first change that was
+rejected); the way to the editor (the settings, the notice of the start page for a configuration administrator only); the expired
+repositories on the start page (the facts, the days overdue, no link), the question before a deletion (what leaves the application and
+what stays with the operator, closing it does nothing), the deletion (the notice, the list read again, the confirmation of the
+identity and the question asked again on the return with the note that nothing is deleted yet, the password) and each refusal (Git
+server down, retention not ended, not served any more, no right); and German
+
 |`theme-readability.spec.js`
 |The axe-core audit of every view in both themes, and of the states of the documents lens, the release, the palette, the
 catalogs lens, the directory pages, the SAMM completion (the forms with their refusals and notices, the targets, the
@@ -330,7 +367,10 @@ refusals of an origin, the note of a transfer the model does not name, the revie
 comparison, the gaps of a scope comparison, the gaps of a scope and the transfer on a threat model) and the definitions of the categories (the list and its
 refusals, the new category and the copy with their refusals, the editor clean, kept, not yet kept and refused, with the problems of
 a check, the form, the output and a version activated meanwhile, a delivered category, the review of an activation with its
-question, the password, the seal of the done activation and each refusal), each in both themes and in both languages
+question, the password, the seal of the done activation and each refusal) and the configuration (the editor clean, with the changes of a commit,
+a changed form and the dialogs of a row and of the actions of a right, each head that is not in force, the violations of a save, a save
+overtaken, saved, refused and asked for the password, the person without the right, the empty installation and its notice) and the expired
+repositories of the start page (the entries, the question, the deleted notice and each refusal), each in both themes and in both languages
 
 |`fonts.spec.js`
 |Every request stays on the own origin, and Inter is loaded
@@ -360,14 +400,17 @@ origin, the release and the comparison, the gaps of a scope (*Create risk* and t
 stacked table) and the transfer on the threats of a model; in the definitions of the categories the list and the dialog of a new category with their
 targets, the editor (the files as targets, the text of a file inside the screen and scrolling in itself, the acts, the form, the
 output and the problems with their target), a delivered category with its copy, and the review of an activation (the changes and
-the report inside the screen, the acts, the question, the done page and the refusals); axe on each page
+the report inside the screen, the acts, the question, the done page and the refusals); the configuration editor (the lists and
+the acts of their rows as targets, the dialog of a row and the dialog of the actions inside the dialog of a right, the notices
+of a head, the violations and an overtaken save, the changes of a commit, the sentence of a person without the right), the empty
+installation and the expired repositories of the start page (the entries, the question, its refusals and the password); axe on each page
 |===
 
 A new view gets its address in `navigation.spec.js` and its audit in `theme-readability.spec.js`; a new profile of
 `web-mock` gets the spec of the flow it exists for.
 
-The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, `isms-risks.spec.js`, `categories.spec.js`, the audit rows and the
-phone checks of the lenses Incidents and ISMS and of the definitions of the categories) pins it with `pinClock` to `2026-11-26T10:00:00Z`, the instant the mock reads at, and a test that wants
+The clock of the page is the real one. A spec that tells a deadline or a review date (`incidents.spec.js`, `incidents-release.spec.js`, `isms.spec.js`, `isms-risks.spec.js`, `categories.spec.js`, `configuration.spec.js`, the audit rows and the
+phone checks of the lenses Incidents and ISMS, of the definitions of the categories and of the configuration) pins it with `pinClock` to `2026-11-26T10:00:00Z`, the instant the mock reads at, and a test that wants
 another day (a deadline the page has overtaken) pins that and reloads.
 
 A test that depends on the state of the mock says so: `useScenario` checks that the mock answered the profile and the
