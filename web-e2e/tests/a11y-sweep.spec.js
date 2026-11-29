@@ -9,6 +9,7 @@ import {
   motionOnPage,
   settle,
   smallTargets,
+  walkWithTab,
 } from './helpers/a11y.js';
 import { pinClock } from './helpers/incidents.js';
 import { useScenario } from './helpers/mock.js';
@@ -188,12 +189,44 @@ test.describe('the scan for targets', () => {
       `<nav><a href="#a">A</a> or <a href="#b">B</a></nav>
        <p>Read the <a href="#c">docs</a> for details</p>
        <p>See <a href="#d">more</a></p>
-       <div><a href="#e">E</a> <a href="#f">F</a></div>`,
+       <div><a href="#e">E</a> <a href="#f">F</a></div>
+       <nav><a href="#g">G</a> or <a href="#h">H</a> or <a href="#i">I</a> or <a href="#j">J</a></nav>
+       <p>Read the <a href="#k">docs</a> and the <a href="#l">FAQ</a> for details</p>`,
     );
     const small = await smallTargets(page);
-    expect(small.map(({ name }) => name.replace(/ ".*"$/, ''))).toHaveLength(4);
-    expect(small.map(({ name }) => name).join('|')).toMatch(/"A".*"B".*"E".*"F"/);
+    expect(small.map(({ name }) => /"(.*)"/.exec(name)?.[1])).toEqual([
+      'A',
+      'B',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+    ]);
   });
+});
+
+test.describe('the keyboard walk', () => {
+  // The control of the pass above: a walk that goes back to a control in the middle is a loop, and one that goes back to the
+  // first control is the end of the round.
+  for (const [name, target, end] of [
+    ['a loop to the middle', 'b1', 'jumped'],
+    ['the way back to the first control', 'b0', 'wrapped'],
+  ]) {
+    test(`ends as ${end} for ${name}`, async ({ page }) => {
+      await page.setContent(
+        `<button id="b0">0</button><button id="b1">1</button><button id="b2">2</button>
+         <script>
+           document.getElementById('b2').addEventListener('keydown', (event) => {
+             if (event.key === 'Tab') { event.preventDefault(); document.getElementById('${target}').focus(); }
+           });
+         </script>`,
+      );
+      const walk = await walkWithTab(page);
+      expect(walk.end).toBe(end);
+    });
+  }
 });
 
 test.describe('the phone, 390 px', () => {

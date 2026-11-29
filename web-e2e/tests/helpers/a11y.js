@@ -141,14 +141,23 @@ export function smallTargets(page) {
             return false;
           if (element.matches('.skip')) return false;
           if (element.tagName === 'A' && getComputedStyle(element).display === 'inline') {
-            // A link in a running text has a sentence around it: three words or more, or a word next to a single link. A row of
-            // links (a navigation, the actions of a group) has only separators, or a word like "or", between the links, so
-            // every link is a target.
-            const rest = element.parentElement?.cloneNode(true);
-            const links = rest?.querySelectorAll('a').length ?? 0;
-            rest?.querySelectorAll('a').forEach((link) => link.remove());
-            const words = (rest?.textContent ?? '').match(/\p{L}+/gu)?.length ?? 0;
-            if (words >= 3 || (links === 1 && words >= 1)) return false;
+            // A link in a running text has a sentence next to it: two words or more between it and the next link or the
+            // end of its parent, or a word next to a single link. In a row of links (a navigation, the actions of a
+            // group) only separators, or a word like "or", stand between the links, so every link is a target.
+            const parent = element.parentElement;
+            const nodes = [...(parent?.childNodes ?? [])];
+            const place = nodes.indexOf(element);
+            const side = (step) => {
+              let text = '';
+              for (let at = place + step; at >= 0 && at < nodes.length; at += step) {
+                if (nodes[at].nodeName === 'A') break;
+                text += nodes[at].textContent;
+              }
+              return text.match(/\p{L}+/gu)?.length ?? 0;
+            };
+            const links = parent?.querySelectorAll('a').length ?? 0;
+            const around = Math.max(side(-1), side(1));
+            if (around >= 2 || (links === 1 && around >= 1)) return false;
           }
           return true;
         })
@@ -178,10 +187,10 @@ export function smallTargets(page) {
  * it shows a focus ring, and the controls that no stop reached. A radio button stands for its group, as the browser has it.
  *
  * @param page the page
- * @returns `{ stops, missed, positive, end, total }`: the stops in order (`index` is the place in the document order of the controls,
+ * @returns `{ stops, missed, positive, end, jump, total }`: the stops in order (`index` is the place in the document order of the controls,
  * -1 for a stop that is no listed control), the names of the controls that were not reached, and the names of the controls
- * that put themselves in front of the order with a positive tabindex, why the walk ended (`browser`, `wrapped`, `stuck` or
- * `limit`) and the number of listed controls
+ * that put themselves in front of the order with a positive tabindex, why the walk ended (`browser`, `wrapped`, `jumped`, `stuck` or
+ * `limit`), the control a jump went to and the number of listed controls
  */
 export async function walkWithTab(page) {
   const total = await page.evaluate(
@@ -193,9 +202,10 @@ export async function walkWithTab(page) {
     { selector: REACHABLE, listSource: listControls.toString() },
   );
   const stops = [];
-  // Why the walk ended: `browser` (the focus left the page), `wrapped` (it went back to the start), `stuck` (ten presses on one
+  // Why the walk ended: `browser` (the focus left the page), `wrapped` (it went back to the first control), `jumped` (it went back to another control), `stuck` (ten presses on one
   // control) or `limit` (the presses ran out).
   let end = 'limit';
+  let jump = '';
   // A date field has three stops, so the round can need more presses than there are controls.
   for (let press = 0; press < Math.min(total * 3 + 10, 600); press += 1) {
     await page.keyboard.press('Tab');
@@ -247,7 +257,9 @@ export async function walkWithTab(page) {
       break;
     }
     if (before && !before.body && stop.index >= 0 && stop.index < before.index) {
-      end = 'wrapped';
+      // Only the way back to the first control is the end of a round; a jump to any other control is a loop.
+      end = stop.index === stops[0]?.index ? 'wrapped' : 'jumped';
+      jump = stop.name;
       break;
     }
     const run = stops.slice(-10);
@@ -279,7 +291,7 @@ export async function walkWithTab(page) {
       .filter((element) => Number(element.getAttribute('tabindex')) > 0)
       .map((element) => element.tagName.toLowerCase()),
   );
-  return { stops, missed, positive, end, total };
+  return { stops, missed, positive, end, jump, total };
 }
 
 /**
@@ -290,7 +302,7 @@ export async function walkWithTab(page) {
  * @param view the name of the view, for the message
  */
 export async function expectKeyboardWalk(page, view) {
-  const { stops, missed, positive, end, total } = await walkWithTab(page);
+  const { stops, missed, positive, end, jump, total } = await walkWithTab(page);
   const real = stops.filter((stop) => !stop.body);
   expect(positive, `${view}: a positive tabindex puts a control in front of the order`).toEqual([]);
   const last = real.slice(-3).map((stop) => `${stop.index} ${stop.name}`);
@@ -301,6 +313,9 @@ export async function expectKeyboardWalk(page, view) {
   // The end of the walk: the focus leaves the page or goes back to the start, or, in a headless browser that does not hand the
   // focus to its chrome, it stays on the last control. It stays anywhere else when a control holds it (a trap), and the presses
   // never run out on a page whose controls all have stops.
+  expect(end, `${view}: the focus goes back to ${jump}, not to the first control`).not.toBe(
+    'jumped',
+  );
   expect(end, `${view}: the walk ended because the presses ran out`).not.toBe('limit');
   if (end === 'stuck') {
     expect(
