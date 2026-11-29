@@ -141,11 +141,14 @@ export function smallTargets(page) {
             return false;
           if (element.matches('.skip')) return false;
           if (element.tagName === 'A' && getComputedStyle(element).display === 'inline') {
-            // A link in a running text has words around it; a row of links (a navigation, the actions of a group) has
-            // nothing but the links and their separators, so every link is a target.
+            // A link in a running text has a sentence around it: three words or more, or a word next to a single link. A row of
+            // links (a navigation, the actions of a group) has only separators, or a word like "or", between the links, so
+            // every link is a target.
             const rest = element.parentElement?.cloneNode(true);
+            const links = rest?.querySelectorAll('a').length ?? 0;
             rest?.querySelectorAll('a').forEach((link) => link.remove());
-            if (/\p{L}/u.test(rest?.textContent ?? '')) return false;
+            const words = (rest?.textContent ?? '').match(/\p{L}+/gu)?.length ?? 0;
+            if (words >= 3 || (links === 1 && words >= 1)) return false;
           }
           return true;
         })

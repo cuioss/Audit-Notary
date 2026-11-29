@@ -181,6 +181,21 @@ test.describe('reduced motion', () => {
   }
 });
 
+test.describe('the scan for targets', () => {
+  // The control of the pass below: a row of links is scanned even when a word stands between them, a link in a sentence is not.
+  test('scans a row of links, and leaves a link in a running text', async ({ page }) => {
+    await page.setContent(
+      `<nav><a href="#a">A</a> or <a href="#b">B</a></nav>
+       <p>Read the <a href="#c">docs</a> for details</p>
+       <p>See <a href="#d">more</a></p>
+       <div><a href="#e">E</a> <a href="#f">F</a></div>`,
+    );
+    const small = await smallTargets(page);
+    expect(small.map(({ name }) => name.replace(/ ".*"$/, ''))).toHaveLength(4);
+    expect(small.map(({ name }) => name).join('|')).toMatch(/"A".*"B".*"E".*"F"/);
+  });
+});
+
 test.describe('the phone, 390 px', () => {
   test.use({ viewport: PHONE_VIEWPORT });
 
