@@ -175,23 +175,69 @@ export async function initI18n(version: string | null): Promise<void> {
   }
 }
 
+/** The number of the latest language request; only that request may show its language. */
+let latestLocaleRequest = 0;
+
 /**
- * Switches the language and remembers the choice in this browser.
+ * Loads and shows a language, unless a later request overtook this one while its texts were loading.
  *
- * @param locale the chosen language
- * @returns whether the texts of that language could be loaded
+ * Two requests can overlap, and their answers can arrive in either order. The latest request wins: an overtaken
+ * request applies nothing, so the language shown and stored is always the one chosen last.
+ *
+ * @param locale the language
+ * @param remember whether to store the language as this browser's choice
+ * @returns whether the texts of that language were loaded and shown
  */
-export async function setLocale(locale: Locale): Promise<boolean> {
+async function showLocale(locale: Locale, remember: boolean): Promise<boolean> {
+  latestLocaleRequest += 1;
+  const request = latestLocaleRequest;
   const loaded = await catalogueFor(locale);
-  if (!loaded) return false;
-  try {
-    storage()?.setItem(LOCALE_STORAGE_KEY, locale);
-  } catch {
-    // Storage refused: the choice holds for this visit.
+  if (request !== latestLocaleRequest || !loaded) return false;
+  if (remember) {
+    try {
+      storage()?.setItem(LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // Storage refused: the choice holds for this visit.
+    }
   }
   currentLocale.set(locale);
   messagesStore.set(loaded);
   return true;
+}
+
+/**
+ * Switches the language and remembers the choice in this browser.
+ *
+ * Of two quick switches the last one chosen is shown and stored, whichever answer arrives first.
+ *
+ * @param locale the chosen language
+ * @returns whether the texts of that language were loaded and shown; `false` also when a later switch overtook
+ * this one
+ */
+export function setLocale(locale: Locale): Promise<boolean> {
+  return showLocale(locale, true);
+}
+
+/**
+ * Subscribes to a language chosen in another tab of this browser, so every open tab shows the same language without
+ * a reload.
+ *
+ * The language is shown but not stored again: the other tab already stored it, and a write here would report back
+ * to that tab, so two tabs would echo each other.
+ *
+ * @returns the unsubscribe function
+ */
+export function watchStoredLocale(): () => void {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  const listener = (event: StorageEvent): void => {
+    if (event.key === LOCALE_STORAGE_KEY && isLocale(event.newValue)) {
+      void showLocale(event.newValue, false);
+    }
+  };
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
 }
 
 /**
