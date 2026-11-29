@@ -518,6 +518,15 @@
     font-weight: var(--weight-medium);
   }
 
+  /* The link to the file of a problem is a target: 44 px on a phone (AUN-WEB-2). */
+  @media (max-width: 767px) {
+    .problems :global(.link) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+    }
+  }
+
   .delivered {
     display: flex;
     flex-direction: column;

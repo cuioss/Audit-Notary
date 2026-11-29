@@ -115,6 +115,14 @@ import {
   stepHeading,
   walkEmpty,
 } from './helpers/wizard.js';
+import {
+  CATEGORIES_ADDRESS,
+  LIST_PATH as CATEGORY_LIST_PATH,
+  TEST_NOTE,
+  activateAddress,
+  adminPath,
+  editAddress,
+} from './helpers/categories.js';
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical.
@@ -3150,6 +3158,518 @@ for (const theme of ['light', 'dark']) {
         await expectNoSeriousViolations(
           page,
           `isms risks: ${name} (${scenario}, ${theme}, ${language})`,
+        );
+      });
+    }
+  }
+}
+
+/**
+ * The definitions of the categories (UC-KND-2 to UC-KND-4): the list, the new category and the copy, the editor (clean, with its
+ * problems, its form and its output in each state, a keep that is refused, a version activated meanwhile, a delivered
+ * category) and the review of an activation (the diff and the report, the question, the fresh login, the seal of the done
+ * activation and each refusal). Each is reached on the page after the theme and the language are chosen, which reload it, so
+ * what a state needs (a click, a route, a typed text) is done by `prepare`. Both themes, one of each kind in German too, the
+ * clock pinned.
+ */
+const CATEGORY_GERMAN = new Set();
+
+/**
+ * Marks a state of `CATEGORY_STATES` as audited in German too: the mark is on the state itself, so a rename or a removal cannot
+ * leave a second list behind.
+ *
+ * @param state an entry of the table
+ * @returns the same entry
+ */
+function inGerman(state) {
+  CATEGORY_GERMAN.add(state);
+  return state;
+}
+
+const TEMPLATE_FILE = 'note/template.adoc';
+
+/** Answers the reads of one path with another status, then reads the page again. */
+async function refuseAndReload(page, path, status, body) {
+  await refuseRead(page, `**${path}`, status, body);
+  await page.reload();
+}
+
+/** Opens the question about the documents that would fail. */
+async function openQuestion(page) {
+  await page.getByTestId('activation-act').click();
+  await expect(page.locator('dialog[open]').getByTestId('activation-ack')).toBeVisible();
+}
+
+const CATEGORY_STATES = [
+  inGerman([
+    'the definitions',
+    'category-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'definition-list',
+    async () => {},
+  ]),
+  [
+    'the definitions of an administrator of the configuration',
+    'config-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'definition-list',
+    async () => {},
+  ],
+  [
+    'the definitions the server refuses',
+    'category-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'definitions-forbidden',
+    (page) => refuseAndReload(page, CATEGORY_LIST_PATH, 403, { outcome: 'FORBIDDEN' }),
+  ],
+  [
+    'the definitions that cannot be read',
+    'category-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'definitions-failure',
+    (page) => refuseAndReload(page, CATEGORY_LIST_PATH, 503, { outcome: 'GIT_UNAVAILABLE' }),
+  ],
+  inGerman([
+    'the new category',
+    'category-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'new-category-form',
+    async (page) => {
+      await page.getByTestId('definition-new').click();
+    },
+  ]),
+  [
+    'the new category as a copy',
+    'category-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'new-category-form',
+    async (page) => {
+      await page.getByTestId('definition-new').click();
+      await page.getByTestId('new-category-copy').selectOption({ index: 1 });
+    },
+  ],
+  [
+    'a new category whose id is of the wrong form',
+    'category-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'new-category-form',
+    async (page) => {
+      await page.getByTestId('definition-new').click();
+      await page.getByTestId('new-category-id').fill('Access Review');
+      await page.getByTestId('new-category-submit').click();
+      await expect(page.getByTestId('new-category-form')).toContainText(
+        /lower-case|Kleinbuchstaben/,
+      );
+    },
+  ],
+  [
+    'a new category whose id is taken',
+    'category-admin#category-copied',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'new-category-form',
+    async (page) => {
+      await page.getByTestId('definition-new').click();
+      await page.getByTestId('new-category-id').fill('access-review');
+      await page.getByTestId('new-category-submit').click();
+      await expect(page.getByTestId('new-category-form')).toContainText(
+        /exists already|gibt es schon/,
+      );
+    },
+  ],
+  [
+    'a new category the mock has no route for',
+    'config-admin',
+    CATEGORIES_ADDRESS,
+    'documents-view',
+    'new-category-form',
+    async (page) => {
+      await page.getByTestId('definition-new').click();
+      await page.getByTestId('new-category-id').fill('access-review');
+      await page.getByTestId('new-category-submit').click();
+      await expect(page.getByTestId('new-category-form').getByRole('alert')).toBeVisible();
+    },
+  ],
+  inGerman([
+    'the editor',
+    'category-admin',
+    editAddress(TEST_NOTE),
+    'definition-view',
+    'definition-sheet',
+    async () => {},
+  ]),
+  [
+    'the editor of an administrator of the configuration',
+    'config-admin',
+    editAddress(TEST_NOTE),
+    'definition-view',
+    'definition-sheet',
+    async () => {},
+  ],
+  inGerman([
+    'the editor at the fields, with the form they make',
+    'category-admin',
+    editAddress(TEST_NOTE, 'note/schema.json'),
+    'definition-view',
+    'definition-form-preview',
+    async () => {},
+  ]),
+  [
+    'the editor at fields that cannot be read yet',
+    'category-admin',
+    editAddress(TEST_NOTE, 'note/schema.json'),
+    'definition-view',
+    'definition-form-waiting',
+    async (page) => {
+      await page.getByTestId('file-text').fill('{ "type": "object", "properties": ');
+    },
+  ],
+  [
+    'the editor with a draft that is kept',
+    'category-admin',
+    editAddress(TEST_NOTE),
+    'definition-view',
+    'definition-save',
+    async (page) => {
+      await page.getByTestId('file-text').fill('id: test-note\nname: Revised\n');
+      await expect(page.getByTestId('definition-save')).toHaveAttribute('data-state', 'draft', {
+        timeout: 10_000,
+      });
+    },
+  ],
+  [
+    'the editor with text that is not kept yet',
+    'category-admin',
+    editAddress(TEST_NOTE),
+    'definition-view',
+    'definition-save',
+    async (page) => {
+      await page.getByTestId('file-text').fill('id: test-note\nname: Revised\n');
+      await expect(page.getByTestId('definition-save')).toHaveAttribute('data-state', 'changed');
+    },
+  ],
+  [
+    'a keep the server refuses',
+    'category-admin',
+    editAddress(TEST_NOTE),
+    'definition-view',
+    'definition-save',
+    async (page) => {
+      await page.route(`**${adminPath(TEST_NOTE, '/draft')}`, (route) =>
+        route.fulfill({
+          status: 422,
+          json: {
+            outcome: 'VALIDATION',
+            errors: [{ pointer: '/files/0/content', code: 'MAX_LENGTH' }],
+          },
+        }),
+      );
+      await page.getByTestId('file-text').fill('id: test-note\nname: Too long\n');
+      await expect(page.getByTestId('definition-save')).toHaveAttribute('data-state', 'failed', {
+        timeout: 10_000,
+      });
+    },
+  ],
+  inGerman([
+    'the editor with the problems of a check',
+    'category-admin#category-draft-problems',
+    editAddress(TEST_NOTE, 'kinds.yaml'),
+    'definition-view',
+    'file-problems',
+    async (page) => {
+      await page.getByTestId('definition-keep').click();
+      await expect(page.getByTestId('check-errors')).toBeVisible();
+    },
+  ]),
+  [
+    'the editor with a note of a check',
+    'category-admin#category-draft-problems',
+    editAddress(TEST_NOTE, 'messages_en.properties'),
+    'definition-view',
+    'file-problems',
+    async (page) => {
+      await page.getByTestId('definition-keep').click();
+      await expect(page.getByTestId('check-warnings')).toBeVisible();
+    },
+  ],
+  [
+    'the editor with the problem shown in the file',
+    'category-admin#category-draft-problems',
+    editAddress(TEST_NOTE, 'kinds.yaml'),
+    'definition-view',
+    'problem-show-0',
+    async (page) => {
+      await page.getByTestId('definition-keep').click();
+      await page.getByTestId('problem-show-0').click();
+      await expect(page.getByTestId('file-text')).toBeFocused();
+    },
+  ],
+  inGerman([
+    'the editor with the output of the template',
+    'category-admin',
+    editAddress(TEST_NOTE, TEMPLATE_FILE),
+    'definition-view',
+    'output-html',
+    async (page) => {
+      await page.getByTestId('output-show').click();
+    },
+  ]),
+  [
+    'the editor with a template that has an error',
+    'category-admin#category-preview-invalid',
+    editAddress(TEST_NOTE, TEMPLATE_FILE),
+    'definition-view',
+    'output-invalid',
+    async (page) => {
+      await page.getByTestId('output-show').click();
+    },
+  ],
+  [
+    'the editor with an output that cannot be made now',
+    'category-admin#category-preview-unavailable',
+    editAddress(TEST_NOTE, TEMPLATE_FILE),
+    'definition-view',
+    'output-unavailable',
+    async (page) => {
+      await page.getByTestId('output-show').click();
+    },
+  ],
+  [
+    'the editor with a document type without an output',
+    'category-admin',
+    editAddress(TEST_NOTE, TEMPLATE_FILE),
+    'definition-view',
+    'output-none',
+    async (page) => {
+      await page.route(`**${adminPath(TEST_NOTE, '/preview')}`, (route) =>
+        route.fulfill({ status: 200, json: { kind: 'note', html: null } }),
+      );
+      await page.getByTestId('output-show').click();
+    },
+  ],
+  [
+    'the editor with a version activated meanwhile',
+    'category-admin',
+    editAddress(TEST_NOTE),
+    'definition-view',
+    'definition-activated-meanwhile',
+    async (page, request) => {
+      await gotoState(request, 'category-activated');
+    },
+    'category-admin#category-activated',
+  ],
+  inGerman([
+    'the editor of a delivered category',
+    'category-admin',
+    editAddress('samm'),
+    'definition-view',
+    'definition-copy',
+    async () => {},
+  ]),
+  [
+    'the editor of a category that is off',
+    'category-admin',
+    editAddress('meeting-minutes'),
+    'definition-view',
+    'definition-sheet',
+    async () => {},
+  ],
+  [
+    'the copy of a delivered category',
+    'category-admin',
+    editAddress('samm'),
+    'definition-view',
+    'new-category-form',
+    async (page) => {
+      await page.getByTestId('definition-copy').click();
+    },
+  ],
+  inGerman([
+    'the review of an activation',
+    'category-admin',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'compatibility-report',
+    async () => {},
+  ]),
+  [
+    'the review where every document fits',
+    'category-admin#category-compat-clean',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'compatibility-report',
+    async () => {},
+  ],
+  [
+    'the review with nothing to activate',
+    'category-admin',
+    activateAddress('supplier-assessment'),
+    'activation-view',
+    'activation-no-changes',
+    async () => {},
+  ],
+  [
+    'the review of a delivered category',
+    'category-admin',
+    activateAddress('samm'),
+    'activation-view',
+    'activation-delivered',
+    async () => {},
+  ],
+  [
+    'the review that cannot be read',
+    'category-admin',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'notice',
+    (page) =>
+      refuseAndReload(page, adminPath(TEST_NOTE, '/compatibility'), 503, {
+        outcome: 'GIT_UNAVAILABLE',
+      }),
+  ],
+  inGerman([
+    'the question about the documents that would fail',
+    'category-admin',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-ack',
+    openQuestion,
+    'category-admin#category-activation-acknowledged',
+  ]),
+  inGerman([
+    'the activation that is done',
+    'category-admin#category-compat-clean',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-done',
+    async (page) => {
+      await page.getByTestId('activation-act').click();
+    },
+    'category-admin#category-activated',
+  ]),
+  [
+    'the activation that is done and stays off',
+    'category-admin',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-stays-off',
+    async (page) => {
+      await page.route(`**${adminPath(TEST_NOTE, '/activation')}`, (route) =>
+        route.fulfill({
+          status: 200,
+          json: {
+            outcome: 'ACTIVATED',
+            commit: 'abc1234',
+            at: '2026-11-26T10:25:00Z',
+            enabled: false,
+            excludedKinds: ['note'],
+          },
+        }),
+      );
+      await page.getByTestId('activation-act').click();
+    },
+  ],
+  [
+    'the activation that asks for the password',
+    'category-admin#category-activation-step-up',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-password',
+    async (page) => {
+      await patchRead(page, '**/api/v1/status', (body) => ({ ...body, stepUp: 'password' }));
+      await page.reload();
+      await expect(page.getByTestId('activation-sheet')).toBeVisible();
+      await page.getByTestId('activation-act').click();
+    },
+    'category-admin#category-activation-stepped-up',
+  ],
+  inGerman([
+    'the activation that another administrator made first',
+    'category-admin#category-activation-overtaken',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-refusal',
+    async (page) => {
+      await page.getByTestId('activation-act').click();
+    },
+  ]),
+  [
+    'the activation of a draft that changed',
+    'category-admin#category-changed-since-review',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-refusal',
+    async (page) => {
+      await page.getByTestId('activation-act').click();
+    },
+  ],
+  inGerman([
+    'the activation of a draft that is invalid',
+    'category-admin#category-activation-invalid',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-problems',
+    async (page) => {
+      await page.getByTestId('activation-act').click();
+    },
+  ]),
+  [
+    'the activation while the Git server is down',
+    'category-admin#category-git-unavailable',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-refusal',
+    async (page) => {
+      await page.getByTestId('activation-act').click();
+    },
+  ],
+  [
+    'the activation a refusal of the server has no words for',
+    'category-admin',
+    activateAddress(TEST_NOTE),
+    'activation-view',
+    'activation-refusal',
+    async (page) => {
+      await page.route(`**${adminPath(TEST_NOTE, '/activation')}`, (route) =>
+        route.fulfill({ status: 502, json: { outcome: 'REJECTED' } }),
+      );
+      await page.getByTestId('activation-act').click();
+    },
+  ],
+];
+
+for (const theme of ['light', 'dark']) {
+  for (const language of ['en', 'de']) {
+    for (const state of CATEGORY_STATES) {
+      const [name, scenario, address, view, shown, prepare, after = scenario] = state;
+      if (language === 'de' && !CATEGORY_GERMAN.has(state)) continue;
+      test(`categories: ${name} of ${scenario} at ${address} in the ${theme} theme in ${language}`, async ({
+        page,
+        request,
+      }) => {
+        await useScenario(request, scenario);
+        await pinClock(page);
+        await login(page, address);
+        await page.evaluate(
+          (value) => window.localStorage.setItem('audit_notary_locale', value),
+          language,
+        );
+        await useTheme(page, theme);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await expect(page.getByTestId(view).first()).toBeVisible();
+        await expectScenario(request, scenario);
+        await prepare(page, request, language);
+        await shownInScenario(page, request, after, shown);
+        await expectNoSeriousViolations(
+          page,
+          `categories: ${name} (${scenario}, ${theme}, ${language})`,
         );
       });
     }
