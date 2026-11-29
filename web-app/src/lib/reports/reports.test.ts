@@ -29,6 +29,34 @@ function model(service: string, name: string, open: number, untreated: number) {
   } as ThreatEvaluationModel;
 }
 
+describe('the helpers leave their input as it is', () => {
+  it('orders the threat evaluation into a new list, in every order', () => {
+    const served = Object.freeze([
+      model('b', 'Billing', 1, 0),
+      model('a', 'Accounts', 3, 2),
+      model('c', 'Checkout', 2, 5),
+    ]) as unknown as ThreatEvaluationModel[];
+    const before = served.map((row) => row.service.id);
+    for (const sort of ['due', 'service', 'open', 'untreated'] as const) {
+      const sorted = sortModels(served, sort, 'en');
+      expect(sorted).not.toBe(served);
+      expect(served.map((row) => row.service.id)).toEqual(before);
+    }
+    expect(sortModels(served, 'service', 'en').map((row) => row.service.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('places the direct labels without reordering the labels it was given', () => {
+    const labels = Object.freeze([
+      Object.freeze({ x: 10, y: 50 }),
+      Object.freeze({ x: 12, y: 40 }),
+      Object.freeze({ x: 14, y: 45 }),
+    ]) as unknown as { x: number; y: number }[];
+    const placed = placeLabels(labels, 13, 40, 60);
+    expect(placed).toHaveLength(3);
+    expect(labels.map((label) => label.y)).toEqual([50, 40, 45]);
+  });
+});
+
 describe('the addresses of the reports', () => {
   it('writes the canonical address with only the names that have a value', () => {
     expect(trendAddress()).toBe('/reports/samm-trend');

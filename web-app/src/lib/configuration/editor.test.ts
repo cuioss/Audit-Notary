@@ -87,4 +87,22 @@ describe('the editor of the configuration', () => {
     // The second save names the commit of the first: nobody else changed anything, so it is not overtaken.
     expect(saves).toEqual(['h0', 'h1']);
   });
+
+  it('tells it is dirty from an edit in place and from an answer that replaces the baseline', async () => {
+    const getConfiguration = vi.fn().mockResolvedValue(readAt('h0', { n: 0 }));
+    const editor = new ConfigurationEditor(word, { getConfiguration } as unknown as ApiClient);
+    await editor.open();
+    expect(editor.dirty).toBe(false);
+
+    // The form edits the value in place.
+    editor.value.n = 1;
+    expect(editor.dirty).toBe(true);
+    expect(editor.unkept).toBe(true);
+
+    // The baseline is raw state: a new answer replaces it whole, and dirty follows the replacement.
+    editor.baseline = { n: 1 };
+    expect(editor.dirty).toBe(false);
+    editor.baseline = { n: 2 };
+    expect(editor.dirty).toBe(true);
+  });
 });

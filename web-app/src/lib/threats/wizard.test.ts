@@ -81,6 +81,28 @@ async function opened(over: Record<string, unknown> = {}, draft: RecipeDraftBody
   return { wizard, ...kit };
 }
 
+describe('what the page holds and what is kept', () => {
+  it('is dirty after a change and clean again once a keep replaces the baseline', async () => {
+    const { wizard } = await opened();
+    expect(wizard.dirty).toBe(false);
+    wizard.setValue('/project', { name: 'Scheduler overview' });
+    expect(wizard.dirty).toBe(true);
+    expect(await wizard.next()).toBe(true);
+    expect(wizard.dirty).toBe(false);
+    wizard.setData({ ...wizard.data, owner: 'p-1' });
+    expect(wizard.dirty).toBe(true);
+  });
+
+  it('takes a recipe read again in another language whole, keeping what was filled in', async () => {
+    const german = { ...RECIPE, title: 'Schnellstart' };
+    const { wizard } = await opened({ getThreatRecipe: vi.fn(async () => german) });
+    wizard.setValue('/project', { name: 'Scheduler overview' });
+    await wizard.relocalise('quick-start', 'de');
+    expect(wizard.recipe).toBe(german);
+    expect(wizard.dirty).toBe(true);
+  });
+});
+
 describe('opening', () => {
   it('starts at the first step, empty, with the review date of today, and nothing to lose', async () => {
     const { wizard } = await opened();

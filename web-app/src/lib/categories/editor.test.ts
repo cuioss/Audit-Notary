@@ -44,6 +44,37 @@ const KEPT = (at = '2026-11-26T10:12:00Z', problems: never[] = []) =>
   Promise.resolve({ outcome: 'DRAFT_SAVED' as const, at, problems });
 
 describe('the editor of a category', () => {
+  it('tells what is kept nowhere from the typed texts and follows a definition that replaces the read one', () => {
+    const editor = new DefinitionEditor(
+      'test-note',
+      clientWith(() => KEPT()),
+    );
+    editor.load(DEFINITION);
+    expect(editor.unkept).toBe(false);
+    editor.edit('note/schema.json', '{"type": "object"}');
+    expect(editor.unkept).toBe(true);
+
+    // The definition is raw state: a refresh replaces it whole, and the typed texts stay unkept.
+    const moved = {
+      commit: '7a2f9c4',
+      at: '2026-11-26T09:00:00Z',
+      by: { pseudonym: 'p', name: 'Alex Example' },
+    };
+    editor.refresh({ ...DEFINITION, active: moved });
+    expect(editor.definition?.active).toEqual(moved);
+    expect(editor.unkept).toBe(true);
+
+    // A definition read again takes the place of the typed texts: nothing is kept nowhere any more.
+    editor.load({
+      ...DEFINITION,
+      files: DEFINITION.files.map((file) =>
+        file.path === 'note/schema.json' ? { ...file, content: '{"type": "object"}' } : file,
+      ),
+    });
+    expect(editor.unkept).toBe(false);
+    editor.dispose();
+  });
+
   it('starts from the draft the server holds, kept and not checked in this visit', () => {
     const editor = new DefinitionEditor(
       'test-note',
