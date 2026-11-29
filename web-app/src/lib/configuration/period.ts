@@ -54,9 +54,10 @@ export function isPeriodField(category: string, name: string): boolean {
 
 /**
  * @param value the text of a period field
- * @param locale the language
+ * @param locale the language: its words for the units, its number format and how it joins the amounts
  * @param unlimited the word for a retention without an end
- * @returns the period in words; `null` when the text is none (a text that is no period stays as it is)
+ * @returns the period in words, through `Intl.DurationFormat` where the browser has it and otherwise each amount with its
+ * unit joined as a list of units; `null` when the text is none (a text that is no period stays as it is)
  */
 export function periodWords(value: string, locale: string, unlimited: string): string | null {
   if (value === 'unlimited') return unlimited;
@@ -71,14 +72,19 @@ export function periodWords(value: string, locale: string, unlimited: string): s
     ...dateAmounts,
     ...(time === undefined ? [undefined, undefined, undefined] : timeAmounts),
   ];
-  const parts = UNITS.flatMap((unit, index) => {
+  const present = UNITS.flatMap((unit, index) => {
     const amount = amounts[index];
-    if (amount === undefined) return [];
-    return [
-      new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(
-        Number(amount),
-      ),
-    ];
+    return amount === undefined ? [] : [{ unit, amount: Number(amount) }];
   });
-  return parts.length === 0 ? null : parts.join(' ');
+  if (present.length === 0) return null;
+  if ('DurationFormat' in Intl) {
+    const duration: Partial<Record<Intl.DurationFormatUnit, number>> = {};
+    for (const { unit, amount } of present) duration[`${unit}s` as const] = amount;
+    return new Intl.DurationFormat(locale, { style: 'long' }).format(duration);
+  }
+  // A browser without `Intl.DurationFormat`: each amount with its unit, joined as the language joins a list of units.
+  const parts = present.map(({ unit, amount }) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(amount),
+  );
+  return new Intl.ListFormat(locale, { type: 'unit', style: 'long' }).format(parts);
 }

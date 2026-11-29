@@ -1,5 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isPeriodField, periodWords } from './period';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** Takes `Intl.DurationFormat` away, as a browser without it has none. */
+function withoutDurationFormat(): void {
+  const others = Object.fromEntries(
+    Object.entries(Object.getOwnPropertyDescriptors(Intl)).filter(
+      ([name]) => name !== 'DurationFormat',
+    ),
+  );
+  vi.stubGlobal('Intl', Object.create(Object.getPrototypeOf(Intl), others));
+}
 
 /** The periods of the configuration in words (rest-api.adoc, The Configuration, the Shape of the Form). */
 describe('periodWords', () => {
@@ -7,10 +21,31 @@ describe('periodWords', () => {
     expect(periodWords('P7Y', 'en', 'Without an end')).toBe('7 years');
     expect(periodWords('PT5M', 'en', 'Without an end')).toBe('5 minutes');
     expect(periodWords('P1Y2M3W4DT5H6M7S', 'en', 'x')).toBe(
-      '1 year 2 months 3 weeks 4 days 5 hours 6 minutes 7 seconds',
+      '1 year, 2 months, 3 weeks, 4 days, 5 hours, 6 minutes, 7 seconds',
     );
     expect(periodWords('P30D', 'de', 'Ohne Ende')).toBe('30 Tage');
-    expect(periodWords('P1DT12H', 'en', 'x')).toBe('1 day 12 hours');
+    expect(periodWords('P1DT12H', 'en', 'x')).toBe('1 day, 12 hours');
+  });
+
+  it.runIf('DurationFormat' in Intl)(
+    'joins the amounts through Intl.DurationFormat where the runtime has it',
+    () => {
+      expect(periodWords('P1Y2M', 'en', 'x')).toBe('1 year, 2 months');
+      expect(periodWords('P1Y2M', 'de', 'x')).toBe('1 Jahr, 2 Monate');
+    },
+  );
+
+  it('joins the amounts as a list of units without Intl.DurationFormat', () => {
+    withoutDurationFormat();
+    expect('DurationFormat' in Intl).toBe(false);
+    expect(periodWords('P1Y2M', 'en', 'x')).toBe('1 year, 2 months');
+    expect(periodWords('P1Y2M', 'de', 'x')).toBe('1 Jahr, 2 Monate');
+    expect(periodWords('P30D', 'de', 'Ohne Ende')).toBe('30 Tage');
+  });
+
+  it('writes a large amount in the number format of the language', () => {
+    expect(periodWords('P1234D', 'en', 'x')).toBe('1,234 days');
+    expect(periodWords('P1234D', 'de', 'x')).toBe('1.234 Tage');
   });
 
   it('says that a retention without an end has none', () => {

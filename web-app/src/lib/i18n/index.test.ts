@@ -47,6 +47,15 @@ describe('translation', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('writes the count of a plural in the number format of the language the app shows', () => {
+    messagesStore.set({ 'test.count': '{count, plural, one{# entry} other{# entries}}' });
+    currentLocale.set('en');
+    expect(get(t)('test.count', { count: 1234 })).toBe('1,234 entries');
+    currentLocale.set('de');
+    expect(get(t)('test.count', { count: 1234 })).toBe('1.234 entries');
+    currentLocale.set('en');
+  });
+
   it('knows its languages', () => {
     expect(isLocale('de')).toBe(true);
     expect(isLocale('fr')).toBe(false);

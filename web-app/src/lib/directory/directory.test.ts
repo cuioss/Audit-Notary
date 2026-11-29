@@ -94,14 +94,22 @@ describe('the limits of the import', () => {
   });
 
   it.each([
-    [0, '0', 'B'],
-    [1023, '1023', 'B'],
-    [1024, '1.0', 'KiB'],
-    [1536, '1.5', 'KiB'],
-    [1_048_575, '1024.0', 'KiB'],
-    [MAX_IMPORT_BYTES, '2.0', 'MiB'],
-  ])('writes %i bytes as %s %s', (bytes, value, unit) => {
-    expect(sizeParts(bytes)).toEqual({ value, unit });
+    [0, 'en', '0', 'B'],
+    [0, 'de', '0', 'B'],
+    [1023, 'en', '1,023', 'B'],
+    [1023, 'de', '1.023', 'B'],
+    [1024, 'en', '1', 'KiB'],
+    [1024, 'de', '1', 'KiB'],
+    [1536, 'en', '1.5', 'KiB'],
+    [1536, 'de', '1,5', 'KiB'],
+    [1_048_575, 'en', '1,024', 'KiB'],
+    [1_048_575, 'de', '1.024', 'KiB'],
+    [MAX_IMPORT_BYTES, 'en', '2', 'MiB'],
+    [MAX_IMPORT_BYTES, 'de', '2', 'MiB'],
+    [MAX_IMPORT_BYTES + 512 * 1024, 'en', '2.5', 'MiB'],
+    [MAX_IMPORT_BYTES + 512 * 1024, 'de', '2,5', 'MiB'],
+  ])('writes %i bytes in %s as %s %s', (bytes, locale, value, unit) => {
+    expect(sizeParts(bytes, locale)).toEqual({ value, unit });
   });
 });
 

@@ -229,13 +229,14 @@ export function hasMessage(key: string): boolean {
 }
 
 /**
- * The translation function as a store: `$t('due.title')`, `$t('due.due-on', { date })`.
+ * The translation function as a store: `$t('due.title')`, `$t('due.due-on', { date })`. The count of a plural is written
+ * in the number format of the language the app shows.
  */
 export const t = derived(
-  messagesStore,
-  ($messages) =>
+  [messagesStore, currentLocale],
+  ([$messages, $locale]) =>
     (key: string, params?: Record<string, string | number>): string =>
-      formatString(resolve($messages, key), params),
+      formatString(resolve($messages, key), params, $locale),
 );
 
 /**

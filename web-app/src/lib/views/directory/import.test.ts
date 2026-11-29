@@ -73,7 +73,7 @@ describe('choosing the descriptors', () => {
     expect(list).toHaveTextContent('Pasted text 1');
     expect(list).toHaveTextContent(`${YAML.length} bytes`);
     expect(screen.getByTestId('import-budget')).toHaveTextContent(
-      `Documents: 1 of 100. Size: ${YAML.length} bytes of 2.0 MiB.`,
+      `Documents: 1 of 100. Size: ${YAML.length} bytes of 2 MiB.`,
     );
     expect(screen.getByLabelText('Paste a descriptor')).toHaveValue('');
     await paste('kind: Group\n');
@@ -126,9 +126,24 @@ describe('choosing the descriptors', () => {
   it('refuses more bytes than one import takes, and says the limit', async () => {
     await open();
     await paste('x'.repeat(MAX_IMPORT_BYTES + 1));
-    expect(screen.getByTestId('import-budget')).toHaveTextContent('Size: 2.0 MiB of 2.0 MiB');
+    expect(screen.getByTestId('import-budget')).toHaveTextContent('Size: 2 MiB of 2 MiB');
     expect(screen.getByTestId('import-check')).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('The documents may be at most 2.0 MiB together.')).toBeInTheDocument();
+    expect(screen.getByText('The documents may be at most 2 MiB together.')).toBeInTheDocument();
+  });
+
+  it('writes a size with a decimal in the number format of English', async () => {
+    await open();
+    await paste('x'.repeat(1536));
+    expect(screen.getByTestId('import-document-0')).toHaveTextContent('1.5 KiB');
+  });
+
+  it('writes a size with a decimal in the number format of German', async () => {
+    await open('catalog-admin', 'de');
+    await fireEvent.input(screen.getByLabelText('Beschreibung einfügen'), {
+      target: { value: 'x'.repeat(1536) },
+    });
+    await fireEvent.click(screen.getByTestId('import-paste-add'));
+    expect(screen.getByTestId('import-document-0')).toHaveTextContent('1,5 KiB');
   });
 });
 
@@ -288,7 +303,7 @@ describe('the import', () => {
     await fireEvent.click(screen.getByTestId('import-check'));
     const failure = await screen.findByTestId('import-failure');
     expect(failure).toHaveTextContent('The documents are too large.');
-    expect(failure).toHaveTextContent('The limit is 2.0 MiB together.');
+    expect(failure).toHaveTextContent('The limit is 2 MiB together.');
   });
 
   it('says that the Git server cannot be reached, and stays on the check', async () => {
@@ -401,7 +416,7 @@ describe('in German', () => {
     });
     await fireEvent.click(screen.getByTestId('import-paste-add'));
     expect(screen.getByTestId('import-budget')).toHaveTextContent(
-      `Dokumente: 1 von 100. Größe: ${YAML.length} Bytes von 2.0 MiB.`,
+      `Dokumente: 1 von 100. Größe: ${YAML.length} Bytes von 2 MiB.`,
     );
     await fireEvent.click(screen.getByTestId('import-check'));
     await screen.findByTestId('import-result');
