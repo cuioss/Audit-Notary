@@ -46,6 +46,8 @@ export const OUTCOMES = [
   'CATEGORY_INVALID',
   'DOCUMENTS_WOULD_FAIL',
   'TEMPLATE_INVALID',
+  'NOT_EXPIRED',
+  'UNREADABLE',
 ] as const;
 
 /** An outcome of a refusal of the server. */
@@ -62,6 +64,12 @@ export interface FieldError {
   pointer: string;
   code: string;
   part?: string;
+  /**
+   * The values the text of the code needs (rest-api.adoc, The Codes of a Violation): the other pointer of a pair, the
+   * document type a switch left out and the one that needs it, the repository a category names. Only the violations of
+   * the configuration carry them.
+   */
+  detail?: Record<string, string>;
 }
 
 /**
@@ -191,6 +199,10 @@ export function errorMessageKey(error: unknown): string {
       return 'error.category-no-changes';
     case 'CATEGORY_INVALID':
       return 'error.category-invalid';
+    case 'NOT_EXPIRED':
+      return 'error.not-expired';
+    case 'UNREADABLE':
+      return 'error.read.unreadable';
     case 'VALIDATION':
       return 'error.validation';
     case 'TIMEOUT':

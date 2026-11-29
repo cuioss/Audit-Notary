@@ -298,6 +298,8 @@ export function routeTitleKey(route: string): string {
   if (isOutsideShell(route)) return `${route}.title`;
   if (route === 'welcome') return 'lens.welcome';
   if (route.endsWith('.release') || route === 'release') return 'lens.release';
+  // A page of the settings that is no part of the page of the settings itself names itself (the way back is the breadcrumb).
+  if (route === 'settings.configuration') return 'configuration.title';
   const lens = lensOf(route);
   return lens ? `lens.${lens}` : 'error.not-found.title';
 }

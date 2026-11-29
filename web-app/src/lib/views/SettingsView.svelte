@@ -1,6 +1,7 @@
 <script lang="ts">
   import ChoiceGroup from '../components/ChoiceGroup.svelte';
   import Link from '../components/Link.svelte';
+  import { canConfigure, configurationAddress } from '../configuration/model';
   import { PROFILE_ADDRESS } from '../directory/directory';
   import { currentLocale, isLocale, setLocale, t } from '../i18n';
   import {
@@ -10,11 +11,12 @@
     writeThemeChoice,
     type ThemeChoice,
   } from '../theme';
+  import { session } from '../stores/app';
   import WizardPage from '../templates/WizardPage.svelte';
 
   /**
    * Settings of this browser: theme and language, and the way to the own directory entry (AUN-DIR-3), which has its own
-   * page, `/settings/profile`.
+   * page, `/settings/profile`. A person who administers the configuration also finds the way to it, `/settings/configuration`.
    */
   let theme: ThemeChoice = $state(readThemeChoice());
 
@@ -64,6 +66,17 @@
       </Link>
     </div>
   </section>
+  {#if canConfigure($session)}
+    <section class="settings__section" data-testid="settings-configuration-section">
+      <h2 class="settings__heading">{$t('settings.configuration')}</h2>
+      <p class="settings__note">{$t('settings.configuration.body')}</p>
+      <div>
+        <Link href={configurationAddress()} look="secondary" data-testid="settings-configuration">
+          {$t('settings.configuration.open')}
+        </Link>
+      </div>
+    </section>
+  {/if}
 </WizardPage>
 
 <style>

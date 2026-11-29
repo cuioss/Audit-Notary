@@ -50,13 +50,24 @@
   );
   let touched: string[] = $state([]);
 
+  // A row that was changed and not applied is content a page that is left would lose: the form is told while it holds it.
+  $effect(() => {
+    if (touched.length === 0) return;
+    // The count the form keeps is written, not read: the effect depends on the draft alone.
+    return untrack(() => parent.holdDraft?.());
+  });
+
   /** The errors of the server that stand at this row, with pointers into the row. */
   let rowServer = $derived.by((): FieldError[] | null => {
     const server = parent.serverErrors();
     if (server === null || prefix === null) return null;
     return server
       .filter((error) => isWithin(prefix, error.pointer))
-      .map((error) => ({ pointer: error.pointer.slice(prefix.length), code: error.code }));
+      .map((error) => ({
+        pointer: error.pointer.slice(prefix.length),
+        code: error.code,
+        ...(error.detail ? { detail: error.detail } : {}),
+      }));
   });
   /** The errors of the server that the person has not answered by changing the field since. */
   let standing = $derived(
@@ -89,6 +100,7 @@
     root: parent.root,
     messages: parent.messages,
     readonly: false,
+    holdDraft: parent.holdDraft,
     headingLevel: parent.headingLevel + 1,
     showMissing: parent.showMissing,
     valueAt: (pointer) => getAt(draft, pointer),
@@ -99,6 +111,8 @@
     errorsAt: (pointer) => [
       ...new Set(placed.filter((error) => error.place === pointer).map((error) => error.code)),
     ],
+    detailAt: (pointer, code) =>
+      placed.find((error) => error.place === pointer && error.code === code)?.detail,
     hasErrorWithin: (pointer) =>
       placed.some((error) => error.place !== null && isWithin(pointer, error.place)),
     isMissing: (pointer) => parent.showMissing && missing.has(pointer),

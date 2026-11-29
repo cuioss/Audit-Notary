@@ -99,8 +99,8 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
       '/rows': 'table',
       '/rows/*/label': 'text',
       '/rows/*/weight': 'number',
-      // Rule 13: an array inside a row of a table is plain data.
-      '/rows/*/attachments': 'plain',
+      // Rule 13: an array of scalars inside a row of a table is a table of one column.
+      '/rows/*/attachments': 'table',
       '/variant': 'plain',
       '/matrix': 'plain',
     });
@@ -149,10 +149,21 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
     expect(chooseKind({ type: ['string', 'null'] }, root)).toBe('plain');
   });
 
-  it('shows the item of an array in a row as plain data and reads a readOnly property by its kind', () => {
+  it('shows an array of scalars in a row as a table of one column, an array of objects in a row as plain data, and reads a readOnly property by its kind', () => {
     const root = {};
     const list = { type: 'array', items: { type: 'string' } };
-    expect(chooseKind(list, root, { inRow: true })).toBe('plain');
+    expect(chooseKind(list, root, { inRow: true })).toBe('table');
+    expect(chooseKind(list, root, { inRow: false })).toBe('table');
+    const objects = {
+      type: 'array',
+      items: { type: 'object', properties: { a: { type: 'string' } } },
+    };
+    expect(chooseKind(objects, root, { inRow: true })).toBe('plain');
+    expect(chooseKind(objects, root, { inRow: false })).toBe('table');
+    // An array of arrays has no scalar item, in a row or outside one.
+    expect(chooseKind({ type: 'array', items: { type: 'array' } }, root, { inRow: true })).toBe(
+      'plain',
+    );
     const node = fieldNode(
       'x',
       '/x',
@@ -197,6 +208,29 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
     };
     const table = childNodes(rootNode(wide), wide)[0];
     expect(tableColumns(table, wide).map((column) => column.name)).toEqual(['a', 'b', 'c', 'd']);
+    // A list of scalars in a row is a column of the row, shown as its entries.
+    const listed: JsonSchema = {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              group: { type: 'string' },
+              actions: { type: 'array', items: { type: 'string' } },
+              extra: {
+                type: 'array',
+                items: { type: 'object', properties: { x: { type: 'string' } } },
+              },
+            },
+          },
+        },
+      },
+    };
+    expect(
+      tableColumns(childNodes(rootNode(listed), listed)[0], listed).map((column) => column.name),
+    ).toEqual(['group', 'actions']);
     const tags = { ...table, schema: { type: 'array', items: { type: 'string' } } };
     expect(tableColumns(tags, wide)).toHaveLength(1);
   });

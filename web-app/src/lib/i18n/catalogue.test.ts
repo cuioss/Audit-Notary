@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadMessages } from '../../test/catalogue-fixture';
 import { LENSES } from '../routes';
+import { DUE_KINDS } from '../api/types';
 import { LOCALES } from './index';
 
 /**
@@ -66,7 +67,7 @@ describe('the message catalogue', () => {
   it('holds the texts of every lens and kind the app builds keys for', () => {
     const built = [
       ...LENSES.map((lens) => `lens.${lens}`),
-      ...['deadline', 'review', 'release'].map((kind) => `due.kind.${kind}`),
+      ...DUE_KINDS.map((kind) => `due.kind.${kind}`),
       'error.validation.REQUIRED',
       'error.validation.REFERENCE_NOT_FOUND',
     ];

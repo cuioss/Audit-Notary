@@ -50,7 +50,9 @@
   let value = $derived(form.valueAt(node.pointer));
   let error = $derived(
     [
-      ...form.errorsAt(node.pointer).map((code) => $t(errorKey(code))),
+      ...form
+        .errorsAt(node.pointer)
+        .map((code) => $t(errorKey(code), form.detailAt?.(node.pointer, code))),
       form.isMissing(node.pointer) ? $t('form.error.missing') : null,
     ]
       .filter((text): text is string => !!text)
@@ -145,7 +147,7 @@
     </div>
   </section>
 {:else if node.kind === 'table'}
-  <div class="field" data-pointer={node.pointer}>
+  <div class="field" class:field--wide={form.wide === true} data-pointer={node.pointer}>
     <TableField {node} {label} {hints} {error} {reading} {untitled} />
   </div>
 {:else if reading || node.kind === 'plain'}
@@ -276,6 +278,40 @@
 
   .field {
     max-inline-size: var(--measure);
+  }
+
+  /* A table of a form of lists has the width of the form: its rows read as rows where the form is wide enough. */
+  .field--wide {
+    max-inline-size: none;
+  }
+
+  /*
+   * In the table of such a form the acts of a row take the room they need and no more, on one line: the column of the acts
+   * is as wide as its acts, and the other columns share the rest. A long value (a web address has no place to break at) may
+   * break anywhere, so that the table never grows past the form instead; the heads and the first column keep their words. A list of one column
+   * keeps its acts at the end of its rows. A stacked row (a narrow column) keeps its own rules.
+   */
+  @container (min-width: 44rem) {
+    .field--wide :global(.table__actions) {
+      inline-size: 1%;
+    }
+
+    .field--wide :global(.table__buttons) {
+      flex-wrap: nowrap;
+    }
+
+    .field--wide :global(.table__grid tbody td) {
+      overflow-wrap: anywhere;
+    }
+
+    /*
+     * The first column names the row (an alias, a group): it breaks at its hyphens, and inside a word only where the name is
+     * longer than the room. It keeps the room of a usual name, so that a table of names does not squeeze it; a name without a
+     * place to break (`break-word` leaves its whole length to the table) must not widen the table past the form either.
+     */
+    .field--wide :global(.table__grid tbody td:first-child) {
+      min-inline-size: 10rem;
+    }
   }
 
   .section {

@@ -18,6 +18,9 @@ describe('errors', () => {
     // The refusals of the SAMM completion: a second open assessment, two model versions compared.
     expect(isOutcome('ASSESSMENT_OPEN')).toBe(true);
     expect(isOutcome('MODEL_VERSIONS_DIFFER')).toBe(true);
+    // The deletion of a repository whose retention has not ended, a commit of the configuration that reads as none.
+    expect(isOutcome('NOT_EXPIRED')).toBe(true);
+    expect(isOutcome('UNREADABLE')).toBe(true);
   });
 
   it('maps the failure of a read to words that speak of a read, never of a save', () => {
@@ -67,6 +70,8 @@ describe('errors', () => {
     expect(errorMessageKey(new ApiError('STAGE_STATE', 409))).toBe('error.stage-state');
     expect(errorMessageKey(new ApiError('STAGE_LOCKED', 409))).toBe('error.stage-locked');
     expect(errorMessageKey(new ApiError('STAGES_OPEN', 422))).toBe('error.stages-open');
+    expect(errorMessageKey(new ApiError('NOT_EXPIRED', 409))).toBe('error.not-expired');
+    expect(errorMessageKey(new ApiError('UNREADABLE', 422))).toBe('error.read.unreadable');
     expect(errorMessageKey(new Error('x'))).toBe('error.unexpected');
     expect(isApiError(new ApiError('VALIDATION', 422))).toBe(true);
   });

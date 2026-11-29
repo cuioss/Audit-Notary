@@ -187,6 +187,18 @@ change each one:
 . A repository whose retention has ended is a Due item of the kind `expired` for the catalog administrators; its deletion asks the
   step-up, writes the record and stops serving it, and the entry stays in the configuration, marked deleted, until it is removed.
 
+Decided provisionally with the configuration and operations UI (UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
+xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 160); the owner may change
+each one:
+
+. The configuration editor is one page, `/settings/configuration`, which is also the first save of an installation without a
+  configuration; a configuration administrator is led there from the start page and from the settings, in words.
+. A violation is listed once with its place in words, marked where it stands, and leads there; the save is offered when something changed or the
+  head is not in force, and the identity is asked last, with the edit kept for the return from the identity provider.
+. An edit that another change overtook is carried over section by section, and the sections both changed are named.
+. An expired repository is an entry of *Due* with the act *Review deletion*; the deletion is confirmed in a dialog that says what
+  leaves the application and what stays with the operator.
+
 == Related
 
 * xref:deployment.adoc[Deployment], xref:web-app.adoc[Web App], xref:mcp-server.adoc[MCP Server]

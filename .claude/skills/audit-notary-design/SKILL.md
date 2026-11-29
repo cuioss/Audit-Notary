@@ -121,6 +121,22 @@ Read the concept first, then the component you are about to change.
    documents that would fail as a dialog the server's answer opens). A file is named by what it is for (*Fields of Note*), never by its
    format or its path; the page of the review shares the pieces of the release and not `ReleaseFlow`, which is bound to the release, its seal
    and its words.
+   `web-app/src/lib/views/configuration/` holds the configuration editor (`ConfigurationView`: `/settings/configuration` on `DashboardPage` with
+   one `Sheet`; `HeadNotice`, `RepositoryStates`, `CategoryOverview`, `ConfigurationHistory`) and the entry of an expired repository on the
+   start page (`ExpiredRepositoryDialog`, `ConfigurationStartNotice`); what they know is in `web-app/src/lib/configuration/` (the state of the
+   editor `editor.svelte.ts`, `diff.ts` for the record of a change read row by row, `period.ts`, `pending.ts`, `expired.ts`). The form is
+   `SchemaForm` over the schema the server sends with the read, category `configuration`, kind `audit-notary`, with `messages` that add the
+   names of the categories and document types; a right is its words (*Read*, *Approve and release*), a period is read as words wherever it is
+   not typed (the cells of a list too, `isPeriodField`; how it is written is said once for the form, each field has a short example), no hash is
+   shown, and a violation is listed once with its place in words and marked where it stands; each line of the list, and each section named by an
+   overtaken save, is an act that shows the field and takes the focus (`SchemaForm.focusField`, which leads a field of a row to the first act of
+   that row). `FormContext.detailAt` puts the values a text needs into the text; the prop `wide` gives the tables of a form of lists the whole
+   width of the form, so that their rows read as rows on a desk. The page names itself in the path of the top bar (`breadcrumb`), whose first
+   step, the settings, is the way back. An array of scalars inside a row is a table of one column in the row editor (a dialog over a dialog, one
+   level deep). The act is *Save for everyone*, offered when something changed or the head is not in force; the identity is asked last
+   (`asks: false`) and the typed edit is kept in `sessionStorage` for the return. An entry of the Due list without a page (an expired
+   repository) is text with a button, `KindMark` kind `settings`; the deletion it opens is the danger act with the way out first, and says
+   what leaves the application and what stays with the operator.
 3. For a chart, use the five series colours in model order (`--color-series-1` … `-5`); they are validated for
    colour-vision and normal-vision separation against both sheet colours (`#ffffff`, `#161d2e`). A new chart colour
    needs the same validation before it lands: with the validator of the `dataviz` skill where your agent has that

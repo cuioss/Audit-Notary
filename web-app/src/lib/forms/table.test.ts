@@ -273,20 +273,43 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(cells(table('/scope/levels'))).toEqual([['High']]);
   });
 
-  it('keeps an array inside a row, which is plain data, unchanged on save', async () => {
+  it('shows an array of scalars inside a row as a column and keeps it unchanged when another field is edited', async () => {
     const rows = [{ label: 'one', weight: 3, attachments: ['a.pdf', 'b.pdf'] }];
     const { onchange } = await open('form-sections', { rows });
-    expect(cells(table('/rows'))).toEqual([['one', '3']]);
+    expect(cells(table('/rows'))).toEqual([['one', '3', 'a.pdf, b.pdf']]);
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
     const dialog = await editor('Rows: row 1');
-    expect(within(dialog).getByText('Attachments')).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('"a.pdf"');
-    expect(within(dialog).queryByRole('button', { name: 'Add row' })).toBeNull();
+    expect(within(table('/attachments')).getByText('a.pdf')).toBeInTheDocument();
     await fireEvent.input(within(dialog).getByLabelText(/^Label/), { target: { value: 'two' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
     expect(last(onchange).rows).toEqual([
       { label: 'two', weight: 3, attachments: ['a.pdf', 'b.pdf'] },
     ]);
+  });
+
+  it('edits the array of scalars inside a row as a table of one column, one level deep', async () => {
+    const rows = [{ label: 'one', attachments: ['a.pdf', 'b.pdf'] }];
+    const { onchange } = await open('form-sections', { rows });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Rows: row 1');
+    const list = within(dialog).getByTestId('table--attachments');
+    expect(cells(list)).toEqual([['a.pdf'], ['b.pdf']]);
+    // A row of the list is added in a dialog of its own over a copy; nothing reaches the form before the row is applied.
+    await fireEvent.click(within(list).getByRole('button', { name: 'Add row' }));
+    const inner = await editor('Attachments: new row');
+    await fireEvent.input(within(inner).getByLabelText(/^Attachments/), {
+      target: { value: 'c.pdf' },
+    });
+    await fireEvent.click(within(inner).getByRole('button', { name: 'Add to the list' }));
+    expect(cells(list)).toEqual([['a.pdf'], ['b.pdf'], ['c.pdf']]);
+    expect(onchange).not.toHaveBeenCalled();
+    // A row of the list is removed after the question, and the row is applied with what is left.
+    await fireEvent.click(within(list).getByRole('button', { name: 'Remove row 1' }));
+    const asked = await screen.findByRole('dialog', { name: /Remove row 1 of Attachments/ });
+    await fireEvent.click(within(asked).getByRole('button', { name: 'Remove row' }));
+    expect(cells(list)).toEqual([['b.pdf'], ['c.pdf']]);
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
+    expect(last(onchange).rows).toEqual([{ label: 'one', attachments: ['b.pdf', 'c.pdf'] }]);
   });
 
   it('shows what no component edits as plain data and never changes it', async () => {

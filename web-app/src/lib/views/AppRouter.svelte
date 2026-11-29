@@ -15,6 +15,7 @@
   import WelcomeView from './WelcomeView.svelte';
   import ActivationView from './categories/ActivationView.svelte';
   import CategoryEditorView from './categories/CategoryEditorView.svelte';
+  import ConfigurationView from './configuration/ConfigurationView.svelte';
   import DocumentReleaseView from './documents/DocumentReleaseView.svelte';
   import CatalogsView from './catalogs/CatalogsView.svelte';
   import ImportView from './directory/ImportView.svelte';
@@ -82,6 +83,8 @@
   <WelcomeView {onnavigate} />
 {:else if route === 'settings.profile'}
   <ProfileView />
+{:else if route === 'settings.configuration'}
+  <ConfigurationView query={address?.query} />
 {:else if lensOf(route) === 'settings'}
   <SettingsView />
 {:else if route === 'samm.release' && address}

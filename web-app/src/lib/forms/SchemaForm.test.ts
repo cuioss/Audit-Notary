@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { currentLocale } from '../i18n';
 import type { JsonSchema } from './schema';
@@ -290,6 +290,25 @@ describe('SchemaForm: the state it reports', () => {
       'Fill in this field before you go on.',
     );
     expect(field('Title').closest('.field')).not.toHaveTextContent('Fill in this field before');
+  });
+
+  it('gives a table the width of the form only where the form asks, and a field of text never', async () => {
+    await open('test-note');
+    expect(document.querySelector('.field--wide')).toBeNull();
+    cleanup();
+    await open('test-note', {}, { wide: true });
+    const wide = [...document.querySelectorAll('.field--wide')];
+    expect(wide.length).toBeGreaterThan(0);
+    expect(wide.every((holder) => holder.querySelector('table, .table') !== null)).toBe(true);
+  });
+
+  it('leads a field of a row to the first act of that row', async () => {
+    const { component } = await open('test-note', {
+      actions: [{ what: 'first' }, { what: 'second' }],
+    });
+    expect(component.focusField('/actions/1/what')).toBe(true);
+    expect(document.activeElement?.tagName).toBe('BUTTON');
+    expect(document.activeElement?.closest('tr')).toHaveAttribute('data-row', '1');
   });
 
   it('moves the focus to a field, or to the nearest field that has a control', async () => {

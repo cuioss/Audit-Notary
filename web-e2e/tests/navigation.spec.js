@@ -131,6 +131,82 @@ for (const [address, view, title] of DEFINITION_ADDRESSES) {
   });
 }
 
+// The configuration editor (UC-OPS-6) is for a configuration administrator: [address, view, page title]. The lens is the
+// settings; the query `at` names the change of the history whose differences are shown.
+const CONFIGURATION_ADDRESSES = [
+  ['/settings/configuration', 'configuration-view', 'Configuration'],
+  ['/settings/configuration?at=7c3a9d1', 'configuration-view', 'Configuration'],
+];
+
+for (const [address, view, title] of CONFIGURATION_ADDRESSES) {
+  test(`${address} opens and reloads into the same view for a configuration administrator`, async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await login(page, address);
+    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    // The page names itself, and the settings are the way back, as for the entry of the person.
+    const crumbs = page.getByRole('navigation', { name: 'You are here' });
+    await expect(page.getByTestId('view-title')).toHaveText('Settings');
+    await expect(crumbs.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Configuration');
+    await expect(page.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page');
+    await page.reload();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    await expect(page).toHaveTitle(`${title} – Audit Notary`);
+  });
+}
+
+test('the address of the editor is the same view, with its sentence, for a person who may not administer the configuration', async ({
+  page,
+  request,
+}) => {
+  await useScenario(request, 'workshop');
+  await login(page, '/settings/configuration');
+  await expect(page.getByTestId('configuration-view')).toBeVisible();
+  await expect(page.getByTestId('configuration-no-right')).toBeVisible();
+  await expect(page).toHaveTitle('Configuration – Audit Notary');
+  await expect(
+    page.getByRole('navigation', { name: 'You are here' }).getByRole('link', { name: 'Settings' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL('/settings/configuration');
+  await expect(page.getByTestId('configuration-no-right')).toBeVisible();
+});
+
+test('the editor keeps its change when the history is chosen, ignores a name it does not admit and does not find a name given twice', async ({
+  page,
+  request,
+}) => {
+  await useScenario(request, 'config-admin');
+  await login(page, '/');
+  await page.goto('/settings/configuration?at=7c3a9d1&utm_source=mail');
+  await expect(page.getByTestId('configuration-record')).toBeVisible();
+  await expect(page.getByTestId('history-7c3a9d1')).toContainText('Shown below');
+  await page.goto('/settings/configuration?at=7c3a9d1&at=d41c7a9');
+  await expect(page.getByTestId('not-found-view')).toBeVisible();
+  await page.goto('/settings/configurations');
+  await expect(page.getByTestId('configuration-view')).toHaveCount(0);
+});
+
+test('a login with the identity provider returns to the editor with its query', async ({
+  page,
+  request,
+}) => {
+  await useScenario(request, 'config-admin');
+  const address = '/settings/configuration?at=d41c7a9';
+  await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
+  await expect(page).toHaveURL(address);
+  await expect(page.getByTestId('configuration-record')).toBeVisible();
+});
+
 test('a name the editor does not admit is ignored, and a name given twice is not found', async ({
   page,
   request,

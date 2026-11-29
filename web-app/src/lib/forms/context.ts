@@ -26,6 +26,8 @@ export interface FormContext {
   readonly headingLevel: number;
   /** Whether the form is one part that a heading above it already names: that part's own title is not drawn. */
   readonly untitled?: boolean;
+  /** Whether a table has the whole width of the form and not only the measure of a line of text (the lists of a configuration). */
+  readonly wide?: boolean;
   /** @returns the value of the field at a pointer into this context's value */
   valueAt(pointer: string): unknown;
   /**
@@ -39,12 +41,24 @@ export interface FormContext {
   change(pointer: string, next: unknown, touched?: string): void;
   /** @returns the codes of the errors that stand at exactly this pointer */
   errorsAt(pointer: string): string[];
+  /**
+   * @returns the values the text of an error needs (the other pointer of a pair, the document type that a switch left out),
+   * for the error with this code at exactly this pointer; none for a code whose text needs nothing
+   */
+  detailAt?(pointer: string, code: string): Record<string, string> | undefined;
   /** @returns whether an error stands at this pointer or below it (a table row shows that it has one) */
   hasErrorWithin(pointer: string): boolean;
   /** @returns whether the mandatory field at the pointer is empty and the form has been asked to say so */
   isMissing(pointer: string): boolean;
   /** Whether the form has been asked to say which mandatory fields are empty. */
   readonly showMissing: boolean;
+  /**
+   * Tells the form that a row editor holds changes that are not applied yet (the guard of a page that is left asks about
+   * them). Absent, nothing is told.
+   *
+   * @returns the call that tells that the changes are applied or given up
+   */
+  holdDraft?(): () => void;
   /** @returns the errors of the server that still stand, with pointers into this context's value; `null` before an answer */
   serverErrors(): FieldError[] | null;
 }

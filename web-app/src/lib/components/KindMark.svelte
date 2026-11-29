@@ -15,6 +15,7 @@
     catalog: 'lens.catalogs',
     entry: 'kind.entity',
     report: 'lens.reports',
+    settings: 'lens.settings',
   } as const;
 
   /** The kinds of objects the app names; the category kinds carry their tint on the icon. */

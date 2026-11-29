@@ -311,6 +311,89 @@ describe('the catalog requests (rest-api.adoc, Directory and Catalog Requests)',
   });
 });
 
+describe('the configuration and operations requests (rest-api.adoc, Category and Configuration Requests)', () => {
+  it('reads the configuration, its history and the changes of a commit with GET, the commit encoded', async () => {
+    fetchMock.mockImplementation(async () => json(200, { ok: true }));
+    await client.getConfiguration();
+    await client.getConfigurationHistory();
+    await client.getConfigurationDiff('d41c7a9');
+    await client.getConfigurationDiff('d41c7a9', 'b82f0e5');
+    expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
+      ['/api/v1/admin/configuration', 'GET'],
+      ['/api/v1/admin/configuration/history', 'GET'],
+      ['/api/v1/admin/configuration/diff?to=d41c7a9', 'GET'],
+      ['/api/v1/admin/configuration/diff?to=d41c7a9&from=b82f0e5', 'GET'],
+    ]);
+  });
+
+  it('saves the whole value on top of the head, with the anti-CSRF header and the password only where it is given', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, SESSION))
+      .mockResolvedValueOnce(json(200, { outcome: 'SAVED' }))
+      .mockResolvedValueOnce(json(200, { outcome: 'SAVED' }));
+    await client.saveConfiguration('d41c7a9', { fetch: {} });
+    await client.saveConfiguration(null, { fetch: {} }, 'secret');
+    const calls = fetchMock.mock.calls.slice(1);
+    expect(calls.map((call) => [call[0], call[1].method])).toEqual([
+      ['/api/v1/admin/configuration', 'PUT'],
+      ['/api/v1/admin/configuration', 'PUT'],
+    ]);
+    expect(calls.every((call) => call[1].headers[CSRF_HEADER] === 'token-1')).toBe(true);
+    expect(JSON.parse(calls[0][1].body)).toEqual({ head: 'd41c7a9', value: { fetch: {} } });
+    expect(JSON.parse(calls[1][1].body)).toEqual({
+      head: null,
+      value: { fetch: {} },
+      password: 'secret',
+    });
+  });
+
+  it('keeps the head of an overtaken save and the violations with their detail', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, SESSION));
+    fetchMock.mockResolvedValueOnce(
+      json(409, { outcome: 'OVERTAKEN', head: { commit: 'a19e3d4' } }),
+    );
+    fetchMock.mockResolvedValueOnce(
+      json(422, {
+        outcome: 'VALIDATION',
+        errors: [
+          {
+            pointer: '/web/session/idle-timeout',
+            code: 'SESSION_LIFETIME',
+            detail: { with: '/web/session/max-lifetime' },
+          },
+        ],
+      }),
+    );
+    const overtaken = await client.saveConfiguration('x', {}).catch((error) => error);
+    expect(overtaken).toMatchObject({
+      outcome: 'OVERTAKEN',
+      details: { head: { commit: 'a19e3d4' } },
+    });
+    const invalid = await client.saveConfiguration('x', {}).catch((error) => error);
+    expect(invalid.errors[0].detail).toEqual({ with: '/web/session/max-lifetime' });
+  });
+
+  it('deletes an expired repository with POST, the alias encoded, a body only for the password', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, SESSION))
+      .mockResolvedValueOnce(json(200, { outcome: 'DELETED' }))
+      .mockResolvedValueOnce(json(200, { outcome: 'DELETED' }))
+      .mockResolvedValueOnce(json(409, { outcome: 'NOT_EXPIRED', endsOn: '2026-12-31' }));
+    await client.deleteRepository('isms-incidents-2018');
+    await client.deleteRepository('a b', 'secret');
+    const refused = await client.deleteRepository('isms-incidents-2019').catch((error) => error);
+    const calls = fetchMock.mock.calls.slice(1);
+    expect(calls.map((call) => [call[0], call[1].method])).toEqual([
+      ['/api/v1/repositories/isms-incidents-2018/deletion', 'POST'],
+      ['/api/v1/repositories/a%20b/deletion', 'POST'],
+      ['/api/v1/repositories/isms-incidents-2019/deletion', 'POST'],
+    ]);
+    expect(calls[0][1].body).toBeUndefined();
+    expect(JSON.parse(calls[1][1].body)).toEqual({ password: 'secret' });
+    expect(refused).toMatchObject({ outcome: 'NOT_EXPIRED', details: { endsOn: '2026-12-31' } });
+  });
+});
+
 describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Import; Prefilled Persons)', () => {
   it('sends the own entry, its confirmation, the import and the persons with the anti-CSRF header', async () => {
     fetchMock
