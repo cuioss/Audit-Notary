@@ -23,11 +23,6 @@ Use `.plan/temp/` for ALL temporary and generated files.
 - Verify claims about external products, standards and APIs against their documentation or source before writing
   them into the documentation.
 
-## Tool Usage
-
-- Use proper tools (Edit, Read, Write) instead of shell commands (echo, cat)
-- Never use Bash for file operations (find, grep, cat, ls) — use Glob, Read, Grep tools instead
-
 ## Development Notes
 
 ### Build Commands
@@ -41,6 +36,9 @@ Never hard-code build tool commands; invoke the resolved canonical commands:
 - Coverage: `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pcoverage" --canonical coverage`
 - Integration tests (audit-notary-integration-tests): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pintegration-tests -pl integration-tests -am" --canonical integration-tests` — only on audit-notary-integration-tests
 - E2E (audit-notary-web-e2e-maven): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pe2e -pl web-e2e -am" --canonical e2e` — only on audit-notary-web-e2e-maven
+
+The quality gate runs `-Ppre-commit`, which rewrites files (license headers, OpenRewrite recipes): review and commit
+the resulting diff.
 
 Use a Bash timeout of 600000ms for builds, and analyze each build's TOON result (`status`,
 `errors[N]{file,line,message,category}`, `log_file`).
