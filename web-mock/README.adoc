@@ -495,9 +495,10 @@ timed transition is taken at once (to a depth of 64 transitions). The end-to-end
 *Recorded requests.* Every state-changing `/api/v1` request that passes the anti-CSRF check is recorded as
 `{method, path, state, body}` (the path with its query as sent, the state the mock was in, the body as parsed JSON) and listed by
 `GET /mock/acts` until `DELETE /mock/acts`, a switch of the profile or a reset clears them; the end-to-end suite asserts what the web
-app sent with them. Credentials of a body are never recorded: the members `password` (the step-up of a release and of every request that asks)
-and `j_password` (the local login) of a body, at any depth, are replaced by `[redacted]`, because `/mock/acts` needs no login. Only the body is redacted: the path is recorded with its query
-as sent, so a credential must never be sent in a query string (no request of the register does).
+app sent with them. The members `password` (the step-up of a release and of every request that asks)
+and `j_password` (the local login) of a JSON body, at any depth, are replaced by `[redacted]`, because `/mock/acts` needs no login. Nothing else is
+masked: a credential under another member name, and the path with its query as sent, stay visible, so no credential may be sent under
+another name or in a query string (no request of the register does).
 
 *The message catalogue* is read once, when the mock starts (`WebMock.start`): the catalogue of the web app
 (`META-INF/audit-notary/messages/`, from `web-app/target/classes` or the JAR) and the fixture messages of the mock
@@ -1072,7 +1073,8 @@ assessment names Sam Firstuser. After a create the state allows no second create
 The requests of the lens *Reports* (UC-SAMM-5, UC-TM-4, UC-ISMS-3; `doc/specification/rest-api.adoc`, _Reports Requests_;
 everything PROVISIONAL except the request `GET /api/v1/isms/risks?as-of=`, whose answer is PROVISIONAL too). A report only
 reads: it has no write, no event and no state change of its own. Today is the fixed 2026-11-26, and the data files are
-written by a generator that asserts the figures below, so that the card of the dashboard and its report never disagree.
+written by a generator that asserts the figures below, so that the card of the dashboard and its report agree in the base and in the states that keep its figures (the threat evaluation of
+`risk-created-from-threat` is the exception, see _ISMS_).
 
 *The routes.* `workshop`, `read-only`, `degraded` and `local` answer all of them; `release` and `empty` answer them with the
 differences named in the table:
