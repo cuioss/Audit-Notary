@@ -85,9 +85,11 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
    - Disagree or out of scope: reply with the reason, resolve.
    - Not 100% sure: ask the user first.
    - Every comment gets a reply and is resolved.
-6. Do not enable auto-merge. Do not merge unless the user says so. A pull request that changes
-   `release.current-version` in `.github/project.yml` is a Maven Central release (see _Releases_) and goes through the
-   runbook only.
+6. Do not enable auto-merge by hand. Do not merge unless the user says so. The exception is a plan-marshall run
+   (`final_merge_without_asking` is `true` in `.plan/marshal.json`, the owner's decision): it hands the pull request to
+   the merge queue once the checks pass and the required reviewer (`coderabbit`) has reviewed. A pull request that
+   changes `release.current-version` in `.github/project.yml` is a Maven Central release (see _Releases_) and goes
+   through the runbook only, never through this exception.
 7. Afterwards: `git checkout main && git pull`.
 
 ## Releases
