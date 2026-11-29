@@ -416,9 +416,7 @@ describe('the way on to the activation', () => {
     await open('category-admin', 'meeting-minutes');
     await loaded();
     expect(screen.getByTestId('definition-review')).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByText('Nothing to activate: you have not changed this category.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Change a file first.')).toBeInTheDocument();
   });
 });
 

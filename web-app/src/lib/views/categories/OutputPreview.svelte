@@ -116,7 +116,9 @@
     </Button>
   </div>
   {#if outcome === 'shown'}
-    <RenderedHtml {nodes} testId="output-html" />
+    <div class="output__sheet">
+      <RenderedHtml {nodes} testId="output-html" />
+    </div>
   {:else if outcome === 'none'}
     <p class="output__note" data-testid="output-none">{$t('definition.output.none')}</p>
   {:else if outcome === 'invalid'}
@@ -159,6 +161,20 @@
   .output__note {
     max-inline-size: var(--measure);
     color: var(--color-text-secondary);
+  }
+
+  /* The document the template makes is set off from the page by a hairline, and its own headings stay below the section's. */
+  .output__sheet {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .output__sheet :global(h2) {
+    font-size: var(--text-lg);
+  }
+
+  .output__sheet :global(h3) {
+    font-size: var(--text-md);
   }
 
   .output__invalid {

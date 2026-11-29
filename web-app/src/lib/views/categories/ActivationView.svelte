@@ -184,6 +184,10 @@
     return null;
   });
   let confirms = $derived(stepUpMethodOf($status) !== 'off' && !unavailable);
+  /** Whether the margin has anything to say: no heading and no empty strip stand over nothing. */
+  let hasMargin = $derived(
+    !!done || !!definition?.draft || changes > 0 || totals.released > 0 || confirms,
+  );
 
   $effect(() => {
     breadcrumb.set(
@@ -265,7 +269,7 @@
       <p class="muted">{$t('common.loading')}</p>
     {:else}
       {#if refusal}
-        <div data-testid="activation-refusal" data-kind={refusal.kind}>
+        <div class="refusal" data-testid="activation-refusal" data-kind={refusal.kind}>
           {#if refusal.kind === 'overtaken'}
             {@const active = refusal.active as ActiveVersion | null}
             <Notice
@@ -351,7 +355,62 @@
           </div>
         </div>
       {:else}
-        <Sheet marginLabel={$t('activation.margin')} testId="activation-sheet">
+        {#snippet margin()}
+          <div class="margin">
+            {#if done}
+              <section class="margin__block">
+                <h2 class="margin__title">{$t('activation.margin.version')}</h2>
+                <p class="check">
+                  <Icon name="state.done" size={16} />
+                  <span>{$t('activation.done.commit', { commit: done.commit })}</span>
+                </p>
+              </section>
+            {:else}
+              <section class="margin__block">
+                <h2 class="margin__title">{$t('activation.check.title')}</h2>
+                <ul class="checks" data-testid="activation-checks">
+                  {#if definition?.draft}
+                    <li class="check">
+                      <Icon name="state.done" size={16} />
+                      <span>
+                        {$t('activation.check.draft', {
+                          time: formatDateTime(definition.draft.at, $currentLocale),
+                        })}
+                      </span>
+                    </li>
+                  {/if}
+                  {#if changes > 0}
+                    <li class="check" class:check--open={totals.failing > 0}>
+                      <Icon name={totals.failing > 0 ? 'state.open' : 'state.done'} size={16} />
+                      <span>
+                        {totals.failing > 0
+                          ? $t('activation.check.failing', { count: totals.failing })
+                          : $t('activation.check.fine')}
+                      </span>
+                    </li>
+                  {/if}
+                  {#if totals.released > 0}
+                    <li class="check">
+                      <Icon name="state.seal" size={16} />
+                      <span>{$t('activation.check.released', { count: totals.released })}</span>
+                    </li>
+                  {/if}
+                  {#if confirms}
+                    <li class="check">
+                      <Icon name="state.lock" size={16} />
+                      <span>{$t('activation.check.step-up')}</span>
+                    </li>
+                  {/if}
+                </ul>
+              </section>
+            {/if}
+          </div>
+        {/snippet}
+        <Sheet
+          margin={hasMargin ? margin : undefined}
+          marginLabel={$t('activation.margin')}
+          testId="activation-sheet"
+        >
           <section class="section" aria-labelledby="activation-changes">
             <h2 class="section__title" id="activation-changes">{$t('activation.changes.title')}</h2>
             {#if changes === 0}
@@ -416,56 +475,6 @@
               {/if}
             </div>
           {/snippet}
-
-          {#snippet margin()}
-            <div class="margin">
-              {#if done}
-                <section class="margin__block">
-                  <h2 class="margin__title">{$t('activation.margin.version')}</h2>
-                  <p class="check">
-                    <Icon name="state.done" size={16} />
-                    <span>{$t('activation.done.commit', { commit: done.commit })}</span>
-                  </p>
-                </section>
-              {:else}
-                <section class="margin__block">
-                  <h2 class="margin__title">{$t('activation.check.title')}</h2>
-                  <ul class="checks" data-testid="activation-checks">
-                    {#if definition?.draft}
-                      <li class="check">
-                        <Icon name="state.done" size={16} />
-                        <span>
-                          {$t('activation.check.draft', {
-                            time: formatDateTime(definition.draft.at, $currentLocale),
-                          })}
-                        </span>
-                      </li>
-                    {/if}
-                    <li class="check" class:check--open={totals.failing > 0}>
-                      <Icon name={totals.failing > 0 ? 'state.open' : 'state.done'} size={16} />
-                      <span>
-                        {totals.failing > 0
-                          ? $t('activation.check.failing', { count: totals.failing })
-                          : $t('activation.check.fine')}
-                      </span>
-                    </li>
-                    {#if totals.released > 0}
-                      <li class="check">
-                        <Icon name="state.seal" size={16} />
-                        <span>{$t('activation.check.released', { count: totals.released })}</span>
-                      </li>
-                    {/if}
-                    {#if confirms}
-                      <li class="check">
-                        <Icon name="state.lock" size={16} />
-                        <span>{$t('activation.check.step-up')}</span>
-                      </li>
-                    {/if}
-                  </ul>
-                </section>
-              {/if}
-            </div>
-          {/snippet}
         </Sheet>
       {/if}
     {/if}
@@ -515,6 +524,13 @@
   .value {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  /* A refusal and what follows from it (the problems of the draft) are one block, a line apart. */
+  .refusal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
   .problems {

@@ -613,10 +613,10 @@
     line-height: var(--line-height-sm);
   }
 
+  /* The margin is narrow: a term stands over its value, so a long value (who activated, when) keeps the whole line. */
   .facts {
-    display: grid;
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-    gap: var(--space-2) var(--space-3);
+    display: flex;
+    flex-direction: column;
     font-size: var(--text-sm);
     line-height: var(--line-height-sm);
   }
@@ -626,7 +626,11 @@
   }
 
   .facts dd {
-    margin: 0;
+    margin: 0 0 var(--space-3);
+  }
+
+  .facts dd:last-child {
+    margin-block-end: 0;
   }
 
   .facts__note {

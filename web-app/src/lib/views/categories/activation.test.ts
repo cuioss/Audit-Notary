@@ -146,6 +146,16 @@ describe('the review', () => {
     expect(screen.getByTestId('activation-act')).toHaveAccessibleDescription(
       'You have no draft of this category. Change it in the editor first.',
     );
+    // The record and the reason of the act do not say the same sentence, and a check of the documents is not made where
+    // nothing changes.
+    expect(screen.getByTestId('activation-no-changes')).not.toHaveTextContent(
+      'You have no draft of this category',
+    );
+    // With no draft the checks have nothing to say, and no heading stands over nothing.
+    expect(screen.queryByTestId('activation-checks')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('activation-sheet')).queryByRole('complementary'),
+    ).not.toBeInTheDocument();
   });
 
   it('asks nothing of the server for a delivered category and offers the way back only', async () => {

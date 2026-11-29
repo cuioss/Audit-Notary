@@ -67,6 +67,13 @@
     transform: rotate(90deg);
   }
 
+  /* Phone: the summary is a target of 44 px. */
+  @media (max-width: 767px) {
+    .disclosure__summary {
+      min-block-size: 44px;
+    }
+  }
+
   .disclosure__body {
     padding: var(--space-2) 0 var(--space-2) var(--space-6);
   }

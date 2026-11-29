@@ -642,9 +642,7 @@ test.describe('the editor of a category (UC-KND-2, UC-KND-3)', () => {
     await loginToEditor(page);
     await expect(page.getByTestId('definition-save')).toContainText('Nothing changed.');
     await expect(page.getByTestId('definition-review')).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('definition-status')).toContainText(
-      'Nothing to activate: you have not changed this category.',
-    );
+    await expect(page.getByTestId('definition-status')).toContainText('Change a file first.');
     await typeIntoFile(page, 'id: test-note\n');
     await expect(page.getByTestId('definition-save')).toHaveAttribute('data-state', 'failed', KEPT);
     await expectNoSeriousViolations(page, 'categories: editor of a configuration administrator');
@@ -1064,7 +1062,7 @@ test.describe('the review of an activation (UC-KND-4)', () => {
     await loginToCategories(page, activateAddress('supplier-assessment'), 'activation-view');
     await expect(page.getByTestId('activation-no-changes')).toContainText('Nothing to activate');
     await expect(page.getByTestId('activation-no-changes')).toContainText(
-      'The draft is the same as the version in use.',
+      'The review lists every file that differs from the version in use',
     );
     await expect(page.getByTestId('activation-act')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('activation-sheet')).toContainText(
