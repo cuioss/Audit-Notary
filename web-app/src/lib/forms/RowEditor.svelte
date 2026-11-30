@@ -121,10 +121,24 @@
   provideForm(context);
 
   let fields = $derived(item.kind === 'section' ? childNodes(item, parent.root) : [item]);
+  let fieldsElement: HTMLElement | undefined = $state();
+
+  /**
+   * The first field of the row, which the dialog around the editor gives the focus when it opens (`initialFocus`).
+   *
+   * @returns the first control of the row's fields, or `undefined` before the editor is drawn
+   */
+  export function firstField(): HTMLElement | undefined {
+    return (
+      fieldsElement?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]), select, textarea, button, [tabindex]:not([tabindex="-1"])',
+      ) ?? undefined
+    );
+  }
 </script>
 
 <div class="editor">
-  <div class="editor__fields">
+  <div class="editor__fields" bind:this={fieldsElement}>
     {#each fields as field (field.pointer)}
       <SchemaField node={field} />
     {/each}

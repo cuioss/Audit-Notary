@@ -47,6 +47,19 @@ describe('StepUpDialog', () => {
     await vi.waitFor(() => expect(dialog).not.toHaveAttribute('open'));
   });
 
+  it('puts the focus in the password field when it asks, not on its close button', async () => {
+    const handler = new StepUpHandler(apiClient, () => 'password');
+    show(handler);
+    const dialog = document.querySelector('dialog') as HTMLDialogElement;
+    void handler.run(() => Promise.resolve('ok'), { asks: true });
+    await vi.waitFor(() => expect(dialog).toHaveAttribute('open'));
+    await vi.waitFor(() => expect(within(dialog).getByTestId('x-password')).toHaveFocus());
+    expect(dialog).toHaveAttribute('aria-labelledby');
+    expect(within(dialog).getAllByRole('button', { name: 'Cancel' })[0]).not.toHaveFocus();
+    handler.cancel();
+    await vi.waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+  });
+
   it('refuses an empty password without a request, and starts each question with an empty field', async () => {
     const handler = new StepUpHandler(apiClient, () => 'password');
     const request = vi.fn(() => Promise.resolve('ok'));

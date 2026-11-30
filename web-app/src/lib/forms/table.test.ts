@@ -94,6 +94,27 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     ]);
   });
 
+  it('puts the focus in the first field of the row when the editor opens', async () => {
+    await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    const dialog = await editor('Actions: row 2');
+    await waitFor(() => expect(within(dialog).getByLabelText(/^What/)).toHaveFocus());
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add row' }));
+    const added = await editor('Actions: new row');
+    await waitFor(() => expect(within(added).getByLabelText(/^What/)).toHaveFocus());
+  });
+
+  it('asks before a removal in the layout of a danger confirmation: the way out first, then the danger act', async () => {
+    await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Remove row 1 of Actions?' });
+    const acts = [...(dialog.querySelector('.confirm__acts')?.querySelectorAll('button') ?? [])];
+    expect(acts.map((act) => act.textContent?.trim())).toEqual(['Cancel', 'Remove row']);
+    expect(acts[0]).toHaveClass('btn--secondary');
+    expect(acts[1]).toHaveClass('btn--danger');
+  });
+
   it('leaves the row as it was when the editor is cancelled', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));

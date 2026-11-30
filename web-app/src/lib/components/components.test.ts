@@ -185,21 +185,88 @@ describe('fields', () => {
 });
 
 describe('Dialog', () => {
-  it('opens, closes with its button and reports the close', async () => {
+  /**
+   * @param props what the test sets beside the title, the close label and the content
+   * @returns the rendered dialog, its element and the spy of `onclose`
+   */
+  function renderDialog(props: Record<string, unknown> = {}) {
     const onclose = vi.fn();
-    const { container, rerender } = render(Dialog, {
+    const rendered = render(Dialog, {
       open: false,
       title: 'More',
       closeLabel: 'Close',
       onclose,
       children: textSnippet('content'),
+      ...props,
     });
-    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+    const dialog = rendered.container.querySelector('dialog') as HTMLDialogElement;
+    return { ...rendered, dialog, onclose };
+  }
+
+  /** Lets queued close events and effects run, so a second call of `onclose` would have happened. */
+  function settle(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  it('opens, closes with its button and reports the close exactly once', async () => {
+    const { dialog, onclose, rerender } = renderDialog();
     expect(dialog.hasAttribute('open')).toBe(false);
     await rerender({ open: true });
     expect(dialog.hasAttribute('open')).toBe(true);
     await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onclose).toHaveBeenCalled();
+    await settle();
     expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a close by the browser (Escape) exactly once', async () => {
+    const { dialog, onclose, rerender } = renderDialog();
+    await rerender({ open: true });
+    // Escape closes the native dialog, which fires its close event: the one path to onclose.
+    dialog.close();
+    await settle();
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a close through the open prop exactly once', async () => {
+    const { dialog, onclose, rerender } = renderDialog();
+    await rerender({ open: true });
+    await rerender({ open: false });
+    await settle();
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is named by its visible heading through aria-labelledby, not by an aria-label', async () => {
+    const { dialog, rerender } = renderDialog();
+    await rerender({ open: true });
+    const heading = screen.getByRole('heading', { name: 'More' });
+    expect(heading.id).not.toBe('');
+    expect(dialog).toHaveAttribute('aria-labelledby', heading.id);
+    expect(dialog).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('dialog', { name: 'More' })).toBe(dialog);
+  });
+
+  it('gives the focus to the element it is told when it opens, not to the close button', async () => {
+    const field = document.createElement('input');
+    document.body.append(field);
+    const { rerender } = renderDialog({ initialFocus: field });
+    await rerender({ open: true });
+    await vi.waitFor(() => expect(field).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
+    field.remove();
+  });
+
+  it('asks a getter for the element only once the dialog is open', async () => {
+    const field = document.createElement('input');
+    const initialFocus = vi.fn(() => field);
+    const { rerender } = renderDialog({ initialFocus });
+    expect(initialFocus).not.toHaveBeenCalled();
+    document.body.append(field);
+    await rerender({ open: true });
+    await vi.waitFor(() => expect(field).toHaveFocus());
+    expect(initialFocus).toHaveBeenCalled();
+    field.remove();
   });
 });
