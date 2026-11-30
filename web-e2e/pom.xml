@@ -61,6 +61,8 @@
                         </goals>
                         <phase>initialize</phase>
                     </execution>
+                    <!-- Skipped when node_modules is current (skip.npm, set by the check-npm-install execution of
+                         maven-antrun-plugin below); npm-lint sets its own skip, so skip.npm reaches this one only. -->
                     <execution>
                         <id>npm-install</id>
                         <goals>
@@ -103,6 +105,41 @@
                         <configuration>
                             <arguments>playwright test --reporter=list</arguments>
                             <skip>${skipPlaywrightTests}</skip>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- The same check as in web-app/pom.xml: npm ci is skipped when node_modules/.package-lock.json, which
+                 npm writes on every install, is newer than package.json and package-lock.json. -Dskip.npm=false
+                 forces the reinstall. As there, the comparison keeps Ant's default leeway of one second on Unix and
+                 macOS, because the uptodate condition has no granularity attribute. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>check-npm-install</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <exportAntProperties>true</exportAntProperties>
+                            <target>
+                                <condition property="skip.npm" value="true">
+                                    <uptodate targetfile="${project.basedir}/node_modules/.package-lock.json">
+                                        <srcfiles dir="${project.basedir}" includes="package.json,package-lock.json"/>
+                                    </uptodate>
+                                </condition>
+                                <condition property="npm.install.state"
+                                           value="node_modules is current, npm ci is skipped"
+                                           else="node_modules is missing or older than package.json or package-lock.json, npm ci runs">
+                                    <istrue value="${skip.npm}"/>
+                                </condition>
+                                <echo message="audit-notary-web-e2e: ${npm.install.state}."/>
+                            </target>
                         </configuration>
                     </execution>
                 </executions>

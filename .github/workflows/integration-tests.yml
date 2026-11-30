@@ -19,7 +19,9 @@ jobs:
     with:
       deploy-reports: false
       report-name: integration-tests
-      maven-args-input: verify -Pintegration-tests -pl integration-tests -am
+      # The upstream modules are built for the native image only: their unit tests (Surefire, Vitest), the lint and
+      # the type check run in the build jobs of maven.yml. The failsafe *IT classes of integration-tests still run.
+      maven-args-input: verify -Pintegration-tests -pl integration-tests -am -Dskip.surefire=true -Dskip.npm.test=true -Dskip.lint=true -Dskip.typecheck=true
       reports-folder: integration-tests/target/failsafe-reports
       report-logs: |
         integration-tests/target/compose.log

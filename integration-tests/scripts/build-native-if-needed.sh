@@ -13,6 +13,9 @@
 # image audit-notary:it. The native build runs in a container (Mandrel, profile native). The inputs are fingerprinted by
 # path and content: the build files of the reactor (dependency versions included), the sources and resources of
 # audit-notary and web-app, and the web app's package lock. An added, changed or deleted file rebuilds.
+# The build skips the unit tests (-Dmaven.test.skip: Surefire, the Vitest run of web-app and the test compilation): the
+# reactor that runs this script has already run them, or skips them on purpose as the integration lane does, and the
+# runner does not depend on them. It inherits no property of that reactor, so without the skip it ran them again.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -28,7 +31,7 @@ RUNNER="$(ls "$APP_DIR"/target/*-runner 2>/dev/null | head -n1 || true)"
 INPUTS="$(fingerprint)"
 if [ -z "$RUNNER" ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$INPUTS" ]; then
     echo "building the native runner"
-    (cd "$REPO_ROOT" && ./mvnw -q package -Pnative -pl audit-notary -am)
+    (cd "$REPO_ROOT" && ./mvnw -q package -Pnative -pl audit-notary -am -Dmaven.test.skip=true)
     echo "$INPUTS" > "$STAMP"
 else
     echo "native runner is current: $RUNNER"

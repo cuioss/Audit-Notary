@@ -291,11 +291,23 @@ Maven runs the build, the tests (`npm run test:ci`), the lint and the type check
 `META-INF/resources`; the profiles `coverage` and `sonar` run `test:coverage`. A single test file: `npx vitest run <path>`. Before a
 change is done: `npm run lint && npm run check && npx vitest run --coverage`.
 
+Maven skips the reinstall of `node_modules` (`npm ci`, the execution `npm-install`) when `node_modules/.package-lock.json` is newer
+than `package.json` and `package-lock.json`: the execution `check-npm-install` (`maven-antrun-plugin`) sets `skip.npm` and logs
+which way it went; `-Dskip.npm=false` forces the reinstall. The comparison keeps Ant's default leeway of one second, so a change
+within one second after an install goes unnoticed and needs `-Dskip.npm=false`. The fast loop for this module is `./mvnw -pl web-app test` without
+`clean`: it runs the build and every test, and leaves out the reinstall and the lint and the type check, which belong to `verify`
+(`doc/development/README.adoc`, _Build and Test_).
+
 == Tests
 
 * Vitest with jsdom, the time zone pinned to `Europe/Berlin` and a time-out of 20 s per test (`vite.config.ts`). Views are tested against
   the profiles of `web-mock` through `scenarioFetch.ts`, which reads the same scenario files, so a unit test and the end-to-end suite
   see the same data (`web-mock/README.adoc`, _Fixtures and Drift Tests_). The mock's pinned clock is 2026-11-26T10:00:00Z.
+* The runner: every file runs in jsdom, in a worker of its own (Vitest's defaults: the pool `forks`, `isolate` on). The
+  alternatives were measured on 2026-11-30 and none paid: the pool `threads` and the pool `vmThreads` were not faster, and
+  `vmThreads` failed tests of `stores/app.test.ts`; `isolate: false` let the files share state, so that tests failed; a node
+  environment for the test files that render nothing (two projects, `node` and `jsdom`) cut the share of the environment
+  but saved no time against interleaved runs of the default. The time is in the tests themselves.
 * Coverage thresholds: 80 % of lines, branches, functions and statements, over `src/**` without the tests, `src/lib/test/` and the
   route stubs.
 * Two heavy files, `views/configuration/configuration.test.ts` and `views/threats/editors.test.ts`, are load-sensitive: under Maven on a

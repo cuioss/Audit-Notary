@@ -36,6 +36,26 @@ docker build -f audit-notary/src/main/docker/Dockerfile.native -t audit-notary:d
 ./mvnw -Ppre-commit clean verify -DskipTests                  # license headers, OpenRewrite recipes
 ----
 
+The fast inner loop is `./mvnw test` (or `./mvnw -pl web-mock -am test`) without `clean`. It runs every test; what it
+leaves out is work that only repeats:
+
+* The reinstall of `node_modules`. In `web-app` and `web-e2e`, the execution `check-npm-install` (`maven-antrun-plugin`,
+  phase `validate`) compares `node_modules/.package-lock.json`, the hidden lockfile that npm 7 and later writes with
+  every update of the tree
+  (https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json#hidden-lockfiles[npm 10: hidden lockfiles]), with
+  `package.json` and `package-lock.json`. When the hidden lockfile is the newer, it sets `skip.npm` and `npm ci` (the
+  execution `npm-install`) is skipped; the log says which way it went. A changed `package.json` or `package-lock.json`, a
+  missing `node_modules` or `-Dskip.npm=false` lets `npm ci` run. The comparison is Ant's `uptodate` condition
+  (https://ant.apache.org/manual/Tasks/uptodate.html[Ant: Uptodate]), which has no `granularity` attribute and so keeps
+  Ant's default leeway of one second on Unix and macOS: a file changed within one second after an install still counts
+  as installed, and only `-Dskip.npm=false` reinstalls then. This applies to every build, `verify` and the quality gate
+  included; a fresh checkout, as in CI, always installs.
+* The lint and the type check of the web app (`npm-lint`, `npm-typecheck`), which are bound to `verify` and so do not
+  run in `test`.
+
+The download of Node (`install-node-and-npm`) needs no skip: without `clean` the plugin finds the installed Node and
+takes under 0.5 s, and after `clean` the Node in `target/node` is gone and has to be installed again.
+
 The web app has about three thousand unit tests (Vitest, against the profiles of the mock), the mock has its own JUnit
 tests, and the end-to-end suite has a spec per area and the accessibility sweep of every canonical address
 (`web-e2e/tests/a11y-sweep.spec.js`), which adds about 20 minutes to a full run; a spec is run alone with
@@ -81,8 +101,11 @@ found when it was read: xref:modern-web-guidance.adoc[Modern Web Guidance].
 |Builds and tests on Java 25 and 27, runs Sonar and deploys the SNAPSHOT modules from `main`
 
 |`integration-tests.yml` (Integration Tests)
-|Runs `./mvnw verify -Pintegration-tests -pl integration-tests -am`: the native image with Keycloak, on push to `main`,
-on pull requests and in the merge queue. It publishes no report pages.
+|Runs `./mvnw verify -Pintegration-tests -pl integration-tests -am` with `-Dskip.surefire=true -Dskip.npm.test=true
+-Dskip.lint=true -Dskip.typecheck=true`: the native image with Keycloak, on push to `main`, on pull requests and in the
+merge queue. The skips leave out the unit tests of the modules it builds on (Surefire, Vitest) and the lint and the type
+check of the web app, which the build jobs of `maven.yml` run; the failsafe `*IT` classes still run. It publishes no
+report pages.
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]
@@ -234,6 +257,65 @@ What the numbers show:
 ** _Web Mock's 48 s are mostly not its tests._ Refuted: the module takes about 55 s, of which Surefire takes 43–44 s for
    its 1048 tests (the slowest class, "workshop: the note states", 10 s) and the test compilation 9 s.
 
+=== Levers of the local build
+
+What the baseline offered to take out of a local build, and what was kept. A lever is kept only where the measurement
+shows its saving; the costs are the medians of the table above (`verify` / `clean verify` / quality gate).
+
+[cols="2,2,3"]
+|===
+|Lever |Cost at the baseline |Decision
+
+|Skip `npm ci` when `node_modules` is current (`web-app`, `web-e2e`)
+|Web App 5.1 / 6.1 / 18.4 s, Web E2E 1.5 / 2.7 / 4.5 s
+|Kept: the execution `check-npm-install` (see _Build and Test_). It saves about 7 s of the 3:15 min of `verify`.
+
+|Skip `install-node-and-npm`
+|under 0.5 s without `clean`; 4.6 s (Web App) and 4.3 s (Web E2E) after `clean`
+|Dropped: without `clean` the plugin already finds the installed Node, and after `clean` the Node in `target/node` has to
+be installed again.
+
+|Leave out the lint and the type check in the inner loop
+|`npm-lint` 7.5 / 7.2 / 10.5 s, `npm-typecheck` 11.4 / 11.5 / 14.2 s
+|Already so: both are bound to `verify`, and `./mvnw test` does not run them. No profile is needed.
+
+|`--no-transfer-progress` in `.mvn/maven.config`
+|none measurable: a local build with a filled repository downloads nothing
+|Dropped: it only silences the download lines.
+
+|`-T 1C` in `.mvn/maven.config`: one build thread per core, modules that do not depend on each other at the same time
+|the modules after the Web App in sequence: Web Mock 55.0 / 54.5 s, Application 18.4 / 18.8 s
+|Kept. Everything waits for the Web App, but the Application does not wait for the Web Mock, so the two run side by
+side. Measured without `clean`, alternating (serial, `-T 1C`, `-T 1C`, serial): `verify` of the modules after the Web
+App took 2:22 and 2:09 min in sequence against 1:48 and 1:46 min with `-T 1C`, about 28 s less; the full `verify` with
+`-T 1C` took 3:30 and 3:15 min, its module times adding up to about 30 s more than the wall clock. The file applies to
+every `./mvnw` run, in CI as well.
+
+|Vitest: the pool `threads` in place of `forks`
+|Web App unit loop 57.6 s
+|Dropped: 67.9 s in one run, no saving.
+
+|Vitest: the pool `vmThreads`
+|Web App unit loop 57.6 s
+|Dropped: 62.8 s, and five tests of two files failed.
+
+|Vitest: `isolate: false`
+|about 0.7–1 s of start-up per file (Vitest's own estimate: at least 9 s in all)
+|Dropped: the files shared state and tests failed; the run did not end within 300 s.
+
+|Vitest: a `node` project for the test files that render nothing, beside a `jsdom` project
+|the environment takes 15–18 % of the test time
+|Dropped: nine of the files first put on node need jsdom; with them on jsdom the share of the environment fell to
+10–12 %, but interleaved runs took 83.0 and 73.7 s against 89.5 and 74.3 s for the unchanged configuration, no saving
+beyond the noise.
+|===
+
+The Vitest runs above were made on 2026-11-30 while builds of other projects loaded the machine; the unchanged
+configuration took 57.8, 89.5 and 74.3 s in the same session (2962 tests each), against the baseline's 57.6 s. Only
+interleaved runs are compared. The `-T 1C` runs were made in the same session; of the full `verify` runs in sequence one
+passed (4:23 min), three failed on the load-sensitive tests of `configuration.test.ts` and `editors.test.ts`, as did one
+run with `-T 1C`, so the comparison rests on the modules after the Web App, whose tests are not load-sensitive.
+
 === Continuous integration
 
 The job durations of the last five pull requests that ran the builds (#58 to #62; the later pull requests changed only
@@ -279,7 +361,25 @@ Module times of the same runs, medians in seconds:
 |===
 
 The integration-test lane builds the Web App with its unit tests, Vitest, lint and type check, and the Application with
-its unit tests, before the native image: 3:03 min of its 10:25 min.
+its unit tests, before the native image: 3:03 min of its 10:25 min. The native image and Keycloak, the Integration Tests
+module itself, take 7:02 min (422 s), two thirds of the lane. Inside them, `integration-tests/scripts/build-native-if-needed.sh`
+builds the native runner with a Maven run of its own (`package -Pnative -pl audit-notary -am`), which ran the unit tests
+of the Web App (Vitest) and of the Application a second time.
+
+The lane now skips what the build jobs already run (`-Dskip.surefire=true -Dskip.npm.test=true -Dskip.lint=true
+-Dskip.typecheck=true`, see _Continuous Integration_): Vitest, the lint and the type check of the Web App and the
+Surefire tests of the Application. By the local per-execution times above these are about 75 s, 19 s and 12 s of the
+3:03 min. The Maven run of the native build inherits none of these properties; it skips the unit tests itself
+(`-Dmaven.test.skip=true`), whatever reactor runs it, so their second run is gone as well. The failsafe `*IT` classes
+of the Integration Tests still run. The lane's time after the change is the `integration-tests / test` job of the pull
+request that brought it.
+
+What the reusable workflow `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` (v0.46.0, the commit
+the workflow pins) already caches: the Maven repository `~/.m2` (restored on every run, saved when the key of the
+`pom.xml` files missed), which also holds the Maven wrapper's distribution and the Node archive that
+`frontend-maven-plugin` downloads; and `~/.npm` only with `npm-cache: true` in `.github/project.yml`, which this
+repository sets to `false`. Nothing caches `node_modules` or the unpacked Node in `target/node`, so every run unpacks
+Node and runs `npm ci` from the registry.
 
 The runs in the merge queue (`merge_group`), the newest run of each pull request, read with
 `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci pr queue-state` and the Reactor Summary as above,
