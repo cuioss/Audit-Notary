@@ -99,3 +99,204 @@ on pull requests and in the merge queue. It publishes no report pages.
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,
 `chore/`, `docs/`); the repository's `AGENTS.md` has the workflow.
+
+== Build duration
+
+How long the builds take, what the targets are and how each number is measured again. The baseline was measured on
+2026-11-30 at commit `14c8c01`, before any change to the build.
+
+Conditions of the local baseline: every number is the median of three green runs on one developer machine (macOS), run
+in-process by the plan-marshall build wrapper, without a build server, while builds of other projects ran on the same
+machine. The numbers are therefore upper values; a quiet machine is faster. The re-measure commands are the canonical
+commands of `CLAUDE.md`; `--timeout 1500` keeps the wrapper's default of 300 s from cutting a slow run short.
+
+=== Targets
+
+[cols="2,1,1,4"]
+|===
+|Number |Baseline |Target |Status at the baseline
+
+|Web App unit loop (Vitest)
+|57.6 s
+|under 30 s
+|Not reached. Tests take 65–69 % of the run and the jsdom environment 16–18 %; Vitest reports that one isolated worker
+per file costs about 0.7 s of start-up per file and that reusing workers would save at least 9.4 s.
+
+|Local `verify` without `clean`
+|3:15 min
+|under 1:30 min
+|Not reached. The tests alone take about 2:10 min of it (Vitest 75 s, Web Mock's Surefire run 44 s, the Application's
+11 s), and a faster loop never skips tests, so the target needs a shorter Vitest run.
+
+|Pull-request critical path (`integration-tests / test`)
+|10:25 min
+|under 5 min
+|Not reached. The floor is the Integration Tests module itself (native image and Keycloak): 7:02 min, the median of
+the last five pull requests. While the native integration tests run on every pull request, the target cannot be
+reached; without them the next longest job is `sonar-build` with 5:58 min.
+|===
+
+=== Local builds
+
+[cols="2,1,1,4"]
+|===
+|Build |Median |Runs |Re-measure
+
+|`clean verify`
+|3:17 min
+|3:40, 3:15, 3:17
+|`python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "clean verify" --canonical verify --timeout 1500`
+
+|`verify` without `clean`
+|3:15 min
+|3:15, 3:09, 3:22
+|`python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify" --canonical verify --timeout 1500`
+
+|Quality gate (`verify -Ppre-commit`)
+|6:59 min
+|5:21, 7:18, 6:59
+|`python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Ppre-commit" --canonical quality-gate --timeout 1500`
+
+|Web App unit loop (`vitest run`, 132 files, 2962 tests)
+|57.6 s
+|58.5, 55.7, 57.6 s
+|`python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test --prefix=web-app" --canonical module-tests`
+(`test` and `test:ci` of `web-app/package.json` are both `vitest run`; the number is Vitest's `Duration`)
+|===
+
+Two further runs failed, both on the same test: `src/lib/views/configuration/configuration.test.ts`, "refuses nothing on
+the form before the check", passed its 20 s limit, once in a `clean verify` and once in a quality gate. In the failed
+quality gate, Vitest took 99.5 s against about 58 s on a less loaded machine: the test is sensitive to the load of the
+machine.
+
+=== Per module and per plugin execution
+
+The log of each canonical command (the `log_file` of its result) carries a timestamp in milliseconds on every line. The
+time of a plugin execution is the gap from its `--- plugin:goal (id) @ module ---` line to the next such line; the
+time of a module is the sum of its executions. Medians of the three runs above, executions under 0.5 s left out.
+
+[cols="2,1,1,1,4"]
+|===
+|Module |`clean verify` |`verify` |Quality gate |The executions that cost (`verify` / `clean verify` / quality gate)
+
+|Audit Notary (parent)
+|0.1 s
+|0.1 s
+|16.7 s
+|OpenRewrite in the quality gate 15.9 s
+
+|Web App
+|1:49 min
+|1:48 min
+|3:02 min
+|`npm-test` (Vitest) 74.7 / 71.4 / 105.9 s; `npm-typecheck` 11.4 / 11.5 / 14.2 s; `npm-build` 8.3 / 7.8 / 21.7 s;
+`npm-lint` 7.5 / 7.2 / 10.5 s; `npm-install` (`npm ci`) 5.1 / 6.1 / 18.4 s; `install-node-and-npm` under 0.5 / 4.6 s /
+under 0.5 s; OpenRewrite 6.4 s in the quality gate
+
+|Web Mock
+|54.5 s
+|55.0 s
+|2:06 min
+|Surefire 44.4 / 43.3 / 52.9 s; test compilation 8.9 / 9.0 / 20.8 s; OpenRewrite 46.4 s in the quality gate
+
+|Application
+|18.8 s
+|18.4 s
+|1:01 min
+|Surefire 11.4 / 12.0 / 13.6 s; Quarkus code generation for the tests 2.3 / 2.2 / 4.4 s; OpenRewrite 30.5 s in the quality
+gate
+
+|Web E2E
+|11.7 s
+|5.5 s
+|14.7 s
+|`npm-lint` 4.0 / 3.7 / 4.6 s; `npm-install` 1.5 / 2.7 / 4.5 s; `install-node-and-npm` 4.3 s after `clean`; OpenRewrite
+5.0 s in the quality gate
+
+|Integration Tests
+|0.5 s
+|0.4 s
+|10.6 s
+|OpenRewrite 8.5 s in the quality gate (the integration tests themselves run only with the profile
+`integration-tests`)
+|===
+
+What the numbers show:
+
+* `verify` without `clean` is barely faster than `clean verify`: the Web App's `npm ci`, build, Vitest, lint and type
+  check run again even when nothing changed, and after `clean` only the Node download is added.
+* In the quality gate, OpenRewrite costs about 1:53 min over all modules, and Vitest took 106–109 s in two of its three
+  runs.
+* The two hypotheses of the measurement plan:
+** _The healthy local run takes 2:50 min, and the 3:39 min runs are runs with Vitest time-outs._ Refuted at `14c8c01`:
+   no green `clean verify` came in under 3:15 min, and the slowest green run took 3:40 min without a time-out. The
+   failed runs are the two named above.
+** _Web Mock's 48 s are mostly not its tests._ Refuted: the module takes about 55 s, of which Surefire takes 43–44 s for
+   its 1048 tests (the slowest class, "workshop: the note states", 10 s) and the test compilation 9 s.
+
+=== Continuous integration
+
+The job durations of the last five pull requests that ran the builds (#58 to #62; the later pull requests changed only
+documentation and skipped the builds), and the module times from the Maven Reactor Summary of their logs. GitHub
+reports no per-step duration through the CI tool (every log line belongs to an unknown step), so the Reactor Summary
+stands in for the steps.
+
+Re-measure: `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci checks status --pr-number <n>` for
+the job durations, and `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci checks logs --run-id <run>
+--scope full --match "SUCCESS ["` for the Reactor Summary of a run.
+
+[cols="1,1,1,1,1,1"]
+|===
+|Pull request |`build (25)` |`build (27)` |`sonar-build` |`quarkus-alignment` |`integration-tests / test`
+
+|#62 |4:42 |5:01 |5:14 |1:32 |8:54
+|#61 |3:27 |5:06 |6:33 |1:31 |11:34
+|#60 |4:40 |3:25 |6:23 |1:08 |9:49
+|#59 |3:34 |3:42 |5:04 |1:31 |10:52
+|#58 |3:39 |3:40 |5:58 |1:42 |10:25
+|Median |3:39 |3:42 |5:58 |1:31 |10:25
+|===
+
+The other checks (`gate`, `config`, `check-changes`, `dependency-review`) take 3–14 s each.
+
+Module times of the same runs, medians in seconds:
+
+[cols="2,1,1,1,1"]
+|===
+|Job |Web App |Web Mock |Application |Web E2E or Integration Tests
+
+|`build (25)`
+|125
+|43.1
+|26.8
+|8.2 (Web E2E)
+
+|`integration-tests / test`
+|147
+|–
+|36.0
+|422 (Integration Tests: native image and Keycloak)
+|===
+
+The integration-test lane builds the Web App with its unit tests, Vitest, lint and type check, and the Application with
+its unit tests, before the native image: 3:03 min of its 10:25 min.
+
+The runs in the merge queue (`merge_group`), the newest run of each pull request, read with
+`python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci pr queue-state` and the Reactor Summary as above,
+in seconds:
+
+[cols="1,2,1,1,1,1"]
+|===
+|Pull request |Job |Web App |Web Mock |Application |Web E2E or Integration Tests
+
+|#62 |`build (25)` |155 |42.0 |26.3 |8.5
+|#62 |`build (27)` |111 |35.0 |21.5 |6.6
+|#61 |`integration-tests / test` |118 |– |25.9 |291
+|#60 |`build (25)` |125 |41.7 |26.4 |8.1
+|#60 |`build (27)` |163 |55.5 |32.9 |10.4
+|#59 |`build (25)` |151 |54.8 |34.5 |9.2
+|#59 |`build (27)` |149 |54.5 |30.8 |9.3
+|#58 |`integration-tests / test` |155 |– |39.2 |422
+|===
+
+The merge queue runs the same workflows again and takes about as long as the pull request did.
