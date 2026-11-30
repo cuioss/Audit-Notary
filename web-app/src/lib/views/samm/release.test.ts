@@ -6,6 +6,7 @@ import type { DocumentDiff, Status } from '../../api/types';
 import { clearModels } from '../../samm/store';
 import { session, status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert, findStatusNotice } from '../../test/notices';
 import { bodyOf, scenarioFetch } from '../../test/scenarioFetch';
 import SammReleaseView from './SammReleaseView.svelte';
 
@@ -143,7 +144,7 @@ describe('SammReleaseView', () => {
     const scenario = await prepare('release#too-many-logins');
     render(SammReleaseView, { params: PARAMS });
     await fireEvent.click(await act());
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await findStatusNotice()).toHaveTextContent(
       'Many people are logging in right now. Try again in a minute.',
     );
     expect(screen.queryByTestId('release-done')).toBeNull();
@@ -251,7 +252,7 @@ describe('SammReleaseView', () => {
     );
     render(SammReleaseView, { params: PARAMS });
     await fireEvent.click(await act());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findAlert()).toHaveTextContent('Something went wrong');
     expect(document.querySelector('dialog')).not.toHaveAttribute('open');
   });
 
@@ -278,7 +279,7 @@ describe('SammReleaseView', () => {
   it('shows a failure to load and an unknown assessment', async () => {
     await prepare('release');
     render(SammReleaseView, { params: { scope: 'payments', assessment: 'nope' } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
     expect(get(breadcrumb)).toEqual([]);
   });
 

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
+import { announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { field, last, open } from './formHarness';
 import PickerHarness from './PickerHarness.svelte';
 import SchemaForm from './SchemaForm.svelte';
@@ -42,6 +43,8 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
     await waitFor(() => expect(service.selectedOptions[0].textContent).toBe('Ledger'));
     const frame = service.closest('.field') as HTMLElement;
     await within(frame).findByText('Retired');
+    // The mark below the select is part of its description (UA-043).
+    expect(service).toHaveAccessibleDescription(/Retired/);
     expect(options(service)).toContain('Payment API');
     await fireEvent.change(service, { target: { value: 'service:reporting' } });
     expect(last(onchange).service).toBe('service:reporting');
@@ -219,6 +222,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     expect(
       await within(owner.closest('.field') as HTMLElement).findByText('Not yet bound'),
     ).toBeInTheDocument();
+    expect(owner).toHaveAccessibleDescription(/Not yet bound/);
   });
 
   it('shows a former member with the team and the role the entry held, and never a name', async () => {
@@ -268,6 +272,34 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     await screen.findByText('No person matches.');
   });
 
+  it('announces politely how many people the typed name finds, or that nobody matches (UA-041)', async () => {
+    clearAnnouncements();
+    const kit = useProfile();
+    useMessages('en');
+    const persons = Array.from({ length: 9 }, (_, index) => ({
+      pseudonym: `p-${index}`,
+      name: `Person ${index}`,
+      state: 'bound' as const,
+      memberships: [],
+    }));
+    vi.spyOn(kit.client, 'listPersons').mockResolvedValue({ persons, truncated: false });
+    render(PickerHarness, {
+      services: createFormServices(kit.client),
+      label: 'Reviewer',
+      onchange: vi.fn(),
+    });
+    const narrow = await screen.findByLabelText('Narrow the list by name');
+    expect(announcements.polite).toEqual([]);
+    await fireEvent.input(narrow, { target: { value: 'Person' } });
+    await waitFor(() => expect(announcements.polite).toEqual(['9 people match.']));
+    await fireEvent.input(narrow, { target: { value: '7' } });
+    await waitFor(() => expect(announcements.polite).toEqual(['One person matches.']));
+    await fireEvent.input(narrow, { target: { value: '99' } });
+    await waitFor(() => expect(announcements.polite).toEqual(['No person matches.']));
+    expect(announcements.assertive).toEqual([]);
+    clearAnnouncements();
+  });
+
   it('says that the search failed, and not that nobody matches, when the server cannot narrow a cut-off list', async () => {
     const kit = useProfile();
     useMessages('en');
@@ -306,6 +338,8 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
     const frame = field('Related document').closest('.field') as HTMLElement;
     const link = await within(frame).findByRole('link', { name: 'Payments 2026 Q4' });
     expect(link).toHaveAttribute('href', '/samm/payments/2026-q4');
+    // What the reference resolves to is part of the field's description (UA-043).
+    expect(field('Related document')).toHaveAccessibleDescription(/Payments 2026 Q4/);
   });
 
   it('shows the title without a link when the target has no canonical address', async () => {

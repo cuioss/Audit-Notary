@@ -3,6 +3,7 @@
   import TextField from '../components/TextField.svelte';
   import type { PersonSummary } from '../api/types';
   import { t } from '../i18n';
+  import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
   import ResolvedValue from './ResolvedValue.svelte';
   import { personName, useFormServices } from './services';
@@ -15,7 +16,8 @@
    * nobody is shown as an unknown person.
    *
    * A list of more than a few people comes with a field that narrows it by name; with more than the server lists, the
-   * server narrows it (`?q=`) and the field says so.
+   * server narrows it (`?q=`) and the field says so. Once the list for a typed name is known, how many people it offers,
+   * or that nobody matches, is announced politely through the shell's announcer.
    */
   interface Props {
     /** The label. */
@@ -118,6 +120,26 @@
   let narrowable = $derived(
     truncated || (everyone.current.state === 'found' && listed.length >= NARROW_FROM),
   );
+
+  /**
+   * What the list holds for the typed name, once it is known: the count of the people offered, or that nobody matches.
+   * Nothing while the name is empty, while a cut-off list waits for the server, or when the server could not narrow it.
+   */
+  let outcome = $derived.by((): string | null => {
+    if (query === '' || searchFailed) return null;
+    if (nobody) return $t('form.person.none');
+    if (truncated && narrowed.current.state !== 'found') return null;
+    return $t('form.person.count', { count: shown.length });
+  });
+
+  // The name is already narrowed after a pause (`query`); the outcome is said politely once, not again for the same text.
+  let said: string | null = null;
+  $effect(() => {
+    const text = outcome;
+    if (text === null || text === said) return;
+    said = text;
+    announce(text);
+  });
 </script>
 
 <Select

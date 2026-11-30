@@ -18,6 +18,7 @@ import { apiClient } from '../../api/client';
 import type { SammAssessment, SammModel, SammModelList, SammScope } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
 import { session } from '../../stores/app';
+import { findAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import NewAssessmentSheet from './NewAssessmentSheet.svelte';
 import NewScopeSheet from './NewScopeSheet.svelte';
@@ -807,7 +808,7 @@ describe('ScopeSheet, the roadmap', () => {
     clearModels();
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new Error('down'));
     render(ScopeSheet, { scope });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
   });
 });
 

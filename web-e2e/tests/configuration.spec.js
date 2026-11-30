@@ -1972,7 +1972,7 @@ test.describe('the deletion of an expired repository (UC-OPS-4, AUN-DP-4)', () =
     await dialog.locator('form').getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('dialog[open]').getByTestId('expired-dialog')).toBeVisible();
-    await expect(page.getByTestId('expired-act')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('expired-act')).not.toHaveAttribute('data-busy', 'true');
     await expect(page.getByTestId('due-deleted')).toHaveCount(0);
     expect(deletions(await acts(request), 'isms-incidents-2018')).toHaveLength(1);
   });

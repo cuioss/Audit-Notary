@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { sentTo, useLanguage } from './helpers/documents.js';
 import { login } from './helpers/login.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import {
   acts,
   broadcast,
@@ -271,7 +272,7 @@ test.describe('the choice of a recipe (UC-TM-1)', () => {
     const isRecipes = (url) => url.pathname === RECIPES_PATH;
     await page.route(isRecipes, refuse);
     await page.goto(newAddress(SERVICE.id));
-    await expect(page.getByTestId('new-threat-model-sheet').getByRole('alert')).toContainText(
+    await expect(page.getByTestId('new-threat-model-sheet').locator(DANGER_NOTICE)).toContainText(
       'Git server',
     );
     await expect(page.getByTestId('recipe-choice')).toHaveCount(0);
@@ -686,7 +687,7 @@ test.describe('the steps (UC-TM-1)', () => {
     await page.getByTestId('step-next').click();
     await expect(state(page)).toHaveAttribute('data-state', 'failed');
     await expect(state(page)).toHaveText('Not kept. What you entered stays on this page.');
-    await expect(page.getByTestId('new-threat-model-sheet').getByRole('alert')).toContainText(
+    await expect(page.getByTestId('new-threat-model-sheet').locator(DANGER_NOTICE)).toContainText(
       'Git server',
     );
     await expect(stepHeading(page)).toHaveText('The frame');
@@ -1035,7 +1036,7 @@ test.describe('the last page and the create (UC-TM-1)', () => {
     await expect(state(page)).toHaveText(
       'Nothing was created. What you entered stays on this page.',
     );
-    await expect(page.getByTestId('new-threat-model-sheet').getByRole('alert')).toContainText(
+    await expect(page.getByTestId('new-threat-model-sheet').locator(DANGER_NOTICE)).toContainText(
       'Git server',
     );
     await expectStep(page, 'Review and create');
@@ -1088,7 +1089,7 @@ test.describe('the last page and the create (UC-TM-1)', () => {
     await expect(state(page)).toHaveText(
       'Nothing was created. What you entered stays on this page.',
     );
-    await expect(page.getByTestId('new-threat-model-sheet').getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('new-threat-model-sheet').locator(DANGER_NOTICE)).toBeVisible();
     await expectStep(page, 'Review and create');
   });
 });

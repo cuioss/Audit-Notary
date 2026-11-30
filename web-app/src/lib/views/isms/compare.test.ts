@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import DocumentCompareView from './DocumentCompareView.svelte';
 
@@ -219,7 +220,7 @@ describe('what cannot be compared', () => {
       ),
     });
     render(DocumentCompareView, { params: { ismsdocument: POLICY }, query: {} });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
     expect(screen.queryByTestId('not-found-view')).toBeNull();
   });
 
@@ -236,7 +237,7 @@ describe('what cannot be compared', () => {
   it('refuses a person who may not read the repository with the words of the server', async () => {
     await useProfile('release');
     render(DocumentCompareView, { params: { ismsdocument: POLICY }, query: {} });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
   });
 });
 

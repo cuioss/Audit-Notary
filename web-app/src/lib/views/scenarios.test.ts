@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseHref } from '../routes';
+import { findAlert } from '../test/notices';
 import { loadScenario, primaryScenarios, scenarioFetch } from '../test/scenarioFetch';
 import DueView from './DueView.svelte';
 import WelcomeView from './WelcomeView.svelte';
@@ -86,7 +87,7 @@ describe('DueView against the profiles', () => {
   it('shows the refusal of workshop#forbidden', async () => {
     vi.stubGlobal('fetch', scenarioFetch('workshop#forbidden').fetch);
     render(DueView);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'You have no right for this action.',
     );
   });

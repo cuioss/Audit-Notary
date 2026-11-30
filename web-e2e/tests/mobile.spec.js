@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import { NOTES, field, loginToDocuments, noteAddress } from './helpers/documents.js';
 import {
   catalogAddress,
@@ -1570,7 +1571,7 @@ test.describe('at 390 px', () => {
     await loginToWizard(page);
     await walkEmpty(page);
     await page.getByTestId('create-model').click();
-    await expect(page.getByTestId('new-threat-model-sheet').getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('new-threat-model-sheet').locator(DANGER_NOTICE)).toBeVisible();
     await expectTarget(page.getByTestId('create-model'));
     await expectNoSideways(page);
 

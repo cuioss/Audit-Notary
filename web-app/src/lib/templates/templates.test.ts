@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
 import DashboardPage from './DashboardPage.svelte';
 import ObjectPage from './ObjectPage.svelte';
@@ -98,14 +103,26 @@ describe('TriagePage', () => {
     expect(screen.getByTestId('triage-up')).toHaveAttribute('href', '/a');
   });
 
-  it('announces a new object and moves the focus to its heading', async () => {
+  it('moves the focus to the heading of a new object and says nothing more: the heading is read out', async () => {
+    clearAnnouncements();
     const { rerender } = render(TriagePage, props(chain('a', 'b')));
-    expect(screen.getByRole('status')).toHaveTextContent('');
+    expect(screen.queryByRole('status')).toBeNull();
     await rerender({ levels: chain('a', 'c') });
-    expect(screen.getByRole('status')).toHaveTextContent('Now showing Title c');
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
     );
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.polite).toEqual([]);
+  });
+
+  it('announces a new object that has no heading to take the focus', async () => {
+    clearAnnouncements();
+    const plain = createRawSnippet((current: () => Level) => ({
+      render: () => `<div><p>${current().title}</p></div>`,
+    }));
+    const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+    await rerender({ levels: chain('a', 'c') });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
   });
 
   it('draws nothing for an empty chain', () => {

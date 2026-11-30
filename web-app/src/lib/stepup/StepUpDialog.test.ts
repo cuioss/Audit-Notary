@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import { status } from '../stores/app';
+import { findStatusNotice } from '../test/notices';
 import { scenarioFetch } from '../test/scenarioFetch';
 import { StepUpHandler } from './stepUp';
 import StepUpDialog from './StepUpDialog.svelte';
@@ -98,7 +99,7 @@ describe('StepUpDialog', () => {
     await fireEvent.input(field, { target: { value: 'no' } });
     await fireEvent.click(within(dialog).getByTestId('x-confirm'));
     await vi.waitFor(() =>
-      expect(within(dialog).getByTestId('x-confirm')).toHaveAttribute('aria-busy', 'true'),
+      expect(within(dialog).getByTestId('x-confirm')).toHaveAttribute('data-busy', 'true'),
     );
     expect(field).toHaveValue('no');
     refuse(new ApiError('INVALID_CREDENTIALS', 401));
@@ -125,7 +126,7 @@ describe('StepUpDialog', () => {
     const handler = new StepUpHandler();
     show(handler);
     await handler.run(() => apiClient.release('samm-assessments', 'payments-2026-q4'));
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await findStatusNotice()).toHaveTextContent(
       'Many people are logging in right now. Try again in a minute.',
     );
   });

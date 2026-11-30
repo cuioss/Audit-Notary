@@ -6,6 +6,7 @@ import { messagesStore, currentLocale } from '../../i18n';
 import AccessNotices from '../../shell/AccessNotices.svelte';
 import { session, status } from '../../stores/app';
 import { loadMessages } from '../../../test/catalogue-fixture';
+import { findAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import AppRouter from '../AppRouter.svelte';
 import LoginProblemView from './LoginProblemView.svelte';
@@ -100,13 +101,13 @@ describe('LoginView with local test accounts (profile local)', () => {
     await fireEvent.input(screen.getByTestId('login-username'), { target: { value: 'alex' } });
     await fireEvent.input(screen.getByTestId('login-password'), { target: { value: 'wrong' } });
     await fireEvent.click(screen.getByTestId('login-submit'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'The username or the password is wrong.',
     );
     expect(go).not.toHaveBeenCalled();
     expect(screen.getByTestId('login-username')).toHaveValue('alex');
     expect(screen.getByTestId('login-password')).toHaveValue('');
-    expect(screen.getByTestId('login-submit')).not.toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('login-submit')).not.toHaveAttribute('data-busy', 'true');
   });
 
   it('asks for both fields before it sends anything', async () => {
@@ -125,7 +126,7 @@ describe('LoginView with local test accounts (profile local)', () => {
     await fireEvent.input(screen.getByTestId('login-username'), { target: { value: 'alex' } });
     await fireEvent.input(screen.getByTestId('login-password'), { target: { value: 'x' } });
     await fireEvent.click(screen.getByTestId('login-submit'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection to Audit Notary');
+    expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
     expect(screen.getByTestId('login-username')).toHaveValue('alex');
   });
 

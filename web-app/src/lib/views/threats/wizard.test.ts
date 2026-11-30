@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentLocale, messagesStore } from '../../i18n';
+import { findAlert, getAlert } from '../../test/notices';
 import { mockMessages } from '../../test/scenarioFetch';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
@@ -119,7 +120,7 @@ describe('the choice of a recipe', () => {
         { status: 503, headers: { 'Content-Type': 'application/json' } },
       ),
     });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
   });
 
   it('reads the list again when the person asks after a refused read', async () => {
@@ -376,7 +377,7 @@ describe('the steps', () => {
         'Not kept. What you entered stays on this page.',
       ),
     );
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(getAlert()).toBeInTheDocument();
     expect(stepTitle()).toBe('The frame');
   });
 
@@ -515,7 +516,7 @@ describe('the last page and the create', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent(
       'Some entries need a correction. Nothing was created.',
     );
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(getAlert()).toBeInTheDocument();
     expect(field(/^Name/)).toHaveValue('Scheduler overview');
   });
 

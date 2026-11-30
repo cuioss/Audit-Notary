@@ -80,7 +80,7 @@ describe('TransitionBar', () => {
 
   it('shows the running step as busy and gives the primary look to one act only', () => {
     render(TransitionBar, bar({ busy: 'test-note.submit', primary: false }));
-    expect(screen.getByTestId('transition-test-note.submit')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('transition-test-note.submit')).toHaveAttribute('data-busy', 'true');
     expect(screen.getByTestId('transition-test-note.submit')).toHaveClass('btn--secondary');
   });
 

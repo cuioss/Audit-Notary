@@ -5,6 +5,7 @@ import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammComparison, SammModel, SammScope, Status } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
 import { session, status } from '../../stores/app';
+import { getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import AssessmentListColumn from './AssessmentListColumn.svelte';
 import AssessmentSheet from './AssessmentSheet.svelte';
@@ -233,7 +234,7 @@ describe('AssessmentSheet', () => {
     });
     await fireEvent.click(screen.getByTestId('assessment-submit'));
     expect(await screen.findByText('Some mandatory fields are empty.')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(getAlert()).toHaveTextContent(
       'Architecture Assessment, Requirements-driven Testing',
     );
     expect(onchanged).not.toHaveBeenCalled();
@@ -437,7 +438,7 @@ describe('PracticeSheet', () => {
     await fireEvent.click(screen.getByTestId('answer-sm-a-2-0'));
     // The save still runs: its act stays busy, so no second save can start beside it.
     expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'saving');
-    expect(screen.getByTestId('save-everyone')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('save-everyone')).toHaveAttribute('data-busy', 'true');
     finish({ outcome: 'SAVED', at: '2026-11-25T10:00:00Z', parts: {} });
     await vi.waitFor(() =>
       expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'changed'),
@@ -515,7 +516,7 @@ describe('PracticeSheet', () => {
         'Not saved for everyone. Your work is kept for you.',
       ),
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(getAlert()).toHaveTextContent('Something went wrong. Try again.');
   });
 
   it('asks the view to read the assessment again when a save finds it released', async () => {

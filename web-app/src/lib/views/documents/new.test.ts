@@ -15,6 +15,7 @@ vi.mock('$app/navigation', () => ({
 }));
 
 import { apiClient } from '../../api/client';
+import { findAlert } from '../../test/notices';
 import DocumentsView from './DocumentsView.svelte';
 import { REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
 
@@ -117,7 +118,7 @@ describe('the form of a new document', () => {
     await screen.findByTestId('new-document-sheet');
     await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'Some entries are not valid. Correct the marked fields.',
     );
     expect(screen.getByTestId('save-state')).toHaveTextContent(
@@ -143,7 +144,7 @@ describe('the form of a new document', () => {
     await screen.findByTestId('new-document-sheet');
     await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(await findAlert()).toHaveTextContent(text);
     expect(screen.getByTestId('save-state')).toHaveTextContent(
       'Not saved. Your text stays on this page.',
     );

@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { announce } from '../shell/announcer.svelte';
   import Icon from './Icon.svelte';
 
   /**
@@ -17,7 +18,11 @@
     title: string;
     /** The sentence below. */
     body?: string;
-    /** Announced to screen readers as it appears. */
+    /**
+     * Announced to screen readers as it appears and whenever its text changes, through the shell's announcer
+     * (assertive for `danger`, polite otherwise). The notice itself is no live region: a region that comes into the page
+     * with its text is not read out.
+     */
     live?: boolean;
     /** An optional act. */
     actions?: Snippet;
@@ -33,14 +38,13 @@
     success: 'state.check',
     info: 'state.dot',
   };
+
+  $effect(() => {
+    if (live) announce([title, body ?? ''], { assertive: tone === 'danger' });
+  });
 </script>
 
-<div
-  class="notice notice--{tone}"
-  role={live ? (tone === 'danger' ? 'alert' : 'status') : undefined}
-  data-testid="notice"
-  data-tone={tone}
->
+<div class="notice notice--{tone}" data-testid="notice" data-tone={tone}>
   <span class="notice__icon"><Icon name={ICONS[tone]} size={20} /></span>
   <div class="notice__main">
     <div class="notice__row" class:notice__row--stacked={stacked}>

@@ -1342,7 +1342,7 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
     // The step-up address returns to the sheet; the act is chosen again.
     await expect(page).toHaveURL(incidentAddress(CREDENTIAL_STUFFING, { stage: 'review' }));
     await expect(page.getByTestId('stage-panel')).toHaveAttribute('data-stage', 'review');
-    await expect(page.getByTestId('stage-complete')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('stage-complete')).not.toHaveAttribute('data-busy', 'true');
     await expect(tab(page, 'review')).toHaveAttribute('data-status', 'open');
     await page.getByTestId('stage-complete').click();
     await expect(tab(page, 'review')).toHaveAttribute('data-status', 'completed');

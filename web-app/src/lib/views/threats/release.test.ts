@@ -5,6 +5,7 @@ import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { session, status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelReleaseView from './ThreatModelReleaseView.svelte';
 
@@ -205,7 +206,7 @@ describe('the release', () => {
     await open('workshop#threat-model-in-review');
     vi.spyOn(apiClient, 'release').mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached.');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
     expect(screen.getByTestId('release-record')).toBeInTheDocument();
   });
 
@@ -276,6 +277,6 @@ describe('addresses that are no release', () => {
     render(ThreatModelReleaseView, {
       params: { service: 'payment-api', model: 'checkout-flow' },
     });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
   });
 });

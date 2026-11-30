@@ -53,7 +53,7 @@
     hint?: string | string[];
     /** Called with the chosen value after a change. */
     onchange?: (value: string) => void;
-    /** Content below the choice: the marks and the notes of what is chosen. */
+    /** Content below the choice: the marks and the notes of what is chosen, part of the choice's description. */
     after?: Snippet;
     /** A test id. */
     testId?: string;
@@ -80,7 +80,11 @@
     (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line),
   );
   let described = $derived(
-    [...hints.map((_, index) => `${id}-hint-${index}`), error ? `${id}-error` : null]
+    [
+      ...hints.map((_, index) => `${id}-hint-${index}`),
+      after ? `${id}-after` : null,
+      error ? `${id}-error` : null,
+    ]
       .filter(Boolean)
       .join(' ') || undefined,
   );
@@ -119,7 +123,7 @@
     {/each}
   </select>
   {#if after}
-    <div class="field__after">{@render after()}</div>
+    <div class="field__after" id="{id}-after">{@render after()}</div>
   {/if}
   {#if error}
     <p class="field__error" id="{id}-error">{error}</p>

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations, useTheme } from './helpers/a11y.js';
 import { expectScenario, gotoState, useScenario } from './helpers/mock.js';
 import { login, loginLocal } from './helpers/login.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import { NOTES, field, noteAddress } from './helpers/documents.js';
 import {
   CANDIDATES,
@@ -1478,7 +1479,7 @@ const THREAT_STATES = [
     async (page, request) => {
       await gotoState(request, 'threat-model-git-unavailable');
       await page.getByTestId('release-act').click();
-      await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+      await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     },
     // The act moved the mock on: the state the page ends in.
     'workshop#threat-model-git-unavailable',
@@ -2212,7 +2213,7 @@ const INCIDENT_STATES = [
     async (page, request) => {
       await gotoState(request, 'incident-git-unavailable');
       await page.getByTestId('release-act').click();
-      await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+      await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     },
     'workshop#incident-git-unavailable',
   ],
@@ -2341,7 +2342,7 @@ const INCIDENT_STATES = [
     async (page) => {
       await page.getByTestId('new-incident-sheet').getByLabel('Title').fill('A title');
       await page.getByTestId('create-incident').click();
-      await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+      await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     },
   ],
   [
@@ -2632,7 +2633,7 @@ const ISMS_STATES = [
     async (page) => {
       await field(page, '/title').getByRole('textbox').fill('A title');
       await page.getByTestId('save-everyone').click();
-      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(page.locator(DANGER_NOTICE)).toBeVisible();
     },
   ],
   [
@@ -2679,7 +2680,7 @@ const ISMS_STATES = [
     'notice',
     async (page) => {
       await page.getByTestId('release-act').click();
-      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(page.locator(DANGER_NOTICE)).toBeVisible();
     },
   ],
   [
@@ -3307,7 +3308,7 @@ const CATEGORY_STATES = [
       await page.getByTestId('definition-new').click();
       await page.getByTestId('new-category-id').fill('access-review');
       await page.getByTestId('new-category-submit').click();
-      await expect(page.getByTestId('new-category-form').getByRole('alert')).toBeVisible();
+      await expect(page.getByTestId('new-category-form').locator(DANGER_NOTICE)).toBeVisible();
     },
   ],
   inGerman([

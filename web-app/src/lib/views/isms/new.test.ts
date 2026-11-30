@@ -16,6 +16,7 @@ vi.mock('$app/navigation', () => ({
 
 import { get } from 'svelte/store';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
 
@@ -123,7 +124,7 @@ describe('the form of a new document', () => {
     await screen.findByTestId('new-document-sheet');
     await fireEvent.input(title(), { target: { value: 'Incident communication policy' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'The Git server cannot be reached. Your work is kept; save again later.',
     );
     expect(title()).toHaveValue('Incident communication policy');

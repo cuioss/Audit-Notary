@@ -3,6 +3,7 @@ import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { NOTES, noteAddress, sentTo, submitPath, useLanguage } from './helpers/documents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 
 /**
  * The release of a document of the generic lens and what leads to it (UC-DOC-7, UC-DOC-8, UC-DOC-9; AUN-WEB-6): the
@@ -120,7 +121,7 @@ test.describe('the release', () => {
     await demanded;
     // The step-up address returns to the release; the act is chosen again.
     await expect(page).toHaveURL(releaseAddress(NOTES.N4));
-    await expect(page.getByTestId('release-act')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('release-act')).not.toHaveAttribute('data-busy', 'true');
     await page.getByTestId('release-act').click();
     await expect(page.getByTestId('release-done')).toContainText('Released as v1');
     await expect(page.getByTestId('release-seal')).toHaveAttribute('data-sealed', 'v1');
@@ -234,10 +235,10 @@ test.describe('the release', () => {
     await useScenario(request, 'workshop#note-rejected');
     await login(page, releaseAddress(NOTES.N4));
     await page.getByTestId('release-act').click();
-    await expect(page.getByRole('alert')).toContainText('The Git server refused the change.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server refused the change.');
     await gotoState(request, 'note-git-unavailable');
     await page.getByTestId('release-act').click();
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     await expect(page.getByTestId('release-done')).toHaveCount(0);
     await expect(page.getByTestId('release-act')).toBeEnabled();
   });
@@ -455,7 +456,7 @@ test.describe('the search of the documents in the palette', () => {
       'The documents cannot be searched right now. The views still work.',
     );
     await expect(page.getByTestId('search-result-due')).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.locator(DANGER_NOTICE)).toHaveCount(0);
   });
 
   test('is served while the Git server cannot be reached', async ({ page, request }) => {

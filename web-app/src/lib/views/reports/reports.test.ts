@@ -7,6 +7,7 @@ import type { SammTrendReport, ThreatEvaluation } from '../../api/types';
 import { clearModels } from '../../samm/store';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import ReportsView from './ReportsView.svelte';
 import RiskRegisterView from './RiskRegisterView.svelte';
@@ -115,7 +116,7 @@ describe('ReportsView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getReportsSummary').mockRejectedValue(new ApiError('NETWORK', 0));
     render(ReportsView);
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
+    expect(await findAlert()).toHaveTextContent('No connection');
   });
 
   it('reads the dashboard of a degraded installation like the workshop', async () => {
@@ -243,7 +244,7 @@ describe('SammTrendView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammTrendReport').mockRejectedValue(new ApiError('FORBIDDEN', 403));
     render(SammTrendView, { onnavigate: navigate });
-    expect(await screen.findByRole('alert')).toHaveTextContent('no right');
+    expect(await findAlert()).toHaveTextContent('no right');
   });
 });
 
@@ -374,17 +375,17 @@ describe('SammCompareView', () => {
       query: { scope: 'shop' },
       onnavigate: navigate,
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
+    expect(await findAlert()).toHaveTextContent('No connection');
     await rerender({ query: { scope: 'payments' }, onnavigate: navigate });
     expect(await screen.findByTestId('compare-from')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(queryAlert()).toBeNull();
   });
 
   it('names a failed comparison', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'compareSamm').mockRejectedValue(new ApiError('NETWORK', 0));
     render(SammCompareView, { query: PAIR, onnavigate: navigate });
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be read');
+    expect(await findAlert()).toHaveTextContent('could not be read');
   });
 
   it('shows the not-found page for a scope that does not exist', async () => {
@@ -410,7 +411,7 @@ describe('SammCompareView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammScopes').mockRejectedValue(new ApiError('NETWORK', 0));
     render(SammCompareView, { onnavigate: navigate });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
+    expect(await findAlert()).toHaveTextContent('No connection');
   });
 });
 
@@ -540,7 +541,7 @@ describe('ThreatEvaluationView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getThreatEvaluation').mockRejectedValue(new ApiError('NETWORK', 0));
     render(ThreatEvaluationView);
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
+    expect(await findAlert()).toHaveTextContent('No connection');
   });
 
   it('can be drawn without the order control, as a lens that has its own', async () => {
@@ -720,7 +721,7 @@ describe('RiskRegisterView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getRiskRegister').mockRejectedValue(new ApiError('NETWORK', 0));
     render(RiskRegisterView, { onnavigate: navigate });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
+    expect(await findAlert()).toHaveTextContent('No connection');
   });
 
   it('opens the register as of the typed day', async () => {

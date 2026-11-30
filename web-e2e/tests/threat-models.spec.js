@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
 import { login } from './helpers/login.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { MODELS, WITHOUT_ALL, WITHOUT_MODEL, rowsOf } from './helpers/reports.js';
 import {
@@ -1148,7 +1149,7 @@ test.describe('submit and release (UC-TM-2, UC-DOC-6, UC-DOC-7)', () => {
     await page.getByTestId('release-act').click();
     await demanded;
     await expect(page).toHaveURL(releaseAddress(CHECKOUT.service, CHECKOUT.model));
-    await expect(page.getByTestId('release-act')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('release-act')).not.toHaveAttribute('data-busy', 'true');
     await expect(page.getByTestId('release-done')).toHaveCount(0);
     await page.getByTestId('release-act').click();
     await expect(page.getByTestId('release-done')).toContainText('Released as v4');
@@ -1197,7 +1198,7 @@ test.describe('submit and release (UC-TM-2, UC-DOC-6, UC-DOC-7)', () => {
     await expect(page.getByTestId('release-act')).toBeEnabled();
     await gotoState(request, 'threat-model-git-unavailable');
     await page.getByTestId('release-act').click();
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     await expect(page.getByTestId('release-done')).toHaveCount(0);
   });
 

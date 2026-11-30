@@ -20,14 +20,23 @@
 
   /** Every save state. */
   export const SAVE_STATES = Object.keys(SAVE_STATE_ICONS) as SaveStateKind[];
+
+  /**
+   * The states that are announced when the save state comes to them: the end states of a save. The states in between
+   * (a change, keeping it, saving) are shown and not spoken.
+   */
+  export const ANNOUNCED_SAVE_STATES: readonly SaveStateKind[] = ['draft', 'saved', 'failed'];
 </script>
 
 <script lang="ts">
+  import { announce } from '../shell/announcer.svelte';
   import Icon from './Icon.svelte';
 
   /**
-   * The save state of a document in its margin: an icon and one sentence, announced politely as it changes. "Saved
-   * for you" and "saved for everyone" are two states the person must always be able to tell apart.
+   * The save state of a document in its margin: an icon and one sentence. Only its end states are announced, through
+   * the shell's announcer: "Saved for you", "Saved for everyone" and a save that did not go through
+   * ({@link ANNOUNCED_SAVE_STATES}); the state the sheet opens with is not. "Saved for you" and "saved for everyone" are
+   * two states the person must always be able to tell apart.
    */
   interface Props {
     /** The state. */
@@ -39,9 +48,21 @@
   }
 
   let { state, label, testId }: Props = $props();
+
+  // The sentence the sheet opened with is not news; a change to an end state after that is.
+  let said: string | null = null;
+  $effect(() => {
+    const now = `${state}|${label}`;
+    const first = said === null;
+    if (now === said) return;
+    said = now;
+    if (!first && ANNOUNCED_SAVE_STATES.includes(state)) {
+      announce(label, { assertive: state === 'failed' });
+    }
+  });
 </script>
 
-<p class="save save--{state}" role="status" data-testid={testId} data-state={state}>
+<p class="save save--{state}" data-testid={testId} data-state={state}>
   <Icon name={SAVE_STATE_ICONS[state]} size={16} />
   <span>{label}</span>
 </p>

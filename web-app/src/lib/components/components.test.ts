@@ -1,5 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
@@ -22,14 +27,28 @@ describe('Button', () => {
     expect(onclick).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores clicks while busy and shows the icon otherwise', async () => {
+  it('says while busy that it cannot be taken now, stays focusable and ignores clicks', async () => {
     const onclick = vi.fn();
     const { container } = render(Button, { busy: true, onclick, children: textSnippet('Save') });
-    const button = screen.getByRole('button');
-    expect(button).toHaveAttribute('aria-busy', 'true');
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toHaveAttribute('aria-busy');
+    expect(button).toBeEnabled();
+    button.focus();
+    expect(document.activeElement).toBe(button);
     await fireEvent.click(button);
     expect(onclick).not.toHaveBeenCalled();
     expect(container.querySelector('.btn__spinner')).not.toBeNull();
+  });
+
+  it('is no longer aria-disabled once the act has run', async () => {
+    const onclick = vi.fn();
+    const { rerender } = render(Button, { busy: true, onclick, children: textSnippet('Save') });
+    await rerender({ busy: false });
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).not.toHaveAttribute('aria-disabled');
+    await fireEvent.click(button);
+    expect(onclick).toHaveBeenCalledTimes(1);
   });
 
   it('renders the icon left of the label', () => {
@@ -81,11 +100,39 @@ describe('EmptyState and Notice', () => {
     expect(screen.getByText('act')).toBeInTheDocument();
   });
 
-  it('announces a live notice by its tone', () => {
+  it('is no live region itself: a region that comes into the page with its text is not read out', () => {
+    const { container } = render(Notice, {
+      tone: 'danger',
+      title: 'Refused',
+      body: 'Why',
+      live: true,
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(container.querySelector('[aria-live]')).toBeNull();
+  });
+
+  it('says a live notice through the announcer, assertively for danger and politely otherwise', async () => {
+    clearAnnouncements();
     render(Notice, { tone: 'danger', title: 'Refused', body: 'Why', live: true });
-    expect(screen.getByRole('alert')).toHaveTextContent('Refused');
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused', 'Why']));
+    expect(announcements.polite).toEqual([]);
+    clearAnnouncements();
     render(Notice, { tone: 'attention', title: 'Degraded', live: true, actions: textSnippet('x') });
-    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'attention');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Degraded']));
+    expect(announcements.assertive).toEqual([]);
+  });
+
+  it('says a live notice again when its text changes, and says nothing of a notice that is not live', async () => {
+    clearAnnouncements();
+    const { rerender } = render(Notice, { tone: 'danger', title: 'Refused', live: true });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused']));
+    await rerender({ title: 'Refused again' });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused again']));
+    clearAnnouncements();
+    render(Notice, { tone: 'danger', title: 'Quiet' });
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.assertive).toEqual([]);
   });
 });
 

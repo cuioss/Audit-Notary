@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import {
   ACCESS_POLICY,
   AUDIT_2025,
@@ -810,7 +811,7 @@ test.describe('the review and release of an ISMS document (UC-ISMS-1, AUN-WEB-6)
     await demanded;
     // The step-up returns to the release; the act is chosen again.
     await expect(page).toHaveURL(releaseAddress(SECURE_DEVELOPMENT));
-    await expect(page.getByTestId('release-act')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('release-act')).not.toHaveAttribute('data-busy', 'true');
     await page.getByTestId('release-act').click();
     await expect(page.getByTestId('release-done')).toContainText('Released as v2');
     await expect(page.getByTestId('release-seal')).toHaveAttribute('data-sealed', 'v2');
@@ -862,7 +863,7 @@ test.describe('the review and release of an ISMS document (UC-ISMS-1, AUN-WEB-6)
     await useScenario(request, 'workshop#isms-git-unavailable');
     await loginToRelease(page, SECURE_DEVELOPMENT);
     await page.getByTestId('release-act').click();
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     await expect(page.getByTestId('release-done')).toHaveCount(0);
     await expect(page.getByTestId('release-record')).toBeVisible();
     await expect(page.getByTestId('release-act')).toBeEnabled();

@@ -6,6 +6,12 @@ import { session, streamState } from '../stores/app';
 import { breadcrumb } from '../stores/breadcrumb';
 import { textSnippet } from '../test/snippets';
 import AppShell from './AppShell.svelte';
+import {
+  ANNOUNCE_DELAY_MS,
+  announce,
+  announcements,
+  clearAnnouncements,
+} from './announcer.svelte';
 import BottomBar from './BottomBar.svelte';
 import CommandPalette from './CommandPalette.svelte';
 import NavRail from './NavRail.svelte';
@@ -228,6 +234,48 @@ describe('CommandPalette', () => {
   });
 });
 
+describe('the announcer', () => {
+  it('says each announcement after a pause, so that the same text said twice is read twice', async () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      announce('Saved for you at 09:51');
+      expect(announcements.polite).toEqual([]);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Saved for you at 09:51']);
+      announce('Saved for you at 09:51');
+      expect(announcements.polite).toEqual([]);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Saved for you at 09:51']);
+    } finally {
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the polite and the assertive region apart, drops empty parts and says nothing for nothing', () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      announce('Refused', { assertive: true });
+      announce(['Two people match.', ' ']);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.assertive).toEqual(['Refused']);
+      expect(announcements.polite).toEqual(['Two people match.']);
+      announce(['', '']);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual([]);
+      announce('Waiting');
+      clearAnnouncements();
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual([]);
+    } finally {
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('AppShell', () => {
   it('reads the categories and offers the documents lens in the rail only while one is generic', async () => {
     const list = vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
@@ -300,6 +348,28 @@ describe('AppShell', () => {
     expect(readRailCollapsed()).toBe(true);
     await fireEvent.click(screen.getByTestId('search-open'));
     expect(screen.getByTestId('search-input')).toBeInTheDocument();
+  });
+
+  it('draws one polite and one assertive region from the first render, and fills them with what is announced', async () => {
+    clearAnnouncements();
+    render(AppShell, {
+      activeLens: 'due',
+      titleKey: 'lens.due',
+      onnavigate: () => {},
+      content: textSnippet('content'),
+    });
+    const polite = screen.getByTestId('announcer-polite');
+    const assertive = screen.getByTestId('announcer-assertive');
+    expect(polite).toHaveAttribute('aria-live', 'polite');
+    expect(assertive).toHaveAttribute('aria-live', 'assertive');
+    expect(polite).toHaveTextContent('');
+    expect(polite.querySelectorAll('p')).toHaveLength(0);
+    announce(['Saved for everyone at 09:52', '']);
+    announce('Not saved', { assertive: true });
+    await vi.waitFor(() => expect(polite).toHaveTextContent('Saved for everyone at 09:52'));
+    expect(polite.querySelectorAll('p')).toHaveLength(1);
+    await vi.waitFor(() => expect(assertive).toHaveTextContent('Not saved'));
+    clearAnnouncements();
   });
 
   it('shows no connection state, but keeps it as a data attribute for the end-to-end suite', () => {

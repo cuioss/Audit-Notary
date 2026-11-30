@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { sentTo, useLanguage } from './helpers/documents.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import {
   CATEGORIES_ADDRESS,
   DEFINITIONS,
@@ -161,7 +162,7 @@ test.describe('the definitions of the categories (UC-KND-2)', () => {
     await page.getByTestId('definition-new').click();
     await page.getByTestId('new-category-id').fill('access-review');
     await page.getByTestId('new-category-submit').click();
-    await expect(page.getByTestId('new-category-form').getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('new-category-form').locator(DANGER_NOTICE)).toBeVisible();
     await expect(page).toHaveURL(CATEGORIES_ADDRESS);
     expect(sentTo(await acts(request), LIST_PATH, 'POST')).toHaveLength(1);
   });
@@ -1105,7 +1106,7 @@ test.describe('the review of an activation (UC-KND-4)', () => {
       outcome: 'GIT_UNAVAILABLE',
     });
     await loginToCategories(page, activateAddress(TEST_NOTE), 'activation-view');
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached');
     await expect(page.getByTestId('activation-act')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'categories: activation review, unreadable');
   });
@@ -1236,7 +1237,7 @@ test.describe('the activation (UC-KND-4)', () => {
       { draft: DRAFT_AT, acknowledgeFailing: true },
     ]);
     // The confirmation of the documents was kept for the draft that was reviewed, and is used up by the return.
-    await expect(page.getByTestId('activation-act')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('activation-act')).not.toHaveAttribute('data-busy', 'true');
     expect(
       await page.evaluate(() =>
         window.sessionStorage.getItem('audit_notary_activation_ack:test-note'),
@@ -1408,6 +1409,6 @@ test.describe('the refusals of the activation (UC-KND-4)', () => {
     await loginToActivation(page);
     await page.getByTestId('activation-act').click();
     await expect(page.getByTestId('activation-refusal')).toHaveAttribute('data-kind', 'other');
-    await expect(page.getByTestId('activation-refusal').getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('activation-refusal').locator(DANGER_NOTICE)).toBeVisible();
   });
 });
