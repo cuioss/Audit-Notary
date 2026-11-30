@@ -81,8 +81,25 @@
     box-shadow: var(--shadow-1);
   }
 
+  /* The transparent outline stays for forced colours, which drop the ring and paint the outline in the system colour. */
   .segmented__option:has(input:focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     box-shadow: var(--focus-ring);
+  }
+
+  /*
+   * Forced colours drop the raised surface of the chosen option: it is framed in the highlight instead. A frame, not an
+   * outline, so that the focus outline of the same option stays apart from it.
+   */
+  @media (forced-colors: active) {
+    .segmented__option {
+      border: 2px solid Canvas;
+    }
+
+    .segmented__option--chosen {
+      border-color: Highlight;
+    }
   }
 
   /* Phone: the target is the whole option, 44 px high. */

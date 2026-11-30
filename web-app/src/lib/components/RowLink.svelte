@@ -62,4 +62,16 @@
   .row:focus-visible {
     box-shadow: var(--focus-ring);
   }
+
+  /*
+   * Forced colours drop the ink edge, a shadow: the selected row is marked by an edge of the highlight, a border, so
+   * that it stays apart from the focus outline. The padding gives back what the border takes.
+   */
+  @media (forced-colors: active) {
+    .row--selected,
+    .row--selected:hover {
+      border-inline-start: 3px solid Highlight;
+      padding-inline-start: calc(var(--space-4) - 3px);
+    }
+  }
 </style>

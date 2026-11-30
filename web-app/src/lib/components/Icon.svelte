@@ -46,4 +46,15 @@
     mask-size: contain;
     vertical-align: -0.125em;
   }
+
+  /*
+   * Forced colours replace the background with the canvas colour, which would paint the mask invisible: the icon keeps
+   * its own colour and takes the colour of the text.
+   */
+  @media (forced-colors: active) {
+    .ui-icon {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
 </style>
