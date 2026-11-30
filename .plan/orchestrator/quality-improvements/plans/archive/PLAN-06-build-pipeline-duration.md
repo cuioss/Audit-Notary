@@ -177,8 +177,10 @@ Done when:
 - HYPOTHESIS: the 2:50–3:39 min local runs of 2026-11-29 include runs with Vitest timeouts (20 s each) in
   `views/configuration/configuration.test.ts` and `views/threats/editors.test.ts`; the healthy figure is the 2:50 run
   — confirm/refute by the plan's own baseline (verify-at-outline)
+  - verdict: contradicted | checked_at: 6cb175e | by: quality-improvements/analyze | rescoped: no | evidence: doc/development/README.adoc:264 at 6cb175e: no green clean verify under 3:15 min at 14c8c01; slowest green run 3:40 min without a time-out
 - HYPOTHESIS: the Web Mock module's 48 s is mostly not its tests (its surefire classes report seconds) — confirm/refute
   at a per-execution timing of `web-mock` (verify-at-outline)
+  - verdict: contradicted | checked_at: 6cb175e | by: quality-improvements/analyze | rescoped: no | evidence: doc/development/README.adoc:267 at 6cb175e: Web Mock takes about 55 s of which Surefire 43-44 s for 1048 tests
 - HYPOTHESIS: the reusable workflows already cache the Maven repository and cancel superseded runs — confirm/refute at
   `cuioss/cuioss-organization` `.github/workflows/reusable-maven-build.yml` and
   `reusable-maven-integration-tests.yml` at `a7e76c8` (verify-at-outline)
