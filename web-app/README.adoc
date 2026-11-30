@@ -293,8 +293,8 @@ change is done: `npm run lint && npm run check && npx vitest run --coverage`.
 
 Maven skips the reinstall of `node_modules` (`npm ci`, the execution `npm-install`) when `node_modules/.package-lock.json` is newer
 than `package.json` and `package-lock.json`: the execution `check-npm-install` (`maven-antrun-plugin`) sets `skip.npm` and logs
-which way it went; `-Dskip.npm=false` forces the reinstall. The comparison keeps Ant's default leeway of one second, so a change
-within one second after an install goes unnoticed and needs `-Dskip.npm=false`. The fast loop for this module is `./mvnw -pl web-app test` without
+which way it went; `-Dskip.npm=false` forces the reinstall, which a change within one second after an install needs (the comparison keeps Ant's
+leeway of one second, `doc/development/README.adoc`, _Build and Test_). The fast loop for this module is `./mvnw -pl web-app test` without
 `clean`: it runs the build and every test, and leaves out the reinstall and the lint and the type check, which belong to `verify`
 (`doc/development/README.adoc`, _Build and Test_).
 

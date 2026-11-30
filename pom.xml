@@ -55,8 +55,7 @@
         <version.git-document-repository>0.1.0-SNAPSHOT</version.git-document-repository>
         <!-- Skips the Surefire unit tests alone. Surefire has no property of its own for that: -DskipTests and
              -Dmaven.test.skip are read by Failsafe as well, and -Dmaven.test.skip also skips the test compilation. The
-             integration lane sets it, so that its failsafe *IT classes still run (.github/workflows/integration-tests.yml).
-             -Dmaven.test.skip still skips Surefire. -->
+             integration lane sets it, so that its failsafe *IT classes still run (.github/workflows/integration-tests.yml). -->
         <skip.surefire>${maven.test.skip}</skip.surefire>
         <!-- The default of -Dmaven.test.skip, which skip.surefire and skip.npm.test (web-app) are derived from. Without
              it the two resolve to an unresolved expression, and a plugin then takes its parameter's default instead: for
