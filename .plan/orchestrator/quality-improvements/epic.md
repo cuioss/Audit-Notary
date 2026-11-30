@@ -44,7 +44,8 @@ design question is answered. Later quality sources (further audits, review findi
 - PLAN-06 — Build and test duration: baseline and targets, the Maven reactor, the Vitest runner, the integration-test
   lane, the CI levers the operator picks, and (deliverable 6, merged in from PLAN-07 on 2026-11-30) the slowest Vitest
   files without real-time waits and the lower `testTimeout`. Runs first while PLAN-01 and PLAN-02 are parked; PLAN-01
-  and PLAN-02 resume after it lands, PLAN-03 to PLAN-05 start after it.
+  and PLAN-02 resume after it lands, PLAN-03 to PLAN-05 start after it. SHIPPED 2026-11-30 as #73 (`315a123`); landing
+  `landings/PLAN-06.md`. PLAN-01 and PLAN-02 are running again (the operator, 2026-11-30).
 - PLAN-07 — SUPERSEDED by PLAN-06 deliverable 6 (2026-11-30); row `superseded`, row and spec archived.
 
 ## Decisions
@@ -170,9 +171,41 @@ design question is answered. Later quality sources (further audits, review findi
   the first plan of the epic to touch test files under `views/`, `forms/` and `components/`; PLAN-03 to PLAN-05 then
   change the already-fast tests.
 
+- 2026-11-30 — PLAN-01 and PLAN-02 running again on the operator's word ("the paused plans are running again"); rows
+  `parked` → `running`; both plans read `5-execute` in progress with their worktrees present.
+- 2026-11-30 — Inbox drain, `plan-06-build-pipeline-duration-001` to `-010` (kind `candidate-lesson`, from PLAN-06's
+  lessons and retrospective steps): all ten PROMOTED, none duplicates an existing lesson (the local corpus was empty).
+  Filed as lessons `2026-11-30-19-001` to `-010` (message n → lesson: 002→001, 003→002, 004→003, 005→004, 006→005,
+  007→006, 008→007, 009→008, 010→009, 001→010). Every component is a plan-marshall bundle, which this repository does
+  not own, so each was filed with `--allow-foreign-store` into the local store; the `lessons` verb routes them to the
+  owning repository. Owners: `automatic-review` (review finding needs build evidence; reopened-finding loop-back),
+  `phase-5-execute` (inherited failures behind an early red gate; build-server preflight), `phase-4-plan`
+  (orchestrator-tier verification tasks), `manage-change-ledger` (commits outside the task flow), `manage-tasks`
+  (`changed_files` takes other tasks' dirty files), `manage-architecture` (execution tier never leaves
+  "unmeasured"), `build-server-client` (plan id on every build), `phase-3-outline` (measure a slow-test cause before
+  planning). Messages 004 and 008 are two halves of one problem (plan shape versus tier measurement) and stay two
+  lessons; 005 and 010 likewise (commit rows versus build rows).
+
+- 2026-11-30 — PLAN-06 landing reconciled (#73, `315a123`, 14 files, merge queue, squash): row `shipped`, `pr` `#73`,
+  `landing` `landings/PLAN-06.md`; three-layer analysis by one read-only leaf, every `checked` point re-read. No layer-3
+  defect confirmed. What the landing shows: the plan's own spec was partly refuted by its own measurement (two
+  hypotheses, persisted `contradicted` on claims 6 and 7); Done-when 3 cannot be shown by the PR's own run once lever (a)
+  removed the lane from `pull_request`; of three numeric targets only the PR critical path was met (299 s `sonar-build`
+  in one CI run, an unchanged job with a 5:58 median) and the Vitest loop (98.8 s at head against 57.6 s at base, under
+  load) and local `verify` are not reached. Owner point 164 is settled by the PR (15 s `testTimeout`, scoped queries).
+  Order consequence: PLAN-01 and PLAN-02 rebase onto `315a123` and `6cb175e` (the PR #74 JaCoCo fix); PLAN-03 and
+  PLAN-04 start after both, PLAN-05 after PLAN-01.
+
 ## Open Defects
 
-None yet. The accepted findings are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
+- Incomplete landing `plan-06-build-pipeline-duration-011.md` (`landing-check`: `complete: false`): the required keys
+  `unresolved_review_threads`, `review_body_findings_total` and `review_body_findings_handled` were `unknown` — no
+  finalize step records them as facts (the lane says so itself). The landing was reconciled as far as it goes; the
+  analysis re-read the three numbers from the provider (0 threads, 4 body findings, `handled` not re-verified — see
+  `landings/PLAN-06.md`, Routing). The producer fix is a plan-marshall matter (finalize steps recording the review
+  counts), not this epic's.
+
+The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
 
 ## Watches
 
@@ -188,6 +221,16 @@ None yet. The accepted findings are owned by PLAN-01 to PLAN-04; the finding-to-
   `CLAUDE.md`. Closes when the run is recorded here.
 - CodeRabbit, the required reviewer of a plan-marshall merge, was often rate-limited or skipping in the bootstrap
   (report of 2026-11-30) — check at the landings of PLAN-01 and PLAN-02 whether it held either merge up.
+- PLAN-06 landing (2026-11-30): `integration-tests/README.adoc:8-9` still says CI runs the lane "on pull requests", and
+  the Targets table of `doc/development/README.adoc:156-170` has no head column and one stale sentence (`:167-169`).
+  Both are repository doc edits — by the next plan that touches `integration-tests/` or `doc/development/`, or by hand.
+- PLAN-06 landing (2026-11-30): Done-when 3 (the integration lane runs no upstream tests, Vitest, lint or type check)
+  is shown only by the first merge-queue run of `integration-tests / test` after #73, since pull requests no longer run
+  the lane. Read it in the merge-queue run of the next pull request and record it here; closes when recorded.
+- PLAN-06 landing (2026-11-30): `-T 1C` (`.mvn/maven.config`) applies to every build, the quality gate included, and
+  `testTimeout: 15_000` has a 1.76× margin over the slowest test, which the README measures at a 1.7× slowdown under
+  load. Not shown by reading; watch for a flaky Vitest timeout (`editors.test.ts`, 200 rows) or a race in a parallel
+  `-Ppre-commit` run at the next landings of PLAN-01 and PLAN-02; retire after both are clean.
 - Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
   pass runs at 390 px in the desktop project, not the touch-emulated phone project. Candidate PLAN-08 in WS-03 (not
   folded into PLAN-06, which has five deliverables), staged once the owner chooses: drop the German-light pass, run the
