@@ -121,7 +121,9 @@ export default defineConfig({
     // The expectations name local times ("9:30 AM" for 08:30Z); the zone is pinned, so a run in UTC (CI) or anywhere
     // else reads the same as a run in the maintainers' zone.
     env: { TZ: 'Europe/Berlin' },
-    testTimeout: 20_000,
+    // The slowest test of the suite takes about 9 s in a full run (a table drawn with its 200 rows); the limit leaves room for
+    // a loaded machine and for coverage, and a test that needs more is a query to make cheap, not a limit to raise.
+    testTimeout: 15_000,
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     // Measured by `npm run test:coverage` (Maven profiles `coverage` and `sonar`).

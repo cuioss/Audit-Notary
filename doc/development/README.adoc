@@ -59,8 +59,9 @@ takes under 0.5 s, and after `clean` the Node in `target/node` is gone and has t
 The web app has about three thousand unit tests (Vitest, against the profiles of the mock), the mock has its own JUnit
 tests, and the end-to-end suite has a spec per area and the accessibility sweep of every canonical address
 (`web-e2e/tests/a11y-sweep.spec.js`), which adds about 20 minutes to a full run; a spec is run alone with
-`cd web-e2e && npx playwright test tests/<spec>.spec.js`. Two heavy unit tests of the web app can pass their 20 s limit on a
-heavily loaded machine; run them alone (`npx vitest run <file>`). The details are in `web-app/README.adoc`,
+`cd web-e2e && npx playwright test tests/<spec>.spec.js`. A unit test of the web app has 15 s; the slowest takes about 8 s
+in a full run, and a test that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under
+_Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
 
 The profile `pre-commit` auto-fixes license headers and every configured OpenRewrite recipe (modernisation, not only
@@ -315,6 +316,60 @@ configuration took 57.8, 89.5 and 74.3 s in the same session (2962 tests each), 
 interleaved runs are compared. The `-T 1C` runs were made in the same session; of the full `verify` runs in sequence one
 passed (4:23 min), three failed on the load-sensitive tests of `configuration.test.ts` and `editors.test.ts`, as did one
 run with `-T 1C`, so the comparison rests on the modules after the Web App, whose tests are not load-sensitive.
+
+=== The slowest Vitest files
+
+Three full Vitest runs per state (`run test:ci` with the JSON reporter, through the build server, 132 files and 2962
+tests each), medians; the base is `94f6354`, at which every run was red. The time of the slow files was not spent
+waiting on a timer (their tests already run on fake timers that advance by themselves, and no test sleeps); it was work:
+
+* a label query over the whole configuration form (`screen.getByLabelText(/^How recent the confirmation must be/)`)
+  took 7 to 9 s in jsdom, and the slow tests of `views/configuration/configuration.test.ts` and `leave.test.ts` made one
+  to four of them;
+* the two limit tests of `views/threats/editors.test.ts` drew a table of 199 and 200 rows and looked for the act
+  _Add a threat_ with a role query over every button of every row.
+
+The tests now find a field by its label inside the holder of its property (`[data-pointer="/step-up/max-age"]` inside
+`configuration-form`), and the act by its role and name inside the table's place for it (`.table__add`), as the
+end-to-end tests already did. Every assertion stays; no component changed.
+
+[cols="3,2,2,3"]
+|===
+|File |Base (`94f6354`) |Head |Slowest test, base → head
+
+|`views/configuration/configuration.test.ts` (48 tests)
+|105.5 s
+|56.1 s
+|22.5 s, over the limit of 20 s in all three runs → 3.1 s
+
+|`views/threats/editors.test.ts` (40 tests)
+|40.6 s
+|20.0 s
+|19.2 and 18.4 s → 7.5 and 6.9 s
+
+|`views/configuration/leave.test.ts` (4 tests)
+|29.8 s
+|6.9 s
+|9.9 s → 2.8 s
+
+|The whole suite, the wrapper's duration
+|112 s (232, 112, 109)
+|102 s (102, 91, 104)
+|Vitest's `Duration` at the head: 98.8 s (98.8, 87.8, 99.7)
+|===
+
+At the base, `configuration.test.ts` set the length of the run: its 105.5 s ran in one worker while the others had
+ended. At the head no file sets it; the run is the sum of the work over the workers. What stays slow is drawn data, not
+a query: the two limit tests of `editors.test.ts` draw the 200 rows the limit is about (7.5 and 6.9 s), "words the sheet
+in German" of `views/threats/sheet.test.ts` 5.1 s, "takes at most 100 persons at once" of
+`views/directory/persons.test.ts` 5.0 s, and "holds no key that nothing uses" of `i18n/catalogue.test.ts`, which reads
+every source file, 5.2 s.
+
+The time-out per test (`testTimeout` in `web-app/vite.config.ts`) came down from 20 s to 15 s: the slowest test took
+8.5 s at most in the three runs and 7.5 s in the median, so the limit leaves 1.8 times the slowest time for a loaded
+machine and for coverage. Vitest's default of 5 s would fail the tests above. The three runs at the head passed with
+15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
+--prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
 === Continuous integration
 
