@@ -1,4 +1,4 @@
-# PLAN-06: Build duration — the local Maven build, the Vitest runner and the CI critical path
+# PLAN-06: Build and test duration — the local Maven build, the Vitest runner, the slow tests and the CI critical path
 
 epic: quality-improvements
 workstream: WS-03
@@ -25,8 +25,16 @@ Make the builds fast, locally and on CI, and keep them measurably fast. The base
 | CI, per landing | the same workflows run again on `merge_group` | about the same again |
 
 So a pull request waits about 9–10 min for its checks and its merge-queue run waits about as long again, and a local
-full build has doubled in three days. This plan measures exactly, removes the duplicated and unneeded work, and sets
-targets. It does NOT rewrite slow test files: that is PLAN-07, after the view plans have changed those tests.
+full build has doubled in three days. This plan measures exactly, removes the duplicated and unneeded work, sets
+targets, and then makes the slowest Vitest files fast without weakening what they assert.
+
+The test files wait in real time: 374 `waitFor(` calls, a global `testTimeout` of 20 s (`web-app/vite.config.ts`),
+real-time draft delays (1.2 s in the documents lens). The slow files are the reason the operator parked PLAN-01 and
+PLAN-02 on 2026-11-30, so this plan carries them (deliverable 6, formerly the staged PLAN-07, merged into this plan on
+the operator's decision of the same day) and runs BEFORE the view plans, not after them. It answers the owner's point
+164 (`doc/concepts/web-app.adoc` § Decided with the completion: "a higher limit or smaller files for the two heavy
+tests") with neither a higher limit nor a split for its own sake: the heavy files stop waiting in real time and the
+limit comes down.
 
 ## Deliverables
 
@@ -59,11 +67,11 @@ targets. It does NOT rewrite slow test files: that is PLAN-07, after the view pl
    - `web-app/vite.config.ts:116` (`test`): jsdom for every file, default pool and isolation, `testTimeout: 20_000`.
      Measure and adopt what pays without losing a test's independence: the pool and its worker count, `isolate`
      where the files allow it, the environment per file (a `.ts` logic test needs no jsdom — `// @vitest-environment
-     node` or `environmentMatchGlobs`), and a lower default `testTimeout` once PLAN-07 has removed the waits that
-     need 20 s (record the follow-up, do not lower it here if tests still need it).
+     node` or `environmentMatchGlobs`). The default `testTimeout` stays at 20 s here: deliverable 6 lowers it once it
+     has removed the waits that need it.
    - `web-app/src/setupTests.ts` — shared setup that runs for all files: keep only what every file needs.
-   - Do NOT edit `*.test.ts` files under `src/lib/views/` or `src/lib/forms/`: PLAN-01 to PLAN-05 change them, and
-     PLAN-07 owns the slow files after them.
+   - Do NOT edit any `*.test.ts` file in this deliverable: the slow files are deliverable 6's, so that the runner
+     change and the test change are two commits that can be measured one by one.
    - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
    - Persona: implementer
 4. **The CI critical path: the integration-test lane.**
@@ -91,6 +99,30 @@ targets. It does NOT rewrite slow test files: that is PLAN-07, after the view pl
      the owner, not changed from this repository.
    - Skills: plan-marshall:ref-code-quality
    - Persona: implementer
+6. **The slow Vitest files, without the real-time waits.** Runs after deliverable 3, so that the list is the cost the
+   runner settings did not already remove.
+   - Measure per file and per test at the plan's base with deliverable 3's runner settings in place (`vitest run
+     --reporter=json` or the verbose reporter's slow list) and take the files that make up the top 80 % of the test
+     time; the 2026-11-29 runs named `views/configuration/configuration.test.ts` and `views/threats/editors.test.ts`
+     first. The file list comes from that measurement, not from this spec.
+   - Per file, remove waiting in real time: fake timers for debounce and draft delays (`vi.useFakeTimers` with
+     `advanceTimersByTimeAsync`), `await tick()` / a resolved promise where a `waitFor` only waits for one render,
+     fixtures read once per file instead of once per test, and no reliance on the 20 s timeout.
+   - Every assertion stays; tests keep testing behaviour the person sees, and a speed-up never replaces a rendered
+     check with an implementation detail. A test that cannot be made fast without losing what it checks stays as it is
+     and is named in the PR body with its time.
+   - Change test files only. Do not change the components, views or logic modules under test, which PLAN-01 and PLAN-02
+     (parked, with their branches open) and PLAN-03 to PLAN-05 change; where a test cannot be made fast without a hook
+     the code lacks, leave the test and name it in the PR body.
+   - Lower `testTimeout` in `web-app/vite.config.ts` to the value the fixed suite needs (Vitest's default of 5 s if it
+     holds), so a hanging test fails fast instead of costing 20 s each, and record the new suite time in the *Build
+     duration* section of deliverable 1.
+   - Where the PR settles owner point 164, update its entry in `doc/concepts/web-app.adoc` and
+     `doc/specification/rest-api.adoc` § Decided with the completion.
+   - If the slow files exceed the 100-file limit, ship this deliverable as stacked PRs by lens, after the PR of
+     deliverables 1 to 5.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
 
 Done when:
 - `doc/development/README.adoc` has the *Build duration* section with the baseline, the targets and the re-measure
@@ -100,6 +132,10 @@ Done when:
 - The integration-test lane at the PR's own CI run no longer runs the upstream unit tests, Vitest, lint or type check
   (shown by its log), and its failsafe tests still run.
 - Each lever of deliverable 5 has the operator's recorded answer in the PR body, applied or not.
+- The PR body of deliverable 6 has the per-file before/after table of every test file changed, and the suite's total
+  `Duration` at base and head, each the median of three local runs.
+- The suite passes three times in a row at the head with the lowered `testTimeout`.
+- No assertion was removed: the PR body lists every test whose body changed, and each still checks what it checked.
 - The quality gate passes (canonical commands of `CLAUDE.md`).
 - The pull request's open Sonar findings are read at the head: `0`, or every remaining key selected by the operator
   (`unknown` for a failed read, never `0`).
@@ -146,8 +182,19 @@ Done when:
 - HYPOTHESIS: the reusable workflows already cache the Maven repository and cancel superseded runs — confirm/refute at
   `cuioss/cuioss-organization` `.github/workflows/reusable-maven-build.yml` and
   `reusable-maven-integration-tests.yml` at `a7e76c8` (verify-at-outline)
+- OBSERVED: 374 `waitFor(` calls in the Web App's tests — read at `web-app/src` § `waitFor(` in `*.test.ts`
+  (2026-11-29)
+- OBSERVED: `testTimeout: 20_000` — read at `web-app/vite.config.ts` § `test:`
+- OBSERVED: the Vitest `Duration` grew from 18 s (2026-11-26, `.plan/temp/verify-ui.log`) to about 60 s
+  (2026-11-29, `.plan/temp/verify.log`)
+- HYPOTHESIS: the two files that timed out on 2026-11-29 (`views/configuration/configuration.test.ts`,
+  `views/threats/editors.test.ts`) are also the slowest when they pass — confirm/refute by deliverable 6's
+  measurement at the plan's base (verify-at-outline)
+- HYPOTHESIS: the documents lens's 1.2 s draft delay runs in real time in its tests — confirm/refute at
+  `web-app/src/lib/views/documents/` tests § `setTimeout` / fake timers (verify-at-outline)
 - Verify-first clause: before scoping, re-measure the baseline at the plan's base commit; a lever whose saving does not
-  show in the measurement is dropped and named in the PR body.
+  show in the measurement is dropped and named in the PR body. Deliverable 6's file list comes from its own
+  measurement, not from this spec.
 
 ## Expected Surface
 
@@ -162,16 +209,30 @@ Done when:
 - OBSERVED: `.github/workflows/maven.yml`
 - OBSERVED: `.github/workflows/integration-tests.yml`
 - OBSERVED: `doc/development/README.adoc`
+- OBSERVED: `web-app/src/lib/views/` (test files only — deliverable 6)
+- OBSERVED: `web-app/src/lib/forms/` (test files only — deliverable 6)
+- OBSERVED: `web-app/src/lib/components/` (test files only — deliverable 6)
+- OBSERVED: `doc/concepts/web-app.adoc` (owner point 164)
+- OBSERVED: `doc/specification/rest-api.adoc` (owner point 164)
 - HYPOTHESIS: `.mvn/maven.config` — new file; confirm/refute by deliverable 2's measurement (verify-at-outline)
 - HYPOTHESIS: `.github/project.yml` — only if the operator chooses lever (b) and the owner approves (verify-at-outline)
 
 ## Dependencies and Sequencing
 
 - Depends on: none
-- Overlaps with: none of PLAN-01 to PLAN-05 by declared surface (they change `web-app/src/lib/` and the message
-  catalogues, not the poms, the Vitest config or the workflows). Running beside PLAN-01 and PLAN-02 makes the local
-  measurements noisy: measure on a quiet machine or take the median of three runs.
-- Adjacent to: the slow `*.test.ts` files — PLAN-07, which depends on this plan.
+- Absorbs: the staged PLAN-07 (unit test duration), which is its deliverable 6 and is superseded by this plan.
+- Scope guard: six deliverables, kept as one plan by the operator's decision of 2026-11-30 (rationale: the slow files
+  are what blocks the two parked plans, and the runner change in deliverable 3 decides which files are still slow).
+  Deliverables 1 to 5 and deliverable 6 are separable: if the change set nears 100 files, deliverable 6 ships as stacked
+  PRs by lens (the owner's PR rule), not as a second plan.
+- Overlaps with: deliverables 1 to 5 touch none of PLAN-01 to PLAN-05 by declared surface. Deliverable 6 edits test files
+  under `web-app/src/lib/views/`, `forms/` and `components/`, which the PARKED PLAN-01 (70 shared files) and PLAN-02 (23
+  shared files) have changed on their branches, and which PLAN-03 to PLAN-05 will change; hence its rule to change test
+  files only. PLAN-01 and PLAN-02 resume after this plan lands and rebase onto it; PLAN-03 to PLAN-05 start after it.
+  The overlap was put in front of the operator on 2026-11-30 (70 and 23 files) and the operator chose to proceed.
+- Overlaps with: PLAN-04 on `doc/specification/rest-api.adoc` (a different section) — sequenced by PLAN-04's later start.
+- Running beside anything else makes the local measurements noisy: measure on a quiet machine or take the median of
+  three runs.
 
 ## Hand-Off Command
 

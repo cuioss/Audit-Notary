@@ -26,10 +26,11 @@ native integration-test lane, 8.6–9.8 min per run, paid twice per landing). Th
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-06-build-pipeline-duration | staged | Baseline and targets, the Maven reactor, the Vitest runner, the integration lane, the CI levers the operator picks |
-| PLAN-07-unit-test-duration | staged | The slowest Vitest files without real-time waits; the default timeout back to normal |
+| PLAN-06-build-pipeline-duration | staged | Baseline and targets, the Maven reactor, the Vitest runner, the integration lane, the CI levers the operator picks, and (deliverable 6) the slowest Vitest files without real-time waits and the default timeout back to normal |
+| PLAN-07-unit-test-duration | superseded | Merged into PLAN-06 deliverable 6 on 2026-11-30; row and spec archived |
 
 ## Sequencing and Surface Notes
 
-- PLAN-06 depends on nothing and shares no declared file with PLAN-01 to PLAN-05; it can take the next free slot.
-- PLAN-07 depends on PLAN-03, PLAN-04, PLAN-05 (they change the same tests) and PLAN-06; it is the epic's last plan.
+- PLAN-06 depends on nothing. Deliverables 1 to 5 share no declared file with PLAN-01 to PLAN-05; deliverable 6 edits
+  test files that the parked PLAN-01 and PLAN-02 and the later PLAN-03 to PLAN-05 also change, so PLAN-06 runs first
+  and the others rebase onto it or start after it.

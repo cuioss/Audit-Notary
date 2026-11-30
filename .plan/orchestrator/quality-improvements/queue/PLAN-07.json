@@ -2,7 +2,7 @@
   "id": "PLAN-07",
   "slug": "unit-test-duration",
   "workstream": "WS-03",
-  "status": "staged",
+  "status": "superseded",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "",
   "pr": "",
