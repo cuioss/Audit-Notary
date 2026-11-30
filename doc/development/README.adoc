@@ -436,9 +436,9 @@ Surefire tests of the Application. By the local per-execution times above these 
 3:03 min. The Maven run of the native build inherits none of these properties; it skips the Vitest run itself
 (`-Dskip.npm.test=true`), whatever reactor runs it, so its second run is gone as well, and `package` does not reach the
 lint and the type check. It keeps Surefire: the profile `native` of `audit-notary/pom.xml` narrows it to
-`NativeRegistrationTest`, so that no image is packaged with stale native registrations. The lane's outer build skips the
-Application's Surefire tests; the build jobs of `maven.yml` run them, `NativeRegistrationTest` among them, on every pull
-request, merge-queue ref and push to `main`. The failsafe `*IT` classes of the Integration Tests still run and exercise
+`NativeRegistrationTest`, so that no image is packaged with stale native registrations. The build jobs of `maven.yml` run
+the Application's Surefire tests, `NativeRegistrationTest` among them, on every pull request, merge-queue ref and push to
+`main`. The failsafe `*IT` classes of the Integration Tests still run and exercise
 the native image itself. The lane's time after the change is the `integration-tests / test` job of the
 merge-queue run of the pull request that brought it, since pull requests no longer run the lane (lever (a) below).
 
