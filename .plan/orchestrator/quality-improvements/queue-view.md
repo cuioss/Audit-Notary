@@ -4,7 +4,7 @@
 
 ## START HERE
 
-**Resume anchor**: Wave 1 running since 2026-11-29: PLAN-01 (shared kit) and PLAN-02 (logic modules); analyze each landing when its PR merges (/plan-orchestrator analyze slug=quality-improvements). Then next: PLAN-06 (build duration, disjoint from everything) takes the first free slot; PLAN-03 and PLAN-04 need both PLAN-01 and PLAN-02; PLAN-05 needs PLAN-01; PLAN-07 is last. All design questions are settled (handle-open 2026-11-29).
+**Resume anchor**: Wave 1 running since 2026-11-29: PLAN-01 (shared kit) and PLAN-02 (logic modules); analyze each landing when its PR merges (/plan-orchestrator analyze slug=quality-improvements). Before either lands: the operator's full e2e run on main as the baseline (Watches). Then next: PLAN-06 (build duration, disjoint from everything) takes the first free slot; PLAN-03 and PLAN-04 need both PLAN-01 and PLAN-02; PLAN-05 needs PLAN-01; PLAN-07 is last. Owner decisions pending (Watches): 165 (candidate PLAN-08), 168, 169/170, mock masking.
 **Phase**: orchestrating
 **Running**:
 - PLAN-01 (WS-01) — plan=quality-improvements-plan-01-shared-kit
@@ -26,4 +26,4 @@
 | 4 | PLAN-04 | WS-02 | staged | doc/specification/rest-api.adoc; web-app/src/lib/api/; web-app/src/lib/views/incidents/; web-app/src/lib/views/isms/; web-app/src/lib/views/reports/; web-app/src/lib/views/samm/; web-app/src/lib/views/threats/; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/; web-mock/src/main/resources/scenarios/data/ | plan-marshall |
 | 5 | PLAN-05 | WS-01 | staged | .claude/skills/audit-notary-design/SKILL.md; doc/specification/web-app.adoc; web-app/src/lib/forms/RowEditor.svelte; web-app/src/lib/forms/SchemaField.svelte; web-app/src/lib/forms/SchemaForm.svelte; web-app/src/lib/forms/SchemaForm.test.ts; web-app/src/lib/forms/table.test.ts | plan-marshall |
 | 6 | PLAN-06 | WS-03 | staged | .github/project.yml; .github/workflows/integration-tests.yml; .github/workflows/maven.yml; .mvn/maven.config; audit-notary/pom.xml; doc/development/README.adoc; integration-tests/pom.xml; pom.xml; web-app/package.json; web-app/pom.xml; web-app/src/setupTests.ts; web-app/vite.config.ts; web-mock/pom.xml | plan-marshall |
-| 7 | PLAN-07 | WS-03 | staged | doc/development/README.adoc; web-app/src/lib/components/; web-app/src/lib/forms/; web-app/src/lib/views/; web-app/vite.config.ts | plan-marshall |
+| 7 | PLAN-07 | WS-03 | staged | doc/concepts/web-app.adoc; doc/development/README.adoc; doc/specification/rest-api.adoc; web-app/src/lib/components/; web-app/src/lib/forms/; web-app/src/lib/views/; web-app/vite.config.ts | plan-marshall |

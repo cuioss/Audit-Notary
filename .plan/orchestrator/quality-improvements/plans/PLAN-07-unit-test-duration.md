@@ -17,6 +17,11 @@ The Web App's Vitest suite is the largest part of a local build (about 60 s of t
 documents lens). Once the view plans (PLAN-03, PLAN-04) and the forms plan (PLAN-05) have changed these tests, and
 PLAN-06 has tuned the runner, make the slowest files fast without weakening what they assert.
 
+This plan answers the owner's point 164 (`doc/concepts/web-app.adoc` § Decided with the completion: "a higher limit or
+smaller files for the two heavy tests") with neither a higher limit nor a split for its own sake: the heavy files
+stop waiting in real time and the limit comes down. Where the PR settles it, it updates point 164's entry in
+`doc/concepts/web-app.adoc` and `doc/specification/rest-api.adoc` § Decided with the completion.
+
 ## Deliverables
 
 1. **The slowest files, measured and fixed.**
@@ -85,6 +90,8 @@ Done when:
 - OBSERVED: `web-app/src/lib/components/`
 - OBSERVED: `web-app/vite.config.ts`
 - OBSERVED: `doc/development/README.adoc`
+- OBSERVED: `doc/concepts/web-app.adoc` (point 164)
+- OBSERVED: `doc/specification/rest-api.adoc` (point 164)
 
 ## Dependencies and Sequencing
 
@@ -92,6 +99,7 @@ Done when:
   configuration and the *Build duration* section)
 - Overlaps with: every plan that changes `*.test.ts` under `web-app/src/lib/` — all sequenced before it by the
   dependencies above; PLAN-01 and PLAN-02 land before PLAN-03 and PLAN-04 start.
+- Overlaps with: PLAN-04 on `doc/specification/rest-api.adoc` (a different section) — sequenced by the dependency.
 - Adjacent to: `web-app/src/setupTests.ts` (PLAN-06).
 
 ## Hand-Off Command

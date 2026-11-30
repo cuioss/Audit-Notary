@@ -134,6 +134,19 @@ design question is answered. Later quality sources (further audits, review findi
   reactor, CI lane and levers — runs now, no overlap) and PLAN-07 (the slow test files — after the view and forms plans
   have changed them). Policy levers (native tests only in the queue, Java 27 only in the queue, `.github/project.yml`)
   stay the operator's and the owner's decision inside PLAN-06.
+- 2026-11-30 — The bootstrap session's final report (Steps 0 to 11, last PR #63 `81b5694`) read and checked against
+  ground truth: CI on `main` green through `39776d3`; every review thread of #63 resolved (CodeRabbit did not
+  re-review the last wording commit `2b29b0e`, Sourcery approved it — no action); `web-app/`, `web-mock/` and
+  `web-e2e/` unchanged `81b5694..39776d3`; the owner questions it lists are recorded in `doc/concepts/web-app.adoc`,
+  `doc/concepts/visual-design.adoc` and `doc/specification/rest-api.adoc` § Decided with the completion (points 162
+  to 172). Two of its claims corrected: the mock's masking IS recorded (`web-mock/README.adoc:501`, only `password` and
+  `j_password`; no credential under another member or in a query) — only the owner question about it is not; the
+  route-list check is recorded as an open question (`doc/concepts/web-app.adoc`, `0bebd7e`). Taken into the epic on
+  the operator's "yes": point 164 is answered by PLAN-07 (faster files, then a lower `testTimeout`; not a higher
+  limit); the follow-ups below under Watches. Left to the owner and the repository docs, not this epic: the server's
+  shell gaps (171) and everything step-up or session (48, 89, 116, 120, 122, 123, 172 — Token Sheriff, ADR-0004), the
+  wording questions (100, 166, 167), the product questions (82, 83, 101, 107, 112, 129, 148, 154, lifecycle 25) and
+  the accepted limits.
 
 ## Open Defects
 
@@ -146,3 +159,23 @@ None yet. The accepted findings are owned by PLAN-01 to PLAN-04; the finding-to-
   Decisions, handle-open watches]
 - The PR-size rule (≤ 100 files) for PLAN-01 and PLAN-04 — re-check each landing's file count. [decided 2026-11-29:
   stands until the landings of PLAN-01 and PLAN-04 — see Decisions, handle-open watches]
+- Full end-to-end baseline (from the bootstrap report, 2026-11-30): the full e2e suite was never run end to end on
+  #62's final head (2 of 2123 failed — a load timeout and a browser crash that left 111 phone tests unrun). `main`
+  carries that code unchanged, so one full run on `main` before PLAN-01 or PLAN-02 lands is the baseline their
+  landings compare against. The operator's run (the orchestrator runs no builds): the `e2e` canonical command of
+  `CLAUDE.md`. Closes when the run is recorded here.
+- CodeRabbit, the required reviewer of a plan-marshall merge, was often rate-limited or skipping in the bootstrap
+  (report of 2026-11-30) — check at the landings of PLAN-01 and PLAN-02 whether it held either merge up.
+- Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
+  pass runs at 390 px in the desktop project, not the touch-emulated phone project. Candidate PLAN-08 in WS-03 (not
+  folded into PLAN-06, which has five deliverables), staged once the owner chooses: drop the German-light pass, run the
+  phone pass in the phone project, or both.
+- Owner point 168: the configuration page is about 7,300 px high at 1440 px. PLAN-01's Disclosure heading variant
+  (design question 18) is the building block for folded sections; if the owner chooses folding, a small plan after
+  PLAN-01.
+- Owner points 169 and 170 (and the matching accepted limits): a break point after the slashes of a web address in a
+  table cell; an add label per table, and no up/down moving for a set. One small plan once the owner decides either.
+- The mock's recorded requests: whether query values and other credential members should be masked is an owner
+  question recorded in no file (the current behaviour is, at `web-mock/README.adoc:501`). Needs one line among the
+  open questions — a repository doc edit, so by the next plan that touches `web-mock/` or by hand, not by the
+  orchestrator.
