@@ -2,7 +2,7 @@
   "id": "PLAN-01",
   "slug": "shared-kit",
   "workstream": "WS-01",
-  "status": "running",
+  "status": "parked",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "quality-improvements-plan-01-shared-kit",
   "pr": "",

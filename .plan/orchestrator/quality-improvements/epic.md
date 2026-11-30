@@ -41,10 +41,11 @@ design question is answered. Later quality sources (further audits, review findi
 
 - PLAN-05 — Validation timing in the forms kit (design question 11, the operator's option 2). Depends on PLAN-01;
   disjoint from PLAN-02, PLAN-03 and PLAN-04, so it pairs with whichever view plan is free.
-- PLAN-06 — Build duration: baseline and targets, the Maven reactor, the Vitest runner, the integration-test lane and
-  the CI levers the operator picks. Shares no declared file with PLAN-01 to PLAN-05, so it takes the next free slot.
-- PLAN-07 — Unit test duration: the slowest Vitest files without real-time waits. Last: it depends on PLAN-03, PLAN-04,
-  PLAN-05 and PLAN-06.
+- PLAN-06 — Build and test duration: baseline and targets, the Maven reactor, the Vitest runner, the integration-test
+  lane, the CI levers the operator picks, and (deliverable 6, merged in from PLAN-07 on 2026-11-30) the slowest Vitest
+  files without real-time waits and the lower `testTimeout`. Runs first while PLAN-01 and PLAN-02 are parked; PLAN-01
+  and PLAN-02 resume after it lands, PLAN-03 to PLAN-05 start after it.
+- PLAN-07 — SUPERSEDED by PLAN-06 deliverable 6 (2026-11-30); row `superseded`, row and spec archived.
 
 ## Decisions
 
@@ -147,6 +148,27 @@ design question is answered. Later quality sources (further audits, review findi
   shell gaps (171) and everything step-up or session (48, 89, 116, 120, 122, 123, 172 — Token Sheriff, ADR-0004), the
   wording questions (100, 166, 167), the product questions (82, 83, 101, 107, 112, 129, 148, 154, lifecycle 25) and
   the accepted limits.
+
+- 2026-11-30 — PLAN-01 and PLAN-02 PARKED by the operator ("both running plans are struggling with the test
+  duration. I paused both"). Rows `running` → `parked`; both worktrees and branches stay as they are. The tests are
+  the common blocker, so PLAN-06 (Vitest runner, reactor, CI lane) is emitted ahead of its place in the order: it is
+  disjoint from every other spec and has no dependency. PLAN-07 (the slow files) is NOT emitted: it depends on
+  PLAN-03 to PLAN-06, and it shares 70 files with PLAN-01's footprint and 23 with PLAN-02's, so running it now would
+  collide with both parked plans on resume. Follow-up: when PLAN-06 lands, PLAN-01 and PLAN-02 resume onto its runner
+  settings; whether PLAN-07's slow-file work should then be pulled ahead of PLAN-03 and PLAN-04 is a decision for
+  PLAN-06's landing. PLAN-06 deliverable 3 forbids editing `*.test.ts` under `views/` and `forms/`, so it does not by
+  itself remove the real-time waits that PLAN-07 owns.
+
+- 2026-11-30 — PLAN-07 merged into PLAN-06 on the operator's instruction ("add the test fixes as an other deliverable
+  and restructure the plan and land it"). The slow-file work is now PLAN-06 deliverable 6, after the runner
+  deliverable 3, so its file list is the cost the runner settings did not remove. PLAN-07's row is `superseded` by
+  PLAN-06 and its row and spec are archived. This replaces the previous entry's "PLAN-07 not emitted": the overlap
+  with the parked plans (70 files with PLAN-01's footprint, 23 with PLAN-02's) was reported to the operator the turn
+  before, who chose to proceed; the spec limits deliverable 6 to test files so that the parked branches rebase over
+  it. Scope guard: PLAN-06 now has six deliverables, kept as one plan on the operator's decision (the runner decides
+  which files are still slow); deliverable 6 ships as stacked PRs by lens if it nears 100 files. PLAN-06 is therefore
+  the first plan of the epic to touch test files under `views/`, `forms/` and `components/`; PLAN-03 to PLAN-05 then
+  change the already-fast tests.
 
 ## Open Defects
 

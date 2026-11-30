@@ -1,5 +1,8 @@
 # PLAN-07: Unit test duration — the slowest Vitest files without the waits
 
+> **SUPERSEDED 2026-11-30 — do NOT launch.** Merged into `PLAN-06-build-pipeline-duration.md` as its deliverable 6, on
+> the operator's decision; the queue row is `superseded`. This file is kept as the record of the original cut.
+
 epic: quality-improvements
 workstream: WS-03
 
