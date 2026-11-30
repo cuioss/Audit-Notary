@@ -18,39 +18,75 @@ import jakarta.ws.rs.sse.OutboundSseEvent;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseBroadcaster;
 import jakarta.ws.rs.sse.SseEventSink;
+import org.easymock.Capture;
+import org.easymock.CaptureType;
 import org.easymock.EasyMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ScheduledExecutorService;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("EventStream: the status event and the keep-alive comment (AUN-WEB-9)")
 class EventStreamTest {
 
+    /** What the event builder was given for one event: its name, its payload and its comment. */
+    private static final class Built {
+        String name;
+        Object data;
+        String comment;
+    }
+
     private RepositoryService repositories;
     private EventStream stream;
-    private OutboundSseEvent event;
     private SseBroadcaster broadcaster;
     private Sse sse;
+    /** The built events in the order they were built, each with what its builder received. */
+    private final Map<OutboundSseEvent, Built> built = new IdentityHashMap<>();
 
     @BeforeEach
     void setUp() {
+        built.clear();
         repositories = EasyMock.createMock(RepositoryService.class);
         stream = new EventStream(repositories, "test");
-        event = EasyMock.createNiceMock(OutboundSseEvent.class);
-        EasyMock.replay(event);
         broadcaster = EasyMock.createMock(SseBroadcaster.class);
-        OutboundSseEvent.Builder builder = EasyMock.createNiceMock(OutboundSseEvent.Builder.class);
-        EasyMock.expect(builder.name(EasyMock.anyString())).andReturn(builder).anyTimes();
-        EasyMock.expect(builder.data(EasyMock.<Object>anyObject())).andReturn(builder).anyTimes();
-        EasyMock.expect(builder.comment(EasyMock.anyString())).andReturn(builder).anyTimes();
-        EasyMock.expect(builder.build()).andReturn(event).anyTimes();
-        EasyMock.replay(builder);
         sse = EasyMock.createMock(Sse.class);
         EasyMock.expect(sse.newBroadcaster()).andReturn(broadcaster).anyTimes();
-        EasyMock.expect(sse.newEventBuilder()).andReturn(builder).anyTimes();
+        EasyMock.expect(sse.newEventBuilder()).andAnswer(this::recordingBuilder).anyTimes();
         EasyMock.replay(sse);
+    }
+
+    /** A builder that records its arguments and builds an event of its own, so events can be told apart. */
+    private OutboundSseEvent.Builder recordingBuilder() {
+        var record = new Built();
+        OutboundSseEvent event = EasyMock.createNiceMock(OutboundSseEvent.class);
+        EasyMock.replay(event);
+        built.put(event, record);
+        OutboundSseEvent.Builder builder = EasyMock.createNiceMock(OutboundSseEvent.Builder.class);
+        EasyMock.expect(builder.name(EasyMock.anyString())).andAnswer(() -> {
+            record.name = (String) EasyMock.getCurrentArguments()[0];
+            return builder;
+        }).anyTimes();
+        EasyMock.expect(builder.data(EasyMock.<Object>anyObject())).andAnswer(() -> {
+            record.data = EasyMock.getCurrentArguments()[0];
+            return builder;
+        }).anyTimes();
+        EasyMock.expect(builder.comment(EasyMock.anyString())).andAnswer(() -> {
+            record.comment = (String) EasyMock.getCurrentArguments()[0];
+            return builder;
+        }).anyTimes();
+        EasyMock.expect(builder.build()).andReturn(event).anyTimes();
+        EasyMock.replay(builder);
+        return builder;
     }
 
     private void status(boolean fetchUp) {
@@ -63,22 +99,57 @@ class EventStreamTest {
         return EasyMock.createMock(SseEventSink.class);
     }
 
+    private static Capture<OutboundSseEvent> captureAll() {
+        return EasyMock.newCapture(CaptureType.ALL);
+    }
+
+    /** Asserts a status event with the given fetch state of the one repository. */
+    private void assertStatusEvent(OutboundSseEvent event, String fetch) {
+        var record = built.get(event);
+        assertNotNull(record, "an event the stream built itself");
+        assertEquals("status", record.name);
+        assertNull(record.comment);
+        var payload = String.valueOf(record.data);
+        assertTrue(payload.contains("\"alias\":\"samm\"") && payload.contains("\"fetch\":\"" + fetch + "\""), payload);
+        assertTrue(payload.contains("\"version\":\"test\""), payload);
+    }
+
+    private void assertKeepAlive(OutboundSseEvent event) {
+        var record = built.get(event);
+        assertNotNull(record, "an event the stream built itself");
+        assertEquals("keepalive", record.comment);
+        assertNull(record.name);
+        assertNull(record.data);
+    }
+
+    private static ScheduledExecutorService schedulerOf(EventStream stream) throws ReflectiveOperationException {
+        var field = EventStream.class.getDeclaredField("scheduler");
+        field.setAccessible(true);
+        return (ScheduledExecutorService) field.get(stream);
+    }
+
     @Test
     @DisplayName("a first connection registers and broadcasts the status, a second one with the same status is sent it alone")
     void register() {
         status(true);
         var first = sink();
         var second = sink();
+        var broadcast = captureAll();
+        var sent = captureAll();
         broadcaster.register(first);
-        EasyMock.expect(broadcaster.broadcast(event)).andReturn(null);
+        EasyMock.expect(broadcaster.broadcast(EasyMock.capture(broadcast))).andReturn(null);
         broadcaster.register(second);
-        EasyMock.expect(second.send(event)).andReturn(null);
+        EasyMock.expect(second.send(EasyMock.capture(sent))).andReturn(null);
         EasyMock.replay(broadcaster, first, second);
 
         stream.register(first, sse);
         stream.register(second, sse);
 
-        EasyMock.verify(broadcaster, second);
+        EasyMock.verify(broadcaster, first, second);
+        assertEquals(1, broadcast.getValues().size());
+        assertStatusEvent(broadcast.getValue(), "UP");
+        assertEquals(1, sent.getValues().size());
+        assertStatusEvent(sent.getValue(), "UP");
     }
 
     @Test
@@ -86,8 +157,9 @@ class EventStreamTest {
     void tick() {
         status(true);
         var sink = sink();
+        var broadcast = captureAll();
         broadcaster.register(sink);
-        EasyMock.expect(broadcaster.broadcast(event)).andReturn(null).times(2);
+        EasyMock.expect(broadcaster.broadcast(EasyMock.capture(broadcast))).andReturn(null).times(2);
         EasyMock.replay(broadcaster, sink);
         stream.register(sink, sse);
 
@@ -97,6 +169,8 @@ class EventStreamTest {
         stream.tick();
 
         EasyMock.verify(broadcaster);
+        assertStatusEvent(broadcast.getValues().get(0), "UP");
+        assertStatusEvent(broadcast.getValues().get(1), "DOWN");
     }
 
     @Test
@@ -115,31 +189,42 @@ class EventStreamTest {
         status(true);
         stream.keepAlive();
         var sink = sink();
+        var broadcast = captureAll();
         broadcaster.register(sink);
-        EasyMock.expect(broadcaster.broadcast(event)).andReturn(null).times(2);
+        EasyMock.expect(broadcaster.broadcast(EasyMock.capture(broadcast))).andReturn(null).times(2);
         EasyMock.replay(broadcaster, sink);
         stream.register(sink, sse);
 
         stream.keepAlive();
 
         EasyMock.verify(broadcaster);
+        assertStatusEvent(broadcast.getValues().get(0), "UP");
+        assertKeepAlive(broadcast.getValues().get(1));
     }
 
     @Test
-    @DisplayName("stopping closes the broadcaster and the scheduler, and stopping a stream that never started is harmless")
-    void startAndStop() {
+    @DisplayName("stopping shuts the scheduler down and closes the broadcaster, and stopping a stream that never started is harmless")
+    void startAndStop() throws ReflectiveOperationException {
         status(true);
-        new EventStream(repositories, "test").onStop(new ShutdownEvent());
+        var never = new EventStream(repositories, "test");
+        never.onStop(new ShutdownEvent());
+        assertNull(schedulerOf(never));
         var sink = sink();
+        // The scheduled tick and keep-alive run after 5 and 15 seconds and may broadcast once more on a stalled machine,
+        // so the test does not count broadcasts; what it asserts is the shutdown.
         broadcaster.register(sink);
-        EasyMock.expect(broadcaster.broadcast(event)).andReturn(null);
+        EasyMock.expect(broadcaster.broadcast(EasyMock.anyObject(OutboundSseEvent.class))).andReturn(null).atLeastOnce();
         broadcaster.close();
         EasyMock.replay(broadcaster, sink);
-        stream.onStart(new StartupEvent());
         stream.register(sink, sse);
+        stream.onStart(new StartupEvent());
+        var scheduler = schedulerOf(stream);
+        assertNotNull(scheduler);
+        assertFalse(scheduler.isShutdown());
 
         stream.onStop(new ShutdownEvent());
 
+        assertTrue(scheduler.isShutdown());
         EasyMock.verify(broadcaster);
     }
 }
