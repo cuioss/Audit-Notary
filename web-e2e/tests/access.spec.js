@@ -201,7 +201,7 @@ test.describe('the login does not work (UC-ACC-1)', () => {
     },
     {
       state: 'too-many-logins',
-      title: 'Many people are logging in right now',
+      title: 'Many people are signing in right now',
       body: 'Try again in a minute.',
       tone: 'attention',
     },
@@ -274,7 +274,7 @@ test.describe('logout (UC-ACC-2)', () => {
     await useScenario(request, 'workshop');
   });
 
-  test('logout lands on the signed-out page, which opens without a session and Log in returns', async ({
+  test('logout lands on the signed-out page, which opens without a session and Sign in returns', async ({
     page,
   }) => {
     await login(page, '/samm');
@@ -291,7 +291,7 @@ test.describe('logout (UC-ACC-2)', () => {
     expect(await page.context().cookies()).toEqual([]);
     // The one act: log in again, at the start page.
     const act = page.getByTestId('signed-out-login');
-    await expect(act).toHaveText('Log in');
+    await expect(act).toHaveText('Sign in');
     await act.click();
     await expect(page).toHaveURL('/');
     await expect(page.getByTestId('due-view')).toBeVisible();
@@ -410,7 +410,7 @@ test.describe('step-up of a release (UC-ACC-3)', () => {
     );
     await page.getByTestId('release-act').click();
     expect((await refused).headers()['retry-after']).toBe('60');
-    const notice = noticeTitled(page, 'Many people are logging in right now');
+    const notice = noticeTitled(page, 'Many people are signing in right now');
     await expect(notice).toBeVisible();
     await expect(notice).toContainText('Try again in a minute.');
     await expect(page.getByRole('dialog')).toHaveCount(0);

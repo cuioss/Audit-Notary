@@ -109,9 +109,12 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     // A right is its words, never its name; a person with no right to read the groups finds them as the identity provider gives them.
     const rights = tableOf(page, 'rights');
     await expect(rights.getByRole('row').nth(2)).toContainText('threat-modelers');
-    await expect(rights.getByRole('row').nth(2)).toContainText('Read, Edit, Approve and release');
+    // The actions of a right are a list of the language (Intl.ListFormat): in English the last one follows ", and".
+    await expect(rights.getByRole('row').nth(2)).toContainText(
+      'Read, Edit, and Approve and release',
+    );
     await expect(rights.getByRole('row').nth(7)).toContainText(
-      'Read, Edit, Administer the catalogs',
+      'Read, Edit, and Administer the catalogs',
     );
     await expect(rights.getByRole('row').nth(12)).toContainText('Administer the categories');
     await expect(rights).not.toContainText('administer-categories');
@@ -383,7 +386,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await again.getByRole('button', { name: 'Apply changes' }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(rights.getByRole('row').nth(2)).toContainText(
-      'Edit, Approve and release, Administer the catalogs',
+      'Edit, Approve and release, and Administer the catalogs',
     );
     await expect(page.getByTestId('configuration-save-state')).toHaveText(
       'Changed. Not saved for everyone yet.',
