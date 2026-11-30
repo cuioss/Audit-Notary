@@ -1,12 +1,12 @@
 # Integration lane (doc/specification/testing.adoc): the native image with Keycloak in a compose stack.
 # Configuration is read from .github/project.yml where the reusable workflow needs it.
+# It runs in the merge queue and on main, not on pull requests: the lane is the longest job of a pull request and is
+# not a required check (doc/development/README.adoc, Build duration).
 name: Integration Tests
 
 on:
   merge_group:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 

@@ -99,14 +99,19 @@ found when it was read: xref:modern-web-guidance.adoc[Modern Web Guidance].
 |Workflow |What it does
 
 |`maven.yml` (Maven Build)
-|Builds and tests on Java 25 and 27, runs Sonar and deploys the SNAPSHOT modules from `main`
+|Builds and tests on Java 25 and 27, runs Sonar and deploys the SNAPSHOT modules from `main`. Pull requests build on
+both versions as well; building them on Java 25 only is not possible in this repository and is proposed with lever (d),
+https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351].
+A new commit on a pull request cancels the run still in progress for the older one; the reusable workflow does that,
+not `maven.yml` (lever (c)). See _Levers of the continuous integration_ under _Build duration_
 
 |`integration-tests.yml` (Integration Tests)
 |Runs `./mvnw verify -Pintegration-tests -pl integration-tests -am` with `-Dskip.surefire=true -Dskip.npm.test=true
--Dskip.lint=true -Dskip.typecheck=true`: the native image with Keycloak, on push to `main`, on pull requests and in the
-merge queue. The skips leave out the unit tests of the modules it builds on (Surefire, Vitest) and the lint and the type
-check of the web app, which the build jobs of `maven.yml` run; the failsafe `*IT` classes still run. It publishes no
-report pages.
+-Dskip.lint=true -Dskip.typecheck=true`: the native image with Keycloak, on push to `main` and in the merge queue, not on
+pull requests (see _Levers of the continuous integration_ under _Build duration_). The skips leave out the unit tests of the modules it builds on (Surefire, Vitest) and the lint and the type
+check of the web app, which the build jobs of `maven.yml` run; the failsafe `*IT` classes still run. An input of the
+reusable workflow in place of these properties is proposed with lever (d),
+https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It publishes no report pages.
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]
@@ -426,8 +431,8 @@ The lane now skips what the build jobs already run (`-Dskip.surefire=true -Dskip
 Surefire tests of the Application. By the local per-execution times above these are about 75 s, 19 s and 12 s of the
 3:03 min. The Maven run of the native build inherits none of these properties; it skips the unit tests itself
 (`-Dmaven.test.skip=true`), whatever reactor runs it, so their second run is gone as well. The failsafe `*IT` classes
-of the Integration Tests still run. The lane's time after the change is the `integration-tests / test` job of the pull
-request that brought it.
+of the Integration Tests still run. The lane's time after the change is the `integration-tests / test` job of the
+merge-queue run of the pull request that brought it, since pull requests no longer run the lane (lever (a) below).
 
 What the reusable workflow `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` (v0.46.0, the commit
 the workflow pins) already caches: the Maven repository `~/.m2` (restored on every run, saved when the key of the
@@ -455,3 +460,58 @@ in seconds:
 |===
 
 The merge queue runs the same workflows again and takes about as long as the pull request did.
+
+=== Levers of the continuous integration
+
+What the baseline offered to take out of the CI runs, the saving measured above, and the owner's answer, asked on
+2026-11-30. The durations are the medians of the pull requests #58 to #62 (_Continuous integration_ above).
+
+[cols="2,2,3"]
+|===
+|Lever |Measured saving |Owner's answer and what was done
+
+|(a) Run the native integration tests in the merge queue and on `main` only, not on pull requests
+|`integration-tests / test` is the longest job of a pull request at 10:25 min (625 s); the next longest are
+`sonar-build` with 5:58 min (358 s) and `build (25)` / `build (27)` with 3:39 / 3:42 min (219 / 222 s). Without the
+lane, the critical path of a pull request falls from 10:25 min to about 6:00 min (`sonar-build`).
+|Applied: `integration-tests.yml` runs on `merge_group`, on push to `main` and on `workflow_dispatch`, no longer on
+`pull_request`. The branch protection was read first: the ruleset `main-branch-protection` requires only
+`build / conclusion`, and the ruleset `main-merge-queue` requires no check, so no pull request waits for a check that no
+longer runs. The owner accepted the consequence: a pull request no longer shows a failing integration test; it shows
+in the merge queue or on `main`, and because the check is not required, the merge queue does not wait for it.
+
+|(b) Build pull requests on Java 25 only, not on 25 and 27
+|None on the critical path: `build (25)` with 3:39 min (219 s) and `build (27)` with 3:42 min (222 s) run in parallel,
+and the critical path of a pull request is set by `integration-tests / test` with 10:25 min (625 s) and, without it,
+by `sonar-build` with 5:58 min (358 s). The saving is one runner of about 3:42 min per pull request, not wall-clock time.
+|Not applied; folded into lever (d). `.github/project.yml` is unchanged. The reusable workflow
+`reusable-maven-build.yml` of `cuioss/cuioss-organization` (commit `a7e76c8`, the one `maven.yml` pins) reads
+`maven-build.java-versions` as one list from `.github/project.yml` and builds that matrix on every event; it has no
+list per event. Limiting the versions for pull requests therefore needs a change of the reusable workflow, and cutting
+the list to `["25"]` would also drop Java 27 on `main` and in the merge queue. The change is proposed in the issue of
+lever (d), https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351].
+
+|(c) Cancel a superseded run of a pull request when a new commit is pushed (a concurrency group per pull request with
+cancel-in-progress)
+|None attributable to this pull request: the reusable workflows already do it.
+|Not applied, nothing to apply; no workflow file is changed. Both reusable workflows of `cuioss/cuioss-organization`
+at commit `a7e76c8`, the one `maven.yml` and `integration-tests.yml` pin, declare at the top level
+`group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}` with
+`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`: `reusable-maven-build.yml` and
+`reusable-maven-integration-tests.yml`. A superseded pull-request run is cancelled; runs on push to `main` and in the
+merge queue always run to completion. Since lever (a), the integration lane no longer runs on pull requests, so the
+cancellation acts on `maven.yml` only.
+
+|(d) Propose to the owner of `cuioss/cuioss-organization` what only the reusable workflows can change
+|The savings of (b) and of the integration lane above: one runner of about 3:42 min (222 s) per pull request; the
+upstream modules' 3:03 min of the lane's 10:25 min, which this repository now leaves out by its own `-Dskip.*`
+properties (_Continuous integration_ above).
+|Issue created: https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It proposes
+three changes: for `reusable-maven-build.yml`, a list of Java versions for pull requests beside
+`maven-build.java-versions`, so that pull requests build on Java 25 only while `main` and the merge queue keep 25 and
+27 (lever (b)); the caching finding above (`~/.m2` cached, `~/.npm` only with `npm-cache: true`, which this repository
+sets to `false`, `node_modules` and `target/node` not at all), with no saving claimed because CI reports no time per
+step; and for `reusable-maven-integration-tests.yml`, an input that skips the unit tests, the lint and the type check of
+the upstream modules, so that no caller passes the `-Dskip.*` properties through `maven-args-input`. Lever (c) is named
+there as checked, with nothing to propose. Nothing changes in this repository until the owner answers.
+|===
