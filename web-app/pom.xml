@@ -22,7 +22,10 @@
         <skip.lint>false</skip.lint>
         <skip.npm.build>false</skip.npm.build>
         <!-- The Vitest run (npm-test) alone, without -Dmaven.test.skip, which also skips the test compilation and the
-             failsafe run of other modules; the integration lane sets it (.github/workflows/integration-tests.yml). -->
+             failsafe run of other modules (https://maven.apache.org/plugins/maven-compiler-plugin/testCompile-mojo.html#skip,
+             https://maven.apache.org/surefire/maven-failsafe-plugin/integration-test-mojo.html#skip); the integration lane
+             sets it (.github/workflows/integration-tests.yml), and so does the nested native build of
+             integration-tests/scripts/build-native-if-needed.sh. Lint and type check are bound to verify, not to package. -->
         <skip.npm.test>${maven.test.skip}</skip.npm.test>
         <skip.typecheck>false</skip.typecheck>
         <!-- Set together with -Dskip.npm and -Dskip.installnodenpm (frontend-maven-plugin) to build only the
@@ -57,8 +60,11 @@
                     </execution>
                     <!-- Skipped when node_modules is current (skip.npm, set by the check-npm-install execution of
                          maven-antrun-plugin below); every other npm execution sets its own skip, so skip.npm reaches
-                         this one only. Each of those skips must resolve to a value: an unresolved one falls back to
-                         ${skip.npm}, which is why the root pom gives maven.test.skip, and so skip.npm.test, a default. -->
+                         this one only. Each of those skips must resolve to a value: the skip of the npm goal defaults to
+                         ${skip.npm} (frontend-maven-plugin 2.0.2,
+                         https://github.com/eirslett/frontend-maven-plugin/blob/frontend-plugins-2.0.2/frontend-maven-plugin/src/main/java/com/github/eirslett/maven/plugins/frontend/mojo/NpmMojo.java),
+                         and with skip.npm.test unresolved this build took that default and skipped Vitest together with
+                         npm ci, which is why the root pom gives maven.test.skip, and so skip.npm.test, a default. -->
                     <execution>
                         <id>npm-install</id>
                         <goals>
@@ -159,16 +165,27 @@
                 <artifactId>maven-antrun-plugin</artifactId>
                 <version>3.2.0</version>
                 <executions>
-                    <!-- Skip the reinstall of node_modules when nothing it is installed from has changed: npm writes
-                         node_modules/.package-lock.json on every install, so a hidden lockfile newer than package.json
-                         and package-lock.json means that node_modules already holds what npm ci would install. Then
-                         skip.npm is exported and the npm-install execution (npm ci) is skipped; a changed or missing
-                         file, or no node_modules at all, leaves it unset and npm ci runs. validate runs before the
-                         initialize phase of npm-install. -Dskip.npm=false forces the reinstall.
-                         The uptodate condition of Ant (1.10.15 in maven-antrun-plugin 3.2.0) has no granularity
-                         attribute, so it compares the timestamps with Ant's default leeway of one second on Unix and
-                         macOS: package.json or package-lock.json changed within one second after an install still
-                         counts as installed. -Dskip.npm=false covers that case. -->
+                    <!-- Skip the reinstall of node_modules when nothing it is installed from has changed: npm 7 and
+                         later writes node_modules/.package-lock.json with every update of the tree (npm 10, hidden
+                         lockfiles: https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json#hidden-lockfiles),
+                         so a hidden lockfile newer than package.json and package-lock.json means that node_modules
+                         already holds what npm ci would install. Then skip.npm is exported and the npm-install execution
+                         (npm ci) is skipped; a changed or missing file, or no node_modules at all, leaves it unset and
+                         npm ci runs. Both files must exist (the two available conditions): uptodate compares only the
+                         files its srcfiles fileset finds, so a removed file would otherwise be left out unnoticed. validate
+                         runs before the initialize phase of npm-install. -Dskip.npm=false forces the reinstall.
+                         Ant: https://ant.apache.org/manual/Tasks/conditions.html (and, available, uptodate),
+                         https://ant.apache.org/manual/Tasks/available.html, https://ant.apache.org/manual/Tasks/uptodate.html.
+                         maven-antrun-plugin 3.2.0 runs Ant 1.10.15 (its POM:
+                         https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-antrun-plugin/3.2.0/maven-antrun-plugin-3.2.0.pom),
+                         whose uptodate compares with the leeway of FileUtils.getFileTimestampGranularity, one second
+                         on Unix and macOS
+                         (https://github.com/apache/ant/blob/rel/1.10.15/src/main/org/apache/tools/ant/util/FileUtils.java):
+                         package.json or package-lock.json changed within one second after an install still counts as
+                         installed.
+                         Known limits: the guard compares the timestamps of these inputs only. A package removed or
+                         changed inside node_modules without npm, and a node_modules installed on another operating
+                         system or CPU architecture, are not detected. -Dskip.npm=false reinstalls in each case. -->
                     <execution>
                         <id>check-npm-install</id>
                         <phase>validate</phase>
@@ -179,13 +196,17 @@
                             <exportAntProperties>true</exportAntProperties>
                             <target>
                                 <condition property="skip.npm" value="true">
-                                    <uptodate targetfile="${project.basedir}/node_modules/.package-lock.json">
-                                        <srcfiles dir="${project.basedir}" includes="package.json,package-lock.json"/>
-                                    </uptodate>
+                                    <and>
+                                        <available file="${project.basedir}/package.json" type="file"/>
+                                        <available file="${project.basedir}/package-lock.json" type="file"/>
+                                        <uptodate targetfile="${project.basedir}/node_modules/.package-lock.json">
+                                            <srcfiles dir="${project.basedir}" includes="package.json,package-lock.json"/>
+                                        </uptodate>
+                                    </and>
                                 </condition>
                                 <condition property="npm.install.state"
                                            value="node_modules is current, npm ci is skipped"
-                                           else="node_modules is missing or older than package.json or package-lock.json, npm ci runs">
+                                           else="node_modules is missing or older than package.json or package-lock.json, or one of the two is missing, npm ci runs">
                                     <istrue value="${skip.npm}"/>
                                 </condition>
                                 <echo message="audit-notary-web-app: ${npm.install.state}."/>

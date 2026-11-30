@@ -53,14 +53,20 @@
         <!-- The git-document-repository libraries have no release yet; their snapshots come from the
              Sonatype snapshot repository declared below. A release of Audit Notary needs a release of them. -->
         <version.git-document-repository>0.1.0-SNAPSHOT</version.git-document-repository>
-        <!-- Skips the Surefire unit tests alone. Surefire has no property of its own for that: -DskipTests and
-             -Dmaven.test.skip are read by Failsafe as well, and -Dmaven.test.skip also skips the test compilation. The
-             integration lane sets it, so that its failsafe *IT classes still run (.github/workflows/integration-tests.yml). -->
+        <!-- Skips the Surefire unit tests alone. -Dmaven.test.skip skips the test compilation and Failsafe as well
+             (https://maven.apache.org/plugins/maven-compiler-plugin/testCompile-mojo.html#skip,
+             https://maven.apache.org/surefire/maven-failsafe-plugin/integration-test-mojo.html#skip), and -DskipTests
+             leaves Failsafe alone only from Failsafe 3.6.0 on
+             (https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html#skipTests); this property does not
+             depend on that version. The integration lane sets it, so that its failsafe *IT classes still run
+             (.github/workflows/integration-tests.yml). -->
         <skip.surefire>${maven.test.skip}</skip.surefire>
         <!-- The default of -Dmaven.test.skip, which skip.surefire and skip.npm.test (web-app) are derived from. Without
-             it the two resolve to an unresolved expression, and a plugin then takes its parameter's default instead: for
-             the npm goal of frontend-maven-plugin that is ${skip.npm}, which the check-npm-install execution sets when
-             node_modules is current, so Vitest was skipped together with npm ci. -Dmaven.test.skip=true still wins. -->
+             it the two stayed unresolved, and this build then took the parameter's default instead: for the npm goal of
+             frontend-maven-plugin that is ${skip.npm} (2.0.2:
+             https://github.com/eirslett/frontend-maven-plugin/blob/frontend-plugins-2.0.2/frontend-maven-plugin/src/main/java/com/github/eirslett/maven/plugins/frontend/mojo/NpmMojo.java),
+             which the check-npm-install execution sets when node_modules is current, so Vitest was skipped together with
+             npm ci. -Dmaven.test.skip=true still wins. -->
         <maven.test.skip>false</maven.test.skip>
     </properties>
     <!-- The modules of doc/specification/architecture-and-modules.adoc, in reactor order; categories and

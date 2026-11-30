@@ -43,13 +43,21 @@ leaves out is work that only repeats:
   phase `validate`) compares `node_modules/.package-lock.json`, the hidden lockfile that npm 7 and later writes with
   every update of the tree
   (https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json#hidden-lockfiles[npm 10: hidden lockfiles]), with
-  `package.json` and `package-lock.json`. When the hidden lockfile is the newer, it sets `skip.npm` and `npm ci` (the
-  execution `npm-install`) is skipped; the log says which way it went. A changed `package.json` or `package-lock.json`, a
-  missing `node_modules` or `-Dskip.npm=false` lets `npm ci` run. The comparison is Ant's `uptodate` condition
-  (https://ant.apache.org/manual/Tasks/uptodate.html[Ant: Uptodate]), which has no `granularity` attribute and so keeps
-  Ant's default leeway of one second on Unix and macOS: a file changed within one second after an install still counts
-  as installed, and only `-Dskip.npm=false` reinstalls then. This applies to every build, `verify` and the quality gate
-  included; a fresh checkout, as in CI, always installs.
+  `package.json` and `package-lock.json`. When both files exist and the hidden lockfile is the newer, it sets `skip.npm`
+  and `npm ci` (the execution `npm-install`) is skipped; the log says which way it went. A changed or missing
+  `package.json` or `package-lock.json`, a missing `node_modules` or `-Dskip.npm=false` lets `npm ci` run. The
+  comparison is Ant's `uptodate` condition (https://ant.apache.org/manual/Tasks/uptodate.html[Ant: Uptodate]), which
+  compares only the files its fileset finds, so two `available` conditions require both files
+  (https://ant.apache.org/manual/Tasks/conditions.html[Ant: Conditions]). `uptodate` has no `granularity` attribute; Ant
+  1.10.15, the version of `maven-antrun-plugin` 3.2.0
+  (https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-antrun-plugin/3.2.0/maven-antrun-plugin-3.2.0.pom[its
+  POM]), compares with a leeway of one second on Unix and macOS
+  (https://github.com/apache/ant/blob/rel/1.10.15/src/main/org/apache/tools/ant/util/FileUtils.java[`FileUtils.getFileTimestampGranularity`]):
+  a file changed within one second after an install still counts as installed. The guard compares the timestamps of
+  these inputs only, so it does not detect a package removed or changed inside `node_modules` without npm, nor a
+  `node_modules` installed on another operating system or CPU architecture. In each of these cases
+  `-Dskip.npm=false` reinstalls. This applies to every build, `verify` and the quality gate included; a fresh checkout,
+  as in CI, always installs.
 * The lint and the type check of the web app (`npm-lint`, `npm-typecheck`), which are bound to `verify` and so do not
   run in `test`.
 
@@ -425,9 +433,13 @@ of the Web App (Vitest) and of the Application a second time.
 The lane now skips what the build jobs already run (`-Dskip.surefire=true -Dskip.npm.test=true -Dskip.lint=true
 -Dskip.typecheck=true`, see _Continuous Integration_): Vitest, the lint and the type check of the Web App and the
 Surefire tests of the Application. By the local per-execution times above these are about 75 s, 19 s and 12 s of the
-3:03 min. The Maven run of the native build inherits none of these properties; it skips the unit tests itself
-(`-Dmaven.test.skip=true`), whatever reactor runs it, so their second run is gone as well. The failsafe `*IT` classes
-of the Integration Tests still run. The lane's time after the change is the `integration-tests / test` job of the
+3:03 min. The Maven run of the native build inherits none of these properties; it skips the Vitest run itself
+(`-Dskip.npm.test=true`), whatever reactor runs it, so its second run is gone as well, and `package` does not reach the
+lint and the type check. It keeps Surefire: the profile `native` of `audit-notary/pom.xml` narrows it to
+`NativeRegistrationTest`, so that no image is packaged with stale native registrations. The lane's outer build skips the
+Application's Surefire tests; the build jobs of `maven.yml` run them, `NativeRegistrationTest` among them, on every pull
+request, merge-queue ref and push to `main`. The failsafe `*IT` classes of the Integration Tests still run and exercise
+the native image itself. The lane's time after the change is the `integration-tests / test` job of the
 merge-queue run of the pull request that brought it, since pull requests no longer run the lane (lever (a) below).
 
 What the reusable workflow `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` (v0.46.0, the commit

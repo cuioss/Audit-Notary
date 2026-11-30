@@ -62,7 +62,10 @@
                         <phase>initialize</phase>
                     </execution>
                     <!-- Skipped when node_modules is current (skip.npm, set by the check-npm-install execution of
-                         maven-antrun-plugin below); npm-lint sets its own skip, so skip.npm reaches this one only. -->
+                         maven-antrun-plugin below); npm-lint sets its own skip, so skip.npm reaches this one only. The
+                         npm goal of frontend-maven-plugin reads skip.npm, the npx goal of the Playwright executions
+                         skip.npx (2.0.2: https://github.com/eirslett/frontend-maven-plugin/blob/frontend-plugins-2.0.2/frontend-maven-plugin/src/main/java/com/github/eirslett/maven/plugins/frontend/mojo/NpmMojo.java,
+                         .../mojo/NpxMojo.java). -->
                     <execution>
                         <id>npm-install</id>
                         <goals>
@@ -110,10 +113,15 @@
                 </executions>
             </plugin>
 
-            <!-- The same check as in web-app/pom.xml: npm ci is skipped when node_modules/.package-lock.json, which
-                 npm writes on every install, is newer than package.json and package-lock.json. -Dskip.npm=false
-                 forces the reinstall. As there, the comparison keeps Ant's default leeway of one second on Unix and
-                 macOS, because the uptodate condition has no granularity attribute. -->
+            <!-- The same check as in web-app/pom.xml, where the sources are linked: npm ci is skipped when
+                 node_modules/.package-lock.json, which npm 7 and later writes with every update of the tree
+                 (https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json#hidden-lockfiles), is newer than
+                 package.json and package-lock.json, and both files exist (uptodate compares only the files its srcfiles
+                 fileset finds: https://ant.apache.org/manual/Tasks/uptodate.html). -Dskip.npm=false forces the
+                 reinstall. As there, the comparison of Ant 1.10.15 (maven-antrun-plugin 3.2.0) keeps a leeway of one
+                 second on Unix and macOS. Known limits, as there: only the timestamps of these inputs are compared, so a
+                 package removed or changed inside node_modules without npm, and a node_modules installed on another
+                 operating system or CPU architecture, are not detected; -Dskip.npm=false reinstalls. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-antrun-plugin</artifactId>
@@ -129,13 +137,17 @@
                             <exportAntProperties>true</exportAntProperties>
                             <target>
                                 <condition property="skip.npm" value="true">
-                                    <uptodate targetfile="${project.basedir}/node_modules/.package-lock.json">
-                                        <srcfiles dir="${project.basedir}" includes="package.json,package-lock.json"/>
-                                    </uptodate>
+                                    <and>
+                                        <available file="${project.basedir}/package.json" type="file"/>
+                                        <available file="${project.basedir}/package-lock.json" type="file"/>
+                                        <uptodate targetfile="${project.basedir}/node_modules/.package-lock.json">
+                                            <srcfiles dir="${project.basedir}" includes="package.json,package-lock.json"/>
+                                        </uptodate>
+                                    </and>
                                 </condition>
                                 <condition property="npm.install.state"
                                            value="node_modules is current, npm ci is skipped"
-                                           else="node_modules is missing or older than package.json or package-lock.json, npm ci runs">
+                                           else="node_modules is missing or older than package.json or package-lock.json, or one of the two is missing, npm ci runs">
                                     <istrue value="${skip.npm}"/>
                                 </condition>
                                 <echo message="audit-notary-web-e2e: ${npm.install.state}."/>
