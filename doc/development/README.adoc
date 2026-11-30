@@ -36,11 +36,37 @@ docker build -f audit-notary/src/main/docker/Dockerfile.native -t audit-notary:d
 ./mvnw -Ppre-commit clean verify -DskipTests                  # license headers, OpenRewrite recipes
 ----
 
+The fast inner loop is `./mvnw test` (or `./mvnw -pl web-mock -am test`) without `clean`. It runs every test; what it
+leaves out is work that only repeats:
+
+* The reinstall of `node_modules`. In `web-app` and `web-e2e`, the execution `check-npm-install` (`maven-antrun-plugin`,
+  phase `validate`) compares `node_modules/.package-lock.json`, the hidden lockfile that npm 7 and later writes with
+  every update of the tree
+  (https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json#hidden-lockfiles[npm 10: hidden lockfiles]), with
+  `package.json` and `package-lock.json`. When both files exist and the hidden lockfile is the newer, it sets `skip.npm`
+  and `npm ci` (the execution `npm-install`) is skipped; the log says which way it went. A changed or missing
+  `package.json` or `package-lock.json`, a missing `node_modules` or `-Dskip.npm=false` lets `npm ci` run. The
+  comparison is Ant's `uptodate` condition (https://ant.apache.org/manual/Tasks/uptodate.html[Ant: Uptodate]), which
+  compares only the files its fileset finds, so two `available` conditions require both files
+  (https://ant.apache.org/manual/Tasks/conditions.html[Ant: Conditions]). `uptodate` has no `granularity` attribute; Ant
+  1.10.15, the version of `maven-antrun-plugin` 3.2.0
+  (https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-antrun-plugin/3.2.0/maven-antrun-plugin-3.2.0.pom[its
+  POM]), compares with a leeway of one second on Unix and macOS
+  (https://github.com/apache/ant/blob/rel/1.10.15/src/main/org/apache/tools/ant/util/FileUtils.java[`FileUtils.getFileTimestampGranularity`]):
+  a file changed within one second after an install still counts as installed. The guard compares the timestamps of
+  these inputs only, so it does not detect a package removed or changed inside `node_modules` without npm, nor a
+  `node_modules` installed on another operating system or CPU architecture. In each of these cases
+  `-Dskip.npm=false` reinstalls. This applies to every build, `verify` and the quality gate included; a fresh checkout,
+  as in CI, always installs.
+* The lint and the type check of the web app (`npm-lint`, `npm-typecheck`), which are bound to `verify` and so do not
+  run in `test`.
+
 The web app has about three thousand unit tests (Vitest, against the profiles of the mock), the mock has its own JUnit
 tests, and the end-to-end suite has a spec per area and the accessibility sweep of every canonical address
 (`web-e2e/tests/a11y-sweep.spec.js`), which adds about 20 minutes to a full run; a spec is run alone with
-`cd web-e2e && npx playwright test tests/<spec>.spec.js`. Two heavy unit tests of the web app can pass their 20 s limit on a
-heavily loaded machine; run them alone (`npx vitest run <file>`). The details are in `web-app/README.adoc`,
+`cd web-e2e && npx playwright test tests/<spec>.spec.js`. A unit test of the web app has 15 s; the slowest takes about 8 s
+in a full run, and a test that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under
+_Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
 
 The profile `pre-commit` auto-fixes license headers and every configured OpenRewrite recipe (modernisation, not only
@@ -78,11 +104,18 @@ found when it was read: xref:modern-web-guidance.adoc[Modern Web Guidance].
 |Workflow |What it does
 
 |`maven.yml` (Maven Build)
-|Builds and tests on Java 25 and 27, runs Sonar and deploys the SNAPSHOT modules from `main`
+|Builds and tests on Java 25 and 27, runs Sonar and deploys the SNAPSHOT modules from `main`. Pull requests build on
+both versions as well; building them on Java 25 only is not possible in this repository and is proposed with lever (d),
+https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351].
+See _Levers of the continuous integration_ under _Build duration_
 
 |`integration-tests.yml` (Integration Tests)
-|Runs `./mvnw verify -Pintegration-tests -pl integration-tests -am`: the native image with Keycloak, on push to `main`,
-on pull requests and in the merge queue. It publishes no report pages.
+|Runs `./mvnw verify -Pintegration-tests -pl integration-tests -am` with `-Dskip.surefire=true -Dskip.npm.test=true
+-Dskip.lint=true -Dskip.typecheck=true`: the native image with Keycloak, on push to `main` and in the merge queue, not on
+pull requests (see _Levers of the continuous integration_ under _Build duration_). The skips leave out the unit tests of the modules it builds on (Surefire, Vitest) and the lint and the type
+check of the web app, which the build jobs of `maven.yml` run; the failsafe `*IT` classes still run. An input of the
+reusable workflow in place of these properties is proposed with lever (d),
+https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It publishes no report pages.
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]
@@ -99,3 +132,394 @@ on pull requests and in the merge queue. It publishes no report pages.
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,
 `chore/`, `docs/`); the repository's `AGENTS.md` has the workflow.
+
+== Build duration
+
+How long the builds take, what the targets are and how each number is measured again. The baseline was measured on
+2026-11-30 at commit `14c8c01`, before any change to the build.
+
+Conditions of the local baseline: every number is the median of three green runs on one developer machine (macOS), run
+in-process by the plan-marshall build wrapper, without a build server, while builds of other projects ran on the same
+machine. The numbers are therefore upper values; a quiet machine is faster. The re-measure commands are the canonical
+commands of `CLAUDE.md`; `--timeout 1500` keeps the wrapper's default of 300 s from cutting a slow run short.
+
+=== Targets
+
+[cols="2,1,1,4"]
+|===
+|Number |Baseline |Target |Status at the baseline
+
+|Web App unit loop (Vitest)
+|57.6 s
+|under 30 s
+|Not reached. Tests take 65–69 % of the run and the jsdom environment 16–18 %; Vitest reports that one isolated worker
+per file costs about 0.7 s of start-up per file and that reusing workers would save at least 9.4 s.
+
+|Local `verify` without `clean`
+|3:15 min
+|under 1:30 min
+|Not reached. The tests alone take about 2:10 min of it (Vitest 75 s, Web Mock's Surefire run 44 s, the Application's
+11 s), and a faster loop never skips tests, so the target needs a shorter Vitest run.
+
+|Pull-request critical path (`integration-tests / test`)
+|10:25 min
+|under 5 min
+|Not reached. The floor is the Integration Tests module itself (native image and Keycloak): 7:02 min, the median of
+the last five pull requests. While the native integration tests run on every pull request, the target cannot be
+reached; without them the next longest job is `sonar-build` with 5:58 min.
+|===
+
+=== Local builds
+
+[cols="2,1,1,4"]
+|===
+|Build |Median |Runs |Re-measure
+
+|`clean verify`
+|3:17 min
+|3:40, 3:15, 3:17
+|`python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "clean verify" --canonical verify --timeout 1500`
+
+|`verify` without `clean`
+|3:15 min
+|3:15, 3:09, 3:22
+|`python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify" --canonical verify --timeout 1500`
+
+|Quality gate (`verify -Ppre-commit`)
+|6:59 min
+|5:21, 7:18, 6:59
+|`python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Ppre-commit" --canonical quality-gate --timeout 1500`
+
+|Web App unit loop (`vitest run`, 132 files, 2962 tests)
+|57.6 s
+|58.5, 55.7, 57.6 s
+|`python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test --prefix=web-app" --canonical module-tests`
+(`test` and `test:ci` of `web-app/package.json` are both `vitest run`; the number is Vitest's `Duration`)
+|===
+
+Two further runs failed, both on the same test: `src/lib/views/configuration/configuration.test.ts`, "refuses nothing on
+the form before the check", passed its 20 s limit, once in a `clean verify` and once in a quality gate. In the failed
+quality gate, Vitest took 99.5 s against about 58 s on a less loaded machine: the test is sensitive to the load of the
+machine.
+
+=== Per module and per plugin execution
+
+The log of each canonical command (the `log_file` of its result) carries a timestamp in milliseconds on every line. The
+time of a plugin execution is the gap from its `--- plugin:goal (id) @ module ---` line to the next such line; the
+time of a module is the sum of its executions. Medians of the three runs above, executions under 0.5 s left out.
+
+[cols="2,1,1,1,4"]
+|===
+|Module |`clean verify` |`verify` |Quality gate |The executions that cost (`verify` / `clean verify` / quality gate)
+
+|Audit Notary (parent)
+|0.1 s
+|0.1 s
+|16.7 s
+|OpenRewrite in the quality gate 15.9 s
+
+|Web App
+|1:49 min
+|1:48 min
+|3:02 min
+|`npm-test` (Vitest) 74.7 / 71.4 / 105.9 s; `npm-typecheck` 11.4 / 11.5 / 14.2 s; `npm-build` 8.3 / 7.8 / 21.7 s;
+`npm-lint` 7.5 / 7.2 / 10.5 s; `npm-install` (`npm ci`) 5.1 / 6.1 / 18.4 s; `install-node-and-npm` under 0.5 / 4.6 s /
+under 0.5 s; OpenRewrite 6.4 s in the quality gate
+
+|Web Mock
+|54.5 s
+|55.0 s
+|2:06 min
+|Surefire 44.4 / 43.3 / 52.9 s; test compilation 8.9 / 9.0 / 20.8 s; OpenRewrite 46.4 s in the quality gate
+
+|Application
+|18.8 s
+|18.4 s
+|1:01 min
+|Surefire 11.4 / 12.0 / 13.6 s; Quarkus code generation for the tests 2.3 / 2.2 / 4.4 s; OpenRewrite 30.5 s in the quality
+gate
+
+|Web E2E
+|11.7 s
+|5.5 s
+|14.7 s
+|`npm-lint` 4.0 / 3.7 / 4.6 s; `npm-install` 1.5 / 2.7 / 4.5 s; `install-node-and-npm` 4.3 s after `clean`; OpenRewrite
+5.0 s in the quality gate
+
+|Integration Tests
+|0.5 s
+|0.4 s
+|10.6 s
+|OpenRewrite 8.5 s in the quality gate (the integration tests themselves run only with the profile
+`integration-tests`)
+|===
+
+What the numbers show:
+
+* `verify` without `clean` is barely faster than `clean verify`: the Web App's `npm ci`, build, Vitest, lint and type
+  check run again even when nothing changed, and after `clean` only the Node download is added.
+* In the quality gate, OpenRewrite costs about 1:53 min over all modules, and Vitest took 106–109 s in two of its three
+  runs.
+* The two hypotheses of the measurement plan:
+** _The healthy local run takes 2:50 min, and the 3:39 min runs are runs with Vitest time-outs._ Refuted at `14c8c01`:
+   no green `clean verify` came in under 3:15 min, and the slowest green run took 3:40 min without a time-out. The
+   failed runs are the two named above.
+** _Web Mock's 48 s are mostly not its tests._ Refuted: the module takes about 55 s, of which Surefire takes 43–44 s for
+   its 1048 tests (the slowest class, "workshop: the note states", 10 s) and the test compilation 9 s.
+
+=== Levers of the local build
+
+What the baseline offered to take out of a local build, and what was kept. A lever is kept only where the measurement
+shows its saving; the costs are the medians of the table above (`verify` / `clean verify` / quality gate).
+
+[cols="2,2,3"]
+|===
+|Lever |Cost at the baseline |Decision
+
+|Skip `npm ci` when `node_modules` is current (`web-app`, `web-e2e`)
+|Web App 5.1 / 6.1 / 18.4 s, Web E2E 1.5 / 2.7 / 4.5 s
+|Kept: the execution `check-npm-install` (see _Build and Test_). It saves about 7 s of the 3:15 min of `verify`.
+
+|Skip `install-node-and-npm`
+|under 0.5 s without `clean`; 4.6 s (Web App) and 4.3 s (Web E2E) after `clean`
+|Dropped: without `clean` the plugin already finds the installed Node, and after `clean` the Node in `target/node` has to
+be installed again.
+
+|Leave out the lint and the type check in the inner loop
+|`npm-lint` 7.5 / 7.2 / 10.5 s, `npm-typecheck` 11.4 / 11.5 / 14.2 s
+|Already so: both are bound to `verify`, and `./mvnw test` does not run them. No profile is needed.
+
+|`--no-transfer-progress` in `.mvn/maven.config`
+|none measurable: a local build with a filled repository downloads nothing
+|Dropped: it only silences the download lines.
+
+|`-T 1C` in `.mvn/maven.config`: one build thread per core, modules that do not depend on each other at the same time
+|the modules after the Web App in sequence: Web Mock 55.0 / 54.5 s, Application 18.4 / 18.8 s
+|Kept. Everything waits for the Web App, but the Application does not wait for the Web Mock, so the two run side by
+side. Measured without `clean`, alternating (serial, `-T 1C`, `-T 1C`, serial): `verify` of the modules after the Web
+App took 2:22 and 2:09 min in sequence against 1:48 and 1:46 min with `-T 1C`, about 28 s less; the full `verify` with
+`-T 1C` took 3:30 and 3:15 min, its module times adding up to about 30 s more than the wall clock. The file applies to
+every `./mvnw` run, in CI as well.
+
+|Vitest: the pool `threads` in place of `forks`
+|Web App unit loop 57.6 s
+|Dropped: 67.9 s in one run, no saving.
+
+|Vitest: the pool `vmThreads`
+|Web App unit loop 57.6 s
+|Dropped: 62.8 s, and five tests of two files failed.
+
+|Vitest: `isolate: false`
+|about 0.7–1 s of start-up per file (Vitest's own estimate: at least 9 s in all)
+|Dropped: the files shared state and tests failed; the run did not end within 300 s.
+
+|Vitest: a `node` project for the test files that render nothing, beside a `jsdom` project
+|the environment takes 15–18 % of the test time
+|Dropped: nine of the files first put on node need jsdom; with them on jsdom the share of the environment fell to
+10–12 %, but interleaved runs took 83.0 and 73.7 s against 89.5 and 74.3 s for the unchanged configuration, no saving
+beyond the noise.
+|===
+
+The Vitest runs above were made on 2026-11-30 while builds of other projects loaded the machine; the unchanged
+configuration took 57.8, 89.5 and 74.3 s in the same session (2962 tests each), against the baseline's 57.6 s. Only
+interleaved runs are compared. The `-T 1C` runs were made in the same session; of the full `verify` runs in sequence one
+passed (4:23 min), three failed on the load-sensitive tests of `configuration.test.ts` and `editors.test.ts`, as did one
+run with `-T 1C`, so the comparison rests on the modules after the Web App, whose tests are not load-sensitive.
+
+=== The slowest Vitest files
+
+Three full Vitest runs per state (`run test:ci` with the JSON reporter, through the build server, 132 files and 2962
+tests each), medians; the base is `94f6354`, at which every run was red. The time of the slow files was not spent
+waiting on a timer (their tests already run on fake timers that advance by themselves, and no test sleeps); it was work:
+
+* a label query over the whole configuration form (`screen.getByLabelText(/^How recent the confirmation must be/)`)
+  took 7 to 9 s in jsdom, and the slow tests of `views/configuration/configuration.test.ts` and `leave.test.ts` made one
+  to four of them;
+* the two limit tests of `views/threats/editors.test.ts` drew a table of 199 and 200 rows and looked for the act
+  _Add a threat_ with a role query over every button of every row.
+
+The tests now find a field by its label inside the holder of its property (`[data-pointer="/step-up/max-age"]` inside
+`configuration-form`), and the act by its role and name inside the table's place for it (`.table__add`), as the
+end-to-end tests already did. Every assertion stays; no component changed.
+
+[cols="3,2,2,3"]
+|===
+|File |Base (`94f6354`) |Head |Slowest test, base → head
+
+|`views/configuration/configuration.test.ts` (48 tests)
+|105.5 s
+|56.1 s
+|22.5 s, over the limit of 20 s in all three runs → 3.1 s
+
+|`views/threats/editors.test.ts` (40 tests)
+|40.6 s
+|20.0 s
+|19.2 and 18.4 s → 7.5 and 6.9 s
+
+|`views/configuration/leave.test.ts` (4 tests)
+|29.8 s
+|6.9 s
+|9.9 s → 2.8 s
+
+|The whole suite, the wrapper's duration
+|112 s (232, 112, 109)
+|102 s (102, 91, 104)
+|Vitest's `Duration` at the head: 98.8 s (98.8, 87.8, 99.7)
+|===
+
+At the base, `configuration.test.ts` set the length of the run: its 105.5 s ran in one worker while the others had
+ended. At the head no file sets it; the run is the sum of the work over the workers. What stays slow is drawn data, not
+a query: the two limit tests of `editors.test.ts` draw the 200 rows the limit is about (7.5 and 6.9 s), "words the sheet
+in German" of `views/threats/sheet.test.ts` 5.1 s, "takes at most 100 persons at once" of
+`views/directory/persons.test.ts` 5.0 s, and "holds no key that nothing uses" of `i18n/catalogue.test.ts`, which reads
+every source file, 5.2 s.
+
+The time-out per test (`testTimeout` in `web-app/vite.config.ts`) came down from 20 s to 15 s: the slowest test took
+8.5 s at most in the three runs and 7.5 s in the median, so the limit leaves 1.8 times the slowest time for a loaded
+machine and for coverage. Vitest's default of 5 s would fail the tests above. The three runs at the head passed with
+15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
+--prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
+
+=== Continuous integration
+
+The job durations of the last five pull requests that ran the builds (#58 to #62; the later pull requests changed only
+documentation and skipped the builds), and the module times from the Maven Reactor Summary of their logs. GitHub
+reports no per-step duration through the CI tool (every log line belongs to an unknown step), so the Reactor Summary
+stands in for the steps.
+
+Re-measure: `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci checks status --pr-number <n>` for
+the job durations, and `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci checks logs --run-id <run>
+--scope full --match "SUCCESS ["` for the Reactor Summary of a run.
+
+[cols="1,1,1,1,1,1"]
+|===
+|Pull request |`build (25)` |`build (27)` |`sonar-build` |`quarkus-alignment` |`integration-tests / test`
+
+|#62 |4:42 |5:01 |5:14 |1:32 |8:54
+|#61 |3:27 |5:06 |6:33 |1:31 |11:34
+|#60 |4:40 |3:25 |6:23 |1:08 |9:49
+|#59 |3:34 |3:42 |5:04 |1:31 |10:52
+|#58 |3:39 |3:40 |5:58 |1:42 |10:25
+|Median |3:39 |3:42 |5:58 |1:31 |10:25
+|===
+
+The other checks (`gate`, `config`, `check-changes`, `dependency-review`) take 3–14 s each.
+
+Module times of the same runs, medians in seconds:
+
+[cols="2,1,1,1,1"]
+|===
+|Job |Web App |Web Mock |Application |Web E2E or Integration Tests
+
+|`build (25)`
+|125
+|43.1
+|26.8
+|8.2 (Web E2E)
+
+|`integration-tests / test`
+|147
+|–
+|36.0
+|422 (Integration Tests: native image and Keycloak)
+|===
+
+The integration-test lane builds the Web App with its unit tests, Vitest, lint and type check, and the Application with
+its unit tests, before the native image: 3:03 min of its 10:25 min. The native image and Keycloak, the Integration Tests
+module itself, take 7:02 min (422 s), two thirds of the lane. Inside them, `integration-tests/scripts/build-native-if-needed.sh`
+builds the native runner with a Maven run of its own (`package -Pnative -pl audit-notary -am`), which ran the unit tests
+of the Web App (Vitest) and of the Application a second time.
+
+The lane now skips what the build jobs already run (`-Dskip.surefire=true -Dskip.npm.test=true -Dskip.lint=true
+-Dskip.typecheck=true`, see _Continuous Integration_): Vitest, the lint and the type check of the Web App and the
+Surefire tests of the Application. By the local per-execution times above these are about 75 s, 19 s and 12 s of the
+3:03 min. The Maven run of the native build inherits none of these properties; it skips the Vitest run itself
+(`-Dskip.npm.test=true`), whatever reactor runs it, so its second run is gone as well, and `package` does not reach the
+lint and the type check. It keeps Surefire: the profile `native` of `audit-notary/pom.xml` narrows it to
+`NativeRegistrationTest`, so that no image is packaged with stale native registrations. The build jobs of `maven.yml` run
+the Application's Surefire tests, `NativeRegistrationTest` among them, on every pull request, merge-queue ref and push to
+`main`. The failsafe `*IT` classes of the Integration Tests still run and exercise
+the native image itself. The lane's time after the change is the `integration-tests / test` job of the
+merge-queue run of the pull request that brought it, since pull requests no longer run the lane (lever (a) below).
+
+What the reusable workflow `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` (v0.46.0, the commit
+the workflow pins) already caches: the Maven repository `~/.m2` (restored on every run, saved when the key of the
+`pom.xml` files missed), which also holds the Maven wrapper's distribution and the Node archive that
+`frontend-maven-plugin` downloads; and `~/.npm` only with `npm-cache: true` in `.github/project.yml`, which this
+repository sets to `false`. Nothing caches `node_modules` or the unpacked Node in `target/node`, so every run unpacks
+Node and runs `npm ci` from the registry.
+
+The runs in the merge queue (`merge_group`), the newest run of each pull request, read with
+`python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci pr queue-state` and the Reactor Summary as above,
+in seconds:
+
+[cols="1,2,1,1,1,1"]
+|===
+|Pull request |Job |Web App |Web Mock |Application |Web E2E or Integration Tests
+
+|#62 |`build (25)` |155 |42.0 |26.3 |8.5
+|#62 |`build (27)` |111 |35.0 |21.5 |6.6
+|#61 |`integration-tests / test` |118 |– |25.9 |291
+|#60 |`build (25)` |125 |41.7 |26.4 |8.1
+|#60 |`build (27)` |163 |55.5 |32.9 |10.4
+|#59 |`build (25)` |151 |54.8 |34.5 |9.2
+|#59 |`build (27)` |149 |54.5 |30.8 |9.3
+|#58 |`integration-tests / test` |155 |– |39.2 |422
+|===
+
+The merge queue runs the same workflows again and takes about as long as the pull request did.
+
+=== Levers of the continuous integration
+
+What the baseline offered to take out of the CI runs, the saving measured above, and the owner's answer, asked on
+2026-11-30. The durations are the medians of the pull requests #58 to #62 (_Continuous integration_ above).
+
+[cols="2,2,3"]
+|===
+|Lever |Measured saving |Owner's answer and what was done
+
+|(a) Run the native integration tests in the merge queue and on `main` only, not on pull requests
+|`integration-tests / test` is the longest job of a pull request at 10:25 min (625 s); the next longest are
+`sonar-build` with 5:58 min (358 s) and `build (25)` / `build (27)` with 3:39 / 3:42 min (219 / 222 s). Without the
+lane, the critical path of a pull request falls from 10:25 min to about 6:00 min (`sonar-build`).
+|Applied: `integration-tests.yml` runs on `merge_group`, on push to `main` and on `workflow_dispatch`, no longer on
+`pull_request`. The branch protection was read first: the ruleset `main-branch-protection` requires only
+`build / conclusion`, and the ruleset `main-merge-queue` requires no check, so no pull request waits for a check that no
+longer runs. The owner accepted the consequence: a pull request no longer shows a failing integration test; it shows
+in the merge queue or on `main`, and because the check is not required, the merge queue does not wait for it.
+
+|(b) Build pull requests on Java 25 only, not on 25 and 27
+|None on the critical path: `build (25)` with 3:39 min (219 s) and `build (27)` with 3:42 min (222 s) run in parallel,
+and the critical path of a pull request is set by `integration-tests / test` with 10:25 min (625 s) and, without it,
+by `sonar-build` with 5:58 min (358 s). The saving is one runner of about 3:42 min per pull request, not wall-clock time.
+|Not applied; folded into lever (d). `.github/project.yml` is unchanged. The reusable workflow
+`reusable-maven-build.yml` of `cuioss/cuioss-organization` (commit `a7e76c8`, the one `maven.yml` pins) reads
+`maven-build.java-versions` as one list from `.github/project.yml` and builds that matrix on every event; it has no
+list per event. Limiting the versions for pull requests therefore needs a change of the reusable workflow, and cutting
+the list to `["25"]` would also drop Java 27 on `main` and in the merge queue. The change is proposed in the issue of
+lever (d), https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351].
+
+|(c) Cancel a superseded run of a pull request when a new commit is pushed (a concurrency group per pull request with
+cancel-in-progress)
+|None attributable to this pull request: the reusable workflows already do it.
+|Not applied, nothing to apply; no workflow file is changed. Both reusable workflows of `cuioss/cuioss-organization`
+at commit `a7e76c8`, the one `maven.yml` and `integration-tests.yml` pin, declare at the top level
+`group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}` with
+`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`: `reusable-maven-build.yml` and
+`reusable-maven-integration-tests.yml`. A superseded pull-request run is cancelled; runs on push to `main` and in the
+merge queue always run to completion. Since lever (a), the integration lane no longer runs on pull requests, so the
+cancellation acts on `maven.yml` only.
+
+|(d) Propose to the owner of `cuioss/cuioss-organization` what only the reusable workflows can change
+|The savings of (b) and of the integration lane above: one runner of about 3:42 min (222 s) per pull request; the
+upstream modules' 3:03 min of the lane's 10:25 min, which this repository now leaves out by its own `-Dskip.*`
+properties (_Continuous integration_ above).
+|Issue created: https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It proposes
+three changes: for `reusable-maven-build.yml`, a list of Java versions for pull requests beside
+`maven-build.java-versions`, so that pull requests build on Java 25 only while `main` and the merge queue keep 25 and
+27 (lever (b)); the caching finding above (`~/.m2` cached, `~/.npm` only with `npm-cache: true`, which this repository
+sets to `false`, `node_modules` and `target/node` not at all), with no saving claimed because CI reports no time per
+step; and for `reusable-maven-integration-tests.yml`, an input that skips the unit tests, the lint and the type check of
+the upstream modules, so that no caller passes the `-Dskip.*` properties through `maven-args-input`. Lever (c) is named
+there as checked, with nothing to propose. Nothing changes in this repository until the owner answers.
+|===

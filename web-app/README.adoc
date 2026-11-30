@@ -291,15 +291,35 @@ Maven runs the build, the tests (`npm run test:ci`), the lint and the type check
 `META-INF/resources`; the profiles `coverage` and `sonar` run `test:coverage`. A single test file: `npx vitest run <path>`. Before a
 change is done: `npm run lint && npm run check && npx vitest run --coverage`.
 
+Maven skips the reinstall of `node_modules` (`npm ci`, the execution `npm-install`) when both `package.json` and `package-lock.json`
+exist and `node_modules/.package-lock.json` is newer than both: the execution `check-npm-install` (`maven-antrun-plugin`) sets `skip.npm`
+and logs which way it went. It compares the timestamps of these inputs only, so it misses a change within one second after an install
+(Ant's leeway), a package removed or changed inside `node_modules` without npm and a `node_modules` installed on another operating system
+or CPU architecture; `-Dskip.npm=false` forces the reinstall in each case (`doc/development/README.adoc`, _Build and Test_, with the
+sources). The fast loop for this module is `./mvnw -pl web-app test` without
+`clean`: it runs the build and every test, and leaves out the reinstall and the lint and the type check, which belong to `verify`
+(`doc/development/README.adoc`, _Build and Test_).
+
 == Tests
 
-* Vitest with jsdom, the time zone pinned to `Europe/Berlin` and a time-out of 20 s per test (`vite.config.ts`). Views are tested against
+* Vitest with jsdom, the time zone pinned to `Europe/Berlin` and a time-out of 15 s per test (`vite.config.ts`). Views are tested against
   the profiles of `web-mock` through `scenarioFetch.ts`, which reads the same scenario files, so a unit test and the end-to-end suite
   see the same data (`web-mock/README.adoc`, _Fixtures and Drift Tests_). The mock's pinned clock is 2026-11-26T10:00:00Z.
+* The runner: every file runs in jsdom, in a worker of its own (Vitest's defaults: the pool `forks`, `isolate` on). The
+  alternatives were measured on 2026-11-30 and none paid: the pool `threads` and the pool `vmThreads` were not faster, and
+  `vmThreads` failed tests of `stores/app.test.ts`; `isolate: false` let the files share state, so that tests failed; a node
+  environment for the test files that render nothing (two projects, `node` and `jsdom`) cut the share of the environment
+  but saved no time against interleaved runs of the default. The time is in the tests themselves.
 * Coverage thresholds: 80 % of lines, branches, functions and statements, over `src/**` without the tests, `src/lib/test/` and the
   route stubs.
-* Two heavy files, `views/configuration/configuration.test.ts` and `views/threats/editors.test.ts`, are load-sensitive: under Maven on a
-  heavily loaded machine they can exceed the 20 s limit. They pass alone and in CI (an owner question, point 164 of the register).
+* A query is scoped to the part of the page it is about. A label query over the whole configuration form costs 7 to 9 s in
+  jsdom, and a role query over a table of 200 rows several seconds; `views/configuration/configuration.test.ts` and
+  `leave.test.ts` find a field by its label inside the holder of its property (`data-pointer`), and
+  `views/threats/editors.test.ts` finds the act that adds a threat inside the table's place for that act, as the end-to-end tests
+  do. Measured on 2026-11-30 in three full runs (median), `configuration.test.ts` went from 105.5 s to 56.1 s and its slowest test
+  from 22.5 s, over the old limit of 20 s, to 3.1 s; the slowest test of the suite is now one of `editors.test.ts` (7.5 s), which
+  draws its table with all 200 rows. The limit came down from 20 s to 15 s; point 164 of the register is settled with neither a
+  higher limit nor a split.
 * The end-to-end suite and the accessibility sweep of every canonical address are in `web-e2e/README.adoc` (`a11y-sweep.spec.js`,
   one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px); they run with
   `./mvnw verify -Pe2e -pl web-e2e -am`.

@@ -45,14 +45,38 @@ async function open(
 const SAVES = (kit: Kit) =>
   kit.bodies.filter((entry) => entry.request === 'PUT /api/v1/admin/configuration');
 
-/** @returns the field of a label */
-function field(label: RegExp | string): HTMLInputElement {
-  return screen.getByLabelText(label) as HTMLInputElement;
+/** A field of the form: the words of its label and the JSON Pointer of the property whose holder draws it. */
+interface Setting {
+  label: RegExp;
+  pointer: string;
+}
+
+/** How recent the confirmation must be: the one field most tests edit. */
+const AGE: Setting = { label: /^How recent the confirmation must be/, pointer: '/step-up/max-age' };
+/** How long a draft is kept. */
+const DRAFTS: Setting = { label: /^How long a draft is kept/, pointer: '/drafts/expiry' };
+/** Sign out after being idle for. */
+const IDLE: Setting = {
+  label: /^Sign out after being idle for/,
+  pointer: '/web/session/idle-timeout',
+};
+
+/**
+ * @returns the field of a label, found by its label inside the holder of its property (`data-pointer`, as the end-to-end
+ * tests find it): a label query over the whole form costs seconds in jsdom, one over the holder milliseconds, and the field
+ * is still the one the person reads the label of
+ */
+function field({ label, pointer }: Setting): HTMLInputElement {
+  const holder = screen
+    .getByTestId('configuration-form')
+    .querySelector<HTMLElement>(`[data-pointer="${pointer}"]`);
+  if (!holder) throw new Error(`The form draws no field at ${pointer}.`);
+  return within(holder).getByLabelText(label) as HTMLInputElement;
 }
 
 /** Changes the confirmation age, the one field most tests edit. */
 async function editAge(value = 'PT10M'): Promise<void> {
-  await fireEvent.input(field(/^How recent the confirmation must be/), { target: { value } });
+  await fireEvent.input(field(AGE), { target: { value } });
 }
 
 /** Presses the act that saves. */
@@ -105,7 +129,7 @@ describe('reading the configuration', () => {
     ]);
     expect(screen.getByTestId('table--repositories')).not.toHaveTextContent(/P10Y|unlimited/);
     // The field that is typed keeps the shape of the file.
-    expect(field(/^How recent the confirmation must be/).value).toBe('PT5M');
+    expect(field(AGE).value).toBe('PT5M');
   });
 
   it('reads a length of time in German where it is not typed', async () => {
@@ -118,7 +142,7 @@ describe('reading the configuration', () => {
     await open();
     expect(screen.getByText(/^A length of time is written as P, then years/)).toBeInTheDocument();
     expect(screen.getAllByText(/^A length of time is written as P/)).toHaveLength(1);
-    const age = field(/^How recent the confirmation must be/);
+    const age = field(AGE);
     expect(age).toHaveAccessibleDescription('For example PT5M: five minutes.');
     expect(screen.getByTestId('configuration-form')).not.toHaveTextContent(/A length of time: P,/);
   });
@@ -365,16 +389,12 @@ describe('saving', () => {
     expect(screen.getByTestId('configuration-save-state')).toHaveTextContent(
       'Some entries need a correction. Nothing was saved.',
     );
-    expect(field(/^How recent the confirmation must be/).value).toBe('P0D');
+    expect(field(AGE).value).toBe('P0D');
     // The errors that a field of the page has are shown at the field.
-    expect(
-      within(screen.getByTestId('configuration-form'))
-        .getByLabelText(/^Sign out after being idle for/)
-        .closest('.field'),
-    ).toHaveTextContent('A session cannot stay idle longer');
+    expect(field(IDLE).closest('.field')).toHaveTextContent('A session cannot stay idle longer');
     // A person who corrects the field takes its error away.
-    await fireEvent.input(field(/^Sign out after being idle for/), { target: { value: 'PT10M' } });
-    expect(field(/^Sign out after being idle for/).closest('.field')).not.toHaveTextContent(
+    await fireEvent.input(field(IDLE), { target: { value: 'PT10M' } });
+    expect(field(IDLE).closest('.field')).not.toHaveTextContent(
       'A session cannot stay idle longer',
     );
   });
@@ -399,7 +419,7 @@ describe('saving', () => {
       entry.textContent?.includes('Sign out after being idle for'),
     );
     await fireEvent.click(idle!);
-    expect(field(/^Sign out after being idle for/)).toHaveFocus();
+    expect(field(IDLE)).toHaveFocus();
   });
 
   it('names both sides where a document type that is needed was left out', async () => {
@@ -427,8 +447,8 @@ describe('saving', () => {
     expect(refusal).toHaveTextContent('Nothing was saved.');
     expect(refusal).toHaveTextContent('parts you changed are kept as you left them');
     // The sections the person left alone show what Sam changed; what the person typed stays.
-    await waitFor(() => expect(field(/^How long a draft is kept/).value).toBe('P14D'));
-    expect(field(/^How recent the confirmation must be/).value).toBe('PT10M');
+    await waitFor(() => expect(field(DRAFTS).value).toBe('P14D'));
+    expect(field(AGE).value).toBe('PT10M');
     expect(screen.getByTestId('configuration-save')).not.toHaveAttribute('aria-disabled');
     await save();
     await screen.findByTestId('saved-notice');
@@ -445,16 +465,16 @@ describe('saving', () => {
 
   it('names the sections both changed, whose content the person’s replaces', async () => {
     await open('config-admin#configuration-overtaken');
-    await fireEvent.input(field(/^How long a draft is kept/), { target: { value: 'P7D' } });
+    await fireEvent.input(field(DRAFTS), { target: { value: 'P7D' } });
     await save();
     const replaced = await screen.findByTestId('overtaken-replaced');
     expect(replaced).toHaveTextContent(
       'In these parts both of you made changes, and yours replace the other ones:',
     );
-    expect(field(/^How long a draft is kept/).value).toBe('P7D');
+    expect(field(DRAFTS).value).toBe('P7D');
     // Each section is a way to its place in the form, in the same words, and the keyboard takes it.
     await fireEvent.click(within(replaced).getByRole('button', { name: 'Drafts' }));
-    expect(field(/^How long a draft is kept/)).toHaveFocus();
+    expect(field(DRAFTS)).toHaveFocus();
   });
 
   it('tells a change by someone else while the person edits, and takes it over silently where they have typed nothing', async () => {
@@ -464,7 +484,7 @@ describe('saving', () => {
     const refusal = await screen.findByTestId('refusal');
     expect(refusal).toHaveTextContent('Sam Okafor saved a newer configuration');
     expect(refusal).toHaveTextContent('The form shows it now.');
-    await waitFor(() => expect(field(/^How long a draft is kept/).value).toBe('P14D'));
+    await waitFor(() => expect(field(DRAFTS).value).toBe('P14D'));
     expect(screen.getByTestId('configuration-save')).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -475,8 +495,8 @@ describe('saving', () => {
     kit.emit('configuration-applied', { commit: 'a19e3d4' });
     const refusal = await screen.findByTestId('refusal');
     expect(refusal).toHaveTextContent('parts you changed are kept as you left them');
-    await waitFor(() => expect(field(/^How long a draft is kept/).value).toBe('P14D'));
-    expect(field(/^How recent the confirmation must be/).value).toBe('PT10M');
+    await waitFor(() => expect(field(DRAFTS).value).toBe('P14D'));
+    expect(field(AGE).value).toBe('PT10M');
   });
 
   it('does not tell the own save a second time when the event of it arrives', async () => {
@@ -534,7 +554,7 @@ describe('saving', () => {
     const refusal = await screen.findByTestId('refusal');
     expect(refusal).toHaveAttribute('data-kind', 'git');
     expect(refusal).toHaveTextContent('The Git server cannot be reached');
-    expect(field(/^How recent the confirmation must be/).value).toBe('PT10M');
+    expect(field(AGE).value).toBe('PT10M');
     expect(screen.getByTestId('configuration-save-state')).toHaveTextContent('Not saved.');
   });
 
@@ -610,7 +630,7 @@ describe('confirming the identity', () => {
       const again = await open('config-admin#configuration-stepped-up');
       const notice = screen.getByTestId('waited-notice');
       expect(notice).toHaveTextContent('Your changes are back');
-      expect(field(/^How recent the confirmation must be/).value).toBe('PT10M');
+      expect(field(AGE).value).toBe('PT10M');
       await save();
       await screen.findByTestId('saved-notice');
       expect(SAVES(again)[0].body).toMatchObject({ head: 'd41c7a9' });
@@ -639,7 +659,7 @@ describe('confirming the identity', () => {
     );
     await open();
     expect(screen.queryByTestId('waited-notice')).not.toBeInTheDocument();
-    expect(field(/^How recent the confirmation must be/).value).not.toBe('PT7M');
+    expect(field(AGE).value).not.toBe('PT7M');
     expect(screen.getByTestId('configuration-save')).toHaveAttribute('aria-disabled', 'true');
     expect(window.sessionStorage.getItem(PENDING_KEY)).toBeNull();
   });

@@ -460,8 +460,10 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 
 . Every canonical address has a view; an address without one is the not-found view, and a test renders every address (162). The
   catalogue is checked for orphans and for German wording, and the German was proofread as a whole (163).
-. Two heavy unit tests are load-sensitive under a loaded machine (the limit of a test is 20 s) and pass alone and in CI (164). The
-  accessibility sweep adds about 20 minutes to the full end-to-end run and passes its phone pass at 390 px in the desktop project, not
+. The two heavy unit test files got neither a higher limit nor a split (164, completed): they spent their time on a label query
+  over the whole configuration form and a role query over a table of 200 rows, and now look inside the holder of the field and the
+  place of the act, so their slowest tests fell from 22.5 and 19.2 s to 3.1 and 7.5 s and the limit of a test came down from 20 s to
+  15 s (`doc/development/README.adoc`, _The slowest Vitest files_). The accessibility sweep adds about 20 minutes to the full end-to-end run and passes its phone pass at 390 px in the desktop project, not
   in the touch-emulated phone project (165).
 . The password is named where the person types it: the field label *Password* of the local login and of the identity dialog and the
   help and error text that go with it (166). A right is *Recht* in German and *Prüfung* is both the state in the workflow and the
@@ -472,7 +474,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   `directoryConfirmationDue` in the session, an empty Due list (171); the kept edits across the identity provider's redirect are
   temporary (172).
 
-For the owner (completion, points 162 to 172): a higher limit or smaller files for the two heavy tests (164); dropping the German-light
+For the owner (completion, points 162 to 172): dropping the German-light
 pass of the sweep or running its phone pass in the phone project (165); whether the rule that a mechanism is never a label covers the
 field label and the dialog texts (166); *Berechtigung* and *Überprüfung* (167); tabs or folded sections for the configuration (168);
 `<wbr>` after slashes in an address (169); an add label per table and no moving for a set (170).

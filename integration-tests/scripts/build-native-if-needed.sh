@@ -13,6 +13,14 @@
 # image audit-notary:it. The native build runs in a container (Mandrel, profile native). The inputs are fingerprinted by
 # path and content: the build files of the reactor (dependency versions included), the sources and resources of
 # audit-notary and web-app, and the web app's package lock. An added, changed or deleted file rebuilds.
+# The build skips only the Vitest run of web-app (-Dskip.npm.test, web-app/pom.xml): the reactor that runs this script
+# has already run it, or skips it on purpose as the integration lane does, and the runner does not depend on it. It
+# inherits no property of that reactor, so without the skip Vitest ran again. package does not reach the verify phase, to
+# which the lint and the type check of web-app are bound. Surefire still runs: the profile native of audit-notary/pom.xml
+# narrows it to NativeRegistrationTest, so that no image is packaged with stale native registrations. -Dmaven.test.skip
+# is not used, because it also skips the test compilation and so that test
+# (https://maven.apache.org/plugins/maven-compiler-plugin/testCompile-mojo.html#skip,
+# https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html#skip).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -28,7 +36,7 @@ RUNNER="$(ls "$APP_DIR"/target/*-runner 2>/dev/null | head -n1 || true)"
 INPUTS="$(fingerprint)"
 if [ -z "$RUNNER" ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$INPUTS" ]; then
     echo "building the native runner"
-    (cd "$REPO_ROOT" && ./mvnw -q package -Pnative -pl audit-notary -am)
+    (cd "$REPO_ROOT" && ./mvnw -q package -Pnative -pl audit-notary -am -Dskip.npm.test=true)
     echo "$INPUTS" > "$STAMP"
 else
     echo "native runner is current: $RUNNER"

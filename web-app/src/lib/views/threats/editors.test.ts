@@ -45,6 +45,16 @@ function mitigation(id: string, about: string, over: Partial<OtmMitigation> = {}
 const change = (testId: string, value: string) =>
   fireEvent.input(screen.getByTestId(testId), { target: { value } });
 
+/**
+ * @returns the act that adds a threat, looked for by its role and name where the table draws its act of adding (as the
+ * end-to-end tests find it): a role query over a table of 200 rows names every button of every row and costs seconds
+ */
+function addAct(): HTMLElement {
+  const acts = screen.getByTestId('threats-table').querySelector<HTMLElement>('.table__add');
+  if (!acts) throw new Error('The table draws no act of adding.');
+  return within(acts).getByRole('button', { name: 'Add a threat' });
+}
+
 describe('ThreatTable', () => {
   it('says that there is no threat and offers the first one', () => {
     render(ThreatTable, { threats: [], mitigations: [] });
@@ -166,17 +176,14 @@ describe('ThreatTable', () => {
     const full = Array.from({ length: 200 }, (_, index) => threat(`T-${index + 1}`));
     render(ThreatTable, { threats: full, mitigations: [] });
     expect(screen.getByText('At most 200 rows.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add a threat' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(addAct()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('refuses a new threat that the list filled up for while the dialog was open', async () => {
     const onchange = vi.fn();
     const full = Array.from({ length: 200 }, (_, index) => threat(`T-${index + 1}`));
     const { rerender } = render(ThreatTable, { threats: full.slice(1), mitigations: [], onchange });
-    await fireEvent.click(screen.getByRole('button', { name: 'Add a threat' }));
+    await fireEvent.click(addAct());
     await change('threats-field-name', 'One too many');
     await rerender({ threats: full, mitigations: [], onchange });
     await fireEvent.click(screen.getByTestId('threats-apply'));

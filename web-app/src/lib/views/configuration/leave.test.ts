@@ -46,15 +46,27 @@ function move(to: string, willUnload = false) {
   };
 }
 
+/**
+ * Types into "How recent the confirmation must be", found by its label inside the holder of its property (`data-pointer`, as
+ * the end-to-end tests find it): a label query over the whole form costs seconds in jsdom, one over the holder milliseconds.
+ */
+async function typeAge(): Promise<void> {
+  const holder = screen
+    .getByTestId('configuration-form')
+    .querySelector<HTMLElement>('[data-pointer="/step-up/max-age"]');
+  if (!holder) throw new Error('The form draws no field at /step-up/max-age.');
+  await fireEvent.input(within(holder).getByLabelText(/^How recent the confirmation must be/), {
+    target: { value: 'PT10M' },
+  });
+}
+
 /** Opens the editor of a profile and types the one field most tests edit. */
 async function openAndType(profile: string): Promise<void> {
   await useProfile(profile);
   status.set(await apiClient.getStatus());
   render(ConfigurationView, {});
   await screen.findByTestId('configuration-sheet');
-  await fireEvent.input(screen.getByLabelText(/^How recent the confirmation must be/), {
-    target: { value: 'PT10M' },
-  });
+  await typeAge();
 }
 
 describe('leaving the editor', () => {
@@ -65,9 +77,7 @@ describe('leaving the editor', () => {
     const quiet = move('/due');
     navigation.callback!(quiet);
     expect(quiet.cancel).not.toHaveBeenCalled();
-    await fireEvent.input(screen.getByLabelText(/^How recent the confirmation must be/), {
-      target: { value: 'PT10M' },
-    });
+    await typeAge();
     const asked = move('/due');
     navigation.callback!(asked);
     expect(asked.cancel).toHaveBeenCalled();
