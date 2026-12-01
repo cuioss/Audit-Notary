@@ -176,16 +176,23 @@ describe('the threats', () => {
 
   it('asks before it removes a threat and takes its countermeasures with it', async () => {
     const kit = await open();
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove T-03' }));
+    // The act is looked for in the row of its threat and the rows are counted as elements: a role query over the whole
+    // sheet decides for every element of it whether it is hidden, and that costs seconds.
+    const remove = () =>
+      within(screen.getByTestId('threat-T-03').closest('tr') as HTMLElement).getByRole('button', {
+        name: 'Remove T-03',
+      });
+    await fireEvent.click(remove());
+    const treatments = screen.getByTestId('threats-remove-treatments');
     expect(
-      screen.getByText(/T-03, Card data in the application log, leaves this model/),
+      within(treatments.closest('dialog') as HTMLElement).getByText(
+        /T-03, Card data in the application log, leaves this model/,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('threats-remove-treatments')).toHaveTextContent(
-      'Its countermeasure goes with it.',
-    );
+    expect(treatments).toHaveTextContent('Its countermeasure goes with it.');
     await fireEvent.click(screen.getByTestId('threats-remove-cancel'));
-    expect(within(screen.getByTestId('threats-table')).getAllByRole('row')).toHaveLength(10);
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove T-03' }));
+    expect(screen.getByTestId('threats-table').querySelectorAll('tr')).toHaveLength(10);
+    await fireEvent.click(remove());
     await fireEvent.click(screen.getByTestId('threats-remove-confirm'));
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() => expect(saved(kit)).not.toBeNull());
@@ -333,9 +340,11 @@ describe('the steps of the workflow', () => {
     const list = await screen.findByTestId('missing-fields');
     expect(list).toHaveTextContent('Name');
     await fireEvent.click(within(list).getByRole('button'));
-    expect(document.activeElement).toBe(
-      within(screen.getByTestId('model-form')).getByRole('textbox', { name: /^Name(?! in)/ }),
-    );
+    // The focused field is checked itself: a role query over the whole form names every field of it and costs seconds.
+    const focused = document.activeElement;
+    expect(screen.getByTestId('model-form')).toContainElement(focused as HTMLElement);
+    expect(focused).toHaveRole('textbox');
+    expect(focused).toHaveAccessibleName(/^Name(?! in)/);
   });
 });
 
@@ -404,7 +413,10 @@ describe('German', () => {
     expect(screen.getByTestId('threats-section')).toHaveTextContent('Bedrohungen');
     expect(screen.getByTestId('threat-T-01')).toHaveTextContent('Manipulation');
     expect(screen.getByTestId('document-state')).toHaveTextContent('Freigegeben als v3');
-    expect(screen.getByLabelText(/^Überprüfungsdatum/)).toBeInTheDocument();
+    // The field is looked for in its section: a label query over the whole sheet reads every label of it.
+    expect(
+      within(screen.getByTestId('review-section')).getByLabelText(/^Überprüfungsdatum/),
+    ).toBeInTheDocument();
   });
 });
 

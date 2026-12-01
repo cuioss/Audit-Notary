@@ -143,9 +143,9 @@ describe('a service', () => {
 describe('the sheet of a model', () => {
   it('shows the record: the head, the review, the diagram, the threats and the countermeasures', async () => {
     await openSheet();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Payment API, checkout flow',
-    );
+    // The head and the rows are read from the elements themselves: a role query decides for every element of the sheet
+    // whether it is hidden, and that costs seconds.
+    expect(document.querySelector('h1')).toHaveTextContent('Payment API, checkout flow');
     expect(screen.getByTestId('document-state')).toHaveTextContent('Released as v3');
     const facts = screen.getByTestId('threat-model-sheet');
     expect(facts).toHaveTextContent('Payment API');
@@ -156,9 +156,9 @@ describe('the sheet of a model', () => {
     expect(screen.getByTestId('threat-counts')).toHaveTextContent(
       '9 threats: 3 open, 2 untreated, 1 transferred.',
     );
-    expect(within(screen.getByTestId('threats-table')).getAllByRole('row')).toHaveLength(10);
+    expect(screen.getByTestId('threats-table').querySelectorAll('tr')).toHaveLength(10);
     expect(
-      within(screen.getByTestId('mitigations-table')).getAllByRole('row').length,
+      screen.getByTestId('mitigations-table').querySelectorAll('tr').length,
     ).toBeGreaterThan(1);
   });
 
