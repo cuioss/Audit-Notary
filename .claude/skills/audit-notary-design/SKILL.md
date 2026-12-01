@@ -434,9 +434,17 @@ viewport; that is the capture, not the page.
 ```bash
 # From the repository root; each module command runs in a subshell, so the next line starts from the root again.
 (cd web-app && npm run lint && npm run check && npx vitest run --coverage)  # 80 % thresholds
-(cd web-e2e && npx playwright test)                                         # axe on every view, both themes
+(cd web-e2e && npm run test:sweeps)                                         # the sweeps: axe on every view, both themes
+./mvnw verify -Pe2e-sweeps -pl web-e2e -am                                  # the same through Maven
+./mvnw verify -Pe2e -pl web-e2e -am                                         # the functional suite
 ./mvnw clean verify                                                         # everything, as CI runs it
 ```
+
+Give a run its own base ports when anything else may use the default ones (`-Daudit-notary.e2e.webPort` and
+`-Daudit-notary.e2e.mockPort`, see `web-e2e/README.adoc`). A bare `npx playwright test` runs every project in one
+process, the sweeps included, for about an hour; use the targets above. The sweeps also run in CI after every merge on
+`main` that touches the web code (`.github/workflows/e2e-sweeps.yml`); it gates nothing, but a finding turns the run red,
+and the latest findings are handled by the project skill `/e2e-sweep-findings`.
 
 A new view also gets:
 
