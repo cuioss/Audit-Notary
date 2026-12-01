@@ -63,7 +63,8 @@ leaves out is work that only repeats:
 
 The web app has about three thousand unit tests (Vitest, against the profiles of the mock), the mock has its own JUnit
 tests, and the end-to-end suite has a spec per area and the accessibility sweep of every canonical address
-(`web-e2e/tests/a11y-sweep.spec.js`), which adds about 20 minutes to a full run; a spec is run alone with
+(`web-e2e/tests/a11y-sweep.spec.js`), which took about 1,001 s of a serial run (_End-to-end suite (local)_ under
+_Build duration_); a spec is run alone with
 `cd web-e2e && npx playwright test tests/<spec>.spec.js`. A unit test of the web app has 15 s; the slowest takes about 8 s
 in a full run, and a test that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under
 _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
@@ -379,6 +380,61 @@ The time-out per test (`testTimeout` in `web-app/vite.config.ts`) came down from
 machine and for coverage. Vitest's default of 5 s would fail the tests above. The three runs at the head passed with
 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
+
+=== End-to-end suite (local)
+
+The end-to-end suite (`./mvnw verify -Pe2e -pl web-e2e -am`) ran every test in one Playwright process with one worker
+against one shared mock. The baseline is commit `78206a0`; the test counts are those of
+`npx playwright test --list` in `web-e2e/` at that commit, with the configuration of that commit (`workers: 1`,
+`fullyParallel: false`, the projects `desktop` and `phone`). The list is a listing only: no browser, no server, no run.
+
+[cols="3,1"]
+|===
+|Spec file |Tests
+
+|`theme-readability.spec.js` (generated sweep) |893
+|`a11y-sweep.spec.js` (generated sweep) |341
+|`mobile.spec.js` (project `phone`) |112
+|`incidents.spec.js` |82
+|`configuration.spec.js` |79
+|`isms-risks.spec.js` |79
+|`samm-completion.spec.js` |70
+|`navigation.spec.js` |67
+|`categories.spec.js` |64
+|`reports.spec.js` |62
+|`threat-models.spec.js` |52
+|`directory.spec.js` |50
+|`documents.spec.js` |47
+|`isms.spec.js` |46
+|`catalogs.spec.js` |45
+|`threat-model-wizard.spec.js` |42
+|`incidents-release.spec.js` |35
+|`documents-release.spec.js` |26
+|`access.spec.js` |23
+|`samm.spec.js` |9
+|`login.spec.js` |4
+|`csrf.spec.js` |3
+|`live.spec.js` |3
+|`first-login.spec.js` |2
+|`i18n.spec.js` |2
+|`fonts.spec.js` |1
+|All 26 files (2,127 in `desktop`, 112 in `phone`) |2,239
+|===
+
+The serial wall time is not measured again here. The figures are those measured on 2026-11-30 for the specification of
+this work (the plan _Duration of the local end-to-end run_ of the quality-improvements epic), while a second suite ran
+on the same machine, so they are upper values: the full suite took about 66 minutes; in one run the first 1,752 tests
+took 3,865 s, of which `theme-readability.spec.js` took about 1,576 s and `a11y-sweep.spec.js` about 1,001 s, the two
+sweeps together about 43 minutes. No new serial run of the full suite is taken: a run of 40 minutes or more is of no
+interest.
+
+The target: the default local run, which holds every test outside the two sweeps and runs sharded, takes less than 10
+minutes, and the aim is less than 5 minutes. The two sweeps move into a target of their own, meant for CI and run
+locally on demand.
+
+CI runs none of the end-to-end suite: the module is built with `skipPlaywrightTests` set, which only the profile `e2e`
+lifts, and no workflow under `.github/workflows/` (`maven.yml`, `integration-tests.yml`, `release.yml`,
+`scorecards.yml`, `dependency-review.yml`, `dependabot-auto-merge.yml`) nor `.github/project.yml` names `-Pe2e`.
 
 === Continuous integration
 
