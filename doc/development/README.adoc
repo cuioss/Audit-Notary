@@ -430,72 +430,72 @@ time of a file is Vitest's own line per file.
 
 [cols="3,2,2,2"]
 |===
-|File (tests) |File, `build (25)` / `build (27)` / `sonar-build` |Slowest test, the same three runs |Loaded, beside a sharded `-Pe2e` run
+|File (tests) |File, `build (25)` / `build (27)` / `sonar-build` |Slowest test, the same three runs |Loaded, partial: local run, load average about 44 from other projects, not beside a sharded e2e run, cut off by the 300 s limit (file / slowest test)
 
 |`views/configuration/configuration.test.ts` (48)
 |16.6 / 17.2 / 23.2 s
 |0.94 / 0.90 / 1.39 s
-|not measured
+|not reached before the cut
 
 |`views/threats/sheet.test.ts` (20)
 |8.7 / 8.3 / 12.7 s
 |0.86 / 0.92 / 1.75 s
-|not measured
+|not reached before the cut
 
 |`views/threats/editors.test.ts` (40)
 |7.1 / 5.9 / 10.0 s
 |2.83 / 2.34 / 3.97 s ("refuses a new threat when the model holds the most it may")
-|not measured
+|no base figure: the run already held a changed version of the file
 
 |`views/directory/persons.test.ts` (33)
 |4.7 / 4.5 / 6.5 s
 |1.91 / 1.83 / 3.13 s ("takes at most 100 persons at once")
-|not measured
+|no base figure: the run already held a changed version of the file
 
 |`forms/pickers.test.ts` (23)
 |3.6 / 3.5 / 4.0 s
 |0.65 / 0.64 / 0.68 s
-|not measured
+|39.6 s / 5.51 s
 
 |`views/categories/editor.test.ts` (32)
 |3.2 / 3.0 / 4.1 s
 |0.44 / 0.39 / 0.67 s
-|not measured
+|36.5 s / 6.34 s
 
 |`views/samm/release.test.ts` (16)
 |3.2 / 2.9 / 4.0 s
 |0.55 / 0.57 / 0.68 s
-|not measured
+|not reached before the cut
 
 |`views/isms/risk-new.test.ts` (31)
 |3.2 / 3.1 / 3.9 s
 |0.38 / 0.35 / 0.44 s
-|not measured
+|58.5 s / 6.32 s
 
 |`views/threats/wizard.test.ts` (33)
 |3.1 / 2.8 / 3.8 s
 |under 0.3 s in all three
-|not measured
+|42.1 s / 3.33 s
 
 |`forms/table.test.ts` (20)
 |3.0 / 3.2 / 4.5 s
 |under 0.3 / under 0.3 / 0.46 s
-|not measured
+|70.1 s / 8.49 s (and 7.57 s; a third test 7.35 s)
 
 |`views/threats/transfer.test.ts` (8)
 |2.8 / 2.5 / 3.2 s
 |0.84 / 0.64 / 0.77 s
-|not measured
+|not reached before the cut
 
 |`views/configuration/leave.test.ts` (4)
 |2.1 / 1.8 / 2.7 s
 |0.69 / 0.63 / 0.97 s
-|not measured
+|not reached before the cut
 
 |`i18n/catalogue.test.ts` (13)
 |1.4 / 1.3 / 1.4 s
 |1.24 / 1.20 / 1.22 s ("holds no key that nothing uses")
-|not measured
+|not reached before the cut
 |===
 
 The table holds the thirteen files that earlier runs on loaded machines named as slow. In these three runs no test of
@@ -506,9 +506,23 @@ whole in at least one run, through the number of their tests rather than one slo
 `views/samm/sheets.test.ts` (5.9 / 5.6 / 7.6 s, 1.3 s), `views/documents/sheet.test.ts` (5.3 / 5.5 / 7.0 s, under 0.6 s)
 and `views/catalogs/entry.test.ts` (5.1 / 5.6 / 7.7 s, under 0.5 s).
 
-The loaded column is empty. A run of the CI workflow has no sharded `-Pe2e` run beside it, and the load of the developer
-machine came from the builds of other projects, not from a sharded end-to-end run, so neither gives the loaded figure.
-Without it, no file of the table can be called slow by the 7.5 s rule, and none can be called cheap under load either.
+No figure beside a sharded `-Pe2e` run was taken: a run of the CI workflow has none beside it. The loaded column holds
+the one local run there is, and only in part: `test -pl web-app` through the build server on 2026-12-01, while the builds
+of other projects loaded the machine (load average about 44), not beside a sharded end-to-end run, and cut off by the
+build server's limit of 300 s after 30 of the 132 files. It is not a full loaded run. Under that load single tests of
+`forms/table.test.ts` took 8.49 and 7.57 s, above the 7.5 s that make a test slow, and outside the table
+"refuses more documents than one import takes, and says the limit" of `views/directory/import.test.ts` took 8.25 s.
+Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log.
+
+Of the thirteen files only two were changed, the two whose tests come nearest the limit; the other eleven were left
+alone, as these figures name none of them slow. In `views/threats/editors.test.ts` the two limit tests became one, which
+draws the 199 rows once and gets the 200th as the newer list while the dialog is open; in
+`views/directory/persons.test.ts` "takes at most 100 persons at once" adds its 99 rows in one go and draws them once.
+Every assertion on 200 threats and 100 persons stays, and `threats/model.test.ts` and `directory/directory.test.ts`
+state both limits without drawing a table. After the change, in one local run of the four files through the build
+server (2026-12-01; the machine carried the load of other projects and was not measured idle, so these are no CI
+figures and no idle figures), the merged limit test took 3.00 s against 2.83 / 2.34 / 3.97 s and 2.52 / 1.78 / 3.67 s
+for the two old tests on CI, and "takes at most 100 persons at once" 0.57 s against 1.91 / 1.83 / 3.13 s.
 
 Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
 run in each job's log.
