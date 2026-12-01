@@ -413,6 +413,106 @@ machine and for coverage. Vitest's default of 5 s would fail the tests above. Th
 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
+==== Baseline at `5c35a99`, read from CI
+
+The baseline of the work on the slow tests under load is commit `5c35a99`. No figure of it is a local idle figure: the
+developer machine had no idle window (`uptime` read load averages of 19 to 54 while the baseline was taken), so the figures are those
+of the GitHub Actions run `46702738076` of Maven Build, the push of `5c35a99` to `main`. Each of its three jobs ran the
+whole Vitest suite once, on `ubuntu-latest`: `build (25)` and `build (27)` through `./mvnw verify`, `sonar-build` with
+coverage (v8). Every run passed 2962 tests in 132 files; Vitest's `Duration` was 102.4 s, 99.3 s and 123.6 s. One run per
+job is no median: the three columns are three runs, two without and one with coverage.
+
+The figure per test comes from the same logs. Vitest's default reporter prints the time of each test that took longer
+than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest: slowTestThreshold]),
+and `web-app/vite.config.ts` does not set it; the shortest time printed in the three logs is 300 ms. A test without a
+printed time therefore took less than 0.3 s, and the slowest test of a file is the largest time printed under it. The
+time of a file is Vitest's own line per file.
+
+[cols="3,2,2,2"]
+|===
+|File (tests) |File, `build (25)` / `build (27)` / `sonar-build` |Slowest test, the same three runs |Loaded, beside a sharded `-Pe2e` run
+
+|`views/configuration/configuration.test.ts` (48)
+|16.6 / 17.2 / 23.2 s
+|0.94 / 0.90 / 1.39 s
+|not measured
+
+|`views/threats/sheet.test.ts` (20)
+|8.7 / 8.3 / 12.7 s
+|0.86 / 0.92 / 1.75 s
+|not measured
+
+|`views/threats/editors.test.ts` (40)
+|7.1 / 5.9 / 10.0 s
+|2.83 / 2.34 / 3.97 s ("refuses a new threat when the model holds the most it may")
+|not measured
+
+|`views/directory/persons.test.ts` (33)
+|4.7 / 4.5 / 6.5 s
+|1.91 / 1.83 / 3.13 s ("takes at most 100 persons at once")
+|not measured
+
+|`forms/pickers.test.ts` (23)
+|3.6 / 3.5 / 4.0 s
+|0.65 / 0.64 / 0.68 s
+|not measured
+
+|`views/categories/editor.test.ts` (32)
+|3.2 / 3.0 / 4.1 s
+|0.44 / 0.39 / 0.67 s
+|not measured
+
+|`views/samm/release.test.ts` (16)
+|3.2 / 2.9 / 4.0 s
+|0.55 / 0.57 / 0.68 s
+|not measured
+
+|`views/isms/risk-new.test.ts` (31)
+|3.2 / 3.1 / 3.9 s
+|0.38 / 0.35 / 0.44 s
+|not measured
+
+|`views/threats/wizard.test.ts` (33)
+|3.1 / 2.8 / 3.8 s
+|under 0.3 s in all three
+|not measured
+
+|`forms/table.test.ts` (20)
+|3.0 / 3.2 / 4.5 s
+|under 0.3 / under 0.3 / 0.46 s
+|not measured
+
+|`views/threats/transfer.test.ts` (8)
+|2.8 / 2.5 / 3.2 s
+|0.84 / 0.64 / 0.77 s
+|not measured
+
+|`views/configuration/leave.test.ts` (4)
+|2.1 / 1.8 / 2.7 s
+|0.69 / 0.63 / 0.97 s
+|not measured
+
+|`i18n/catalogue.test.ts` (13)
+|1.4 / 1.3 / 1.4 s
+|1.24 / 1.20 / 1.22 s ("holds no key that nothing uses")
+|not measured
+|===
+
+The table holds the thirteen files that earlier runs on loaded machines named as slow. In these three runs no test of
+the suite took more than 7.5 s, and none more than 5 s: the slowest is "refuses a new threat when the model holds the
+most it may" of `views/threats/editors.test.ts` with 2.83, 2.34 and 3.97 s. Five further files take more than 5 s as a
+whole in at least one run, through the number of their tests rather than one slow test: `views/samm/completion.test.ts`
+(10.2 / 10.0 / 13.2 s, slowest test 1.7 to 1.8 s), `views/incidents/sheet.test.ts` (9.1 / 8.9 / 10.6 s, under 0.5 s),
+`views/samm/sheets.test.ts` (5.9 / 5.6 / 7.6 s, 1.3 s), `views/documents/sheet.test.ts` (5.3 / 5.5 / 7.0 s, under 0.6 s)
+and `views/catalogs/entry.test.ts` (5.1 / 5.6 / 7.7 s, under 0.5 s).
+
+The loaded column is empty. A run of the CI workflow has no sharded `-Pe2e` run beside it, and the load of the developer
+machine came from the builds of other projects, not from a sharded end-to-end run, so neither gives the loaded figure.
+Without it, no file of the table can be called slow by the 7.5 s rule, and none can be called cheap under load either.
+
+Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
+run in each job's log.
+
 === End-to-end suite
 
 Before this work the end-to-end suite (`./mvnw verify -Pe2e -pl web-e2e -am`) ran every test in one Playwright process
