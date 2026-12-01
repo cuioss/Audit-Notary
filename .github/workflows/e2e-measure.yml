@@ -1,0 +1,130 @@
+# MANUAL-ONLY. This workflow exists to measure the sharded end-to-end runs (scripts/run-shards.js in web-e2e) on
+# neutral hardware: the local machines are shared with other builds, so their timings are not usable. Its only trigger
+# is workflow_dispatch; it never runs on a pull request, a push, a schedule or in the merge queue, it is no required
+# check, and the CI of a pull request is unchanged by it.
+# Wiring the sweeps into CI (after the merge, report-only, checked before a release) is a separate follow-up that needs
+# the owner's approval; this file is not that step.
+#
+# The action pins are those of cuioss-organization's reusable-maven-integration-tests.yml at v0.46.0, which
+# integration-tests.yml calls. The Playwright browser is installed by the playwright-install execution of
+# web-e2e/pom.xml, as in every local run; the system libraries it needs are installed the way that reusable workflow
+# does it, with the Playwright version of web-e2e/package-lock.json.
+name: E2E Measure
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which target to run: default (-Pe2e), sweeps (-Pe2e-sweeps) or both, each in its own job'
+        type: choice
+        options: [both, default, sweeps]
+        default: both
+      shards:
+        description: 'Shard count (-Daudit-notary.e2e.shards); empty = the default of run-shards.js'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: e2e (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.target == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target)) }}
+    env:
+      E2E_TARGET: ${{ matrix.target }}
+      E2E_PROFILE: ${{ matrix.target == 'sweeps' && 'e2e-sweeps' || 'e2e' }}
+      E2E_SHARDS: ${{ inputs.shards }}
+      MAVEN_LOG: web-e2e/target/maven-${{ matrix.target }}.log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      # Restore only: a measurement run does not write the shared cache.
+      - name: Restore Maven packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Validate the shard input
+        shell: bash
+        run: |
+          if [ -n "$E2E_SHARDS" ] && ! [[ "$E2E_SHARDS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid shards input '$E2E_SHARDS' (expected a positive integer or empty)"
+            exit 1
+          fi
+
+      # The browser itself comes from the playwright-install execution of web-e2e/pom.xml; this step installs only the
+      # system libraries of Chromium, with the Playwright version the lock file pins.
+      - name: Install the system libraries of Playwright's Chromium
+        shell: bash
+        run: |
+          PW_VERSION=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["packages"]["node_modules/@playwright/test"]["version"])' web-e2e/package-lock.json)
+          echo "Playwright ${PW_VERSION}"
+          npx --yes playwright@"$PW_VERSION" install-deps chromium
+
+      - name: Run the ${{ matrix.target }} target
+        shell: bash
+        run: |
+          args=(-B --no-transfer-progress verify "-P${E2E_PROFILE}" -pl web-e2e -am -Dskip.npm.test=true)
+          if [ -n "$E2E_SHARDS" ]; then
+            args+=("-Daudit-notary.e2e.shards=${E2E_SHARDS}")
+          fi
+          mkdir -p "$(dirname "$MAVEN_LOG")"
+          echo ">>> ./mvnw ${args[*]}"
+          ./mvnw "${args[@]}" 2>&1 | tee "$MAVEN_LOG"
+
+      - name: Write the job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## E2E measure: ${E2E_TARGET} (-P${E2E_PROFILE})"
+            echo ""
+            echo "- Runner CPUs (nproc): $(nproc)"
+            echo "- Shards input: ${E2E_SHARDS:-(empty, the default of run-shards.js)}"
+            if [ -f "$MAVEN_LOG" ]; then
+              shards_line=$(grep -oE 'run-shards: [0-9]+ shards' "$MAVEN_LOG" | head -n 1 || true)
+              echo "- Shard count: ${shards_line:-no run-shards start line (a single-process run prints none)}"
+              maven_time=$(grep -oE 'Total time: +[^ ].*' "$MAVEN_LOG" | tail -n 1 || true)
+              echo "- Maven wall time: ${maven_time:-not found in the log}"
+              echo ""
+              echo '```text'
+              grep -oE 'run-shards: total .*' "$MAVEN_LOG" || echo "no run-shards total line"
+              grep -oE '\[[0-9]+/[0-9]+\] (exit [0-9]+|interrupted|not started).*' "$MAVEN_LOG" || echo "no per-shard summary lines"
+              echo '```'
+            else
+              echo "- No Maven log: the run did not start"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the Maven log and the Playwright output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-measure-${{ matrix.target }}-${{ github.run_attempt }}
+          path: |
+            web-e2e/target/
+            !web-e2e/target/node/
+          if-no-files-found: warn
+          retention-days: 14
