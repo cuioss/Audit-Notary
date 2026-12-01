@@ -21,7 +21,7 @@ import { BASE_URL, PORTS_ASSIGNED, SHARD, WEB_PORT, MOCK_PORT } from './tests/he
 const OUTPUT_BASE = process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target';
 
 /** Whether the json reporter writes results.json (AUDIT_NOTARY_E2E_JSON=1). */
-const JSON_REPORT =process.env.AUDIT_NOTARY_E2E_JSON === '1';
+const JSON_REPORT = process.env.AUDIT_NOTARY_E2E_JSON === '1';
 
 /** The two sweeps over every view: their own project and their own target. */
 const SWEEPS = [/(^|[\\/])a11y-sweep\.spec\.js$/, /(^|[\\/])theme-readability\.spec\.js$/];
