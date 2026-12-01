@@ -172,20 +172,18 @@ describe('ThreatTable', () => {
     ]);
   });
 
-  it('refuses a new threat when the model holds the most it may', async () => {
-    const full = Array.from({ length: 200 }, (_, index) => threat(`T-${index + 1}`));
-    render(ThreatTable, { threats: full, mitigations: [] });
-    expect(screen.getByText('At most 200 rows.')).toBeInTheDocument();
-    expect(addAct()).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('refuses a new threat that the list filled up for while the dialog was open', async () => {
+  // One render of the 199 rows serves both refusals: the rows are what the time goes to, and the 200th comes as the
+  // newer list that fills the model up while the dialog is open.
+  it('refuses a new threat when the model holds the most it may, also one the list filled up for while the dialog was open', async () => {
     const onchange = vi.fn();
     const full = Array.from({ length: 200 }, (_, index) => threat(`T-${index + 1}`));
     const { rerender } = render(ThreatTable, { threats: full.slice(1), mitigations: [], onchange });
+    expect(addAct()).not.toHaveAttribute('aria-disabled', 'true');
     await fireEvent.click(addAct());
     await change('threats-field-name', 'One too many');
     await rerender({ threats: full, mitigations: [], onchange });
+    expect(screen.getByText('At most 200 rows.')).toBeInTheDocument();
+    expect(addAct()).toHaveAttribute('aria-disabled', 'true');
     await fireEvent.click(screen.getByTestId('threats-apply'));
     expect(screen.getByTestId('threats-dialog-note')).toHaveTextContent('At most 200 rows.');
     expect(onchange).not.toHaveBeenCalled();
