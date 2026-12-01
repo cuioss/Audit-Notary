@@ -30,7 +30,7 @@ need the profiles `e2e` and `integration-tests`.
 ./mvnw -pl web-mock -am test                                  # the mock (and the web app it embeds): profiles, data files, flows, drift tests
 (cd web-app && npm run lint && npm run check && npx vitest run --coverage)   # the web app, 80 % thresholds
 ./mvnw verify -Pe2e -pl web-e2e -am                           # end-to-end suite, default target (sharded)
-./mvnw verify -Pe2e-sweeps -pl web-e2e -am                    # end-to-end suite, the two sweeps (sharded, on demand)
+./mvnw verify -Pe2e-sweeps -pl web-e2e -am                    # end-to-end suite, the two sweeps (sharded; on demand, in CI after a merge on main)
 ./mvnw verify -Pintegration-tests -pl integration-tests -am   # native image + Keycloak, Docker required
 ./mvnw package -Pnative -pl audit-notary -am                     # native runner (Mandrel in a container)
 docker build -f audit-notary/src/main/docker/Dockerfile.native -t audit-notary:dev audit-notary
@@ -73,11 +73,11 @@ process) and `-Daudit-notary.e2e.maxFailures=<n>` (the failure limit of each sha
 shard at its limit interrupts the others). Their durations are under _End-to-end suite_ in _Build duration_, the details
 in `web-e2e/README.adoc`. A spec is run alone with `cd web-e2e && npx playwright test tests/<spec>.spec.js`.
 
-Open step: the sweep target is ready for CI but not wired into it. The owner wants it to run in CI only after the
-merge, never as part of the pull-request cycle, and to report without failing a build; before a release, the result of
-the last sweep run is checked and its findings are fixed first, and a skill checks and fixes the findings of the last
-sweep run, usable directly or as a step of the release. None of this is built; adding the CI job and changing
-`.github/project.yml` wait for the owner's approval. A unit test of the web app has 15 s; the slowest takes about 8 s
+Run the sweep target locally after a change to the look or the interaction of a view, or to verify a fix of a sweep
+finding; a pull request does not run it. CI runs it after every merge on `main` that changes the web code
+(`e2e-sweeps.yml`, see _Continuous Integration_); its latest findings are checked and fixed with the project skill
+`/e2e-sweep-findings`, and a release is made only on a clean sweep result (xref:releasing.adoc[Releasing]). A unit test
+of the web app has 15 s; the slowest takes about 8 s
 in a full run, and a test that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under
 _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
@@ -142,11 +142,24 @@ https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organizat
 |`dependabot-auto-merge.yml`
 |Marks the pull requests of Dependabot as eligible for auto-merge; the central sweeper of the organisation merges them
 
-|`e2e-measure.yml` (E2E Measure)
-|Started by hand only (`workflow_dispatch`, once the file is on the default branch): runs the default target, the sweep
-target or both, each in its own job on `ubuntu-latest`, with an optional shard count, and writes the shard count and the
-wall times into the job summary. It measures the sharded runs on hardware that no other build shares; it runs on no pull
-request, push, schedule or merge queue and gates nothing (see _End-to-end suite_ under _Build duration_)
+|`e2e-sweeps.yml` (E2E Sweeps)
+|Runs the sweep target (`-Pe2e-sweeps`) on `ubuntu-latest` after every push to `main` that changes `web-app/`,
+`web-e2e/`, `web-mock/` or the workflow (a `push` trigger with a `branches` and a `paths` filter; the workflow runs only
+when both match:
+https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore[GitHub
+Docs: workflow syntax]). It can also be started by hand with the target `default`, `sweeps` or both and an optional
+shard count (`workflow_dispatch`, which GitHub offers only for a workflow on the default branch:
+https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow[GitHub Docs: manually running a
+workflow]). It runs on no pull request, in no merge queue and on no schedule, and is never a required check: a run of
+about 40 minutes must not hold up the pull-request cycle. It does not gate, but a finding turns the run red. The sweep
+step continues on error (`continue-on-error`: a failed step does not fail the job,
+https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepscontinue-on-error[GitHub
+Docs: workflow syntax]), so the job summary with the failing tests, one warning annotation per failing test and the
+artifact `e2e-sweeps-<target>` with `sweep-result.json` are written in every case; the artifact is kept 30 days
+(https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-custom-artifact-retention-period[GitHub
+Docs: artifact retention]). The last step fails the job when `sweep-result.json` says `failed` or
+`infrastructure_error`, or is missing. The result contract is in `web-e2e/README.adoc`, _The sweeps in CI_; the findings
+are handled by the project skill `/e2e-sweep-findings`, and the release runbook checks the latest result
 |===
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,
@@ -478,11 +491,12 @@ the local default target at 4 shards took 17 min 2 s with 3 tests failed (load t
 reached the 40-minute limit set for it. No serial run was taken (a run of 40 minutes or more is of no interest); the
 serial figures are those cited above.
 
-The measurements are GitHub Actions runs of `.github/workflows/e2e-measure.yml` on the branch
+The measurements are GitHub Actions runs of the workflow now named `.github/workflows/e2e-sweeps.yml` (at the time of
+the measurement a workflow started by hand only, under the name `e2e-measure.yml`) on the branch
 `feature/quality-improvements-plan-08-e2e-duration`, on `ubuntu-latest` with 4 CPUs (`nproc` 4), each target in its own
 job through `./mvnw verify -P<profile> -pl web-e2e -am`. The wall time of the run is the `run-shards: total … wall time`
 line of the runner (shard 1 alone first, then the others), the time of a shard its own summary line, the Maven run the
-`Total time` of the Maven log, both as the job summary of the workflow reports them. Re-measure: start E2E Measure by
+`Total time` of the Maven log, both as the job summary of the workflow reports them. Re-measure: start E2E Sweeps by
 hand with the target and, optionally, the shard count. Retries are on in CI (`retries: 1`), so a test that passed on its retry counts as
 flaky.
 
@@ -542,11 +556,11 @@ What the runs show:
 Open steps, none of them taken here: a runner with more CPUs; serving the built app (`vite preview`) in place of the
 dev server, which compiles a module when it is first requested; cheaper tests.
 
-The end-to-end suite runs in no CI build: the module is built with `skipPlaywrightTests` set, which only the profiles
-`e2e` and `e2e-sweeps` lift, and no workflow that runs on a pull request, a push, a schedule or in the merge queue
-(`maven.yml`, `integration-tests.yml`, `release.yml`, `scorecards.yml`, `dependency-review.yml`,
-`dependabot-auto-merge.yml`) nor `.github/project.yml` names either profile. `e2e-measure.yml` runs only when started by
-hand. Wiring the sweep target into CI after the merge is the open step of _Build and Test_.
+The end-to-end suite runs in no build of a pull request or of the merge queue: the module is built with
+`skipPlaywrightTests` set, which only the profiles `e2e` and `e2e-sweeps` lift, and none of `maven.yml`,
+`integration-tests.yml`, `release.yml`, `scorecards.yml`, `dependency-review.yml` and `dependabot-auto-merge.yml` nor
+`.github/project.yml` names either profile. The sweep target runs in CI after a merge on `main` only, in `e2e-sweeps.yml`
+(_Continuous Integration_); the default target runs there only when that workflow is started by hand.
 
 === Continuous integration
 

@@ -58,6 +58,13 @@ one worker. The suite still runs against `web-mock`, as
 xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] decided; the commands and the details are
 in `web-e2e/README.adoc`.
 
+CI runs the sweep target after every merge on `main` that changes the web code, in the workflow
+`.github/workflows/e2e-sweeps.yml`, never on a pull request and never as a required check: it does not gate, but a
+finding turns the run red. Each run leaves the result file `sweep-result.json` (schema 1: status, commit, counts and the
+failing tests) in the artifact `e2e-sweeps-<target>`; its contract is in `web-e2e/README.adoc`, _The sweeps in CI_. The
+project skill `/e2e-sweep-findings` checks and fixes the findings of the latest run, and the release runbook releases
+only on a clean result.
+
 [#AUN-TEST-1]
 == AUN-TEST-1: Mock Server for the Web App
 

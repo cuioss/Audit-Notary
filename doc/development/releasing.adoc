@@ -26,6 +26,10 @@ Every other `project.yml` edit reaches the release workflow too and is refused b
 * Every later release goes through the runbook `.claude/skills/release/SKILL.md`: a dedicated
   `chore/release_<version>` PR that changes nothing but the version, merged only after the pre-cut
   checks.
+* Before every release, the first release included, the latest run of the accessibility and theming sweeps on `main`
+  (`.github/workflows/e2e-sweeps.yml`) must be clean: its `sweep-result.json` says `passed` and no change to `web-app`,
+  `web-e2e` or `web-mock` landed after the commit it tested (Step 0 of the runbook). Otherwise the findings are fixed
+  first with the project skill `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`).
 * Do not rewrite the `cuioss/cui-java-module-template` literal in `.github/workflows/release.yml`; it only excludes the
   template repository itself.
 * `maven-build.enable-snapshot-deploy` is `true`: every push to `main` deploys the `0.1.0-SNAPSHOT` modules to the

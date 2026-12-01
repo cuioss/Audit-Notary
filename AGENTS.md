@@ -44,6 +44,12 @@ requirement identifiers. The reasoning is in
 The modules, the full set of commands and the CI workflows are in
 [`doc/development/README.adoc`](doc/development/README.adoc).
 
+The accessibility and theming sweeps are a target of their own (`./mvnw verify -Pe2e-sweeps -pl web-e2e -am`, or
+`npm run test:sweeps` in `web-e2e`), not part of the default end-to-end run and not part of any pull-request check. CI
+runs them after a merge on `main` (`.github/workflows/e2e-sweeps.yml`): it does not gate, but a finding turns the run
+red. The latest findings are handled by the project skill `/e2e-sweep-findings`, and a release is made only on a clean
+sweep result (the release runbook checks it).
+
 Always build and test through Maven and JUnit; do not call `javac` directly and do not add ad-hoc debug or
 verification classes outside JUnit. The target is Java 25; CI builds on Java 25 and 27
 (`maven-build.java-versions` in `.github/project.yml`).

@@ -4,6 +4,7 @@
 
 [![Maven Build](https://github.com/cuioss/Audit-Notary/actions/workflows/maven.yml/badge.svg)](https://github.com/cuioss/Audit-Notary/actions/workflows/maven.yml)
 [![Integration Tests](https://github.com/cuioss/Audit-Notary/actions/workflows/integration-tests.yml/badge.svg)](https://github.com/cuioss/Audit-Notary/actions/workflows/integration-tests.yml)
+[![Accessibility and theming sweeps](https://github.com/cuioss/Audit-Notary/actions/workflows/e2e-sweeps.yml/badge.svg?branch=main)](https://github.com/cuioss/Audit-Notary/actions/workflows/e2e-sweeps.yml)
 [![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue.svg)](LICENSE.md)
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=cuioss_Audit-Notary&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=cuioss_Audit-Notary)

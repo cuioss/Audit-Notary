@@ -6,6 +6,8 @@ Claude Code specifics, in addition to the shared guidance above.
 
 - The release runbook is the project skill `/release` (`.claude/skills/release/SKILL.md`). Use it for every
   release; do not improvise the steps.
+- Use the project skill `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`) to check and fix the
+  findings of the latest accessibility and theming sweep run on `main`, also as a step of a release.
 - Plan before changing the module structure or adding a module: the order and the decisions are in
   `doc/specification/architecture-and-modules.adoc` and `doc/adr/`, and the open questions are at the end of each
   concept.
@@ -36,6 +38,7 @@ Never hard-code build tool commands; invoke the resolved canonical commands:
 - Coverage: `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pcoverage" --canonical coverage`
 - Integration tests (audit-notary-integration-tests): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pintegration-tests -pl integration-tests -am" --canonical integration-tests` — only on audit-notary-integration-tests
 - E2E (audit-notary-web-e2e-maven): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pe2e -pl web-e2e -am" --canonical e2e` — only on audit-notary-web-e2e-maven
+- Sweeps (audit-notary-web-e2e-maven): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pe2e-sweeps -pl web-e2e -am" --canonical e2e` — only on audit-notary-web-e2e-maven; on demand and in CI only
 
 The quality gate runs `-Ppre-commit`, which rewrites files (license headers, OpenRewrite recipes): review and commit
 the resulting diff.
