@@ -29,7 +29,8 @@ need the profiles `e2e` and `integration-tests`.
 ./mvnw test -Dtest=ClassName#methodName                       # one test method
 ./mvnw -pl web-mock -am test                                  # the mock (and the web app it embeds): profiles, data files, flows, drift tests
 (cd web-app && npm run lint && npm run check && npx vitest run --coverage)   # the web app, 80 % thresholds
-./mvnw verify -Pe2e -pl web-e2e -am                           # end-to-end suite
+./mvnw verify -Pe2e -pl web-e2e -am                           # end-to-end suite, default target (sharded)
+./mvnw verify -Pe2e-sweeps -pl web-e2e -am                    # end-to-end suite, the two sweeps (sharded, on demand)
 ./mvnw verify -Pintegration-tests -pl integration-tests -am   # native image + Keycloak, Docker required
 ./mvnw package -Pnative -pl audit-notary -am                     # native runner (Mandrel in a container)
 docker build -f audit-notary/src/main/docker/Dockerfile.native -t audit-notary:dev audit-notary
@@ -62,10 +63,21 @@ leaves out is work that only repeats:
   run in `test`.
 
 The web app has about three thousand unit tests (Vitest, against the profiles of the mock), the mock has its own JUnit
-tests, and the end-to-end suite has a spec per area and the accessibility sweep of every canonical address
-(`web-e2e/tests/a11y-sweep.spec.js`), which took about 1,001 s of a serial run (_End-to-end suite (local)_ under
-_Build duration_); a spec is run alone with
-`cd web-e2e && npx playwright test tests/<spec>.spec.js`. A unit test of the web app has 15 s; the slowest takes about 8 s
+tests, and the end-to-end suite has a spec per area and two sweeps over every view, the accessibility sweep of every
+canonical address (`web-e2e/tests/a11y-sweep.spec.js`) and the readability of both themes
+(`web-e2e/tests/theme-readability.spec.js`). The end-to-end suite has two targets, both sharded by
+`web-e2e/scripts/run-shards.js`: the default target (`-Pe2e`) holds every test outside the sweeps, the sweep target
+(`-Pe2e-sweeps`) the two sweeps, meant for CI and run locally on demand. Two properties apply to both:
+`-Daudit-notary.e2e.shards=<n>` (the shard count, by default `min(4, max(1, floor(logical CPUs / 2)))`; `1` runs one
+process) and `-Daudit-notary.e2e.maxFailures=<n>` (the failure limit of each shard, by default `10`; `0` lifts it; a
+shard at its limit interrupts the others). Their durations are under _End-to-end suite_ in _Build duration_, the details
+in `web-e2e/README.adoc`. A spec is run alone with `cd web-e2e && npx playwright test tests/<spec>.spec.js`.
+
+Open step: the sweep target is ready for CI but not wired into it. The owner wants it to run in CI only after the
+merge, never as part of the pull-request cycle, and to report without failing a build; before a release, the result of
+the last sweep run is checked and its findings are fixed first, and a skill checks and fixes the findings of the last
+sweep run, usable directly or as a step of the release. None of this is built; adding the CI job and changing
+`.github/project.yml` wait for the owner's approval. A unit test of the web app has 15 s; the slowest takes about 8 s
 in a full run, and a test that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under
 _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
@@ -85,7 +97,7 @@ The web app runs in the Vite dev server against the mock server, which answers i
 (cd web-app && npm ci)               # once per checkout; Node >= 22.17 and npm >= 10 (engines of web-app/package.json)
 web-mock/start.sh -s workshop        # a profile of the mock, see its README
 (cd web-app && npm run dev)          # http://127.0.0.1:5173, /api and /mock go to the mock
-web-mock/stop.sh
+web-mock/stop.sh                     # the mock on the default port 7420; -p <port> for another
 ----
 
 The mock signs in by itself; switch the profile while the app runs with
@@ -129,6 +141,12 @@ https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organizat
 
 |`dependabot-auto-merge.yml`
 |Marks the pull requests of Dependabot as eligible for auto-merge; the central sweeper of the organisation merges them
+
+|`e2e-measure.yml` (E2E Measure)
+|Started by hand only (`workflow_dispatch`, once the file is on the default branch): runs the default target, the sweep
+target or both, each in its own job on `ubuntu-latest`, with an optional shard count, and writes the shard count and the
+wall times into the job summary. It measures the sharded runs on hardware that no other build shares; it runs on no pull
+request, push, schedule or merge queue and gates nothing (see _End-to-end suite_ under _Build duration_)
 |===
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,
@@ -381,10 +399,10 @@ machine and for coverage. Vitest's default of 5 s would fail the tests above. Th
 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
-=== End-to-end suite (local)
+=== End-to-end suite
 
-The end-to-end suite (`./mvnw verify -Pe2e -pl web-e2e -am`) ran every test in one Playwright process with one worker
-against one shared mock. The baseline is commit `78206a0`; the test counts are those of
+Before this work the end-to-end suite (`./mvnw verify -Pe2e -pl web-e2e -am`) ran every test in one Playwright process
+with one worker against one shared mock. The baseline is commit `78206a0`; the test counts are those of
 `npx playwright test --list` in `web-e2e/` at that commit, with the configuration of that commit (`workers: 1`,
 `fullyParallel: false`, the projects `desktop` and `phone`). The list is a listing only: no browser, no server, no run.
 
@@ -428,13 +446,107 @@ took 3,865 s, of which `theme-readability.spec.js` took about 1,576 s and `a11y-
 sweeps together about 43 minutes. No new serial run of the full suite is taken: a run of 40 minutes or more is of no
 interest.
 
-The target: the default local run, which holds every test outside the two sweeps and runs sharded, takes less than 10
-minutes, and the aim is less than 5 minutes. The two sweeps move into a target of their own, meant for CI and run
-locally on demand.
+The two sweeps are 1,234 of the 2,239 tests (55 %) and, by the figures above, about 43 of the about 66 minutes of the
+serial run, two thirds of it. They are now a target of their own (`-Pe2e-sweeps`, the Playwright project `sweeps`),
+meant for CI and run locally on demand; the default target (`-Pe2e`, the projects `desktop` and `phone`) holds every
+other test. Both run sharded (`web-e2e/scripts/run-shards.js`, _Build and Test_ above).
 
-CI runs none of the end-to-end suite: the module is built with `skipPlaywrightTests` set, which only the profile `e2e`
-lifts, and no workflow under `.github/workflows/` (`maven.yml`, `integration-tests.yml`, `release.yml`,
-`scorecards.yml`, `dependency-review.yml`, `dependabot-auto-merge.yml`) nor `.github/project.yml` names `-Pe2e`.
+The target: the default run takes less than 10 minutes, and the aim is less than 5 minutes.
+
+The split, read with `npx playwright test --list` in `web-e2e/` on the branch of this work (2026-12-01): the bare list
+holds 2,239 tests in 26 files, every file with the count of the table above; the default target
+(`--project=desktop --project=phone`) holds 1,005 tests in 24 files (893 in `desktop`, 112 in `phone`), the sweep target
+(`--project=sweeps`) 1,234 tests in 2 files (`a11y-sweep.spec.js` 341, `theme-readability.spec.js` 893). No file is in
+both, and 1,005 + 1,234 = 2,239. Playwright cuts a list of fully parallel tests into contiguous blocks in file order, so
+of four sweep shards (`--shard=i/4`) the first holds `a11y-sweep.spec.js` only (309 tests), the second both files (32
+and 277), the third and the fourth `theme-readability.spec.js` only (308 each); `--shuffle` reorders inside a shard
+only.
+
+The runner was checked directly (`node scripts/run-shards.js`, own base ports, the same day), with two spec files made
+for the check and removed afterwards: with 2 shards and a failure limit of 1, shard 2 stopped at the limit ("Testing
+stopped early after 1 maximum allowed failures."), the runner interrupted shard 1 in its 60 s test and exited 1 after
+40 s; with the limit lifted (`0`) both shards ran to the end and the runner exited 1 after 1 min 24 s. The first check
+found that an interrupted Playwright process does not run its global teardown, so the mock of shard 1 stayed up; the
+runner now stops the mock of an interrupted shard itself (`web-mock/stop.sh -p <port>`), and the second check left no
+port listening. With 1 shard the suite ran as one process without `--shard` and without the prefix.
+
+==== Measured on CI
+
+No timing taken on the developer machines is used: they run the builds of other projects as well, and the local
+attempts ran at a load average of 25 to 64 on 10 CPUs, so they measure the load, not the suite. For the record only:
+the local default target at 4 shards took 17 min 2 s with 3 tests failed (load time-outs), and the local sweep run
+reached the 40-minute limit set for it. No serial run was taken (a run of 40 minutes or more is of no interest); the
+serial figures are those cited above.
+
+The measurements are GitHub Actions runs of `.github/workflows/e2e-measure.yml` on the branch
+`feature/quality-improvements-plan-08-e2e-duration`, on `ubuntu-latest` with 4 CPUs (`nproc` 4), each target in its own
+job through `./mvnw verify -P<profile> -pl web-e2e -am`. The wall time of the run is the `run-shards: total … wall time`
+line of the runner (shard 1 alone first, then the others), the time of a shard its own summary line, the Maven run the
+`Total time` of the Maven log, both as the job summary of the workflow reports them. Re-measure: start E2E Measure by
+hand with the target and, optionally, the shard count. Retries are on in CI (`retries: 1`), so a test that passed on its retry counts as
+flaky.
+
+[cols="3,1,2,2,2,1"]
+|===
+|Run, target |Shards |Tests |Playwright wall time (per shard) |Maven run |Source
+
+|Default target (`-Pe2e`)
+|2 (the default)
+|1,005: 1,004 passed, 1 flaky
+|17 min 57 s (16 m 52 s, 17 m 39 s)
+|19 min 20 s
+|run `46628688161`
+
+|Default target (`-Pe2e`)
+|4
+|1,005: 1,004 passed, 1 flaky
+|23 min 1 s (18 m 22 s to 22 m 40 s)
+|24 min 55 s
+|run `46636179198`
+
+|Default target (`-Pe2e`)
+|6
+|1,005: 995 passed, 6 failed, 4 flaky
+|23 min 29 s
+|25 min 17 s
+|run `46636179198`
+
+|Sweep target (`-Pe2e-sweeps`)
+|2 (the default)
+|1,234: 1,234 passed
+|39 min 10 s
+|41 min 00 s
+|run `46628688161`
+|===
+
+The failures of the 6-shard run are 5 s visibility and URL time-outs and two assertions that "nothing was written"
+which counted three preview renders (`POST /api/v1/render/asciidoc`) sent by the test's own page; each was read against
+its spec and is load timing, not a dependence of one test on another (`web-e2e/README.adoc`, _Specs_). Every one of
+those tests passed at 2 and at 4 shards.
+
+What the runs show:
+
+* On a runner with 4 CPUs, more shards are slower: 2 shards took 18 minutes, 4 shards 23 minutes, 6 shards 23.5
+  minutes. Every shard runs a Chromium, a Vite dev server and a mock JVM, and they compete for the same 4 cores. The
+  default of `run-shards.js`, `min(4, max(1, floor(logical CPUs / 2)))`, gives 2 shards on that runner, the fastest
+  count measured; the default and its ceiling of 4 stay as they are.
+* The floor measured on 4 CPUs is about 18 minutes for the default target. The target of under 10 minutes (aim under 5)
+  is not reached on 4 CPUs; it needs about twice the CPU or less work per test.
+* Against the serial figures: the whole suite took about 66 minutes serially; the default target now takes 18 minutes
+  and the sweeps 39 minutes in a run of their own. The cited figures come from a loaded developer machine and these from
+  a CI runner, so the factor compares two machines. By the cited figures the tests of the default target took about 23
+  minutes of the serial run (66 minus the 43 of the sweeps), against 18 minutes at 2 shards, about 1.3 times; the
+  default run against the whole serial suite (66 against 18 minutes) is about 3.7 times faster, most of it from moving
+  the sweeps out.
+
+Open steps, none of them taken here: a runner with more CPUs; serving the built app (`vite preview`) in place of the
+dev server, which compiles a module when it is first requested; cheaper tests.
+
+The end-to-end suite runs in no CI build: the module is built with `skipPlaywrightTests` set, which only the profiles
+`e2e` and `e2e-sweeps` lift, and no workflow that runs on a pull request, a push, a schedule or in the merge queue
+(`maven.yml`, `integration-tests.yml`, `release.yml`, `scorecards.yml`, `dependency-review.yml`,
+`dependabot-auto-merge.yml`) nor `.github/project.yml` names either profile. `e2e-measure.yml` runs only when started by
+hand. Wiring the sweep target into CI after the merge is the open step of _Build and Test_.
 
 === Continuous integration
 
