@@ -15,8 +15,13 @@ import { BASE_URL, PORTS_ASSIGNED, SHARD, WEB_PORT, MOCK_PORT } from './tests/he
  *
  * - AUDIT_NOTARY_E2E_MAX_FAILURES: the failure limit of the process, 10 by default, 0 for no limit.
  * - PLAYWRIGHT_OUTPUT_DIR: the output base, `target` by default; the results and the HTML report go below it.
+ * - AUDIT_NOTARY_E2E_JSON: `1` adds the json reporter, which writes results.json to the output base; the sweeps
+ *   workflow sets it, and scripts/sweep-report.js merges the reports of the shards. Unset, the reporters are unchanged.
  */
 const OUTPUT_BASE = process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target';
+
+/** Whether the json reporter writes results.json (AUDIT_NOTARY_E2E_JSON=1). */
+const JSON_REPORT =process.env.AUDIT_NOTARY_E2E_JSON === '1';
 
 /** The two sweeps over every view: their own project and their own target. */
 const SWEEPS = [/(^|[\\/])a11y-sweep\.spec\.js$/, /(^|[\\/])theme-readability\.spec\.js$/];
@@ -52,6 +57,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { outputFolder: `${OUTPUT_BASE}/playwright-report`, open: 'never' }],
+    ...(JSON_REPORT ? [['json', { outputFile: `${OUTPUT_BASE}/results.json` }]] : []),
   ],
   globalSetup: './global-setup.js',
   use: {

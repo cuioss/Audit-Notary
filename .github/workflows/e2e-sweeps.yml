@@ -1,0 +1,205 @@
+# The two sweeps over every view (the accessibility sweep and the readability of both themes, -Pe2e-sweeps) after every
+# merge on main that touches the web code, so their findings are visible on main without slowing a pull request down.
+#
+# It does NOT gate anything: it must never be a required check, it does not run on pull_request, merge_group or
+# schedule, and no merge and no release reads its status. But a finding turns the run red: the last step fails the job
+# when the result says failed or infrastructure_error, so the latest commit status of main and the badge in README.md
+# stay red until the finding is fixed. The sweep step itself continues on error, so the summary (with one row per
+# failing test), one warning annotation per failing test (at most 50), the result file and the artifact are written in
+# every case. infrastructure_error means a failure of the workflow's own machinery (checkout, Java, the library
+# install, no Playwright report at all), not a sweep finding.
+#
+# CONTRACT, read by the project skills e2e-sweep-findings (.claude/skills/e2e-sweep-findings) and release
+# (.claude/skills/release): every job uploads the artifact `e2e-sweeps-<target>` (on a push: `e2e-sweeps-sweeps`),
+# which holds `sweep-result.json` (written by web-e2e/scripts/sweep-report.js; its fields are documented there) at its
+# root next to the Playwright output. Rename neither without changing both skills.
+#
+# A manual run (workflow_dispatch) chooses the target (default -Pe2e, sweeps -Pe2e-sweeps, or both, each in its own job)
+# and the shard count; it reports and ends the same way.
+#
+# The action pins are those of cuioss-organization's reusable-maven-integration-tests.yml at v0.46.0, which
+# integration-tests.yml calls. The Playwright browser is installed by the playwright-install execution of
+# web-e2e/pom.xml, as in every local run; the system libraries it needs are installed the way that reusable workflow
+# does it, with the Playwright version of web-e2e/package-lock.json.
+name: E2E Sweeps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web-app/**'
+      - 'web-e2e/**'
+      - 'web-mock/**'
+      - '.github/workflows/e2e-sweeps.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which target to run: default (-Pe2e), sweeps (-Pe2e-sweeps) or both, each in its own job'
+        type: choice
+        options: [both, default, sweeps]
+        default: both
+      shards:
+        description: 'Shard count (-Daudit-notary.e2e.shards); empty = the default of run-shards.js'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Quick successive merges do not pile up runs: a newer run on the same ref replaces the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # A push runs the sweeps target only; a manual run follows its target input.
+        target: ${{ fromJSON(github.event_name == 'push' && '["sweeps"]' || (inputs.target == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target))) }}
+    env:
+      E2E_TARGET: ${{ matrix.target }}
+      E2E_PROFILE: ${{ matrix.target == 'sweeps' && 'e2e-sweeps' || 'e2e' }}
+      E2E_SHARDS: ${{ inputs.shards }}
+      MAVEN_LOG: web-e2e/target/maven-${{ matrix.target }}.log
+      # playwright.config.js adds its json reporter (results.json per shard), which sweep-report.js reads.
+      AUDIT_NOTARY_E2E_JSON: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      # Restore only: this run does not write the shared cache.
+      - name: Restore Maven packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Validate the shard input
+        shell: bash
+        run: |
+          if [ -n "$E2E_SHARDS" ] && ! [[ "$E2E_SHARDS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid shards input '$E2E_SHARDS' (expected a positive integer or empty)"
+            exit 1
+          fi
+
+      # The browser itself comes from the playwright-install execution of web-e2e/pom.xml; this step installs only the
+      # system libraries of Chromium, with the Playwright version the lock file pins.
+      - name: Install the system libraries of Playwright's Chromium
+        shell: bash
+        run: |
+          PW_VERSION=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["packages"]["node_modules/@playwright/test"]["version"])' web-e2e/package-lock.json)
+          echo "Playwright ${PW_VERSION}"
+          npx --yes playwright@"$PW_VERSION" install-deps chromium
+
+      # A red run does not end the job here: the exit code goes to the step output exit-code, the steps below run
+      # either way, and the last step fails the job from the sweep result.
+      - name: Run the ${{ matrix.target }} target
+        id: run
+        continue-on-error: true
+        shell: bash
+        run: |
+          args=(-B --no-transfer-progress verify "-P${E2E_PROFILE}" -pl web-e2e -am -Dskip.npm.test=true)
+          if [ -n "$E2E_SHARDS" ]; then
+            args+=("-Daudit-notary.e2e.shards=${E2E_SHARDS}")
+          fi
+          mkdir -p "$(dirname "$MAVEN_LOG")"
+          echo ">>> ./mvnw ${args[*]}"
+          # Without pipefail the pipeline does not end the script, so the exit code of Maven can be recorded.
+          set +o pipefail
+          ./mvnw "${args[@]}" 2>&1 | tee "$MAVEN_LOG"
+          status=${PIPESTATUS[0]}
+          echo "exit-code=${status}" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      - name: Write the job summary
+        if: always()
+        shell: bash
+        env:
+          MAVEN_EXIT_CODE: ${{ steps.run.outputs.exit-code }}
+        run: |
+          {
+            echo "## E2E sweeps: ${E2E_TARGET} (-P${E2E_PROFILE})"
+            echo ""
+            echo "- Runner CPUs (nproc): $(nproc)"
+            echo "- Shards input: ${E2E_SHARDS:-(empty, the default of run-shards.js)}"
+            echo "- Maven exit code: ${MAVEN_EXIT_CODE:-(none, the run did not start)}"
+            if [ -f "$MAVEN_LOG" ]; then
+              shards_line=$(grep -oE 'run-shards: [0-9]+ shards' "$MAVEN_LOG" | head -n 1 || true)
+              echo "- Shard count: ${shards_line:-no run-shards start line (a single-process run prints none)}"
+              maven_time=$(grep -oE 'Total time: +[^ ].*' "$MAVEN_LOG" | tail -n 1 || true)
+              echo "- Maven wall time: ${maven_time:-not found in the log}"
+              echo ""
+              echo '```text'
+              grep -oE 'run-shards: total .*' "$MAVEN_LOG" || echo "no run-shards total line"
+              grep -oE '\[[0-9]+/[0-9]+\] (exit [0-9]+|interrupted|not started).*' "$MAVEN_LOG" || echo "no per-shard summary lines"
+              echo '```'
+            else
+              echo "- No Maven log: the run did not start"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Writes web-e2e/target/sweep-result.json, appends the table of failing tests to the job summary and prints one
+      # warning annotation per failing test (at most 50). It fails only when no Playwright report could be read; the
+      # step continues on error so that the upload below runs and the last step names the outcome.
+      - name: Write the sweep result
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: npm run sweep-report --prefix web-e2e -- "--target=${E2E_TARGET}"
+
+      - name: Upload the sweep result and the Playwright output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # The artifact name is part of the contract in the header comment.
+          name: e2e-sweeps-${{ matrix.target }}
+          path: |
+            web-e2e/target/
+            !web-e2e/target/node/
+          if-no-files-found: warn
+          retention-days: 30
+          overwrite: true
+
+      # The job's colour: green only for a passed result; failed, infrastructure_error or no result file end it red.
+      - name: End red when the sweeps found problems
+        if: always()
+        shell: bash
+        run: |
+          result=web-e2e/target/sweep-result.json
+          if [ ! -f "$result" ]; then
+            echo "::error::No sweep result (${result}): the run ended before sweep-report.js wrote one"
+            exit 1
+          fi
+          status=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("status", "missing"))' "$result")
+          case "$status" in
+            passed)
+              echo "Sweep result: passed"
+              ;;
+            failed)
+              echo "::error::Sweep result: failed (the sweeps found problems; see the summary and sweep-result.json)"
+              exit 1
+              ;;
+            infrastructure_error)
+              echo "::error::Sweep result: infrastructure_error (the run itself broke; no sweep verdict)"
+              exit 1
+              ;;
+            *)
+              echo "::error::Sweep result: unknown status '${status}'"
+              exit 1
+              ;;
+          esac

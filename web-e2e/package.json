@@ -13,6 +13,7 @@
     "test": "playwright test",
     "test:e2e": "node scripts/run-shards.js --project=desktop --project=phone",
     "test:sweeps": "node scripts/run-shards.js --project=sweeps",
+    "sweep-report": "node scripts/sweep-report.js",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "lint": "eslint . && prettier --check \"**/*.js\" && node scripts/guard-ports.js",

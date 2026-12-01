@@ -11,6 +11,9 @@
  * - AUDIT_NOTARY_E2E_MAX_FAILURES: read by playwright.config.js, the failure limit of each shard. When one shard stops
  *   at its limit, the others are interrupted, so a red run ends early.
  * - PLAYWRIGHT_OUTPUT_DIR: the output base, `target` by default.
+ * - AUDIT_NOTARY_E2E_JSON: `1` leaves the reporters to playwright.config.js, which then adds the json reporter
+ *   (results.json per shard, read by scripts/sweep-report.js) next to `list` and `html`; otherwise every process
+ *   runs with `--reporter=list`, which replaces the reporters of the configuration.
  *
  * Shard 1 starts alone and the others follow once its global setup has written its ready marker, so the build of
  * web-mock and the first preparation of the dev server run once. Every output line carries the prefix `[i/N]`; the
@@ -38,6 +41,12 @@ const READY_POLL_MS = 500;
 
 /** The line Playwright prints when a run stops at its `maxFailures` limit. */
 const STOPPED_AT_LIMIT = /Testing stopped early after \d+ maximum allowed failures/;
+
+/**
+ * The reporter argument of every process: none with AUDIT_NOTARY_E2E_JSON=1, so the reporters of
+ * playwright.config.js (json included) apply; `--reporter=list` otherwise.
+ */
+const REPORTER_ARGS = process.env.AUDIT_NOTARY_E2E_JSON === '1' ? [] : ['--reporter=list'];
 
 /** The counts of Playwright's final summary, for example `  12 passed (3.4m)`. */
 const SUMMARY_COUNT = /^\s*(\d+) (passed|failed|flaky|skipped|did not run|interrupted)\b/;
@@ -88,7 +97,7 @@ function formatDuration(millis) {
  * @param {string[]} args the arguments passed to `playwright test`
  */
 function runSingle(args) {
-  const child = spawn(process.execPath, [PLAYWRIGHT_CLI, 'test', '--reporter=list', ...args], {
+  const child = spawn(process.execPath, [PLAYWRIGHT_CLI, 'test', ...REPORTER_ARGS, ...args], {
     cwd: ROOT,
     stdio: 'inherit',
   });
@@ -137,7 +146,7 @@ class Shard {
     this.started = true;
     this.child = spawn(
       process.execPath,
-      [PLAYWRIGHT_CLI, 'test', '--reporter=list', `--shard=${this.index}/${this.total}`, ...args],
+      [PLAYWRIGHT_CLI, 'test', ...REPORTER_ARGS, `--shard=${this.index}/${this.total}`, ...args],
       {
         cwd: ROOT,
         env: {
