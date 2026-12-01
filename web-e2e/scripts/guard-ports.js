@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
  * Fails when a port literal of the suite appears outside tests/helpers/ports.js, so a port is changed in one
- * place only.
+ * place only. Every script of scripts/ is checked as well, the shard runner included; the two base ports come from
+ * ports.js, so this guard names no port itself.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_MOCK_PORT, DEFAULT_WEB_PORT } from '../tests/helpers/ports.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ALLOWED = new Set([
-  path.join('tests', 'helpers', 'ports.js'),
-  path.join('scripts', 'guard-ports.js'),
-]);
-const PORT = /\b(5173|7420)\b/;
+const ALLOWED = new Set([path.join('tests', 'helpers', 'ports.js')]);
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from the two numeric constants of ports.js
+const PORT = new RegExp(`\\b(${DEFAULT_WEB_PORT}|${DEFAULT_MOCK_PORT})\\b`);
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

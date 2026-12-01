@@ -1,20 +1,58 @@
 import { defineConfig, devices } from '@playwright/test';
-import { BASE_URL, PORTS_ASSIGNED, WEB_PORT, MOCK_PORT } from './tests/helpers/ports.js';
+import { BASE_URL, PORTS_ASSIGNED, SHARD, WEB_PORT, MOCK_PORT } from './tests/helpers/ports.js';
 
 /**
  * The end-to-end suite (doc/specification/testing.adoc): the Vite dev server of web-app, whose `/api` and
- * `/mock` go to web-mock, which the global setup starts. One worker: the mock is one shared instance whose
- * profile the tests switch.
+ * `/mock` go to web-mock, which the global setup starts.
+ *
+ * One worker per process: the mock is one instance whose profile the tests switch. A sharded run
+ * (scripts/run-shards.js) starts one process per shard, each with its own ports, its own mock, its own dev server
+ * with its own dependency cache, and its own output directory.
+ *
+ * Three projects: `desktop` and `phone` are the functional suite, `sweeps` the two sweeps over every view (the
+ * accessibility sweep and the readability of both themes). Two targets run them: `npm run test:e2e` (desktop and
+ * phone) and `npm run test:sweeps` (sweeps); a bare `playwright test` runs all three.
+ *
+ * - AUDIT_NOTARY_E2E_MAX_FAILURES: the failure limit of the process, 10 by default, 0 for no limit.
+ * - PLAYWRIGHT_OUTPUT_DIR: the output base, `target` by default; the results and the HTML report go below it.
  */
+const OUTPUT_BASE = process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target';
+
+/** The two sweeps over every view: their own project and their own target. */
+const SWEEPS = [/(^|[\\/])a11y-sweep\.spec\.js$/, /(^|[\\/])theme-readability\.spec\.js$/];
+
+/** The phone project's tests. */
+const MOBILE = /(^|[\\/])mobile\.spec\.js$/;
+
+/**
+ * The failure limit of the process: after that many failed tests it stops.
+ *
+ * @returns {number} a non-negative integer; 0 means no limit
+ */
+function maxFailures() {
+  const raw = (process.env.AUDIT_NOTARY_E2E_MAX_FAILURES ?? '').trim();
+  if (raw === '') return 10;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(
+      `Invalid AUDIT_NOTARY_E2E_MAX_FAILURES: "${raw}". Expected a non-negative integer.`,
+    );
+  }
+  return Number(raw);
+}
+
 export default defineConfig({
   testDir: './tests',
-  outputDir: `${process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target'}/test-results`,
-  fullyParallel: false,
+  outputDir: `${OUTPUT_BASE}/test-results`,
+  fullyParallel: true,
   workers: 1,
+  maxFailures: maxFailures(),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 30_000,
-  reporter: [['list'], ['html', { outputFolder: 'target/playwright-report', open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: `${OUTPUT_BASE}/playwright-report`, open: 'never' }],
+  ],
   globalSetup: './global-setup.js',
   use: {
     baseURL: BASE_URL,
@@ -26,12 +64,22 @@ export default defineConfig({
   webServer: {
     command: `npm run dev --prefix ../web-app -- --port ${WEB_PORT} --strictPort`,
     url: BASE_URL,
-    env: { AUDIT_NOTARY_WEB_PORT: String(WEB_PORT), AUDIT_NOTARY_MOCK_PORT: String(MOCK_PORT) },
+    env: {
+      AUDIT_NOTARY_WEB_PORT: String(WEB_PORT),
+      AUDIT_NOTARY_MOCK_PORT: String(MOCK_PORT),
+      // Each shard's dev server has its own dependency cache (web-app/vite.config.ts).
+      AUDIT_NOTARY_VITE_CACHE_DIR: `node_modules/.vite-e2e-${SHARD}`,
+    },
     reuseExistingServer: !process.env.CI && !PORTS_ASSIGNED,
     timeout: 60_000,
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec\.js/ },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.js/ },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: [MOBILE, ...SWEEPS],
+    },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: MOBILE },
+    { name: 'sweeps', use: { ...devices['Desktop Chrome'] }, testMatch: SWEEPS },
   ],
 });

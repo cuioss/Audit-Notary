@@ -11,7 +11,8 @@
     <packaging>pom</packaging>
     <name>Audit Notary Web E2E</name>
     <description>The end-to-end suite of the web app: Playwright and axe-core against the Vite dev server of web-app and
-        the mock server web-mock (doc/specification/testing.adoc, AUN-TEST-1). Runs with the profile e2e.
+        the mock server web-mock (doc/specification/testing.adoc, AUN-TEST-1). Runs with the profile e2e, the two sweeps
+        over every view with the profile e2e-sweeps.
     </description>
 
     <properties>
@@ -21,9 +22,19 @@
         <skip.lint>false</skip.lint>
         <!-- Skipped in the default build, which has no browser; -Pe2e runs the suite. -->
         <skipPlaywrightTests>true</skipPlaywrightTests>
-        <!-- Empty: the ports of web-e2e/tests/helpers/ports.js (5173 and 7420) apply. -->
+        <!-- Empty: the ports of web-e2e/tests/helpers/ports.js (5173 and 7420) apply. A sharded run uses the port
+             plus the shard index minus one for each shard. -->
         <audit-notary.e2e.webPort/>
         <audit-notary.e2e.mockPort/>
+        <!-- The shard count of scripts/run-shards.js (AUDIT_NOTARY_E2E_SHARDS). Empty: the runner's default,
+             min(4, max(1, logical CPUs / 2)); -Daudit-notary.e2e.shards=1 runs the suite as one process. -->
+        <audit-notary.e2e.shards/>
+        <!-- The failure limit of each shard process (AUDIT_NOTARY_E2E_MAX_FAILURES). Empty: 10; 0: no limit. When a
+             shard stops at its limit, the runner interrupts the others. -->
+        <audit-notary.e2e.maxFailures/>
+        <!-- The npm script the execution playwright-test runs: test:e2e (desktop and phone) with the profile e2e,
+             test:sweeps (the two sweeps over every view) with the profile e2e-sweeps. -->
+        <audit-notary.e2e.npmScript>test:e2e</audit-notary.e2e.npmScript>
     </properties>
 
     <dependencies>
@@ -49,6 +60,8 @@
                     <environmentVariables>
                         <AUDIT_NOTARY_WEB_PORT>${audit-notary.e2e.webPort}</AUDIT_NOTARY_WEB_PORT>
                         <AUDIT_NOTARY_MOCK_PORT>${audit-notary.e2e.mockPort}</AUDIT_NOTARY_MOCK_PORT>
+                        <AUDIT_NOTARY_E2E_SHARDS>${audit-notary.e2e.shards}</AUDIT_NOTARY_E2E_SHARDS>
+                        <AUDIT_NOTARY_E2E_MAX_FAILURES>${audit-notary.e2e.maxFailures}</AUDIT_NOTARY_E2E_MAX_FAILURES>
                         <PLAYWRIGHT_OUTPUT_DIR>${project.build.directory}</PLAYWRIGHT_OUTPUT_DIR>
                         <PW_TEST_HTML_REPORT_OPEN>never</PW_TEST_HTML_REPORT_OPEN>
                     </environmentVariables>
@@ -99,14 +112,17 @@
                             <skip>${skipPlaywrightTests}</skip>
                         </configuration>
                     </execution>
+                    <!-- The npm script of audit-notary.e2e.npmScript, which runs scripts/run-shards.js. The npm goal
+                         takes its own skip, as npm-lint does, so the skip.npm of check-npm-install does not skip the
+                         suite. -->
                     <execution>
                         <id>playwright-test</id>
                         <goals>
-                            <goal>npx</goal>
+                            <goal>npm</goal>
                         </goals>
                         <phase>integration-test</phase>
                         <configuration>
-                            <arguments>playwright test --reporter=list</arguments>
+                            <arguments>run ${audit-notary.e2e.npmScript}</arguments>
                             <skip>${skipPlaywrightTests}</skip>
                         </configuration>
                     </execution>
@@ -160,10 +176,20 @@
     </build>
 
     <profiles>
+        <!-- The functional suite (desktop and phone), sharded: npm run test:e2e. -->
         <profile>
             <id>e2e</id>
             <properties>
                 <skipPlaywrightTests>false</skipPlaywrightTests>
+            </properties>
+        </profile>
+        <!-- The two sweeps over every view, sharded: npm run test:sweeps
+             (./mvnw verify -Pe2e-sweeps -pl web-e2e -am). -->
+        <profile>
+            <id>e2e-sweeps</id>
+            <properties>
+                <skipPlaywrightTests>false</skipPlaywrightTests>
+                <audit-notary.e2e.npmScript>test:sweeps</audit-notary.e2e.npmScript>
             </properties>
         </profile>
         <profile>
