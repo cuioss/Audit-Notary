@@ -59,12 +59,16 @@ function shardCount() {
 }
 
 /**
- * The output base of the run, resolved against this module.
+ * Formats the counts of a summary.
  *
- * @returns {string} an absolute directory
+ * @param {Record<string, number>} counts the count per outcome
+ * @returns {string} for example `12 passed, 1 failed`, or `no summary` when there is none
  */
-function outputBase() {
-  return path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
+function formatCounts(counts) {
+  const text = Object.entries(counts)
+    .map(([name, count]) => `${count} ${name}`)
+    .join(', ');
+  return text || 'no summary';
 }
 
 /**
@@ -207,12 +211,9 @@ class Shard {
   /** @returns {string} the summary line of the shard */
   summary() {
     if (!this.started) return `${this.prefix} not started`;
-    const counts = Object.entries(this.counts)
-      .map(([name, count]) => `${count} ${name}`)
-      .join(', ');
     const state = this.interrupted ? 'interrupted' : `exit ${this.exitCode}`;
     const limit = this.stoppedAtLimit ? ', stopped at the failure limit' : '';
-    return `${this.prefix} ${state}${limit}: ${counts || 'no summary'} in ${formatDuration(this.durationMs)}`;
+    return `${this.prefix} ${state}${limit}: ${formatCounts(this.counts)} in ${formatDuration(this.durationMs)}`;
   }
 }
 
@@ -239,7 +240,7 @@ async function waitUntilReady(shard) {
  */
 async function runSharded(total, args) {
   const startedAt = Date.now();
-  const base = outputBase();
+  const base = path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
   const shards = Array.from({ length: total }, (_, i) => new Shard(i + 1, total, base));
   let stopping = false;
   const stopOthers = (origin) => {
@@ -273,11 +274,8 @@ async function runSharded(total, args) {
     for (const [name, count] of Object.entries(shard.counts))
       totals[name] = (totals[name] ?? 0) + count;
   }
-  const total_ = Object.entries(totals)
-    .map(([name, count]) => `${count} ${name}`)
-    .join(', ');
   console.info(
-    `run-shards: total ${total_ || 'no summary'}; wall time ${formatDuration(Date.now() - startedAt)}`,
+    `run-shards: total ${formatCounts(totals)}; wall time ${formatDuration(Date.now() - startedAt)}`,
   );
   const failed = shards.some(
     (shard) => !shard.started || shard.interrupted || shard.exitCode !== 0,

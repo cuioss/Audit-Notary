@@ -87,14 +87,11 @@ module (see _Cold start_). Then it writes the ready marker `.ready` into the out
 waits for, and after the suite it stops the mock with `web-mock/stop.sh -p <port>`
 
 |`scripts/run-shards.js`
-|The shard runner of `npm run test:e2e` and `npm run test:sweeps` (see _Running_): the shard count, one process per shard
-with its index, its output directory and the prefix `[i/N]`, the start of the others after the ready marker of shard 1,
-the interruption of the others when one stops at its failure limit, the summary per shard
+|The shard runner of `npm run test:e2e` and `npm run test:sweeps` (see _Running_)
 
 |`tests/helpers/ports.js`
-|The ports, the only place that names them (`scripts/guard-ports.js`): the base ports `AUDIT_NOTARY_WEB_PORT` (5173) and
-`AUDIT_NOTARY_MOCK_PORT` (7420), and for a shard (`AUDIT_NOTARY_E2E_SHARD`) the base plus the index minus one;
-`portsFor(shard)` gives the pair of any shard
+|The ports, the only place that names them (`scripts/guard-ports.js`; see _Running_); `portsFor(shard)` gives the pair
+of any shard
 
 |`tests/helpers/mock.js`
 |The control routes: `useScenario` (profile, optionally `name#state`; it checks that the answer of the mock names the
