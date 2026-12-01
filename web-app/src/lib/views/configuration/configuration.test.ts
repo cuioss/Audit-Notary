@@ -79,6 +79,29 @@ async function editAge(value = 'PT10M'): Promise<void> {
   await fireEvent.input(field(AGE), { target: { value } });
 }
 
+/**
+ * @returns the open dialog of a name, looked for among the open dialogs: a role query over the whole page decides for every
+ * element of the form whether it is hidden, and costs seconds with each try of `findByRole`
+ */
+async function dialogNamed(name: string): Promise<HTMLElement> {
+  const dialog = await waitFor(() => {
+    const named = [...document.querySelectorAll<HTMLElement>('dialog[open]')].filter(
+      (candidate) => candidate.getAttribute('aria-label') === name,
+    );
+    expect(named, `one open dialog named ${name}`).toHaveLength(1);
+    return named[0];
+  });
+  expect(dialog).toHaveAccessibleName(name);
+  return dialog;
+}
+
+/** @returns the act that adds a row to a table of the form, looked for in the table's place for it */
+function addRowAct(table: HTMLElement): HTMLElement {
+  const place = table.querySelector<HTMLElement>('.table__add');
+  if (!place) throw new Error('The table draws no act of adding.');
+  return within(place).getByRole('button', { name: 'Add row' });
+}
+
 /** Presses the act that saves. */
 async function save(): Promise<void> {
   await fireEvent.click(screen.getByTestId('configuration-save'));
@@ -87,15 +110,22 @@ async function save(): Promise<void> {
 describe('reading the configuration', () => {
   it('shows the form in the words of the domain, the facts in the margin and no notice for a head in force', async () => {
     await open();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Configuration');
+    // The head, the tables and the headings are read from the elements themselves: a role query decides for every element
+    // of the form whether it is hidden, and over this form that costs seconds.
+    expect(document.querySelector('h1')).toHaveTextContent('Configuration');
     // The sections of the form carry the catalogue's words, never the names of the file.
     const form = screen.getByTestId('configuration-form');
-    for (const table of ['Repositories', 'Access', 'Categories']) {
-      expect(within(form).getByRole('table', { name: table })).toBeInTheDocument();
+    for (const [list, table] of [
+      ['repositories', 'Repositories'],
+      ['rights', 'Access'],
+      ['categories', 'Categories'],
+    ]) {
+      expect(form.querySelector(`[data-testid="table--${list}"] table`)).toHaveAccessibleName(table);
     }
-    for (const heading of ['Confirming identity again', 'Web app']) {
-      expect(within(form).getByRole('heading', { name: heading })).toBeInTheDocument();
-    }
+    const headings = [...form.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) =>
+      heading.textContent?.trim(),
+    );
+    expect(headings).toEqual(expect.arrayContaining(['Confirming identity again', 'Web app']));
     expect(form).not.toHaveTextContent(/step-up|\bacr\b|\bamr\b|\bmcp\b|yaml|schema/i);
     expect(screen.queryByTestId('head-notice')).not.toBeInTheDocument();
     const facts = screen.getByTestId('configuration-facts');
@@ -172,10 +202,8 @@ describe('reading the configuration', () => {
 
   it('edits the actions of a right as a table of one column inside the row, and adds a right that can be completed', async () => {
     const kit = await open();
-    await fireEvent.click(
-      within(screen.getByTestId('table--rights')).getByRole('button', { name: 'Add row' }),
-    );
-    const dialog = await screen.findByRole('dialog', { name: 'Access: new row' });
+    await fireEvent.click(addRowAct(screen.getByTestId('table--rights')));
+    const dialog = await dialogNamed('Access: new row');
     await fireEvent.input(within(dialog).getByLabelText(/^Group/), {
       target: { value: 'auditors' },
     });
@@ -183,8 +211,8 @@ describe('reading the configuration', () => {
       target: { value: 'samm-assessments' },
     });
     const actions = within(dialog).getByTestId('table--actions');
-    await fireEvent.click(within(actions).getByRole('button', { name: 'Add row' }));
-    const inner = await screen.findByRole('dialog', { name: 'Rights: new row' });
+    await fireEvent.click(addRowAct(actions));
+    const inner = await dialogNamed('Rights: new row');
     // The offered values are the words of the actions, never their names.
     const options = [
       ...within(inner)
@@ -217,10 +245,11 @@ describe('reading the configuration', () => {
 
   it('offers the categories and their document types by name, in the list of categories', async () => {
     await open();
-    await fireEvent.click(
-      within(screen.getByTestId('table--categories')).getByRole('button', { name: 'Edit row 1' }),
-    );
-    const dialog = await screen.findByRole('dialog', { name: 'Categories: row 1' });
+    const first = screen
+      .getByTestId('table--categories')
+      .querySelector<HTMLElement>('tr[data-row="0"]') as HTMLElement;
+    await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await dialogNamed('Categories: row 1');
     const ids = [
       ...within(dialog)
         .getByLabelText(/^Category/)
@@ -665,8 +694,11 @@ describe('confirming the identity', () => {
   });
 
   it('asks for the password in a dialog and sends it with the save, where the installation confirms so', async () => {
-    const kit = await open('config-admin#configuration-step-up');
+    // The installation confirms by password from the start: set after the form is drawn, the status would update it once more.
+    const kit = await useProfile('config-admin#configuration-step-up');
     status.set({ ...(await apiClient.getStatus()), stepUp: 'password' });
+    render(ConfigurationView, {});
+    await screen.findByTestId('configuration-sheet');
     await editAge();
     await save();
     const input = screen.getByTestId('configuration-password');
