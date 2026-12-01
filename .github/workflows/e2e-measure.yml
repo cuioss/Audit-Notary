@@ -38,19 +38,22 @@ concurrency:
 
 jobs:
   e2e:
-    name: e2e (${{ matrix.target }})
+    name: e2e (${{ matrix.target }}${{ matrix.shards && format(', {0} shards', matrix.shards) || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
     strategy:
       fail-fast: false
+      # TEMPORARY (PLAN-08): the push matrix (the default target at 4 and at 6 shards, one job each, no sweeps) is
+      # removed together with the push trigger. A manual run takes the target from its input and sets no matrix shards,
+      # so E2E_SHARDS falls back to the shards input exactly as before.
       matrix:
-        target: ${{ fromJSON((inputs.target || 'both') == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target)) }}
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"target":"default","shards":"4"},{"target":"default","shards":"6"}]' || ((inputs.target || 'both') == 'both' && '[{"target":"default"},{"target":"sweeps"}]' || format('[{{"target":"{0}"}}]', inputs.target))) }}
     env:
       E2E_TARGET: ${{ matrix.target }}
       E2E_PROFILE: ${{ matrix.target == 'sweeps' && 'e2e-sweeps' || 'e2e' }}
-      E2E_SHARDS: ${{ inputs.shards || '' }}
+      E2E_SHARDS: ${{ matrix.shards || inputs.shards || '' }}
       MAVEN_LOG: web-e2e/target/maven-${{ matrix.target }}.log
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,7 +110,7 @@ jobs:
             echo "## E2E measure: ${E2E_TARGET} (-P${E2E_PROFILE})"
             echo ""
             echo "- Runner CPUs (nproc): $(nproc)"
-            echo "- Shards input: ${E2E_SHARDS:-(empty, the default of run-shards.js)}"
+            echo "- Shards requested: ${E2E_SHARDS:-(empty, the default of run-shards.js)}"
             if [ -f "$MAVEN_LOG" ]; then
               shards_line=$(grep -oE 'run-shards: [0-9]+ shards' "$MAVEN_LOG" | head -n 1 || true)
               echo "- Shard count: ${shards_line:-no run-shards start line (a single-process run prints none)}"
@@ -127,7 +130,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-measure-${{ matrix.target }}-${{ github.run_attempt }}
+          name: e2e-measure-${{ matrix.target }}-shards-${{ env.E2E_SHARDS || 'default' }}-${{ github.run_attempt }}
           path: |
             web-e2e/target/
             !web-e2e/target/node/
