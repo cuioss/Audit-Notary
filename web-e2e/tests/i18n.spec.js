@@ -27,7 +27,8 @@ test('switching to German shows every text in German and keeps the choice', asyn
   expect(missing).toEqual([]);
 });
 
-test('the catalogue answers both languages and refuses another', async ({ page }) => {
+test('the catalogue answers both languages and refuses another', async ({ page, request }) => {
+  await useScenario(request, 'workshop');
   await login(page, '/');
   const english = await (await page.request.get('/api/v1/messages?lang=en')).json();
   const german = await (await page.request.get('/api/v1/messages?lang=de')).json();
