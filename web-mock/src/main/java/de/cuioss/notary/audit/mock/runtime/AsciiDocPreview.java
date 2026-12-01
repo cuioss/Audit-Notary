@@ -64,7 +64,7 @@ final class AsciiDocPreview {
             lines.forEach(line -> list.append("<li>").append(inline(line.substring(ITEM.length()))).append("</li>"));
             return list.append("</ul>").toString();
         }
-        var heading = lines.size() == 1 ? HEADING.matcher(lines.get(0)) : null;
+        var heading = lines.size() == 1 ? HEADING.matcher(lines.getFirst()) : null;
         if (heading != null && heading.matches()) {
             int level = heading.group(1).length();
             return "<h" + level + ">" + inline(heading.group(2)) + "</h" + level + ">";

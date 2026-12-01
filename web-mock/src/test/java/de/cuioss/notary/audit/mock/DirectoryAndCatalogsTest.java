@@ -12,6 +12,11 @@ package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
+import de.cuioss.notary.audit.mock.scenario.Requirement;
+import de.cuioss.notary.audit.mock.scenario.Route;
+import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
+import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -19,12 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
-import de.cuioss.notary.audit.mock.scenario.Requirement;
-import de.cuioss.notary.audit.mock.scenario.Route;
-import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
-import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -45,6 +44,7 @@ import static de.cuioss.notary.audit.mock.MockClient.json;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -436,7 +436,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("service:identity-provider", effective.path("decidedBy").path("integrity").asText()),
                         () -> assertEquals("service:customer-portal", effective.path("decidedBy").path("availability").asText()),
                         () -> assertEquals(List.of("service:identity-provider(1)", "service:payment-api(1)",
-                                "external:cloud-hosting(2)", "external:psp-provider(2)", "service:customer-db(2)"),
+                                        "external:cloud-hosting(2)", "external:psp-provider(2)", "service:customer-db(2)"),
                                 refs(effective)),
                         () -> assertTrue(effective.path("cycle").isNull()));
             }
@@ -1019,7 +1019,7 @@ class DirectoryAndCatalogsTest {
         }
 
         private void assertNotEqualsText(JsonNode first, JsonNode second) {
-            assertFalse(first.asText().equals(second.asText()), first.asText());
+            assertNotEquals(first.asText(), second.asText(), first.asText());
         }
 
         @Test

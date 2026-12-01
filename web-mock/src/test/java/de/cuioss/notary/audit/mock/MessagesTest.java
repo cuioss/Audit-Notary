@@ -158,7 +158,7 @@ class MessagesTest {
     private static Set<String> fixtureKeys(String language) throws IOException {
         var properties = new Properties();
         try (var in = MessagesTest.class.getClassLoader().getResourceAsStream(
-                MessageCatalogue.FIXTURE_DIRECTORY + "/messages_" + language + ".properties")) {
+                     MessageCatalogue.FIXTURE_DIRECTORY + "/messages_" + language + ".properties")) {
             assertNotNull(in);
             properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         }

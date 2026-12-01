@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.mock.scenario;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -376,7 +378,8 @@ class ScenarioLoaderTest {
         @Test
         @DisplayName("that needs one and has none")
         void shouldRefuseMissingDataFile() {
-            var message = rejectionWith(node -> { });
+            var message = rejectionWith(node -> {
+            });
             assertTrue(message.contains("GET /api/v1/search.handler") && message.contains("needs a data_file"), message);
         }
 
@@ -555,7 +558,7 @@ class ScenarioLoaderTest {
         @DisplayName("the rights on the reserved alias configuration are known actions, for a right and for a requires")
         void shouldKnowTheRightsOfTheConfiguration() {
             var root = valid();
-            var rights = (com.fasterxml.jackson.databind.node.ArrayNode) root.path("rights");
+            var rights = (ArrayNode) root.path("rights");
             rights.addObject().put("repository", "configuration").putArray("actions").add("administer-categories")
                     .add("administer-configuration");
             ((ObjectNode) root.path("routes")).putObject("GET /api/v1/admin/configuration").put("status", 200).putObject("requires")
@@ -563,7 +566,7 @@ class ScenarioLoaderTest {
             var scenario = loader.read("sample.json", root);
             assertAll(
                     () -> assertTrue(scenario.rights().stream().anyMatch(right -> "configuration".equals(right.repository())
-                            && right.actions().equals(java.util.List.of("administer-categories", "administer-configuration")))),
+                            && right.actions().equals(List.of("administer-categories", "administer-configuration")))),
                     () -> assertTrue(scenario.routes().get("GET /api/v1/admin/configuration").requires().heldBy(scenario.rights())));
         }
 

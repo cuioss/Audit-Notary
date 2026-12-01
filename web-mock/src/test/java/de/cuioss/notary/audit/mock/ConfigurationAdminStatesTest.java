@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -100,9 +101,9 @@ class ConfigurationAdminStatesTest {
         assertConsistentRead(readFile, installed);
         assertValueIsTheAppliedCommit(readFile);
         assertAll(state,
-                () -> assertEquals(read.path("head").path("commit"), history.get(0).path("commit")),
+                () -> assertEquals(read.path("head").path("commit"), history.getFirst().path("commit")),
                 () -> assertEquals(List.of(true), history.stream().map(r -> r.path("head").asBoolean()).filter(h -> h).toList(), "one head"),
-                () -> assertTrue(history.get(0).path("head").asBoolean()),
+                () -> assertTrue(history.getFirst().path("head").asBoolean()),
                 () -> assertEquals(read.path("applied").isNull() ? List.of() : List.of(read.path("applied").path("commit").asText()),
                         history.stream().filter(r -> "APPLIED".equals(r.path("status").asText())).map(r -> r.path("commit").asText()).toList()),
                 () -> assertEquals(1, history.stream().filter(r -> "APPLIED".equals(r.path("status").asText())).count()
@@ -199,9 +200,9 @@ class ConfigurationAdminStatesTest {
                 var switches = answer(client, "PUT", CONFIG, 422, "VALIDATION").path("errors");
                 var faulty = (ObjectNode) value.deepCopy();
                 ((ObjectNode) faulty.path("categories").get(0)).putArray("exclude-kinds").add("scope");
-                ((com.fasterxml.jackson.databind.node.ArrayNode) faulty.path("categories")).addObject().put("id", "supplier-assessment");
-                ((com.fasterxml.jackson.databind.node.ArrayNode) faulty.path("categories")).addObject().put("id", "warranty");
-                var repositories = (com.fasterxml.jackson.databind.node.ArrayNode) faulty.path("repositories");
+                ((ArrayNode) faulty.path("categories")).addObject().put("id", "supplier-assessment");
+                ((ArrayNode) faulty.path("categories")).addObject().put("id", "warranty");
+                var repositories = (ArrayNode) faulty.path("repositories");
                 for (int i = repositories.size() - 1; i >= 0; i--) {
                     if ("supplier-assessments".equals(repositories.get(i).path("alias").asText())) {
                         repositories.remove(i);
@@ -216,7 +217,7 @@ class ConfigurationAdminStatesTest {
                                 "the repository that the category needs is not configured in the value"),
                         () -> assertEquals("supplier-assessment", faulty.at(switches.get(1).path("pointer").asText()).asText()),
                         () -> assertTrue(CategoryAdminTest.KINDS.get("samm").stream()
-                                .anyMatch(k -> "assessment".equals(k.get(0)) && "scope".equals(k.get(2)))),
+                                .anyMatch(k -> "assessment".equals(k.getFirst()) && "scope".equals(k.get(2)))),
                         () -> assertTrue(list(switches).stream().allMatch(e -> resolves(faulty, e.path("pointer").asText()))));
             }
         }
@@ -304,7 +305,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(HEAD, diff("9f3c2b8").path("from").asText()),
                         () -> assertEquals(valueOf(HEAD), read.path("value"), "the form shows the applied configuration"));
                 assertConsistentHistory("rejected", "admin-configuration-history-rejected.json", "admin-configuration-rejected.json", CategoryAdminTest.IDS);
-                assertEquals("REJECTED", list(get(client, CONFIG + "/history").path("commits")).get(0).path("status").asText());
+                assertEquals("REJECTED", list(get(client, CONFIG + "/history").path("commits")).getFirst().path("status").asText());
                 assertEquals(3, get(client, CONFIG + "/diff?to=9f3c2b8").path("sections").get(0).path("changes").size());
                 assertEquals("c4d8e02", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
                 assertEquals("configuration-saved-rejected", stateOf(client));
@@ -367,7 +368,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(RUNNING, read.path("runningVersion").asText()),
                         () -> assertTrue(isNewerThan("0.2.0", RUNNING)));
                 assertConsistentHistory("newer", "admin-configuration-history-newer.json", "admin-configuration-newer.json", CategoryAdminTest.IDS);
-                assertEquals("SKIPPED", list(get(client, CONFIG + "/history").path("commits")).get(0).path("status").asText());
+                assertEquals("SKIPPED", list(get(client, CONFIG + "/history").path("commits")).getFirst().path("status").asText());
                 assertEquals("d5a1f37", answer(client, "PUT", CONFIG, 200, "SAVED").path("commit").asText());
                 assertEquals("configuration-saved-newer", stateOf(client));
                 var history = list(get(client, CONFIG + "/history").path("commits"));
@@ -478,7 +479,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(3, read.path("value").path("repositories").size()),
                         () -> assertEquals(2, read.path("value").path("rights").size()),
                         () -> assertEquals(List.of("samm", "isms"), read.path("value").path("categories").findValuesAsText("id")),
-                        () -> assertEquals(List.of(true, false, false, true), List.of(categories.get(0).path("enabled").asBoolean(),
+                        () -> assertEquals(List.of(true, false, false, true), List.of(categories.getFirst().path("enabled").asBoolean(),
                                 categories.get(1).path("enabled").asBoolean(), categories.get(2).path("enabled").asBoolean(),
                                 categories.get(3).path("enabled").asBoolean())),
                         () -> assertEquals(1, list(get(client, CONFIG + "/history").path("commits")).size()),
@@ -501,7 +502,7 @@ class ConfigurationAdminStatesTest {
         @DisplayName("has no fallback that saves: a state without a save of its own answers STEP_UP_REQUIRED, and the saved state answers NO_CHANGES")
         void shouldNotSaveWithoutTheConfirmation() {
             var fallback = IsmsTest.endpoints(IsmsTest.scenario("new-installation")).stream().filter(e -> e.state().isEmpty()
-                    && e.method().equals("PUT") && e.path().equals(CONFIG)).findFirst().orElseThrow();
+                    && "PUT".equals(e.method()) && CONFIG.equals(e.path())).findFirst().orElseThrow();
             assertEquals(403, fallback.answer().path("status").asInt());
             assertEquals("STEP_UP_REQUIRED", fallback.answer().path("body").path("outcome").asText());
             try (var client = start("new-installation")) {
@@ -526,8 +527,8 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals("REJECTED", read.path("head").path("status").asText()),
                         () -> assertEquals("UNSIGNED", read.path("head").path("reason").asText()),
                         () -> assertEquals(1, history.size()),
-                        () -> assertEquals(read.path("head").path("commit"), history.get(0).path("commit")),
-                        () -> assertEquals("REJECTED", history.get(0).path("status").asText()),
+                        () -> assertEquals(read.path("head").path("commit"), history.getFirst().path("commit")),
+                        () -> assertEquals("REJECTED", history.getFirst().path("status").asText()),
                         () -> assertEquals(0, read.path("value").size()));
                 answer(client, "PUT", CONFIG, 403, "STEP_UP_REQUIRED");
                 assertEquals("first-configuration-rejected-stepped-up", stateOf(client));
@@ -546,7 +547,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals("UNSIGNED", after.get(1).path("reason").asText()),
                         () -> assertEquals(List.of(true, false), after.stream().map(r -> r.path("head").asBoolean()).toList()),
                         () -> assertEquals("9f3c2b8", diff.path("from").asText(), "the save is on top of the rejected head"),
-                        () -> assertEquals(after.get(0).path("changes").asInt(), changeCount(diff)),
+                        () -> assertEquals(after.getFirst().path("changes").asInt(), changeCount(diff)),
                         () -> assertEquals(recovered.path("value"), apply(MockClient.MAPPER.createObjectNode(), diff)),
                         () -> assertEquals(List.of("samm", "isms"), recovered.path("value").path("categories").findValuesAsText("id")));
                 assertConsistentRead("admin-configuration-recovered.json", CategoryAdminTest.DELIVERED);
@@ -630,7 +631,7 @@ class ConfigurationAdminStatesTest {
             }
             var scenario = IsmsTest.endpoints(IsmsTest.scenario("catalog-admin"));
             for (String alias : List.of("isms-incidents-2018", "pilot-notes")) {
-                assertTrue(scenario.stream().noneMatch(e -> e.state().isEmpty() && e.method().equals("POST")
+                assertTrue(scenario.stream().noneMatch(e -> e.state().isEmpty() && "POST".equals(e.method())
                         && e.path().equals(DELETION + alias + "/deletion")), "the scenario has no route that answers for " + alias);
             }
         }
@@ -683,7 +684,7 @@ class ConfigurationAdminStatesTest {
                 try (var client = start(profile)) {
                     var before = get(client, "/api/v1/session").path("rights");
                     var states = IsmsTest.fieldNames(IsmsTest.scenario(profile).path("states"));
-                    goTo(client, states.get(states.size() - 1));
+                    goTo(client, states.getLast());
                     var after = get(client, "/api/v1/session").path("rights");
                     assertAll(profile,
                             () -> assertEquals("configuration", before.get(0).path("repository").asText()),

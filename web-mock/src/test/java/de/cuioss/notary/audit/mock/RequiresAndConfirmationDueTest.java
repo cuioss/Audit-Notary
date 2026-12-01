@@ -62,7 +62,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("lets a route answer when the rights hold the action on the repository")
-        void shouldAnswerWithTheRight() throws IOException {
+        void shouldAnswerWithTheRight() throws Exception {
             try (var client = start(HELD, "\"description\": \"tiny\"")) {
                 var response = client.change("POST", WRITE, "{}");
                 assertAll(
@@ -73,7 +73,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("answers 403 FORBIDDEN without the action, and with the action on another repository")
-        void shouldRefuseWithoutTheRight() throws IOException {
+        void shouldRefuseWithoutTheRight() throws Exception {
             for (String rights : new String[]{NOT_HELD, OTHER_REPOSITORY}) {
                 try (var client = start(rights, "\"description\": \"tiny\"")) {
                     var response = client.change("POST", WRITE, "{}");
@@ -86,7 +86,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("leaves a route without requires open to every user")
-        void shouldLeaveOtherRoutesOpen() throws IOException {
+        void shouldLeaveOtherRoutesOpen() throws Exception {
             try (var client = start(NOT_HELD, "\"description\": \"tiny\"")) {
                 assertEquals(201, client.change("POST", "/api/v1/catalogs/team", "{}").statusCode());
             }
@@ -94,7 +94,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("moves a link on when the right is held")
-        void shouldMoveTheLinkOn() throws IOException {
+        void shouldMoveTheLinkOn() throws Exception {
             try (var client = start(HELD, "\"description\": \"tiny\"")) {
                 var response = client.change("POST", "/api/v1/catalogs/system", "{}");
                 assertAll(
@@ -106,7 +106,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("answers 403 FORBIDDEN for a link without the right and does not move the state")
-        void shouldNotMoveTheLinkOn() throws IOException {
+        void shouldNotMoveTheLinkOn() throws Exception {
             try (var client = start(NOT_HELD, "\"description\": \"tiny\"")) {
                 var response = client.change("POST", "/api/v1/catalogs/system", "{}");
                 assertAll(
@@ -118,7 +118,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("answers 403 FORBIDDEN for the login start and the callback that require a right the user lacks")
-        void shouldGuardTheLoginAndTheCallback() throws IOException {
+        void shouldGuardTheLoginAndTheCallback() throws Exception {
             for (String rights : new String[]{HELD, NOT_HELD}) {
                 Path scenario = directory.resolve("guarded.json");
                 Files.writeString(scenario, """
@@ -142,7 +142,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("records the refused request as an act, as sent")
-        void shouldRecordTheRefusedAct() throws IOException {
+        void shouldRecordTheRefusedAct() throws Exception {
             try (var client = start(NOT_HELD, "\"description\": \"tiny\"")) {
                 client.change("POST", WRITE, "{\"id\":\"x\"}");
                 var acts = json(client.get("/mock/acts"));
@@ -160,7 +160,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("is false in the session by default, always present")
-        void shouldBeFalseByDefault() throws IOException {
+        void shouldBeFalseByDefault() throws Exception {
             try (var client = start(HELD, "\"description\": \"tiny\"")) {
                 var session = json(client.get("/api/v1/session"));
                 assertAll(
@@ -172,7 +172,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("is true when the scenario says so, and a state overrides it either way")
-        void shouldFollowTheScenarioAndTheState() throws IOException {
+        void shouldFollowTheScenarioAndTheState() throws Exception {
             try (var client = start(HELD, "\"directory_confirmation_due\": true")) {
                 var before = json(client.get("/api/v1/session")).path("directoryConfirmationDue").asBoolean();
                 var move = client.change("POST", "/api/v1/catalogs/system", "{}");
@@ -187,7 +187,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("is overridden by a state of the same scenario")
-        void shouldBeOverriddenByAState() throws IOException {
+        void shouldBeOverriddenByAState() throws Exception {
             Path scenario = directory.resolve("override.json");
             Files.writeString(scenario, """
                     {"format_version": 1, "name": "override", "user": {"pseudonym": "p-1", "name": "Alex"},
@@ -205,7 +205,7 @@ class RequiresAndConfirmationDueTest {
 
         @Test
         @DisplayName("lets a session without a right confirm the own entry, as it reads and saves it")
-        void shouldLetASessionWithoutRightsConfirm() throws IOException {
+        void shouldLetASessionWithoutRightsConfirm() throws Exception {
             Path scenario = directory.resolve("norights.json");
             Files.writeString(scenario, """
                     {"format_version": 1, "name": "norights", "user": {"pseudonym": "p-1", "name": "Alex"},

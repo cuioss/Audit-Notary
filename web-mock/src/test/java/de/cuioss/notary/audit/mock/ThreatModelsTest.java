@@ -52,6 +52,7 @@ import static de.cuioss.notary.audit.mock.MockClient.json;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -215,7 +216,9 @@ class ThreatModelsTest {
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             return factory.newDocumentBuilder().parse(new InputSource(new StringReader(svg)));
-        } catch (Exception e) {
+        }
+        /*TODO: Catch specific not Exception. Suppress: // cui-rewrite:disable InvalidExceptionUsageRecipe*/
+        catch (Exception e) {
             throw new IllegalStateException("the diagram is no well-formed XML", e);
         }
     }
@@ -227,7 +230,7 @@ class ThreatModelsTest {
         for (int i = 0; i < attributes.getLength(); i++) {
             var attribute = attributes.item(i);
             String local = attribute.getLocalName() != null ? attribute.getLocalName() : attribute.getNodeName();
-            if (local.equalsIgnoreCase("href") || attribute.getNodeName().toLowerCase(Locale.ROOT).endsWith(":href")) {
+            if ("href".equalsIgnoreCase(local) || attribute.getNodeName().toLowerCase(Locale.ROOT).endsWith(":href")) {
                 found.add(element.getTagName() + "@" + attribute.getNodeName());
             }
         }
@@ -270,7 +273,7 @@ class ThreatModelsTest {
         JsonNode node = modelSchema;
         for (String segment : fills.substring(1).split("/")) {
             node = node.path("properties").path(segment);
-            if (node.path("type").asText().equals("array")) {
+            if ("array".equals(node.path("type").asText())) {
                 assertTrue(node.has("items"), fills);
             }
         }
@@ -290,15 +293,15 @@ class ThreatModelsTest {
             int open = 0;
             int untreated = 0;
             for (var entry : MODELS) {
-                var read = modelFile(entry.get(0));
+                var read = modelFile(entry.getFirst());
                 var figures = figures(read);
                 var evaluated = row(evaluation, entry.get(1), entry.get(2));
                 open += figures.get(1);
                 untreated += figures.get(2);
-                assertAll(entry.get(0),
-                        () -> assertEquals(FIGURES.get(entry.get(0)), figures),
-                        () -> assertEquals(figures.get(0), figures.get(1) + figures.get(3) + figures.get(4)),
-                        () -> assertEquals(List.of(figures.get(0), figures.get(1), figures.get(2), figures.get(5)),
+                assertAll(entry.getFirst(),
+                        () -> assertEquals(FIGURES.get(entry.getFirst()), figures),
+                        () -> assertEquals(figures.getFirst(), figures.get(1) + figures.get(3) + figures.get(4)),
+                        () -> assertEquals(List.of(figures.getFirst(), figures.get(1), figures.get(2), figures.get(5)),
                                 countsOf(evaluated.path("threats"))),
                         () -> assertEquals(read.path("threats"), evaluated.path("threats")),
                         () -> assertEquals(entry.get(1), evaluated.path("service").path("id").asText()),
@@ -318,7 +321,7 @@ class ThreatModelsTest {
         void shouldRecomputeTheDates() {
             var evaluation = data("reports-threat-evaluation.json");
             for (var entry : MODELS) {
-                var read = modelFile(entry.get(0));
+                var read = modelFile(entry.getFirst());
                 var review = read.path("review");
                 var page = data("threat-model-service-" + entry.get(1) + ".json");
                 var interval = Period.parse(review.path("reviewInterval").asText());
@@ -326,7 +329,7 @@ class ThreatModelsTest {
                 assertEquals(page.path("service").path("reviewInterval").asText(), review.path("reviewInterval").asText());
                 assertEquals(review.path("reviewInterval"), shown.path("reviewInterval"));
                 if (review.path("lastReview").isNull()) {
-                    assertAll(entry.get(0),
+                    assertAll(entry.getFirst(),
                             () -> assertEquals("unreleased", review.path("status").asText()),
                             () -> assertTrue(review.path("reviewDue").isNull()),
                             () -> assertTrue(read.path("release").isNull()));
@@ -337,7 +340,7 @@ class ThreatModelsTest {
                 long since = ChronoUnit.DAYS.between(last, TODAY);
                 long dueIn = ChronoUnit.DAYS.between(TODAY, due);
                 String expected = dueIn < 0 ? "overdue" : dueIn <= 30 ? "due-soon" : "ok";
-                assertAll(entry.get(0),
+                assertAll(entry.getFirst(),
                         () -> assertEquals("2026-11-26", review.path("today").asText()),
                         () -> assertEquals(since, review.path("daysSinceReview").asLong()),
                         () -> assertEquals(due.toString(), review.path("reviewDue").asText()),
@@ -357,17 +360,17 @@ class ThreatModelsTest {
             Map<String, String> keys = Map.of(CHECKOUT, "PAY", "identity-provider-login-flow", "ID",
                     "customer-portal-portal", "WEB", "customer-db-storage", "DB", "reporting-report-generation", "REP");
             for (var entry : MODELS) {
-                var model = modelFile(entry.get(0)).path("parts").path("model").path("value");
+                var model = modelFile(entry.getFirst()).path("parts").path("model").path("value");
                 Set<String> threats = new HashSet<>(column(model.path("threats"), "id"));
-                assertEquals(model.path("threats").size(), threats.size(), entry.get(0));
+                assertEquals(model.path("threats").size(), threats.size(), entry.getFirst());
                 assertEquals(model.path("mitigations").size(), new HashSet<>(column(model.path("mitigations"), "id")).size());
                 threats.forEach(id -> assertTrue(id.matches("T-\\d{2}"), id));
                 for (var mitigation : model.path("mitigations")) {
                     var threat = mitigation.path("attributes").path("threat").asText();
-                    assertTrue(threats.contains(threat), entry.get(0) + " " + mitigation.path("id").asText());
+                    assertTrue(threats.contains(threat), entry.getFirst() + " " + mitigation.path("id").asText());
                     assertEquals("M-" + threat.substring(2), mitigation.path("id").asText());
                     mitigation.path("attributes").path("issues").forEach(issue -> assertTrue(
-                            issue.asText().startsWith(keys.get(entry.get(0)) + "-"), issue.asText()));
+                            issue.asText().startsWith(keys.get(entry.getFirst()) + "-"), issue.asText()));
                     for (var field : List.of("riskReduction")) {
                         int value = mitigation.path(field).asInt(-1);
                         assertTrue(value >= 0 && value <= 100, field);
@@ -393,9 +396,9 @@ class ThreatModelsTest {
         void shouldTransferOnlyT07() {
             List<String> transferred = new ArrayList<>();
             for (var entry : MODELS) {
-                modelFile(entry.get(0)).path("parts").path("model").path("value").path("threats").forEach(threat -> {
+                modelFile(entry.getFirst()).path("parts").path("model").path("value").path("threats").forEach(threat -> {
                     if (threat.path("attributes").has("transferred")) {
-                        transferred.add(entry.get(0) + "#" + threat.path("id").asText() + "="
+                        transferred.add(entry.getFirst() + "#" + threat.path("id").asText() + "="
                                 + threat.path("attributes").path("transferred").asText());
                     }
                 });
@@ -417,14 +420,14 @@ class ThreatModelsTest {
         @DisplayName("project.id is the address segment, every address is canonical (also with ?at=), the blobs are the first 7 hex of sha1")
         void shouldKeepTheAddressesAndTheBlobs() {
             for (var entry : MODELS) {
-                var read = modelFile(entry.get(0));
-                assertAll(entry.get(0),
+                var read = modelFile(entry.getFirst());
+                assertAll(entry.getFirst(),
                         () -> assertEquals(entry.get(2), read.path("parts").path("model").path("value").path("project").path("id")
                                 .asText()),
                         () -> assertEquals(entry.get(2), read.path("model").asText()),
                         () -> assertEquals(entry.get(1), read.path("service").path("id").asText()),
                         () -> assertEquals("/threat-models/" + entry.get(1) + "/" + entry.get(2), read.path("address").asText()),
-                        () -> assertEquals(entry.get(0), entry.get(1) + "-" + entry.get(2)),
+                        () -> assertEquals(entry.getFirst(), entry.get(1) + "-" + entry.get(2)),
                         () -> assertEquals("service:" + entry.get(1), read.path("parts").path("data").path("value")
                                 .path("service").asText()),
                         () -> assertEquals("role:service-owner", read.path("parts").path("data").path("value").path("owner")
@@ -437,7 +440,7 @@ class ThreatModelsTest {
                 for (var part : List.of("data", "model")) {
                     var blob = read.path("parts").path(part).path("blob").asText();
                     assertTrue(HEX7.matcher(blob).matches(), blob);
-                    assertEquals(sha7(entry.get(0) + "/" + part + "/" + read.path("version").asInt()), blob);
+                    assertEquals(sha7(entry.getFirst() + "/" + part + "/" + read.path("version").asInt()), blob);
                 }
             }
             for (var service : SERVICES) {
@@ -452,7 +455,7 @@ class ThreatModelsTest {
         @DisplayName("the diagrams decode to well-formed SVG, one text per component, no script, link or image, at most 8 KB")
         void shouldDrawTheDiagrams() {
             List<String> files = new ArrayList<>();
-            MODELS.forEach(entry -> files.add("threat-model-" + entry.get(0) + ".json"));
+            MODELS.forEach(entry -> files.add("threat-model-" + entry.getFirst() + ".json"));
             for (var suffix : List.of("reopened", "in-review", "released", "at-v1", "at-v2", "at-v3", "at-v4")) {
                 files.add("threat-model-" + CHECKOUT + "-" + suffix + ".json");
             }
@@ -465,22 +468,22 @@ class ThreatModelsTest {
         @DisplayName("the revisions: the last release of the file is the release of the read, v1 and v2 are frozen without transitions")
         void shouldAgreeOnTheRevisions() {
             for (var entry : MODELS) {
-                var read = modelFile(entry.get(0));
-                var revisions = data("threat-model-" + entry.get(0) + "-revisions.json").path("revisions");
+                var read = modelFile(entry.getFirst());
+                var revisions = data("threat-model-" + entry.getFirst() + "-revisions.json").path("revisions");
                 var newest = revisions.get(0);
-                assertAll(entry.get(0),
+                assertAll(entry.getFirst(),
                         () -> assertEquals(read.path("release").isNull() ? "save" : "release", newest.path("kind").asText()),
                         () -> assertEquals(read.path("history").get(0).path("at").asText(), newest.path("at").asText()),
-                        () -> assertFalse(data("threat-model-" + entry.get(0) + "-revisions.json").path("truncated").asBoolean()),
-                        () -> revisions.forEach(revision -> assertTrue(revision.path("kind").asText().equals("release")
+                        () -> assertFalse(data("threat-model-" + entry.getFirst() + "-revisions.json").path("truncated").asBoolean()),
+                        () -> revisions.forEach(revision -> assertTrue("release".equals(revision.path("kind").asText())
                                 ? revision.path("ref").asText().matches("v\\d+")
                                 : HEX7.matcher(revision.path("ref").asText()).matches(), revision.path("ref").asText())));
                 if (!read.path("release").isNull()) {
-                    assertAll(entry.get(0),
+                    assertAll(entry.getFirst(),
                             () -> assertEquals(read.path("release").path("tag"), newest.path("tag")),
                             () -> assertEquals(read.path("release").path("at"), newest.path("at")),
                             () -> assertEquals("v" + read.path("version").asInt(), newest.path("ref").asText()),
-                            () -> assertEquals("models/" + entry.get(0) + "/v" + read.path("version").asInt(),
+                            () -> assertEquals("models/" + entry.getFirst() + "/v" + read.path("version").asInt(),
                                     read.path("release").path("tag").asText()));
                 }
             }
@@ -494,7 +497,7 @@ class ThreatModelsTest {
                         () -> assertEquals(0, at.path("transitions").size()),
                         () -> assertEquals(at.path("release").path("tag"), at.path("at").path("tag")),
                         () -> assertEquals("released", at.path("state").asText()),
-                        () -> assertEquals(List.of(counted.get(0), counted.get(1), counted.get(2), counted.get(5)),
+                        () -> assertEquals(List.of(counted.getFirst(), counted.get(1), counted.get(2), counted.get(5)),
                                 countsOf(at.path("threats"))));
             }
             assertAll(
@@ -536,13 +539,13 @@ class ThreatModelsTest {
                 assertEquals(1, page.path("models").size());
                 for (var name : List.of("address", "state", "version", "lastReview", "daysSinceReview", "reviewDue", "dueInDays",
                         "status", "threats")) {
-                    assertEquals(evaluated.path(name), shown.path(name), entry.get(0) + " " + name);
+                    assertEquals(evaluated.path(name), shown.path(name), entry.getFirst() + " " + name);
                 }
-                assertAll(entry.get(0),
-                        () -> assertEquals(entry.get(0), shown.path("document").asText()),
-                        () -> assertEquals(modelFile(entry.get(0)).path("title"), shown.path("title")),
+                assertAll(entry.getFirst(),
+                        () -> assertEquals(entry.getFirst(), shown.path("document").asText()),
+                        () -> assertEquals(modelFile(entry.getFirst()).path("title"), shown.path("title")),
                         () -> assertFalse(shown.path("requested").asBoolean()),
-                        () -> assertEquals(modelFile(entry.get(0)).path("history").get(0).path("at"), shown.path("updatedAt")),
+                        () -> assertEquals(modelFile(entry.getFirst()).path("history").get(0).path("at"), shown.path("updatedAt")),
                         () -> assertEquals(evaluated.path("protectionNeed"), page.path("service").path("protectionNeed")),
                         () -> assertEquals(evaluated.path("reviewInterval"), page.path("service").path("reviewInterval")));
             }
@@ -569,7 +572,7 @@ class ThreatModelsTest {
 
         @Test
         @DisplayName("the list names every model of the data files and no other, and the lists of the states agree with the read of their state")
-        void shouldAgreeOnTheListsOfTheStates() throws IOException {
+        void shouldAgreeOnTheListsOfTheStates() throws Exception {
             Set<String> reads = new HashSet<>();
             try (var stream = Files.list(Path.of("src/main/resources/scenarios/data"))) {
                 for (var name : stream.map(path -> path.getFileName().toString()).toList()) {
@@ -616,10 +619,10 @@ class ThreatModelsTest {
             var summaryBase = data("reports-summary-workshop.json");
             for (var stage : List.of("reopened", "in-review", "released")) {
                 var read = data("threat-model-" + CHECKOUT + "-" + stage + ".json");
-                var evaluation = data(stage.equals("released") ? "reports-threat-evaluation-reviewed.json"
+                var evaluation = data("released".equals(stage) ? "reports-threat-evaluation-reviewed.json"
                         : "reports-threat-evaluation-" + stage + ".json");
                 var shown = row(evaluation, "payment-api", "checkout-flow");
-                var summary = data(stage.equals("released") ? "reports-summary-tm-released.json" : "reports-summary-tm-saved.json")
+                var summary = data("released".equals(stage) ? "reports-summary-tm-released.json" : "reports-summary-tm-saved.json")
                         .path("threatModels");
                 int sumOpen = 0;
                 int sumUntreated = 0;
@@ -628,8 +631,8 @@ class ThreatModelsTest {
                 for (var item : evaluation.path("models")) {
                     sumOpen += item.path("threats").path("open").asInt();
                     sumUntreated += item.path("threats").path("untreated").asInt();
-                    sumOverdue += item.path("status").asText().equals("overdue") ? 1 : 0;
-                    sumDueSoon += item.path("status").asText().equals("due-soon") ? 1 : 0;
+                    sumOverdue += "overdue".equals(item.path("status").asText()) ? 1 : 0;
+                    sumDueSoon += "due-soon".equals(item.path("status").asText()) ? 1 : 0;
                 }
                 final int open = sumOpen;
                 final int untreated = sumUntreated;
@@ -643,16 +646,16 @@ class ThreatModelsTest {
                         () -> assertEquals(List.of(9, 2, 2), figures(read).subList(0, 3)),
                         () -> assertEquals(read.path("review").path("lastReview"), shown.path("lastReview")),
                         () -> assertEquals(read.path("review").path("reviewDue"), shown.path("reviewDue")),
-                        () -> assertEquals(stage.equals("released") ? "released" : stage.equals("in-review") ? "in-review" : "draft",
+                        () -> assertEquals("released".equals(stage) ? "released" : "in-review".equals(stage) ? "in-review" : "draft",
                                 shown.path("state").asText()),
-                        () -> assertEquals(stage.equals("released") ? 4 : 3, shown.path("version").asInt()),
+                        () -> assertEquals("released".equals(stage) ? 4 : 3, shown.path("version").asInt()),
                         () -> assertEquals(12, summary.path("openThreats").asInt()),
                         () -> assertEquals(10, summary.path("untreatedThreats").asInt()),
                         () -> assertEquals(overdue, summary.path("overdue").asInt()),
                         () -> assertEquals(dueSoon, summary.path("dueSoon").asInt()));
-                assertEquals(summaryBase.path("samm"), data(stage.equals("released") ? "reports-summary-tm-released.json"
+                assertEquals(summaryBase.path("samm"), data("released".equals(stage) ? "reports-summary-tm-released.json"
                         : "reports-summary-tm-saved.json").path("samm"));
-                assertEquals(summaryBase.path("risks"), data(stage.equals("released") ? "reports-summary-tm-released.json"
+                assertEquals(summaryBase.path("risks"), data("released".equals(stage) ? "reports-summary-tm-released.json"
                         : "reports-summary-tm-saved.json").path("risks"));
                 assertEquals(open, summary.path("openThreats").asInt());
                 assertEquals(untreated, summary.path("untreatedThreats").asInt());
@@ -708,7 +711,7 @@ class ThreatModelsTest {
                             () -> assertEquals(read.path("state"), entry.path("state")),
                             () -> assertEquals(read.path("address"), entry.path("address")));
                 }
-                assertEquals(MODELS.stream().map(entry -> entry.get(0)).toList(), found, name);
+                assertEquals(MODELS.stream().map(entry -> entry.getFirst()).toList(), found, name);
             }
         }
     }
@@ -748,9 +751,9 @@ class ThreatModelsTest {
                 assertEquals(recipe, german.path("id").asText());
                 for (var step : english.path("steps")) {
                     var node = schemaNode(model, step.path("fills").asText());
-                    assertTrue(node.path("type").asText().equals("array") || node.path("type").asText().equals("object"),
+                    assertTrue("array".equals(node.path("type").asText()) || "object".equals(node.path("type").asText()),
                             recipe + " " + step.path("fills").asText());
-                    if (node.path("type").asText().equals("array")) {
+                    if ("array".equals(node.path("type").asText())) {
                         assertEquals("object", node.path("items").path("type").asText(), recipe + " " + step.path("fills").asText());
                     }
                     assertFalse(step.path("title").asText().isBlank());
@@ -760,7 +763,7 @@ class ThreatModelsTest {
                     assertFalse(step.path("title").asText().isBlank());
                     assertFalse(step.path("guidance").asText().isBlank());
                 }
-                assertFalse(english.path("steps").toString().equals(german.path("steps").toString()), recipe);
+                assertNotEquals(english.path("steps").toString(), german.path("steps").toString(), recipe);
             }
             assertAll(
                     () -> assertEquals(List.of("project", "zones", "components", "threats"),
@@ -834,12 +837,12 @@ class ThreatModelsTest {
         void shouldReadTheSixModels() {
             try (var client = start("workshop")) {
                 for (var entry : MODELS) {
-                    var file = modelFile(entry.get(0));
-                    assertAll(entry.get(0),
+                    var file = modelFile(entry.getFirst());
+                    assertAll(entry.getFirst(),
                             () -> assertEquals(file, get(client, TM + entry.get(1) + "/" + entry.get(2))),
-                            () -> assertEquals(file, get(client, DOCS + entry.get(0))),
-                            () -> assertEquals(data("threat-model-" + entry.get(0) + "-revisions.json"),
-                                    get(client, DOCS + entry.get(0) + "/revisions")),
+                            () -> assertEquals(file, get(client, DOCS + entry.getFirst())),
+                            () -> assertEquals(data("threat-model-" + entry.getFirst() + "-revisions.json"),
+                                    get(client, DOCS + entry.getFirst() + "/revisions")),
                             () -> assertEquals(data("threat-model-service-" + entry.get(1) + ".json"), get(client, TM + entry.get(1))));
                 }
                 for (var service : List.of("report-scheduler", "notification-gateway", "ledger")) {
@@ -1183,7 +1186,7 @@ class ThreatModelsTest {
                 assertTrue(status.path("degraded").asBoolean());
                 for (var request : List.of(List.of("POST", SAVE), List.of("POST", SUBMIT), List.of("POST", RELEASE),
                         List.of("POST", SCHEDULER), List.of("POST", DOCS + NOTIFICATIONS + "/save"))) {
-                    var response = client.change(request.get(0), request.get(1), "{}");
+                    var response = client.change(request.getFirst(), request.get(1), "{}");
                     assertEquals(503, response.statusCode(), request.toString());
                     assertEquals("GIT_UNAVAILABLE", json(response).path("outcome").asText(), request.toString());
                 }
@@ -1392,8 +1395,8 @@ class ThreatModelsTest {
         void shouldReadAndRefuseTheWrites() {
             try (var client = start("read-only")) {
                 for (var entry : MODELS) {
-                    assertEquals(modelFile(entry.get(0)), get(client, TM + entry.get(1) + "/" + entry.get(2)));
-                    assertEquals(modelFile(entry.get(0)), get(client, DOCS + entry.get(0)));
+                    assertEquals(modelFile(entry.getFirst()), get(client, TM + entry.get(1) + "/" + entry.get(2)));
+                    assertEquals(modelFile(entry.getFirst()), get(client, DOCS + entry.getFirst()));
                 }
                 for (var service : SERVICES) {
                     assertEquals(data("threat-model-service-" + service + ".json"), get(client, TM + service));
@@ -1408,7 +1411,7 @@ class ThreatModelsTest {
                 for (var request : List.of(List.of("POST", SAVE), List.of("PUT", "/api/v1/drafts/threat-models/" + CHECKOUT),
                         List.of("POST", SUBMIT), List.of("POST", RELEASE), List.of("POST", SCHEDULER),
                         List.of("PUT", TM + "report-scheduler/drafts/stride"), List.of("POST", TM + "ledger"))) {
-                    var response = client.change(request.get(0), request.get(1), "{}");
+                    var response = client.change(request.getFirst(), request.get(1), "{}");
                     assertEquals(403, response.statusCode(), request.toString());
                     assertEquals("FORBIDDEN", json(response).path("outcome").asText(), request.toString());
                 }
@@ -1455,7 +1458,7 @@ class ThreatModelsTest {
                 assertEquals(modelFile(CHECKOUT), get(client, CHECKOUT_ADDRESS));
                 assertEquals(data("threat-model-service-payment-api.json"), get(client, TM + "payment-api"));
                 for (var request : List.of(List.of("POST", SAVE), List.of("POST", SCHEDULER), List.of("POST", SUBMIT))) {
-                    var response = client.change(request.get(0), request.get(1), "{}");
+                    var response = client.change(request.getFirst(), request.get(1), "{}");
                     assertEquals(503, response.statusCode(), request.toString());
                     assertEquals("GIT_UNAVAILABLE", json(response).path("outcome").asText(), request.toString());
                 }

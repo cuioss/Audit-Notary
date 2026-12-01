@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
 import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -19,13 +20,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.mock.IncidentFixtures.IDS;
@@ -68,9 +75,9 @@ class IncidentStatesTest {
 
     private static JsonNode readScenario(String name) {
         try (var stream = CLASS_LOADER.getResourceAsStream("scenarios/" + name + ".json")) {
-            return MockClient.MAPPER.readTree(java.util.Objects.requireNonNull(stream));
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            return MockClient.MAPPER.readTree(Objects.requireNonNull(stream));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -90,8 +97,8 @@ class IncidentStatesTest {
         return json(response);
     }
 
-    private static java.util.Set<String> aliasesOf(JsonNode status) {
-        java.util.Set<String> aliases = new java.util.TreeSet<>();
+    private static Set<String> aliasesOf(JsonNode status) {
+        Set<String> aliases = new TreeSet<>();
         status.path("repositories").forEach(repository -> aliases.add(repository.path("alias").asText()));
         return aliases;
     }
@@ -142,15 +149,15 @@ class IncidentStatesTest {
         private static final List<List<String>> VARIANTS = variants();
 
         private static List<List<String>> variants() {
-            var slugs = new java.util.HashMap<String, String>();
+            var slugs = new HashMap<String, String>();
             IDS.forEach((slug, id) -> slugs.put(id, slug));
             slugs.put(NEW, "suspicious-vpn");
-            java.util.Set<List<String>> found = new java.util.LinkedHashSet<>();
+            Set<List<String>> found = new LinkedHashSet<>();
             for (String state : STATES) {
                 var routes = WORKSHOP.path("states").path(state).path("routes");
                 String list = routes.path("GET /api/v1/incidents/2026").path("body_file").asText(null);
                 for (String key : fieldNames(routes)) {
-                    var matcher = java.util.regex.Pattern.compile("GET /api/v1/incidents/2026/([0-9A-Z]{26})").matcher(key);
+                    var matcher = Pattern.compile("GET /api/v1/incidents/2026/([0-9A-Z]{26})").matcher(key);
                     String file = routes.path(key).path("body_file").asText(null);
                     if (list != null && file != null && matcher.matches()) {
                         found.add(List.of(file, list, slugs.get(matcher.group(1))));
@@ -164,7 +171,7 @@ class IncidentStatesTest {
         @DisplayName("the variants found are the nine files of the states, none of them forgotten")
         void shouldFindTheVariants() {
             assertTrue(VARIANTS.size() >= 9, VARIANTS.toString());
-            assertTrue(VARIANTS.stream().map(variant -> variant.get(0)).collect(java.util.stream.Collectors.toSet())
+            assertTrue(VARIANTS.stream().map(variant -> variant.getFirst()).collect(Collectors.toSet())
                     .containsAll(List.of("incident-credential-stuffing-reopened.json", "incident-credential-stuffing-in-review.json",
                             "incident-credential-stuffing-released.json", "incident-suspicious-vpn.json")));
             assertTrue(STATES.size() >= 24, STATES.toString());
@@ -175,15 +182,15 @@ class IncidentStatesTest {
         void shouldKeepTheInvariants() {
             var schema = data("categories-incident-reports-schema.json");
             for (var variant : VARIANTS) {
-                var read = data(variant.get(0));
+                var read = data(variant.getFirst());
                 var derived = IncidentFixtures.derive(read.path("parts"), schema);
                 var expected = IncidentFixtures.deadlines(read.path("parts"), Instant.parse(read.path("asOf").asText()));
-                assertEquals(expected, IncidentFixtures.deadlinesOf(read), variant.get(0));
+                assertEquals(expected, IncidentFixtures.deadlinesOf(read), variant.getFirst());
                 for (int i = 0; i < derived.size(); i++) {
                     var want = derived.get(i);
                     var stage = read.path("stages").get(i);
                     var value = read.path("parts").path(stage.path("part").asText()).path("value");
-                    assertAll(variant.get(0) + " " + want.id(),
+                    assertAll(variant.getFirst() + " " + want.id(),
                             () -> assertEquals(want.status(), stage.path("status").asText()),
                             () -> assertEquals(want.unanswered(), stage.path("unanswered").asBoolean()),
                             () -> assertEquals(want.missing(), texts(stage.path("missing"))),
@@ -193,7 +200,7 @@ class IncidentStatesTest {
                             () -> assertEquals("completed".equals(want.status()), !stage.path("completion").isNull()));
                 }
                 assertEquals(MockClient.MAPPER.valueToTree(IncidentFixtures.protection(read.path("parts").path("triage").path("value"),
-                        data("catalog-service-entries.json"))), read.path("protection"), variant.get(0));
+                        data("catalog-service-entries.json"))), read.path("protection"), variant.getFirst());
             }
         }
 
@@ -202,7 +209,7 @@ class IncidentStatesTest {
         void shouldMatchTheListsToTheReads() {
             var base = data("incidents-year-2026.json");
             for (var variant : VARIANTS) {
-                var read = data(variant.get(0));
+                var read = data(variant.getFirst());
                 var list = data(variant.get(1));
                 var replaced = variant.get(2);
                 var expectedAsOf = read.path("asOf").asText().compareTo("2026-11-26T10:00:00Z") > 0 ? read.path("asOf").asText()
@@ -278,11 +285,11 @@ class IncidentStatesTest {
                 assertEquals(items.size(), name.contains("recorded") ? base.size() - 1 : base.size(), name);
                 assertEquals(name.contains("recorded") ? 2 : 3, found.size(), name);
                 if (name.contains("clock")) {
-                    assertEquals(baseIncidents.get(0), found.get(0));
+                    assertEquals(baseIncidents.getFirst(), found.getFirst());
                     assertEquals("gdpr-art33:MISSED:/incidents/2026/" + PHISHING + "?stage=notifications", found.get(1));
                     assertEquals(baseIncidents.get(2), found.get(2));
                 } else {
-                    assertEquals(List.of(baseIncidents.get(0), baseIncidents.get(2)), found);
+                    assertEquals(List.of(baseIncidents.getFirst(), baseIncidents.get(2)), found);
                 }
             }
         }
@@ -461,7 +468,7 @@ class IncidentStatesTest {
             goTo(client, "incident-stage-locked");
             for (var request : List.of(List.of("POST", doc("card-data") + "/save"),
                     List.of("PUT", "/api/v1/drafts/isms-incidents-2026/" + CARD))) {
-                var response = client.change(request.get(0), request.get(1), "{}");
+                var response = client.change(request.getFirst(), request.get(1), "{}");
                 assertAll(request.toString(), () -> assertEquals(409, response.statusCode()),
                         () -> assertEquals("STAGE_LOCKED", json(response).path("outcome").asText()),
                         () -> assertEquals(List.of("triage"), texts(json(response).path("stages"))));
@@ -471,7 +478,7 @@ class IncidentStatesTest {
             goTo(client, "incident-invalid");
             for (var request : List.of(List.of("POST", doc("card-data") + "/save"),
                     List.of("PUT", "/api/v1/drafts/isms-incidents-2026/" + CARD))) {
-                var response = client.change(request.get(0), request.get(1), "{}");
+                var response = client.change(request.getFirst(), request.get(1), "{}");
                 var errors = json(response).path("errors");
                 assertAll(request.toString(), () -> assertEquals(422, response.statusCode()),
                         () -> assertEquals("VALIDATION", json(response).path("outcome").asText()),
@@ -494,7 +501,7 @@ class IncidentStatesTest {
             var ready = aliasesOf(get(client, "/api/v1/status"));
             goTo(client, "incident-git-unavailable");
             var status = get(client, "/api/v1/status");
-            Map<String, String> fetch = new java.util.HashMap<>();
+            Map<String, String> fetch = new HashMap<>();
             status.path("repositories").forEach(repository -> fetch.put(repository.path("alias").asText(), repository.path("fetch").asText()));
             assertAll(
                     () -> assertTrue(status.path("degraded").asBoolean()),
@@ -574,13 +581,13 @@ class IncidentStatesTest {
         for (var section : changed.path("sections")) {
             for (var change : section.path("changes")) {
                 if ("triage".equals(section.path("part").asText()) && "/tickets".equals(change.path("pointer").asText())) {
-                    ((com.fasterxml.jackson.databind.node.ArrayNode) change.path("after")).add("SEC-2201");
+                    ((ArrayNode) change.path("after")).add("SEC-2201");
                 }
             }
         }
         for (var section : reopened.path("sections")) {
             if ("review".equals(section.path("part").asText())) {
-                var changes = (com.fasterxml.jackson.databind.node.ArrayNode) section.path("changes");
+                var changes = (ArrayNode) section.path("changes");
                 for (int i = changes.size() - 1; i >= 0; i--) {
                     if ("/completion".equals(changes.get(i).path("pointer").asText())) {
                         changes.remove(i);
@@ -756,7 +763,7 @@ class IncidentStatesTest {
                 goTo(client, state);
                 for (var request : List.of(List.of("POST", doc("credential-stuffing") + "/save"),
                         List.of("PUT", "/api/v1/drafts/isms-incidents-2026/" + K))) {
-                    var response = client.change(request.get(0), request.get(1), "{}");
+                    var response = client.change(request.getFirst(), request.get(1), "{}");
                     assertAll(state + " " + request,
                             () -> assertEquals(409, response.statusCode()),
                             () -> assertEquals("DOCUMENT_RELEASED", json(response).path("outcome").asText()),
@@ -798,7 +805,7 @@ class IncidentStatesTest {
         for (var scenario : List.of(
                 List.of(WORKSHOP, WORKSHOP.path("states").path("incident-git-unavailable").path("routes")),
                 List.of(degraded, degraded.path("states").path("unreachable").path("routes")))) {
-            var profile = scenario.get(0);
+            var profile = scenario.getFirst();
             var outage = scenario.get(1);
             Set<String> writes = new TreeSet<>();
             for (String key : fieldNames(profile.path("routes"))) {

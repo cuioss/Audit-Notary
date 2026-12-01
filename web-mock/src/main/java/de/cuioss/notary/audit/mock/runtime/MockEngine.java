@@ -824,7 +824,7 @@ public final class MockEngine implements AutoCloseable {
      * @return the refusal
      */
     public MockResponse bodyTooLarge(String path) {
-        boolean importRequest = path.equals(IMPORT_PATH) || path.equals(IMPORT_PATH + "/preview");
+        boolean importRequest = IMPORT_PATH.equals(path) || path.equals(IMPORT_PATH + "/preview");
         return json(413, object().put(OUTCOME, "TOO_LARGE")
                 .put("limit", importRequest ? IMPORT_LIMIT_BYTES : AsciiDocPreview.LIMIT_BYTES));
     }

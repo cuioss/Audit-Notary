@@ -338,8 +338,11 @@ class SammCompletionTest {
         @Test
         @DisplayName("the evidence and the AsciiDoc comment are those of the register in the four Payments 2026 Q4 files, the others as they are")
         void shouldCarryTheEvidenceOfThePayments() {
-            String comment = "Dependency scanning runs in *every* pipeline.\n\n* Scanner: the template of the platform team\n"
-                    + "* The SBOM is not yet published.";
+            String comment = """
+                    Dependency scanning runs in *every* pipeline.
+                    
+                    * Scanner: the template of the platform team
+                    * The SBOM is not yet published.""";
             for (String suffix : List.of("", "-in-review", "-released", "-saved-by-other")) {
                 var assessment = data("samm-assessment-payments-2026-q4" + suffix + ".json");
                 var evidence = assessment.path("evidence");

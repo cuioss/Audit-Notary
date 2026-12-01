@@ -112,7 +112,7 @@ public final class MockClient implements AutoCloseable {
      */
     public HttpResponse<String> sendForm(String username, String password) {
         return send("POST", "/j_security_check", "j_username=" + URLEncoder.encode(username, StandardCharsets.UTF_8) + "&j_password="
-                        + URLEncoder.encode(password, StandardCharsets.UTF_8),
+                + URLEncoder.encode(password, StandardCharsets.UTF_8),
                 Map.of("Origin", mock.baseUrl(), "Content-Type", "application/x-www-form-urlencoded"));
     }
 

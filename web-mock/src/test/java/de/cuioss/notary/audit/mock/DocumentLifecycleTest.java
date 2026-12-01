@@ -31,6 +31,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -40,6 +42,7 @@ import static de.cuioss.notary.audit.mock.MockClient.json;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -102,8 +105,8 @@ class DocumentLifecycleTest {
         return json(client.change("POST", path, "{}"));
     }
 
-    private static java.util.Set<String> aliasesOf(JsonNode status) {
-        java.util.Set<String> aliases = new java.util.TreeSet<>();
+    private static Set<String> aliasesOf(JsonNode status) {
+        Set<String> aliases = new TreeSet<>();
         status.path("repositories").forEach(repository -> aliases.add(repository.path("alias").asText()));
         return aliases;
     }
@@ -193,7 +196,7 @@ class DocumentLifecycleTest {
             for (String profile : List.of("empty", "degraded", "release", "local", "login-trouble#recovered")) {
                 var started = MockClient.start(profile);
                 try (var client = "local".equals(profile) ? started.loginLocal("alex", "local-password")
-                        : started.login()) {
+                             : started.login()) {
                     var response = client.get(CATEGORIES);
                     assertAll(profile,
                             () -> assertEquals(200, response.statusCode()),
@@ -669,7 +672,7 @@ class DocumentLifecycleTest {
 
         @Test
         @DisplayName("does not find what the rights do not read: a scenario without read on test-notes")
-        void shouldNotFindWithoutRead(@TempDir Path directory) throws IOException {
+        void shouldNotFindWithoutRead(@TempDir Path directory) throws Exception {
             Path scenario = directory.resolve("no-notes.json");
             Files.writeString(scenario, """
                     {"format_version": 1, "name": "no-notes", "user": {"pseudonym": "p-1", "name": "Alex"},
@@ -1001,7 +1004,7 @@ class DocumentLifecycleTest {
         }
 
         private void assertNotEqualsText(JsonNode first, JsonNode second) {
-            assertFalse(first.asText().equals(second.asText()), first.asText());
+            assertNotEquals(first.asText(), second.asText(), first.asText());
         }
 
         @Test
@@ -1322,7 +1325,7 @@ class DocumentLifecycleTest {
                                 .noneMatch(hit -> N10.equals(hit.path("id").asText()))),
                         () -> assertEquals(before.size() + 1, after.size()),
                         () -> assertEquals(1, found.size()),
-                        () -> assertEquals("draft", found.get(0).path("state").asText()));
+                        () -> assertEquals("draft", found.getFirst().path("state").asText()));
             }
         }
 
@@ -1695,7 +1698,7 @@ class DocumentLifecycleTest {
 
         @Test
         @DisplayName("both switched-off states refuse every write route of the minutes that the scenario level names")
-        void shouldRefuseEveryMinutesWriteInTheSwitchedOffStates() throws IOException {
+        void shouldRefuseEveryMinutesWriteInTheSwitchedOffStates() throws Exception {
             JsonNode workshop;
             try (var stream = CLASS_LOADER.getResourceAsStream("scenarios/workshop.json")) {
                 workshop = MockClient.MAPPER.readTree(Objects.requireNonNull(stream));
@@ -1734,7 +1737,7 @@ class DocumentLifecycleTest {
                     List.of("POST", MINUTES + "/" + M2 + "/save"),
                     List.of("POST", minutesSubmit(M1)),
                     List.of("POST", MINUTES))) {
-                var response = client.change(request.get(0), request.get(1), "{}");
+                var response = client.change(request.getFirst(), request.get(1), "{}");
                 assertAll(request.toString(),
                         () -> assertEquals(403, response.statusCode()),
                         () -> assertEquals("FORBIDDEN", json(response).path("outcome").asText()));
@@ -1765,7 +1768,7 @@ class DocumentLifecycleTest {
                         List.of("POST", DOCS + "/" + unknown + "/save"),
                         List.of("POST", DOCS + "/" + unknown + "/transitions/test-note.submit"),
                         List.of("POST", release(unknown)))) {
-                    var response = client.change(request.get(0), request.get(1), "{}");
+                    var response = client.change(request.getFirst(), request.get(1), "{}");
                     assertAll(request.toString(),
                             () -> assertEquals(404, response.statusCode()),
                             () -> assertEquals("NOT_FOUND", json(response).path("outcome").asText()));

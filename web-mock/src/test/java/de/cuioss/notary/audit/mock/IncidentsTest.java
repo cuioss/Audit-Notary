@@ -26,6 +26,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -40,7 +41,6 @@ import static de.cuioss.notary.audit.mock.IncidentFixtures.STAGES;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.data;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.read;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.repositoryOf;
-import static de.cuioss.notary.audit.mock.IncidentFixtures.text;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.texts;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.updatedOf;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.yearOf;
@@ -125,7 +125,7 @@ class IncidentsTest {
 
         @Test
         @DisplayName("the schema is the block of the register, parses and splits the five stages with a read-only completion")
-        void shouldCopyTheSchemaOfTheRegister() throws IOException {
+        void shouldCopyTheSchemaOfTheRegister() throws Exception {
             String adoc = Files.readString(Path.of("../doc/specification/rest-api.adoc"));
             int marker = adoc.indexOf("The schema of the document type, `GET /api/v1/categories/incident-reports/schema`");
             int start = adoc.indexOf("[source,json]\n----\n", marker) + "[source,json]\n----\n".length();
@@ -150,7 +150,7 @@ class IncidentsTest {
 
         @Test
         @DisplayName("the stage descriptors of every read (after, when, narrative, stepUp) are the declaration of The Stages of the register")
-        void shouldMirrorTheDeclarationOfTheStages() throws IOException {
+        void shouldMirrorTheDeclarationOfTheStages() throws Exception {
             String adoc = Files.readString(Path.of("../doc/specification/rest-api.adoc"));
             int marker = adoc.indexOf("=== The Stages");
             int start = adoc.indexOf("[source,yaml]\n----\n", marker) + "[source,yaml]\n----\n".length();
@@ -159,7 +159,7 @@ class IncidentsTest {
                 if (line.startsWith("  - ")) {
                     entries.add(line.substring(4).strip());
                 } else {
-                    entries.add(entries.remove(entries.size() - 1) + " " + line.strip());
+                    entries.add(entries.removeLast() + " " + line.strip());
                 }
             }
             var declared = MockClient.MAPPER.createArrayNode();
@@ -310,14 +310,14 @@ class IncidentsTest {
             var newsletter = IncidentFixtures.deadlinesOf(read("newsletter-list"));
             assertAll(
                     () -> assertEquals(List.of("MISSED", "MET", "MISSED", "OPEN"), card.stream().map(Deadline::status).toList()),
-                    () -> assertNull(card.get(0).sentAt()),
+                    () -> assertNull(card.getFirst().sentAt()),
                     () -> assertEquals("2026-11-22T10:20:00Z", card.get(2).sentAt()),
                     () -> assertEquals("2026-12-22T10:20:00Z", card.get(3).due()),
                     () -> assertEquals(List.of("MET", "MET", "MET", "OPEN"), archive.stream().map(Deadline::status).toList()),
                     () -> assertEquals("2026-11-06T10:00:00Z", archive.get(2).sentAt()),
                     () -> assertNull(archive.get(3).due()),
-                    () -> assertEquals("MISSED", newsletter.get(0).status()),
-                    () -> assertEquals("2025-09-12T09:00:00Z", newsletter.get(0).sentAt()),
+                    () -> assertEquals("MISSED", newsletter.getFirst().status()),
+                    () -> assertEquals("2025-09-12T09:00:00Z", newsletter.getFirst().sentAt()),
                     () -> assertEquals(List.of(), IncidentFixtures.deadlinesOf(read("credential-stuffing"))),
                     () -> assertEquals(List.of(), IncidentFixtures.deadlinesOf(read("suspicious-logins"))),
                     () -> assertEquals(List.of("completed", "completed", "completed", "completed", "completed"),
@@ -374,7 +374,7 @@ class IncidentsTest {
                 List<String> times = new ArrayList<>();
                 read.path("history").forEach(entry -> times.add(entry.path("at").asText()));
                 var sorted = new ArrayList<>(times);
-                sorted.sort(java.util.Comparator.reverseOrder());
+                sorted.sort(Comparator.reverseOrder());
                 String state = read.path("state").asText();
                 assertAll(slug,
                         () -> assertEquals(sorted, times),
@@ -387,7 +387,7 @@ class IncidentsTest {
                         () -> assertEquals(RELEASED.contains(slug), !read.path("release").isNull()),
                         () -> assertEquals(1, read.path("version").asInt()),
                         () -> assertTrue(read.path("draft").isNull()),
-                        () -> assertEquals(updatedOf(read), times.get(0)));
+                        () -> assertEquals(updatedOf(read), times.getFirst()));
             }
         }
 
@@ -405,7 +405,7 @@ class IncidentsTest {
                 List<String> awareness = new ArrayList<>();
                 rows(list).forEach(row -> awareness.add(row.path("awareAt").asText()));
                 var newestFirst = new ArrayList<>(awareness);
-                newestFirst.sort(java.util.Comparator.reverseOrder());
+                newestFirst.sort(Comparator.reverseOrder());
                 assertEquals(newestFirst, awareness, "newest awareness first, " + year);
             }
             for (String slug : SLUGS) {
@@ -449,7 +449,7 @@ class IncidentsTest {
                             () -> assertFalse(entry.path("requested").asBoolean()));
                 }
                 var sorted = new ArrayList<>(updated);
-                sorted.sort(java.util.Comparator.reverseOrder());
+                sorted.sort(Comparator.reverseOrder());
                 assertEquals(sorted, updated);
             }
             assertAll(
@@ -570,7 +570,7 @@ class IncidentsTest {
                     }
                 }
             }
-            expected.sort(java.util.Comparator.comparing(item -> item.split("\\|")[2]));
+            expected.sort(Comparator.comparing(item -> item.split("\\|")[2]));
             for (String name : List.of("due-workshop-lifecycle.json", "due-workshop-lifecycle-n5-released.json")) {
                 List<String> found = new ArrayList<>();
                 for (var item : data(name).path("items")) {
@@ -587,7 +587,7 @@ class IncidentsTest {
                 assertEquals(expected, found, name);
             }
             assertEquals(3, expected.size());
-            assertEquals("2026-11-22", expected.get(0).split("\\|")[2]);
+            assertEquals("2026-11-22", expected.getFirst().split("\\|")[2]);
         }
 
         @Test
@@ -652,7 +652,7 @@ class IncidentsTest {
 
         @Test
         @DisplayName("no scenario or data file mentions the placeholder incident any more")
-        void shouldLeaveNoPlaceholder() throws IOException {
+        void shouldLeaveNoPlaceholder() throws Exception {
             try (Stream<Path> files = Files.walk(Path.of("src/main/resources/scenarios"))) {
                 for (Path file : files.filter(Files::isRegularFile).toList()) {
                     assertFalse(Files.readString(file).contains("inc-0007"), file.toString());

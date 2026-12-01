@@ -22,11 +22,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -95,7 +98,7 @@ final class IncidentFixtures {
     // ------------------------------------------------------------------------------------------------ the stages
     /** What the derivation says about one stage. */
     record Derived(String id, String status, boolean unanswered, List<String> missing, List<String> blockedBy,
-                   boolean predecessorReopened) {
+    boolean predecessorReopened) {
     }
 
     private static boolean truthy(JsonNode value) {
@@ -122,7 +125,7 @@ final class IncidentFixtures {
         Set<String> found = new HashSet<>();
         List<String> todo = new ArrayList<>(AFTER.get(stage));
         while (!todo.isEmpty()) {
-            String next = todo.remove(0);
+            String next = todo.removeFirst();
             if (found.add(next)) {
                 todo.addAll(AFTER.get(next));
             }
@@ -134,10 +137,10 @@ final class IncidentFixtures {
     static List<Derived> derive(JsonNode parts, JsonNode schema) {
         var properties = schema.path("kinds").get(0).path("schema").path("properties");
         var triage = parts.path("triage").path("value");
-        java.util.LinkedHashMap<String, String> status = new java.util.LinkedHashMap<>();
+        LinkedHashMap<String, String> status = new LinkedHashMap<>();
         for (String stage : STAGES) {
             var value = parts.path(stage).path("value");
-            status.put(stage, !applies(stage, triage) ? "not-applicable" : value.has("completion") ? "completed" : "open");
+            status.put(stage, applies(stage, triage) ? value.has("completion") ? "completed" : "open" : "not-applicable");
         }
         List<Derived> out = new ArrayList<>();
         for (String stage : STAGES) {
@@ -178,7 +181,7 @@ final class IncidentFixtures {
     }
 
     private static Deadline deadline(String rule, Integer element, Instant started, Instant due, Instant sent, Instant asOf,
-                                     String metBy) {
+            String metBy) {
         String status = due == null ? "OPEN" : sent != null && !sent.isAfter(due) ? "MET" : asOf.isAfter(due) ? "MISSED" : "OPEN";
         return new Deadline(rule, element, format(started), format(due), status, format(sent), metBy);
     }
@@ -237,8 +240,8 @@ final class IncidentFixtures {
     /** The protection of a read: per dimension the highest effective need of the affected services and the first that decides. */
     static Map<String, Map<String, String>> protection(JsonNode triage, JsonNode services) {
         var rank = List.of("normal", "high", "very-high");
-        Map<String, String> needs = new java.util.LinkedHashMap<>();
-        Map<String, String> decided = new java.util.LinkedHashMap<>();
+        Map<String, String> needs = new LinkedHashMap<>();
+        Map<String, String> decided = new LinkedHashMap<>();
         for (String dimension : List.of("confidentiality", "integrity", "availability")) {
             String best = null;
             String by = null;
@@ -306,7 +309,7 @@ final class IncidentFixtures {
         var triage = read.path("parts").path("triage").path("value");
         var deadlines = deadlinesOf(read);
         var write = newestWrite(read);
-        org.junit.jupiter.api.Assertions.assertAll(read.path("id").asText(),
+        assertAll(read.path("id").asText(),
                 () -> assertEquals(read.path("title"), row.path("title")),
                 () -> assertEquals(read.path("address"), row.path("address")),
                 () -> assertEquals(read.path("state"), row.path("state")),
@@ -326,7 +329,7 @@ final class IncidentFixtures {
                         row.path("deadlines").path("missed").asLong()),
                 () -> assertTrue(row.path("deadlines").has("next")),
                 () -> assertNext(row.path("deadlines").path("next"), deadlines),
-                () -> assertEquals(false, row.path("requested").asBoolean()),
+                () -> assertFalse(row.path("requested").asBoolean()),
                 () -> assertEquals(updatedOf(read), row.path("updatedAt").asText()),
                 () -> assertEquals(write.by().path("pseudonym"), row.path("updatedBy").path("pseudonym")),
                 () -> assertEquals(write.by().path("name"), row.path("updatedBy").path("name")),

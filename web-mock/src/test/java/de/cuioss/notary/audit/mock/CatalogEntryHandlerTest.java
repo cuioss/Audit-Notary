@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import static de.cuioss.notary.audit.mock.MockClient.json;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("The catalog-entry handler, over a tiny data file")
@@ -68,7 +69,7 @@ class CatalogEntryHandlerTest {
                 () -> assertEquals("service", entry.path("catalog").asText()),
                 () -> assertEquals("alpha", entry.path("id").asText()),
                 () -> assertEquals("Alpha", entry.path("name").asText()),
-                () -> assertEquals(false, entry.path("retired").asBoolean(true)),
+                () -> assertFalse(entry.path("retired").asBoolean(true)),
                 () -> assertEquals("alpha", entry.path("value").path("id").asText()),
                 () -> assertTrue(entry.path("effective").isNull()),
                 () -> assertEquals("2026-01-01T00:00:00Z", entry.path("at").asText()),

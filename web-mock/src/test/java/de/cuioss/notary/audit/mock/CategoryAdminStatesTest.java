@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.mock;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -263,7 +264,7 @@ class CategoryAdminStatesTest {
                     }
                 }
                 // the faults are in the files of the definition
-                assertThrows(com.fasterxml.jackson.core.JsonProcessingException.class,
+                assertThrows(JsonProcessingException.class,
                         () -> MockClient.MAPPER.readTree(files.get("note/schema.json").path("content").asText()), "a syntax error in the schema");
                 var de = properties(files.get("messages_de.properties").path("content").asText());
                 var en = properties(files.get("messages_en.properties").path("content").asText());
