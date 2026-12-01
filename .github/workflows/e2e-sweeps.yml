@@ -114,6 +114,11 @@ jobs:
         shell: bash
         run: |
           args=(-B --no-transfer-progress verify "-P${E2E_PROFILE}" -pl web-e2e -am -Dskip.npm.test=true)
+          # The sweeps target runs without a failure limit on every trigger: the result must list every finding, and
+          # an early stop saves nothing here. The default target of a manual run keeps the limit of run-shards.js.
+          if [ "$E2E_TARGET" = "sweeps" ]; then
+            args+=("-Daudit-notary.e2e.maxFailures=0")
+          fi
           if [ -n "$E2E_SHARDS" ]; then
             args+=("-Daudit-notary.e2e.shards=${E2E_SHARDS}")
           fi

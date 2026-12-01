@@ -68,7 +68,8 @@ Ports: `AUDIT_NOTARY_WEB_PORT` (5173) and `AUDIT_NOTARY_MOCK_PORT` (7420) are th
 
 === The sweeps in CI
 
-The workflow `.github/workflows/e2e-sweeps.yml` (E2E Sweeps) runs the sweep target after every push to `main` that
+The workflow `.github/workflows/e2e-sweeps.yml` (E2E Sweeps) runs the sweep target, with
+`-Daudit-notary.e2e.maxFailures=0` so that the result is complete, after every push to `main` that
 changes `web-app/`, `web-e2e/`, `web-mock/` or the workflow itself, and on a manual start (`workflow_dispatch`, with the
 target `default`, `sweeps` or both and an optional shard count). It runs on no pull request, in no merge queue and on no
 schedule, and it is no required check: it does not gate, but a finding turns the run red, and with it the latest status

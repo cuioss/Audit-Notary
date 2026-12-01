@@ -143,7 +143,8 @@ https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organizat
 |Marks the pull requests of Dependabot as eligible for auto-merge; the central sweeper of the organisation merges them
 
 |`e2e-sweeps.yml` (E2E Sweeps)
-|Runs the sweep target (`-Pe2e-sweeps`) on `ubuntu-latest` after every push to `main` that changes `web-app/`,
+|Runs the sweep target (`-Pe2e-sweeps`, with `-Daudit-notary.e2e.maxFailures=0` so that the result is complete) on
+`ubuntu-latest` after every push to `main` that changes `web-app/`,
 `web-e2e/`, `web-mock/` or the workflow (a `push` trigger with a `branches` and a `paths` filter; the workflow runs only
 when both match:
 https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore[GitHub
