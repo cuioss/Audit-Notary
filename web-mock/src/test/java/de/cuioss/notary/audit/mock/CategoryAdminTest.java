@@ -18,11 +18,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -133,12 +138,12 @@ class CategoryAdminTest {
     /** The changes between two values: objects by key (the keys of the first, then the new ones), everything else as a whole. */
     static void diffValues(JsonNode before, JsonNode after, String pointer, ArrayNode changes) {
         if (before != null && after != null && before.isObject() && after.isObject()) {
-            Set<String> keys = new java.util.LinkedHashSet<>(fieldNames(before));
+            Set<String> keys = new LinkedHashSet<>(fieldNames(before));
             keys.addAll(fieldNames(after));
             for (String key : keys) {
                 diffValues(before.get(key), after.get(key), pointer + "/" + key, changes);
             }
-        } else if (!java.util.Objects.equals(before == null ? JsonNodeFactory.instance.nullNode() : before,
+        } else if (!Objects.equals(before == null ? JsonNodeFactory.instance.nullNode() : before,
                 after == null ? JsonNodeFactory.instance.nullNode() : after)) {
             var change = changes.addObject().put("pointer", pointer);
             change.set("before", before == null ? JsonNodeFactory.instance.nullNode() : before);
@@ -157,7 +162,7 @@ class CategoryAdminTest {
                 diffValues(before == null ? null : parse(before), after == null ? null : parse(after), "", changes);
             } else if (path.endsWith(".properties")) {
                 diffValues(asObject(before), asObject(after), "", changes);
-            } else if (!java.util.Objects.equals(before, after)) {
+            } else if (!Objects.equals(before, after)) {
                 var change = changes.addObject().put("pointer", "");
                 change.set("before", before == null ? JsonNodeFactory.instance.nullNode() : JsonNodeFactory.instance.textNode(before));
                 change.set("after", after == null ? JsonNodeFactory.instance.nullNode() : JsonNodeFactory.instance.textNode(after));
@@ -180,8 +185,8 @@ class CategoryAdminTest {
     private static JsonNode parse(String json) {
         try {
             return MockClient.MAPPER.readTree(json);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -241,13 +246,13 @@ class CategoryAdminTest {
                 assertAll(id,
                         () -> assertEquals(DELIVERED.contains(id) ? "delivered" : "custom", row.path("origin").asText()),
                         () -> assertEquals(on.contains(id), row.path("enabled").asBoolean(), "enabled is what the configuration lists"),
-                        () -> assertEquals(kinds.stream().map(k -> k.get(0)).toList(),
+                        () -> assertEquals(kinds.stream().map(k -> k.getFirst()).toList(),
                                 list(row.path("kinds")).stream().map(k -> k.path("id").asText()).toList()),
                         () -> assertEquals(kinds.stream().map(k -> k.get(1)).toList(),
                                 list(row.path("kinds")).stream().map(k -> k.path("repository").asText()).toList()),
                         () -> assertEquals(kinds.stream().map(k -> k.get(2).isEmpty() ? List.<String>of() : List.of(k.get(2))).toList(),
                                 list(row.path("kinds")).stream().map(k -> texts(k.path("requires"))).toList()),
-                        () -> assertEquals(kinds.stream().map(k -> counts.get(k.get(0))).toList(),
+                        () -> assertEquals(kinds.stream().map(k -> counts.get(k.getFirst())).toList(),
                                 list(row.path("kinds")).stream().map(k -> k.path("documents").asInt()).toList()),
                         () -> assertTrue(list(row.path("kinds")).stream().allMatch(k -> k.path("enabled").asBoolean() == on.contains(id))));
             }
@@ -324,7 +329,7 @@ class CategoryAdminTest {
                     assertTrue(history.isEmpty(), id);
                 } else {
                     assertFalse(history.isEmpty(), id);
-                    assertEquals(row.path("active").path("commit"), history.get(0).path("commit"), "the newest activation is the active version");
+                    assertEquals(row.path("active").path("commit"), history.getFirst().path("commit"), "the newest activation is the active version");
                     history.forEach(entry -> assertTrue(HEX7.matcher(entry.path("commit").asText()).matches()));
                 }
             }
@@ -342,7 +347,7 @@ class CategoryAdminTest {
             for (String id : IDS) {
                 var definition = data("admin-category-" + id + ".json");
                 var files = filesOf(definition);
-                var kinds = KINDS.get(id).stream().map(k -> k.get(0)).toList();
+                var kinds = KINDS.get(id).stream().map(k -> k.getFirst()).toList();
                 var prefix = "category-" + id + ": ";
                 for (var file : files.values()) {
                     String path = file.path("path").asText();
@@ -392,10 +397,10 @@ class CategoryAdminTest {
                 var repositoryPattern = Pattern.compile("(?m)^    repository: (.+)$");
                 idPattern.matcher(kindsText).results().forEach(match -> ids.add(match.group(1)));
                 repositoryPattern.matcher(kindsText).results().forEach(match -> repositories.add(match.group(1)));
-                assertEquals(KINDS.get(id).stream().map(k -> k.get(0)).toList(), ids, id);
+                assertEquals(KINDS.get(id).stream().map(k -> k.getFirst()).toList(), ids, id);
                 assertEquals(KINDS.get(id).stream().map(k -> k.get(1)).toList(), repositories, id);
                 for (var kind : KINDS.get(id)) {
-                    assertEquals(!kind.get(2).isEmpty(), kindsText.contains("requires: [" + kind.get(2) + "]"), id + " " + kind.get(0));
+                    assertEquals(!kind.get(2).isEmpty(), kindsText.contains("requires: [" + kind.get(2) + "]"), id + " " + kind.getFirst());
                 }
                 assertEquals("id: " + id + "\nrequires: {}\n", files.get("category.yaml").path("content").asText());
             }
@@ -425,12 +430,12 @@ class CategoryAdminTest {
             for (String id : IDS) {
                 var files = filesOf(data("admin-category-" + id + ".json"));
                 for (var kind : KINDS.get(id)) {
-                    String workflow = files.get(kind.get(0) + "/workflow.yaml").path("content").asText();
+                    String workflow = files.get(kind.getFirst() + "/workflow.yaml").path("content").asText();
                     assertTrue(workflow.contains("right: approve\n    step-up: true"), id + " releases with approve and the step-up");
                     assertEquals(!"samm".equals(id), workflow.contains("right: edit"), id + ": samm is released once, without a submit");
-                    var template = files.get(kind.get(0) + "/template.adoc");
+                    var template = files.get(kind.getFirst() + "/template.adoc");
                     if (template != null) {
-                        var properties = parse(files.get(kind.get(0) + "/schema.json").path("content").asText()).path("properties");
+                        var properties = parse(files.get(kind.getFirst() + "/schema.json").path("content").asText()).path("properties");
                         Pattern.compile("\\{\\{([^}]+)}}").matcher(template.path("content").asText()).results().forEach(match ->
                                 assertTrue(properties.has(match.group(1).split("\\.")[0]), id + " " + match.group(1)));
                     }
@@ -518,8 +523,8 @@ class CategoryAdminTest {
                 if (errors.isEmpty()) {
                     continue;
                 }
-                (note.path("state").asText().equals("released") ? released : failing).add(note.path("id").asText());
-                var rows = note.path("state").asText().equals("released") ? releasedRows : failingRows;
+                ("released".equals(note.path("state").asText()) ? released : failing).add(note.path("id").asText());
+                var rows = "released".equals(note.path("state").asText()) ? releasedRows : failingRows;
                 var row = rows.stream().filter(r -> r.path("id").asText().equals(note.path("id").asText())).findFirst().orElseThrow();
                 assertAll(note.path("title").asText(),
                         () -> assertEquals(note.path("title"), row.path("title")),
@@ -556,9 +561,9 @@ class CategoryAdminTest {
 
         static String read(String name) {
             try (var stream = CategoryAdminTest.class.getClassLoader().getResourceAsStream("scenarios/messages/" + name)) {
-                return new String(java.util.Objects.requireNonNull(stream).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                return new String(Objects.requireNonNull(stream).readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
         }
     }

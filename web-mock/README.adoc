@@ -15,11 +15,17 @@ and the canonical addresses come from the `audit-notary-web-app` JAR (`META-INF/
 
 [source,bash]
 ----
-web-mock/start.sh -s workshop            # background; PID and log in web-mock/target/
+web-mock/start.sh -s workshop            # background, port 7420; PID and log in web-mock/target/
 web-mock/start.sh -s first-login -p 7421 -t ordered
 web-mock/start.sh -f                     # foreground
-web-mock/stop.sh
+web-mock/stop.sh                         # stops the mock on $AUDIT_NOTARY_MOCK_PORT or 7420
+web-mock/stop.sh -p 7421                 # stops the mock on port 7421 only
 ----
+
+The PID and log files are named by the port: `web-mock/target/web-mock-<port>.pid` and
+`web-mock/target/web-mock-<port>.log`. Two mocks on two ports therefore run side by side, and `stop.sh -p <port>` stops
+the one of that port and leaves the others running; `stop.sh` refuses a PID whose command line is not the web mock. The
+sharded end-to-end run starts one mock per shard this way (`web-e2e/README.adoc`, _Running_).
 
 `start.sh` compiles when a source is newer than the last build; the build of `web-app` then contributes its resources
 only (no Node build). On start the mock logs one line, which `start.sh` waits for:

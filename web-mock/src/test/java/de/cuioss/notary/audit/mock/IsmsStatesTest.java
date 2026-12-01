@@ -11,18 +11,21 @@
 package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cuioss.notary.audit.mock.IsmsTest.Endpoint;
+import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
 import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
 import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +34,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.mock.IsmsTest.data;
 import static de.cuioss.notary.audit.mock.IsmsTest.endpoints;
@@ -269,7 +273,7 @@ class IsmsStatesTest {
                 var read = data(name);
                 var history = list(read.path("history"));
                 int releases = (int) history.stream().filter(item -> "release".equals(item.path("kind").asText())).count();
-                String last = history.get(0).path("kind").asText();
+                String last = history.getFirst().path("kind").asText();
                 String stateName = "release".equals(last) ? "released" : "submit".equals(last) ? "in-review" : "draft";
                 int version = "release".equals(last) ? releases : releases + 1;
                 String id = read.path("id").asText();
@@ -277,12 +281,12 @@ class IsmsStatesTest {
                 assertAll(name,
                         () -> assertEquals(read.path("state").asText(), stateName),
                         () -> assertEquals(version, read.path("version").asInt()),
-                        () -> assertEquals("create", history.get(history.size() - 1).path("kind").asText()),
+                        () -> assertEquals("create", history.getLast().path("kind").asText()),
                         () -> assertEquals(value.path("title"), read.path("title")),
                         () -> assertEquals(releases == 0, read.path("release").isNull()),
                         () -> assertEquals(sha(id + "/data/" + saves(read)), read.path("parts").path("data").path("blob").asText()),
                         () -> assertEquals(savedAtOfLastSave(read), read.path("parts").path("data").path("savedAt")),
-                        () -> assertEquals(stateName.equals("draft") ? List.of("isms.submit") : stateName.equals("in-review") ? List.of("isms.release") : List.of(),
+                        () -> assertEquals("draft".equals(stateName) ? List.of("isms.submit") : "in-review".equals(stateName) ? List.of("isms.release") : List.of(),
                                 list(read.path("transitions")).stream().map(item -> item.path("id").asText()).toList()),
                         () -> assertEquals(releases == 0 ? null : "risks/" + id + "/v" + releases,
                                 read.path("release").isNull() ? null : read.path("release").path("tag").asText()),
@@ -507,9 +511,9 @@ class IsmsStatesTest {
             var shown = texts(list(diff.path("sections").path(0).path("changes")).stream()
                     .filter(change -> "/issues".equals(change.path("pointer").asText())).findFirst().orElseThrow().path("after"));
             var value = changed.path("parts").path("data").path("value");
-            var withoutIssues = (com.fasterxml.jackson.databind.node.ObjectNode) value.deepCopy();
+            var withoutIssues = (ObjectNode) value.deepCopy();
             withoutIssues.remove("issues");
-            var releasedWithoutIssues = (com.fasterxml.jackson.databind.node.ObjectNode) released.path("parts").path("data").path("value").deepCopy();
+            var releasedWithoutIssues = (ObjectNode) released.path("parts").path("data").path("value").deepCopy();
             releasedWithoutIssues.remove("issues");
             assertAll(
                     () -> assertEquals(shown, texts(value.path("issues"))),
@@ -525,7 +529,7 @@ class IsmsStatesTest {
                     () -> assertEquals(changed.path("history").get(1).path("at"), changed.path("parts").path("data").path("savedAt")),
                     () -> assertEquals(changed.path("history").get(1).path("by").path("pseudonym"), changed.path("parts").path("data").path("savedBy").path("pseudonym")),
                     () -> assertEquals(data("risk-r-018-released-revisions.json").path("revisions").size() + 1, revisions.size()),
-                    () -> assertEquals("v2", revisions.get(0).path("ref").asText()),
+                    () -> assertEquals("v2", revisions.getFirst().path("ref").asText()),
                     () -> assertEquals("save", revisions.get(1).path("kind").asText()),
                     () -> assertEquals(changed.path("history").get(1).path("at"), revisions.get(1).path("at")),
                     () -> assertEquals(changed.path("history").get(1).path("by"), revisions.get(1).path("by")),
@@ -555,7 +559,7 @@ class IsmsStatesTest {
             var createdList = list(data("isms-documents-created.json").path("documents"));
             var releasedList = list(data("isms-documents-released.json").path("documents"));
             var base = list(data("isms-documents.json").path("documents"));
-            var row = createdList.get(0);
+            var row = createdList.getFirst();
             var releasedRow = releasedList.stream().filter(item -> SDP.equals(item.path("id").asText())).findFirst().orElseThrow();
             assertAll(
                     () -> assertTrue(Pattern.compile("[0-9A-HJKMNP-TV-Z]{26}").matcher(created.path("id").asText()).matches()),
@@ -588,7 +592,7 @@ class IsmsStatesTest {
                     () -> assertEquals(released.path("release").path("at"), releasedRow.path("updatedAt")),
                     () -> assertEquals(released.path("release").path("tag"), releasedRow.path("release").path("tag")),
                     () -> assertEquals(8, releasedList.size()),
-                    () -> assertEquals(releasedList.stream().map(item -> item.path("updatedAt").asText()).sorted(java.util.Comparator.reverseOrder()).toList(),
+                    () -> assertEquals(releasedList.stream().map(item -> item.path("updatedAt").asText()).sorted(Comparator.reverseOrder()).toList(),
                             releasedList.stream().map(item -> item.path("updatedAt").asText()).toList()));
         }
 
@@ -610,7 +614,7 @@ class IsmsStatesTest {
                     () -> assertEquals("working", r43.path("to").asText()),
                     () -> assertEquals(value.size(), r43.path("sections").path(0).path("changes").size()),
                     () -> assertEquals(pointersOfR43.size(), new HashSet<>(pointersOfR43).size(), "no pointer is repeated: " + pointersOfR43),
-                    () -> assertEquals(fieldNames(value).stream().map(name -> "/" + name).collect(java.util.stream.Collectors.toSet()),
+                    () -> assertEquals(fieldNames(value).stream().map(name -> "/" + name).collect(Collectors.toSet()),
                             new HashSet<>(pointersOfR43), "one row for each field of the working value"),
                     () -> r43.path("sections").path(0).path("changes").forEach(change -> {
                         assertTrue(change.path("before").isNull());
@@ -628,11 +632,11 @@ class IsmsStatesTest {
                     () -> assertEquals(base.size() + 1, created.size()),
                     () -> assertTrue(created.containsAll(base)),
                     () -> assertEquals(1, added.size()),
-                    () -> assertEquals("isms-register", added.get(0).path("repository").asText()),
-                    () -> assertEquals("R-043", added.get(0).path("id").asText()),
-                    () -> assertEquals(data("risk-r-043.json").path("title"), added.get(0).path("title")),
-                    () -> assertEquals(data("risk-r-043.json").path("state"), added.get(0).path("state")),
-                    () -> assertEquals("/isms/risks/r-043", added.get(0).path("address").asText()),
+                    () -> assertEquals("isms-register", added.getFirst().path("repository").asText()),
+                    () -> assertEquals("R-043", added.getFirst().path("id").asText()),
+                    () -> assertEquals(data("risk-r-043.json").path("title"), added.getFirst().path("title")),
+                    () -> assertEquals(data("risk-r-043.json").path("state"), added.getFirst().path("state")),
+                    () -> assertEquals("/isms/risks/r-043", added.getFirst().path("address").asText()),
                     () -> assertEquals(17, created.stream().filter(entry -> "isms".equals(entry.path("category").asText())).count()));
         }
     }
@@ -1085,10 +1089,10 @@ class IsmsStatesTest {
                         () -> assertEquals(List.of("/description", "/review-due"), fields.stream().map(field -> field.path("pointer").asText()).toList()),
                         () -> assertEquals("2027-05-05", fields.get(1).path("own").asText()),
                         () -> assertEquals("2027-04-05", fields.get(1).path("other").asText()),
-                        () -> assertNotEquals(fields.get(0).path("own"), fields.get(0).path("other")),
+                        () -> assertNotEquals(fields.getFirst().path("own"), fields.getFirst().path("other")),
                         () -> assertTrue(fields.stream().allMatch(field -> "p-2b7f10".equals(field.path("by").path("pseudonym").asText()))),
                         () -> assertTrue(fields.stream().allMatch(field -> "Jordan Weber".equals(field.path("by").path("name").asText()))),
-                        () -> assertEquals(risk("R-018").path("parts").path("data").path("value").path("description"), fields.get(0).path("own")));
+                        () -> assertEquals(risk("R-018").path("parts").path("data").path("value").path("description"), fields.getFirst().path("own")));
             }
         }
 
@@ -1099,7 +1103,7 @@ class IsmsStatesTest {
             try (var client = start()) {
                 goTo(client, "risk-invalid");
                 for (var request : List.of(List.of("POST", REGISTER + "R-018/save"), List.of("PUT", "/api/v1/drafts/isms-register/R-018"))) {
-                    var response = client.change(request.get(0), request.get(1), "{}");
+                    var response = client.change(request.getFirst(), request.get(1), "{}");
                     var errors = list(json(response).path("errors"));
                     assertAll(request.toString(),
                             () -> assertEquals(422, response.statusCode()),
@@ -1118,7 +1122,7 @@ class IsmsStatesTest {
                         () -> assertTrue(schema.path("kinds").get(4).path("schema").path("properties").path("origin").path("readOnly").asBoolean()));
                 goTo(client, "isms-document-invalid");
                 for (var request : List.of(List.of("POST", CORE + POLICY + "/save"), List.of("PUT", "/api/v1/drafts/isms-core/" + POLICY))) {
-                    var doc = client.change(request.get(0), request.get(1), "{}");
+                    var doc = client.change(request.getFirst(), request.get(1), "{}");
                     var errors = list(json(doc).path("errors"));
                     assertAll(request.toString(),
                             () -> assertEquals(422, doc.statusCode()),
@@ -1407,16 +1411,16 @@ class IsmsStatesTest {
         void shouldCompareTwoReleases() {
             try (var client = start()) {
                 for (var pair : List.of(List.of(1, 2), List.of(2, 3), List.of(1, 3))) {
-                    var diff = get(client, SECURITY_DIFF + "?from=v" + pair.get(0) + "&to=v" + pair.get(1));
-                    assertEquals(data("isms-diff-information-security-policy-v" + pair.get(0) + "-v" + pair.get(1) + ".json"), diff, pair.toString());
-                    assertEquals("policies/" + POLICY + "/v" + pair.get(0), diff.path("from").asText());
+                    var diff = get(client, SECURITY_DIFF + "?from=v" + pair.getFirst() + "&to=v" + pair.get(1));
+                    assertEquals(data("isms-diff-information-security-policy-v" + pair.getFirst() + "-v" + pair.get(1) + ".json"), diff, pair.toString());
+                    assertEquals("policies/" + POLICY + "/v" + pair.getFirst(), diff.path("from").asText());
                     assertEquals("policies/" + POLICY + "/v" + pair.get(1), diff.path("to").asText());
                 }
                 assertEquals(data("isms-diff-isms-scope-v1-v2.json"), get(client, CORE + SCOPE + "/diff?from=v1&to=v2"));
                 for (var pair : List.of(List.of(1, 2), List.of(2, 3), List.of(1, 3))) {
-                    var risk = get(client, "/api/v1/documents/isms-register/R-004/diff?from=v" + pair.get(0) + "&to=v" + pair.get(1));
-                    assertEquals(data("isms-diff-r-004-v" + pair.get(0) + "-v" + pair.get(1) + ".json"), risk, pair.toString());
-                    assertEquals("risks/R-004/v" + pair.get(0), risk.path("from").asText());
+                    var risk = get(client, "/api/v1/documents/isms-register/R-004/diff?from=v" + pair.getFirst() + "&to=v" + pair.get(1));
+                    assertEquals(data("isms-diff-r-004-v" + pair.getFirst() + "-v" + pair.get(1) + ".json"), risk, pair.toString());
+                    assertEquals("risks/R-004/v" + pair.getFirst(), risk.path("from").asText());
                     assertEquals("risks/R-004/v" + pair.get(1), risk.path("to").asText());
                 }
                 var missing = client.get(SECURITY_DIFF + "?from=v9&to=v2");
@@ -1496,7 +1500,7 @@ class IsmsStatesTest {
                     : "/isms/documents/" + read.path("id").asText());
         }
         for (String reference : List.of(GAP, THREAT)) {
-            addresses.add("/isms/risks/new?origin=" + java.net.URLEncoder.encode(reference, StandardCharsets.UTF_8));
+            addresses.add("/isms/risks/new?origin=" + URLEncoder.encode(reference, StandardCharsets.UTF_8));
         }
         addresses.addAll(List.of("/isms/documents/" + POLICY + "/compare?from=v1&to=v3", "/isms/documents/" + SCOPE + "/compare?from=v1&to=v2",
                 "/isms/risks/r-004/compare?from=v2&to=v3",

@@ -12,13 +12,13 @@
 # Starts the Audit Notary web mock in the background (README.adoc).
 #   start.sh [-s <scenario|scenario#state|file.json>] [-p <port>] [-t realistic|ordered] [-f]
 #   -f runs it in the foreground instead.
+# The PID and log files are keyed by the port (target/web-mock-<port>.pid and .log), so mocks on two ports run side by
+# side; stop one with stop.sh -p <port>.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TARGET_DIR="$SCRIPT_DIR/target"
-PID_FILE="$TARGET_DIR/web-mock.pid"
-LOG_FILE="$TARGET_DIR/web-mock.log"
 CP_FILE="$TARGET_DIR/classpath.txt"
 BUILD_STAMP="$TARGET_DIR/.build-stamp"
 MAIN_CLASS="de.cuioss.notary.audit.mock.cli.WebMockCli"
@@ -43,12 +43,16 @@ while getopts "s:p:t:fh" option; do
     esac
 done
 
+PID_FILE="$TARGET_DIR/web-mock-$PORT.pid"
+LOG_FILE="$TARGET_DIR/web-mock-$PORT.log"
+STOP_COMMAND="$SCRIPT_DIR/stop.sh -p $PORT"
+
 mkdir -p "$TARGET_DIR"
 
 if [ -f "$PID_FILE" ]; then
     EXISTING_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
     if [ -n "$EXISTING_PID" ] && kill -0 "$EXISTING_PID" 2>/dev/null; then
-        echo "web-mock is already running (PID $EXISTING_PID); stop it with $SCRIPT_DIR/stop.sh"
+        echo "web-mock is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
         exit 0
     fi
     rm -f "$PID_FILE"
@@ -109,7 +113,7 @@ echo $! >"$PID_FILE"
 for _ in $(seq 1 60); do
     if grep -q "Web mock listening on" "$LOG_FILE" 2>/dev/null; then
         grep -o "Web mock listening on .*" "$LOG_FILE" | head -n1
-        echo "PID $(cat "$PID_FILE"), log $LOG_FILE, stop with $SCRIPT_DIR/stop.sh"
+        echo "PID $(cat "$PID_FILE"), log $LOG_FILE, stop with $STOP_COMMAND"
         exit 0
     fi
     if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then

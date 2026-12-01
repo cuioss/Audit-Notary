@@ -9,20 +9,36 @@
 # The License is in the file LICENSE.md at the root of this repository and at
 # https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
 #
-# Stops the web mock started by start.sh. Refuses a PID whose command line is not the web mock.
+# Stops the web mock that start.sh started on a port (README.adoc). Refuses a PID whose command line is not the web mock.
+#   stop.sh [-p <port>]
+# Only the mock of target/web-mock-<port>.pid is stopped; a mock on another port keeps running.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PID_FILE="$SCRIPT_DIR/target/web-mock.pid"
+PORT="${AUDIT_NOTARY_MOCK_PORT:-7420}"
+
+usage() {
+    echo "Usage: $0 [-p port]" >&2
+}
+
+while getopts "p:h" option; do
+    case "$option" in
+        p) PORT="$OPTARG" ;;
+        h) usage; exit 0 ;;
+        *) usage; exit 2 ;;
+    esac
+done
+
+PID_FILE="$SCRIPT_DIR/target/web-mock-$PORT.pid"
 
 if [ ! -f "$PID_FILE" ]; then
-    echo "web-mock is not running (no $PID_FILE)."
+    echo "web-mock is not running on port $PORT (no $PID_FILE)."
     exit 0
 fi
 
 PID="$(cat "$PID_FILE")"
 if ! kill -0 "$PID" 2>/dev/null; then
-    echo "web-mock is not running (stale PID $PID)."
+    echo "web-mock is not running on port $PORT (stale PID $PID)."
     rm -f "$PID_FILE"
     exit 0
 fi
@@ -40,11 +56,11 @@ kill -TERM "$PID"
 for _ in $(seq 1 20); do
     if ! kill -0 "$PID" 2>/dev/null; then
         rm -f "$PID_FILE"
-        echo "web-mock stopped (PID $PID)."
+        echo "web-mock stopped on port $PORT (PID $PID)."
         exit 0
     fi
     sleep 0.25
 done
 kill -KILL "$PID" 2>/dev/null || true
 rm -f "$PID_FILE"
-echo "web-mock killed after 5 s (PID $PID)."
+echo "web-mock killed after 5 s on port $PORT (PID $PID)."

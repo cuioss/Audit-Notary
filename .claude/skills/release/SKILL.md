@@ -67,6 +67,47 @@ runs **before** the merge.
 > `exit 1`: that non-zero status is the guard. Shell variables don't survive between blocks, so each
 > block `echo`es what a later block must re-declare.
 
+### Step 0 — Check the sweeps (MANDATORY, before anything is changed, tagged or dispatched)
+
+The accessibility and theming sweeps run in `.github/workflows/e2e-sweeps.yml` after every merge on `main` that touches
+the web code. Their result is the artifact `e2e-sweeps-sweeps` with `sweep-result.json`; the contract is written in that
+workflow and in `.claude/skills/e2e-sweep-findings/SKILL.md`. Read the result, not the colour of the run.
+
+```bash
+git fetch origin main || { echo "ERROR: fetch failed" >&2; exit 1; }
+RELEASE_SHA=$(git rev-parse origin/main); echo "release sha: $RELEASE_SHA"
+gh run list --repo cuioss/Audit-Notary --workflow e2e-sweeps.yml --branch main --limit 5 \
+  --json databaseId,status,conclusion,headSha,createdAt
+```
+
+Take the newest run whose `status` is `completed` (wait for a newer one that is still running with
+`gh run watch <id> --repo cuioss/Audit-Notary`), record its `databaseId` as `RUN_ID` and its `headSha` as `RUN_SHA`, then:
+
+```bash
+RUN_ID=<databaseId>; RUN_SHA=<headSha>; RELEASE_SHA=<echoed above>
+git merge-base --is-ancestor "$RUN_SHA" "$RELEASE_SHA" \
+  || { echo "STOP: the sweep run is not on the history of the release commit" >&2; exit 1; }
+CHANGED=$(git diff --name-only "$RUN_SHA..$RELEASE_SHA" -- web-app web-e2e web-mock)
+test -z "$CHANGED" || { echo "STOP: web code changed after the sweep run:" >&2; echo "$CHANGED" >&2; exit 1; }
+gh run download "$RUN_ID" --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir ".plan/temp/sweep-$RUN_ID"
+python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' ".plan/temp/sweep-$RUN_ID/sweep-result.json"
+```
+
+The release may go on only when all three hold: the run exists, `git diff --name-only <run sha>..<release sha> -- web-app
+web-e2e web-mock` is empty (the run's commit is the release commit or an ancestor with no web change after it), and the
+`status` is `passed`. Otherwise:
+
+- **No run:** dispatch one with `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=sweeps`,
+  wait for it and repeat this step. Never skip it.
+- **A web change after the run:** dispatch and wait as above, then repeat this step.
+- **`failed`:** STOP and call the project skill `/e2e-sweep-findings`, which checks and fixes the findings. Retry the
+  release only after its verdict line is `sweeps: clean on <sha>`, from a run newer than the fixes, made after the fix
+  pull request was merged.
+- **`infrastructure_error`** (or no `sweep-result.json`): it is neither a pass nor a finding. Report it and stop.
+
+No flag, option or sentence lets a release skip this step. A release that cannot get a clean sweep result is not
+released. If `origin/main` moves before the cut, repeat this step for the new commit.
+
 ### Step 1 — Determine the version, choose the path, prepare (do NOT merge)
 
 **1a — Derive versions.** `.github/project.yml` and Maven are the only sources; never git tags or memory.
@@ -331,6 +372,7 @@ Report the following:
 
 - **`release.current-version` changes only in a dedicated release PR.** Merging any change to it is a
   Maven Central release.
+- **No release without a clean sweep result (Step 0).** Findings are fixed first, through `/e2e-sweep-findings`.
 - **Two paths only.** The merge path is guarded centrally and never re-implemented locally; the
   dispatch path runs from `main` only and refuses nothing.
 - **All pre-cut assertions (Steps 2–4) run before the merge or dispatch.** Re-assert 3(i), (iii) and

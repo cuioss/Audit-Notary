@@ -20,12 +20,12 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -62,7 +62,7 @@ class ConfigurationAdminTest {
     /** The first JSON block under {@code [#_configuration_shape]} of the register. */
     static JsonNode registerSchema() {
         try {
-            String text = Files.readString(REGISTER, StandardCharsets.UTF_8);
+            String text = Files.readString(REGISTER);
             int start = text.indexOf("[#_configuration_shape]");
             assertTrue(start > 0, "the register has no [#_configuration_shape]");
             var matcher = Pattern.compile("\\[source,json]\\n----\\n(.*?)\\n----", Pattern.DOTALL).matcher(text).region(start, text.length());
@@ -77,10 +77,10 @@ class ConfigurationAdminTest {
     static JsonNode withEnumerations(JsonNode placeholder, List<String> categories) {
         var schema = placeholder.deepCopy();
         var item = schema.path("properties").path("categories").path("items").path("properties");
-        var categoryIds = ((ObjectNode) item.path("id"));
-        var kindIds = ((ObjectNode) item.path("exclude-kinds").path("items"));
+        var categoryIds = (ObjectNode) item.path("id");
+        var kindIds = (ObjectNode) item.path("exclude-kinds").path("items");
         categoryIds.set("enum", array(categories));
-        kindIds.set("enum", array(categories.stream().flatMap(id -> KINDS.get(id).stream().map(kind -> kind.get(0))).toList()));
+        kindIds.set("enum", array(categories.stream().flatMap(id -> KINDS.get(id).stream().map(kind -> kind.getFirst())).toList()));
         return schema;
     }
 
@@ -337,7 +337,7 @@ class ConfigurationAdminTest {
                 var rows = list(data(pair.get(1)).path("categories"));
                 var ids = rows.stream().map(row -> row.path("id").asText()).toList();
                 var kinds = rows.stream().flatMap(row -> list(row.path("kinds")).stream()).map(kind -> kind.path("id").asText()).toList();
-                var item = data(pair.get(0)).path("schema").path("properties").path("categories").path("items").path("properties");
+                var item = data(pair.getFirst()).path("schema").path("properties").path("categories").path("items").path("properties");
                 assertAll(pair.toString(),
                         () -> assertEquals(ids, list(item.path("id").path("enum")).stream().map(JsonNode::asText).toList()),
                         () -> assertEquals(kinds, list(item.path("exclude-kinds").path("items").path("enum")).stream().map(JsonNode::asText).toList()));
@@ -488,14 +488,14 @@ class ConfigurationAdminTest {
             assertEquals(COMMITS.reversed(), rows.stream().map(row -> row.path("commit").asText()).toList());
             assertAll(
                     () -> assertFalse(history.path("truncated").asBoolean()),
-                    () -> assertEquals(read.path("head").path("commit"), rows.get(0).path("commit")),
+                    () -> assertEquals(read.path("head").path("commit"), rows.getFirst().path("commit")),
                     () -> assertEquals(List.of(true, false, false, false, false, false), rows.stream().map(r -> r.path("head").asBoolean()).toList()),
                     () -> assertEquals(List.of("APPLIED", "SUPERSEDED", "SUPERSEDED", "SUPERSEDED", "SUPERSEDED", "SUPERSEDED"),
                             rows.stream().map(r -> r.path("status").asText()).toList()),
                     () -> assertEquals(read.path("applied").path("commit"), rows.stream()
                             .filter(r -> "APPLIED".equals(r.path("status").asText())).findFirst().orElseThrow().path("commit")),
-                    () -> assertEquals("Noor Haddad", rows.get(0).path("by").path("name").asText()),
-                    () -> assertEquals("2026-11-24T16:40:00Z", rows.get(0).path("at").asText()),
+                    () -> assertEquals("Noor Haddad", rows.getFirst().path("by").path("name").asText()),
+                    () -> assertEquals("2026-11-24T16:40:00Z", rows.getFirst().path("at").asText()),
                     () -> assertEquals(List.of("Noor Haddad", "Sam Okafor", "Noor Haddad", "Sam Okafor", "Noor Haddad", "Noor Haddad"),
                             rows.stream().map(r -> r.path("by").path("name").asText()).toList()));
             for (int i = 0; i < rows.size(); i++) {
@@ -578,7 +578,7 @@ class ConfigurationAdminTest {
         @DisplayName("are the repositories whose retention has ended today: the year end or the creation plus the retention; isms-incidents-2019 is not")
         void shouldBeTheRepositoriesWhoseRetentionHasEnded() {
             var due = list(due("catalog-admin"));
-            var retention = new java.util.LinkedHashMap<String, String>();
+            var retention = new LinkedHashMap<String, String>();
             data("admin-configuration.json").path("value").path("repositories").forEach(r -> retention.put(r.path("alias").asText(), r.path("retention").asText()));
             // the incident repositories derive their start from the year; the others carry their start in the item
             Set<String> expectedIncidents = new TreeSet<>();
@@ -605,7 +605,7 @@ class ConfigurationAdminTest {
                         () -> assertTrue(!alias.startsWith("isms-incidents-") || start.equals(LocalDate.of(
                                 Integer.parseInt(alias.substring("isms-incidents-".length())), 12, 31))));
             }
-            assertEquals("2025-12-31", due.get(0).path("due").asText());
+            assertEquals("2025-12-31", due.getFirst().path("due").asText());
             assertEquals("2026-03-14", due.get(1).path("due").asText());
             assertEquals("P7Y", retention.get("isms-incidents-2019"));
             assertEquals("2026-12-31", endOf(retention.get("isms-incidents-2019"), LocalDate.of(2019, 12, 31)).toString());
@@ -626,7 +626,7 @@ class ConfigurationAdminTest {
         @DisplayName("are refused when they have not expired, naming the day the retention ends")
         void shouldNameTheEndOfTheRetention() {
             var route = IsmsTest.endpoints(IsmsTest.scenario("catalog-admin")).stream().filter(e -> e.state().isEmpty()
-                    && e.method().equals("POST") && e.path().equals("/api/v1/repositories/isms-incidents-2019/deletion")).findFirst().orElseThrow();
+                    && "POST".equals(e.method()) && "/api/v1/repositories/isms-incidents-2019/deletion".equals(e.path())).findFirst().orElseThrow();
             assertEquals(409, route.answer().path("status").asInt());
             assertEquals("NOT_EXPIRED", route.answer().path("body").path("outcome").asText());
             assertEquals("2026-12-31", route.answer().path("body").path("endsOn").asText());

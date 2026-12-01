@@ -1,14 +1,27 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { BASE_URL, MOCK_PORT, MOCK_URL, PORTS_ASSIGNED } from './tests/helpers/ports.js';
 
 /**
- * Starts web-mock through its own script (web-mock/start.sh, profile workshop, timing ordered) unless one
- * already answers on the port, warms the Vite dev server up, and stops the mock again after the suite.
+ * Starts this run's own web-mock through its own script (web-mock/start.sh, profile workshop, timing ordered, on the
+ * mock port of the shard) unless one already answers on the port, warms the Vite dev server up, writes the ready marker
+ * that scripts/run-shards.js waits for, and stops the mock again after the suite (web-mock/stop.sh, the same port).
  */
-const WEB_MOCK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web-mock');
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const WEB_MOCK = path.resolve(ROOT, '..', 'web-mock');
+
+/**
+ * Writes `<output base>/.ready`: the warm-up is done, so the shard runner may start the other shards. The output base
+ * is PLAYWRIGHT_OUTPUT_DIR, as in playwright.config.js.
+ */
+function writeReadyMarker() {
+  const base = path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
+  fs.mkdirSync(base, { recursive: true });
+  fs.writeFileSync(path.join(base, '.ready'), `${new Date().toISOString()}\n`);
+}
 
 async function mockAnswers() {
   try {
@@ -61,6 +74,7 @@ export default async function globalSetup(config) {
     }
     console.info(`web-e2e: reusing the mock server on ${MOCK_URL}`);
     await warmUpApp(config);
+    writeReadyMarker();
     return () => {};
   }
   execFileSync(
@@ -71,7 +85,8 @@ export default async function globalSetup(config) {
     },
   );
   await warmUpApp(config);
+  writeReadyMarker();
   return () => {
-    execFileSync(path.join(WEB_MOCK, 'stop.sh'), [], { stdio: 'inherit' });
+    execFileSync(path.join(WEB_MOCK, 'stop.sh'), ['-p', String(MOCK_PORT)], { stdio: 'inherit' });
   };
 }

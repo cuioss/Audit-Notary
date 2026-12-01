@@ -321,8 +321,10 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   draws its table with all 200 rows. The limit came down from 20 s to 15 s; point 164 of the register is settled with neither a
   higher limit nor a split.
 * The end-to-end suite and the accessibility sweep of every canonical address are in `web-e2e/README.adoc` (`a11y-sweep.spec.js`,
-  one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px); they run with
-  `./mvnw verify -Pe2e -pl web-e2e -am`.
+  one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px). The default
+  target runs every test outside the two sweeps with `./mvnw verify -Pe2e -pl web-e2e -am`; the two sweeps
+  (`a11y-sweep.spec.js` and `theme-readability.spec.js`) run in the sweep target with
+  `./mvnw verify -Pe2e-sweeps -pl web-e2e -am`.
 
 == Rules the Build Enforces
 

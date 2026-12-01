@@ -169,7 +169,7 @@ class EventStreamTest {
         stream.tick();
 
         EasyMock.verify(broadcaster);
-        assertStatusEvent(broadcast.getValues().get(0), "UP");
+        assertStatusEvent(broadcast.getValues().getFirst(), "UP");
         assertStatusEvent(broadcast.getValues().get(1), "DOWN");
     }
 
@@ -198,13 +198,13 @@ class EventStreamTest {
         stream.keepAlive();
 
         EasyMock.verify(broadcaster);
-        assertStatusEvent(broadcast.getValues().get(0), "UP");
+        assertStatusEvent(broadcast.getValues().getFirst(), "UP");
         assertKeepAlive(broadcast.getValues().get(1));
     }
 
     @Test
     @DisplayName("stopping shuts the scheduler down and closes the broadcaster, and stopping a stream that never started is harmless")
-    void startAndStop() throws ReflectiveOperationException {
+    void startAndStop() throws Exception {
         status(true);
         var never = new EventStream(repositories, "test");
         never.onStop(new ShutdownEvent());

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
@@ -91,7 +90,7 @@ class ScenarioRegistryTest {
 
     @Test
     @DisplayName("lists the primary profiles in file order, without comments and blank lines")
-    void shouldListPrimaries(@TempDir Path dir) throws IOException {
+    void shouldListPrimaries(@TempDir Path dir) throws Exception {
         // Arrange: a controlled inventory, independent of the one the mock ships
         Files.createDirectories(dir.resolve("scenarios"));
         Files.writeString(dir.resolve("scenarios/primary.txt"), "# comment\nzulu\n\n  alpha  \n# another\nmike\n");

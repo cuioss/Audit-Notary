@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,17 +26,22 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
-import static de.cuioss.notary.audit.mock.MockClient.json;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -85,7 +91,7 @@ class IsmsTest {
             RISKS.put(id, releases);
         });
         // the documents: the plain reads of isms-core that the scenario-level routes of workshop name (independent of the list of the documents)
-        Map<String, String> byId = new java.util.TreeMap<>();
+        Map<String, String> byId = new TreeMap<>();
         for (var endpoint : endpoints(scenario("workshop"))) {
             if (endpoint.state().isEmpty() && "GET".equals(endpoint.method()) && endpoint.path().matches("/api/v1/documents/isms-core/[0-9A-Z]{26}")
                     && endpoint.answer().path("body_file").asText().startsWith("isms-doc-")) {
@@ -102,9 +108,9 @@ class IsmsTest {
 
     static JsonNode scenario(String name) {
         try (var stream = CLASS_LOADER.getResourceAsStream("scenarios/" + name + ".json")) {
-            return MockClient.MAPPER.readTree(java.util.Objects.requireNonNull(stream));
+            return MockClient.MAPPER.readTree(Objects.requireNonNull(stream));
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -136,7 +142,7 @@ class IsmsTest {
     private static Set<String> stateOnlyRisks() {
         Pattern plain = Pattern.compile("/api/v1/documents/isms-register/(R-\\d{3})");
         Set<String> inBase = new HashSet<>();
-        Set<String> inStates = new java.util.TreeSet<>();
+        Set<String> inStates = new TreeSet<>();
         for (String profile : List.of("workshop", "empty")) {
             for (var endpoint : endpoints(scenario(profile))) {
                 var matcher = plain.matcher(endpoint.path());
@@ -223,7 +229,7 @@ class IsmsTest {
 
         @Test
         @DisplayName("the schema is the block of the register, parses, has the five kinds in order and a read-only origin")
-        void shouldCopyTheSchemaOfTheRegister() throws IOException {
+        void shouldCopyTheSchemaOfTheRegister() throws Exception {
             String adoc = Files.readString(Path.of("../doc/specification/rest-api.adoc"));
             int marker = adoc.indexOf("=== The Data Shape of an ISMS Document and of a Risk");
             int start = adoc.indexOf("[source,json]\n----\n", marker) + "[source,json]\n----\n".length();
@@ -293,7 +299,7 @@ class IsmsTest {
                 riskFiles = files.map(path -> path.getFileName().toString())
                         .filter(name -> name.matches("risk-r-\\d{3}\\.json")).filter(name -> !STATE_ONLY_RISKS.contains(name.substring(5, 10).toUpperCase())).map(name -> name.substring(5, 10).toUpperCase()).sorted().toList();
             } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                throw new UncheckedIOException(e);
             }
             assertAll(
                     () -> assertEquals(new HashSet<>(DOCUMENTS.values()), new HashSet<>(listed)),
@@ -407,13 +413,13 @@ class IsmsTest {
                 String prefix = isRisk ? "risks/" + id : COLLECTIONS.get(read.path("kind").asText()) + "/" + id;
                 var history = list(read.path("history"));
                 int releases = (int) history.stream().filter(item -> "release".equals(item.path("kind").asText())).count();
-                String last = history.get(0).path("kind").asText();
+                String last = history.getFirst().path("kind").asText();
                 String state = "release".equals(last) ? "released" : "submit".equals(last) ? "in-review" : "draft";
                 int version = "release".equals(last) ? releases : releases + 1;
                 assertAll(id,
                         () -> assertEquals(state, read.path("state").asText()),
                         () -> assertEquals(version, read.path("version").asInt()),
-                        () -> assertEquals("create", history.get(history.size() - 1).path("kind").asText()),
+                        () -> assertEquals("create", history.getLast().path("kind").asText()),
                         () -> assertTrue(history.size() <= 20),
                         () -> assertEquals(releases == 0, read.path("release").isNull()),
                         () -> assertEquals("released".equals(state) ? 0 : 1, read.path("transitions").size()),
@@ -427,7 +433,7 @@ class IsmsTest {
                     var newest = read.path("release");
                     assertAll(id,
                             () -> assertEquals(prefix + "/v" + releases, newest.path("tag").asText()),
-                            () -> assertEquals(tags.get(0), newest.path("tag").asText()),
+                            () -> assertEquals(tags.getFirst(), newest.path("tag").asText()),
                             () -> assertEquals(history.stream().filter(item -> "release".equals(item.path("kind").asText())).findFirst().orElseThrow().path("at"),
                                     newest.path("at")),
                             () -> assertEquals("p-7d2e58", newest.path("by").path("pseudonym").asText()));
@@ -443,7 +449,7 @@ class IsmsTest {
                             assertEquals("v" + releases, release.path("ref").asText());
                         }),
                         () -> assertEquals(history.size(), revisions.path("revisions").size()),
-                        () -> assertEquals(history.get(0).path("at"), revisions.path("revisions").get(0).path("at")),
+                        () -> assertEquals(history.getFirst().path("at"), revisions.path("revisions").get(0).path("at")),
                         () -> assertTrue(revisions.path("revisions").get(0).path("ref").asText().matches("v\\d+|[0-9a-f]{7}")));
             }
         }
@@ -459,7 +465,7 @@ class IsmsTest {
             List<String> updated = new ArrayList<>();
             list.path("documents").forEach(row -> updated.add(row.path("updatedAt").asText()));
             assertAll(
-                    () -> assertEquals(updated.stream().sorted(java.util.Comparator.reverseOrder()).toList(), updated),
+                    () -> assertEquals(updated.stream().sorted(Comparator.reverseOrder()).toList(), updated),
                     () -> assertEquals(new HashSet<>(DOCUMENTS.values()), new HashSet<>(list(list.path("documents")).stream().map(row -> row.path("id").asText()).toList())),
                     () -> list.path("documents").forEach(row -> {
                         var read = data("isms-doc-" + slugOfDocument(row.path("id").asText()) + ".json");
@@ -504,7 +510,7 @@ class IsmsTest {
                 String label = read.path("id").asText() + " v" + read.path("version").asInt();
                 assertAll(label,
                         () -> assertTrue(order.containsAll(names), label + " " + names),
-                        () -> assertEquals(names.stream().sorted(java.util.Comparator.comparingInt(order::indexOf)).toList(), names, "the order of the schema"),
+                        () -> assertEquals(names.stream().sorted(Comparator.comparingInt(order::indexOf)).toList(), names, "the order of the schema"),
                         () -> assertEquals(value.path("title"), read.path("title")),
                         () -> assertTrue(value.has("title")),
                         () -> assertEquals(1, read.path("parts").size()),
@@ -552,7 +558,7 @@ class IsmsTest {
                         assertEquals(after, change.path("after"), pointer);
                         var before = from == null ? null : from.at(pointer);
                         assertEquals(from == null || before.isMissingNode() ? null : before, change.path("before").isNull() ? null : change.path("before"), pointer);
-                        assertFalse(change.path("before").equals(change.path("after")), pointer);
+                        assertNotEquals(change.path("before"), change.path("after"), pointer);
                     }),
                     () -> {
                         // every field that differs is listed, and no other
@@ -633,7 +639,7 @@ class IsmsTest {
                             () -> assertTrue(list(read.path("history")).size() <= 20));
                 }
                 if ("released".equals(current.path("state").asText())) {
-                    assertEquals(current.path("parts").path("data").path("value"), valueAt(slug, releases.get(releases.size() - 1)), slug);
+                    assertEquals(current.path("parts").path("data").path("value"), valueAt(slug, releases.getLast()), slug);
                 }
             }
             assertEquals(11, total);
@@ -644,10 +650,10 @@ class IsmsTest {
         void shouldDiffTwoReleasesOfADocument() {
             var policy = "information-security-policy";
             Map<String, int[]> pairs = new LinkedHashMap<>();
-            pairs.put("information-security-policy-v1-v2", new int[] {1, 2});
-            pairs.put("information-security-policy-v2-v3", new int[] {2, 3});
-            pairs.put("information-security-policy-v1-v3", new int[] {1, 3});
-            pairs.put("isms-scope-v1-v2", new int[] {1, 2});
+            pairs.put("information-security-policy-v1-v2", new int[]{1, 2});
+            pairs.put("information-security-policy-v2-v3", new int[]{2, 3});
+            pairs.put("information-security-policy-v1-v3", new int[]{1, 3});
+            pairs.put("isms-scope-v1-v2", new int[]{1, 2});
             for (var pair : pairs.entrySet()) {
                 String slug = pair.getKey().startsWith(policy) ? policy : "isms-scope";
                 int from = pair.getValue()[0];
@@ -679,9 +685,9 @@ class IsmsTest {
         @DisplayName("the compare of two releases of a risk: R-004 v1/v2, v2/v3 and v1/v3, the tags, the values of the two reads, every field that differs and none else")
         void shouldDiffTwoReleasesOfARisk() {
             Map<String, int[]> pairs = new LinkedHashMap<>();
-            pairs.put("r-004-v1-v2", new int[] {1, 2});
-            pairs.put("r-004-v2-v3", new int[] {2, 3});
-            pairs.put("r-004-v1-v3", new int[] {1, 3});
+            pairs.put("r-004-v1-v2", new int[]{1, 2});
+            pairs.put("r-004-v2-v3", new int[]{2, 3});
+            pairs.put("r-004-v1-v3", new int[]{1, 3});
             for (var pair : pairs.entrySet()) {
                 int from = pair.getValue()[0];
                 int to = pair.getValue()[1];
@@ -800,9 +806,9 @@ class IsmsTest {
                             if (named.isEmpty()) {
                                 assertTrue(row.path("risk").isNull(), practice);
                             } else {
-                                assertEquals(named.get(0).path("id").asText(), row.path("risk").path("id").asText(), practice);
-                                assertEquals(named.get(0).path("title"), row.path("risk").path("title"));
-                                assertEquals(named.get(0).path("address"), row.path("risk").path("address"));
+                                assertEquals(named.getFirst().path("id").asText(), row.path("risk").path("id").asText(), practice);
+                                assertEquals(named.getFirst().path("title"), row.path("risk").path("title"));
+                                assertEquals(named.getFirst().path("address"), row.path("risk").path("address"));
                             }
                         }));
             });
@@ -882,7 +888,7 @@ class IsmsTest {
             var checkout = data("threat-model-payment-api-checkout-flow.json");
             var sm = list(gaps.path("gaps")).stream().filter(row -> "sm".equals(row.path("practice").asText())).findFirst().orElseThrow();
             var threat = list(data("threat-model-payment-api-checkout-flow.json").path("parts").path("model").path("value").path("threats")).stream()
-                    .collect(java.util.stream.Collectors.toMap(item -> item.path("id").asText(), item -> item));
+                    .collect(Collectors.toMap(item -> item.path("id").asText(), item -> item));
             assertAll(
                     () -> assertEquals("samm-gap", gap.path("origin").path("kind").asText()),
                     () -> assertEquals("/samm/" + gaps.path("scope").asText() + "/" + gaps.path("assessment").path("id").asText() + "/sm",
@@ -926,7 +932,7 @@ class IsmsTest {
                     expected.add(item);
                 }
             }
-            expected.sort(java.util.Comparator.comparing(item -> item.path("due").asText()));
+            expected.sort(Comparator.comparing(item -> item.path("due").asText()));
             assertEquals(4, expected.size());
             for (String name : List.of("due-workshop-lifecycle.json", "due-workshop-lifecycle-n5-released.json", "due-incident-clock.json", "due-incident-recorded.json")) {
                 var items = list(data(name).path("items"));
@@ -934,7 +940,7 @@ class IsmsTest {
                 assertAll(name,
                         () -> assertEquals(expected, isms),
                         () -> assertFalse(items.stream().anyMatch(item -> item.path("title").asText().contains("supplier access")), "the old title"),
-                        () -> assertEquals(items.indexOf(isms.get(0)) + 3, items.indexOf(isms.get(3))));
+                        () -> assertEquals(items.indexOf(isms.getFirst()) + 3, items.indexOf(isms.get(3))));
                 isms.forEach(item -> assertEquals(item.path("address").asText(), ADDRESSES.checkReturn(item.path("address").asText())));
             }
             for (String profile : List.of("degraded", "local", "read-only")) {
@@ -943,7 +949,7 @@ class IsmsTest {
                             .filter(item -> "isms".equals(item.path("lens").asText())).toList();
                     assertEquals(expected, inline, profile + " serves the due items inline");
                 } catch (IOException e) {
-                    throw new java.io.UncheckedIOException(e);
+                    throw new UncheckedIOException(e);
                 }
             }
             // release: Noor Haddad reads isms-register and not isms-core, so the Due rule yields the two risks and no document
@@ -957,7 +963,7 @@ class IsmsTest {
                         "release serves the reviews of the risks it may read");
                 assertEquals(List.of("/isms/risks/r-007", "/isms/risks/r-012"), inline.stream().map(item -> item.path("address").asText()).toList());
             } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                throw new UncheckedIOException(e);
             }
             var due = list(data("due-workshop-lifecycle.json").path("items"));
             assertEquals(List.of("samm", "samm", "threat-models", "incidents", "incidents", "incidents", "isms", "isms", "isms", "isms", "categories"),
@@ -969,7 +975,7 @@ class IsmsTest {
         void shouldIndexTheSixteenEntries() {
             for (String name : List.of("documents-index.json", "documents-index-created.json", "documents-index-incident-created.json",
                     "documents-index-minutes.json", "documents-index-n5-released.json")) {
-                var entries = list(data(name).path("entries")).stream().filter(entry -> entry.path("category").asText().equals("isms")).toList();
+                var entries = list(data(name).path("entries")).stream().filter(entry -> "isms".equals(entry.path("category").asText())).toList();
                 assertEquals(16, entries.size(), name);
                 for (var entry : entries) {
                     boolean isRisk = "isms-register".equals(entry.path("repository").asText());

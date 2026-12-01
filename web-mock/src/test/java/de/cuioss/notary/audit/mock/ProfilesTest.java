@@ -26,11 +26,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -585,7 +587,7 @@ class ProfilesTest {
 
         @Test
         @DisplayName("finds a login route that lists a query, and keeps the built-in login for a request without it")
-        void shouldFindALoginRouteWithAQuery(@TempDir Path directory) throws IOException {
+        void shouldFindALoginRouteWithAQuery(@TempDir Path directory) throws Exception {
             var file = directory.resolve("query-login.json");
             Files.writeString(file, """
                     {"format_version": 1, "name": "query-login", "user": {"name": "Alex"}, "start": "a",
@@ -1154,7 +1156,7 @@ class ProfilesTest {
                         List.of("POST", "/api/v1/releases/isms-incidents-2026/" + STUFFING),
                         List.of("POST", YEAR + IncidentFixtures.IDS.get("phishing-link") + "/save"), List.of("POST", "/api/v1/documents/isms-incidents-2026"));
                 for (var write : writes) {
-                    var response = client.change(write.get(0), write.get(1), "{}");
+                    var response = client.change(write.getFirst(), write.get(1), "{}");
                     assertAll(write.toString(), () -> assertEquals(403, response.statusCode()),
                             () -> assertEquals("FORBIDDEN", json(response).path("outcome").asText()));
                 }
@@ -1314,7 +1316,7 @@ class ProfilesTest {
                 });
                 return writes;
             } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                throw new UncheckedIOException(e);
             }
         }
 
@@ -1550,7 +1552,7 @@ class ProfilesTest {
                 assertTrue(writes.size() >= 12, () -> "the ISMS writes of the scenario: " + writes);
                 assertTrue(writes.contains(List.of("POST", CORE + SECURE + "/save")), () -> "the save of a policy: " + writes);
                 for (var write : writes) {
-                    assertOutcome(client, write.get(0), write.get(1), 403, "FORBIDDEN");
+                    assertOutcome(client, write.getFirst(), write.get(1), 403, "FORBIDDEN");
                 }
             }
         }
@@ -1682,7 +1684,7 @@ class ProfilesTest {
         }
 
         private Map<String, List<String>> rights(MockClient client) {
-            Map<String, List<String>> rights = new java.util.LinkedHashMap<>();
+            Map<String, List<String>> rights = new LinkedHashMap<>();
             json(client.get("/api/v1/session")).path("rights").forEach(right -> {
                 List<String> actions = new ArrayList<>();
                 right.path("actions").forEach(action -> actions.add(action.asText()));

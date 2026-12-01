@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
 import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
 import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
@@ -727,7 +728,7 @@ class ReportsLensTest {
                         () -> assertEquals(List.of("very-high", "very-high", "very-high", "very-high", "normal", "normal",
                                 "normal", "normal"), column(without, "protectionNeed")),
                         () -> assertEquals(List.of("customer-db", "customer-portal", "identity-provider", "payment-api",
-                                "notification-gateway", "notification-service", "report-scheduler", "reporting"),
+                                        "notification-gateway", "notification-service", "report-scheduler", "reporting"),
                                 serviceIds(without)),
                         () -> assertThreatSection(summary.path("threatModels"), evaluation),
                         () -> assertEquals(0, summary.path("threatModels").path("withModel").asInt()),
@@ -1138,12 +1139,12 @@ class ReportsLensTest {
 
         private JsonNode withoutThreatModels(JsonNode summary) {
             var copy = summary.deepCopy();
-            ((com.fasterxml.jackson.databind.node.ObjectNode) copy).remove("threatModels");
+            ((ObjectNode) copy).remove("threatModels");
             return copy;
         }
 
         private JsonNode withThreatModels(JsonNode summary, String name, JsonNode value) {
-            var copy = (com.fasterxml.jackson.databind.node.ObjectNode) summary.deepCopy();
+            var copy = (ObjectNode) summary.deepCopy();
             copy.set(name, value);
             return copy;
         }
@@ -1160,7 +1161,7 @@ class ReportsLensTest {
                 assertEquals(source.path("points").size(), report.path("points").size(), scope);
                 for (int i = 0; i < source.path("points").size(); i++) {
                     var copy = source.path("points").get(i).deepCopy();
-                    ((com.fasterxml.jackson.databind.node.ObjectNode) copy).remove("practices");
+                    ((ObjectNode) copy).remove("practices");
                     assertEquals(copy, report.path("points").get(i), scope);
                 }
             });
@@ -1296,9 +1297,9 @@ class ReportsLensTest {
                     }
                 });
                 assertEquals(1, threat.size(), profile);
-                assertEquals("/threat-models/payment-api/checkout-flow", threat.get(0).path("address").asText(), profile);
-                assertEquals("Payment API: checkout flow", threat.get(0).path("title").asText(), profile);
-                assertEquals("2026-12-01", threat.get(0).path("due").asText(), profile);
+                assertEquals("/threat-models/payment-api/checkout-flow", threat.getFirst().path("address").asText(), profile);
+                assertEquals("Payment API: checkout flow", threat.getFirst().path("title").asText(), profile);
+                assertEquals("2026-12-01", threat.getFirst().path("due").asText(), profile);
             }
         }
 
@@ -1328,7 +1329,7 @@ class ReportsLensTest {
                     () -> assertEquals(risks.path("asOf").path("at").asText(),
                             column(now, "releasedAt").stream().max(String::compareTo).orElseThrow()),
                     () -> assertEquals("R-007", now.get(1).path("id").asText()),
-                    () -> assertEquals(data("reports-risks-empty.json").path("tags").size(), 0));
+                    () -> assertEquals(0, data("reports-risks-empty.json").path("tags").size()));
         }
     }
 }

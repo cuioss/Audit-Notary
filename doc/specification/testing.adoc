@@ -29,7 +29,9 @@ xref:../concepts/application-architecture.adoc#_testing[Application Architecture
 |JUnit 5, `cui-test-generator`, `cui-test-juli-logger`; the scenario files themselves (<<AUN-TEST-1>>)
 
 |End-to-end
-|Profile `e2e`
+|Profile `e2e` (the default target: every test outside the two sweeps, Playwright projects `desktop` and `phone`) and
+profile `e2e-sweeps` (the sweep target: the accessibility sweep and the readability of both themes over every view,
+project `sweeps`, meant for CI and run locally on demand); both run sharded, see below
 |Playwright, axe-core against the Vite dev server of `web-app` and the mock server `web-mock` (<<AUN-TEST-1>>)
 
 |Integration
@@ -42,6 +44,26 @@ Gitea is not started
 |Profile `benchmarks` of the `integration-tests` module, in a CI job of its own
 |The fixture and measurements of <<AUN-NFR-1>> and <<AUN-NFR-2>>; reports, does not gate
 |===
+
+The end-to-end lane runs as N Playwright processes (`web-e2e/scripts/run-shards.js`, one shard each), with the same
+properties in both targets:
+
+* `-Daudit-notary.e2e.shards=<n>`: the shard count, by default `min(4, max(1, floor(logical CPUs / 2)))`; `1` runs the
+  suite as one process.
+* `-Daudit-notary.e2e.maxFailures=<n>`: the failure limit of each shard, by default `10`; `0` lifts it. When one shard
+  stops at its limit, the other shards are interrupted.
+
+Each shard has its own ports, its own mock server and its own Vite dev server, and runs its tests one after another with
+one worker. The suite still runs against `web-mock`, as
+xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] decided; the commands and the details are
+in `web-e2e/README.adoc`.
+
+CI runs the sweep target after every merge on `main` that changes the web code, in the workflow
+`.github/workflows/e2e-sweeps.yml`, never on a pull request and never as a required check: it does not gate, but a
+finding turns the run red. Each run leaves the result file `sweep-result.json` (schema 1: status, commit, counts and the
+failing tests) in the artifact `e2e-sweeps-<target>`; its contract is in `web-e2e/README.adoc`, _The sweeps in CI_. The
+project skill `/e2e-sweep-findings` checks and fixes the findings of the latest run, and the release runbook releases
+only on a clean result.
 
 [#AUN-TEST-1]
 == AUN-TEST-1: Mock Server for the Web App

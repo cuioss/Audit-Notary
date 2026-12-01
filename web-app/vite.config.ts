@@ -20,6 +20,10 @@ function isLoopbackRequest(request: { socket: { remoteAddress?: string | null } 
 const ports = resolvePorts();
 
 export default defineConfig({
+  // Each end-to-end shard gives its dev server its own dependency cache, so that a re-optimisation in one shard does not
+  // replace files another shard serves (operator's decision, 2026-12-01); unset or empty, Vite keeps its default
+  // node_modules/.vite.
+  cacheDir: process.env.AUDIT_NOTARY_VITE_CACHE_DIR || undefined,
   plugins: [
     {
       // SvelteKit's route announcer carries an inline `style` attribute, which `style-src 'self'`
