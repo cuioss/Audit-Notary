@@ -23,6 +23,11 @@ on:
         description: 'Shard count (-Daudit-notary.e2e.shards); empty = the default of run-shards.js'
         type: string
         default: ''
+  # TEMPORARY (PLAN-08): lets the measurement run before the merge; removed again before the merge, the workflow is manual-only
+  # A push carries no inputs: every inputs expression below falls back to the defaults (target both, shards empty).
+  push:
+    branches: [feature/quality-improvements-plan-08-e2e-duration]
+    paths: ['.github/workflows/e2e-measure.yml']
 
 permissions:
   contents: read
@@ -41,11 +46,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target)) }}
+        target: ${{ fromJSON((inputs.target || 'both') == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target)) }}
     env:
       E2E_TARGET: ${{ matrix.target }}
       E2E_PROFILE: ${{ matrix.target == 'sweeps' && 'e2e-sweeps' || 'e2e' }}
-      E2E_SHARDS: ${{ inputs.shards }}
+      E2E_SHARDS: ${{ inputs.shards || '' }}
       MAVEN_LOG: web-e2e/target/maven-${{ matrix.target }}.log
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
