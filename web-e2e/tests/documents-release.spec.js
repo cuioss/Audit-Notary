@@ -470,6 +470,8 @@ test.describe('the search of the documents in the palette', () => {
     await useScenario(request, 'workshop');
     await login(page, '/');
     await useLanguage(page, 'de');
+    // The reload sets the language before the shell is drawn; the shortcut of the palette is heard only once it is.
+    await expect(page.getByTestId('view-title')).toBeVisible();
     await search(page, 'rotation');
     await expect(page.getByRole('heading', { name: 'Dokumente', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Ansichten', exact: true })).toBeVisible();

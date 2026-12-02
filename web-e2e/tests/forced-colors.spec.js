@@ -120,10 +120,14 @@ test.describe('forced colours on the desktop', () => {
     await answer.check({ force: true });
     const option = answer.locator('xpath=ancestor::label[1]');
     await expect(option).toHaveClass(/scale__option--chosen/);
+    // The border colour is transitioned (AnswerScale.svelte), so it is read until it has settled on the highlight: a
+    // single read right after the class is set can still see the colour of the unchosen option.
+    const highlight = await systemColour(page, 'Highlight');
+    await expect(option).toHaveCSS('border-top-color', highlight);
     expect(await computed(option, ['borderTopStyle', 'borderTopWidth', 'borderTopColor'])).toEqual({
       borderTopStyle: 'solid',
       borderTopWidth: '3px',
-      borderTopColor: await systemColour(page, 'Highlight'),
+      borderTopColor: highlight,
     });
     await answer.focus();
     await page.keyboard.press('ArrowRight');

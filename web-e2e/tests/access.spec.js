@@ -196,7 +196,8 @@ test.describe('the login does not work (UC-ACC-1)', () => {
     {
       state: 'idp-unavailable',
       title: 'The login service of your organisation cannot be reached',
-      body: 'Try again in a few minutes.',
+      body:
+        'Try again in a few minutes. If it stays this way, ask the person who runs the login service.',
       tone: 'danger',
     },
     {
