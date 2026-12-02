@@ -53,6 +53,24 @@ export function isPeriodField(category: string, name: string): boolean {
   return category === 'configuration' && PERIOD_FIELDS.has(name);
 }
 
+/** An amount of a period with its unit. */
+interface Amount {
+  unit: (typeof UNITS)[number];
+  amount: number;
+}
+
+/**
+ * @param present the amounts of a period, each with its unit
+ * @param locale the language: its words for the units, its number format and how it joins the amounts
+ * @returns each amount with its unit, joined as the language joins a list of units
+ */
+function unitWords(present: readonly Amount[], locale: string): string {
+  const parts = present.map(({ unit, amount }) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(amount),
+  );
+  return formatList(parts, locale, 'unit');
+}
+
 /**
  * @param value the text of a period field
  * @param locale the language: its words for the units, its number format and how it joins the amounts
@@ -86,11 +104,16 @@ export function periodWords(value: string, locale: string, unlimited: string): s
       duration[`${unit}s` as const] = amount;
       display[`${unit}sDisplay` as const] = 'always';
     }
-    return new Intl.DurationFormat(locale, { style: 'long', ...display }).format(duration);
+    const formatter = new Intl.DurationFormat(locale, { style: 'long', ...display });
+    try {
+      return formatter.format(duration);
+    } catch (error) {
+      // The pattern takes any number of digits, but the formatter refuses an amount it cannot hold (years, months or weeks
+      // at or above 2^32) with a RangeError: such a period is still said, through the units one by one.
+      if (!(error instanceof RangeError)) throw error;
+      return unitWords(present, locale);
+    }
   }
   // A browser without `Intl.DurationFormat`: each amount with its unit, joined as the language joins a list of units.
-  const parts = present.map(({ unit, amount }) =>
-    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(amount),
-  );
-  return formatList(parts, locale, 'unit');
+  return unitWords(present, locale);
 }

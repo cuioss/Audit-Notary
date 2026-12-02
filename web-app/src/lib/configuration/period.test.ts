@@ -72,6 +72,48 @@ describe('periodWords', () => {
     expect(periodWords('P1234D', 'de', 'x')).toBe('1.234 Tage');
   });
 
+  it.runIf('DurationFormat' in Intl)(
+    'says an amount Intl.DurationFormat cannot hold through the units one by one',
+    () => {
+      // 2^32 years: the pattern takes it, Intl.DurationFormat refuses it with a RangeError.
+      expect(periodWords('P4294967296Y', 'en', 'x')).toBe('4,294,967,296 years');
+      expect(periodWords('P4294967296Y', 'de', 'x')).toBe('4.294.967.296 Jahre');
+      expect(periodWords('P1Y4294967296M', 'en', 'x')).toBe('1 year, 4,294,967,296 months');
+      expect(periodWords('P4294967296W', 'de', 'x')).toBe('4.294.967.296 Wochen');
+      // A value the formatter holds stays on its path.
+      expect(periodWords('P7Y', 'en', 'x')).toBe(
+        new Intl.DurationFormat('en', { style: 'long', yearsDisplay: 'always' }).format({ years: 7 }),
+      );
+      expect(periodWords('P7Y', 'de', 'x')).toBe(
+        new Intl.DurationFormat('de', { style: 'long', yearsDisplay: 'always' }).format({ years: 7 }),
+      );
+    },
+  );
+
+  it('says an amount at or above 2^32 without Intl.DurationFormat', () => {
+    withoutDurationFormat();
+    expect(periodWords('P4294967296Y', 'en', 'x')).toBe('4,294,967,296 years');
+    expect(periodWords('P4294967296Y', 'de', 'x')).toBe('4.294.967.296 Jahre');
+  });
+
+  it('does not hide an error of Intl.DurationFormat that is no refused amount', () => {
+    const others = Object.getOwnPropertyDescriptors(Intl);
+    vi.stubGlobal(
+      'Intl',
+      Object.create(Object.getPrototypeOf(Intl), {
+        ...others,
+        DurationFormat: {
+          value: class {
+            format(): string {
+              throw new TypeError('broken');
+            }
+          },
+        },
+      }),
+    );
+    expect(() => periodWords('P7Y', 'en', 'x')).toThrow(TypeError);
+  });
+
   it('says that a retention without an end has none', () => {
     expect(periodWords('unlimited', 'en', 'Without an end')).toBe('Without an end');
     expect(periodWords('unlimited', 'de', 'Ohne Ende')).toBe('Ohne Ende');
