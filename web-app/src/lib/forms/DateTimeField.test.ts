@@ -43,6 +43,55 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
     expect(screen.queryByText(/does not exist/)).toBeNull();
   });
 
+  describe('the error of a skipped time follows the value it was entered against', () => {
+    const NONEXISTENT = /does not exist in the time zone Europe\/Berlin/;
+
+    function renderWithRerender() {
+      const onchange = vi.fn();
+      const view = render(DateTimeField, {
+        label: 'Aware at',
+        format: 'date-time',
+        value: '2027-03-27T09:00:00Z',
+        onchange,
+      });
+      return { view, input: screen.getByLabelText('Aware at') as HTMLInputElement };
+    }
+
+    it('keeps the error while the rejected entry is still current', async () => {
+      const { view, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+
+      // The parent tells the same value again: nothing replaced it, the rejected entry is still current.
+      await view.rerender({ value: '2027-03-27T09:00:00Z' });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('ends the error when the parent replaces the value with a valid instant', async () => {
+      const { view, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+
+      await view.rerender({ value: '2027-03-28T01:30:00Z' });
+      expect(screen.queryByText(NONEXISTENT)).toBeNull();
+      expect(input.getAttribute('aria-invalid')).not.toBe('true');
+      // The input drops zero seconds, so 01:30:00Z (03:30 in Berlin) is shown as 03:30.
+      expect(input.value).toBe('2027-03-28T03:30');
+    });
+
+    it('raises the error again for a new skipped entry after the replacement', async () => {
+      const { view, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
+      await view.rerender({ value: '2027-03-28T01:30:00Z' });
+      expect(screen.queryByText(NONEXISTENT)).toBeNull();
+
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:45' } });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    });
+  });
+
   it('shows the error of the form in place of its own', async () => {
     const { input } = renderField('This time is not in the year of the incident.');
     await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
@@ -51,7 +100,12 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
   });
 
   it('names no zone for a date alone', () => {
-    render(DateTimeField, { label: 'Review by', format: 'date', value: '2027-03-28', onchange: vi.fn() });
+    render(DateTimeField, {
+      label: 'Review by',
+      format: 'date',
+      value: '2027-03-28',
+      onchange: vi.fn(),
+    });
     expect(screen.queryByText(/time zone/)).toBeNull();
   });
 });

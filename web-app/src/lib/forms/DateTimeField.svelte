@@ -46,8 +46,10 @@
   let unreadable = $derived(value !== undefined && value !== null && value !== '' && shown === '');
 
   const zone = browserTimeZone();
-  /** Whether the last entry names a local time the browser's zone skips. */
-  let skipped = $state(false);
+  /** The held value the last entry was made against when it names a local time the browser's zone skips, else `null`. */
+  let skippedAgainst = $state<string | null>(null);
+  /** Whether the last entry names a skipped time and the held value is still the one it was made against. */
+  let skipped = $derived(skippedAgainst !== null && skippedAgainst === held);
   let hints = $derived.by(() => {
     const own = (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line);
     return format === 'date' ? own : [...own, $t('form.date.zone', { zone })];
@@ -64,7 +66,7 @@
     if (typed === '') {
       // A half-typed entry reads as empty; clearing the value then would wipe what the person is typing.
       if (!input.validity.badInput) {
-        skipped = false;
+        skippedAgainst = null;
         onchange(undefined);
       }
     } else if (format === 'date') {
@@ -73,7 +75,7 @@
       // The input drops zero seconds (`09:30` for `09:30:00`): compare the instants, not the texts. A value that
       // stays as it was is not rewritten, so its offset stays the document's.
       const status = localInputStatus(typed);
-      skipped = status.kind === 'nonexistent';
+      skippedAgainst = status.kind === 'nonexistent' ? held : null;
       if (status.kind === 'instant' && status.instant !== localInputToInstant(shown)) {
         onchange(status.instant);
       }
