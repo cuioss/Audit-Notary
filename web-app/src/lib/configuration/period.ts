@@ -3,6 +3,7 @@
  * at least one amount, or `unlimited` for a retention. The form keeps the text the person types; the record of changes shows it
  * as people say it, "7 years", "5 minutes", so that no one reads `P7Y` in a sentence.
  */
+import { formatList } from '../format';
 
 /**
  * @param part the date part of a period (after the `P`) or its time part (after the `T`)
@@ -86,5 +87,5 @@ export function periodWords(value: string, locale: string, unlimited: string): s
   const parts = present.map(({ unit, amount }) =>
     new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(amount),
   );
-  return new Intl.ListFormat(locale, { type: 'unit', style: 'long' }).format(parts);
+  return formatList(parts, locale, 'unit');
 }
