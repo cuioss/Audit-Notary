@@ -54,6 +54,18 @@
     void held;
     return false;
   });
+  /**
+   * The input that holds a refused entry, until that entry ends. When the held value is replaced, the error ends and the
+   * field shows the held value again: a replacement that reads the same in the zone (the same instant in another
+   * offset) leaves the shown text as it was, so the input is told it, or the refused entry would stay in it.
+   */
+  let refused: HTMLInputElement | null = null;
+  $effect(() => {
+    void held;
+    const input = refused;
+    refused = null;
+    if (input && input.value !== shown) input.value = shown;
+  });
   let hints = $derived.by(() => {
     const own = (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line);
     return format === 'date' ? own : [...own, $t('form.date.zone', { zone })];
@@ -70,6 +82,7 @@
     if (typed === '') {
       // An empty or half-typed entry names no skipped time, so the error of an earlier entry ends either way.
       skipped = false;
+      refused = null;
       // A half-typed entry reads as empty; clearing the value then would wipe what the person is typing.
       if (!input.validity.badInput) onchange(undefined);
     } else if (format === 'date') {
@@ -79,6 +92,7 @@
       // stays as it was is not rewritten, so its offset stays the document's.
       const status = localInputStatus(typed);
       skipped = status.kind === 'nonexistent';
+      refused = skipped ? input : null;
       if (status.kind === 'instant' && status.instant !== localInputToInstant(shown)) {
         onchange(status.instant);
       }

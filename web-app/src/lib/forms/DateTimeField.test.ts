@@ -108,6 +108,26 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
       expect(input.value).toBe('2027-03-28T03:30');
     });
 
+    it('shows the held value again when the replacement reads the same as the one it replaces', async () => {
+      const { view, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+
+      // The same instant in another offset: the held text changes, the text shown does not.
+      await view.rerender({ value: '2027-03-27T10:00:00+01:00' });
+      expect(screen.queryByText(NONEXISTENT)).toBeNull();
+      expect(input.getAttribute('aria-invalid')).not.toBe('true');
+      expect(input.value).toBe('2027-03-27T10:00');
+    });
+
+    it('leaves a valid entry alone when the parent replaces the value after it', async () => {
+      const { view, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T03:30' } });
+
+      await view.rerender({ value: '2027-03-28T01:30:00Z' });
+      expect(input.value).toBe('2027-03-28T03:30');
+    });
+
     it('raises the error again for a new skipped entry after the replacement', async () => {
       const { view, input } = renderWithRerender();
       await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
