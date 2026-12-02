@@ -77,9 +77,8 @@ Run the sweep target locally after a change to the look or the interaction of a 
 finding; a pull request does not run it. CI runs it after every merge on `main` that changes the web code
 (`e2e-sweeps.yml`, see _Continuous Integration_); its latest findings are checked and fixed with the project skill
 `/e2e-sweep-findings`, and a release is made only on a clean sweep result (xref:releasing.adoc[Releasing]). A unit test
-of the web app has 15 s; the slowest takes about 8 s
-in a full run, and a test that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under
-_Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
+of the web app has 15 s; the slowest took 8.6 s in a full run on a machine loaded by other projects (2026-12-01), and a test
+that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
 
 The profile `pre-commit` auto-fixes license headers and every configured OpenRewrite recipe (modernisation, not only
@@ -412,6 +411,170 @@ The time-out per test (`testTimeout` in `web-app/vite.config.ts`) came down from
 machine and for coverage. Vitest's default of 5 s would fail the tests above. The three runs at the head passed with
 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
+
+==== Baseline at `5c35a99`, read from CI
+
+The baseline of the work on the slow tests under load is commit `5c35a99`. No figure of it is a local idle figure: the
+developer machine had no idle window (`uptime` read load averages of 19 to 54 while the baseline was taken), so the figures are those
+of the GitHub Actions run `46702738076` of Maven Build, the push of `5c35a99` to `main`. Each of its three jobs ran the
+whole Vitest suite once, on `ubuntu-latest`: `build (25)` and `build (27)` through `./mvnw verify`, `sonar-build` with
+coverage (v8). Every run passed 2962 tests in 132 files; Vitest's `Duration` was 102.4 s, 99.3 s and 123.6 s. One run per
+job is no median: the three columns are three runs, two without and one with coverage.
+
+The figure per test comes from the same logs. Vitest's default reporter prints the time of each test that took longer
+than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest: slowTestThreshold]),
+and `web-app/vite.config.ts` does not set it; the shortest time printed in the three logs is 300 ms. A test without a
+printed time therefore took less than 0.3 s, and the slowest test of a file is the largest time printed under it. The
+time of a file is Vitest's own line per file.
+
+[cols="3,2,2,2"]
+|===
+|File (tests) |File, `build (25)` / `build (27)` / `sonar-build` |Slowest test, the same three runs |Loaded, partial: local run, load average about 44 from other projects, not beside a sharded e2e run, cut off by the 300 s limit (file / slowest test)
+
+|`views/configuration/configuration.test.ts` (48)
+|16.6 / 17.2 / 23.2 s
+|0.94 / 0.90 / 1.39 s
+|not reached before the cut
+
+|`views/threats/sheet.test.ts` (20)
+|8.7 / 8.3 / 12.7 s
+|0.86 / 0.92 / 1.75 s
+|not reached before the cut
+
+|`views/threats/editors.test.ts` (40)
+|7.1 / 5.9 / 10.0 s
+|2.83 / 2.34 / 3.97 s ("refuses a new threat when the model holds the most it may")
+|no base figure: the run already held a changed version of the file (the merged limit test took 63.8 s there)
+
+|`views/directory/persons.test.ts` (33)
+|4.7 / 4.5 / 6.5 s
+|1.91 / 1.83 / 3.13 s ("takes at most 100 persons at once")
+|no base figure: the run already held a changed version of the file
+
+|`forms/pickers.test.ts` (23)
+|3.6 / 3.5 / 4.0 s
+|0.65 / 0.64 / 0.68 s
+|39.6 s / 5.51 s
+
+|`views/categories/editor.test.ts` (32)
+|3.2 / 3.0 / 4.1 s
+|0.44 / 0.39 / 0.67 s
+|36.5 s / 6.34 s
+
+|`views/samm/release.test.ts` (16)
+|3.2 / 2.9 / 4.0 s
+|0.55 / 0.57 / 0.68 s
+|not reached before the cut
+
+|`views/isms/risk-new.test.ts` (31)
+|3.2 / 3.1 / 3.9 s
+|0.38 / 0.35 / 0.44 s
+|58.5 s / 6.32 s
+
+|`views/threats/wizard.test.ts` (33)
+|3.1 / 2.8 / 3.8 s
+|under 0.3 s in all three
+|42.1 s / 3.33 s
+
+|`forms/table.test.ts` (20)
+|3.0 / 3.2 / 4.5 s
+|under 0.3 / under 0.3 / 0.46 s
+|70.1 s / 8.49 s (and 7.57 s; a third test 7.35 s)
+
+|`views/threats/transfer.test.ts` (8)
+|2.8 / 2.5 / 3.2 s
+|0.84 / 0.64 / 0.77 s
+|not reached before the cut
+
+|`views/configuration/leave.test.ts` (4)
+|2.1 / 1.8 / 2.7 s
+|0.69 / 0.63 / 0.97 s
+|not reached before the cut
+
+|`i18n/catalogue.test.ts` (13)
+|1.4 / 1.3 / 1.4 s
+|1.24 / 1.20 / 1.22 s ("holds no key that nothing uses")
+|not reached before the cut
+|===
+
+The table holds the thirteen files that earlier runs on loaded machines named as slow. In these three runs no test of
+the suite took more than 7.5 s, and none more than 5 s: the slowest is "refuses a new threat when the model holds the
+most it may" of `views/threats/editors.test.ts` with 2.83, 2.34 and 3.97 s. Five further files take more than 5 s as a
+whole in at least one run, through the number of their tests rather than one slow test: `views/samm/completion.test.ts`
+(10.2 / 10.0 / 13.2 s, slowest test 1.7 to 1.8 s), `views/incidents/sheet.test.ts` (9.1 / 8.9 / 10.6 s, under 0.5 s),
+`views/samm/sheets.test.ts` (5.9 / 5.6 / 7.6 s, 1.3 s), `views/documents/sheet.test.ts` (5.3 / 5.5 / 7.0 s, under 0.6 s)
+and `views/catalogs/entry.test.ts` (5.1 / 5.6 / 7.7 s, under 0.5 s).
+
+No figure beside a sharded `-Pe2e` run was taken: a run of the CI workflow has none beside it. The loaded column holds
+the one local run there is, and only in part: `test -pl web-app` through the build server on 2026-12-01, while the builds
+of other projects loaded the machine (load average about 44), not beside a sharded end-to-end run, and cut off by the
+build server's limit of 300 s after 30 of the 132 files. It is not a full loaded run. Under that load single tests of
+`forms/table.test.ts` took 8.49 and 7.57 s, above the 7.5 s that make a test slow, and outside the table
+"refuses more documents than one import takes, and says the limit" of `views/directory/import.test.ts` took 8.25 s.
+Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log.
+
+Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
+run in each job's log.
+
+==== What was changed, and the runs after it
+
+On the CI figures alone, only the two tests nearest the limit were changed first: the limit tests of
+`views/threats/editors.test.ts` became one, and "takes at most 100 persons at once" of `views/directory/persons.test.ts`
+adds its 99 rows in one go and draws them once. `threats/model.test.ts` and `directory/directory.test.ts` state both
+limits (200 threats, 100 persons) without drawing a table.
+
+The first sharded end-to-end run on the developer machine (`verify -Pe2e -pl web-e2e -am`, 2026-12-01, load average 30 to
+50 from other projects) then failed in its Vitest step: twelve tests of seven files timed out at 15 s ("Test timed out in
+15000ms"), among them the merged limit test. That run is the loaded measurement the table above lacks, so the work was
+widened to exactly those twelve tests, and in a local loaded run one more of the same file with the same cause ("asks
+before it removes a threat …" of `views/threats/sheet.test.ts`). The cause was the same in almost all of them: a role
+query (`getByRole`, `findByRole`) over a whole view, which decides for every element whether it is hidden and costs seconds,
+under load tens of seconds. What changed, with every assertion kept and no limit, retry or skip added:
+
+* `views/threats/editors.test.ts`: the limit test draws three rows at a limit of three (a mock of `MAX_THREATS` for that
+  test; the real 200 is proven in `threats/model.test.ts`) and asserts the table, the act and the dialog note at that limit.
+* `views/threats/sheet.test.ts`, `views/threats/lens.test.ts`, `views/samm/release.test.ts`,
+  `views/configuration/configuration.test.ts` and `leave.test.ts`: the head of the view is read from its `h1`, the rows of a
+  table are counted as elements, an act is found in its row or in the table's place for adding, a dialog among the open
+  dialogs by its label, a focused field is checked itself, and a field by its label inside its section.
+* `i18n/catalogue.test.ts`: the sources are read once for the file, and "holds no key that nothing uses" collects every
+  quoted text of the sources in one pass into a set instead of searching all the sources three times per key.
+
+The runs after the change, all through the build server on 2026-12-01 on the developer machine, which was never idle (the
+load average is `uptime` at or just after the start of each run):
+
+[cols="3,2,3"]
+|===
+|Run |Load average |Result
+
+|Whole web-app suite (`test -pl web-app`)
+|10.7 / 26.8 / 35.0
+|2,963 of 2,963 passed, Vitest's `Duration` 127.1 s; slowest test 8.6 s ("changes in its row, keeps the draft for the person,
+and saves the whole list for everyone" of `views/threats/sheet.test.ts`)
+
+|The Vitest step of two sharded end-to-end runs
+|about 40
+|2,963 of 2,963 passed in both
+
+|Whole web-app suite, again
+|41.3 / 38.2 / 40.7
+|2,962 of 2,963 passed, `Duration` 235.1 s; one test timed out: "edits the actions of a right as a table of one column inside
+the row, and adds a right that can be completed" of `configuration.test.ts` (26.0 s)
+|===
+
+The two figures to watch: the slowest test of the first run leaves 6.4 s to the limit of 15 s, and under load the failures
+of the suite went from twelve (load average 30 to 50, before) to one (about 41, after). The one that remains is the rights test
+of `configuration.test.ts`: 32.8 s in the first sharded run, 15.5 s alone and 6.0 s in the first run above after the change,
+26.0 s in the second. Its time is the two dialogs of the row editor (a right and, inside it, its actions) and the save of the
+whole form, which are what it tests; no further query of it costs seconds.
+
+Not met:
+
+* No figure was taken on an idle machine; every local figure carries the load it ran under, and the baseline comes from CI.
+* No test above 7.5 s: the slowest took 8.6 s in the first run above. Whether every changed file stays under 5 s on an idle
+  machine was not measured.
+* Five clean runs of the whole suite on a loaded machine were not made: there are the three clean runs above (the first
+  and the two Vitest steps) and one with a single time-out.
 
 === End-to-end suite
 

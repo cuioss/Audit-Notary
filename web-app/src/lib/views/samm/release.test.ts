@@ -57,7 +57,12 @@ describe('SammReleaseView', () => {
     render(SammReleaseView, { params: PARAMS });
     expect(await act()).toHaveTextContent(/^Release$/);
     expect(screen.getByText('The assessment is frozen and tagged.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Release Payments 2026 Q4');
+    // The head is read from the element itself: a role query decides for every element of the record whether it is
+    // hidden, and that costs seconds. The element is still checked for what a role query checked: that it is shown and
+    // that its accessible name is the words.
+    const head = document.querySelector('h1');
+    expect(head).toHaveAccessibleName('Release Payments 2026 Q4');
+    expect(head).toBeVisible();
     expect(screen.getByTestId('release-seal')).toBeInTheDocument();
     expect(await screen.findByText('Since Payments 2026 Q2')).toBeInTheDocument();
     expect(screen.getByText(/The first release: all 90 answers/)).toBeInTheDocument();

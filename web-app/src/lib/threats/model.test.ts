@@ -11,6 +11,8 @@ import {
   isUntreated,
   issuesProblem,
   issuesText,
+  MAX_MITIGATIONS,
+  MAX_THREATS,
   mitigationsOf,
   modelAddress,
   modelSchemaOf,
@@ -101,6 +103,12 @@ describe('the lists of the file', () => {
     expect(nextId('M', ['M-09'])).toBe('M-10');
     expect(nextId('T', ['T-99'])).toBe('T-100');
     expect(nextId('T', ['T-x', 'T-', 'other'])).toBe('T-01');
+  });
+
+  // The table of the threats refuses one more at this limit (views/threats/editors.test.ts reaches it with 200 rows).
+  it('holds at most 200 threats and 400 countermeasures, as the schema bounds them', () => {
+    expect(MAX_THREATS).toBe(200);
+    expect(MAX_MITIGATIONS).toBe(400);
   });
 
   it('calls a threat untreated when it is open, treated by nothing and not transferred', () => {

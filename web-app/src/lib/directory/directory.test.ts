@@ -17,6 +17,7 @@ import {
   loadTeamsAndRoles,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_DOCUMENTS,
+  MAX_PERSONS_PER_REQUEST,
   membershipsComplete,
   membershipText,
   nameKey,
@@ -45,6 +46,13 @@ const PERSON = (name: string | null, pseudonym = 'p-1'): PersonSummary => ({
   name,
   state: 'bound',
   memberships: [],
+});
+
+describe('the limit of the entry', () => {
+  // The entry of the page refuses one more row at this limit (views/directory/persons.test.ts reaches it with 100 rows).
+  it('takes at most 100 persons in one request', () => {
+    expect(MAX_PERSONS_PER_REQUEST).toBe(100);
+  });
 });
 
 describe('confirmationDue', () => {

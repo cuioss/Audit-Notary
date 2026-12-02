@@ -98,6 +98,21 @@ const DYNAMIC_PREFIXES: { prefix: string; site: string }[] = [
   { prefix: 'category.', site: 'lib/forms/schema.ts' },
 ];
 
+/** The sources of the app and of the server, read once for the file: two tests scan them. */
+let read: { app: { file: string; text: string }[]; server: string[] } | undefined;
+
+function readSources(): NonNullable<typeof read> {
+  read ??= {
+    app: sources(SRC).map((file) => ({ file, text: fs.readFileSync(file, 'utf8') })),
+    server: javaSources(JAVA_MAIN).map((file) => fs.readFileSync(file, 'utf8')),
+  };
+  return read;
+}
+
+/** A text between two equal quotes that can be a key. The closing quote is not consumed: it may open the next one. */
+const QUOTED = /(['"`])([A-Za-z0-9_.-]+)(?=\1)/g;
+const KEY_SHAPE = /^[A-Za-z0-9_.-]+$/;
+
 function isBuiltDynamically(key: string): boolean {
   return DYNAMIC_PREFIXES.some(({ prefix }) => key.startsWith(prefix));
 }
@@ -162,8 +177,8 @@ describe('the message catalogue', () => {
   it('holds every key the sources name literally', () => {
     const missing = new Set<string>();
     const KEY = /\$t\(\s*'([a-z0-9.-]+)'|(?:Key|titleKey|labelKey)\s*[:=]\s*'([a-z0-9.-]+)'/g;
-    for (const file of sources(SRC)) {
-      for (const match of fs.readFileSync(file, 'utf8').matchAll(KEY)) {
+    for (const { file, text } of readSources().app) {
+      for (const match of text.matchAll(KEY)) {
         const key = match[1] ?? match[2];
         if (!Object.hasOwn(en, key)) missing.add(`${path.relative(SRC, file)}: ${key}`);
       }
@@ -186,12 +201,18 @@ describe('the message catalogue', () => {
   it('holds no key that nothing uses', () => {
     const used = new Set<string>();
     const orphans: string[] = [];
-    const text = [...sources(SRC), ...javaSources(JAVA_MAIN)]
-      .map((file) => fs.readFileSync(file, 'utf8'))
-      .join('\n');
+    const { app, server } = readSources();
+    const text = [...app.map((source) => source.text), ...server].join('\n');
+    // Every text the sources quote, collected in one pass; looking each key up in it replaces three scans of all the
+    // sources per key. A key of another shape is looked for in the text itself.
+    const quoted = new Set([...text.matchAll(QUOTED)].map((match) => `${match[1]}${match[2]}`));
+    const named = (key: string) =>
+      KEY_SHAPE.test(key)
+        ? quoted.has(`'${key}`) || quoted.has(`"${key}`) || quoted.has(`\`${key}`)
+        : text.includes(`'${key}'`) || text.includes(`"${key}"`) || text.includes(`\`${key}\``);
     for (const key of Object.keys(en)) {
       // A key is used when a source names it as a literal: `'key'`, `"key"` or a template without a placeholder.
-      if (text.includes(`'${key}'`) || text.includes(`"${key}"`) || text.includes(`\`${key}\``)) {
+      if (named(key)) {
         used.add(key);
       } else if (!isBuiltDynamically(key)) {
         orphans.push(key);

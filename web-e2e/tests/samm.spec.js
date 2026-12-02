@@ -102,6 +102,10 @@ test('a save by another assessor refreshes the practice and says who saved', asy
   await useScenario(request, 'workshop');
   await login(page, PRACTICE);
   await expect(page.locator('.app-shell')).toHaveAttribute('data-stream', 'connected');
+  // The stream is open before the practice is read. A read that answers only after the other save has the other save as
+  // the first version the sheet sees, and a first version is no save by someone else: nothing is told. The sheet draws its
+  // save state once the practice is read.
+  await expect(page.getByTestId('save-state')).toBeVisible();
   await gotoState(request, 'saved-by-other');
   await expect(page.getByText('Jordan Weber just saved this practice.').first()).toBeVisible();
   // The other assessor answered sm-b-1 with 0.25 and sm-b-2 with 1 (the fixture of saved-by-other).

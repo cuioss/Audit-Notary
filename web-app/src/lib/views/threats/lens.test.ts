@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/svelte';
+import { isInaccessible, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
@@ -34,6 +34,14 @@ async function open(
   const onnavigate = vi.fn();
   render(ThreatModelsView, { route, params, query, onnavigate });
   return { ...kit, onnavigate };
+}
+
+/**
+ * @returns the rows of a table that are not hidden, decided row by row as a role query decides it: a role query over the
+ * whole sheet decides it for every element of the sheet, and that costs seconds
+ */
+function shownRows(table: HTMLElement): HTMLElement[] {
+  return [...table.querySelectorAll<HTMLElement>('tr')].filter((row) => !isInaccessible(row));
 }
 
 /** Opens the sheet of the checkout flow and waits for it. */
@@ -143,9 +151,12 @@ describe('a service', () => {
 describe('the sheet of a model', () => {
   it('shows the record: the head, the review, the diagram, the threats and the countermeasures', async () => {
     await openSheet();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Payment API, checkout flow',
-    );
+    // The head and the rows are read from the elements themselves: a role query decides for every element of the sheet
+    // whether it is hidden, and that costs seconds. The head is still checked for what a role query checked, and only the
+    // rows that are not hidden are counted.
+    const head = document.querySelector('h1');
+    expect(head).toHaveAccessibleName('Payment API, checkout flow');
+    expect(head).toBeVisible();
     expect(screen.getByTestId('document-state')).toHaveTextContent('Released as v3');
     const facts = screen.getByTestId('threat-model-sheet');
     expect(facts).toHaveTextContent('Payment API');
@@ -156,10 +167,8 @@ describe('the sheet of a model', () => {
     expect(screen.getByTestId('threat-counts')).toHaveTextContent(
       '9 threats: 3 open, 2 untreated, 1 transferred.',
     );
-    expect(within(screen.getByTestId('threats-table')).getAllByRole('row')).toHaveLength(10);
-    expect(
-      within(screen.getByTestId('mitigations-table')).getAllByRole('row').length,
-    ).toBeGreaterThan(1);
+    expect(shownRows(screen.getByTestId('threats-table'))).toHaveLength(10);
+    expect(shownRows(screen.getByTestId('mitigations-table')).length).toBeGreaterThan(1);
   });
 
   it('draws the diagram as an image with the names of the components as its text', async () => {

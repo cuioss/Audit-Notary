@@ -8,6 +8,21 @@ import ThreatDiffValue from './ThreatDiffValue.svelte';
 import ThreatTable from './ThreatTable.svelte';
 
 /**
+ * The most threats a model holds, as the table reads it: the real 200 (proven in `threats/model.test.ts`) unless a test
+ * sets a smaller one, so that the refusal at the limit is drawn with a few rows and not with 200.
+ */
+const limit = vi.hoisted(() => ({ threats: undefined as number | undefined }));
+vi.mock('../../threats/model', async (original) => {
+  const actual = await original<typeof import('../../threats/model')>();
+  return {
+    ...actual,
+    get MAX_THREATS() {
+      return limit.threats ?? actual.MAX_THREATS;
+    },
+  };
+});
+
+/**
  * The tables of the threats and of the countermeasures on their own (AUN-TEST-1, the form kit's `DataTable` underneath):
  * what the dialogs refuse, what a refusal of the server says at a row, the limits, the order, and a list that was replaced
  * while a dialog was open.
@@ -19,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.innerHTML = '';
+  limit.threats = undefined;
 });
 
 function threat(id: string, over: Partial<OtmThreat> = {}): OtmThreat {
@@ -172,22 +188,21 @@ describe('ThreatTable', () => {
     ]);
   });
 
-  it('refuses a new threat when the model holds the most it may', async () => {
-    const full = Array.from({ length: 200 }, (_, index) => threat(`T-${index + 1}`));
-    render(ThreatTable, { threats: full, mitigations: [] });
-    expect(screen.getByText('At most 200 rows.')).toBeInTheDocument();
-    expect(addAct()).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('refuses a new threat that the list filled up for while the dialog was open', async () => {
+  // The table reads its limit from the model (200, proven in threats/model.test.ts); drawn at a limit of three, the refusal
+  // costs three rows instead of 200. The last row comes as the newer list that fills the model up while the dialog is open.
+  it('refuses a new threat when the model holds the most it may, also one the list filled up for while the dialog was open', async () => {
+    limit.threats = 3;
     const onchange = vi.fn();
-    const full = Array.from({ length: 200 }, (_, index) => threat(`T-${index + 1}`));
+    const full = Array.from({ length: 3 }, (_, index) => threat(`T-${index + 1}`));
     const { rerender } = render(ThreatTable, { threats: full.slice(1), mitigations: [], onchange });
+    expect(addAct()).not.toHaveAttribute('aria-disabled', 'true');
     await fireEvent.click(addAct());
     await change('threats-field-name', 'One too many');
     await rerender({ threats: full, mitigations: [], onchange });
+    expect(screen.getByText('At most 3 rows.')).toBeInTheDocument();
+    expect(addAct()).toHaveAttribute('aria-disabled', 'true');
     await fireEvent.click(screen.getByTestId('threats-apply'));
-    expect(screen.getByTestId('threats-dialog-note')).toHaveTextContent('At most 200 rows.');
+    expect(screen.getByTestId('threats-dialog-note')).toHaveTextContent('At most 3 rows.');
     expect(onchange).not.toHaveBeenCalled();
   });
 

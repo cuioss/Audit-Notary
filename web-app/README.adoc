@@ -313,13 +313,18 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
 * Coverage thresholds: 80 % of lines, branches, functions and statements, over `src/**` without the tests, `src/lib/test/` and the
   route stubs.
 * A query is scoped to the part of the page it is about. A label query over the whole configuration form costs 7 to 9 s in
-  jsdom, and a role query over a table of 200 rows several seconds; `views/configuration/configuration.test.ts` and
-  `leave.test.ts` find a field by its label inside the holder of its property (`data-pointer`), and
-  `views/threats/editors.test.ts` finds the act that adds a threat inside the table's place for that act, as the end-to-end tests
-  do. Measured on 2026-11-30 in three full runs (median), `configuration.test.ts` went from 105.5 s to 56.1 s and its slowest test
-  from 22.5 s, over the old limit of 20 s, to 3.1 s; the slowest test of the suite is now one of `editors.test.ts` (7.5 s), which
-  draws its table with all 200 rows. The limit came down from 20 s to 15 s; point 164 of the register is settled with neither a
-  higher limit nor a split.
+  jsdom, and a role query (`getByRole`, `findByRole`) decides for every element it looks at whether it is hidden, which over a
+  whole view costs seconds and, under load, tens of seconds; `views/configuration/configuration.test.ts` and `leave.test.ts`
+  find a field by its label inside the holder of its property (`data-pointer`), an act in its row or in the table's place for
+  adding, and a dialog among the open dialogs by its label, and the head of a view is read from its `h1`. A limit is proven where
+  no table is drawn (`threats/model.test.ts`, `directory/directory.test.ts`); the table's refusal at its limit is drawn at a
+  limit of three (`views/threats/editors.test.ts`). The details and the figures are in `doc/development/README.adoc`, _The
+  slowest Vitest files_.
+* The limit stays 15 s. In a full run on 2026-12-01 at a load average of 10.7 to 35.0 from other projects (no idle machine
+  was to be had), the slowest test took 8.6 s ("changes in its row, keeps the draft …" of `views/threats/sheet.test.ts`),
+  6.4 s below the limit; in a full run at a load average of about 41, one test of 2,963 timed out ("edits the actions of a
+  right as a table of one column …" of `configuration.test.ts`, 26.0 s); before the work above, a full run at a load average of 30 to 50 timed out twelve. Point 164 of the
+  register stays settled with neither a higher limit nor a split.
 * The end-to-end suite and the accessibility sweep of every canonical address are in `web-e2e/README.adoc` (`a11y-sweep.spec.js`,
   one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px). The default
   target runs every test outside the two sweeps with `./mvnw verify -Pe2e -pl web-e2e -am`; the two sweeps

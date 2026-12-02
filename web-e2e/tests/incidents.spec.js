@@ -1363,6 +1363,10 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
       loginProvider: 'local',
       stepUp: 'password',
     }));
+    // The preview of an AsciiDoc field of the sheet asks the mock to render it and writes nothing; the page sends it at no
+    // fixed moment after it is drawn, so it is no write of the completion.
+    const written = async () =>
+      changes(await acts(request)).filter((act) => act !== 'POST /api/v1/render/asciidoc');
     await loginToSheet(page, CREDENTIAL_STUFFING, 'review');
     await page.getByTestId('stage-complete').click();
     const dialog = page.getByRole('dialog');
@@ -1370,11 +1374,11 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
     await expect(dialog).toContainText(
       'Enter your password to complete the stage Review of Credential stuffing against the login form.',
     );
-    expect(changes(await acts(request))).toEqual([]);
+    expect(await written()).toEqual([]);
     // Cancelling sends nothing and leaves the stage open.
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    expect(changes(await acts(request))).toEqual([]);
+    expect(await written()).toEqual([]);
     await expect(tab(page, 'review')).toHaveAttribute('data-status', 'open');
     await page.getByTestId('stage-complete').click();
     await expectNoSeriousViolations(page, 'incident: the confirmation of the review');

@@ -111,13 +111,23 @@ describe('leaving the editor', () => {
     await useProfile('config-admin');
     render(ConfigurationView, {});
     await screen.findByTestId('configuration-sheet');
-    const open = async () => {
-      await fireEvent.click(
-        within(screen.getByTestId('table--repositories')).getByRole('button', {
-          name: 'Edit row 1',
-        }),
+    // The act and the dialog are looked for in their own places: a role query over the whole page decides for every
+    // element of the form whether it is hidden, and costs seconds with each try.
+    const rowEditors = () =>
+      [...document.querySelectorAll<HTMLElement>('dialog[open]')].filter((dialog) =>
+        /^Repositories: row 1/.test(dialog.getAttribute('aria-label') ?? ''),
       );
-      return screen.findByRole('dialog', { name: /^Repositories: row 1/ });
+    const open = async () => {
+      const first = screen
+        .getByTestId('table--repositories')
+        .querySelector<HTMLElement>('tr[data-row="0"]') as HTMLElement;
+      await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1' }));
+      const dialog = await waitFor(() => {
+        expect(rowEditors()).toHaveLength(1);
+        return rowEditors()[0];
+      });
+      expect(dialog).toHaveAccessibleName(/^Repositories: row 1/);
+      return dialog;
     };
     let dialog = await open();
     // Opened and not changed: nothing to lose.
@@ -143,9 +153,7 @@ describe('leaving the editor', () => {
       target: { value: 'https://git.example.org/typed.git' },
     });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: /^Repositories: row 1/ })).toBeNull(),
-    );
+    await waitFor(() => expect(rowEditors()).toHaveLength(0));
     const edited = move('/due');
     navigation.callback!(edited);
     expect(edited.cancel).toHaveBeenCalled();

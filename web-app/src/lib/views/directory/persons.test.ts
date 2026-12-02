@@ -367,7 +367,12 @@ describe('adding persons', () => {
 
   it('takes at most 100 persons at once, and says so at the act that would add more', async () => {
     await open();
-    for (let n = 1; n < 100; n += 1) await fireEvent.click(screen.getByTestId('persons-add-row'));
+    const addRow = screen.getByTestId('persons-add-row');
+    // The 99 rows are added in one go and drawn once: drawn after each click, every row is updated again with each new
+    // one (its legend and its act of removing depend on the number of rows).
+    for (let n = 1; n < 99; n += 1) addRow.click();
+    await fireEvent.click(addRow);
+    expect(screen.getAllByTestId(/^person-row-\d+$/)).toHaveLength(100);
     expect(screen.getByTestId('persons-add-row')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('At most 100 persons can be added at once.')).toBeInTheDocument();
   });
