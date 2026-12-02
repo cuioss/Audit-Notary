@@ -46,10 +46,14 @@
   let unreadable = $derived(value !== undefined && value !== null && value !== '' && shown === '');
 
   const zone = browserTimeZone();
-  /** The held value the last entry was made against when it names a local time the browser's zone skips, else `null`. */
-  let skippedAgainst = $state<string | null>(null);
-  /** Whether the last entry names a skipped time and the held value is still the one it was made against. */
-  let skipped = $derived(skippedAgainst !== null && skippedAgainst === held);
+  /**
+   * Whether the last entry names a local time the browser's zone skips. An entry sets it; a change of the held value ends
+   * it, because the value it was refused against is no longer the one shown, while the same value told again keeps it.
+   */
+  let skipped = $derived.by(() => {
+    void held;
+    return false;
+  });
   let hints = $derived.by(() => {
     const own = (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line);
     return format === 'date' ? own : [...own, $t('form.date.zone', { zone })];
@@ -64,18 +68,17 @@
    */
   function handle(typed: string, input: HTMLInputElement): void {
     if (typed === '') {
+      // An empty or half-typed entry names no skipped time, so the error of an earlier entry ends either way.
+      skipped = false;
       // A half-typed entry reads as empty; clearing the value then would wipe what the person is typing.
-      if (!input.validity.badInput) {
-        skippedAgainst = null;
-        onchange(undefined);
-      }
+      if (!input.validity.badInput) onchange(undefined);
     } else if (format === 'date') {
       onchange(typed);
     } else {
       // The input drops zero seconds (`09:30` for `09:30:00`): compare the instants, not the texts. A value that
       // stays as it was is not rewritten, so its offset stays the document's.
       const status = localInputStatus(typed);
-      skippedAgainst = status.kind === 'nonexistent' ? held : null;
+      skipped = status.kind === 'nonexistent';
       if (status.kind === 'instant' && status.instant !== localInputToInstant(shown)) {
         onchange(status.instant);
       }

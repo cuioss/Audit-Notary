@@ -54,8 +54,36 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
         value: '2027-03-27T09:00:00Z',
         onchange,
       });
-      return { view, input: screen.getByLabelText('Aware at') as HTMLInputElement };
+      return { view, onchange, input: screen.getByLabelText('Aware at') as HTMLInputElement };
     }
+
+    it('ends the error when the parent replaces the value and then restores it', async () => {
+      const { view, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+
+      await view.rerender({ value: '2027-03-28T01:30:00Z' });
+      expect(screen.queryByText(NONEXISTENT)).toBeNull();
+
+      // The value the entry was refused against comes back: it is a valid value shown, not the rejected entry.
+      await view.rerender({ value: '2027-03-27T09:00:00Z' });
+      expect(screen.queryByText(NONEXISTENT)).toBeNull();
+      expect(input.getAttribute('aria-invalid')).not.toBe('true');
+      expect(input.value).toBe('2027-03-27T10:00');
+    });
+
+    it('ends the error on an incomplete entry and keeps the held value', async () => {
+      const { onchange, input } = renderWithRerender();
+      await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });
+      expect(screen.getByText(NONEXISTENT)).toBeTruthy();
+
+      // A half-typed entry: the input reads as empty and says that what it holds is no value.
+      Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
+      await fireEvent.input(input, { target: { value: '' } });
+      expect(screen.queryByText(NONEXISTENT)).toBeNull();
+      expect(input.getAttribute('aria-invalid')).not.toBe('true');
+      expect(onchange).not.toHaveBeenCalled();
+    });
 
     it('keeps the error while the rejected entry is still current', async () => {
       const { view, input } = renderWithRerender();
