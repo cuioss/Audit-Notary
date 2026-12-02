@@ -63,7 +63,7 @@ export function formatTime(value: string | Date, locale: string): string {
  * @param now the present
  * @returns the stamp, or the value itself when it is no date
  */
-export function formatStamp(value: string | Date, locale: string, now: Date = new Date()): string {
+export function formatStamp(value: string | Date, locale: string, now: Date): string {
   const date = typeof value === 'string' ? parseInstant(value) : value;
   if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
   const today =
