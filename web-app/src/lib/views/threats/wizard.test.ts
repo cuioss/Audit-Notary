@@ -270,6 +270,22 @@ describe('the steps', () => {
     );
   });
 
+  it('gives a kept draft the date when the open sheet passes midnight', async () => {
+    // The day of the kept draft of the mock: its stamp is the time alone.
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    await openRecipe('workshop#recipe-draft-saved');
+    expect(screen.getByTestId('save-state')).toHaveTextContent('Saved for you at');
+    expect(screen.getByTestId('save-state')).not.toHaveTextContent(/\d{4}/);
+
+    // The sheet stays open into the next day; the next tick of the clock renews the label.
+    vi.setSystemTime(new Date('2026-11-27T12:00:00Z'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await waitFor(() => expect(screen.getByTestId('save-state')).toHaveTextContent(/2026/));
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at [A-Z][a-z]{2} \d{1,2}, 2026, \d{1,2}:\d{2} [AP]M/,
+    );
+  });
+
   it('goes back to a step that was reached, from the list of the steps', async () => {
     await openRecipe();
     await type(/^Name/, 'Scheduler overview');

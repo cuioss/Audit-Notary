@@ -228,7 +228,7 @@
     readonlyLabel ??
       (lead.saveState === 'conflict'
         ? $t('documents.save.conflict', { count: open })
-        : saveLabel(lead, $t, $currentLocale, null)),
+        : saveLabel(lead, $t, $currentLocale, null, $now)),
   );
 
   let tabs = $derived(

@@ -249,7 +249,7 @@
     readonlyLabel ??
       (lead.saveState === 'conflict'
         ? $t('documents.save.conflict', { count: open })
-        : saveLabel(lead, $t, $currentLocale, null)),
+        : saveLabel(lead, $t, $currentLocale, null, $now)),
   );
 
   /** The errors of the part `model` that belong to no table of the sheet: the form of the model shows them. */

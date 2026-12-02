@@ -201,7 +201,7 @@
     readonlyLabel ??
       (controller.saveState === 'conflict'
         ? $t('documents.save.conflict', { count: open })
-        : saveLabel(controller, $t, $currentLocale, null)),
+        : saveLabel(controller, $t, $currentLocale, null, $now)),
   );
 
   /** @returns the words of a step of the workflow */

@@ -30,6 +30,7 @@
   import { targetErrorsOf } from '../../samm/targets';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
+  import { now } from '../../stores/clock';
   import GapsSection from './GapsSection.svelte';
   import TargetsEditor from './TargetsEditor.svelte';
   import { stateTone } from './workflow';
@@ -174,6 +175,7 @@
           $t,
           $currentLocale,
           readonly ? $t('samm.targets.read-only') : null,
+          $now,
         );
     }
   });
