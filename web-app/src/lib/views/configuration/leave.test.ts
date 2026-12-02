@@ -17,6 +17,7 @@ vi.mock('$app/navigation', () => ({
 import { apiClient } from '../../api/client';
 import LeaveGuard from '../../documents/LeaveGuard.svelte';
 import { status } from '../../stores/app';
+import { openDialogsNamed } from '../../test/dialogs';
 import { resetKit, useProfile } from '../documents/testkit';
 import ConfigurationView from './ConfigurationView.svelte';
 
@@ -114,10 +115,7 @@ describe('leaving the editor', () => {
     await screen.findByTestId('configuration-sheet');
     // The act and the dialog are looked for in their own places: a role query over the whole page decides for every
     // element of the form whether it is hidden, and costs seconds with each try.
-    const rowEditors = () =>
-      [...document.querySelectorAll<HTMLElement>('dialog[open]')].filter((dialog) =>
-        /^Repositories: row 1/.test(dialog.getAttribute('aria-label') ?? ''),
-      );
+    const rowEditors = () => openDialogsNamed(/^Repositories: row 1/);
     const open = async () => {
       const first = screen
         .getByTestId('table--repositories')

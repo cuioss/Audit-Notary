@@ -6,6 +6,7 @@ import type { ConfigurationSaved } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { openDialogsNamed } from '../../test/dialogs';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ConfigurationView from './ConfigurationView.svelte';
 
@@ -85,9 +86,7 @@ async function editAge(value = 'PT10M'): Promise<void> {
  */
 async function dialogNamed(name: string): Promise<HTMLElement> {
   const dialog = await waitFor(() => {
-    const named = [...document.querySelectorAll<HTMLElement>('dialog[open]')].filter(
-      (candidate) => candidate.getAttribute('aria-label') === name,
-    );
+    const named = openDialogsNamed(name);
     expect(named, `one open dialog named ${name}`).toHaveLength(1);
     return named[0];
   });
