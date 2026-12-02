@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { sentTo, useLanguage } from './helpers/documents.js';
-import { login } from './helpers/login.js';
+import { gotoShell, login } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
 import {
   acts,
@@ -772,7 +772,8 @@ test.describe('the draft is continued where the person left it', () => {
     );
     await page.getByTestId('nav-settings').click();
     await expect(page).toHaveURL('/settings');
-    await page.goto(newAddress(SERVICE.id));
+    // A full load: the choice reads the service and the draft again, through the two routes above.
+    await gotoShell(page, newAddress(SERVICE.id));
     await expect(page.getByTestId('recipe-started-quick-start')).toHaveText(
       'Started, at the last page',
     );
