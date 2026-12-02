@@ -152,12 +152,18 @@ describe('initI18n and setLocale', () => {
 });
 
 describe('a language chosen in another tab', () => {
+  afterEach(() => {
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
+  });
+
   it('is shown without being stored again, until the listener is removed', async () => {
     const getMessages = vi
       .spyOn(apiClient, 'getMessages')
       .mockResolvedValue({ 'lens.due': 'Fällig' });
-    const setItem = vi.spyOn(Storage.prototype, 'setItem');
     currentLocale.set('en');
+    // A StorageEvent does not change the storage of jsdom: the other tab's write is the stored value.
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'de');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const stop = watchStoredLocale();
 
     window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: 'de' }));
@@ -166,6 +172,7 @@ describe('a language chosen in another tab', () => {
     expect(setItem).not.toHaveBeenCalledWith(LOCALE_STORAGE_KEY, expect.anything());
 
     stop();
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
     window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: 'en' }));
     expect(getMessages).toHaveBeenCalledTimes(1);
     expect(get(currentLocale)).toBe('de');
@@ -173,10 +180,45 @@ describe('a language chosen in another tab', () => {
     currentLocale.set('en');
   });
 
-  it('ignores another key and a value that names no language', () => {
-    const getMessages = vi.spyOn(apiClient, 'getMessages').mockResolvedValue({});
+  it('shows the language stored now when a delayed notification tells of an older one', async () => {
+    const getMessages = vi
+      .spyOn(apiClient, 'getMessages')
+      .mockImplementation((locale) =>
+        Promise.resolve(locale === 'de' ? { 'lens.due': 'Fällig' } : { 'lens.due': 'Due' }),
+      );
+    currentLocale.set('de');
+    // Another tab wrote `de`, but this tab chose `en` afterwards and stored it; the notification of `de` is still queued.
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
     const stop = watchStoredLocale();
-    window.dispatchEvent(new StorageEvent('storage', { key: 'audit_notary_theme', newValue: 'dark' }));
+
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: 'de' }));
+    await vi.waitFor(() => expect(get(currentLocale)).toBe('en'));
+    expect(get(messagesStore)).toEqual({ 'lens.due': 'Due' });
+    expect(getMessages).toHaveBeenCalledTimes(1);
+    expect(getMessages).toHaveBeenCalledWith('en');
+    expect(getMessages).not.toHaveBeenCalledWith('de');
+
+    stop();
+    currentLocale.set('en');
+  });
+
+  it('shows nothing when the stored choice is gone, as when another tab cleared it', () => {
+    const getMessages = vi.spyOn(apiClient, 'getMessages').mockResolvedValue({});
+    currentLocale.set('en');
+    const stop = watchStoredLocale();
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: null }));
+    expect(getMessages).not.toHaveBeenCalled();
+    expect(get(currentLocale)).toBe('en');
+    stop();
+  });
+
+  it('ignores another key and a stored value that names no language', () => {
+    const getMessages = vi.spyOn(apiClient, 'getMessages').mockResolvedValue({});
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'xx');
+    const stop = watchStoredLocale();
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'audit_notary_theme', newValue: 'dark' }),
+    );
     window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: 'xx' }));
     expect(getMessages).not.toHaveBeenCalled();
     stop();

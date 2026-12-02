@@ -225,6 +225,11 @@ export function setLocale(locale: Locale): Promise<boolean> {
  * The language is shown but not stored again: the other tab already stored it, and a write here would report back
  * to that tab, so two tabs would echo each other.
  *
+ * A notification keeps the value of the write it tells of, and it can arrive after a later choice: this tab may have
+ * stored `en` while the notification of an earlier `de` still waits. The listener therefore shows the language stored
+ * at the moment it runs, not the one the notification carries, so a delayed notification never brings back a language
+ * that was chosen over.
+ *
  * @returns the unsubscribe function
  */
 export function watchStoredLocale(): () => void {
@@ -232,9 +237,9 @@ export function watchStoredLocale(): () => void {
     return () => {};
   }
   const listener = (event: StorageEvent): void => {
-    if (event.key === LOCALE_STORAGE_KEY && isLocale(event.newValue)) {
-      void showLocale(event.newValue, false);
-    }
+    if (event.key !== LOCALE_STORAGE_KEY) return;
+    const stored = storedLocale();
+    if (stored) void showLocale(stored, false);
   };
   window.addEventListener('storage', listener);
   return () => window.removeEventListener('storage', listener);
