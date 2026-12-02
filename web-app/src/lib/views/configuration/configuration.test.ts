@@ -111,8 +111,11 @@ describe('reading the configuration', () => {
   it('shows the form in the words of the domain, the facts in the margin and no notice for a head in force', async () => {
     await open();
     // The head, the tables and the headings are read from the elements themselves: a role query decides for every element
-    // of the form whether it is hidden, and over this form that costs seconds.
-    expect(document.querySelector('h1')).toHaveTextContent('Configuration');
+    // of the form whether it is hidden, and over this form that costs seconds. Each element is still checked for what a
+    // role query checked: that it is shown and that its accessible name is the words.
+    const head = document.querySelector('h1');
+    expect(head).toHaveAccessibleName('Configuration');
+    expect(head).toBeVisible();
     // The sections of the form carry the catalogue's words, never the names of the file.
     const form = screen.getByTestId('configuration-form');
     for (const [list, table] of [
@@ -124,10 +127,13 @@ describe('reading the configuration', () => {
         table,
       );
     }
-    const headings = [...form.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) =>
-      heading.textContent?.trim(),
-    );
-    expect(headings).toEqual(expect.arrayContaining(['Confirming identity again', 'Web app']));
+    const headings = [...form.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')];
+    for (const name of ['Confirming identity again', 'Web app']) {
+      const heading = headings.find((candidate) => candidate.textContent?.trim() === name);
+      expect(heading, `a heading ${name}`).toBeDefined();
+      expect(heading).toHaveAccessibleName(name);
+      expect(heading).toBeVisible();
+    }
     expect(form).not.toHaveTextContent(/step-up|\bacr\b|\bamr\b|\bmcp\b|yaml|schema/i);
     expect(screen.queryByTestId('head-notice')).not.toBeInTheDocument();
     const facts = screen.getByTestId('configuration-facts');

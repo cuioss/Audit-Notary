@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, isInaccessible, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
@@ -49,6 +49,14 @@ async function choose(testId: string, value: string) {
 
 async function type(testId: string, value: string) {
   await fireEvent.input(screen.getByTestId(testId), { target: { value } });
+}
+
+/**
+ * @returns the rows of a table that are not hidden, decided row by row as a role query decides it: a role query over the
+ * whole sheet decides it for every element of the sheet, and that costs seconds
+ */
+function shownRows(table: HTMLElement): HTMLElement[] {
+  return [...table.querySelectorAll<HTMLElement>('tr')].filter((row) => !isInaccessible(row));
 }
 
 type Entry = { id: string; attributes: Record<string, unknown> };
@@ -191,7 +199,7 @@ describe('the threats', () => {
     ).toBeInTheDocument();
     expect(treatments).toHaveTextContent('Its countermeasure goes with it.');
     await fireEvent.click(screen.getByTestId('threats-remove-cancel'));
-    expect(screen.getByTestId('threats-table').querySelectorAll('tr')).toHaveLength(10);
+    expect(shownRows(screen.getByTestId('threats-table'))).toHaveLength(10);
     await fireEvent.click(remove());
     await fireEvent.click(screen.getByTestId('threats-remove-confirm'));
     await fireEvent.click(screen.getByTestId('save-everyone'));
