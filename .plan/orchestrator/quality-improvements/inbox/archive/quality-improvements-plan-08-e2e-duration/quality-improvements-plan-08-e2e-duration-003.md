@@ -1,0 +1,16 @@
+envelope_version=1
+sender_type=plan
+sender_id=quality-improvements-plan-08-e2e-duration
+epic=quality-improvements
+kind=candidate-lesson
+created=2026-12-01T17:31:38Z
+
+# Candidate lesson: module_mapping_validator finding went stale after a re-plan and was not retired
+
+Source: Q-Gate finding 9dea6f (phase 4-plan, module_mapping_validator, file web-app/vite.config.ts), resolution taken_into_account.
+
+What happened: the validator reported that module_testing task TASK-4 (web-e2e/tests/helpers/ports.js, module audit-notary-web-e2e-maven) and its sibling implementation task TASK-3 (web-app/vite.config.ts, module audit-notary-web-app-maven) span two modules, and suggested a row in `doc/developer/test-impl-mapping.adoc` (a file that does not exist). The plan was then re-planned after the operator changed the target (finding 81fa77): vite.config.ts became its own deliverable 3 with its own implementation and module_testing pair, and ports.js moved to deliverable 4. The finding named the removed first-pass tasks and stayed pending until resolved by hand as stale.
+
+Candidate rule: when phase 4 re-plans (tasks replaced), Q-Gate findings anchored to the removed task numbers should be re-validated or auto-retired as stale, not carried as pending. Secondary: the remediation text points at a mapping document that is absent in this project.
+
+Classification deferred to the orchestrator.
