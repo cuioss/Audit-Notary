@@ -120,7 +120,9 @@ describe('reading the configuration', () => {
       ['rights', 'Access'],
       ['categories', 'Categories'],
     ]) {
-      expect(form.querySelector(`[data-testid="table--${list}"] table`)).toHaveAccessibleName(table);
+      expect(form.querySelector(`[data-testid="table--${list}"] table`)).toHaveAccessibleName(
+        table,
+      );
     }
     const headings = [...form.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) =>
       heading.textContent?.trim(),

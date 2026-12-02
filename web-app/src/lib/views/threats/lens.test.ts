@@ -157,9 +157,9 @@ describe('the sheet of a model', () => {
       '9 threats: 3 open, 2 untreated, 1 transferred.',
     );
     expect(screen.getByTestId('threats-table').querySelectorAll('tr')).toHaveLength(10);
-    expect(
-      screen.getByTestId('mitigations-table').querySelectorAll('tr').length,
-    ).toBeGreaterThan(1);
+    expect(screen.getByTestId('mitigations-table').querySelectorAll('tr').length).toBeGreaterThan(
+      1,
+    );
   });
 
   it('draws the diagram as an image with the names of the components as its text', async () => {
