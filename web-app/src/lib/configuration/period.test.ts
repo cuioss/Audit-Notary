@@ -43,6 +43,30 @@ describe('periodWords', () => {
     expect(periodWords('P30D', 'de', 'Ohne Ende')).toBe('30 Tage');
   });
 
+  it.runIf('DurationFormat' in Intl)(
+    'writes out a zero amount the period supplies, through Intl.DurationFormat',
+    () => {
+      expect(periodWords('P0D', 'en', 'x')).toBe('0 days');
+      expect(periodWords('P0D', 'de', 'x')).toBe('0 Tage');
+      expect(periodWords('P1Y0M', 'en', 'x')).toBe('1 year, 0 months');
+      expect(periodWords('P1Y0M', 'de', 'x')).toBe('1 Jahr, 0 Monate');
+    },
+  );
+
+  it('writes out a zero amount the period supplies, without Intl.DurationFormat', () => {
+    withoutDurationFormat();
+    expect('DurationFormat' in Intl).toBe(false);
+    expect(periodWords('P0D', 'en', 'x')).toBe('0 days');
+    expect(periodWords('P0D', 'de', 'x')).toBe('0 Tage');
+    expect(periodWords('P1Y0M', 'en', 'x')).toBe('1 year, 0 months');
+    expect(periodWords('P1Y0M', 'de', 'x')).toBe('1 Jahr, 0 Monate');
+  });
+
+  it('does not add a unit the period leaves out', () => {
+    expect(periodWords('P1Y', 'en', 'x')).toBe('1 year');
+    expect(periodWords('PT0S', 'en', 'x')).toBe('0 seconds');
+  });
+
   it('writes a large amount in the number format of the language', () => {
     expect(periodWords('P1234D', 'en', 'x')).toBe('1,234 days');
     expect(periodWords('P1234D', 'de', 'x')).toBe('1.234 Tage');

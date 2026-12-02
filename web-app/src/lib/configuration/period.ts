@@ -80,8 +80,13 @@ export function periodWords(value: string, locale: string, unlimited: string): s
   if (present.length === 0) return null;
   if ('DurationFormat' in Intl) {
     const duration: Partial<Record<Intl.DurationFormatUnit, number>> = {};
-    for (const { unit, amount } of present) duration[`${unit}s` as const] = amount;
-    return new Intl.DurationFormat(locale, { style: 'long' }).format(duration);
+    // The automatic display leaves a zero out, so `P0D` would read as nothing: a unit the period supplies is always written.
+    const display: Partial<Record<`${Intl.DurationFormatUnit}Display`, 'always'>> = {};
+    for (const { unit, amount } of present) {
+      duration[`${unit}s` as const] = amount;
+      display[`${unit}sDisplay` as const] = 'always';
+    }
+    return new Intl.DurationFormat(locale, { style: 'long', ...display }).format(duration);
   }
   // A browser without `Intl.DurationFormat`: each amount with its unit, joined as the language joins a list of units.
   const parts = present.map(({ unit, amount }) =>
