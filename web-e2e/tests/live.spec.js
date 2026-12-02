@@ -37,5 +37,5 @@ test('a status event switches the degraded state without a reload', async ({ pag
     degraded: true,
     repositories: [{ alias: 'samm-assessments', fetch: 'DOWN' }],
   });
-  await expect(page.getByText('Git server unreachable')).toBeVisible();
+  await expect(page.getByTestId('notice').getByText('Git server unreachable')).toBeVisible();
 });

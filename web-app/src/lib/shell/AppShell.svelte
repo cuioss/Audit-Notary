@@ -9,13 +9,12 @@
   import CommandPalette from './CommandPalette.svelte';
   import NavRail from './NavRail.svelte';
   import TopBar from './TopBar.svelte';
-  import { announcements } from './announcer.svelte';
   import { readRailCollapsed, writeRailCollapsed } from './nav';
 
   /**
    * The frame of every view: rail, top bar, notices, the view, and the bottom bar on the phone
-   * (doc/concepts/web-app.adoc, Structure of the App). It also holds the two live regions of the announcer
-   * (`announcer.svelte.ts`), drawn from the first render so that what is written into them later is read out.
+   * (doc/concepts/web-app.adoc, Structure of the App). The two live regions of the announcer are no part of it: the
+   * root of the app draws them (`LiveRegions.svelte`), so that they exist outside the shell as well.
    */
   interface Props {
     /** The lens of the current view, or `null`. */
@@ -75,12 +74,6 @@
   </div>
 </div>
 <CommandPalette bind:open={searching} {onnavigate} />
-<div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="announcer-polite">
-  {#each announcements.polite as part, index (index)}<p>{part}</p>{/each}
-</div>
-<div class="sr-only" aria-live="assertive" aria-atomic="true" data-testid="announcer-assertive">
-  {#each announcements.assertive as part, index (index)}<p>{part}</p>{/each}
-</div>
 
 <style>
   .skip {

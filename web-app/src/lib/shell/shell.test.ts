@@ -14,6 +14,7 @@ import {
 } from './announcer.svelte';
 import BottomBar from './BottomBar.svelte';
 import CommandPalette from './CommandPalette.svelte';
+import LiveRegions from './LiveRegions.svelte';
 import NavRail from './NavRail.svelte';
 import TopBar from './TopBar.svelte';
 import { categoryList } from '../documents/categories';
@@ -350,14 +351,20 @@ describe('AppShell', () => {
     expect(screen.getByTestId('search-input')).toBeInTheDocument();
   });
 
-  it('draws one polite and one assertive region from the first render, and fills them with what is announced', async () => {
-    clearAnnouncements();
+  it('leaves the live regions of the announcer to the root of the app', () => {
     render(AppShell, {
       activeLens: 'due',
       titleKey: 'lens.due',
       onnavigate: () => {},
       content: textSnippet('content'),
     });
+    expect(screen.queryByTestId('announcer-polite')).toBeNull();
+    expect(screen.queryByTestId('announcer-assertive')).toBeNull();
+  });
+
+  it('draws one polite and one assertive region from the first render, and fills them with what is announced', async () => {
+    clearAnnouncements();
+    render(LiveRegions);
     const polite = screen.getByTestId('announcer-polite');
     const assertive = screen.getByTestId('announcer-assertive');
     expect(polite).toHaveAttribute('aria-live', 'polite');

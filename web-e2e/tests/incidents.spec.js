@@ -1026,8 +1026,10 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     await page.getByTestId('stage-complete').click();
     const refusal = page.getByTestId('stage-refusal');
     await expect(refusal).toBeVisible();
-    await expect(page.getByText('Triage cannot be completed yet')).toBeVisible();
-    await expect(page.getByText('Nothing was changed.', { exact: false })).toBeVisible();
+    // The notice that holds the refusal; the announcer says the same words, so the text is looked for in the notice.
+    const notice = page.getByTestId('notice').filter({ has: refusal });
+    await expect(notice.getByText('Triage cannot be completed yet')).toBeVisible();
+    await expect(notice.getByText('Nothing was changed.', { exact: false })).toBeVisible();
     const missing = page.getByTestId('missing-fields');
     await expect(missing.getByRole('button')).toHaveText([
       'Go to Severity',

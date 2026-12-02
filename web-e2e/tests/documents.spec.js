@@ -528,7 +528,7 @@ test.describe('the draft and the save (UC-DOC-3, UC-DOC-4)', () => {
     await useScenario(request, 'workshop#note-git-unavailable');
     await clearActs(request);
     await login(page, noteAddress(NOTES.N2));
-    await expect(page.getByText('Git server unreachable')).toBeVisible();
+    await expect(page.getByTestId('notice').getByText('Git server unreachable')).toBeVisible();
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('failure-notice')).toContainText(
       'The Git server cannot be reached',
@@ -643,7 +643,9 @@ test.describe('the steps of the workflow (UC-DOC-6)', () => {
     await clearActs(request);
     await login(page, noteAddress(NOTES.N2));
     await page.getByTestId('transition-test-note.submit').click();
-    await expect(page.getByText('Save your changes first')).toBeVisible();
+    await expect(
+      page.getByTestId('transition-bar').getByTestId('notice').getByText('Save your changes first'),
+    ).toBeVisible();
     await expect(page.getByTestId('save-first')).toContainText(
       'Save for everyone, then Submit for review',
     );

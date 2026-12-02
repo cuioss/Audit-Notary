@@ -3,7 +3,7 @@ import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { NOTES, noteAddress, sentTo, submitPath, useLanguage } from './helpers/documents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
-import { DANGER_NOTICE } from './helpers/notices.js';
+import { DANGER_NOTICE, STATUS_NOTICE } from './helpers/notices.js';
 
 /**
  * The release of a document of the generic lens and what leads to it (UC-DOC-7, UC-DOC-8, UC-DOC-9; AUN-WEB-6): the
@@ -248,7 +248,7 @@ test.describe('the release', () => {
     await login(page, releaseAddress(NOTES.N4));
     await page.getByTestId('release-act').click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Many people are logging in' }),
+      page.locator(STATUS_NOTICE).filter({ hasText: 'Many people are logging in' }),
     ).toBeVisible();
     await expect(page.getByTestId('release-record')).toBeVisible();
     await expect(page.getByTestId('release-act')).toBeEnabled();

@@ -136,10 +136,14 @@ test.describe('forced colours on the desktop', () => {
     page,
     request,
   }) => {
+    // The catalogs lens shows its list column beside the entries; the selected row is the open catalog.
+    await page.setViewportSize({ width: 1600, height: 1000 });
     await useScenario(request, 'workshop');
-    await login(page, PRACTICE);
-    const selected = page.locator('a.row[aria-current="page"]').last();
+    await login(page, '/catalogs/team');
+    const selected = page.getByTestId('catalog-list').getByTestId('catalog-team');
     await expect(selected).toBeVisible();
+    await expect(selected).toHaveAttribute('aria-current', 'page');
+    await expect(selected).toHaveClass(/\brow\b/);
     expect(
       await computed(selected, ['borderLeftStyle', 'borderLeftWidth', 'borderLeftColor']),
     ).toEqual({
@@ -175,8 +179,13 @@ test.describe('forced colours on the desktop', () => {
     await toggle.focus();
     await page.keyboard.press('Space');
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect((await computed(track, ['backgroundColor'])).backgroundColor).toBe(highlight);
-    expect((await computed(thumb, ['backgroundColor'])).backgroundColor).toBe(highlightText);
+    // The track changes its colour with a short transition: the colour it ends at is the one checked.
+    await expect
+      .poll(async () => (await computed(track, ['backgroundColor'])).backgroundColor)
+      .toBe(highlight);
+    await expect
+      .poll(async () => (await computed(thumb, ['backgroundColor'])).backgroundColor)
+      .toBe(highlightText);
     await expectFocusOutline(toggle);
   });
 });
