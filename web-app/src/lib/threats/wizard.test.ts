@@ -95,10 +95,25 @@ describe('what the page holds and what is kept', () => {
 
   it('takes a recipe read again in another language whole, keeping what was filled in', async () => {
     const german = { ...RECIPE, title: 'Schnellstart' };
-    const { wizard } = await opened({ getThreatRecipe: vi.fn(async () => german) });
+    // Each language gets its own recipe, so that a relocalise that stops taking the new recipe is seen.
+    const getThreatRecipe = vi.fn(async (_recipe: string, lang: string) =>
+      lang === 'de' ? german : structuredClone(RECIPE),
+    );
+    const { wizard } = await opened({ getThreatRecipe });
+    expect(wizard.recipe?.title).toBe('Quick start');
+    expect(wizard.recipe).not.toBe(german);
     wizard.setValue('/project', { name: 'Scheduler overview' });
+    const filled = { '/project': { name: 'Scheduler overview' } };
+    expect(wizard.values).toEqual(filled);
+
     await wizard.relocalise('quick-start', 'de');
+
+    expect(getThreatRecipe).toHaveBeenLastCalledWith('quick-start', 'de');
     expect(wizard.recipe).toBe(german);
+    expect(wizard.recipe?.title).toBe('Schnellstart');
+    // What was filled in stays, and so does the difference to what is kept.
+    expect(wizard.values).toEqual(filled);
+    expect(wizard.name).toBe('Scheduler overview');
     expect(wizard.dirty).toBe(true);
   });
 });
