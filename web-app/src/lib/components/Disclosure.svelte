@@ -9,7 +9,9 @@
    *
    * With `heading`, the summary is a section heading of that level which folds its section: the heading wraps a button
    * with `aria-expanded` and `aria-controls`, so the outline of the page keeps the heading while the button says the
-   * state. The folded content stays in the document (`hidden`), so a search of the page and a link into it still find it.
+   * state. The folded content stays in the document as `hidden="until-found"`: where the browser knows the value, a search
+   * of the page or a link into it opens the section (`beforematch`), as it opens a native `<details>`; a browser that does
+   * not know it reads the attribute as plain `hidden` and keeps the section folded until the button opens it.
    */
   interface Props {
     /** The summary, always visible. */
@@ -49,7 +51,14 @@
         <span class="disclosure__label">{@render summary()}</span>
       </button>
     </svelte:element>
-    <div class="disclosure__body" id={bodyId} hidden={!expanded}>{@render children()}</div>
+    <div
+      class="disclosure__body"
+      id={bodyId}
+      hidden={expanded ? undefined : 'until-found'}
+      onbeforematch={() => (toggled = true)}
+    >
+      {@render children()}
+    </div>
   </div>
 {:else}
   <details class="disclosure" {open} data-testid={testId}>

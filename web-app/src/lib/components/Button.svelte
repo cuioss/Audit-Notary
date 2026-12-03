@@ -147,7 +147,11 @@
     color: var(--color-on-brand);
   }
 
-  .btn--primary:hover:not(:disabled) {
+  /*
+   * The hover of a variant is for an act that can be taken: a button that is busy or says why it cannot be taken
+   * (`aria-disabled`, not `:disabled`) keeps its own look, which a later hover rule of equal weight would replace.
+   */
+  .btn--primary:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-brand-hover);
   }
 
@@ -157,7 +161,7 @@
     border-color: var(--color-border-strong);
   }
 
-  .btn--secondary:hover:not(:disabled) {
+  .btn--secondary:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-bg-subtle);
   }
 
@@ -166,7 +170,7 @@
     color: var(--color-on-brand);
   }
 
-  .btn--danger:hover:not(:disabled) {
+  .btn--danger:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-danger-hover);
   }
 
@@ -175,7 +179,7 @@
     color: var(--color-text-secondary);
   }
 
-  .btn--ghost:hover:not(:disabled) {
+  .btn--ghost:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-bg-subtle);
     color: var(--color-text-primary);
   }

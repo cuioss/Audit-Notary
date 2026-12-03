@@ -2,9 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { textSnippet } from '../test/snippets';
-import { declarationsOf } from '../test/styles';
+import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import AnswerScale from './AnswerScale.svelte';
-import Button from './Button.svelte';
+import Button, { BUTTON_VARIANTS } from './Button.svelte';
 import CheckboxGroup from './CheckboxGroup.svelte';
 import FieldFrame from './FieldFrame.svelte';
 import Link from './Link.svelte';
@@ -274,6 +274,25 @@ describe('CheckboxGroup (design question 9)', () => {
     for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled();
   });
 
+  it('marks every box invalid while it shows an error, the group keeping the description', async () => {
+    const { rerender } = render(CheckboxGroup, {
+      legend: 'Channels',
+      options,
+      values: [],
+      onchange: () => {},
+      error: 'Choose at least one.',
+    });
+    expect(screen.getByRole('group', { name: 'Channels' })).toHaveAccessibleDescription(
+      'Choose at least one.',
+    );
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toBeInvalid();
+    await rerender({ error: null });
+    for (const box of screen.getAllByRole('checkbox')) {
+      expect(box).not.toBeInvalid();
+      expect(box).not.toHaveAttribute('aria-invalid');
+    }
+  });
+
   it('keeps its focus visible under forced colours', () => {
     expect(
       declarationsOf(
@@ -307,6 +326,29 @@ describe('Button with a reason', () => {
     render(Button, { disabled: true, children: textSnippet('Submit') });
     expect(screen.getByRole('button')).toBeDisabled();
   });
+
+  /*
+   * jsdom matches no `:hover`, so each hover rule is matched without it against the rendered button: a rule that still
+   * matched an unavailable button would replace its look on hover, since it stands later with the same weight.
+   */
+  const hoverRules = rulesOf(styleOf('components/Button.svelte')).filter(
+    (rule) => rule.selector.includes(':hover') && !rule.selector.includes('unavailable'),
+  );
+  const matchesOnHover = (button: HTMLElement) =>
+    hoverRules.filter((rule) => button.matches(rule.selector.replace(':hover', '')));
+
+  it.each(BUTTON_VARIANTS)(
+    'keeps the unavailable look of a %s button under the pointer',
+    (variant) => {
+      expect(hoverRules).toHaveLength(BUTTON_VARIANTS.length);
+      render(Button, { variant, disabledReason: 'Not now.', children: textSnippet('Unavailable') });
+      render(Button, { variant, busy: true, children: textSnippet('Busy') });
+      render(Button, { variant, children: textSnippet('Available') });
+      expect(matchesOnHover(screen.getByRole('button', { name: 'Unavailable' }))).toEqual([]);
+      expect(matchesOnHover(screen.getByRole('button', { name: 'Busy' }))).toEqual([]);
+      expect(matchesOnHover(screen.getByRole('button', { name: 'Available' }))).toHaveLength(1);
+    },
+  );
 });
 
 describe('Link with a look', () => {

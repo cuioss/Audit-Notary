@@ -13,7 +13,8 @@
    * A set of options of which any number may be chosen, shown at once: native checkboxes in a fieldset whose legend names
    * the set, so a screen reader says the group and the state of each box. The target is the whole label, at least
    * `--target-min` high (44 px under the phone trigger), never the small glyph of the box alone. Under forced colours the
-   * box keeps the system's own drawing and the focus the transparent outline of `base.css`.
+   * box keeps the system's own drawing and the focus the transparent outline of `base.css`. A refusal is said by the
+   * fieldset's description and marked on every box (`aria-invalid`), since the group role takes no invalid state.
    */
   interface Props {
     /** The legend: what the options are a choice of. */
@@ -71,6 +72,7 @@
           type="checkbox"
           value={option.value}
           checked={values.includes(option.value)}
+          aria-invalid={error ? 'true' : undefined}
           onchange={(event) => toggle(option.value, event.currentTarget.checked)}
           data-testid={testId ? `${testId}-${option.value}` : undefined}
         />

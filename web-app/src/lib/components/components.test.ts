@@ -404,6 +404,25 @@ describe('Disclosure as a section heading (design question 18)', () => {
     expect(body).toHaveAttribute('hidden');
   });
 
+  it('is opened by a search of the page or a link into it: hidden until found (beforematch)', async () => {
+    render(Disclosure, {
+      heading: 3,
+      summary: textSnippet('Typed fields'),
+      children: textSnippet('The form'),
+    });
+    const button = screen.getByRole('button', { name: 'Typed fields' });
+    const body = document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
+    // A browser that does not know the value reads the attribute as plain `hidden`: folded until the button opens it.
+    expect(body).toHaveAttribute('hidden', 'until-found');
+    // The browser fires `beforematch` on the folded section before it reveals a match inside it.
+    await fireEvent(body, new Event('beforematch', { bubbles: true }));
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(body).not.toHaveAttribute('hidden');
+    await fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(body).toHaveAttribute('hidden', 'until-found');
+  });
+
   it('starts open on request and stays the native details without a heading', () => {
     render(Disclosure, {
       heading: 2,
