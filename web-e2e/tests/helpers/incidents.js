@@ -409,7 +409,9 @@ export async function loginToRelease(page, incident) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
   await expect(page.getByTestId('release-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
-  await expect(page.getByTestId('release-record')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
+  // The full load is behind the view; the record only waits for the reads of the page, so the default is its bound,
+  // and the two waits together stay well inside the 30 s of a test.
+  await expect(page.getByTestId('release-record')).toBeVisible();
 }
 
 /**
