@@ -253,8 +253,8 @@ which the lint does not check.)
   never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
   (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
   narrow column leaves no other room.
-- A font size is a type token (`--text-3xs` … `--text-display`), never pixels. The lint bans `px` in the kit's `font-size` only; a `rem` literal
-  passes it and is caught in review.
+- A font size is a type token (`--text-3xs` … `--text-display`), never pixels. The lint bans `px` in the kit's `font-size` only; a `rem`
+  literal passes it and is caught in review.
 
 **Tags** (the grammar of `pm-web-app`)
 
