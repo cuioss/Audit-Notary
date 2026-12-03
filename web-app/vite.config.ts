@@ -125,9 +125,10 @@ export default defineConfig({
     // The expectations name local times ("9:30 AM" for 08:30Z); the zone is pinned, so a run in UTC (CI) or anywhere
     // else reads the same as a run in the maintainers' zone.
     env: { TZ: 'Europe/Berlin' },
-    // The slowest test of the suite took 8.6 s in a full run on a machine loaded by other projects (2026-12-01); at a load
-    // average of about 41 one test timed out (doc/development/README.adoc, The slowest Vitest files). A test that needs more
-    // is a query or a drawing to make cheap, not a limit to raise.
+    // The slowest test of the suite took at most 2,260 ms in five full local runs at a load average of 12.6 to 17.6
+    // (2026-12-03, not from CI). No run at a load of 40 or more was made after the change; before it, the slowest took
+    // 5,360 ms at a load of 85 to 97 (doc/development/README.adoc, The slowest Vitest files). A test that needs more is a
+    // query or a drawing to make cheap, not a limit to raise.
     testTimeout: 15_000,
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],

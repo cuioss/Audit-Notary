@@ -101,6 +101,36 @@ function addRowAct(table: HTMLElement): HTMLElement {
   return within(place).getByRole('button', { name: 'Add row' });
 }
 
+/**
+ * @returns the field of a label in the row editor of a dialog, found by its label inside the holder of its property
+ * (`data-pointer`, a pointer into the row), as {@link field} finds it in the form. Measured here, the query over the holder
+ * took less time than the one over the whole row dialog (`doc/development/README.adoc`, _The rights test and the
+ * threat-sheet test_)
+ */
+function rowField(dialog: HTMLElement, pointer: string, label: RegExp): HTMLElement {
+  const holder = [...dialog.querySelectorAll<HTMLElement>(`[data-pointer="${pointer}"]`)].find(
+    (candidate) => candidate.closest('dialog') === dialog,
+  );
+  if (!holder) throw new Error(`The row editor draws no field at "${pointer}".`);
+  return within(holder).getByLabelText(label);
+}
+
+/**
+ * @returns the act of the row editor of a dialog that adds the row to the list, looked for among the editor's own acts
+ * (not those of a dialog opened inside it), and checked for what the role query over the dialog checked: that it is shown
+ * and that its accessible name is the words
+ */
+function addToListAct(dialog: HTMLElement): HTMLElement {
+  const acts = [...dialog.querySelectorAll<HTMLElement>('.editor__acts')].find(
+    (candidate) => candidate.closest('dialog') === dialog,
+  );
+  if (!acts) throw new Error('The row editor draws no acts.');
+  const act = within(acts).getByRole('button', { name: 'Add to the list' });
+  expect(act).toHaveAccessibleName('Add to the list');
+  expect(act).toBeVisible();
+  return act;
+}
+
 /** Presses the act that saves. */
 async function save(): Promise<void> {
   await fireEvent.click(screen.getByTestId('configuration-save'));
@@ -211,21 +241,19 @@ describe('reading the configuration', () => {
     const kit = await open();
     await fireEvent.click(addRowAct(screen.getByTestId('table--rights')));
     const dialog = await dialogNamed('Access: new row');
-    await fireEvent.input(within(dialog).getByLabelText(/^Group/), {
+    await fireEvent.input(rowField(dialog, '/group', /^Group/), {
       target: { value: 'auditors' },
     });
-    await fireEvent.input(within(dialog).getByLabelText(/^Repository/), {
+    await fireEvent.input(rowField(dialog, '/repository', /^Repository/), {
       target: { value: 'samm-assessments' },
     });
     const actions = within(dialog).getByTestId('table--actions');
     await fireEvent.click(addRowAct(actions));
     const inner = await dialogNamed('Rights: new row');
+    // The row of a list of one column is its one field, at the row itself.
+    const rights = rowField(inner, '', /^Rights/);
     // The offered values are the words of the actions, never their names.
-    const options = [
-      ...within(inner)
-        .getByLabelText(/^Rights/)
-        .querySelectorAll('option'),
-    ].map((option) => option.textContent);
+    const options = [...rights.querySelectorAll('option')].map((option) => option.textContent);
     expect(options).toEqual(
       expect.arrayContaining([
         'Read',
@@ -235,9 +263,9 @@ describe('reading the configuration', () => {
         'Administer the categories',
       ]),
     );
-    await fireEvent.change(within(inner).getByLabelText(/^Rights/), { target: { value: '0' } });
-    await fireEvent.click(within(inner).getByRole('button', { name: 'Add to the list' }));
-    await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
+    await fireEvent.change(rights, { target: { value: '0' } });
+    await fireEvent.click(addToListAct(inner));
+    await fireEvent.click(addToListAct(dialog));
     await save();
     await screen.findByTestId('saved-notice');
     const sent = SAVES(kit)[0].body as { head: string; value: { rights: unknown[] } };
