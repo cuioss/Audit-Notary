@@ -76,7 +76,7 @@
 </script>
 
 <div class="field">
-  <label class="field__label" class:sr-only={labelHidden} for={id}
+  <label class={['field__label', labelHidden && 'sr-only']} for={id}
     >{label}{#if mark}<span class="field__mark">{mark}</span>{/if}</label
   >
   {#each hints as line, index (index)}

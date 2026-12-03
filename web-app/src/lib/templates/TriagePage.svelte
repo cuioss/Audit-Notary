@@ -132,7 +132,7 @@
 >
   {#if parent}
     <span class="triage__up">
-      <Link href={parent.href} quiet data-testid="triage-up">
+      <Link href={parent.href} quiet touchTarget="always" data-testid="triage-up">
         <Icon name="act.back" size={16} />
         {upLabel(parent)}
       </Link>
@@ -155,9 +155,7 @@
       {@const object = win.start + index === levels.length - 1}
       {@const columnWidth = win.columnWidths[index] ?? 0}
       <section
-        class="triage__column"
-        class:triage__column--object={object}
-        class:triage__column--list={!object}
+        class={['triage__column', object ? 'triage__column--object' : 'triage__column--list']}
         style:--column-width={win.columns > 1 ? `${columnWidth}px` : undefined}
         aria-label={object ? undefined : `${level.kindLabel}: ${level.title}`}
         data-object-column={object ? '' : undefined}
@@ -250,12 +248,5 @@
     min-block-size: 44px;
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
-  }
-
-  .triage__up :global(.link) {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: 44px;
   }
 </style>

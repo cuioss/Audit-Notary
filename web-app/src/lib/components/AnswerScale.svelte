@@ -54,8 +54,7 @@
 
 <div class="scale-frame">
   <div
-    class="scale"
-    class:scale--readonly={readonly}
+    class={['scale', readonly && 'scale--readonly']}
     role="radiogroup"
     aria-labelledby={labelledby}
     aria-readonly={readonly ? 'true' : undefined}
@@ -64,7 +63,7 @@
     data-testid={testId}
   >
     {#each options as option, index (option.value)}
-      <label class="scale__option" class:scale__option--chosen={option.value === value}>
+      <label class={['scale__option', option.value === value && 'scale__option--chosen']}>
         <input
           class="sr-only"
           type="radio"

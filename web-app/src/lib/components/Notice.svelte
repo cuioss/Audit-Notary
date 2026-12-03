@@ -47,9 +47,9 @@
 <div class="notice notice--{tone}" data-testid="notice" data-tone={tone}>
   <span class="notice__icon"><Icon name={ICONS[tone]} size={20} /></span>
   <div class="notice__main">
-    <div class="notice__row" class:notice__row--stacked={stacked}>
+    <div class={['notice__row', stacked && 'notice__row--stacked']}>
       <div class="notice__text">
-        <strong class="notice__title" class:notice__title--lone={!body}>{title}</strong>
+        <strong class={['notice__title', !body && 'notice__title--lone']}>{title}</strong>
         {#if body}
           <p>{body}</p>
         {/if}
@@ -119,13 +119,9 @@
 
   .notice__actions {
     flex: 0 0 auto;
-  }
-
-  /* A link as the act of a notice is a target like a button. */
-  .notice__actions :global(a.link:not(.link--button)) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
+    /* A link as the act of a notice is a target like a button (the custom properties of `Link`). */
+    --link-display: inline-flex;
+    --link-min-block-size: 44px;
   }
 
   @container (min-width: 30rem) {

@@ -22,8 +22,7 @@
 </script>
 
 <a
-  class="row"
-  class:row--selected={selected}
+  class={['row', selected && 'row--selected']}
   {href}
   aria-current={selected ? 'page' : undefined}
   aria-label={label}

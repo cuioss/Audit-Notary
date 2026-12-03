@@ -190,9 +190,7 @@
 </script>
 
 <figure
-  class="seal"
-  class:seal--sealed={sealed !== null}
-  class:seal--pressing={pressing}
+  class={['seal', sealed !== null && 'seal--sealed', pressing && 'seal--pressing']}
   data-testid={testId}
   data-sealed={sealed ?? undefined}
 >
@@ -233,8 +231,7 @@
         {/snippet}
         {#if practice.href}
           <a
-            class="seal__practice"
-            class:seal__practice--active={active}
+            class={['seal__practice', active && 'seal__practice--active']}
             href={practice.href}
             aria-label={`${practice.shortName}, ${practice.label}`}
             data-practice={practice.id}
@@ -247,8 +244,7 @@
           </a>
         {:else}
           <g
-            class="seal__practice"
-            class:seal__practice--active={active}
+            class={['seal__practice', active && 'seal__practice--active']}
             role="img"
             aria-label={`${practice.shortName}, ${practice.label}`}
             data-practice={practice.id}
@@ -264,8 +260,7 @@
         {#each geometry as cell (`label-${cell.fn}-${cell.practice}`)}
           {@const practice = functions[cell.fn].practices[cell.practice]}
           <text
-            class="seal__label"
-            class:seal__label--active={hovered === practice.id}
+            class={['seal__label', hovered === practice.id && 'seal__label--active']}
             x={GEOMETRY.label * Math.cos((cell.middle * Math.PI) / 180)}
             y={GEOMETRY.label * Math.sin((cell.middle * Math.PI) / 180)}
             text-anchor="middle"

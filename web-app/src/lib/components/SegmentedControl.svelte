@@ -33,7 +33,7 @@
 
 <div class="segmented" role="radiogroup" aria-label={label}>
   {#each options as option (option.value)}
-    <label class="segmented__option" class:segmented__option--chosen={option.value === value}>
+    <label class={['segmented__option', option.value === value && 'segmented__option--chosen']}>
       <input
         class="sr-only"
         type="radio"

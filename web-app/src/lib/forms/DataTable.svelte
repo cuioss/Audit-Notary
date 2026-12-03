@@ -124,12 +124,12 @@
 
 <div class="table" data-testid={testId} bind:this={grid}>
   {#if rowCount === 0}
-    <p class="table__caption" class:sr-only={captionHidden}>{caption}</p>
+    <p class={['table__caption', captionHidden && 'sr-only']}>{caption}</p>
     <p class="table__empty">{empty}</p>
   {:else}
     <table class="table__grid">
-      <caption class="table__caption" class:sr-only={captionHidden}>{caption}</caption>
-      <thead class="table__head" class:table__head--single={columns.length === 1}>
+      <caption class={['table__caption', captionHidden && 'sr-only']}>{caption}</caption>
+      <thead class={['table__head', columns.length === 1 && 'table__head--single']}>
         <tr>
           {#each columns as column (column.key)}
             <th scope="col">{column.label}</th>
@@ -210,8 +210,12 @@
   {/if}
   {#if !readonly}
     <div class="table__add">
-      <Button variant="secondary" disabledReason={addDisabledReason} onclick={() => onadd?.()}
-        >{addLabel ?? $t('form.table.add')}</Button
+      <!-- The act sits at the start of the line under the list, and so does the reason it cannot be taken. -->
+      <Button
+        variant="secondary"
+        disabledReason={addDisabledReason}
+        reasonAlign="start"
+        onclick={() => onadd?.()}>{addLabel ?? $t('form.table.add')}</Button
       >
     </div>
   {/if}
@@ -293,15 +297,6 @@
 
   .table__add {
     display: flex;
-  }
-
-  /* The act sits at the start of the line under the list, and so does the reason it cannot be taken. */
-  .table__add :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .table__add :global(.btn__reason) {
-    text-align: start;
   }
 
   @container (max-width: 44rem) {

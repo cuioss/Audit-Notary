@@ -8,7 +8,7 @@ import { writable } from 'svelte/store';
 export interface Crumb {
   /** The text, already from the catalogue or the document. */
   label: string;
-  /** The address of the step. */
+  /** The address of the step; every step of a path has its own, and the top bar keys the steps by it. */
   href: string;
 }
 

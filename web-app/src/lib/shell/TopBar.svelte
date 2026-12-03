@@ -44,7 +44,7 @@
     <ol class="crumbs">
       <li class="crumbs__step crumbs__step--lens">
         {#if lensHref && $breadcrumb.length > 0}
-          <Link href={lensHref} quiet
+          <Link href={lensHref} quiet hoverUnderline truncate
             ><span data-testid="view-title">{$t(lensKey ?? titleKey)}</span></Link
           >
         {:else}
@@ -53,14 +53,14 @@
           >
         {/if}
       </li>
-      {#each $breadcrumb as crumb, index (index)}
+      {#each $breadcrumb as crumb, index (crumb.href)}
         {@const last = index === $breadcrumb.length - 1}
-        <li class="crumbs__step" class:crumbs__step--inner={!last}>
+        <li class={['crumbs__step', !last && 'crumbs__step--inner']}>
           <span class="crumbs__sep" aria-hidden="true"><Icon name="act.next" size={16} /></span>
           {#if last}
             <span class="crumbs__current" aria-current="page">{crumb.label}</span>
           {:else}
-            <Link href={crumb.href} quiet>{crumb.label}</Link>
+            <Link href={crumb.href} quiet hoverUnderline truncate>{crumb.label}</Link>
           {/if}
         </li>
       {/each}
@@ -129,22 +129,14 @@
     align-items: center;
     min-inline-size: 0;
     white-space: nowrap;
-  }
-
-  .crumbs__step :global(.link) {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* A step that is a link turns to the primary ink under the pointer (the custom property of `Link`). */
+    --link-quiet-hover-color: var(--color-text-primary);
   }
 
   /* The way up keeps its words; the long title of the page itself gives way first. */
   .crumbs__step:not(:last-child) {
     flex-shrink: 0;
     max-inline-size: 16rem;
-  }
-
-  .crumbs__step :global(.link:hover) {
-    color: var(--color-text-primary);
-    text-decoration: underline;
   }
 
   .crumbs__step--lens {

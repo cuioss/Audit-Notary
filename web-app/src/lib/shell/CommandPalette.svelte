@@ -40,7 +40,11 @@
     | { state: 'found'; results: SearchResult[]; truncated: boolean }
     | { state: 'failed' };
 
-  let query = $state('');
+  // Every opening starts with an empty search: the query is derived from `open`, and typing writes over it.
+  let query = $derived.by(() => {
+    void open;
+    return '';
+  });
   let input: HTMLInputElement | undefined = $state();
   let documents = $state<Documents>({ state: 'idle' });
 
@@ -57,13 +61,6 @@
 
   /** The number of the latest search; the answer of an older one is dropped. */
   let latest = 0;
-
-  $effect(() => {
-    if (open) {
-      query = '';
-      queueMicrotask(() => input?.focus());
-    }
-  });
 
   // The documents are asked after a pause; typing on, closing the palette or an answer that comes late drops the question.
   $effect(() => {
@@ -175,7 +172,12 @@
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-<Dialog bind:open title={$t('shell.search.label')} closeLabel={$t('common.close')}>
+<Dialog
+  bind:open
+  title={$t('shell.search.label')}
+  closeLabel={$t('common.close')}
+  initialFocus={() => input}
+>
   <input
     bind:this={input}
     bind:value={query}
@@ -224,6 +226,7 @@
               <Link
                 href={hit.address}
                 quiet
+                look="row"
                 onclick={(event: MouseEvent) => clicked(event, hit)}
                 data-palette-item
                 data-testid="search-document-{hit.id}"
@@ -294,8 +297,8 @@
     list-style: none;
   }
 
-  .palette__item,
-  .palette__document :global(.link) {
+  /* A view is a button set like the documents beside it, which are links of the look `row`. */
+  .palette__item {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -306,17 +309,8 @@
     text-align: start;
   }
 
-  .palette__item:hover,
-  .palette__document :global(.link:hover) {
+  .palette__item:hover {
     background-color: var(--color-bg-subtle);
-  }
-
-  .palette__document :global(.link) {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    padding-block: var(--space-2);
   }
 
   .palette__title {

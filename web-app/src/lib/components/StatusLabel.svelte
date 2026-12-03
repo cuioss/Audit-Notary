@@ -23,7 +23,11 @@
   let { tone = 'neutral', label, testId, wrap = false }: Props = $props();
 </script>
 
-<span class="status status--{tone}" class:status--wrap={wrap} data-testid={testId} data-tone={tone}>
+<span
+  class={['status', `status--${tone}`, wrap && 'status--wrap']}
+  data-testid={testId}
+  data-tone={tone}
+>
   <span class="status__dot" aria-hidden="true"></span>
   <span class="status__word">{label}</span>
 </span>

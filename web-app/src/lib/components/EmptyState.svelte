@@ -62,12 +62,8 @@
     justify-content: center;
     gap: var(--space-3);
     margin-block-start: var(--space-4);
-  }
-
-  /* A link as the act of an empty state is a target like a button. */
-  .empty__actions :global(a.link:not(.link--button)) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
+    /* A link as the act of an empty state is a target like a button (the custom properties of `Link`). */
+    --link-display: inline-flex;
+    --link-min-block-size: 44px;
   }
 </style>

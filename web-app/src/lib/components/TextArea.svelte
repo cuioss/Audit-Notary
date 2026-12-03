@@ -49,7 +49,8 @@
   }: Props = $props();
 
   const id = uniqueId('area');
-  let element: HTMLTextAreaElement | undefined = $state();
+  // Read by `select` only, never by the template or a rune: a plain reference.
+  let element: HTMLTextAreaElement | undefined;
 
   /**
    * Puts the cursor on a place of the text and brings it into view, for the list of the problems of a file.
@@ -87,8 +88,7 @@
   {/each}
   <textarea
     {id}
-    class="area__input"
-    class:area__input--code={code}
+    class={['area__input', code && 'area__input--code']}
     wrap={code ? 'off' : undefined}
     spellcheck={code ? false : undefined}
     bind:this={element}

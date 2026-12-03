@@ -27,8 +27,7 @@
 {#snippet entry(item: NavItem)}
   <li>
     <a
-      class="rail__item"
-      class:rail__item--active={item.lens === activeLens}
+      class={['rail__item', item.lens === activeLens && 'rail__item--active']}
       href={item.href}
       aria-current={item.lens === activeLens ? 'page' : undefined}
       title={collapsed ? $t(item.labelKey) : undefined}
@@ -41,7 +40,7 @@
   </li>
 {/snippet}
 
-<nav class="rail" class:rail--collapsed={collapsed} aria-label={$t('shell.rail.label')}>
+<nav class={['rail', collapsed && 'rail--collapsed']} aria-label={$t('shell.rail.label')}>
   <div class="rail__head">
     <a class="rail__brand" href="/" aria-label={collapsed ? $t('shell.home') : undefined}>
       <Wordmark compact={collapsed} />

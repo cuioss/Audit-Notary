@@ -46,9 +46,11 @@
     {#each steps as step, position (step.id)}
       {@const done = position < current || (position !== current && position <= furthest)}
       <li
-        class="stepper__step"
-        class:stepper__step--current={position === current}
-        class:stepper__step--done={done}
+        class={[
+          'stepper__step',
+          position === current && 'stepper__step--current',
+          done && 'stepper__step--done',
+        ]}
         aria-current={position === current ? 'step' : undefined}
         data-testid={testId ? `${testId}-${position}` : undefined}
       >
@@ -60,7 +62,7 @@
           {/if}
         </span>
         {#if position !== current && position <= furthest}
-          <Button variant="ghost" onclick={() => onselect(position)}>
+          <Button variant="ghost" inline onclick={() => onselect(position)}>
             {step.title}<span class="sr-only"> {doneLabel}</span>
           </Button>
         {:else}
@@ -98,13 +100,6 @@
 
   .stepper__step--done {
     color: var(--color-text-secondary);
-  }
-
-  /* A step already reached is an act, set like the plain ones beside it. */
-  .stepper__step :global(.btn) {
-    min-block-size: 36px;
-    padding-inline: 0;
-    color: inherit;
   }
 
   .stepper__step--current {

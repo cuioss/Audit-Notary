@@ -27,8 +27,7 @@
 <nav class="bottom-bar" aria-label={$t('shell.bottom.label')} {@attach publishBarHeight('bottom')}>
   {#each bottom as item (item.lens)}
     <a
-      class="bottom-bar__item"
-      class:bottom-bar__item--active={item.lens === activeLens}
+      class={['bottom-bar__item', item.lens === activeLens && 'bottom-bar__item--active']}
       href={item.href}
       aria-current={item.lens === activeLens ? 'page' : undefined}
       data-testid="bottom-{item.testId}"
@@ -38,8 +37,7 @@
     </a>
   {/each}
   <button
-    class="bottom-bar__item"
-    class:bottom-bar__item--active={moreActive}
+    class={['bottom-bar__item', moreActive && 'bottom-bar__item--active']}
     type="button"
     onclick={() => (moreOpen = true)}
     data-testid="bottom-more"

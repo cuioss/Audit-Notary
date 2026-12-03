@@ -31,11 +31,10 @@
   /** The pause after the last typed letter before the reference is resolved. */
   const RESOLVE_DELAY_MS = 400;
 
-  let text = $state('');
+  // The held reference, which typing writes over until the next value comes in.
+  let text = $derived(typeof value === 'string' ? value : '');
   let settled = $state('');
-  $effect(() => {
-    text = typeof value === 'string' ? value : '';
-  });
+  // The reference is resolved after a pause in the typing: a timer, an effect's own work.
   $effect(() => {
     const typed = text.trim();
     const timer = setTimeout(() => (settled = typed), settled === '' ? 0 : RESOLVE_DELAY_MS);

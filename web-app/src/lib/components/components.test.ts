@@ -11,6 +11,7 @@ import {
 import LiveRegions from '../shell/LiveRegions.svelte';
 import { dialogName } from '../test/dialogs';
 import { textSnippet } from '../test/snippets';
+import { declarationsOf } from '../test/styles';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
 import Dialog from './Dialog.svelte';
@@ -21,6 +22,7 @@ import IconButton from './IconButton.svelte';
 import Link from './Link.svelte';
 import Notice from './Notice.svelte';
 import Select from './Select.svelte';
+import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
 
 describe('Button', () => {
@@ -60,6 +62,42 @@ describe('Button', () => {
   it('renders the icon left of the label', () => {
     const { container } = render(Button, { icon: 'act.search', children: textSnippet('Find') });
     expect(container.querySelector('[data-icon="act.search"]')).not.toBeNull();
+  });
+
+  it('sets an act like the plain text beside it only on request', () => {
+    render(Button, { variant: 'ghost', inline: true, children: textSnippet('Scope') });
+    expect(screen.getByRole('button', { name: 'Scope' })).toHaveClass('btn--ghost', 'btn--inline');
+    render(Button, { variant: 'ghost', children: textSnippet('Threats') });
+    expect(screen.getByRole('button', { name: 'Threats' })).not.toHaveClass('btn--inline');
+    expect(declarationsOf('components/Button.svelte', '.btn.btn--inline')).toEqual({
+      'min-block-size': '36px',
+      'padding-inline': '0',
+      color: 'inherit',
+    });
+  });
+
+  it('places the act and its reason at the start of their line on request, at its end by default', () => {
+    const start = render(Button, {
+      disabledReason: 'Choose a row first.',
+      reasonAlign: 'start',
+      children: textSnippet('Add row'),
+    });
+    expect(start.container.querySelector('.btn-frame')).toHaveClass(
+      'btn-with-reason',
+      'btn-with-reason--start',
+    );
+    expect(screen.getByRole('button', { name: 'Add row' })).toHaveAccessibleDescription(
+      'Choose a row first.',
+    );
+    const end = render(Button, {
+      disabledReason: 'Nothing to remove.',
+      children: textSnippet('Remove'),
+    });
+    expect(end.container.querySelector('.btn-frame')).toHaveClass('btn-with-reason');
+    expect(end.container.querySelector('.btn-frame')).not.toHaveClass('btn-with-reason--start');
+    // Without a reason the frame is no box of its own, wherever the reason would stand.
+    const plain = render(Button, { reasonAlign: 'start', children: textSnippet('Keep') });
+    expect(plain.container.querySelector('.btn-frame')).not.toHaveClass('btn-with-reason--start');
   });
 });
 
@@ -102,6 +140,138 @@ describe('Link', () => {
     render(Link, { href: '/docs/policy', touchTarget: true, children: textSnippet('Policy') });
     expect(screen.getByRole('link', { name: 'Policy' })).toHaveClass('link', 'link--target');
   });
+
+  it.each([
+    ['row', ['link--row'], ['link--button']],
+    ['primary', ['link--button', 'link--primary'], ['link--row']],
+    ['secondary', ['link--button', 'link--secondary'], ['link--row']],
+  ] as const)('shows the look %s by its own classes', (look, own, foreign) => {
+    render(Link, { href: '/samm', look, children: textSnippet('Open') });
+    const link = screen.getByRole('link', { name: 'Open' });
+    expect(link).toHaveClass(...own);
+    for (const name of foreign) expect(link).not.toHaveClass(name);
+  });
+
+  it.each([
+    [true, 'link--target'],
+    ['always', 'link--target-always'],
+    ['flush', 'link--target-flush'],
+  ] as const)('gives the target %s its own class and no other', (touchTarget, own) => {
+    render(Link, { href: '/samm', touchTarget, children: textSnippet('Open') });
+    const classes = [...screen.getByRole('link', { name: 'Open' }).classList];
+    expect(classes.filter((name) => name.startsWith('link--target'))).toEqual([own]);
+  });
+
+  it('underlines a quiet link under the pointer and cuts its words only on request', () => {
+    render(Link, {
+      href: '/samm',
+      quiet: true,
+      hoverUnderline: true,
+      truncate: true,
+      children: textSnippet('Payments'),
+    });
+    expect(screen.getByRole('link', { name: 'Payments' })).toHaveClass(
+      'link--hover-underline',
+      'link--truncate',
+    );
+    render(Link, { href: '/due', quiet: true, children: textSnippet('Due') });
+    const plain = screen.getByRole('link', { name: 'Due' });
+    expect(plain).not.toHaveClass('link--hover-underline');
+    expect(plain).not.toHaveClass('link--truncate');
+  });
+
+  it('sizes its targets by --target-min, the way up at 44 px, and keeps the line of a flush title', () => {
+    const link = 'components/Link.svelte';
+    expect(declarationsOf(link, '.link--target')?.['min-block-size']).toContain(
+      'var(--target-min)',
+    );
+    expect(declarationsOf(link, '.link--target-always')?.['min-block-size']).toBe('44px');
+    const flush = declarationsOf(link, '.link--target-flush');
+    expect(flush?.['padding-block']).toContain('var(--target-min)');
+    expect(flush?.['margin-block']).toContain('var(--target-min)');
+  });
+
+  it('takes the display, the height and the quiet hover ink a container sets, each with its own default', () => {
+    const link = 'components/Link.svelte';
+    expect(declarationsOf(link, ':where(.link:not(.link--button))')).toMatchObject({
+      display: 'var(--link-display, inline)',
+      'min-block-size': 'var(--link-min-block-size, auto)',
+    });
+    expect(declarationsOf(link, '.link--quiet:hover')?.color).toBe(
+      'var(--link-quiet-hover-color, inherit)',
+    );
+  });
+
+  it.each([
+    ['components/Notice.svelte', '.notice__actions'],
+    ['components/EmptyState.svelte', '.empty__actions'],
+  ])(
+    '%s makes a link among its acts a target of 44 px through the custom properties',
+    (file, acts) => {
+      expect(declarationsOf(file, acts)).toMatchObject({
+        '--link-display': 'inline-flex',
+        '--link-min-block-size': '44px',
+      });
+    },
+  );
+});
+
+describe('Stepper', () => {
+  it('offers a reached step as an inline act that goes back, and the next step as text', async () => {
+    const onselect = vi.fn();
+    render(Stepper, {
+      label: 'Steps',
+      steps: [
+        { id: 'scope', title: 'Scope' },
+        { id: 'threats', title: 'Threats' },
+        { id: 'review', title: 'Review' },
+      ],
+      current: 1,
+      furthest: 1,
+      count: 'Step 2 of 3',
+      doneLabel: 'done',
+      onselect,
+    });
+    const back = screen.getByRole('button', { name: 'Scope done' });
+    expect(back).toHaveClass('btn--ghost', 'btn--inline');
+    await fireEvent.click(back);
+    expect(onselect).toHaveBeenCalledWith(0);
+    expect(screen.queryByRole('button', { name: /Review/ })).toBeNull();
+  });
+});
+
+/**
+ * What a caller may change of a `Button` or a `Link` is a prop or a custom property: no file of the kit reaches into
+ * their classes with `:global`. One reach is known and kept for a later change (the design concept lists it among the
+ * open points): `GridTable` sets a button in a stacked cell to its own width through `td .btn`. When it goes, it goes
+ * from this list too.
+ */
+describe('the styling API of the kit', () => {
+  const lib = path.resolve(__dirname, '..');
+  // `\b` would not end `btn` before `__reason`, as `_` is a word character: a class of the component is `btn` or `link`
+  // followed by anything but a letter or a digit, so a modifier (`--ghost`) and an element (`__reason`) both count.
+  const REACH_IN = /:global\([^)]*\.(?:btn|link)(?![A-Za-z0-9])/;
+  const KNOWN = ['components/GridTable.svelte'];
+
+  it('knows a reach-in when it sees one, and leaves the classes of other components alone', () => {
+    expect(REACH_IN.test('.crumbs__step :global(.link:hover)')).toBe(true);
+    expect(REACH_IN.test('.stepper :global(.btn--ghost)')).toBe(true);
+    expect(REACH_IN.test('.row :global(.btn__reason)')).toBe(true);
+    expect(REACH_IN.test('.row :global(.link__icon)')).toBe(true);
+    expect(REACH_IN.test('.rail :global(.icon-btn)')).toBe(false);
+  });
+
+  it.each(['components', 'forms', 'shell', 'templates'])(
+    'no component under %s reaches into the classes of a Button or a Link',
+    (dir) => {
+      const offenders = fs
+        .readdirSync(path.join(lib, dir))
+        .filter((name) => name.endsWith('.svelte'))
+        .map((name) => `${dir}/${name}`)
+        .filter((file) => REACH_IN.test(fs.readFileSync(path.join(lib, file), 'utf8')));
+      expect(offenders).toEqual(KNOWN.filter((file) => file.startsWith(`${dir}/`)));
+    },
+  );
 });
 
 /**

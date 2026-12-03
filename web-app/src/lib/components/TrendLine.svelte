@@ -105,8 +105,7 @@
     <path class="trend__line" d={path} />
     {#each points as point, index (index)}
       <g
-        class="trend__point"
-        class:trend__point--active={active === index}
+        class={['trend__point', active === index && 'trend__point--active']}
         role="presentation"
         onmouseenter={() => (active = index)}
         onmouseleave={() => (active = null)}
@@ -114,8 +113,7 @@
         <circle class="trend__hit" cx={x(index, points.length)} cy={y(point.value)} r="16" />
         <circle class="trend__marker" cx={x(index, points.length)} cy={y(point.value)} r="5" />
         <text
-          class="trend__value"
-          class:trend__value--active={active === index}
+          class={['trend__value', active === index && 'trend__value--active']}
           x={x(index, points.length)}
           y={y(point.value) - 12}
           text-anchor="middle">{point.text}</text

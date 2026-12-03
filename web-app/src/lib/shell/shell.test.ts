@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import type { Action } from '../api/types';
@@ -207,6 +208,43 @@ describe('TopBar breadcrumb', () => {
     render(TopBar, { titleKey: 'lens.due', lensHref: '/due', onSearch: () => {} });
     expect(screen.getByTestId('view-title')).toHaveAttribute('aria-current', 'page');
   });
+
+  it('keeps the element of a step by its address when the steps before it change', async () => {
+    breadcrumb.set([
+      { label: 'Payments', href: '/samm/payments' },
+      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
+      { label: 'Governance', href: '/samm/payments/2026-q4/governance' },
+    ]);
+    render(TopBar, { titleKey: 'lens.samm', lensHref: '/samm', onSearch: () => {} });
+    const step = screen.getByRole('link', { name: '2026 Q4' }).closest('li');
+    breadcrumb.set([
+      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
+      { label: 'Governance', href: '/samm/payments/2026-q4/governance' },
+    ]);
+    await tick();
+    expect(screen.queryByRole('link', { name: 'Payments' })).toBeNull();
+    expect(screen.getByRole('link', { name: '2026 Q4' }).closest('li')).toBe(step);
+    breadcrumb.set([]);
+  });
+
+  it('draws its steps as quiet links that underline, cut their words and turn to the primary ink', () => {
+    breadcrumb.set([
+      { label: 'Payments', href: '/samm/payments' },
+      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
+    ]);
+    render(TopBar, { titleKey: 'lens.samm', lensHref: '/samm', onSearch: () => {} });
+    for (const name of ['SAMM', 'Payments']) {
+      expect(screen.getByRole('link', { name })).toHaveClass(
+        'link--quiet',
+        'link--hover-underline',
+        'link--truncate',
+      );
+    }
+    expect(
+      declarationsOf('shell/TopBar.svelte', '.crumbs__step')?.['--link-quiet-hover-color'],
+    ).toBe('var(--color-text-primary)');
+    breadcrumb.set([]);
+  });
 });
 
 describe('BottomBar', () => {
@@ -268,6 +306,17 @@ describe('CommandPalette', () => {
     render(CommandPalette, { open: true, onnavigate });
     await fireEvent.click(screen.getByTestId('search-result-settings'));
     expect(onnavigate).toHaveBeenCalledWith('/settings');
+  });
+
+  it('starts every opening with an empty search that has the focus', async () => {
+    const { rerender } = render(CommandPalette, { open: true, onnavigate: () => {} });
+    await vi.waitFor(() => expect(screen.getByTestId('search-input')).toHaveFocus());
+    await fireEvent.input(screen.getByTestId('search-input'), { target: { value: 'inci' } });
+    expect(screen.getByTestId('search-input')).toHaveValue('inci');
+    await rerender({ open: false });
+    await rerender({ open: true });
+    await vi.waitFor(() => expect(screen.getByTestId('search-input')).toHaveFocus());
+    expect(screen.getByTestId('search-input')).toHaveValue('');
   });
 });
 
@@ -566,4 +615,12 @@ describe('shell geometry', () => {
       expect(source(name)).toContain('var(--inset-phone)');
     },
   );
+});
+
+describe('the root layout', () => {
+  it('names the view in the title of the document through svelte:head, never by writing document.title', () => {
+    const text = fs.readFileSync(path.resolve(__dirname, '../../routes/+layout.svelte'), 'utf8');
+    expect(text).toMatch(/<svelte:head>[\s\S]*<title>\{\$t\('page\.title'[\s\S]*<\/svelte:head>/);
+    expect(text).not.toContain('document.title');
+  });
 });
