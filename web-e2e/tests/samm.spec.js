@@ -136,7 +136,7 @@ test('an approver releases: the identity is confirmed first, then the seal', asy
   await stepUp;
   await back;
   await expect(page).toHaveURL('/samm/payments/2026-q4/release');
-  await expect(page.getByTestId('release-act')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByTestId('release-act')).not.toHaveAttribute('data-busy', 'true');
   await page.getByTestId('release-act').click();
   await expect(page.getByTestId('release-done')).toContainText('Released as v1');
   await expect(page.getByTestId('release-seal')).toHaveAttribute('data-sealed', 'v1');

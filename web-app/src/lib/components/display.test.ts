@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
 import Avatar from './Avatar.svelte';
 import Chip from './Chip.svelte';
@@ -20,7 +21,12 @@ import MaturitySeal, {
 import ReasonBadge from './ReasonBadge.svelte';
 import ReleaseSeal from './ReleaseSeal.svelte';
 import RowLink from './RowLink.svelte';
-import SaveState, { SAVE_STATE_ICONS, SAVE_STATES } from './SaveState.svelte';
+import SaveState, {
+  ANNOUNCED_SAVE_STATES,
+  SAVE_STATE_ICONS,
+  SAVE_STATES,
+  type SaveStateKind,
+} from './SaveState.svelte';
 import ScoreMeter from './ScoreMeter.svelte';
 import Sheet from './Sheet.svelte';
 import SheetHead from './SheetHead.svelte';
@@ -223,12 +229,48 @@ describe('SaveState', () => {
     'shows %s with its icon',
     (state, icon) => {
       const { container } = render(SaveState, { state, label: 'Sentence', testId: 'save' });
-      const status = screen.getByRole('status');
-      expect(status).toHaveAttribute('data-state', state);
-      expect(status).toHaveTextContent('Sentence');
+      const shown = screen.getByTestId('save');
+      expect(shown).toHaveAttribute('data-state', state);
+      expect(shown).toHaveTextContent('Sentence');
       expect(container.querySelector(`[data-icon="${icon}"]`)).not.toBeNull();
     },
   );
+
+  it('stays visible but is no live region: only its end states are said, through the announcer', () => {
+    render(SaveState, { state: 'changed', label: 'Changed', testId: 'save' });
+    expect(screen.getByTestId('save')).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('save')).not.toHaveAttribute('aria-live');
+  });
+
+  it('says "Saved for you", "Saved for everyone" and a failed save, and not the states in between', async () => {
+    clearAnnouncements();
+    const { rerender } = render(SaveState, { state: 'clean', label: 'Nothing changed' });
+    const said = async (state: SaveStateKind, label: string) => {
+      await rerender({ state, label });
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+      return [...announcements.polite, ...announcements.assertive];
+    };
+    expect(await said('changed', 'Changed')).toEqual([]);
+    expect(await said('drafting', 'Keeping it for you')).toEqual([]);
+    expect(await said('draft', 'Saved for you at 09:51')).toEqual(['Saved for you at 09:51']);
+    clearAnnouncements();
+    expect(await said('saving', 'Saving')).toEqual([]);
+    expect(await said('saved', 'Saved for everyone at 09:52')).toEqual([
+      'Saved for everyone at 09:52',
+    ]);
+    clearAnnouncements();
+    expect(await said('failed', 'Not saved')).toEqual(['Not saved']);
+    expect(announcements.assertive).toEqual(['Not saved']);
+    expect(ANNOUNCED_SAVE_STATES).toEqual(['draft', 'saved', 'failed']);
+  });
+
+  it('does not say the state the sheet opens with', async () => {
+    clearAnnouncements();
+    render(SaveState, { state: 'saved', label: 'Saved for everyone at 09:52' });
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.polite).toEqual([]);
+  });
 });
 
 describe('ScoreMeter', () => {

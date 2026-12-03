@@ -15,7 +15,9 @@ vi.mock('$app/navigation', () => ({
 }));
 
 import { apiClient } from '../../api/client';
+import LeaveGuard from '../../documents/LeaveGuard.svelte';
 import { status } from '../../stores/app';
+import { openDialogsNamed } from '../../test/dialogs';
 import { resetKit, useProfile } from '../documents/testkit';
 import ConfigurationView from './ConfigurationView.svelte';
 
@@ -113,10 +115,7 @@ describe('leaving the editor', () => {
     await screen.findByTestId('configuration-sheet');
     // The act and the dialog are looked for in their own places: a role query over the whole page decides for every
     // element of the form whether it is hidden, and costs seconds with each try.
-    const rowEditors = () =>
-      [...document.querySelectorAll<HTMLElement>('dialog[open]')].filter((dialog) =>
-        /^Repositories: row 1/.test(dialog.getAttribute('aria-label') ?? ''),
-      );
+    const rowEditors = () => openDialogsNamed(/^Repositories: row 1/);
     const open = async () => {
       const first = screen
         .getByTestId('table--repositories')
@@ -157,5 +156,43 @@ describe('leaving the editor', () => {
     const edited = move('/due');
     navigation.callback!(edited);
     expect(edited.cancel).toHaveBeenCalled();
+  });
+});
+
+describe('the question of LeaveGuard', () => {
+  /** Mounts the guard over content that would be lost and tries to leave, which opens its question. */
+  async function ask(): Promise<HTMLElement> {
+    const { container } = render(LeaveGuard, { dirty: () => true });
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+    await leave(dialog);
+    return dialog;
+  }
+
+  /** Tries to leave for `/due` and waits until the guard's dialog asks. */
+  async function leave(dialog: HTMLElement): Promise<void> {
+    const leaving = move('/due');
+    navigation.callback!(leaving);
+    expect(leaving.cancel).toHaveBeenCalled();
+    await waitFor(() => expect(dialog).toHaveAttribute('open'));
+  }
+
+  it('asks in the layout of a danger confirmation: the way out first, then the danger act', async () => {
+    const dialog = await ask();
+    const acts = [...(dialog.querySelector('.leave__acts')?.querySelectorAll('button') ?? [])];
+    expect(acts.map((act) => act.dataset.testid)).toEqual(['leave-stay', 'leave-confirm']);
+    expect(acts[0]).toHaveClass('btn--secondary');
+    expect(acts[1]).toHaveClass('btn--danger');
+  });
+
+  it('stays without moving, and leaves once when told', async () => {
+    const dialog = await ask();
+    await fireEvent.click(within(dialog).getByTestId('leave-stay'));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(navigation.goto).not.toHaveBeenCalled();
+    await leave(dialog);
+    await fireEvent.click(within(dialog).getByTestId('leave-confirm'));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(navigation.goto).toHaveBeenCalledTimes(1);
+    expect(navigation.goto).toHaveBeenCalledWith('/due');
   });
 });

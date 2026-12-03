@@ -84,4 +84,34 @@
       min-block-size: 44px;
     }
   }
+
+  /*
+   * Forced colours paint every background in the canvas colour, which would hide the thumb and the state: the thumb
+   * is drawn in the text colour, and the track of a switch that is on is filled with the highlight, its thumb in the
+   * highlight's text colour.
+   */
+  @media (forced-colors: active) {
+    .toggle__track,
+    .toggle__thumb {
+      forced-color-adjust: none;
+    }
+
+    .toggle__track {
+      background-color: Canvas;
+      border-color: CanvasText;
+    }
+
+    .toggle__thumb {
+      background-color: CanvasText;
+    }
+
+    .toggle[aria-checked='true'] .toggle__track {
+      background-color: Highlight;
+      border-color: Highlight;
+    }
+
+    .toggle[aria-checked='true'] .toggle__thumb {
+      background-color: HighlightText;
+    }
+  }
 </style>

@@ -1,5 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  ANNOUNCE_DELAY_MS,
+  announce,
+  announcements,
+  clearAnnouncements,
+} from '../shell/announcer.svelte';
+import LiveRegions from '../shell/LiveRegions.svelte';
+import { dialogName } from '../test/dialogs';
 import { textSnippet } from '../test/snippets';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
@@ -22,14 +30,28 @@ describe('Button', () => {
     expect(onclick).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores clicks while busy and shows the icon otherwise', async () => {
+  it('says while busy that it cannot be taken now, stays focusable and ignores clicks', async () => {
     const onclick = vi.fn();
     const { container } = render(Button, { busy: true, onclick, children: textSnippet('Save') });
-    const button = screen.getByRole('button');
-    expect(button).toHaveAttribute('aria-busy', 'true');
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toHaveAttribute('aria-busy');
+    expect(button).toBeEnabled();
+    button.focus();
+    expect(document.activeElement).toBe(button);
     await fireEvent.click(button);
     expect(onclick).not.toHaveBeenCalled();
     expect(container.querySelector('.btn__spinner')).not.toBeNull();
+  });
+
+  it('is no longer aria-disabled once the act has run', async () => {
+    const onclick = vi.fn();
+    const { rerender } = render(Button, { busy: true, onclick, children: textSnippet('Save') });
+    await rerender({ busy: false });
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).not.toHaveAttribute('aria-disabled');
+    await fireEvent.click(button);
+    expect(onclick).toHaveBeenCalledTimes(1);
   });
 
   it('renders the icon left of the label', () => {
@@ -81,11 +103,39 @@ describe('EmptyState and Notice', () => {
     expect(screen.getByText('act')).toBeInTheDocument();
   });
 
-  it('announces a live notice by its tone', () => {
+  it('is no live region itself: a region that comes into the page with its text is not read out', () => {
+    const { container } = render(Notice, {
+      tone: 'danger',
+      title: 'Refused',
+      body: 'Why',
+      live: true,
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(container.querySelector('[aria-live]')).toBeNull();
+  });
+
+  it('says a live notice through the announcer, assertively for danger and politely otherwise', async () => {
+    clearAnnouncements();
     render(Notice, { tone: 'danger', title: 'Refused', body: 'Why', live: true });
-    expect(screen.getByRole('alert')).toHaveTextContent('Refused');
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused', 'Why']));
+    expect(announcements.polite).toEqual([]);
+    clearAnnouncements();
     render(Notice, { tone: 'attention', title: 'Degraded', live: true, actions: textSnippet('x') });
-    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'attention');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Degraded']));
+    expect(announcements.assertive).toEqual([]);
+  });
+
+  it('says a live notice again when its text changes, and says nothing of a notice that is not live', async () => {
+    clearAnnouncements();
+    const { rerender } = render(Notice, { tone: 'danger', title: 'Refused', live: true });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused']));
+    await rerender({ title: 'Refused again' });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused again']));
+    clearAnnouncements();
+    render(Notice, { tone: 'danger', title: 'Quiet' });
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.assertive).toEqual([]);
   });
 });
 
@@ -138,21 +188,125 @@ describe('fields', () => {
 });
 
 describe('Dialog', () => {
-  it('opens, closes with its button and reports the close', async () => {
+  /**
+   * @param props what the test sets beside the title, the close label and the content
+   * @returns the rendered dialog, its element and the spy of `onclose`
+   */
+  function renderDialog(props: Record<string, unknown> = {}) {
     const onclose = vi.fn();
-    const { container, rerender } = render(Dialog, {
+    const rendered = render(Dialog, {
       open: false,
       title: 'More',
       closeLabel: 'Close',
       onclose,
       children: textSnippet('content'),
+      ...props,
     });
-    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+    const dialog = rendered.container.querySelector('dialog') as HTMLDialogElement;
+    return { ...rendered, dialog, onclose };
+  }
+
+  /** Lets queued close events and effects run, so a second call of `onclose` would have happened. */
+  function settle(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  it('opens, closes with its button and reports the close exactly once', async () => {
+    const { dialog, onclose, rerender } = renderDialog();
     expect(dialog.hasAttribute('open')).toBe(false);
     await rerender({ open: true });
     expect(dialog.hasAttribute('open')).toBe(true);
     await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onclose).toHaveBeenCalled();
+    await settle();
     expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a close by the browser (Escape) exactly once', async () => {
+    const { dialog, onclose, rerender } = renderDialog();
+    await rerender({ open: true });
+    // Escape closes the native dialog, which fires its close event: the one path to onclose.
+    dialog.close();
+    await settle();
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a close through the open prop exactly once', async () => {
+    const { dialog, onclose, rerender } = renderDialog();
+    await rerender({ open: true });
+    await rerender({ open: false });
+    await settle();
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is named by its visible heading through aria-labelledby, not by an aria-label', async () => {
+    const { dialog, rerender } = renderDialog();
+    await rerender({ open: true });
+    const heading = screen.getByRole('heading', { name: 'More' });
+    expect(heading.id).not.toBe('');
+    expect(dialog).toHaveAttribute('aria-labelledby', heading.id);
+    expect(dialog).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('dialog', { name: 'More' })).toBe(dialog);
+  });
+
+  it('gives the focus to the element it is told when it opens, not to the close button', async () => {
+    const field = document.createElement('input');
+    document.body.append(field);
+    const { rerender } = renderDialog({ initialFocus: field });
+    await rerender({ open: true });
+    await vi.waitFor(() => expect(field).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
+    field.remove();
+  });
+
+  it('asks a getter for the element only once the dialog is open', async () => {
+    const field = document.createElement('input');
+    const initialFocus = vi.fn(() => field);
+    const { rerender } = renderDialog({ initialFocus });
+    expect(initialFocus).not.toHaveBeenCalled();
+    document.body.append(field);
+    await rerender({ open: true });
+    await vi.waitFor(() => expect(field).toHaveFocus());
+    expect(initialFocus).toHaveBeenCalled();
+    field.remove();
+  });
+
+  it('says what is announced while it is open in regions of its own, and the root says it again once it closed', async () => {
+    clearAnnouncements();
+    const root = render(LiveRegions);
+    const { dialog, rerender } = renderDialog();
+    const own = within(dialog).getByTestId('dialog-announcer-polite');
+    expect(own).toHaveAttribute('aria-live', 'polite');
+    expect(within(dialog).getByTestId('dialog-announcer-assertive')).toHaveAttribute(
+      'aria-live',
+      'assertive',
+    );
+    await rerender({ open: true });
+    announce('9 people match.');
+    await vi.waitFor(() => expect(own).toHaveTextContent('9 people match.'));
+    expect(root.getByTestId('announcer-polite')).toHaveTextContent('');
+    // The regions inside do not change the name of the dialog.
+    expect(dialogName(dialog)).toBe('More');
+    await rerender({ open: false });
+    await settle();
+    expect(own).toHaveTextContent('');
+    announce('Saved for you at 09:51');
+    await vi.waitFor(() =>
+      expect(root.getByTestId('announcer-polite')).toHaveTextContent('Saved for you at 09:51'),
+    );
+    expect(own).toHaveTextContent('');
+    clearAnnouncements();
+  });
+
+  it('leaves its scope when it goes away while it is open', async () => {
+    clearAnnouncements();
+    const { rerender, unmount } = renderDialog();
+    await rerender({ open: true });
+    unmount();
+    announce('Saved for you at 09:51');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Saved for you at 09:51']));
+    clearAnnouncements();
   });
 });

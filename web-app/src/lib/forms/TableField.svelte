@@ -69,6 +69,7 @@
   let removing: { index: number; row: unknown } | undefined = $state();
   let removeOpen = $state(false);
   let table: DataTable | undefined = $state();
+  let rowEditor: RowEditor | undefined = $state();
 
   /** @param next the rows after the act @param touched the place whose errors go stale */
   function commit(next: unknown[], touched: string = node.pointer): void {
@@ -170,10 +171,12 @@
       ? $t('form.table.editor.add', { table: label })
       : $t('form.table.editor.edit', { table: label, number: editing.index + 1 })}
     closeLabel={$t('common.close')}
+    initialFocus={() => rowEditor?.firstField()}
     onclose={() => (editing = undefined)}
   >
     {#if editing}
       <RowEditor
+        bind:this={rowEditor}
         {node}
         index={editing.index}
         initial={editing.row}
@@ -188,10 +191,13 @@
     closeLabel={$t('common.close')}
     onclose={() => (removing = undefined)}
   >
-    <div class="remove">
+    <!-- The layout of a danger confirmation, the same as LeaveGuard's: the way out first, then the danger act. -->
+    <div class="confirm">
       <p>{$t('form.table.remove.body')}</p>
-      <div class="remove__acts">
-        <Button variant="ghost" onclick={() => (removeOpen = false)}>{$t('common.cancel')}</Button>
+      <div class="confirm__acts">
+        <Button variant="secondary" onclick={() => (removeOpen = false)}>
+          {$t('common.cancel')}
+        </Button>
         <Button variant="danger" onclick={confirmRemove}>{$t('form.table.remove.confirm')}</Button>
       </div>
     </div>
@@ -199,14 +205,15 @@
 {/if}
 
 <style>
-  .remove {
+  .confirm {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
   }
 
-  .remove__acts {
+  .confirm__acts {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2);
   }

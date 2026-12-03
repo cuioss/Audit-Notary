@@ -46,4 +46,24 @@
     mask-size: contain;
     vertical-align: -0.125em;
   }
+
+  /*
+   * Forced colours replace the background with the canvas colour, which would paint the mask invisible: the icon keeps
+   * its own colour and takes the colour of the text. Where `preserve-parent-color` is known (Chrome and Edge 106+), the
+   * icon takes the forced colour of what holds it, so an icon in a link is painted in the link's colour; elsewhere it
+   * falls back to the colour of plain text.
+   */
+  @media (forced-colors: active) {
+    .ui-icon {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+
+    @supports (forced-color-adjust: preserve-parent-color) {
+      .ui-icon {
+        forced-color-adjust: preserve-parent-color;
+        background-color: currentcolor;
+      }
+    }
+  }
 </style>

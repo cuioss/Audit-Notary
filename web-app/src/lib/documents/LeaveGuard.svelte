@@ -43,22 +43,31 @@
   closeLabel={$t('common.close')}
   onclose={() => (proceed = null)}
 >
-  <p>{$t('documents.new.leave.body')}</p>
+  <!-- The layout of a danger confirmation, the same as TableField's: the way out first, then the danger act. -->
   <div class="leave">
-    <Button onclick={() => (asking = false)} data-testid="leave-stay">
-      {$t('documents.new.leave.stay')}
-    </Button>
-    <Button variant="danger" onclick={leave} data-testid="leave-confirm">
-      {$t('documents.new.leave.confirm')}
-    </Button>
+    <p>{$t('documents.new.leave.body')}</p>
+    <div class="leave__acts">
+      <Button variant="secondary" onclick={() => (asking = false)} data-testid="leave-stay">
+        {$t('documents.new.leave.stay')}
+      </Button>
+      <Button variant="danger" onclick={leave} data-testid="leave-confirm">
+        {$t('documents.new.leave.confirm')}
+      </Button>
+    </div>
   </div>
 </Dialog>
 
 <style>
   .leave {
     display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .leave__acts {
+    display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block-start: var(--space-5);
+    justify-content: flex-end;
+    gap: var(--space-2);
   }
 </style>

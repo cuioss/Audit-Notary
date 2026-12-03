@@ -5,6 +5,7 @@ import { apiClient } from '../../api/client';
 import { categoryList } from '../../documents/categories';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsRiskReleaseView from './IsmsRiskReleaseView.svelte';
 import RiskCompareView from './RiskCompareView.svelte';
@@ -174,10 +175,12 @@ describe('the release', () => {
         'Someone released this risk while you were reviewing it. Nothing was changed.',
       ),
     ).toBeInTheDocument();
+    // A busy act is aria-disabled as well: wait for the reason, not for the attribute.
+    expect(await screen.findByText('This document is released already.')).toBeInTheDocument();
     await vi.waitFor(() =>
-      expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true'),
+      expect(screen.getByTestId('release-act')).not.toHaveAttribute('data-busy'),
     );
-    expect(screen.getByText('This document is released already.')).toBeInTheDocument();
+    expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByTestId('release-done')).toBeNull();
   });
 
@@ -203,7 +206,7 @@ describe('the release', () => {
     await open('workshop#isms-git-unavailable', 'r-018');
     await screen.findByTestId('release-record');
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'The Git server cannot be reached. Nothing was released; release again later.',
     );
     expect(screen.queryByTestId('release-done')).toBeNull();

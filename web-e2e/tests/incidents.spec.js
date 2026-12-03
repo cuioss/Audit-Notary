@@ -1026,8 +1026,10 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     await page.getByTestId('stage-complete').click();
     const refusal = page.getByTestId('stage-refusal');
     await expect(refusal).toBeVisible();
-    await expect(page.getByText('Triage cannot be completed yet')).toBeVisible();
-    await expect(page.getByText('Nothing was changed.', { exact: false })).toBeVisible();
+    // The notice that holds the refusal; the announcer says the same words, so the text is looked for in the notice.
+    const notice = page.getByTestId('notice').filter({ has: refusal });
+    await expect(notice.getByText('Triage cannot be completed yet')).toBeVisible();
+    await expect(notice.getByText('Nothing was changed.', { exact: false })).toBeVisible();
     const missing = page.getByTestId('missing-fields');
     await expect(missing.getByRole('button')).toHaveText([
       'Go to Severity',
@@ -1342,7 +1344,7 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
     // The step-up address returns to the sheet; the act is chosen again.
     await expect(page).toHaveURL(incidentAddress(CREDENTIAL_STUFFING, { stage: 'review' }));
     await expect(page.getByTestId('stage-panel')).toHaveAttribute('data-stage', 'review');
-    await expect(page.getByTestId('stage-complete')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('stage-complete')).not.toHaveAttribute('data-busy', 'true');
     await expect(tab(page, 'review')).toHaveAttribute('data-status', 'open');
     await page.getByTestId('stage-complete').click();
     await expect(tab(page, 'review')).toHaveAttribute('data-status', 'completed');

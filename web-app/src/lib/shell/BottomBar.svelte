@@ -105,6 +105,13 @@
     box-shadow: inset 0 3px 0 var(--color-rail-focus);
   }
 
+  /* Forced colours drop the edge, a shadow: the active lens is outlined in the highlight, as in the rail. */
+  @media (forced-colors: active) {
+    .bottom-bar__item--active {
+      outline: 2px solid Highlight;
+    }
+  }
+
   .more {
     display: flex;
     flex-direction: column;

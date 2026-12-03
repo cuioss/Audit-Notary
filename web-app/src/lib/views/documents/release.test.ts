@@ -6,6 +6,7 @@ import { ApiError } from '../../api/errors';
 import type { DocumentRead } from '../../api/types';
 import { categoryList } from '../../documents/categories';
 import { status } from '../../stores/app';
+import { findAlert, findStatusNotice, getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import { breadcrumb } from '../../stores/breadcrumb';
 import DocumentReleaseView from './DocumentReleaseView.svelte';
@@ -293,11 +294,13 @@ describe('the release', () => {
   it('says that many people are signing in and keeps the review as it was', async () => {
     await open('workshop#note-release-too-many-logins', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await findStatusNotice()).toHaveTextContent(
       'Many people are signing in right now. Try again in a minute.',
     );
     expect(screen.queryByTestId('release-done')).toBeNull();
-    expect(screen.getByTestId('release-act')).not.toHaveAttribute('aria-disabled');
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('release-act')).not.toHaveAttribute('aria-disabled'),
+    );
     expect(screen.getByTestId('release-record')).toBeInTheDocument();
   });
 
@@ -333,7 +336,7 @@ describe('the release', () => {
     ).toBeInTheDocument();
     // Pressed again before the record is read anew, the act sends nothing: the person has not seen the new changes.
     await fireEvent.click(act);
-    await vi.waitFor(() => expect(act).not.toHaveAttribute('aria-busy'));
+    await vi.waitFor(() => expect(act).not.toHaveAttribute('data-busy'));
     expect(
       kit.requests.filter((request) => request.startsWith('POST /api/v1/releases/')),
     ).toHaveLength(1);
@@ -384,10 +387,12 @@ describe('the release', () => {
         'Someone released this document while you were reviewing it. Nothing was changed.',
       ),
     ).toBeInTheDocument();
+    // A busy act is aria-disabled as well: wait for the reason, not for the attribute.
+    expect(await screen.findByText('This document is released already.')).toBeInTheDocument();
     await vi.waitFor(() =>
-      expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true'),
+      expect(screen.getByTestId('release-act')).not.toHaveAttribute('data-busy'),
     );
-    expect(screen.getByText('This document is released already.')).toBeInTheDocument();
+    expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByTestId('release-done')).toBeNull();
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toHaveLength(1);
   });
@@ -395,14 +400,12 @@ describe('the release', () => {
   it('tells a release the Git server refused and one it cannot reach', async () => {
     await open('workshop#note-rejected', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The Git server refused the change.',
-    );
+    expect(await findAlert()).toHaveTextContent('The Git server refused the change.');
     resetKit();
     document.body.innerHTML = '';
     await open('workshop#note-git-unavailable', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached.');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
     expect(screen.queryByTestId('release-done')).toBeNull();
   });
 
@@ -410,11 +413,11 @@ describe('the release', () => {
     await open('workshop', N4);
     vi.spyOn(apiClient, 'release').mockRejectedValueOnce(new TypeError('boom'));
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
+    expect(await findAlert()).toHaveTextContent('Something went wrong.');
     vi.spyOn(apiClient, 'release').mockRejectedValueOnce(new ApiError('FORBIDDEN', 403));
     await fireEvent.click(screen.getByTestId('release-act'));
     await vi.waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('You have no right for this action.'),
+      expect(getAlert()).toHaveTextContent('You have no right for this action.'),
     );
   });
 
@@ -532,7 +535,7 @@ describe('addresses that are no release', () => {
       ),
     });
     render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached.');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
   });
 
   it('shows a failure to read the categories as a notice', async () => {
@@ -540,6 +543,6 @@ describe('addresses that are no release', () => {
       'GET /api/v1/categories': new Response('{}', { status: 500 }),
     });
     render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
   });
 });

@@ -13,7 +13,8 @@
 
   /**
    * The frame of every view: rail, top bar, notices, the view, and the bottom bar on the phone
-   * (doc/concepts/web-app.adoc, Structure of the App).
+   * (doc/concepts/web-app.adoc, Structure of the App). The two live regions of the announcer are no part of it: the
+   * root of the app draws them (`LiveRegions.svelte`), so that they exist outside the shell as well.
    */
   interface Props {
     /** The lens of the current view, or `null`. */

@@ -37,7 +37,7 @@
      * one that is only half typed (`validity.badInput`).
      */
     oninput?: (value: string, input: HTMLInputElement) => void;
-    /** Content below the field: the marks and the notes of what the value is. */
+    /** Content below the field: the marks and the notes of what the value is, part of the field's description. */
     after?: Snippet;
     /** A test id. */
     testId?: string;
@@ -65,7 +65,11 @@
     (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line),
   );
   let described = $derived(
-    [...hints.map((_, index) => `${id}-hint-${index}`), error ? `${id}-error` : null]
+    [
+      ...hints.map((_, index) => `${id}-hint-${index}`),
+      after ? `${id}-after` : null,
+      error ? `${id}-error` : null,
+    ]
       .filter(Boolean)
       .join(' ') || undefined,
   );
@@ -96,7 +100,7 @@
     data-testid={testId}
   />
   {#if after}
-    <div class="field__after">{@render after()}</div>
+    <div class="field__after" id="{id}-after">{@render after()}</div>
   {/if}
   {#if error}
     <p class="field__error" id="{id}-error">{error}</p>

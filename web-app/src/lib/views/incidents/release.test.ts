@@ -5,6 +5,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import { findAlert } from '../../test/notices';
 import { SCENARIO_DIR } from '../../test/scenarioFetch';
 import { session, status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -341,7 +342,7 @@ describe('the release', () => {
     await open('workshop#incident-submitted');
     vi.spyOn(apiClient, 'release').mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'The Git server cannot be reached. Nothing was released; release again later.',
     );
     expect(screen.getByTestId('release-record')).toBeInTheDocument();
@@ -486,7 +487,7 @@ describe('addresses that are no release', () => {
       [READ]: new Response('{}', { status: 503 }),
     });
     render(IncidentReleaseView, { params: PARAMS });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
     // An error is no loading: the page does not read "Release Loading…".
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Release$/);
     expect(screen.queryByText('Loading…')).toBeNull();

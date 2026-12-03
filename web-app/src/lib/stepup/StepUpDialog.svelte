@@ -35,6 +35,7 @@
 
   let open = $state(false);
   let password = $state('');
+  let form: HTMLFormElement | undefined = $state();
   let emptyError = $state<string | null>(null);
 
   // Only the transitions count, not every patch of the state: a derived boolean notifies when its value changes.
@@ -81,9 +82,10 @@
   bind:open
   title={$t('stepup.title')}
   closeLabel={$t('common.cancel')}
+  initialFocus={() => form?.querySelector<HTMLInputElement>('input[type="password"]')}
   onclose={() => handler.cancel()}
 >
-  <form class="password" onsubmit={confirm} novalidate>
+  <form class="password" bind:this={form} onsubmit={confirm} novalidate>
     <p class="password__lede">{lede}</p>
     <TextField
       label={$t('stepup.password')}

@@ -22,6 +22,7 @@
   import GapStrip from '../components/GapStrip.svelte';
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
+  import { announce as announceObject } from '../shell/announcer.svelte';
   import { MEASURE_FALLBACK, pageInset, windowFor } from './columnWindow';
 
   /**
@@ -35,8 +36,9 @@
    * changing the address, and a return strip on the right goes back. With one column there is no strip: an "Up" link
    * opens the parent level.
    *
-   * When the object changes, focus moves to its heading and the move is announced, so a keyboard or screen reader user
-   * lands where the content is.
+   * When the object changes, focus moves to its heading, so a keyboard or screen reader user lands where the content is
+   * and hears its name there. The change is announced (through the shell's announcer) only when the object has no
+   * heading to take the focus: a heading that takes it is read out, and a second announcement would say it twice.
    */
   interface Props {
     /** The chain, left to right; the last level is the object. */
@@ -51,7 +53,7 @@
     returnLabel: string;
     /** The label of the "Up" link with one column; `{title}` is the parent. */
     upLabel: (parent: Level) => string;
-    /** The announcement of a new object; `{title}` is its title. */
+    /** The announcement of a new object that has no heading to take the focus; `{title}` is its title. */
     announce: (object: Level) => string;
     /** A test id. */
     testId?: string;
@@ -62,7 +64,6 @@
 
   let width = $state(0);
   let peek: number | null = $state(null);
-  let announcement = $state('');
   let root: HTMLDivElement | undefined = $state();
 
   let measured = $derived(width > 0 ? width : MEASURE_FALLBACK);
@@ -87,12 +88,13 @@
     peek = null;
     const object = levels.at(-1);
     if (first || !object) return;
-    announcement = announce(object);
     void tick().then(() => {
       const heading = root?.querySelector<HTMLElement>('[data-object-column] h1');
       if (heading) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: false });
+      } else {
+        announceObject(announce(object));
       }
     });
   });
@@ -172,7 +174,6 @@
       </div>
     {/if}
   </div>
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 </div>
 
 <style>

@@ -141,7 +141,10 @@
     box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
+  /* The transparent outline stays for forced colours, which drop the ring and paint the outline in the system colour. */
   .scale__option:has(input:focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     box-shadow: var(--focus-ring);
   }
 
@@ -212,9 +215,15 @@
     }
   }
 
+  /*
+   * Forced colours: the chosen answer is marked by a thick border in the highlight, not by an outline, so that it stays
+   * apart from the focus outline of the same answer. The padding gives back what the wider border takes.
+   */
   @media (forced-colors: active) {
-    .scale__option--chosen {
-      outline: 3px solid Highlight;
+    .scale__option--chosen,
+    .scale__option--chosen:hover {
+      border: 3px solid Highlight;
+      padding: calc(var(--space-2) - 2px) calc(var(--space-3) - 2px) calc(var(--space-3) - 2px);
     }
 
     .scale__gauge-fill {

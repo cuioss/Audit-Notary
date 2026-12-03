@@ -5,6 +5,7 @@ import { apiClient } from '../../api/client';
 import { categoryList } from '../../documents/categories';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsDocumentReleaseView from './IsmsDocumentReleaseView.svelte';
 
@@ -181,7 +182,7 @@ describe('the release', () => {
     await open('workshop#isms-git-unavailable', SECURE_DEVELOPMENT);
     await screen.findByTestId('release-record');
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findAlert()).toHaveTextContent(
       'The Git server cannot be reached. Nothing was released; release again later.',
     );
     expect(screen.queryByTestId('release-done')).toBeNull();

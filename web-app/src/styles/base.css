@@ -99,6 +99,18 @@ a:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
+/*
+ * Forced colours drop every shadow, so a focus drawn as a ring alone is gone there. Whatever takes the focus (an element
+ * with a tabindex, a summary, a dialog's heading) keeps the transparent outline, which the system paints in its own
+ * colour; a component draws its own state with an outline or a border in a system colour (NavRail: Highlight).
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+}
+
 code,
 pre,
 kbd {

@@ -14,7 +14,8 @@
   /**
    * An act: a button of the closed vocabulary. Its label says exactly what it does.
    *
-   * A busy button keeps its label beside the spinner and ignores clicks.
+   * A busy button keeps its label beside the spinner, stays focusable and says that it cannot be taken now
+   * (`aria-disabled`), and ignores clicks until the act has run.
    */
   interface Props extends Omit<HTMLButtonAttributes, 'children'> {
     /** The variant. */
@@ -71,9 +72,9 @@
     class="btn btn--{variant}"
     class:btn--unavailable={!!disabledReason}
     disabled={disabled || undefined}
-    aria-disabled={disabledReason ? 'true' : undefined}
+    aria-disabled={busy || disabledReason ? 'true' : undefined}
     aria-describedby={describedBy}
-    aria-busy={busy ? 'true' : undefined}
+    data-busy={busy ? 'true' : undefined}
     onclick={handleClick}
   >
     {#if busy}

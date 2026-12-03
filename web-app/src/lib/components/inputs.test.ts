@@ -250,11 +250,27 @@ describe('the fields of the form kit (AUN-WEB-4)', () => {
     expect(input).toHaveAttribute('step', '1');
     expect(screen.getByLabelText(/^Count/)).toBe(input);
     expect(screen.getByText('required')).toBeInTheDocument();
-    expect(input).toHaveAccessibleDescription('First line. Second line. Too large.');
+    // The content below the field (the marks of a picker) is part of its description.
+    expect(input).toHaveAccessibleDescription('First line. Second line. below Too large.');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('below')).toBeInTheDocument();
     await fireEvent.input(input, { target: { value: '12' } });
     expect(oninput).toHaveBeenCalledWith('12', input);
+  });
+
+  it('leaves the description alone where there is no content below', () => {
+    render(TextField, { label: 'Name', hint: 'Your name.', testId: 'plain' });
+    expect(screen.getByTestId('plain')).toHaveAttribute(
+      'aria-describedby',
+      expect.not.stringContaining('-after'),
+    );
+    render(Select, {
+      label: 'Team',
+      options: [],
+      placeholder: 'Choose…',
+      testId: 'plain-select',
+    });
+    expect(screen.getByTestId('plain-select')).not.toHaveAttribute('aria-describedby');
   });
 
   it('keeps the bound value of a text field the text', async () => {
@@ -278,7 +294,7 @@ describe('the fields of the form kit (AUN-WEB-4)', () => {
       testId: 'status',
     });
     const select = screen.getByTestId('status');
-    expect(select).toHaveAccessibleDescription('Pick one.');
+    expect(select).toHaveAccessibleDescription('Pick one. below');
     expect(screen.getByText('required')).toBeInTheDocument();
     expect(screen.getByText('below')).toBeInTheDocument();
     await fireEvent.change(select, { target: { value: '0' } });

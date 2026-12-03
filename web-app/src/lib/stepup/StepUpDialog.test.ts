@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import { status } from '../stores/app';
+import { findStatusNotice } from '../test/notices';
 import { scenarioFetch } from '../test/scenarioFetch';
 import { StepUpHandler } from './stepUp';
 import StepUpDialog from './StepUpDialog.svelte';
@@ -43,6 +44,19 @@ describe('StepUpDialog', () => {
     await fireEvent.input(within(dialog).getByTestId('x-password'), { target: { value: 'pw' } });
     await fireEvent.click(within(dialog).getByTestId('x-confirm'));
     expect(await run).toEqual({ status: 'done', value: 'ok' });
+    await vi.waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+  });
+
+  it('puts the focus in the password field when it asks, not on its close button', async () => {
+    const handler = new StepUpHandler(apiClient, () => 'password');
+    show(handler);
+    const dialog = document.querySelector('dialog') as HTMLDialogElement;
+    void handler.run(() => Promise.resolve('ok'), { asks: true });
+    await vi.waitFor(() => expect(dialog).toHaveAttribute('open'));
+    await vi.waitFor(() => expect(within(dialog).getByTestId('x-password')).toHaveFocus());
+    expect(dialog).toHaveAttribute('aria-labelledby');
+    expect(within(dialog).getAllByRole('button', { name: 'Cancel' })[0]).not.toHaveFocus();
+    handler.cancel();
     await vi.waitFor(() => expect(dialog).not.toHaveAttribute('open'));
   });
 
@@ -98,7 +112,7 @@ describe('StepUpDialog', () => {
     await fireEvent.input(field, { target: { value: 'no' } });
     await fireEvent.click(within(dialog).getByTestId('x-confirm'));
     await vi.waitFor(() =>
-      expect(within(dialog).getByTestId('x-confirm')).toHaveAttribute('aria-busy', 'true'),
+      expect(within(dialog).getByTestId('x-confirm')).toHaveAttribute('data-busy', 'true'),
     );
     expect(field).toHaveValue('no');
     refuse(new ApiError('INVALID_CREDENTIALS', 401));
@@ -125,7 +139,7 @@ describe('StepUpDialog', () => {
     const handler = new StepUpHandler();
     show(handler);
     await handler.run(() => apiClient.release('samm-assessments', 'payments-2026-q4'));
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await findStatusNotice()).toHaveTextContent(
       'Many people are signing in right now. Try again in a minute.',
     );
   });

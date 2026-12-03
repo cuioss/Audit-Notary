@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
+import { DANGER_NOTICE } from './helpers/notices.js';
 import {
   CREATED,
   CREDENTIAL_STUFFING,
@@ -291,7 +292,7 @@ test.describe('the release (UC-IR-3, AUN-WEB-6)', () => {
     await page.waitForFunction(() => window.__beforeStepUp === undefined);
     await expect(page).toHaveURL(releaseAddress(CREDENTIAL_STUFFING));
     await expect(page.getByTestId('release-record')).toBeVisible();
-    await expect(page.getByTestId('release-act')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('release-act')).not.toHaveAttribute('data-busy', 'true');
     await expect(page.getByTestId('release-done')).toHaveCount(0);
     await page.getByTestId('release-act').click();
     await expect(page.getByTestId('release-done')).toContainText('Released as v1');
@@ -459,7 +460,7 @@ test.describe('the release (UC-IR-3, AUN-WEB-6)', () => {
     await expect(page.getByTestId('release-act')).toBeEnabled();
     await gotoState(request, 'incident-git-unavailable');
     await page.getByTestId('release-act').click();
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     await expect(page.getByTestId('release-done')).toHaveCount(0);
     await expect(page.getByTestId('release-record')).toBeVisible();
     await expect(page.getByTestId('release-act')).toBeEnabled();
@@ -555,7 +556,7 @@ test.describe('where the release is not offered (UC-IR-3)', () => {
       `/api/v1/auth/login?return=${encodeURIComponent(releaseAddress(CREDENTIAL_STUFFING))}`,
     );
     await expect(page.getByTestId('release-view')).toBeVisible();
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     await expect(page.getByTestId('release-act')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'incident release: read failed');
   });
@@ -804,7 +805,7 @@ test.describe('a new incident (UC-IR-1, AUN-WEB-4)', () => {
     const sheet = page.getByTestId('new-incident-sheet');
     await sheet.getByLabel('Title').fill(CREATED.title);
     await page.getByTestId('create-incident').click();
-    await expect(page.getByRole('alert')).toContainText('The Git server cannot be reached.');
+    await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
     await expect(sheet.getByLabel('Title')).toHaveValue(CREATED.title);
     await expect(page).toHaveURL(newIncidentAddress(2026));

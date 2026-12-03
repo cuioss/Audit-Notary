@@ -9,6 +9,7 @@
   import { catalogueReady, t, watchStoredLocale } from '../lib/i18n';
   import { isOutsideShell, lensOf, parseAddress, routeTitleKey } from '../lib/routes';
   import AccessNotices from '../lib/shell/AccessNotices.svelte';
+  import LiveRegions from '../lib/shell/LiveRegions.svelte';
   import AppShell from '../lib/shell/AppShell.svelte';
   import ConfirmationNotice from '../lib/shell/ConfirmationNotice.svelte';
   import { boot, bootOutsideShell, bootPhase, session, status } from '../lib/stores/app';
@@ -17,7 +18,8 @@
   /**
    * The root of the app: theme, start (status, texts, session, event stream), the first-login rule
    * (AUN-DIR-2) and the shell around every view. The three addresses outside the shell (`/login`, `/signed-out`,
-   * `/login-problem`) start without a session and render without the shell.
+   * `/login-problem`) start without a session and render without the shell. The live regions of the announcer stand
+   * beside it on every page, so that a notice announces itself outside the shell too.
    */
   let { children }: { children: Snippet } = $props();
 
@@ -115,6 +117,7 @@
     {/if}
   </div>
 {/if}
+<LiveRegions />
 
 <style>
   .boot {

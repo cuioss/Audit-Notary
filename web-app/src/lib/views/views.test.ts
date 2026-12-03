@@ -6,6 +6,7 @@ import type { DueItem } from '../api/types';
 import { ApiError } from '../api/errors';
 import { currentLocale } from '../i18n';
 import { session } from '../stores/app';
+import { findAlert } from '../test/notices';
 import AppRouter from './AppRouter.svelte';
 import DueView from './DueView.svelte';
 import SettingsView from './SettingsView.svelte';
@@ -97,9 +98,7 @@ describe('DueView', () => {
   it('shows a refusal', async () => {
     vi.spyOn(apiClient, 'getDue').mockRejectedValue(new ApiError('FORBIDDEN', 403));
     render(DueView);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You have no right for this action.',
-    );
+    expect(await findAlert()).toHaveTextContent('You have no right for this action.');
   });
 });
 
@@ -162,14 +161,14 @@ describe('WelcomeView', () => {
     vi.spyOn(apiClient, 'putDirectoryMe').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
     render(WelcomeView, { onnavigate: () => {} });
     await fireEvent.click(await screen.findByTestId('welcome-save'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
   });
 
   it('shows a failed prefill', async () => {
     vi.spyOn(apiClient, 'getDirectoryMe').mockRejectedValue(new ApiError('NETWORK', 0));
     vi.spyOn(apiClient, 'getCatalog').mockResolvedValue({ entries: [] });
     render(WelcomeView, { onnavigate: () => {} });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection to Audit Notary');
+    expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
   });
 });
 

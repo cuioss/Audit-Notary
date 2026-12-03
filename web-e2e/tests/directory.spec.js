@@ -694,6 +694,10 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     await page.getByTestId('persons-add-row').click();
     await fillPerson(page, 2, { name: 'Omar Haddad', team: 'Mobile Apps' });
     await page.getByTestId('persons-submit').click();
+    // The refusal on the row is the answer of the request: only once it is shown has the mock recorded the request.
+    await expect(page.getByTestId('person-row-2')).toContainText(
+      'This reference leads nowhere. Check it or choose another.',
+    );
     // The server counts the persons it received: its second one is the third row; the empty row was not sent.
     const sent = sentTo(await acts(request), PERSONS_PATH, 'POST');
     expect(sent).toHaveLength(1);
@@ -701,9 +705,6 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
       'Nadia Kovac',
       'Omar Haddad',
     ]);
-    await expect(page.getByTestId('person-row-2')).toContainText(
-      'This reference leads nowhere. Check it or choose another.',
-    );
     await expect(page.getByTestId('person-row-0')).not.toContainText(
       'This reference leads nowhere',
     );

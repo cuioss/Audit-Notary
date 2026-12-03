@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { parseHref } from '../routes';
+import { queryAlert } from '../test/notices';
 import type { DueItem } from '../api/types';
 import { N2, N4, N5, resetKit, useProfile } from './documents/testkit';
 import DueView from './DueView.svelte';
@@ -193,7 +194,7 @@ describe('the events', () => {
     kit.emit('release-requested', { repository: 'test-notes', id: N4, requestId: 'rr-9' });
     await vi.waitFor(() => expect(apiClient.getDue).toHaveBeenCalled());
     expect(screen.getByTestId('due-list')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(queryAlert()).toBeNull();
     view.unmount();
   });
 });

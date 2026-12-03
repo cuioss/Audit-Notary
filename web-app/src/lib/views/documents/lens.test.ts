@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert, queryAlert } from '../../test/notices';
 import DocumentsView from './DocumentsView.svelte';
 import { N1, N2, N6, REPOSITORY, resetKit, useProfile } from './testkit';
 
@@ -229,7 +230,7 @@ describe('the document list', () => {
       ),
     });
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
   });
 
   it('lists the readable repositories when another one of the category refuses', async () => {
@@ -243,7 +244,7 @@ describe('the document list', () => {
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     const list = await screen.findByTestId('document-list');
     expect(within(list).getAllByRole('link').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(queryAlert()).toBeNull();
   });
 
   it('shows the readable repositories and the failure when another one cannot be read', async () => {
@@ -258,7 +259,7 @@ describe('the document list', () => {
       ),
     });
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
     expect(
       within(await screen.findByTestId('document-list')).getAllByRole('link').length,
     ).toBeGreaterThan(0);
@@ -449,7 +450,7 @@ describe('the document of an address', () => {
       params: { category: 'test-note', document: N2 },
       onnavigate: vi.fn(),
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
   });
 
   it('reads the schema again for nothing: once per category', async () => {
@@ -504,9 +505,9 @@ describe('moving between addresses without leaving the lens', () => {
       params: { category: 'test-note', document: N2 },
       onnavigate: vi.fn(),
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
     await view.rerender({ ...CATEGORY });
-    await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await vi.waitFor(() => expect(queryAlert()).toBeNull());
   });
 });
 
@@ -523,9 +524,9 @@ describe('the failure of the schema', () => {
       params: { category: 'test-note', document: N2 },
       onnavigate: vi.fn(),
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('The Git server cannot be reached');
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
     await view.rerender({ ...CATEGORY });
-    await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await vi.waitFor(() => expect(queryAlert()).toBeNull());
   });
 });
 

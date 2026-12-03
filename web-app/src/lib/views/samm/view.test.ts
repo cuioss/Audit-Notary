@@ -13,6 +13,7 @@ import { ApiError } from '../../api/errors';
 import { clearModels } from '../../samm/store';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { findAlert, getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import SammView from './SammView.svelte';
 
@@ -110,13 +111,13 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammScopes').mockRejectedValue(new Error('down'));
     render(SammView, { params: {} });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
   });
 
   it('says when a scope cannot be read', async () => {
     await useProfile('workshop');
     render(SammView, { params: { scope: 'nowhere' } });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
   });
 
   it('says when the model or the assessment cannot be read', async () => {
@@ -124,7 +125,7 @@ describe('SammView', () => {
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new Error('down'));
     vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(new Error('down'));
     render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
   });
 
   it('shows the whole chain as columns on a wide screen and reads again after a save', async () => {
@@ -152,12 +153,12 @@ describe('SammView', () => {
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new ApiError('NETWORK', 0));
     const read = vi.spyOn(apiClient, 'getSammAssessment');
     render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection to Audit Notary');
+    expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
     // The assessment's own read succeeds after the model failed; the model's failure stays said.
     await vi.waitFor(() => expect(read).toHaveBeenCalled());
     await read.mock.results[0].value;
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.getByRole('alert')).toHaveTextContent('No connection to Audit Notary');
+    expect(getAlert()).toHaveTextContent('No connection to Audit Notary');
   });
 
   it('reads a save that arrives during the first read, and drops an older answer', async () => {
@@ -336,7 +337,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammModels').mockRejectedValue(new ApiError('NETWORK', 0));
     render(SammView, { params: {} });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No connection to Audit Notary');
+    expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
   });
 
   it('keeps the scope when a read after a save fails', async () => {
@@ -347,7 +348,7 @@ describe('SammView', () => {
     for (const listener of listeners) {
       listener('document-saved', { repository: 'samm-assessments', id: 'payments' });
     }
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await findAlert()).toBeInTheDocument();
     expect(screen.getByTestId('scope-sheet')).toBeInTheDocument();
   });
 });

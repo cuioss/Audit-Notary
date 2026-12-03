@@ -196,7 +196,7 @@ test.describe('the login does not work (UC-ACC-1)', () => {
     {
       state: 'idp-unavailable',
       title: 'The login service of your organisation cannot be reached',
-      body: 'Try again in a few minutes.',
+      body: 'Try again in a few minutes. If it stays this way, ask the person who runs the login service.',
       tone: 'danger',
     },
     {
@@ -229,7 +229,12 @@ test.describe('the login does not work (UC-ACC-1)', () => {
       await expect(notice).toHaveAttribute('data-tone', tone);
       await expect(notice.locator('strong')).toHaveText(title);
       await expect(notice).toContainText(body);
-      await expect(notice).toHaveAttribute('role', tone === 'danger' ? 'alert' : 'status');
+      // The notice is no live region of its own: the announcer, which stands outside the shell too, says it.
+      await expect(notice).not.toHaveAttribute('role');
+      const announcer = page.getByTestId(
+        tone === 'danger' ? 'announcer-assertive' : 'announcer-polite',
+      );
+      await expect(announcer.locator('p')).toHaveText([title, body]);
       // No shell, no session.
       await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
       expect(await page.context().cookies()).toEqual([]);
