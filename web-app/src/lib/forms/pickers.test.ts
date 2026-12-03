@@ -300,6 +300,38 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     clearAnnouncements();
   });
 
+  it('says the count once while the search goes on, and again for a new search after the name was cleared', async () => {
+    clearAnnouncements();
+    const kit = useProfile();
+    useMessages('en');
+    const persons = Array.from({ length: 9 }, (_, index) => ({
+      pseudonym: `p-${index}`,
+      name: `Person ${index}`,
+      state: 'bound' as const,
+      memberships: [],
+    }));
+    vi.spyOn(kit.client, 'listPersons').mockResolvedValue({ persons, truncated: false });
+    render(PickerHarness, {
+      services: createFormServices(kit.client),
+      label: 'Reviewer',
+      onchange: vi.fn(),
+    });
+    const narrow = await screen.findByLabelText('Narrow the list by name');
+    await fireEvent.input(narrow, { target: { value: 'Person' } });
+    await waitFor(() => expect(announcements.polite).toEqual(['9 people match.']));
+    // The same count for another name within the same search is not said again.
+    clearAnnouncements();
+    await fireEvent.input(narrow, { target: { value: 'person' } });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(announcements.polite).toEqual([]);
+    // The name cleared ends the search; the same count for the next search is said.
+    await fireEvent.input(narrow, { target: { value: '' } });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await fireEvent.input(narrow, { target: { value: 'Person' } });
+    await waitFor(() => expect(announcements.polite).toEqual(['9 people match.']));
+    clearAnnouncements();
+  });
+
   it('says that the search failed, and not that nobody matches, when the server cannot narrow a cut-off list', async () => {
     const kit = useProfile();
     useMessages('en');

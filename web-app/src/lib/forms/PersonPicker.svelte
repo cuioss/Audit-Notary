@@ -132,11 +132,17 @@
     return $t('form.person.count', { count: shown.length });
   });
 
-  // The name is already narrowed after a pause (`query`); the outcome is said politely once, not again for the same text.
+  // The name is already narrowed after a pause (`query`); the outcome is said politely once, not again for the same text
+  // while the search goes on. Once there is no outcome (the name cleared, the server asked again or not reachable), the
+  // next one is a new answer and is said, even with the same words as the last.
   let said: string | null = null;
   $effect(() => {
     const text = outcome;
-    if (text === null || text === said) return;
+    if (text === null) {
+      said = null;
+      return;
+    }
+    if (text === said) return;
     said = text;
     announce(text);
   });
