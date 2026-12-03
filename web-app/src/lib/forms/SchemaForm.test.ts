@@ -4,7 +4,14 @@ import { currentLocale } from '../i18n';
 import type { JsonSchema } from './schema';
 import SchemaForm from './SchemaForm.svelte';
 import { field, last, open } from './formHarness';
-import { CLEAN_NOTE, MARKED_NOTE, schemaOf, useMessages, useProfile } from './testkit';
+import {
+  BROKEN_VALIDATION,
+  CLEAN_NOTE,
+  MARKED_NOTE,
+  schemaOf,
+  useMessages,
+  useProfile,
+} from './testkit';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -333,6 +340,61 @@ describe('SchemaForm: the state it reports', () => {
     expect(document.activeElement?.closest('[data-pointer="/actions"]')).not.toBeNull();
     expect(component.focusField('/nowhere')).toBe(false);
     expect(component.focusField('')).toBe(false);
+  });
+});
+
+describe('SchemaForm: when the errors of the browser show (AUN-WEB-4, Validation)', () => {
+  /** @returns the error text under the field of a label */
+  function errorOf(label: string): string {
+    return field(label).closest('.field')?.querySelector('.field__error')?.textContent ?? '';
+  }
+
+  it('shows no error while the person types, then after the field is left, and follows every input from then on', async () => {
+    await open('form-validation');
+    await fireEvent.input(field('Title'), { target: { value: 'No' } });
+    expect(errorOf('Title')).toBe('');
+    await fireEvent.focusOut(field('Title'));
+    expect(errorOf('Title')).toBe('This text is too short.');
+    // No second leave: the next input that makes the value right takes the error away at once, and the next wrong one brings it back.
+    await fireEvent.input(field('Title'), { target: { value: 'A title' } });
+    expect(errorOf('Title')).toBe('');
+    await fireEvent.input(field('Title'), { target: { value: 'No' } });
+    expect(errorOf('Title')).toBe('This text is too short.');
+  });
+
+  it('does not count a move of the focus within the field as leaving it', async () => {
+    await open('form-validation');
+    await fireEvent.input(field('Title'), { target: { value: 'No' } });
+    await fireEvent.focusOut(field('Title'), { relatedTarget: field('Title') });
+    expect(errorOf('Title')).toBe('');
+    await fireEvent.focusOut(field('Title'), { relatedTarget: field('Code') });
+    expect(errorOf('Title')).toBe('This text is too short.');
+  });
+
+  it('shows only the errors of the field that was left', async () => {
+    await open('form-validation', { ...BROKEN_VALIDATION });
+    await fireEvent.focusOut(field('Title'));
+    expect(errorOf('Title')).toBe('This text is too short.');
+    expect(errorOf('Code')).toBe('');
+    expect(errorOf('Score')).toBe('');
+  });
+
+  it('shows every error of the browser at once when a transition was refused, without any leave', async () => {
+    await open('form-validation', { ...BROKEN_VALIDATION }, { showMissing: true });
+    expect(errorOf('Title')).toBe('This text is too short.');
+    expect(errorOf('Code')).toBe('This does not have the expected form.');
+    expect(errorOf('Score')).toBe('This number is too large.');
+  });
+
+  it('reports with a change only the errors it shows', async () => {
+    const { onchange } = await open('form-validation');
+    await fireEvent.input(field('Title'), { target: { value: 'No' } });
+    expect(lastState(onchange).errors).toEqual([]);
+    await fireEvent.focusOut(field('Title'));
+    await fireEvent.input(field('Title'), { target: { value: 'Nn' } });
+    const errors = lastState(onchange).errors as { pointer: string }[];
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((error) => error.pointer === '/title')).toBe(true);
   });
 });
 

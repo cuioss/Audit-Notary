@@ -1,6 +1,8 @@
 /**
  * Which errors a form shows (AUN-WEB-4, Validation): the browser's own, until the server's verdict arrives; then the
- * server's, which win. The error of a field goes when the field changes, and the browser checks it again then.
+ * server's, which win. The browser shows no error of a field before the person has left the field; from then on it
+ * checks every input, so the error goes as soon as the value is right. A refused transition counts as leaving every
+ * field. The server's error of a field goes when the field changes, and the browser's check of it shows again then.
  */
 import type { FieldError } from '../api/errors';
 import { hasMessage } from '../i18n';
@@ -27,22 +29,42 @@ export function isAffectedBy(changed: string, errorPointer: string): boolean {
   return isWithin(changed, errorPointer) || isWithin(errorPointer, changed);
 }
 
+/** Stands for every place of a form as left: a refused transition, or a row that is applied. */
+export const EVERY_PLACE = 'every';
+
+/** The places the person has left, or every place. */
+export type LeftPlaces = readonly string[] | typeof EVERY_PLACE;
+
 /**
- * The errors the form shows.
+ * @param left the places left
+ * @param pointer the pointer of an error
+ * @returns whether a left place is at, above or below the error's place
+ */
+function isLeft(left: LeftPlaces, pointer: string): boolean {
+  return left === EVERY_PLACE || left.some((place) => isAffectedBy(place, pointer));
+}
+
+/**
+ * The errors the form shows. A browser error shows only once the person has left its field (a left place at, above or
+ * below its pointer), and from then on with every input, so it goes as soon as the value is right; the server's verdict
+ * wins over it.
  *
  * @param server the errors of the last `422 VALIDATION`, minus the places changed since; `null` while there is none
  * @param browser the browser's check of the current value
  * @param touched the places changed since the server's answer
- * @returns before an answer, the browser's errors; after it, the server's, with the browser's again for a place that
- * changed since (the browser errors the server did not repeat disappear when the answer arrives)
+ * @param left the places the person has left, or {@link EVERY_PLACE}
+ * @returns before an answer, the browser's errors at left places; after it, the server's, with the browser's again for a
+ * left place that changed since (the browser errors the server did not repeat disappear when the answer arrives)
  */
 export function effectiveErrors(
   server: FieldError[] | null,
   browser: FieldError[],
   touched: readonly string[],
+  left: LeftPlaces,
 ): FieldError[] {
-  if (server === null) return browser;
-  const rechecked = browser.filter((error) =>
+  const visible = browser.filter((error) => isLeft(left, error.pointer));
+  if (server === null) return visible;
+  const rechecked = visible.filter((error) =>
     touched.some((place) => isAffectedBy(place, error.pointer)),
   );
   return [...server, ...rechecked];

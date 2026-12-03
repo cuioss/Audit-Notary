@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { messagesStore } from '../i18n';
 import {
+  EVERY_PLACE,
   effectiveErrors,
   errorKey,
   errorKeyOf,
@@ -19,16 +20,41 @@ describe('which errors the form shows', () => {
   ];
   const server = [{ pointer: '/related', code: 'REFERENCE_NOT_FOUND' }];
 
-  it('shows the errors of the browser until the server has answered', () => {
-    expect(effectiveErrors(null, browser, [])).toEqual(browser);
+  it('shows the errors of the browser at the places left until the server has answered', () => {
+    expect(effectiveErrors(null, browser, [], ['/title', '/closed'])).toEqual(browser);
+  });
+
+  it('shows no error of the browser at a place the person has not left', () => {
+    expect(effectiveErrors(null, browser, [], [])).toEqual([]);
+    expect(effectiveErrors(null, browser, [], ['/title'])).toEqual([
+      { pointer: '/title', code: 'MIN_LENGTH' },
+    ]);
+  });
+
+  it('shows the error of the browser at, above or below a place left', () => {
+    const nested = [
+      { pointer: '/actions/1/what', code: 'MAX_LENGTH' },
+      { pointer: '/actions', code: 'MIN_ITEMS' },
+      { pointer: '/other', code: 'TYPE' },
+    ];
+    expect(effectiveErrors(null, nested, [], ['/actions/1'])).toEqual(nested.slice(0, 2));
+  });
+
+  it('shows every error of the browser when every place counts as left', () => {
+    expect(effectiveErrors(null, browser, [], EVERY_PLACE)).toEqual(browser);
   });
 
   it('replaces the errors of the browser with the server verdict, and checks a changed field again', () => {
-    expect(effectiveErrors(server, browser, [])).toEqual(server);
-    expect(effectiveErrors(server, browser, ['/title'])).toEqual([
+    expect(effectiveErrors(server, browser, [], EVERY_PLACE)).toEqual(server);
+    expect(effectiveErrors(server, browser, ['/title'], ['/title'])).toEqual([
       ...server,
       { pointer: '/title', code: 'MIN_LENGTH' },
     ]);
+  });
+
+  it('shows no checked-again error of the browser after a verdict at a changed place not left', () => {
+    expect(effectiveErrors(server, browser, ['/title'], [])).toEqual(server);
+    expect(effectiveErrors(server, browser, ['/title'], ['/closed'])).toEqual(server);
   });
 
   it('tells which places a change makes stale', () => {

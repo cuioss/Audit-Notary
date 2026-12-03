@@ -2,7 +2,14 @@
   import { untrack } from 'svelte';
   import type { FieldError } from '../api/errors';
   import { provideForm, type FormContext } from './context';
-  import { effectiveErrors, isAffectedBy, isWithin, placeOf } from './fieldErrors';
+  import {
+    EVERY_PLACE,
+    effectiveErrors,
+    isAffectedBy,
+    isWithin,
+    placeOf,
+    type LeftPlaces,
+  } from './fieldErrors';
   import OtherErrors from './OtherErrors.svelte';
   import SchemaField from './SchemaField.svelte';
   import {
@@ -22,7 +29,10 @@
    * The state a form reports with every change: the errors it shows, and the mandatory fields that are empty.
    */
   interface FormState {
-    /** The errors shown at the fields: the browser's own, or the server's once its verdict has come. */
+    /**
+     * The errors shown at the fields: the browser's own at the fields the person has left, or the server's once its verdict
+     * has come.
+     */
     errors: FieldError[];
     /** The JSON Pointers of the mandatory fields that are empty (a missing field is no error before a transition). */
     missing: string[];
@@ -34,9 +44,11 @@
    * `category.<category>.<kind>.` and never from the schema. It edits one JSON value, the data of the part it shows, and
    * names a field by the JSON Pointer of its place in that value.
    *
-   * The browser checks the value without a validator library; a `422 VALIDATION` that the caller passes as `errors`
-   * replaces every error of the browser, and the error of a field goes when the field changes. With `readonly` the same
-   * form shows a document that is read: a revision, a document as of a date.
+   * The browser checks the value without a validator library. Its error of a field shows once the person has left the
+   * field, and from then on follows every input, so it goes as soon as the value is right; with `showMissing` (a refused
+   * transition) every field counts as left. A `422 VALIDATION` that the caller passes as `errors` replaces every error of
+   * the browser, and the server's error of a field goes when the field changes. With `readonly` the same form shows a
+   * document that is read: a revision, a document as of a date.
    */
   interface Props {
     /** The schema of the kind, as the file holds it. */
@@ -109,9 +121,17 @@
     return [];
   });
 
+  /**
+   * The places the person has left, each kept once: their browser errors show. It is not `touched`, which only clears the
+   * errors of the server.
+   */
+  let left: string[] = $state([]);
+  /** The places whose browser errors show: every place once a transition was refused for the mandatory fields. */
+  let leftOrEvery: LeftPlaces = $derived(showMissing ? EVERY_PLACE : left);
+
   let browser = $derived(validate(schema, value));
   let missing = $derived(missingRequired(schema, value));
-  let shown = $derived(effectiveErrors(server, browser, touched));
+  let shown = $derived(effectiveErrors(server, browser, touched, leftOrEvery));
   let known = $derived(fieldPointers(schema, value));
   let placed = $derived(shown.map((error) => ({ ...error, place: placeOf(error.pointer, known) })));
   let unplaced = $derived(placed.filter((error) => error.place === null));
@@ -170,7 +190,7 @@
       if (server !== null && !touched.includes(changed)) touched = [...touched, changed];
       value = nextValue;
       onchange?.(nextValue, {
-        errors: effectiveErrors(server, validate(schema, nextValue), touched),
+        errors: effectiveErrors(server, validate(schema, nextValue), touched, leftOrEvery),
         missing: missingRequired(schema, nextValue),
       });
     },
@@ -182,6 +202,9 @@
     hasErrorWithin: (pointer) =>
       placed.some((error) => error.place !== null && isWithin(pointer, error.place)),
     isMissing: (pointer) => showMissing && missingSet.has(pointer),
+    leave(place) {
+      if (!left.includes(place)) left = [...left, place];
+    },
     serverErrors: () => server,
   };
   provideForm(context);
