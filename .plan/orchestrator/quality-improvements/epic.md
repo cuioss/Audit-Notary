@@ -33,7 +33,8 @@ design question is answered. Later quality sources (further audits, review findi
 - PLAN-02 — The logic modules. Independent of PLAN-01; wave 1 pairs PLAN-01 with PLAN-02. They share four files
   (`PersonPicker.svelte`, `ReadValue.svelte`, `messages_en.properties` and `messages_de.properties`), so `next` asks
   the operator before running both together. Expected answer: yes, because the catalogue changes are appends of
-  different keys.
+  different keys. SHIPPED 2026-12-03 as #81 (`c64b46e`, 73 files); landing `landings/PLAN-02.md`. 19 test files outside
+  the declared surface (accepted at the pre-merge gate); merged with one open Sonar CRITICAL (Watch).
 - PLAN-03 — Views I (documents, directory, catalogs, categories, configuration, access, start pages). Depends on
   PLAN-01 and PLAN-02.
 - PLAN-04 — Views II (SAMM, incidents, threats, ISMS, reports). Depends on PLAN-01 and PLAN-02. It can run beside
@@ -270,6 +271,17 @@ design question is answered. Later quality sources (further audits, review findi
   land"): `doc/concepts/web-app.adoc:466` and `doc/specification/rest-api.adoc:7885` still say the accessibility sweep adds
   about 20 minutes to the full end-to-end run, which is untrue since #78 (the sweeps are their own target; the doc
   surface was checked with `git grep` on `origin/main` at `9b57a17`). Surface now 11 paths, a Done-when added; lint clean.
+- 2026-12-03 — PLAN-02 landing reconciled (PR #81, `c64b46e`, 73 files, `landings/PLAN-02.md`; `landing-check`
+  `complete: false`, folded into the Open Defect). Verified against git, the provider and a read-only three-layer leaf:
+  seven of seven deliverables trace to code and tests; Done-when 3 (open Sonar findings 0 or operator-selected) is NOT met
+  (one open CRITICAL, `period.ts:81`, gate `OK`); "tests fail without the change" was argued, not run, and the leaf reads
+  three of the new tests as passing on the old code; five minor layer-3 defects (stale theme control in Settings, a
+  request-counter overtake, an autumn-overlap one-hour shift, "Due in 0 minutes", the list docblock and e2e wording). No fix
+  is staged: the choice is the operator's. Layer-1 verdicts were not persisted (`corpus set-verdict`) because the spec
+  leaves the live corpus in the same act. 19 candidate-lesson messages: 13 local lessons (`2026-12-03-07-001..013`);
+  PLAN-03, 04 and 05 folded (a numeric Sonar read at the head and an observed red run; no file surface added, lint clean);
+  Watches added for the Sonar CRITICAL and the fixed e2e ports, the architecture-data Watch extended. Concurrency:
+  PLAN-01 (parked in this ledger) is in finalize in another session, PLAN-10 is in execute.
 
 ## Open Defects
 
@@ -279,7 +291,11 @@ design question is answered. Later quality sources (further audits, review findi
   analysis re-read the three numbers from the provider (0 threads, 4 body findings, `handled` not re-verified — see
   `landings/PLAN-06.md`, Routing). The producer fix is a plan-marshall matter (finalize steps recording the review
   counts), not this epic's. Recurred in `quality-improvements-plan-08-e2e-duration-014.md` (2026-12-01, same three keys
-  `unknown`; merged without a bot review, so there was nothing to count): folded here, not a second entry.
+  `unknown`; merged without a bot review, so there was nothing to count): folded here, not a second entry. Recurred a
+  third time in `plan-02-logic-modules-020.md` (2026-12-03: `unresolved_review_threads`, `review_body_findings_total`,
+  `review_body_findings_handled`, `sonar_open_new_issues` and `effort` all `unknown`; the manifest carried no
+  `review-gate` and no Sonar step). The orchestrator re-read the numbers from the provider: 0 threads, 0 body findings,
+  Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry.
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
 
@@ -308,7 +324,9 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   load. Not shown by reading; watch for a flaky Vitest timeout (`editors.test.ts`, 200 rows) or a race in a parallel
   `-Ppre-commit` run at the next landings of PLAN-01 and PLAN-02; retire after both are clean. [2026-12-01: the timeout
   OBSERVED — six runs of PLAN-08, 13 files, 16 to 44 s against 15 s; 2026-12-02: PLAN-09 landed (#79), failures under
-  load 12 → 1 (the rights test of `configuration.test.ts`, a residual); retire after PLAN-01 and PLAN-02 run the suite clean]
+  load 12 → 1 (the rights test of `configuration.test.ts`, a residual); 2026-12-03: PLAN-02's pre-push gate saw 4
+  configuration-view tests time out at 15 s at a load of about 81 (1.4 to 2.2 s alone), the re-run was green and CI was
+  green on #81; retire after PLAN-01 runs the suite clean and PLAN-10 lands]
 - Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
   pass runs at 390 px in the desktop project, not the touch-emulated phone project. The speed-up
   is PLAN-08 (staged 2026-11-30, no test dropped); the coverage choice is still the owner's: drop the German-light
@@ -331,7 +349,9 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   PLAN-09 deliverable 3 decides load or race; PLAN-01 and PLAN-02 re-run the suite after PLAN-08 and record their failures.
   [2026-12-02: decided by PLAN-09 — `samm.spec.js:98` and `incidents.spec.js:1355` were races, fixed; `documents.spec.js:762`
   passed 5 of 5 alone, load. Two of five sharded e2e runs were made and neither finished cleanly at a load of about 40:
-  PLAN-01 and PLAN-02 record theirs.]
+  PLAN-01 and PLAN-02 record theirs. 2026-12-03, PLAN-02 (#81): the final sharded run passed 1005; earlier local runs used
+  a deviating command and ports 5373/7620; four sweep tests (three a11y, one theme) failed once under load and passed
+  alone (13/13); PLAN-01 still records its own.]
 - Residual (2026-12-02, PLAN-09): the rights test of `views/configuration/configuration.test.ts` can still time out at a
   load of about 40 (19 to 26 s; 15.5 s alone). Its time is the two row-editor dialogs and the save of the whole form;
   a fix is a component-side or concurrency change, outside PLAN-09. Staged as PLAN-10 (2026-12-02). CI is green.
@@ -340,7 +360,19 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   (`audit-notary-web-app-npm`) is flagged by the test/impl validator because there is no row in
   `doc/developer/test-impl-mapping.adoc`. Both recur on every plan touching them until the architecture data declares
   them (`minimal`, or one mapping row for `web-app/src/lib/`). A repository change, not the orchestrator's: a one-line
-  edit by the next plan that touches the architecture data, or by hand.
+  edit by the next plan that touches the architecture data, or by hand. [2026-12-03: recurred in PLAN-02 (message 004):
+  the outline cannot name test files that pin changed wording, because `.svelte` and test content is outside the
+  architecture content search; 14 such tests were scope creep. Folded here and in lesson `2026-12-03-07-001`.]
+- Sonar (2026-12-03, PLAN-02): PR #81 merged with the quality gate `OK` and one OPEN issue, `AaI5EYImvFTT2OaWfPwv`
+  (`typescript:S3776`, CRITICAL code smell, `web-app/src/lib/configuration/period.ts:81`, cognitive complexity 16 against
+  15), which the plan's Done-when 3 did not allow without the operator's selection; the lane had dropped the Sonar step
+  (lesson `2026-12-03-07-008`). Decision for the operator: a small fix-plan or fold into a later plan that touches
+  `configuration/period.ts`. The staged PLAN-03, 04 and 05 now require a numeric Sonar read at the head. PLAN-01 (parked,
+  already launched) and PLAN-10 (running) are checked by the orchestrator at their landing.
+- Local e2e ports (2026-12-03, PLAN-02 message 015): the mock and dev servers of a local e2e run use fixed ports, so a
+  plan's e2e could not run beside the operator's dev server or another plan's worktree (5-execute wall 72 h 29 min against
+  30 min worked). Until a plan gives every local run free ports (lesson `2026-12-03-07-010`), `next` does not pair two
+  plans that both run the e2e target. Staging the port isolation is the operator's call.
 - Weakened assertions (2026-12-02, PLAN-09): a plan that makes tests cheaper replaced role queries by text or raw
   counts and lost the accessible-name and visibility checks; only the review bot caught it (lesson `2026-12-02-16-002`).
   For PLAN-03 and PLAN-04, which rewrite view tests, the spec of each should carry "keep visibility and accessible name"
