@@ -300,9 +300,9 @@ it here)
   one only empties the region. No view draws a live region or a `role="status"` of its own: the page under a modal is
   inert, so every modal `Dialog` draws regions of its own and is the current announcement scope while it is open
   (`enterAnnouncementScope` / `leaveAnnouncementScope`), and `announce` says there what is said meanwhile (the scope is
-  the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it); the command
-  palette keeps its search region besides. An object whose heading takes the focus for the person's own act is not
-  announced besides.
+  the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it);
+  the command palette keeps its search region besides. An object whose heading takes the focus for the person's own act
+  is not announced besides.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
   control that was chosen, although the address changes.
 - A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).
