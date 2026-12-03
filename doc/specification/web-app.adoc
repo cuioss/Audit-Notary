@@ -308,9 +308,11 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   an error of the field and never stops a draft or a save.
 * *The server's verdict wins.* A refusal `422 VALIDATION` carries `errors`, a list of `{"pointer", "code"}`
   (<<AUN-WEB-9>>). The form shows them at their fields and takes them in place of every error of its own, so a
-  browser error that the server did not repeat disappears when the answer arrives; the error of a field goes when the
-  field changes, and the browser checks it again then. An error whose pointer names no field of the form is listed
-  under the form.
+  browser error that the server did not repeat disappears when the answer arrives, and the server's error of a field
+  goes when the field changes. The browser shows its error of a field once the person has left the field and from then
+  on checks every input, so the error goes as soon as the value is right; a refused transition and _Apply changes_ in
+  a row dialog show every browser error at once, and no browser error stops a draft or a save. An error whose pointer
+  names no field of the form is listed under the form.
 * *The codes* the form has a text for (PROVISIONAL): `REFERENCE_NOT_FOUND` (specified,
   xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]), `PSEUDONYM_UNKNOWN` (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]),
   and the keyword of the failing constraint in capitals (`TYPE`, `ENUM`, `CONST`, `MIN_LENGTH`, `MAX_LENGTH`,
