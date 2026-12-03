@@ -354,12 +354,15 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
 
 == Rules the Build Enforces
 
-* Outside `tokens.css` no hex colour, no named colour and none of the functions `rgb()`, `rgba()`, `hsl()`, `hsla()`,
-  `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()` (stylelint, `tokens.test.ts`). The `color()` function is not banned.
-* In the kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/`, `src/styles/`) stylelint also bans `color-mix()`, an
-  outline of `none` or `0`, `all` at any position of `transition` or `transition-property` (its self-test is
-  `src/styles/stylelint.test.ts`), a `z-index` that is a bare integer and a font size in `px`. It does not ban a font size in
-  `rem` or `em`.
+* In the CSS and Svelte files below `src/`: no named colour, and outside `tokens.css` no hex colour and none of the
+  functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()` (stylelint;
+  `tokens.test.ts` checks the hex colours and `rgb()`, `rgba()`, `hsl()`, `hsla()` and `oklch()` in the TypeScript sources as
+  well). The `color()` function is not banned.
+* In the kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/`, `src/styles/`) stylelint also bans `color-mix()`
+  outside `tokens.css`; an `outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values,
+  `outline-style: none` and an `outline-width` of one of these zeros; `all` at any position of `transition` or
+  `transition-property` (the self-test of the outline and transition guards is `src/styles/stylelint.test.ts`); a `z-index`
+  that is a bare integer; and a `font-size` in `px` (not the `font` shorthand). It does not ban a font size in `rem` or `em`.
 * No kit component reaches into the classes of a `Button` or a `Link` with `:global` (`components.test.ts`, _the styling API of
   the kit_), whether a modifier (`.btn--ghost`) or an element (`.btn__reason`); it sets their props or custom properties. `GridTable`'s `td .btn` is the one reach-in left
   (`doc/concepts/visual-design.adoc`, _Open Questions_).

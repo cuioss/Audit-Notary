@@ -188,13 +188,15 @@ inside it ask (`SheetHead`, `DeadlineClock`, `StageTabs`). A full height is `100
 bars of a phone's browser do not cover the bottom of the page.
 
 The kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/` and `src/styles/`) keeps its rules by stylelint
-(`web-app/.stylelintrc.json`): outside `tokens.css` no hex colour, no named colour and none of the colour functions `rgb()`,
-`rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, and in the kit no `color-mix()` either (the
+(`web-app/.stylelintrc.json`): no named colour anywhere; outside `tokens.css` no hex colour, none of the colour functions
+`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, and no `color-mix()` either (the
 `color()` function is not on the list: a colour written with it is a new colour all the same and goes into `tokens.css`); no
-outline of `none` or `0`, so a focus never loses the outline that forced colours paint; no `transition: all`, with `all` at
-any position of the list of `transition` or `transition-property` (`src/styles/stylelint.test.ts` runs the guard against the
-shapes it must reject and accept); no `z-index` that is a bare integer (a layer token instead); no font size in `px`. The lint
-lets a font size in `rem` or `em` pass: that a font size is a type token is a rule of the review (_Type_), not of the build. A
+`outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values, no `outline-style: none` and no
+`outline-width` of one of these zeros, so that none of these values takes away the outline that forced colours paint on a
+focus; no `transition: all`, with `all` at any position of the list of `transition` or `transition-property`
+(`src/styles/stylelint.test.ts` runs the outline and transition guards against the shapes they must reject and accept); no
+`z-index` that is a bare integer (a layer token instead); no `font-size` in `px` (the `font` shorthand is not checked). The
+lint lets a font size in `rem` or `em` pass: that a font size is a type token is a rule of the review (_Type_), not of the build. A
 deliberate exception (the user units of an SVG drawing) should carry a disable comment with its reason; the lint does not
 require one.
 

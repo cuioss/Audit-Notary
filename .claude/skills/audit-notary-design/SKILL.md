@@ -222,13 +222,15 @@ Decided against a lens; do not raise these again:
 - A read that fails says so where its content would stand and offers *Try again* (`common.retry`), as `RisksView` does;
   a page never stays at *Loading…*.
 
-**Colour** (only through `tokens.css`; outside it stylelint fails the build on a hex colour, a named colour and the
-functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, and in the kit on
-`color-mix()` as well. A colour mixed in a view or written with `color()`, which the lint lets pass, is a new colour all
-the same: it goes into `tokens.css`, with its pairs in `tokens.test.ts`. The kit's stylelint also bans an outline of
-`none` or `0`, `all` at any position of a `transition` or a `transition-property` (self-tested in
-`src/styles/stylelint.test.ts`), a `z-index` that is a bare integer and a font size in `px`; a deliberate exception should
-carry a disable comment with its reason, which the lint does not check.)
+**Colour** (only through `tokens.css`; stylelint fails the build on a named colour anywhere and, outside `tokens.css`, on
+a hex colour and the functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`,
+and in the kit outside `tokens.css` on `color-mix()` as well. A colour mixed in a view or written with `color()`, which the
+lint lets pass, is a new colour all the same: it goes into `tokens.css`, with its pairs in `tokens.test.ts`. The kit's
+stylelint also bans an `outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values,
+`outline-style: none` and an `outline-width` of one of these zeros, `all` at any position of a `transition` or a
+`transition-property` (both guards self-tested in `src/styles/stylelint.test.ts`), a `z-index` that is a bare integer and a
+`font-size` in `px` (not the `font` shorthand); a deliberate exception should carry a disable comment with its reason,
+which the lint does not check.)
 
 - Signature ink (`--color-brand`) is the one accent: the primary act, the selection, the focus ring, links.
 - Seal gold (`--color-seal`) is for seals only: the released seal, the sealed state label, a release line in the
@@ -251,7 +253,7 @@ carry a disable comment with its reason, which the lint does not check.)
   never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
   (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
   narrow column leaves no other room.
-- A font size is a type token (`--text-3xs` … `--text-display`), never pixels. The lint bans `px` only; a `rem` literal
+- A font size is a type token (`--text-3xs` … `--text-display`), never pixels. The lint bans `px` in the kit's `font-size` only; a `rem` literal
   passes it and is caught in review.
 
 **Tags** (the grammar of `pm-web-app`)
