@@ -120,10 +120,15 @@ test.describe('the list of the risk register (UC-ISMS-2)', () => {
         if (breakable) copy.classList.add('chip--breakable');
         box.append(copy);
         drawn.parentElement.append(box);
-        const number = [...copy.querySelectorAll('.chip__part')].find((part) =>
-          part.textContent.includes('R-004'),
-        );
-        const count = number ? number.getClientRects().length : 0;
+        // The lines the text of the number is drawn on: one box per line it takes.
+        const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+        let number = null;
+        while (!number && walker.nextNode()) {
+          if (walker.currentNode.textContent.includes('R-004')) number = walker.currentNode;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(number);
+        const count = range.getClientRects().length;
         box.remove();
         return count;
       };
