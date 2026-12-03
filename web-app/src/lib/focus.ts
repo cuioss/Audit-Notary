@@ -1,11 +1,7 @@
 import { tick } from 'svelte';
 
 /** An element that may take the focus, or a getter that finds it once the page has been drawn again. */
-export type FocusTarget =
-  | HTMLElement
-  | null
-  | undefined
-  | (() => HTMLElement | null | undefined);
+export type FocusTarget = HTMLElement | null | undefined | (() => HTMLElement | null | undefined);
 
 /**
  * Moves the focus after an act that removes or replaces the element that has it (doc/concepts/visual-design.adoc, Focus):

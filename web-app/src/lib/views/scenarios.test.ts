@@ -87,9 +87,7 @@ describe('DueView against the profiles', () => {
   it('shows the refusal of workshop#forbidden', async () => {
     vi.stubGlobal('fetch', scenarioFetch('workshop#forbidden').fetch);
     render(DueView);
-    expect(await findAlert()).toHaveTextContent(
-      'You have no right for this action.',
-    );
+    expect(await findAlert()).toHaveTextContent('You have no right for this action.');
   });
 });
 

@@ -101,9 +101,7 @@ describe('LoginView with local test accounts (profile local)', () => {
     await fireEvent.input(screen.getByTestId('login-username'), { target: { value: 'alex' } });
     await fireEvent.input(screen.getByTestId('login-password'), { target: { value: 'wrong' } });
     await fireEvent.click(screen.getByTestId('login-submit'));
-    expect(await findAlert()).toHaveTextContent(
-      'The username or the password is wrong.',
-    );
+    expect(await findAlert()).toHaveTextContent('The username or the password is wrong.');
     expect(go).not.toHaveBeenCalled();
     expect(screen.getByTestId('login-username')).toHaveValue('alex');
     expect(screen.getByTestId('login-password')).toHaveValue('');

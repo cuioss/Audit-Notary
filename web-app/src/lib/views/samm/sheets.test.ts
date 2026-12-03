@@ -234,9 +234,7 @@ describe('AssessmentSheet', () => {
     });
     await fireEvent.click(screen.getByTestId('assessment-submit'));
     expect(await screen.findByText('Some mandatory fields are empty.')).toBeInTheDocument();
-    expect(getAlert()).toHaveTextContent(
-      'Architecture Assessment, Requirements-driven Testing',
-    );
+    expect(getAlert()).toHaveTextContent('Architecture Assessment, Requirements-driven Testing');
     expect(onchanged).not.toHaveBeenCalled();
   });
 

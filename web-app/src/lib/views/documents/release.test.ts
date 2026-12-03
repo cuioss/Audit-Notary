@@ -379,9 +379,7 @@ describe('the release', () => {
   it('tells a release the Git server refused and one it cannot reach', async () => {
     await open('workshop#note-rejected', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
-    expect(await findAlert()).toHaveTextContent(
-      'The Git server refused the change.',
-    );
+    expect(await findAlert()).toHaveTextContent('The Git server refused the change.');
     resetKit();
     document.body.innerHTML = '';
     await open('workshop#note-git-unavailable', N4);

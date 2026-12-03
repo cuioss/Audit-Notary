@@ -98,9 +98,7 @@ describe('DueView', () => {
   it('shows a refusal', async () => {
     vi.spyOn(apiClient, 'getDue').mockRejectedValue(new ApiError('FORBIDDEN', 403));
     render(DueView);
-    expect(await findAlert()).toHaveTextContent(
-      'You have no right for this action.',
-    );
+    expect(await findAlert()).toHaveTextContent('You have no right for this action.');
   });
 });
 

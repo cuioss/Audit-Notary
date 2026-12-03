@@ -1,13 +1,21 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
   import { focusAfter, type FocusTarget } from '../focus';
+  import {
+    createAnnouncementRegions,
+    enterAnnouncementScope,
+    leaveAnnouncementScope,
+  } from '../shell/announcer.svelte';
+  import LiveRegions from '../shell/LiveRegions.svelte';
   import IconButton from './IconButton.svelte';
   import { uniqueId } from './uniqueId';
 
   /**
    * A modal dialog on the native `<dialog>` element: focus is trapped and Escape closes it. The dialog is named by its
    * visible heading (`aria-labelledby`). However it closes (the close button, Escape, or `open` set to `false`), the
-   * native `close` event is the one path to `onclose`, so it runs once per close.
+   * native `close` event is the one path to `onclose`, so it runs once per close. While it is open, what is announced
+   * is said in live regions of its own, because the page under a modal dialog is inert; a dialog over it takes them over
+   * until it closes.
    */
   interface Props {
     /** Whether the dialog is open, bindable. */
@@ -38,12 +46,15 @@
 
   const titleId = uniqueId('dialog-title');
   let element: HTMLDialogElement | undefined = $state();
+  /** The live regions of the dialog: the page under it is inert, so what is announced while it is open is said here. */
+  const regions = createAnnouncementRegions();
 
   $effect(() => {
     if (!element) return;
     if (open && !element.open) {
       if (typeof element.showModal === 'function') element.showModal();
       else element.setAttribute('open', '');
+      enterAnnouncementScope(regions);
       const target = untrack(() => initialFocus);
       if (target) void focusAfter(target);
     } else if (!open && element.open) {
@@ -62,7 +73,11 @@
     }
   }
 
+  // A dialog that goes away while it is open leaves its scope as well.
+  $effect(() => () => leaveAnnouncementScope(regions));
+
   function handleClose() {
+    leaveAnnouncementScope(regions);
     open = false;
     onclose?.();
   }
@@ -74,6 +89,7 @@
     <IconButton icon="act.close" label={closeLabel} onclick={closeElement} />
   </header>
   <div class="dialog__body">{@render children()}</div>
+  <LiveRegions {regions} testIdPrefix="dialog-announcer" />
 </dialog>
 
 <style>
@@ -90,15 +106,21 @@
   }
 
   /*
-   * A scroll that reaches the end of the dialog or runs on its backdrop does not scroll the page behind it. A progressive
-   * enhancement: Safari honours it only in part, where the page behind may still move; nothing depends on it.
+   * A scroll that reaches the end of the dialog or runs on its backdrop does not scroll the page behind it.
+   * `overscroll-behavior` applies to scroll containers only (CSS Overscroll Behavior, "Applies to"). The dialog is one
+   * (the user agent gives it `overflow: auto`); the backdrop is not (`overflow: visible`), so it becomes a scroll
+   * container that cannot scroll with `overflow: hidden`, while the dialog itself keeps scrolling its content
+   * (https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/prevent-page-scroll-under-modal-dialog).
+   * A progressive enhancement: a browser that honours it only for content that overflows may still move the page
+   * behind; nothing depends on it.
    */
-  .dialog:modal,
-  .dialog::backdrop {
+  .dialog:modal {
     overscroll-behavior: contain;
   }
 
   .dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
     background-color: var(--color-overlay);
   }
 

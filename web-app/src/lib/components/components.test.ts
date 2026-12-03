@@ -1,10 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ANNOUNCE_DELAY_MS,
+  announce,
   announcements,
   clearAnnouncements,
 } from '../shell/announcer.svelte';
+import LiveRegions from '../shell/LiveRegions.svelte';
+import { dialogName } from '../test/dialogs';
 import { textSnippet } from '../test/snippets';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
@@ -268,5 +271,42 @@ describe('Dialog', () => {
     await vi.waitFor(() => expect(field).toHaveFocus());
     expect(initialFocus).toHaveBeenCalled();
     field.remove();
+  });
+
+  it('says what is announced while it is open in regions of its own, and the root says it again once it closed', async () => {
+    clearAnnouncements();
+    const root = render(LiveRegions);
+    const { dialog, rerender } = renderDialog();
+    const own = within(dialog).getByTestId('dialog-announcer-polite');
+    expect(own).toHaveAttribute('aria-live', 'polite');
+    expect(within(dialog).getByTestId('dialog-announcer-assertive')).toHaveAttribute(
+      'aria-live',
+      'assertive',
+    );
+    await rerender({ open: true });
+    announce('9 people match.');
+    await vi.waitFor(() => expect(own).toHaveTextContent('9 people match.'));
+    expect(root.getByTestId('announcer-polite')).toHaveTextContent('');
+    // The regions inside do not change the name of the dialog.
+    expect(dialogName(dialog)).toBe('More');
+    await rerender({ open: false });
+    await settle();
+    expect(own).toHaveTextContent('');
+    announce('Saved for you at 09:51');
+    await vi.waitFor(() =>
+      expect(root.getByTestId('announcer-polite')).toHaveTextContent('Saved for you at 09:51'),
+    );
+    expect(own).toHaveTextContent('');
+    clearAnnouncements();
+  });
+
+  it('leaves its scope when it goes away while it is open', async () => {
+    clearAnnouncements();
+    const { rerender, unmount } = renderDialog();
+    await rerender({ open: true });
+    unmount();
+    announce('Saved for you at 09:51');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Saved for you at 09:51']));
+    clearAnnouncements();
   });
 });
