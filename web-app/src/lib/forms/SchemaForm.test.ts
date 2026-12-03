@@ -396,6 +396,34 @@ describe('SchemaForm: when the errors of the browser show (AUN-WEB-4, Validation
     expect(errors.length).toBeGreaterThan(0);
     expect(errors.every((error) => error.pointer === '/title')).toBe(true);
   });
+
+  it('reports the error a leave shows, with the value it already reported, before any further input', async () => {
+    const { onchange } = await open('form-validation');
+    await fireEvent.input(field('Title'), { target: { value: 'No' } });
+    const typed = onchange.mock.calls.length;
+    expect(lastState(onchange).errors).toEqual([]);
+    await fireEvent.focusOut(field('Title'));
+    expect(onchange.mock.calls.length).toBe(typed + 1);
+    expect(last(onchange)).toEqual({ title: 'No' });
+    expect(lastState(onchange).errors).toEqual([
+      expect.objectContaining({ pointer: '/title', code: 'MIN_LENGTH' }),
+    ]);
+  });
+
+  it('reports nothing when leaving shows no new error', async () => {
+    const { onchange } = await open('form-validation');
+    await fireEvent.input(field('Title'), { target: { value: 'A title' } });
+    const typed = onchange.mock.calls.length;
+    await fireEvent.focusOut(field('Title'));
+    await fireEvent.focusOut(field('Code'));
+    expect(onchange.mock.calls.length).toBe(typed);
+  });
+
+  it('reports nothing for a leave once a refused transition shows every error already', async () => {
+    const { onchange } = await open('form-validation', { ...BROKEN_VALIDATION }, { showMissing: true });
+    await fireEvent.focusOut(field('Title'));
+    expect(onchange).not.toHaveBeenCalled();
+  });
 });
 
 describe('SchemaForm: the texts of a draft', () => {

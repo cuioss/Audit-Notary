@@ -26,7 +26,8 @@
   import { missingRequired, validate } from './validate';
 
   /**
-   * The state a form reports with every change: the errors it shows, and the mandatory fields that are empty.
+   * The state a form reports with every change, and when leaving a field shows errors it did not show before: the errors it
+   * shows, and the mandatory fields that are empty.
    */
   interface FormState {
     /**
@@ -85,7 +86,11 @@
     wide?: boolean;
     /** The reading services, replaced in tests. */
     services?: FormServices;
-    /** Called after every change with the new value and the state of the form. */
+    /**
+     * Called after every change with the new value and the state of the form. It is also called when the person leaves a
+     * field and the form then shows a browser error it did not show before: the value is the one the form holds, unchanged,
+     * so that a consumer that counts the errors (a step that does not go on) sees them at once.
+     */
     onchange?: (value: JsonObject, state: FormState) => void;
     /** A test id. */
     testId?: string;
@@ -203,7 +208,13 @@
       placed.some((error) => error.place !== null && isWithin(pointer, error.place)),
     isMissing: (pointer) => showMissing && missingSet.has(pointer),
     leave(place) {
-      if (!left.includes(place)) left = [...left, place];
+      if (left.includes(place)) return;
+      const before = shown.length;
+      left = [...left, place];
+      // Leaving changes no value; it only shows the browser errors of the place. Only a place that now shows more of them
+      // is reported, so a consumer that takes the report for an edit finds the value it already holds.
+      const now = effectiveErrors(server, browser, touched, leftOrEvery);
+      if (now.length !== before) onchange?.(value, { errors: now, missing });
     },
     serverErrors: () => server,
   };
