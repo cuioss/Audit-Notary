@@ -55,6 +55,10 @@ Done when:
 - A Vitest test shows that a refused transition shows every browser error, left or not.
 - A Vitest test in `forms/table.test.ts` (or beside RowEditor) shows the same rule inside the row dialog.
 - The quality gate passes (canonical commands of `CLAUDE.md`).
+- The figures PLAN-10 left are read back after this change (the form kit is the cost it could not remove: opening and saving the
+  configuration form, 46 % of the rights test): in a full web-app run the rights test of `views/configuration/configuration.test.ts`
+  stays under 5 s and no test of the app takes more than 7.5 s; the pull request states both figures with the load average they ran
+  under, and says so when the machine was not loaded beyond about 20.
 - The pull request's open Sonar findings are read at the head: `0`, or every remaining key selected by the operator
   (`unknown` for a failed read, never `0`).
 - The Sonar read is a number taken at the head, not a green job: when the composed manifest drops the Sonar step, the

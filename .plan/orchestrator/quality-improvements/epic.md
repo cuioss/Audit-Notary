@@ -66,6 +66,9 @@ design question is answered. Later quality sources (further audits, review findi
   PLAN-09's 7.5 s line); find where the cost goes, remove it in the test, the component or the runner without raising the
   limit. Staged 2026-12-02 on the operator's word ("2"). Depends on nothing; shares `forms/RowEditor.svelte`,
   `forms/TableField.svelte` and `web-app/README.adoc` with PLAN-01 and `threats/sheet.test.ts` with PLAN-02 (both parked).
+  SHIPPED 2026-12-03 as #88 (`fe6a168`, 7 files; the lane's `#85` is the closed first PR); landing `landings/PLAN-10.md`. A test-side
+  fix: five full runs at a load of 12.6 to 17.6 with no timeout, the rights test at most 1,646 ms; not shown at a load of 40 or more;
+  the form kit's open and save (46 %) is left to a change of `forms/`.
 - PLAN-07 — SUPERSEDED by PLAN-06 deliverable 6 (2026-11-30); row `superseded`, row and spec archived.
 
 ## Decisions
@@ -307,6 +310,17 @@ design question is answered. Later quality sources (further audits, review findi
   landed plans and a split would cost two outlines for no disjoint surface. It is emitted once PLAN-03, 04, 05 and 10
   have landed, or earlier on the operator's word; the lint-scope widening waits for PLAN-03 and PLAN-04. Emit order now:
   PLAN-10 (running), then PLAN-05 (the operator waits for PLAN-10 to land), PLAN-03, PLAN-04, PLAN-11.
+- 2026-12-03 — PLAN-10 landing reconciled (#88 `fe6a168`, seven files; the lane's `#85` is the closed first PR; `landings/PLAN-10.md`;
+  `landing-check` `complete: false`, folded into the Open Defect). Row `running` → `shipped`, `pr` 88. Verified against git, the
+  provider (0 threads, 0 body findings, Sonar 0, gates OK on #85 and #88) and a read-only three-layer leaf; every changed line
+  traces to a deliverable, no assertion was weakened (one marginal narrowing: `toBeVisible` and an `aria-hidden` ancestor), `testTimeout`
+  stays 15,000, the "20 minutes" sentences are gone. Not met or not shown: the rights test at a load of 40 or more; five loaded runs
+  (they ran at 12.6 to 17.6); deliverable 1's investigation is partial (no waitFor row, no CI-versus-local factor, none of the three
+  hypotheses settled). The Done-when did not separate base from head (the base's own run at 85 to 97 had met three of its lines): a
+  spec-authoring finding, carried by lesson `2026-12-03-07-013` (observed red run). Residue folded into PLAN-11 (three document items) and
+  PLAN-05 (one Done-when: read the rights and threat-sheet figures back after the form-kit change); the form-kit cost itself is the
+  operator's call (a plan for `forms/`). 9 candidate messages → 5 new lessons (`2026-12-03-17-001..005`) and one recurrence note on
+  `2026-12-03-07-004`. PLAN-03, 04 and 05 no longer share a running plan; PLAN-03 and PLAN-04 are emittable beside one other plan.
 
 ## Open Defects
 
@@ -323,8 +337,9 @@ design question is answered. Later quality sources (further audits, review findi
   Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry. Recurred a fourth time in
   `quality-improvements-plan-01-shared-kit-010.md` (2026-12-03: `effort`, `review_body_findings_total`,
   `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; the counts describe PR #87 only): folded here too.
-  Four landings in this epic carried the gap; the producer fix (finalize recording the review and Sonar counts) is a
-  plan-marshall matter, not this epic's.
+  A fifth time in `plan-10-rights-test-under-load-010.md` (2026-12-03: the same four keys `unknown`, the manifest had no Sonar
+  step; the provider read 0 threads, 0 body findings and 0 Sonar issues on #88): folded here too. Five landings in this epic
+  carried the gap; the producer fix (finalize recording the review and Sonar counts) is a plan-marshall matter, not this epic's.
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
 
@@ -349,7 +364,11 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   (report of 2026-11-30) — check at the landings of PLAN-01 and PLAN-02 whether it held either merge up. [2026-12-03:
   CodeRabbit reviewed #81 (three rounds) and #82, #84, #86, #87; PLAN-01's note: a bot with a one-review-per-hour allowance
   reviews the new head an hour after a review-fix commit (lesson `2026-12-03-15-004`). Neither merge was held up beyond that;
-  retire after PLAN-03 and PLAN-04.]
+  retire after PLAN-03 and PLAN-04. 2026-12-03, PLAN-10: it DID hold a merge up. CodeRabbit's account-scoped quota notice kept #85
+  waiting about five hours (four armed waits, the same notice for every window after the second, 57 percent of the plan's tokens
+  in 6-finalize), until the operator closed #85 and opened #88 on the same head; the quota did not reset, and the findings of #85
+  came back as foreign unanswered findings at the barrier (lessons `2026-12-03-17-002`, `-003`, `-004`). PLAN-05, 03 and 04 are
+  exposed to the same account quota; keep this Watch until they land.]
 - Unanswered review items (2026-12-03, PLAN-01): #82 merged with one unresolved CodeRabbit thread
   (`web-app/src/lib/components/Dialog.svelte:80`, "accepted announcements can be lost when a dialog closes during the
   pause", Functional Correctness) and #87's `review-gate` reads `merge_allowed: false`, `body_findings_undisposed`
@@ -377,7 +396,10 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   OBSERVED — six runs of PLAN-08, 13 files, 16 to 44 s against 15 s; 2026-12-02: PLAN-09 landed (#79), failures under
   load 12 → 1 (the rights test of `configuration.test.ts`, a residual); 2026-12-03: PLAN-02's pre-push gate saw 4
   configuration-view tests time out at 15 s at a load of about 81 (1.4 to 2.2 s alone), the re-run was green and CI was
-  green on #81; retire after PLAN-01 runs the suite clean and PLAN-10 lands]
+  green on #81; 2026-12-03, PLAN-10 landed (#88): five full runs at a load of 12.6 to 17.6, none timed out, the slowest test at most
+  2,260 ms, the rights test at most 1,646 ms; NOT shown at a load of 40 or more (the base's own run at 85 to 97 had met the 5 s
+  line at 4,848 ms, so the Done-when did not separate base from head); retire after PLAN-05 changes the form kit and the suite is
+  read at a load of 40 or more once]
 - Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
   pass runs at 390 px in the desktop project, not the touch-emulated phone project. The speed-up
   is PLAN-08 (staged 2026-11-30, no test dropped); the coverage choice is still the owner's: drop the German-light
@@ -405,7 +427,9 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   alone (13/13); PLAN-01 still records its own.]
 - Residual (2026-12-02, PLAN-09): the rights test of `views/configuration/configuration.test.ts` can still time out at a
   load of about 40 (19 to 26 s; 15.5 s alone). Its time is the two row-editor dialogs and the save of the whole form;
-  a fix is a component-side or concurrency change, outside PLAN-09. Staged as PLAN-10 (2026-12-02). CI is green.
+  a fix is a component-side or concurrency change, outside PLAN-09. Staged as PLAN-10 (2026-12-02). CI is green. [2026-12-03: PLAN-10
+  landed a test-side fix; the form kit's open and save, 46 % of the test, is the part left, and a change of `forms/` is its only
+  remedy (`landings/PLAN-10.md`).]
 - Architecture data (2026-12-02, PLAN-09 messages 003 and 004): the `documentation` module has no `module_testing`
   profile, and a web-app test (module `audit-notary-web-app-maven`) paired with a web-app component
   (`audit-notary-web-app-npm`) is flagged by the test/impl validator because there is no row in
@@ -419,7 +443,8 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   15), which the plan's Done-when 3 did not allow without the operator's selection; the lane had dropped the Sonar step
   (lesson `2026-12-03-07-008`). Decision for the operator: a small fix-plan or fold into a later plan that touches
   `configuration/period.ts`. The staged PLAN-03, 04 and 05 now require a numeric Sonar read at the head. PLAN-01 (parked,
-  already launched) and PLAN-10 (running) are checked by the orchestrator at their landing.
+  already launched) and PLAN-10 (running) are checked by the orchestrator at their landing. [2026-12-03: PLAN-10's #88 reads 0 open
+  issues and gate OK; the lane had no Sonar step.]
 - Local e2e ports (2026-12-03, PLAN-02 message 015): the mock and dev servers of a local e2e run use fixed ports, so a
   plan's e2e could not run beside the operator's dev server or another plan's worktree (5-execute wall 72 h 29 min against
   30 min worked). Until a plan gives every local run free ports (lesson `2026-12-03-07-010`), `next` does not pair two

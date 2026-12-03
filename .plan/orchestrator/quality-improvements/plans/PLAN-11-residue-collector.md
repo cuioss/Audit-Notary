@@ -137,7 +137,19 @@ Done when:
 
 ## Collected Issues
 
-Appended by the orchestrator at each landing while this spec is staged; none yet beyond deliverables 1 to 5.
+Appended by the orchestrator at each landing while this spec is staged; none beyond deliverables 1 to 5 except:
+
+- From PLAN-10 (#88, `landings/PLAN-10.md`, 2026-12-03), three document points in `doc/development/README.adoc`, § *The rights test and
+  the threat-sheet test*: (a) the sentence "The per-test figures after the change from CI are read from the run of the pull request"
+  promises figures the section never gives: read them from the CI log of #88 (the run of the merge-queue or of the pull request) and
+  record them with the run id, or delete the sentence; (b) the eight parts of the rights test add to 3,297 ms and the total row says 3,299:
+  correct the row or say what the 2 ms are; (c) the "Not met" list does not name that the five runs were made at a load of 12.6 to 17.6
+  against the 30 to 50 the baseline failed at, and the owner's question in `doc/specification/rest-api.adoc` (German-light and phone pass)
+  is not reworded to say it "now concerns the sweep target": add the line and the sentence. Test: `git grep` for the old sentence and the
+  total; no code.
+- From PLAN-10, one decision, not a fix: the form kit's open and save, 46 % of the rights test (`SchemaForm`, about 75 to 80 % of a warm
+  open), is the part PLAN-10 could not remove. Declined here unless the operator stages a plan for `forms/`; PLAN-05's Done-when reads
+  the rights-test figure back after its own form-kit change.
 
 - Not collected, on purpose: the wizard's `values` and `data` stay deep `$state` — they are edited in place and are not
   whole API answers, so `$state.raw` there would be wrong (the leaf's layer-2 reading of "one answer of three" is not a
@@ -170,6 +182,8 @@ Appended by the orchestrator at each landing while this spec is staged; none yet
 - HYPOTHESIS: the sentence for a conflict already exists as a catalogue key, so the announcement needs none of its own —
   confirm/refute at `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` §
   `save.state` (verify-at-outline)
+- OBSERVED: the PLAN-10 section promises CI per-test figures and gives none, and its part table sums to 3,297 ms against a total row of
+  3,299 — read at `doc/development/README.adoc` § *The rights test and the threat-sheet test* (`fe6a168`)
 - Verify-first clause: before scoping, re-read each cited line at the plan's base commit; a finding whose code moved or
   was fixed by PLAN-03, PLAN-04, PLAN-05 or PLAN-10 is dropped and named in the PR body.
 
@@ -197,6 +211,8 @@ Appended by the orchestrator at each landing while this spec is staged; none yet
 - OBSERVED: `web-app/src/lib/incidents/model.test.ts`
 - OBSERVED: `web-app/src/lib/format.ts`
 - OBSERVED: `web-app/src/lib/documents/display.ts`
+- OBSERVED: `doc/development/README.adoc`
+- OBSERVED: `doc/specification/rest-api.adoc`
 - OBSERVED: `web-app/.stylelintrc.json`
 - OBSERVED: `web-app/src/styles/stylelint.test.ts`
 - HYPOTHESIS: `web-app/src/styles/tokens.css`
@@ -211,7 +227,8 @@ Appended by the orchestrator at each landing while this spec is staged; none yet
   list takes its residue too). The operator may emit it earlier; then deliverable 5's scope widening and deliverable 6
   wait for the next run.
 - Overlaps with: PLAN-03 and PLAN-04 (the two message catalogues, appends of different keys; PLAN-03 `views/`
-  directories, none of which this plan edits), PLAN-05 (none: `forms/RowEditor.svelte` is PLAN-05's).
+  directories, none of which this plan edits; PLAN-04 and `doc/specification/rest-api.adoc`, sequenced by the dependency), PLAN-05
+  (none: `forms/RowEditor.svelte` is PLAN-05's).
 - Adjacent to: `forms/RowEditor.firstField`, which PLAN-05 fixes; `web-e2e/tests/configuration.spec.js`, which asserts the
   Oxford-comma list and stays untouched.
 
