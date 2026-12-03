@@ -7882,7 +7882,9 @@ its label inside the holder of its property and the act that adds a threat insid
 kept; measured on 2026-11-30 (median of three full runs), their slowest tests fell from 22.5 and 19.2 s to 3.1 and 7.5 s, and the
 limit (`testTimeout`, `vite.config.ts`) came down to 15 s. Neither a higher limit nor smaller files: the measurements are in
 `doc/development/README.adoc`, _The slowest Vitest files_.
-. *The accessibility sweep is one table of views and costs about 20 minutes of the full end-to-end run.* `a11y-sweep.spec.js` goes
+. *The accessibility sweep is one table of views and runs in a target of its own.* It is not part of the default end-to-end run: the
+sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code, and
+took 39 min 10 s at two shards on CI (`doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). `a11y-sweep.spec.js` goes
 through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs
 (341 tests). Its phone pass sets a viewport of 390 px in the desktop project; the touch-emulated phone project (Pixel 7) runs
 `mobile.spec.js` only. Decided provisionally; the owner may want the German-light pass dropped (about a quarter of the time) or the

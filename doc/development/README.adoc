@@ -77,8 +77,9 @@ Run the sweep target locally after a change to the look or the interaction of a 
 finding; a pull request does not run it. CI runs it after every merge on `main` that changes the web code
 (`e2e-sweeps.yml`, see _Continuous Integration_); its latest findings are checked and fixed with the project skill
 `/e2e-sweep-findings`, and a release is made only on a clean sweep result (xref:releasing.adoc[Releasing]). A unit test
-of the web app has 15 s; the slowest took 8.6 s in a full run on a machine loaded by other projects (2026-12-01), and a test
-that comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
+of the web app has 15 s; the slowest took at most 2.26 s in five full local runs at a load average of 12.6 to 17.6 from
+other projects (2026-12-03, not from CI; no run at a load of 40 or more was made after the last change), and a test that
+comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
 
 The profile `pre-commit` auto-fixes license headers and every configured OpenRewrite recipe (modernisation, not only
@@ -562,19 +563,119 @@ and saves the whole list for everyone" of `views/threats/sheet.test.ts`)
 the row, and adds a right that can be completed" of `configuration.test.ts` (26.0 s)
 |===
 
-The two figures to watch: the slowest test of the first run leaves 6.4 s to the limit of 15 s, and under load the failures
-of the suite went from twelve (load average 30 to 50, before) to one (about 41, after). The one that remains is the rights test
-of `configuration.test.ts`: 32.8 s in the first sharded run, 15.5 s alone and 6.0 s in the first run above after the change,
-26.0 s in the second. Its time is the two dialogs of the row editor (a right and, inside it, its actions) and the save of the
-whole form, which are what it tests; no further query of it costs seconds.
+Under load the failures of the suite went from twelve (load average 30 to 50, before) to one (about 41, after): the
+rights test of `configuration.test.ts`, "edits the actions of a right as a table of one column inside the row, and adds a
+right that can be completed". The work on it and on the slowest test of that run, "changes in its row, keeps the draft
+for the person, and saves the whole list for everyone" of `views/threats/sheet.test.ts` (the threat-sheet test), is the
+next section.
+
+==== The rights test and the threat-sheet test
+
+The figures before the change, 2026-12-02. CI: the head `9b57a17` (the squash merge of #79), read from the run
+`46825965193` of Maven Build for its pull request, whose tree was merged unchanged; CI does not report the load of its
+runner. Local: full runs and single tests through the build server on the developer machine; the load average is
+`uptime` at or just after the start of the run.
+
+[cols="3,2,2,2,3"]
+|===
+|Run |Load average |Rights test |Threat-sheet test |Suite
+
+|CI, `build (25)` / `build (27)`
+|not reported
+|954 / 603 ms
+|1,071 / 801 ms
+|2,963 passed, `Duration` 117.96 s (`build (25)`); slowest test 1,764 ms ("changes the targets, keeps them on the page
+and saves them for everyone" of `views/samm/completion.test.ts`); `configuration.test.ts` 20.4 s, `threats/sheet.test.ts` 9.7 s
+
+|Local full run
+|97.6 at the start, 85.2 during
+|4,848 ms
+|3,360 ms
+|2,963 passed, none timed out, `Duration` 147.0 s; slowest test 5,360 ms ("asks last, keeps the edit across the detour and
+gives it back on the return" of `configuration.test.ts`); `configuration.test.ts` 88.1 s
+
+|Local full run
+|about 23 to 26
+|2,150 ms
+|2,311 ms
+|2,963 passed, `Duration` 62.6 s
+
+|Local, the test alone (`-t`)
+|50.9 / 38.2
+|2,554 ms
+|959 ms
+|-
+|===
+
+The parts of the rights test cannot come from CI: Vitest prints one time per test. They were measured locally with
+`performance.now()` marks in a scratch copy of the test, run three times in one file through the build server (load
+average 27.5 at the start); the scratch file was removed afterwards. Sums of the three runs, *local, loaded 27.5, not from
+CI*:
+
+[cols="4,1,1"]
+|===
+|Part |ms |Share
+
+|Open the view: profile, status, render, the sheet drawn |934 |28 %
+|Outer _Add row_ and the dialog _Access: new row_ |366 |11 %
+|The two label queries `/^Group/` and `/^Repository/` over the row dialog |713 |22 %
+|Inner _Add row_ and the dialog _Rights: new row_ |73 |2 %
+|The options of `/^Rights/` read and the select changed (two label queries) |210 |6 %
+|Inner apply, a role query for _Add to the list_ |161 |5 %
+|Outer apply, a role query for _Add to the list_ |250 |8 %
+|Save and the saved notice |590 |18 %
+|Total of the three runs |3,299 |100 %
+|===
+
+The queries of the test took 41 %; opening the view and the save, which draw and re-derive the whole configuration form,
+46 %, and opening is paid by every test of the file, which is why every test of `configuration.test.ts` slowed down
+together under load. What changed, in the tests only (no runner setting, no view, nothing under `web-app/src/lib/forms/`),
+with every assertion kept and no limit, retry or skip added:
+
+* the rights test: the label queries for _Group_ and _Repository_ look inside the holder of the field (`data-pointer`)
+  in the dialog's own row editor; the two lookups of _Rights_ became one, kept for both uses; the two role queries for
+  _Add to the list_ look inside the editor's own act bar and assert the accessible name (`toHaveAccessibleName`) and the
+  visibility (`toBeVisible`) the role query over the dialog checked;
+* the threat-sheet test: the save act and the line of the save are looked up once and read directly in the waits; the
+  status of the threat is found inside the table of threats.
+
+On the same terms, the original and the changed test alternated three times in one file (*local, loaded 8.65, not from
+CI*): the two inputs fell from 68 to 99 ms to 15 to 25 ms and the options from 28 to 35 ms to 8 to 11 ms; the rights test
+took 486 to 816 ms before and 441 to 505 ms after; the threat-sheet test after its open 94 to 124 ms before and 74 to 80 ms
+after. Opening and saving are unchanged and are the part that cannot be removed in the test: drawn alone, the form kit
+(`SchemaForm`) takes about 75 to 80 % of a warm open, the save is the form turning read-only for the request and
+re-deriving over the value read back (*local, loaded about 4 to 6, not from CI*), and the one change of
+`ConfigurationView.svelte` that kept its behaviour (keeping the schema and the categories when a read brings the same
+ones) gave no gain outside the spread of the runs and was not kept. Making them cheaper needs a change of the form kit.
+
+The five full runs after the change, one after the other on 2026-12-03 through the build server (`module-tests`,
+`npm run test --prefix=web-app`). The load average is the first figure of `uptime` just before each run: the 1-minute
+figure at the start, not a mean over the run. *Local, load 12.6 to 17.6, not from CI*:
+
+[cols="1,1,1,2,1,1,3"]
+|===
+|Run |Load average |`Duration` |Tests |Rights test |Threat-sheet test |Slowest test
+
+|1 |12.61 |50.6 s |2,963 passed, none timed out |830 ms |1,002 ms |1,928 ms, "asks last, keeps the edit across the detour …"
+|2 |13.21 |42.1 s |2,963 passed, none timed out |943 ms |1,611 ms |1,856 ms, "changes the targets, keeps them on the page …"
+|3 |13.38 |63.3 s |2,963 passed, none timed out |1,629 ms |1,875 ms |2,260 ms, "takes at most 100 persons at once …"
+|4 |13.17 |55.9 s |2,963 passed, none timed out |1,246 ms |1,148 ms |2,001 ms, "asks last, keeps the edit across the detour …"
+|5 |17.59 |72.3 s |2,963 passed, none timed out |1,646 ms |1,298 ms |2,107 ms, "leaves out the categories at a glance …"
+|===
+
+The figures to watch: in these runs the rights test took at most 1,646 ms (target under 5 s), the threat-sheet test at most
+1,875 ms (target under 7.5 s) and no test more than 2,260 ms, 12.7 s below the limit of 15 s. These runs were made at a
+load average of 12.6 to 17.6, the before-change full run at 85 to 97: the two sets do not compare like for like, and the
+fall from 4,848 to at most 1,646 ms is not the effect of the change alone. The per-test figures after the change from CI
+are read from the run of the pull request.
 
 Not met:
 
-* No figure was taken on an idle machine; every local figure carries the load it ran under, and the baseline comes from CI.
-* No test above 7.5 s: the slowest took 8.6 s in the first run above. Whether every changed file stays under 5 s on an idle
-  machine was not measured.
-* Five clean runs of the whole suite on a loaded machine were not made: there are the three clean runs above (the first
-  and the two Vitest steps) and one with a single time-out.
+* The rights test under 5 s at a load average of 40 or more is not shown: no run at a load of 40 or more was made after the
+  change. The last figure measured under such a load is the one before it: 4,848 ms at 85 to 97.
+* No figure was taken on an idle machine; every local figure carries the load it ran under.
+* Opening and saving the configuration form, 46 % of the rights test at a load of 27.5, were not made cheaper: that needs
+  a change of the form kit (`web-app/src/lib/forms/`), which was not part of this work.
 
 === End-to-end suite
 
