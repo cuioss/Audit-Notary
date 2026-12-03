@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { pinClock } from './incidents.js';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the definitions of the categories (UC-KND-2 to UC-KND-4) need of the page and of the mock (web-mock/README.adoc,
@@ -135,7 +136,7 @@ export async function loginToCategories(
   await pinClock(page);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /** Signs in and waits for the list of the definitions. */

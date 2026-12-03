@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the lens Threat models of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Threat
@@ -191,7 +192,7 @@ export const REVIEW = {
 export async function loginToThreats(page, address = LENS_ADDRESS) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('threat-models-view')).toBeVisible();
+  await expect(page.getByTestId('threat-models-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**

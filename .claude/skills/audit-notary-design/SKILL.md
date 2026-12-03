@@ -199,8 +199,11 @@ Decided against a lens; do not raise these again:
    needs the same validation before it lands: with the validator of the `dataviz` skill where your agent has that
    skill, otherwise with a colour-vision-deficiency simulation of the chart and the contrast test in `tokens.test.ts`.
    Never ship one unvalidated.
-4. For a page in a new lens, decide which template it is (`DashboardPage`, `TriagePage`, `ObjectPage`, `WizardPage`)
-   and which levels the chain has.
+4. For a page in a new lens, decide which template it is (`DashboardPage`, `TriagePage`, `WizardPage`) and which levels
+   the chain has; an object is a `Sheet` in the last column of a `TriagePage`, never a template of its own. A choice of
+   several options shown at once is a `CheckboxGroup` of the closed vocabulary (a `fieldset` and its `legend`, native
+   checkboxes, the label as the target), never a row of toggles or a list of its own; a folded section that keeps its
+   place in the heading outline is a `Disclosure` with `heading`.
 5. A page of the access flows (`/login`, `/signed-out`, `/login-problem`) stands outside the shell: it is a `WizardPage`
    in the `GateFrame` (the name above one column on the desk, no rail, no session), with the notice of local test
    accounts when the installation has them. It is built, not designed again.
@@ -214,13 +217,20 @@ Decided against a lens; do not raise these again:
 - No cards inside a sheet, no sheet inside a sheet. Sections are divided by space and hairlines, not by boxes.
 - List columns lie on the desk; only the object column holds a sheet.
 - What stands in a sheet asks the width of its container (`@container`), not of the window: the sheet's width depends on
-  the columns beside it. The window's width is for the shell and the templates, and for the size of a target on a phone.
+  the columns beside it. The window's width is for the shell and the templates; the size of a target follows the one
+  phone trigger through `--target-min` (§3 Forms).
 - A read that fails says so where its content would stand and offers *Try again* (`common.retry`), as `RisksView` does;
   a page never stays at *Loading…*.
 
-**Colour** (only through `tokens.css`; a colour literal anywhere else fails the build. A colour mixed in a component
-with `color-mix()` passes the lint but is a new colour all the same: it goes into `tokens.css`, with its pairs in
-`tokens.test.ts`.)
+**Colour** (only through `tokens.css`; stylelint fails the build on a named colour anywhere and, outside `tokens.css`, on
+a hex colour and the functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`,
+and in the kit outside `tokens.css` on `color-mix()` as well. A colour mixed in a view or written with `color()`, which the
+lint lets pass, is a new colour all the same: it goes into `tokens.css`, with its pairs in `tokens.test.ts`. The kit's
+stylelint also bans an `outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values,
+`outline-style: none` and an `outline-width` of one of these zeros, `all` at any position of a `transition` or a
+`transition-property` (both guards self-tested in `src/styles/stylelint.test.ts`), a `z-index` that is a bare integer and a
+`font-size` in `px` (not the `font` shorthand); a deliberate exception should carry a disable comment with its reason,
+which the lint does not check.)
 
 - Signature ink (`--color-brand`) is the one accent: the primary act, the selection, the focus ring, links.
 - Seal gold (`--color-seal`) is for seals only: the released seal, the sealed state label, a release line in the
@@ -239,7 +249,12 @@ with `color-mix()` passes the lint but is a new colour all the same: it goes int
 - Inter is for everything around the record: controls, labels, meta.
 - No labels in capitals, no `A · B · C` meta strings (use a `<dl>` of terms), no arrow appended to a link text.
 - Monospace (`Chip`) only for what is compared or copied: tags, pseudonyms, blob ids; and the text of a file that is edited as
-  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition).
+  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition). A `Chip` is
+  never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
+  (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
+  narrow column leaves no other room.
+- A font size is a type token (`--text-3xs` … `--text-display`), never pixels. The lint bans `px` in the kit's `font-size` only; a `rem`
+  literal passes it and is caught in review.
 
 **Tags** (the grammar of `pm-web-app`)
 
@@ -275,24 +290,39 @@ with `color-mix()` passes the lint but is a new colour all the same: it goes int
 it here)
 
 - The focus follows the act. When an act removes or replaces the element that has the focus (a row removed, a step
-  swapped, a conflict decided, an entry retired, a person erased, a release made), the focus goes, after `await tick()`, to
-  what now stands in its place: the next row or the search of the list, the heading of the new step, the notice of the
-  result. `ConflictPanel` and `DataTable` do it this way; the focus never falls back to the page.
+  swapped, a conflict decided, an entry retired, a person erased, a release made), the focus goes to what now stands in its
+  place: the next row or the search of the list, the heading of the new step, the notice of the result. The piece that
+  carries it is `focusAfter(next, fallback)` (`web-app/src/lib/focus.ts`): it waits for the page to be drawn again and
+  focuses the first given element (or getter) that still stands in the page, else the fallback, else nothing; the focus
+  never falls back to the page. Use it, not an `await tick()` of your own.
+- One place for announcements: the announcer (`shell/announcer.svelte.ts`, `announce(text, { assertive })`), whose polite
+  and assertive regions the root layout draws on every page (`LiveRegions`). It says end states only (kept, refused, the
+  count a filter leaves), never a state in between; a live `Notice` and `SaveState` speak through it. What is accepted
+  waits 50 ms in a queue of its region, each text once, and a later `announce` does not cancel an earlier one; an empty
+  one only empties the region. No view draws a live region or a `role="status"` of its own: the page under a modal is
+  inert, so every modal `Dialog` draws regions of its own and is the current announcement scope while it is open
+  (`enterAnnouncementScope` / `leaveAnnouncementScope`), and `announce` says there what is said meanwhile (the scope is
+  the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it);
+  the command palette keeps its search region besides. An object whose heading takes the focus for the person's own act
+  is not announced besides.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
   control that was chosen, although the address changes.
 - A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).
-- The focused element is never hidden under the sticky top bar, the status of a sheet or the bottom bar.
+- The focused element is never hidden under the sticky top bar, the status of a sheet or the bottom bar. A bar is at least
+  `--bar-height` high and grows with the font size; a sticky offset or a scroll padding uses the height the bar publishes
+  (`--top-bar-height`, `--bottom-bar-height`, `shell/barHeight.ts`), never `--bar-height`.
 
 **Motion**
 
 - Only in answer to an act, plus the one orchestrated moment: the seal pressed on a release (`--duration-seal`), the
-  same press for `MaturitySeal` and `ReleaseSeal`.
+  same press for `MaturitySeal` and `ReleaseSeal`, and the colour answer to a pointer (hover, press), at
+  `--duration-fast`.
 - Everything collapses to 0 ms under reduced motion.
 
 **The mascot**
 
 - Only on calm surfaces: an empty Due list, a finished release, the signed-out page.
-- Never in incidents, deadlines, warnings or errors.
+- Never in incidents, deadlines, warnings or errors, nor beside an attention notice.
 
 **Forms** (the form kit, `web-app/src/lib/forms/`, AUN-WEB-4)
 
@@ -311,11 +341,22 @@ it here)
   column a row stands as a block of its columns, so nothing scrolls sideways.
 - A `Dialog` is at most as tall as the room under its top margin (`max-block-size` from the window height, the margin and one
   `--space-4`) and scrolls inside; a dialog with a long body (a row editor) adds no limit of its own. What the `dialog`
-  guide of `modern-web-guidance` asks of every dialog (where the focus starts, one way to close, the heading as its name)
-  is done once in `Dialog` for all its uses, never in a consumer.
-- A link or a summary that stands in a table or a record is a target of 44 px on a phone (`min-block-size` in the phone
-  media query). The phone is the one query of `tokens.css` (`max-width: 767px`); a component sets no breakpoint of its
-  own for its targets.
+  guide of `modern-web-guidance` asks of every dialog is done once in `Dialog` for all its uses, never in a consumer: the
+  heading names it (`aria-labelledby`); a consumer only names the field it opens on (`initialFocus`, an element or a
+  getter: the password of `StepUpDialog`, the first field of a row editor); the native `close` event is the one path to
+  `onclose`; a scroll past its end or on its backdrop stays off the page (`overscroll-behavior: contain` on `dialog:modal`,
+  and on `::backdrop` with `overflow: hidden`, which makes the backdrop a scroll container); it says what is announced while
+  it is open in live regions of its own (§3 Focus). A confirmation of a danger act has one
+  layout: the way out first, then the danger act (`TableField`, `LeaveGuard`).
+- A web address is typed in a `TextField` of the type `url`.
+- A target is sized from `--target-min` (24 px, 44 px under the phone trigger), never from a breakpoint of the component.
+  The phone trigger is the one query of `tokens.css`, `@media (max-width: 767px), (pointer: coarse)`: a narrow window or a
+  coarse pointer, so a touch tablet gets 44 px targets and a desktop window with a mouse stays compact. A link that stands
+  in a table, a record or a notice takes `Link touchTarget` (`true`, `always`, `flush`); a view does not reach into
+  `.link` for it.
+- A component's look is changed by its props and custom properties (`Button inline`, `reasonAlign`; `Link look`,
+  `touchTarget`, `hoverUnderline`, `truncate`; `--link-display`, `--link-min-block-size`, `--link-quiet-hover-color`;
+  `Chip breakable`), never by a `:global` reach into its classes.
 - Every sheet that edits asks before it is left while it holds changes that are kept nowhere: the generic `DocumentSheet`
   as well as the sheet of a new object. It uses the guard of `lib/documents/`: `LeaveGuard`, or `guardLeaving`
   (`leave.ts`) where the sheet asks in a dialog of its own (`NewDocumentSheet`, `EntrySheet`, `ProfileView`); no view
@@ -364,13 +405,18 @@ below, which is what this app adds, before you hand a change over.
       a new object's heading.
 - [ ] A chart has a legend for two series or more, direct labels where few, and the same figures as a table.
       A chart is drawn at the width it has on the page (`bind:clientWidth`), never scaled down as a whole, so its text keeps
-      its size on a phone; the first and the last axis label stay inside the figure.
+      its size on a phone; the first and the last axis label stay inside the figure, and the thinning of the labels
+      measures them where they are drawn (`TrendLine`: the first and the last at the edges).
 - [ ] Forced colours: the component still shows its state and its focus (`@media (forced-colors: active)`). A state or a
       focus drawn only with a background or a `box-shadow` is gone there: keep the transparent outline of `base.css`,
-      and draw the state with an outline or a border in a system colour (`NavRail`: `outline: 2px solid Highlight`).
+      and draw the state with an outline or a border in a system colour (`NavRail`: `outline: 2px solid Highlight`). An
+      `Icon` paints its mask in `CanvasText`, or in its holder's forced colour where `preserve-parent-color` is known
+      (Chrome and Edge 106+, a progressive enhancement; `doc/concepts/visual-design.adoc`, Open Questions).
 - [ ] By keyboard, after every act the focus stands on something you can see (§3 Focus).
-- [ ] Phone (390 px): nothing scrolls sideways, targets are 44 px (a link in a stacked row or in a head gets its
-      padding, not a box), the status of a sheet stays above the record.
+- [ ] Phone (390 px) and a coarse pointer at any width (the one phone trigger, `(max-width: 767px), (pointer: coarse)`):
+      nothing scrolls sideways, targets are 44 px from `--target-min` (a link in a stacked row or in a head gets its
+      padding through `Link touchTarget`, not a box), the status of a sheet stays above the record. A desktop window with
+      a mouse from 768 px keeps the compact targets of 24 px at least.
 - [ ] Notices of a page of sections stand in the width of the sections; a name of a table row is never broken between its
       words, an id or a reference (`Chip`) is never broken in the middle; the mascot is gone while a refusal or an error
       shows; a radio group's target is its label (44 px on a phone), not the 13 px glyph.

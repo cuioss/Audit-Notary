@@ -22,12 +22,14 @@ owner.
 
 |`src/styles/`
 |Design (`doc/concepts/visual-design.adoc`): `tokens.css` (the token names of `pm-web-app`, pinned by commit in its
-header, with Audit Notary's own values), `base.css` (Inter and Source Serif 4), `layers.ts`;
+header, with Audit Notary's own values), `base.css` (Inter and Source Serif 4 with their metric-matched fallback faces, the
+`scroll-padding-block` by the heights the bars publish, `--top-bar-height` and `--bottom-bar-height`, the focus outline under
+forced colours), `layers.ts`;
 `tokens.test.ts` checks both themes for WCAG 2.1 AA
 
 |`src/lib/brand/`
 |Branding: name and descriptor keys, the mark (provisional, `doc/concepts/brand.adoc`), the wordmark, the mascot
-(the notary bear, `mascot-notary.png`, a derivative of `doc/resources/brand/mascot-notary-source.png`)
+(the notary bear, `mascot-notary.webp` with `mascot-notary.png` as the fallback, a derivative of `doc/resources/brand/mascot-notary-source.png`)
 
 |`src/lib/i18n/`
 |Texts: the catalogue of `GET /api/v1/messages`, cached per application version; the ICU subset in `format.ts`;
@@ -47,9 +49,10 @@ handler (`StepUpHandler` in `stepUp.ts`, with `StepUpDialog`) through which ever
 sent
 
 |`src/lib/shell/`, `src/lib/templates/`, `src/lib/components/`
-|The shell (rail, top bar, bottom bar, command palette with the document search), the page templates (`TriagePage`,
-`ObjectPage`, `DashboardPage`, `WizardPage`, and the window of columns in `columnWindow.ts`) and the closed vocabulary of
-components (_The Component Kit_)
+|The shell (rail, top bar, bottom bar, command palette with the document search, the announcer `announcer.svelte.ts`
+whose two live regions `LiveRegions` draws from the root layout), the page templates (`TriagePage`, `DashboardPage`,
+`WizardPage`, and the window of columns in `columnWindow.ts`) and the closed vocabulary of components (_The Component Kit_);
+`src/lib/focus.ts` holds `focusAfter`
 
 |`src/lib/forms/`
 |The form kit (AUN-WEB-4): `SchemaForm` and its fields (`DateTimeField`, `TableField` with the `DataTable` and its `RowEditor`,
@@ -184,10 +187,26 @@ is a table of one column (point 126 of the register)
 |A table of facts read row by row; on a narrow column a row stands as a block of labelled lines
 
 |`Disclosure`
-|Content folded behind its summary, the native `<details>`
+|Content folded behind its summary, the native `<details>`; with `heading` the summary is a section heading of that level
+that wraps a button with `aria-expanded`, so a folded section keeps its place in the outline, and the folded content is
+`hidden="until-found"`, which a search of the page opens where the browser knows it (`beforematch`)
 
-|`TriagePage`, `ObjectPage`, `DashboardPage`, `WizardPage`
-|The page templates: the chain of columns (lens, list, object), one object, a launcher, a flow of at most 720 px
+|`CheckboxGroup`
+|A multi-select shown at once: native checkboxes in a `fieldset` whose `legend` names the set, the whole label as the target;
+with an `error`, every checkbox carries `aria-invalid`
+
+|`focusAfter` (`focus.ts`)
+|The focus after an act that removes or replaces the focused element: after the page is drawn again, the first given element
+that still stands in the page, else the fallback, else nothing
+
+|The announcer (`shell/announcer.svelte.ts`, `LiveRegions`)
+|The one place for announcements: a polite and an assertive live region drawn by the root layout on every page, inside and
+outside the shell; `announce()` says end states only, queued per region for 50 ms, each text once; a modal `Dialog` draws
+regions of its own and is the current scope while it is open (`enterAnnouncementScope`, `leaveAnnouncementScope`)
+
+|`TriagePage`, `DashboardPage`, `WizardPage`
+|The page templates: the chain of columns (lens, list, object; the object is a `Sheet` in the last column), a launcher, a flow
+of at most 720 px
 
 |`DocumentSheet`, `NewDocumentSheet`, `DocumentReleaseView`
 |The generic sheet of a document with the steps of its workflow, the form of a new document, and the release page on the
@@ -201,7 +220,9 @@ addresses of a lens that has its own (the ISMS)
 `{@html}`
 
 |`Dialog`
-|A modal on the native `<dialog>`: the focus is trapped and Escape closes it
+|A modal on the native `<dialog>`: the focus is trapped and Escape closes it; named by its heading (`aria-labelledby`),
+`initialFocus` for the field it asks for, and the native `close` event as the one path to `onclose`; a scroll on it or on its
+backdrop stays off the page behind it
 |===
 
 The remaining vocabulary (`Sheet`, `SheetHead`, `StageTabs`, `HistoryList`, `SaveState`, `Notice`, `Chip`, the charts and the
@@ -333,10 +354,25 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
 
 == Rules the Build Enforces
 
-* No colour literal outside `tokens.css` (stylelint, `tokens.test.ts`).
+* In the CSS and Svelte files below `src/`: no named colour, and outside `tokens.css` no hex colour and none of the
+  functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()` (stylelint;
+  `tokens.test.ts` checks the hex colours and `rgb()`, `rgba()`, `hsl()`, `hsla()` and `oklch()` in the TypeScript sources as
+  well). The `color()` function is not banned.
+* In the kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/`, `src/styles/`) stylelint also bans `color-mix()`
+  outside `tokens.css`; an `outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values,
+  `outline-style: none` and an `outline-width` of one of these zeros; `all` at any position of `transition` or
+  `transition-property` (the self-test of the outline and transition guards is `src/styles/stylelint.test.ts`); a `z-index`
+  that is a bare integer; and a `font-size` in `px` (not the `font` shorthand). It does not ban a font size in `rem` or `em`.
+* No kit component reaches into the classes of a `Button` or a `Link` with `:global` (`components.test.ts`, _the styling API of
+  the kit_), whether a modifier (`.btn--ghost`) or an element (`.btn__reason`); it sets their props or custom properties. `GridTable`'s `td .btn` is the one reach-in left
+  (`doc/concepts/visual-design.adoc`, _Open Questions_).
 * No literal text in markup and no raw controls in views and in the form kit (`scripts/text-literal-lint.mjs`); every text is a catalogue
   key, and both languages hold the same keys (`catalogue.test.ts`).
 * No `style` attribute in markup: `style-src 'self'` (AUN-WEB-8) admits styles set through the CSSOM (`style:`)
   only.
 * The build carries the policy `<meta>` with the bootstrap hash and loads nothing from another origin
   (`scripts/check-build-output.mjs`).
+
+Beyond what the build checks: a font size is a type token, not a `rem` literal, and a deliberate exception to a lint rule (the
+user units of an SVG drawing) carries a disable comment with its reason. Neither stylelint nor ESLint requires the reason; the
+review does.

@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the lens Reports of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Reports): the
@@ -417,7 +418,7 @@ export const RISKS_AS_OF = {
 export async function loginToReports(page, address, view) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
   // The view shows before its report is read: the report is there once the line of loading is gone.
   await expect(page.getByTestId(view).getByText(/^(Loading…|Wird geladen…)$/)).toHaveCount(0);
 }

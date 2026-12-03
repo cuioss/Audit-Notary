@@ -9,7 +9,7 @@ xref:../README.adoc[Audit Notary documentation] » Concepts
 
 Audit Notary is a form-based application: every document is edited in a form generated from its category's schema
 (xref:web-app.adoc#_forms_from_schemas[Web App, Forms from Schemas]). This page records how it looks and why. It keeps
-the structure of `pm-web-app` — the shell, the four page templates, the closed vocabulary of components, the tag
+the structure of `pm-web-app` — the shell, the page templates, the closed vocabulary of components, the tag
 grammar and the column engine (xref:web-app.adoc[Web App]) — and replaces its visual language with one of its own,
 grounded in what the application is: a notary's office for security documents.
 
@@ -147,6 +147,59 @@ palette of the data-visualisation method used here, validated against both sheet
 and normal-vision separation; in the light theme four of them stay below 3:1 against white, so every chart states its
 values in text or a table as well.
 
+The geometry of the shell and of a target has tokens of its own, so that no component sets a breakpoint of its own for it:
+
+[cols="2,1,4"]
+|===
+|Token |Value |What it sets
+
+|`--bar-height`
+|56 px
+|The least height of the top bar and of the phone's bottom bar (`min-block-size`): a bar is 56 px high at the default font
+size and grows with a larger one. Each bar publishes the height it really has on the root, `--top-bar-height` and
+`--bottom-bar-height` (`publishBarHeight` in `shell/barHeight.ts`, a `ResizeObserver`); until it does, both tokens fall back
+to `--bar-height`. A sticky band (the status of a sheet, the head of a triage page) stands below `--top-bar-height`, and
+`scroll-padding-block` on the page (`base.css`) scrolls a focused element or an anchor out from under both bars by the
+published heights.
+
+|`--target-min`
+|24 px; 44 px under the phone trigger
+|The smallest target of a control or of a link that stands on its own. 24 by 24 CSS pixels is WCAG 2.2 success criterion
+2.5.8 (link:https://www.w3.org/TR/WCAG22/#target-size-minimum[Target Size (Minimum)]); 44 by 44 is the size of 2.5.5
+(link:https://www.w3.org/TR/WCAG22/#target-size-enhanced[Target Size (Enhanced)]). `--control-height` rises from 34 to 44 px
+with it.
+
+|`--inset-phone`
+|16 px (`--space-4`)
+|The inset from the window's edge on the phone: the shell's notices, the top bar and the pages stand on the same line.
+|===
+
+*The one phone trigger* is `@media (max-width: 767px), (pointer: coarse)` in `tokens.css`: a window narrower than the tablet,
+or a coarse primary pointer at any width (the `pointer` media feature,
+link:https://www.w3.org/TR/mediaqueries-4/#pointer[Media Queries Level 4]). A tablet or a laptop with a touch screen as its
+primary pointer gets 44 px targets at every width; a desktop window with a mouse stays compact down to 768 px. `Toggle`,
+`SegmentedControl`, `CheckboxGroup` and a `Link` with `touchTarget` take their size from the tokens. The layout of the phone (the bottom bar in place of the rail, the
+one column) still follows the width alone.
+
+A component inside a sheet asks the width of the sheet, never the window's: the frame of a `Sheet` is a size container
+(`sheet-frame`), so in a column it is as narrow as the column. The margin stands beside the record from a frame of 760 px, the
+record keeps less of its paper's edge below 600 px, and the record itself is a size container (`sheet`) that the kit's rules
+inside it ask (`SheetHead`, `DeadlineClock`, `StageTabs`). A full height is `100dvh` or `100svh`, never `100vh`, so that the
+bars of a phone's browser do not cover the bottom of the page.
+
+The kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/` and `src/styles/`) keeps its rules by stylelint
+(`web-app/.stylelintrc.json`): no named colour anywhere; outside `tokens.css` no hex colour, none of the colour functions
+`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, and no `color-mix()` either (the
+`color()` function is not on the list: a colour written with it is a new colour all the same and goes into `tokens.css`); no
+`outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values, no `outline-style: none` and no
+`outline-width` of one of these zeros, so that none of these values takes away the outline that forced colours paint on a
+focus; no `transition: all`, with `all` at any position of the list of `transition` or `transition-property`
+(`src/styles/stylelint.test.ts` runs the outline and transition guards against the shapes they must reject and accept); no
+`z-index` that is a bare integer (a layer token instead); no `font-size` in `px` (the `font` shorthand is not checked). The
+lint lets a font size in `rem` or `em` pass: that a font size is a type token is a rule of the review (_Type_), not of the build. A
+deliberate exception (the user units of an SVG drawing) should carry a disable comment with its reason; the lint does not
+require one.
+
 == Type
 
 * *Inter* for the interface (taken over from `pm-web-app`), with tabular figures.
@@ -156,8 +209,18 @@ values in text or a table as well.
   Font License 1.1 (link:https://github.com/adobe-fonts/source-serif/blob/4.005R/LICENSE.md[`LICENSE.md` of
   `adobe-fonts/source-serif`, release 4.005R]).
 * No labels in capitals, no strings of facts joined by dots: facts are a list of terms and values.
+* Every font size is a type token (`--text-3xs` … `--text-display`), never a pixel value, so the text follows the size the
+  person set in the browser. The two steps below `--text-xs`, `--text-2xs` (11 px) and `--text-3xs` (10 px), are for what
+  is not running text: the initials of an avatar, a key hint, the tick labels of a chart.
+* Until the two files are loaded the page is set in fallback faces matched to their metrics (`size-adjust` and the ascent and
+  descent overrides in `base.css`, measured from the files), so the text does not jump when the file swaps in.
 * Monospace only for what a person compares or copies: release tags, pseudonyms; and for the text of a file that is edited as text,
-  where the columns carry the meaning (the files of a category's definition, a `TextArea` set as `code`).
+  where the columns carry the meaning (the files of a category's definition, a `TextArea` set as `code`). An identifier
+  (`Chip`) is never broken inside a part (each part is a span of its own with `white-space: nowrap`, so not even after a
+  hyphen): it moves to a line of its own, and an identifier of several parts (the release tag `policies/<id>/v3`) may wrap
+  after a slash between its parts (`<wbr>`, which adds no character to a copy). The variant `breakable` lets a long
+  identifier break at any character (`overflow-wrap: anywhere`), for a narrow column that has no other room (a blob id in a
+  stacked row).
 
 == What Stays from pm-web-app
 
@@ -165,7 +228,9 @@ The shell (rail, top bar with the one breadcrumb, bottom bar on the phone, comma
 connection state, by the owner's decision — the event stream reconnects by itself instead), the templates, the closed
 vocabulary of components with no raw control in a view, the tag grammar (a box means "needs you", a dot means "for
 information"), one primary act per screen, a disabled control that stays focusable and says why, the column window,
-the focus moved to a new object and announced, light, dark and system themes.
+the focus moved to a new object (its heading, which says it, so nothing is announced besides; _Focus and Announcements_), light,
+dark and system themes. The top bar is opaque (`--color-bg-app`, no translucency and no blur), so the contrast pairs that
+`tokens.test.ts` checks hold on it too, whatever the page scrolls under it.
 
 == The Forms
 
@@ -180,8 +245,31 @@ team and role, never a name), a box for what needs the person (*not found*, *unk
 The AsciiDoc preview sits under its source behind a hairline margin; it is the server's rendering, cut to an allow-list
 and drawn with the app's own elements.
 
+A field for a web address is a `TextField` of the type `url`. A choice of several options at once is a `CheckboxGroup`: native
+checkboxes in a `fieldset` whose `legend` names the set, the whole label as the target, at least `--target-min` high; while it
+holds an error, every checkbox carries `aria-invalid`, as the group takes no invalid state. A folded section that must keep its
+place in the heading outline is the heading variant of `Disclosure`: a heading of the level the prop names, wrapping a button
+with `aria-expanded` and `aria-controls`; the folded content stays in the page as `hidden="until-found"`, so where the browser
+knows the value a search of the page or a link into it opens the section (the `beforematch` event), as it opens a native
+`<details>`. A browser that does not know it reads the attribute as plain `hidden` and keeps the section folded until its
+button opens it; MDN's browser-compat-data (`html/global_attributes.json`, `hidden.until-found`) lists Chrome and Edge 102,
+Firefox 148 and Safari 26.2 (partial), so it is a progressive enhancement (_Open Questions_). A mark beside a field
+(*Retired*, *Not found*, *Unknown person*) is part of the field's description (`aria-describedby`), in `TextField`, `Select` and every picker built on them.
+
 A dialog (`Dialog`) is never taller than the room under its top margin (the window less that margin and one step of space);
-what does not fit scrolls inside it, so a long row editor never runs past the lower edge, on a phone as on a desk.
+what does not fit scrolls inside it, so a long row editor never runs past the lower edge, on a phone as on a desk. The dialog
+contract is kept once, in `Dialog`: it is named by its visible heading (`aria-labelledby`); `initialFocus` names the field it
+opens on (the password of the identity dialog, the first field of a row editor), instead of the close button; however it
+closes (the close button, Escape, `open` set to `false`), the native `close` event is the one path to `onclose`, which runs
+once per close; and a scroll past its end or on its backdrop does not scroll the page behind it
+(`overscroll-behavior: contain` on the modal dialog, and on `::backdrop` together with `overflow: hidden`, because the
+property applies to scroll containers only and the backdrop is none by default;
+link:https://drafts.csswg.org/css-overscroll-1/#overscroll-behavior[CSS Overscroll Behavior Module Level 1, "Applies to:
+scroll container elements"], and the pattern of
+link:https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/prevent-page-scroll-under-modal-dialog[Prevent
+the Page Underneath a Modal Dialog from Scrolling]; a progressive enhancement). While it is open it says what is announced
+in regions of its own (_Focus and Announcements_). A confirmation of a danger act has one layout, in `TableField` as in
+`LeaveGuard`: the way out first, then the danger act.
 
 == The Documents Lens
 
@@ -455,6 +543,38 @@ empty state without access are refusals and show none.
 The confirmation of a release, a transition or a save is one dialog, "Confirm your identity", owned by the step-up
 handler (`src/lib/stepup/`); its button names the domain act ("Release", "Submit for review"), never the method.
 
+== Focus and Announcements
+
+*The focus follows the act.* An act that removes or replaces the element that has the focus (a row removed, a list read again,
+a step taken) moves the focus with `focusAfter(next, fallback)` (`web-app/src/lib/focus.ts`): it waits until the page is drawn
+again, then focuses the first of the given elements that still stands in the page, else the fallback. A getter is called only
+after the page was drawn, so it finds what now stands in the place of the old element. When neither stands in the page,
+nothing happens: the focus is never thrown back to the page by force.
+
+*One place for announcements.* The announcer (`web-app/src/lib/shell/announcer.svelte.ts`) holds a polite and an assertive live
+region. The root layout draws both (`LiveRegions`) on every page, inside the shell and outside it (the login, the login problem,
+a failed start), from the first render, so what is written into them later is a change of a region that already exists.
+An accepted announcement waits in a queue of its region for a pause of 50 ms and is then written: what another producer
+announces to the same region within that pause is added to the queue, each text once, and does not cancel what is already
+waiting. An announcement of nothing only empties the region. `announce()` says *end states only*: a save that was kept, a
+refusal, the count of what a search found or that it found nothing. A state in between (*Changed*, *Keeping it for you*) is shown and not said. So:
+
+* a live `Notice` speaks through the announcer, assertively for the danger tone, and carries no role of its own;
+* `SaveState` is shown and is no `role="status"`: *Saved for you*, *Saved for everyone* and a failed save are announced;
+* the person picker announces the count of the persons its filter leaves, or the sentence that none is left, once for the same
+  text while the search goes on; once the search is cleared, the next outcome is said again, even in the same words;
+* a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
+
+The page under an open modal dialog is inert and its regions are not read. The announcer therefore keeps a stack of scopes,
+the root layout's regions at the bottom (`createAnnouncementRegions`, `enterAnnouncementScope`, `leaveAnnouncementScope`):
+every modal `Dialog` draws a polite and an assertive region of its own inside the dialog (`LiveRegions`, test ids
+`dialog-announcer-polite` and `dialog-announcer-assertive`), enters their scope when it opens with `showModal()`, and leaves it
+when it closes or goes away. What is announced while a modal is open is said in the regions of the dialog on top; `announce()`
+keeps its signature, so no caller needs to know where it stands. The scope is chosen when the text is written, not when it is
+announced: a text still waiting in its 50 ms pause when the dialog closes is written into the scope that is current then, the
+dialog under it or the root layout's regions. The command palette keeps its search region besides
+(`search-live`).
+
 == Accessibility
 
 * WCAG 2.1 AA in both themes, checked by `tokens.test.ts` and by axe-core on every view in `web-e2e`; no violation of
@@ -464,8 +584,28 @@ handler (`src/lib/stepup/`); its button names the domain act ("Release", "Submit
 * The seal's practices are links whose accessible name starts with the abbreviation drawn beside them and goes on
   with the practice's name, score and target, so the visible label is part of the name (WCAG 2.1 success criterion
   2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]).
-* Motion answers an act or marks the one release moment; under `prefers-reduced-motion` it is off. In forced-colours
-  mode the seal and the meters fall back to system colours.
+* Motion answers an act or marks the one release moment, and the colour answer to a pointer (hover, press) is allowed
+  motion too, at `--duration-fast`; under `prefers-reduced-motion` it is off.
+* A target is at least `--target-min` (_Tokens_). A link that stands on its own takes its target from `Link`'s `touchTarget`
+  (`true` from the token, `always` 44 px at every width, `flush` 44 px under the phone trigger while it keeps the height of
+  its line), never from a rule of the view.
+* A busy button stays focusable and says that it cannot be taken now (`aria-disabled`), and ignores clicks until its act has
+  run; under the pointer it keeps its look, as the hover rule of every variant leaves out `:disabled` and
+  `[aria-disabled='true']`.
+* Forced colours drop every shadow
+  (link:https://www.w3.org/TR/css-color-adjust-1/#forced-colors-properties[CSS Color Adjustment Module Level 1, properties
+  affected by forced colors mode]), so a focus drawn as a ring alone would be gone there. Every element that takes the focus
+  keeps a transparent outline (`base.css`), which the system paints in its own colour, and every component draws its state in a
+  system colour of its own: an icon keeps its glyph and paints it in `CanvasText`, or, where the browser knows
+  `forced-color-adjust: preserve-parent-color`, in the forced colour of what holds it (`currentcolor` under `@supports`), so an
+  icon in a link takes the link's colour (link:https://www.w3.org/TR/css-color-adjust-1/#forced-color-adjust-prop[CSS Color
+  Adjustment Module Level 1, the `forced-color-adjust` property]; MDN's browser-compat-data,
+  `css/properties/forced-color-adjust.json`, lists the value for Chrome and Edge 106 only, so it is a progressive enhancement,
+  _Open Questions_); the switch draws its thumb in `CanvasText`
+  and, when on, its track in `Highlight`; the chosen segment, the chosen answer and the selected row of a list are marked by a
+  `Highlight` border, apart from the focus outline; the active lens is outlined in `Highlight` in the rail and in the bottom
+  bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` checks each under the
+  emulation of forced colours.
 * The phone keeps every act: the save band stays above the record, the answers take two columns, the margin follows
   the record.
 
@@ -473,7 +613,8 @@ handler (`src/lib/stepup/`); its button names the domain act ("Release", "Submit
 
 As the brand rules have it (xref:brand.adoc#_the_mascot[Name and Brand, The Mascot]): only on calm surfaces — the empty
 Due list, the signed-out page and a finished release, where the notary stands beside the seal. Never in an incident, a deadline or a
-warning.
+warning, nor beside an attention notice. The image keeps its place before it is decoded (its width and height are set) and is
+served as WebP with the PNG as the fallback.
 
 == Open Questions
 
@@ -483,6 +624,23 @@ warning.
 . The gaps chart of the Reports lens is not built: the gaps stay in the scope sheet.
 . Whether the trend across scopes of different model versions should be drawn on one scale at all (decided provisionally:
   yes, with a notice naming the versions; rest-api.adoc, Decided Provisionally with the Reports lens).
+. The kit sets a component's look through its props and custom properties, never by reaching into its classes with
+  `:global`. Three reach-ins are left in the kit, a known follow-up: `SchemaField` sets the acts column, the buttons and the
+  cells of a wide form's table through `DataTable`'s classes (`.table__actions`, `.table__buttons`, `.table__grid`);
+  `NavRail` sets the serif of `Wordmark` (`.wordmark__name`) and the rail colours and the mirrored icon of its foot's
+  `IconButton` (`.icon-btn`); `GridTable` keeps a button in a stacked cell at its own width (`td .btn`). Each wants a prop or a custom
+  property of the component it reaches into. The reach-ins of the views follow with their own work.
+. Two features of the kit are not _Baseline widely available_, which the design skill asks for while the web app declares no
+  browser-support target: `hidden="until-found"` with `beforematch` in the heading variant of `Disclosure`, and
+  `forced-color-adjust: preserve-parent-color` for `Icon` under forced colours (MDN's browser-compat-data, as cited in _The
+  Forms_ and _Accessibility_). By the owner's decision both stay as progressive enhancements with a fallback (a section that
+  stays folded until its button opens it; an icon in `CanvasText`), to be ratified once the owner declares a browser-support
+  target.
+. The screenshot critique of section 6 of the design skill was not run for the shared kit, because it needs a running app;
+  it is still owed. It has to judge among others that the result rows of `CommandPalette` and the titles of `ColumnHead`
+  measure 44 px on the phone, not 52 px.
+. A page that fills the margin column to its edge could still overflow it: its identifier part takes about 205 px of the
+  column's 208 px, so a little more does not fit.
 
 Decided provisionally with the completion of the web app (points 162 to 172 of
 xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:

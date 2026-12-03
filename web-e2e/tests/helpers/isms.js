@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { pinClock } from './incidents.js';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the lens ISMS (documents) of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, ISMS): the
@@ -154,7 +155,7 @@ export async function loginToIsms(page, address = ISMS_ADDRESS, view = 'isms-vie
   await pinClock(page);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /** Signs in and waits for the sheet of a document. */

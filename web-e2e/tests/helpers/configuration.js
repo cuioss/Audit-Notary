@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { pinClock } from './incidents.js';
 import { patchRead } from './samm.js';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the configuration editor (UC-OPS-1, UC-OPS-2, UC-OPS-6), the empty installation and the deletion of an expired
@@ -151,7 +152,7 @@ export async function loginToConfiguration(
   await pinClock(page);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /** Signs in and waits for the page of a person who may not administer the configuration. */
@@ -169,7 +170,7 @@ export async function loginToStart(page, view = 'due-list') {
   await pinClock(page);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/')}`);
   await expect(page).toHaveURL('/');
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**

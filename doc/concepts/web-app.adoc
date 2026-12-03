@@ -31,8 +31,9 @@ own (<<_visual_design>>).
 
 |*Structure*
 |The shell (`AppShell` with `NavRail`, `TopBar`, `BottomBar` on the phone, `CommandPalette`), the page templates
-(`DashboardPage`, `ObjectPage`, `TriagePage`, `WizardPage`), the closed vocabulary of basic components, one address
-model with one canonical route per object kind.
+(`DashboardPage`, `TriagePage`, `WizardPage`; an object is a `Sheet` in the last column of a `TriagePage`, so
+`pm-web-app`'s object template is not taken over), the closed vocabulary of basic components, one address model with one
+canonical route per object kind.
 
 |*Plumbing*
 |One `ApiClient` against same-origin `/api/v1` with one shared Server-Sent Events stream; the en/de message texts
@@ -53,7 +54,7 @@ CORS; served from the application's own origin, the session cookie can be `SameS
 
 == Structure of the App
 
-image::../resources/diagrams/web-app-shell-layout.svg["The web app shell: navigation rail with the lenses, top bar with breadcrumb, command palette and user menu, and the main area with one page template, here the TriagePage of the SAMM lens with scopes, assessments and the selected practice as ObjectPage",align=center]
+image::../resources/diagrams/web-app-shell-layout.svg["The web app shell: navigation rail with the lenses, top bar with breadcrumb, command palette and user menu, and the main area with one page template, here the TriagePage of the SAMM lens with scopes, assessments and the selected practice as a sheet in the last column",align=center]
 
 The rail carries the *lenses* of Audit Notary:
 
@@ -67,7 +68,7 @@ The rail carries the *lenses* of Audit Notary:
 
 |*SAMM*
 |scope › assessment › practice
-|`TriagePage`, the practice as `ObjectPage`
+|`TriagePage`, the practice as a `Sheet` in its last column
 
 |*Threat models*
 |service › threat model
@@ -103,7 +104,12 @@ The first login and the release of a document run as `WizardPage` flows.
 
 The token names and the structure stay; the values and the look are Audit Notary's own: the register — a desk, sheets
 with a register margin, the seal of a release, the daybook — with Source Serif 4 for the record beside Inter
-(xref:visual-design.adoc[Visual Design: The Register]).
+(xref:visual-design.adoc[Visual Design: The Register]). The kit adds pieces of its own to the vocabulary: `CheckboxGroup`,
+the heading variant of `Disclosure`, the helper `focusAfter` and one announcer whose live regions the root layout draws on
+every page, and a modal dialog a pair of its own inside itself while it is open
+(xref:visual-design.adoc#_focus_and_announcements[Visual Design, Focus and Announcements]); the geometry of the shell and of a
+target are tokens (`--bar-height`, the least height of a bar, with the real heights the bars publish as `--top-bar-height` and
+`--bottom-bar-height`; `--target-min`) with one phone trigger.
 
 === Authentication
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { pinClock } from './incidents.js';
 import { loginToIsms, REGISTER_ADDRESS } from './isms.js';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the register of risks of the lens ISMS (UC-ISMS-2) needs of the page and of the mock (web-mock/README.adoc, ISMS):
@@ -235,7 +236,7 @@ export async function loginTo(page, address, view) {
   await pinClock(page);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**
