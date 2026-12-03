@@ -103,8 +103,9 @@ function addRowAct(table: HTMLElement): HTMLElement {
 
 /**
  * @returns the field of a label in the row editor of a dialog, found by its label inside the holder of its property
- * (`data-pointer`, a pointer into the row), as {@link field} finds it in the form: a label query over the whole row dialog
- * decides it for every element of the dialog, one over the holder only for the field
+ * (`data-pointer`, a pointer into the row), as {@link field} finds it in the form. Measured here, the query over the holder
+ * took less time than the one over the whole row dialog (`doc/development/README.adoc`, _The rights test and the
+ * threat-sheet test_)
  */
 function rowField(dialog: HTMLElement, pointer: string, label: RegExp): HTMLElement {
   const holder = [...dialog.querySelectorAll<HTMLElement>(`[data-pointer="${pointer}"]`)].find(

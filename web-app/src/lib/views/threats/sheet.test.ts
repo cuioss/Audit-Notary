@@ -66,8 +66,9 @@ const listOf = (body: ReturnType<typeof saved>, pointer: string) =>
 describe('the status of a threat', () => {
   it('changes in its row, keeps the draft for the person, and saves the whole list for everyone', async () => {
     const kit = await open();
-    // The act, the line of the save and the status are each looked up once and read directly after: every lookup over the
-    // whole sheet walks all of its elements, and the waits below would repeat it with each try.
+    // The act and the line of the save are looked up once and read directly in the waits below, and the status is found
+    // inside the table of threats. Measured here, the test took less time than with a lookup over the whole sheet at each
+    // use (`doc/development/README.adoc`, _The rights test and the threat-sheet test_).
     const act = screen.getByTestId('save-everyone');
     const state = screen.getByTestId('save-state');
     expect(act).toHaveAttribute('aria-disabled', 'true');
