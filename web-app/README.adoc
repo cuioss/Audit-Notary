@@ -320,11 +320,15 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   no table is drawn (`threats/model.test.ts`, `directory/directory.test.ts`); the table's refusal at its limit is drawn at a
   limit of three (`views/threats/editors.test.ts`). The details and the figures are in `doc/development/README.adoc`, _The
   slowest Vitest files_.
-* The limit stays 15 s. In a full run on 2026-12-01 at a load average of 10.7 to 35.0 from other projects (no idle machine
-  was to be had), the slowest test took 8.6 s ("changes in its row, keeps the draft …" of `views/threats/sheet.test.ts`),
-  6.4 s below the limit; in a full run at a load average of about 41, one test of 2,963 timed out ("edits the actions of a
-  right as a table of one column …" of `configuration.test.ts`, 26.0 s); before the work above, a full run at a load average of 30 to 50 timed out twelve. Point 164 of the
-  register stays settled with neither a higher limit nor a split.
+* The limit stays 15 s. In five full runs on 2026-12-03 at a load average of 12.6 to 17.6 from other projects (local, not
+  from CI; no idle machine was to be had), none timed out, the slowest test took at most 2,260 ms ("takes at most 100
+  persons at once …" of `views/directory/persons.test.ts`), the rights test ("edits the actions of a right as a table of
+  one column …" of `configuration.test.ts`) at most 1,646 ms and the threat-sheet test ("changes in its row, keeps the
+  draft …" of `views/threats/sheet.test.ts`) at most 1,875 ms. Not shown: the rights test under 5 s at a load average of
+  40 or more, since no run at that load was made after the change; the last figure under such a load is the one before
+  it, 4,848 ms at 85 to 97. What remains of its time is opening and saving the configuration form (46 % of the test,
+  local, loaded 27.5, not from CI), which only a change of the form kit can make cheaper. Point 164 of the register stays
+  settled with neither a higher limit nor a split.
 * The end-to-end suite and the accessibility sweep of every canonical address are in `web-e2e/README.adoc` (`a11y-sweep.spec.js`,
   one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px). The default
   target runs every test outside the two sweeps with `./mvnw verify -Pe2e -pl web-e2e -am`; the two sweeps
