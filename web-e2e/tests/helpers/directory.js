@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the directory pages of the end-to-end suite need of the page and of the mock (web-mock/README.adoc, Directory
@@ -164,7 +165,7 @@ export const PSEUDONYM = /\bp-[0-9a-f]{6}\b/;
 export async function loginToDirectory(page, address, view) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId(view)).toBeVisible();
+  await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**

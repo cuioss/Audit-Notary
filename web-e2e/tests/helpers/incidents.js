@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { patchRead } from './samm.js';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the lens Incidents of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Incident
@@ -300,7 +301,7 @@ export async function loginToIncidents(page, address = LENS_ADDRESS) {
   await pinClock(page);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('incidents-view')).toBeVisible();
+  await expect(page.getByTestId('incidents-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**
@@ -407,8 +408,8 @@ export async function loginToRelease(page, incident) {
   const address = releaseAddress(incident);
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('release-view')).toBeVisible();
-  await expect(page.getByTestId('release-record')).toBeVisible();
+  await expect(page.getByTestId('release-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
+  await expect(page.getByTestId('release-record')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**

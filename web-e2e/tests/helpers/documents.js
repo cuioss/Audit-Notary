@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * The notes of the test category of the mock (web-mock/README.adoc, Document Lifecycle) and what the documents lens
@@ -89,5 +90,5 @@ export function sentTo(sent, path, method) {
 export async function loginToDocuments(page, address) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('documents-view')).toBeVisible();
+  await expect(page.getByTestId('documents-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }

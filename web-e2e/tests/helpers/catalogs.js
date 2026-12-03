@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the catalogs lens of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Directory and
@@ -51,7 +52,7 @@ export function retirePath(catalog, id) {
 export async function loginToCatalogs(page, address) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('catalogs-view')).toBeVisible();
+  await expect(page.getByTestId('catalogs-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**

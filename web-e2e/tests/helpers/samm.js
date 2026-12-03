@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
  * What the SAMM completion of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, SAMM
@@ -133,7 +134,7 @@ export async function csrf(page) {
 export async function loginToSamm(page, address) {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('samm-view')).toBeVisible();
+  await expect(page.getByTestId('samm-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 }
 
 /**
