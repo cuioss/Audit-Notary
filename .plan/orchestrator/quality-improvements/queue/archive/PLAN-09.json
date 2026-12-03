@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-09",
+  "slug": "slow-tests-under-load",
+  "workstream": "WS-03",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "plan-09-slow-tests-under-load",
+  "pr": "#79",
+  "landing": "landings/PLAN-09.md",
+  "seq": 9
+}

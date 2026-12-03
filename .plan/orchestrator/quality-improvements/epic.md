@@ -46,6 +46,23 @@ design question is answered. Later quality sources (further audits, review findi
   files without real-time waits and the lower `testTimeout`. Runs first while PLAN-01 and PLAN-02 are parked; PLAN-01
   and PLAN-02 resume after it lands, PLAN-03 to PLAN-05 start after it. SHIPPED 2026-11-30 as #73 (`315a123`); landing
   `landings/PLAN-06.md`. PLAN-01 and PLAN-02 are running again (the operator, 2026-11-30).
+- PLAN-08 — The duration of the local full end-to-end run (WS-03): baseline, shards with their own mock and dev server,
+  balance and a stop-early limit, docs. Staged 2026-11-30 after the operator's report that two e2e runs held both daemon
+  slots for 66 and 48 min. Depends on nothing; runs while PLAN-01 and PLAN-02 are parked, and they rebase onto it. No
+  coverage is dropped (owner point 165 stays the owner's) and no CI lane is added (Watch below).
+  SHIPPED 2026-12-01 as #78 (`5c35a99`, 49 files); landing `landings/PLAN-08.md`. The operator changed it while it ran
+  (default and `sweeps` targets, a post-merge `E2E Sweeps` workflow, the skill `/e2e-sweep-findings`); the under-10-minute
+  target was not reached (CI floor about 18 minutes at 2 shards).
+- PLAN-09 — Tests that time out under load (WS-03): the recurring `Test timed out in 15000ms` of the web-app unit tests
+  (13 files, six runs of PLAN-08) made cheap without raising the limit, and the three Playwright failures of a sharded run
+  settled as load or race. Staged 2026-12-01. Depends on nothing; PLAN-01 to PLAN-05 start after it and rebase onto it.
+  SHIPPED 2026-12-02 as #79 (`9b57a17`, 16 files); landing `landings/PLAN-09.md`. Narrowed twice on measurement (8 test
+  files, not 13); the limit stays 15,000; two Playwright races fixed; one residual under load (the rights test).
+- PLAN-10 — The rights test that still times out under load (WS-03): the residual of PLAN-09 (`configuration.test.ts`,
+  26.0 s at a load of about 41, 1 s on CI) and the slowest test of the suite (`threats/sheet.test.ts`, 8.6 s, above
+  PLAN-09's 7.5 s line); find where the cost goes, remove it in the test, the component or the runner without raising the
+  limit. Staged 2026-12-02 on the operator's word ("2"). Depends on nothing; shares `forms/RowEditor.svelte`,
+  `forms/TableField.svelte` and `web-app/README.adoc` with PLAN-01 and `threats/sheet.test.ts` with PLAN-02 (both parked).
 - PLAN-07 — SUPERSEDED by PLAN-06 deliverable 6 (2026-11-30); row `superseded`, row and spec archived.
 
 ## Decisions
@@ -196,6 +213,64 @@ design question is answered. Later quality sources (further audits, review findi
   Order consequence: PLAN-01 and PLAN-02 rebase onto `315a123` and `6cb175e` (the PR #74 JaCoCo fix); PLAN-03 and
   PLAN-04 start after both, PLAN-05 after PLAN-01.
 
+- 2026-11-30 — PLAN-08 staged (WS-03, `plans/PLAN-08-e2e-duration.md`) after the operator's report that the e2e runs of
+  PLAN-01 and PLAN-02 held both daemon slots for 66 and 48 min, and the question why PLAN-06 measured 4 minutes.
+  Verified before staging, not taken from the report: the runs were not stuck (log files written within the second, 1,680
+  of 2,246 and 1,302 of 2,239 tests done, one worker, ~3 s each); the daemon queue held two `active` and no waiting job
+  (the `pm-web-app` jobs of the report are not this repo's); CI never runs the suite (`skipPlaywrightTests`), so the
+  4:59 and the 5-15 s Web E2E rows are the unit path, not the Playwright run, which PLAN-06's spec and landing never
+  covered. `theme-readability` (893 tests) and `a11y-sweep` (341) are 55 % of the tests and ~two thirds of the time. Four
+  deliverables, so no split-guard decision. Decided: PLAN-08 speeds the run up with no test dropped (shards, each with its
+  own mock and dev server; a stop-early limit) and leaves the two owner decisions out, the sweep's coverage (point 165)
+  and where Playwright runs in CI (Watch). PLAN-01 and PLAN-02 are `parked` again on the operator's word; PLAN-08 is
+  emittable because both slots are free and its surface is disjoint from both live plans (0 shared files, no overlap
+  prompt); the directory overlap with the view plans' `web-e2e/` hypotheses is sequenced by their dependency.
+
+- 2026-12-01 — PLAN-08 landing reconciled (#78, `5c35a99`, merge queue, no bot review by the operator's ruling): row
+  `shipped`, `pr` `#78`, `landing` `landings/PLAN-08.md`, `plan_marshall_plan_id` stamped. Analysis read the plan's own
+  archived logs and `origin/main`: the shipped plan differs from the staged spec by the operator's mid-execute changes
+  (message 006); the under-10-minute target is not met (about 18 min floor at 2 shards on a 4-CPU runner); and the plan's
+  own runs show the Vitest timeouts under load (PLAN-06's Watch, now observed: 4, 5, 4, 27, 1, 2 of 2,962) and three
+  Playwright failures in a 4-shard run. Both go to PLAN-09. Not re-run by the orchestrator: the 2,239 total (`--list`).
+  The fourteen messages: 001–005 and 011–013 are plan-marshall defects, promoted into the local lesson store
+  (`2026-12-01-17-001..008`, `--allow-foreign-store`, as on 2026-11-30; route them with the `lessons` verb); 006
+  observed (epic knowledge: a spec for duration work states a wall-clock budget for the default run and not a long
+  serial baseline, and a local timing run first checks that its ports are free — a foreign mock held 7420 and
+  invalidated run 3; PLAN-09's spec follows both); 007 observed (a project fact for `web-e2e`, shipped in
+  `run-shards.js` and its README: a non-zero shard exit is not the early-stop signal); 008 observed (see Watches: PR
+  without bot review); 009 dismissed, no defect (three argparse rejections of the plan's own calls: `qgate query`,
+  `list --limit`, `qgate list` without `--phase`, in its work log); 010 dismissed, no defect (the commit-ledger guard of
+  `manage-status` doing its job on a commit with no `kind=change` row); 014 reconciled. Two operator-ruled gaps are
+  recorded rather than corrected: the merge without CodeRabbit (grant `barrier-ask-override` at `b8066b7`) and the
+  pre-push gate run without the web-app tests (`-Dskip.npm.test=true`).
+- 2026-12-01 — PLAN-09 staged (WS-03, `plans/PLAN-09-slow-tests-under-load.md`) on the operator's word ("stage the next
+  test fix plan right now"), chosen from the evidence of PLAN-08's logs, not from the E2E Sweeps run (not finished).
+  Four deliverables, no split-guard decision. `testTimeout` is not raised (PLAN-06's rule). Gate reads: lint clean,
+  declarative surface, `emit_allowed`; against the live plans it shares 3 files with PLAN-02 (`forms/pickers.test.ts`,
+  `threats/sheet.test.ts`, `threats/wizard.test.ts`) and 4 with PLAN-01 (`web-app/README.adoc`, `forms/pickers.test.ts`,
+  `forms/table.test.ts` and one more), so the gate asks for the operator's answer on emit. Both plans are parked, so the
+  overlap is a rebase cost after PLAN-09 lands, not a concurrent edit: they stay parked until it lands.
+- 2026-12-02 — PLAN-09 landing reconciled (`landings/PLAN-09.md`; #79, `9b57a17`; `landing-check` complete, 14 messages
+  drained). Verified against the diff: `testTimeout` 15,000, no workflow/dependency/`project.yml` change, net +1 test
+  (2,962 → 2,963; `editors.test.ts` 40 → 39 by merging the two 200-row tests, the limit proven in `threats/model.test.ts`).
+  Not met, and said so in the documents: no idle figure, slowest 8.6 s against 7.5 s, five clean loaded runs, clean
+  sharded e2e runs. Three bot findings (weakened role-query replacements) were real and fixed. Dispositions: 001+002,
+  006-008, 009+010, 011, 012, 013 → six local lessons (`2026-12-02-16-001..006`); 003 and 004 → Watch (architecture
+  data); 005 → no new rule (memory `use-ci-as-neutral-ground-for-timing`); 014 → this entry. The incomplete-landing defect
+  did not recur. PLAN-01 and PLAN-02 stay parked until the operator resumes them; they rebase onto `9b57a17`.
+- 2026-12-02 — PLAN-10 staged (WS-03, `plans/PLAN-10-rights-test-under-load.md`) on the operator's choice of the second
+  option offered at the PLAN-09 landing. Four deliverables, no split-guard decision. `WS-03`'s charter restored from
+  `workstreams/archive/`. Gate reads: Done-when lint clean, declarative surface, 9 paths mapped. The spec states the one
+  fact the plan is built on: on CI the slowest test of `configuration.test.ts` took 0.90 to 1.39 s at the baseline, while
+  the rights test takes 6.0 s to 32.8 s locally, so the cost is in how the local run amplifies it (fake-timer `waitFor`,
+  workers beside `-T 1C`, nested row-editor validation), not in the volume of the test: three HYPOTHESIS labels for the
+  outline to verify. `overlap_prompt_required` is true (3 files with PLAN-01, 1 with PLAN-02, all HYPOTHESIS or a test file
+  also in PLAN-04); both are parked, so the answer is the operator's at emit.
+- 2026-12-02 — The two sentences PLAN-08 left stale are folded into PLAN-10 deliverable 4 (operator: "fold it into and
+  land"): `doc/concepts/web-app.adoc:466` and `doc/specification/rest-api.adoc:7885` still say the accessibility sweep adds
+  about 20 minutes to the full end-to-end run, which is untrue since #78 (the sweeps are their own target; the doc
+  surface was checked with `git grep` on `origin/main` at `9b57a17`). Surface now 11 paths, a Done-when added; lint clean.
+
 ## Open Defects
 
 - Incomplete landing `plan-06-build-pipeline-duration-011.md` (`landing-check`: `complete: false`): the required keys
@@ -203,7 +278,8 @@ design question is answered. Later quality sources (further audits, review findi
   finalize step records them as facts (the lane says so itself). The landing was reconciled as far as it goes; the
   analysis re-read the three numbers from the provider (0 threads, 4 body findings, `handled` not re-verified — see
   `landings/PLAN-06.md`, Routing). The producer fix is a plan-marshall matter (finalize steps recording the review
-  counts), not this epic's.
+  counts), not this epic's. Recurred in `quality-improvements-plan-08-e2e-duration-014.md` (2026-12-01, same three keys
+  `unknown`; merged without a bot review, so there was nothing to count): folded here, not a second entry.
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
 
@@ -230,11 +306,45 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
 - PLAN-06 landing (2026-11-30): `-T 1C` (`.mvn/maven.config`) applies to every build, the quality gate included, and
   `testTimeout: 15_000` has a 1.76× margin over the slowest test, which the README measures at a 1.7× slowdown under
   load. Not shown by reading; watch for a flaky Vitest timeout (`editors.test.ts`, 200 rows) or a race in a parallel
-  `-Ppre-commit` run at the next landings of PLAN-01 and PLAN-02; retire after both are clean.
+  `-Ppre-commit` run at the next landings of PLAN-01 and PLAN-02; retire after both are clean. [2026-12-01: the timeout
+  OBSERVED — six runs of PLAN-08, 13 files, 16 to 44 s against 15 s; 2026-12-02: PLAN-09 landed (#79), failures under
+  load 12 → 1 (the rights test of `configuration.test.ts`, a residual); retire after PLAN-01 and PLAN-02 run the suite clean]
 - Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
-  pass runs at 390 px in the desktop project, not the touch-emulated phone project. Candidate PLAN-08 in WS-03 (not
-  folded into PLAN-06, which has five deliverables), staged once the owner chooses: drop the German-light pass, run the
-  phone pass in the phone project, or both.
+  pass runs at 390 px in the desktop project, not the touch-emulated phone project. The speed-up
+  is PLAN-08 (staged 2026-11-30, no test dropped); the coverage choice is still the owner's: drop the German-light
+  pass, run the phone pass in the phone project, or both — a small plan after PLAN-08 once the owner chooses.
+- Playwright in CI (2026-11-30): the full end-to-end suite runs nowhere in CI (`skipPlaywrightTests` is `true` unless
+  `-Pe2e`; no workflow names it), so the 4:59 pull-request path and the Web E2E rows of the Build duration section say
+  nothing about its ~2,240 tests, and nothing gates them but the local runs of the plans. Where it should run (merge
+  queue, nightly, on demand) adds a lane and cost: the owner's decision, not PLAN-08's. Closes when decided. [2026-12-01: part answered by the operator in PLAN-08 — the sweeps
+  run in `E2E Sweeps` on `main` after a merge, non-gating; the default target (about 18 min floor in CI) still runs in no
+  CI job — still the owner's decision]
+- E2E Sweeps first run on `main` (2026-12-01, run 46702737918 on `5c35a99`, sweeps target): not finished when PLAN-08 was
+  reconciled. CLOSED 2026-12-01: the run ended `completed/success` (the job fails on a finding, so the sweeps are clean on `5c35a99`); `sweep-result.json` itself not read by the orchestrator. Later findings go through `/e2e-sweep-findings`.
+- PR #78 merged without a bot review (2,281 changed lines; Sourcery's cap is 150,000 characters, CodeRabbit was off by the
+  operator's label). The operator's ruling stands; for later large e2e or infrastructure PRs of this epic, split below
+  the cap or state the `skip-bot-review` exception in the spec so the barrier needs no override. Re-check at the next
+  landing.
+- Local e2e runs (2026-11-30): two runs had 4 and 9 failures at 55 % and 75 % progress and took 5 to 14 s for tests that
+  take 3 s, while both daemon slots and the machine were shared. PLAN-08 took no idle baseline (the operator
+  dropped the serial run); in its 4-shard local run 3 non-sweep tests failed and sweep tests took 6 to 33 s each;
+  PLAN-09 deliverable 3 decides load or race; PLAN-01 and PLAN-02 re-run the suite after PLAN-08 and record their failures.
+  [2026-12-02: decided by PLAN-09 — `samm.spec.js:98` and `incidents.spec.js:1355` were races, fixed; `documents.spec.js:762`
+  passed 5 of 5 alone, load. Two of five sharded e2e runs were made and neither finished cleanly at a load of about 40:
+  PLAN-01 and PLAN-02 record theirs.]
+- Residual (2026-12-02, PLAN-09): the rights test of `views/configuration/configuration.test.ts` can still time out at a
+  load of about 40 (19 to 26 s; 15.5 s alone). Its time is the two row-editor dialogs and the save of the whole form;
+  a fix is a component-side or concurrency change, outside PLAN-09. Staged as PLAN-10 (2026-12-02). CI is green.
+- Architecture data (2026-12-02, PLAN-09 messages 003 and 004): the `documentation` module has no `module_testing`
+  profile, and a web-app test (module `audit-notary-web-app-maven`) paired with a web-app component
+  (`audit-notary-web-app-npm`) is flagged by the test/impl validator because there is no row in
+  `doc/developer/test-impl-mapping.adoc`. Both recur on every plan touching them until the architecture data declares
+  them (`minimal`, or one mapping row for `web-app/src/lib/`). A repository change, not the orchestrator's: a one-line
+  edit by the next plan that touches the architecture data, or by hand.
+- Weakened assertions (2026-12-02, PLAN-09): a plan that makes tests cheaper replaced role queries by text or raw
+  counts and lost the accessible-name and visibility checks; only the review bot caught it (lesson `2026-12-02-16-002`).
+  For PLAN-03 and PLAN-04, which rewrite view tests, the spec of each should carry "keep visibility and accessible name"
+  as a check. Re-check at their landings.
 - Owner point 168: the configuration page is about 7,300 px high at 1440 px. PLAN-01's Disclosure heading variant
   (design question 18) is the building block for folded sections; if the owner chooses folding, a small plan after
   PLAN-01.
