@@ -224,8 +224,9 @@ Decided against a lens; do not raise these again:
 
 **Colour** (only through `tokens.css`; a colour literal anywhere else fails the build, and so does `color-mix()` in the
 kit. A colour mixed in a view is a new colour all the same: it goes into `tokens.css`, with its pairs in
-`tokens.test.ts`. The kit's stylelint also bans an outline of `none` or `0`, `transition: all`, a literal `z-index` and a
-font size in `px`; a deliberate exception carries a disable comment with its reason.)
+`tokens.test.ts`. The kit's stylelint also bans an outline of `none` or `0`, `all` at any position of a `transition` or a
+`transition-property` (self-tested in `src/styles/stylelint.test.ts`), a literal `z-index` and a font size in `px`; a
+deliberate exception carries a disable comment with its reason.)
 
 - Signature ink (`--color-brand`) is the one accent: the primary act, the selection, the focus ring, links.
 - Seal gold (`--color-seal`) is for seals only: the released seal, the sealed state label, a release line in the
@@ -245,8 +246,9 @@ font size in `px`; a deliberate exception carries a disable comment with its rea
 - No labels in capitals, no `A · B · C` meta strings (use a `<dl>` of terms), no arrow appended to a link text.
 - Monospace (`Chip`) only for what is compared or copied: tags, pseudonyms, blob ids; and the text of a file that is edited as
   text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition). A `Chip` is
-  never broken inside a part; it may wrap after a slash between parts (`<wbr>`), and `breakable` lets it break anywhere
-  where a narrow column leaves no other room.
+  never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
+  (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
+  narrow column leaves no other room.
 - A font size is a type token (`--text-3xs` … `--text-display`), never pixels.
 
 **Tags** (the grammar of `pm-web-app`)
@@ -290,14 +292,19 @@ it here)
   never falls back to the page. Use it, not an `await tick()` of your own.
 - One place for announcements: the announcer (`shell/announcer.svelte.ts`, `announce(text, { assertive })`), whose polite
   and assertive regions the root layout draws on every page (`LiveRegions`). It says end states only (kept, refused, the
-  count a filter leaves), never a state in between; a live `Notice` and `SaveState` speak through it. No view draws a live
-  region or a `role="status"` of its own; the one exception is a modal dialog (the command palette), which keeps its own
-  region because the page under it is inert. An object whose heading takes the focus for the person's own act is not
+  count a filter leaves), never a state in between; a live `Notice` and `SaveState` speak through it. What is accepted
+  waits 50 ms in a queue of its region, each text once, and a later `announce` does not cancel an earlier one; an empty
+  one only empties the region. No view draws a live region or a `role="status"` of its own: the page under a modal is
+  inert, so every modal `Dialog` draws regions of its own and is the current announcement scope while it is open
+  (`enterAnnouncementScope` / `leaveAnnouncementScope`), and `announce` says there what is said meanwhile; the command
+  palette keeps its search region besides. An object whose heading takes the focus for the person's own act is not
   announced besides.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
   control that was chosen, although the address changes.
 - A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).
-- The focused element is never hidden under the sticky top bar, the status of a sheet or the bottom bar.
+- The focused element is never hidden under the sticky top bar, the status of a sheet or the bottom bar. A bar is at least
+  `--bar-height` high and grows with the font size; a sticky offset or a scroll padding uses the height the bar publishes
+  (`--top-bar-height`, `--bottom-bar-height`, `shell/barHeight.ts`), never `--bar-height`.
 
 **Motion**
 
@@ -331,7 +338,9 @@ it here)
   guide of `modern-web-guidance` asks of every dialog is done once in `Dialog` for all its uses, never in a consumer: the
   heading names it (`aria-labelledby`); a consumer only names the field it opens on (`initialFocus`, an element or a
   getter: the password of `StepUpDialog`, the first field of a row editor); the native `close` event is the one path to
-  `onclose`; a scroll past its end stays in it (`overscroll-behavior: contain`). A confirmation of a danger act has one
+  `onclose`; a scroll past its end or on its backdrop stays off the page (`overscroll-behavior: contain` on `dialog:modal`,
+  and on `::backdrop` with `overflow: hidden`, which makes the backdrop a scroll container); it says what is announced while
+  it is open in live regions of its own (§3 Focus). A confirmation of a danger act has one
   layout: the way out first, then the danger act (`TableField`, `LeaveGuard`).
 - A web address is typed in a `TextField` of the type `url`.
 - A target is sized from `--target-min` (24 px, 44 px under the phone trigger), never from a breakpoint of the component.
@@ -390,10 +399,13 @@ below, which is what this app adds, before you hand a change over.
       a new object's heading.
 - [ ] A chart has a legend for two series or more, direct labels where few, and the same figures as a table.
       A chart is drawn at the width it has on the page (`bind:clientWidth`), never scaled down as a whole, so its text keeps
-      its size on a phone; the first and the last axis label stay inside the figure.
+      its size on a phone; the first and the last axis label stay inside the figure, and the thinning of the labels
+      measures them where they are drawn (`TrendLine`: the first and the last at the edges).
 - [ ] Forced colours: the component still shows its state and its focus (`@media (forced-colors: active)`). A state or a
       focus drawn only with a background or a `box-shadow` is gone there: keep the transparent outline of `base.css`,
-      and draw the state with an outline or a border in a system colour (`NavRail`: `outline: 2px solid Highlight`).
+      and draw the state with an outline or a border in a system colour (`NavRail`: `outline: 2px solid Highlight`). An
+      `Icon` paints its mask in `CanvasText`, or in its holder's forced colour where `preserve-parent-color` is known
+      (Chrome and Edge 106+, a progressive enhancement; `doc/concepts/visual-design.adoc`, Open Questions).
 - [ ] By keyboard, after every act the focus stands on something you can see (§3 Focus).
 - [ ] Phone (390 px) and a coarse pointer at any width (the one phone trigger, `(max-width: 767px), (pointer: coarse)`):
       nothing scrolls sideways, targets are 44 px from `--target-min` (a link in a stacked row or in a head gets its

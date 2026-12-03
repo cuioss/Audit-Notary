@@ -155,8 +155,12 @@ The geometry of the shell and of a target has tokens of its own, so that no comp
 
 |`--bar-height`
 |56 px
-|The height of the top bar and of the phone's bottom bar. A sticky band (the status of a sheet, the head of a triage page)
-stands below it, and `scroll-padding-block` on the page (`base.css`) scrolls a focused element or an anchor out from under it.
+|The least height of the top bar and of the phone's bottom bar (`min-block-size`): a bar is 56 px high at the default font
+size and grows with a larger one. Each bar publishes the height it really has on the root, `--top-bar-height` and
+`--bottom-bar-height` (`publishBarHeight` in `shell/barHeight.ts`, a `ResizeObserver`); until it does, both tokens fall back
+to `--bar-height`. A sticky band (the status of a sheet, the head of a triage page) stands below `--top-bar-height`, and
+`scroll-padding-block` on the page (`base.css`) scrolls a focused element or an anchor out from under both bars by the
+published heights.
 
 |`--target-min`
 |24 px; 44 px under the phone trigger
@@ -185,9 +189,10 @@ bars of a phone's browser do not cover the bottom of the page.
 
 The kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/` and `src/styles/`) keeps its rules by stylelint
 (`web-app/.stylelintrc.json`): no colour literal outside `tokens.css` and no `color-mix()`; no outline of `none` or `0`, so a
-focus never loses the outline that forced colours paint; no `transition: all`; no literal `z-index`, only the layer tokens;
-no font size in `px`, only the type tokens. A deliberate exception (the user units of an SVG drawing) carries a disable
-comment with its reason.
+focus never loses the outline that forced colours paint; no `transition: all`, with `all` at any position of the list of
+`transition` or `transition-property` (`src/styles/stylelint.test.ts` runs the guard against the shapes it must reject and
+accept); no literal `z-index`, only the layer tokens; no font size in `px`, only the type tokens. A deliberate exception (the
+user units of an SVG drawing) carries a disable comment with its reason.
 
 == Type
 
@@ -205,9 +210,10 @@ comment with its reason.
   descent overrides in `base.css`, measured from the files), so the text does not jump when the file swaps in.
 * Monospace only for what a person compares or copies: release tags, pseudonyms; and for the text of a file that is edited as text,
   where the columns carry the meaning (the files of a category's definition, a `TextArea` set as `code`). An identifier
-  (`Chip`) is never broken inside a part: it moves to a line of its own, and an identifier of several parts (the release tag
-  `policies/<id>/v3`) may wrap after a slash between its parts (`<wbr>`, which adds no character to a copy). The variant
-  `breakable` lets a long identifier break at any character, for a narrow column that has no other room (a blob id in a
+  (`Chip`) is never broken inside a part (each part is a span of its own with `white-space: nowrap`, so not even after a
+  hyphen): it moves to a line of its own, and an identifier of several parts (the release tag `policies/<id>/v3`) may wrap
+  after a slash between its parts (`<wbr>`, which adds no character to a copy). The variant `breakable` lets a long
+  identifier break at any character (`overflow-wrap: anywhere`), for a narrow column that has no other room (a blob id in a
   stacked row).
 
 == What Stays from pm-web-app
@@ -234,20 +240,30 @@ The AsciiDoc preview sits under its source behind a hairline margin; it is the s
 and drawn with the app's own elements.
 
 A field for a web address is a `TextField` of the type `url`. A choice of several options at once is a `CheckboxGroup`: native
-checkboxes in a `fieldset` whose `legend` names the set, the whole label as the target, at least `--target-min` high. A folded
-section that must keep its place in the heading outline is the heading variant of `Disclosure`: a heading of the level the
-prop names, wrapping a button with `aria-expanded` and `aria-controls`; the folded content stays in the page (`hidden`), so a
-search of the page and a link into it still find it. A mark beside a field (*Retired*, *Not found*, *Unknown person*) is part
-of the field's description (`aria-describedby`), in `TextField`, `Select` and every picker built on them.
+checkboxes in a `fieldset` whose `legend` names the set, the whole label as the target, at least `--target-min` high; while it
+holds an error, every checkbox carries `aria-invalid`, as the group takes no invalid state. A folded section that must keep its
+place in the heading outline is the heading variant of `Disclosure`: a heading of the level the prop names, wrapping a button
+with `aria-expanded` and `aria-controls`; the folded content stays in the page as `hidden="until-found"`, so where the browser
+knows the value a search of the page or a link into it opens the section (the `beforematch` event), as it opens a native
+`<details>`. A browser that does not know it reads the attribute as plain `hidden` and keeps the section folded until its
+button opens it; MDN's browser-compat-data (`html/global_attributes.json`, `hidden.until-found`) lists Chrome and Edge 102,
+Firefox 148 and Safari 26.2 (partial), so it is a progressive enhancement (_Open Questions_). A mark beside a field
+(*Retired*, *Not found*, *Unknown person*) is part of the field's description (`aria-describedby`), in `TextField`, `Select` and every picker built on them.
 
 A dialog (`Dialog`) is never taller than the room under its top margin (the window less that margin and one step of space);
 what does not fit scrolls inside it, so a long row editor never runs past the lower edge, on a phone as on a desk. The dialog
 contract is kept once, in `Dialog`: it is named by its visible heading (`aria-labelledby`); `initialFocus` names the field it
 opens on (the password of the identity dialog, the first field of a row editor), instead of the close button; however it
 closes (the close button, Escape, `open` set to `false`), the native `close` event is the one path to `onclose`, which runs
-once per close; and a scroll past its end does not scroll the page behind it (`overscroll-behavior: contain`, a progressive
-enhancement). A confirmation of a danger act has one layout, in `TableField` as in `LeaveGuard`: the way out first, then the
-danger act.
+once per close; and a scroll past its end or on its backdrop does not scroll the page behind it
+(`overscroll-behavior: contain` on the modal dialog, and on `::backdrop` together with `overflow: hidden`, because the
+property applies to scroll containers only and the backdrop is none by default;
+link:https://drafts.csswg.org/css-overscroll-1/#overscroll-behavior[CSS Overscroll Behavior Module Level 1, "Applies to:
+scroll container elements"], and the pattern of
+link:https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/prevent-page-scroll-under-modal-dialog[Prevent
+the Page Underneath a Modal Dialog from Scrolling]; a progressive enhancement). While it is open it says what is announced
+in regions of its own (_Focus and Announcements_). A confirmation of a danger act has one layout, in `TableField` as in
+`LeaveGuard`: the way out first, then the danger act.
 
 == The Documents Lens
 
@@ -532,16 +548,24 @@ nothing happens: the focus is never thrown back to the page by force.
 *One place for announcements.* The announcer (`web-app/src/lib/shell/announcer.svelte.ts`) holds a polite and an assertive live
 region. The root layout draws both (`LiveRegions`) on every page, inside the shell and outside it (the login, the login problem,
 a failed start), from the first render, so what is written into them later is a change of a region that already exists.
-`announce()` says *end states only*: a save that was kept, a refusal, the count of what a search found or that it found
-nothing. A state in between (*Changed*, *Keeping it for you*) is shown and not said. So:
+An accepted announcement waits in a queue of its region for a pause of 50 ms and is then written: what another producer
+announces to the same region within that pause is added to the queue, each text once, and does not cancel what is already
+waiting. An announcement of nothing only empties the region. `announce()` says *end states only*: a save that was kept, a
+refusal, the count of what a search found or that it found nothing. A state in between (*Changed*, *Keeping it for you*) is shown and not said. So:
 
 * a live `Notice` speaks through the announcer, assertively for the danger tone, and carries no role of its own;
 * `SaveState` is shown and is no `role="status"`: *Saved for you*, *Saved for everyone* and a failed save are announced;
-* the person picker announces the count of the persons its filter leaves, or the sentence that none is left;
+* the person picker announces the count of the persons its filter leaves, or the sentence that none is left, once for the same
+  text while the search goes on; once the search is cleared, the next outcome is said again, even in the same words;
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
 
-A modal dialog keeps a region of its own (the command palette), because the page under an open modal is inert and its regions
-are not read.
+The page under an open modal dialog is inert and its regions are not read. The announcer therefore keeps a stack of scopes,
+the root layout's regions at the bottom (`createAnnouncementRegions`, `enterAnnouncementScope`, `leaveAnnouncementScope`):
+every modal `Dialog` draws a polite and an assertive region of its own inside the dialog (`LiveRegions`, test ids
+`dialog-announcer-polite` and `dialog-announcer-assertive`), enters their scope when it opens with `showModal()`, and leaves it
+when it closes or goes away. What is announced while a modal is open is said in the regions of the dialog on top; `announce()`
+keeps its signature, so no caller needs to know where it stands. The command palette keeps its search region besides
+(`search-live`).
 
 == Accessibility
 
@@ -559,12 +583,18 @@ are not read.
   `always` 44 px at every width, `flush` 44 px under the trigger while it keeps the height of its line), never from a rule of
   the view.
 * A busy button stays focusable and says that it cannot be taken now (`aria-disabled`), and ignores clicks until its act has
-  run.
+  run; under the pointer it keeps its look, as the hover rule of every variant leaves out `:disabled` and
+  `[aria-disabled='true']`.
 * Forced colours drop every shadow
   (link:https://www.w3.org/TR/css-color-adjust-1/#forced-colors-properties[CSS Color Adjustment Module Level 1, properties
   affected by forced colors mode]), so a focus drawn as a ring alone would be gone there. Every element that takes the focus
   keeps a transparent outline (`base.css`), which the system paints in its own colour, and every component draws its state in a
-  system colour of its own: an icon keeps its glyph and paints it in `CanvasText`; the switch draws its thumb in `CanvasText`
+  system colour of its own: an icon keeps its glyph and paints it in `CanvasText`, or, where the browser knows
+  `forced-color-adjust: preserve-parent-color`, in the forced colour of what holds it (`currentcolor` under `@supports`), so an
+  icon in a link takes the link's colour (link:https://www.w3.org/TR/css-color-adjust-1/#forced-color-adjust-prop[CSS Color
+  Adjustment Module Level 1, the `forced-color-adjust` property]; MDN's browser-compat-data,
+  `css/properties/forced-color-adjust.json`, lists the value for Chrome and Edge 106 only, so it is a progressive enhancement,
+  _Open Questions_); the switch draws its thumb in `CanvasText`
   and, when on, its track in `Highlight`; the chosen segment, the chosen answer and the selected row of a list are marked by a
   `Highlight` border, apart from the focus outline; the active lens is outlined in `Highlight` in the rail and in the bottom
   bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` checks each under the
@@ -593,6 +623,17 @@ served as WebP with the PNG as the fallback.
   `NavRail` sets the serif of `Wordmark` (`.wordmark__name`) and the rail colours and the mirrored icon of its foot's
   `IconButton` (`.icon-btn`); `GridTable` keeps a button in a stacked cell at its own width (`td .btn`). Each wants a prop or a custom
   property of the component it reaches into. The reach-ins of the views follow with their own work.
+. Two features of the kit are not _Baseline widely available_, which the design skill asks for while the web app declares no
+  browser-support target: `hidden="until-found"` with `beforematch` in the heading variant of `Disclosure`, and
+  `forced-color-adjust: preserve-parent-color` for `Icon` under forced colours (MDN's browser-compat-data, as cited in _The
+  Forms_ and _Accessibility_). By the owner's decision both stay as progressive enhancements with a fallback (a section that
+  stays folded until its button opens it; an icon in `CanvasText`), to be ratified once the owner declares a browser-support
+  target.
+. The screenshot critique of section 6 of the design skill was not run for the shared kit, because it needs a running app;
+  it is still owed. It has to judge among others that the result rows of `CommandPalette` and the titles of `ColumnHead`
+  measure 44 px on the phone, not 52 px.
+. A page that fills the margin column to its edge could still overflow it: its identifier part takes about 205 px of the
+  column's 208 px, so a little more does not fit.
 
 Decided provisionally with the completion of the web app (points 162 to 172 of
 xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:

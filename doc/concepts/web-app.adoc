@@ -106,8 +106,10 @@ The token names and the structure stay; the values and the look are Audit Notary
 with a register margin, the seal of a release, the daybook — with Source Serif 4 for the record beside Inter
 (xref:visual-design.adoc[Visual Design: The Register]). The kit adds pieces of its own to the vocabulary: `CheckboxGroup`,
 the heading variant of `Disclosure`, the helper `focusAfter` and one announcer whose live regions the root layout draws on
-every page (xref:visual-design.adoc#_focus_and_announcements[Visual Design, Focus and Announcements]); the geometry of the
-shell and of a target are tokens (`--bar-height`, `--target-min`) with one phone trigger.
+every page, and a modal dialog a pair of its own inside itself while it is open
+(xref:visual-design.adoc#_focus_and_announcements[Visual Design, Focus and Announcements]); the geometry of the shell and of a
+target are tokens (`--bar-height`, the least height of a bar, with the real heights the bars publish as `--top-bar-height` and
+`--bottom-bar-height`; `--target-min`) with one phone trigger.
 
 === Authentication
 
