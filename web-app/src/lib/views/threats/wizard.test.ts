@@ -413,9 +413,10 @@ describe('the steps', () => {
     await openRecipe('workshop#recipe-draft-saved');
     await fireEvent.click(screen.getByTestId('step-back'));
     expect(stepTitle()).toBe('Trust zones');
-    // The name of a project has a length: a text longer than the limit is marked and does not go on.
+    // The name of a project has a length: a text longer than the limit is marked once the field is left, and does not go on.
     await fireEvent.click(screen.getByTestId('step-back'));
     await type(/^Name/, 'x'.repeat(201));
+    await fireEvent.focusOut(field(/^Name/));
     await waitFor(() =>
       expect(screen.getByTestId('step-next')).toHaveAttribute('aria-disabled', 'true'),
     );
