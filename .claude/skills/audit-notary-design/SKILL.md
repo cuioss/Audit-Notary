@@ -222,11 +222,13 @@ Decided against a lens; do not raise these again:
 - A read that fails says so where its content would stand and offers *Try again* (`common.retry`), as `RisksView` does;
   a page never stays at *Loading…*.
 
-**Colour** (only through `tokens.css`; a colour literal anywhere else fails the build, and so does `color-mix()` in the
-kit. A colour mixed in a view is a new colour all the same: it goes into `tokens.css`, with its pairs in
-`tokens.test.ts`. The kit's stylelint also bans an outline of `none` or `0`, `all` at any position of a `transition` or a
-`transition-property` (self-tested in `src/styles/stylelint.test.ts`), a literal `z-index` and a font size in `px`; a
-deliberate exception carries a disable comment with its reason.)
+**Colour** (only through `tokens.css`; outside it stylelint fails the build on a hex colour, a named colour and the
+functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, and in the kit on
+`color-mix()` as well. A colour mixed in a view or written with `color()`, which the lint lets pass, is a new colour all
+the same: it goes into `tokens.css`, with its pairs in `tokens.test.ts`. The kit's stylelint also bans an outline of
+`none` or `0`, `all` at any position of a `transition` or a `transition-property` (self-tested in
+`src/styles/stylelint.test.ts`), a `z-index` that is a bare integer and a font size in `px`; a deliberate exception should
+carry a disable comment with its reason, which the lint does not check.)
 
 - Signature ink (`--color-brand`) is the one accent: the primary act, the selection, the focus ring, links.
 - Seal gold (`--color-seal`) is for seals only: the released seal, the sealed state label, a release line in the
@@ -249,7 +251,8 @@ deliberate exception carries a disable comment with its reason.)
   never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
   (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
   narrow column leaves no other room.
-- A font size is a type token (`--text-3xs` … `--text-display`), never pixels.
+- A font size is a type token (`--text-3xs` … `--text-display`), never pixels. The lint bans `px` only; a `rem` literal
+  passes it and is caught in review.
 
 **Tags** (the grammar of `pm-web-app`)
 
@@ -296,7 +299,8 @@ it here)
   waits 50 ms in a queue of its region, each text once, and a later `announce` does not cancel an earlier one; an empty
   one only empties the region. No view draws a live region or a `role="status"` of its own: the page under a modal is
   inert, so every modal `Dialog` draws regions of its own and is the current announcement scope while it is open
-  (`enterAnnouncementScope` / `leaveAnnouncementScope`), and `announce` says there what is said meanwhile; the command
+  (`enterAnnouncementScope` / `leaveAnnouncementScope`), and `announce` says there what is said meanwhile (the scope is
+  the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it); the command
   palette keeps its search region besides. An object whose heading takes the focus for the person's own act is not
   announced besides.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the

@@ -354,11 +354,12 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
 
 == Rules the Build Enforces
 
-* No colour literal outside `tokens.css` (stylelint, `tokens.test.ts`).
+* Outside `tokens.css` no hex colour, no named colour and none of the functions `rgb()`, `rgba()`, `hsl()`, `hsla()`,
+  `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()` (stylelint, `tokens.test.ts`). The `color()` function is not banned.
 * In the kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/`, `src/styles/`) stylelint also bans `color-mix()`, an
   outline of `none` or `0`, `all` at any position of `transition` or `transition-property` (its self-test is
-  `src/styles/stylelint.test.ts`), a literal `z-index` (a layer token instead) and a font size in `px` (a type token instead);
-  a deliberate exception carries a disable comment with its reason.
+  `src/styles/stylelint.test.ts`), a `z-index` that is a bare integer and a font size in `px`. It does not ban a font size in
+  `rem` or `em`.
 * No kit component reaches into the classes of a `Button` or a `Link` with `:global` (`components.test.ts`, _the styling API of
   the kit_), whether a modifier (`.btn--ghost`) or an element (`.btn__reason`); it sets their props or custom properties. `GridTable`'s `td .btn` is the one reach-in left
   (`doc/concepts/visual-design.adoc`, _Open Questions_).
@@ -368,3 +369,7 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   only.
 * The build carries the policy `<meta>` with the bootstrap hash and loads nothing from another origin
   (`scripts/check-build-output.mjs`).
+
+Beyond what the build checks: a font size is a type token, not a `rem` literal, and a deliberate exception to a lint rule (the
+user units of an SVG drawing) carries a disable comment with its reason. Neither stylelint nor ESLint requires the reason; the
+review does.
