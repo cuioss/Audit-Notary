@@ -62,7 +62,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-block-size: 28px;
+    /* The target is the whole option: 44 px under the phone trigger (tokens.css, `--target-min`). */
+    min-block-size: max(28px, var(--target-min));
     padding: 0 var(--space-3);
     border-radius: var(--radius-sm);
     font-size: var(--text-sm);
@@ -99,13 +100,6 @@
 
     .segmented__option--chosen {
       border-color: Highlight;
-    }
-  }
-
-  /* Phone: the target is the whole option, 44 px high. */
-  @media (max-width: 599px) {
-    .segmented__option {
-      min-block-size: 44px;
     }
   }
 </style>

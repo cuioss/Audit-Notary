@@ -7,15 +7,33 @@
     value: string;
     /** What the identifier is, said to assistive technology before it (a code element takes no own name). */
     label?: string;
+    /**
+     * Whether a long identifier may break at any character to fit a narrow column (a blob id in a cell of a stacked row).
+     * By default an identifier is never broken in the middle: it moves to a line of its own instead, and an identifier of
+     * several parts (a release tag `policies/<id>/v3`) may wrap after a slash between its parts, never inside a part.
+     */
+    breakable?: boolean;
     /** A test id. */
     testId?: string;
   }
 
-  let { value, label, testId }: Props = $props();
+  let { value, label, breakable = false, testId }: Props = $props();
+
+  /*
+   * The parts between the slashes, each with the slash that ends it. A part is set without wrapping, since a line may
+   * otherwise end after a hyphen in it (`p-4c1a9e`); a line may end after a slash (`<wbr>`, between the parts), which
+   * adds no character to a copy.
+   */
+  let parts = $derived(
+    value.split('/').map((part, index, all) => (index < all.length - 1 ? `${part}/` : part)),
+  );
 </script>
 
-<code class="chip" data-testid={testId}
-  >{#if label}<span class="sr-only">{label}:&nbsp;</span>{/if}{value}</code
+<code class={['chip', breakable && 'chip--breakable']} data-testid={testId}
+  >{#if label}<span class="sr-only">{label}:&nbsp;</span
+    >{/if}{#each parts as part, index (index)}{#if index > 0}<wbr />{/if}<span class="chip__part"
+      >{part}</span
+    >{/each}</code
 >
 
 <style>
@@ -29,7 +47,21 @@
     color: var(--color-text-secondary);
     font-size: var(--text-xs);
     line-height: 1.5rem;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     vertical-align: middle;
+  }
+
+  /* `overflow-wrap: normal` still lets a line end after a hyphen; a part is never wrapped at all. */
+  .chip__part {
+    white-space: nowrap;
+  }
+
+  .chip--breakable {
+    overflow-wrap: anywhere;
+  }
+
+  /* The breakable variant may break anywhere, inside a part too. */
+  .chip--breakable .chip__part {
+    white-space: normal;
   }
 </style>

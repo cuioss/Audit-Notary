@@ -196,6 +196,21 @@
     border-block-end: 1px solid var(--color-border);
   }
 
+  .dumbbell__name {
+    font-family: var(--font-serif);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  /* The rules go from the general to the particular, so that the smaller size of a stream (level 2) wins. */
+  .dumbbell__row--1 .dumbbell__name,
+  .dumbbell__row--2 .dumbbell__name {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: var(--weight-regular);
+  }
+
   .dumbbell__row--1 .dumbbell__name {
     padding-inline-start: var(--space-4);
   }
@@ -204,20 +219,6 @@
     padding-inline-start: var(--space-8);
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
-  }
-
-  .dumbbell__name {
-    font-family: var(--font-serif);
-    font-size: var(--text-md);
-    font-weight: var(--weight-semibold);
-    overflow-wrap: anywhere;
-  }
-
-  .dumbbell__row--1 .dumbbell__name,
-  .dumbbell__row--2 .dumbbell__name {
-    font-family: var(--font-sans);
-    font-size: var(--text-base);
-    font-weight: var(--weight-regular);
   }
 
   .dumbbell__line {

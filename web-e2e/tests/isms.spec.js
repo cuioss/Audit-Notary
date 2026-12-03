@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
-import { DANGER_NOTICE } from './helpers/notices.js';
+import { DANGER_NOTICE, noticeText } from './helpers/notices.js';
 import {
   ACCESS_POLICY,
   AUDIT_2025,
@@ -707,7 +707,7 @@ test.describe('a new ISMS document (UC-ISMS-1)', () => {
     await loginToIsms(page, newAddress('policy'));
     await field(page, '/title').getByRole('textbox').fill('Kept text');
     await page.getByTestId('save-everyone').click();
-    await expect(page.getByText('The Git server cannot be reached')).toBeVisible();
+    await expect(noticeText(page, 'The Git server cannot be reached')).toBeVisible();
     await expect(page.getByTestId('save-state')).toContainText('Your text stays');
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue('Kept text');
     await expect(page).toHaveURL(newAddress('policy'));
@@ -938,7 +938,7 @@ test.describe('the save of an ISMS document (UC-ISMS-1, UC-DOC-4)', () => {
     await loginToSheet(page, POLICY);
     await field(page, '/title').getByRole('textbox').fill('Information security policy, 2027');
     await page.getByTestId('save-everyone').click();
-    await expect(page.getByText('The Git server cannot be reached')).toBeVisible();
+    await expect(noticeText(page, 'The Git server cannot be reached')).toBeVisible();
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue(
       'Information security policy, 2027',
     );

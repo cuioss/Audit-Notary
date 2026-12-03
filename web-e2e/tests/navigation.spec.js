@@ -250,6 +250,68 @@ test('the rail offers the nine lenses and marks the current one', async ({ page 
   await expect(page).toHaveURL('/');
 });
 
+/**
+ * The height of the shell (tokens.css, `--bar-height`; AppShell and NavRail, `100dvh`): at 1024 px the rail is as high
+ * as the window, the shell at least as high, and the top bar 56 px.
+ */
+test.describe('the shell at 1024 px', () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test('fills the height of the window and keeps the top bar at 56 px', async ({ page }) => {
+    await login(page, '/');
+    const rail = page.getByRole('navigation', { name: 'Main navigation' });
+    await expect(rail).toBeVisible();
+    const sizes = await page.evaluate(() => ({
+      window: innerHeight,
+      shell: document.querySelector('.app-shell').getBoundingClientRect().height,
+      rail: document.querySelector('nav.rail').getBoundingClientRect().height,
+      bar: document.querySelector('.top-bar').getBoundingClientRect().height,
+    }));
+    expect(sizes.window).toBe(768);
+    expect(sizes.shell).toBeGreaterThanOrEqual(sizes.window - 0.5);
+    expect(Math.round(sizes.rail)).toBe(sizes.window);
+    expect(Math.round(sizes.bar)).toBe(56);
+  });
+
+  /*
+   * A reader's default font of 32 px (the root font size; base.css sets it as 100 %): the search and the sign-out need
+   * about 66 px, more than the least height of 56 px. The bar grows around them, and the scroll padding and the sticky
+   * status of a sheet stand clear of the height it really has (shell/barHeight.ts).
+   */
+  test('grows the top bar around its controls at a 32 px default font', async ({ page }) => {
+    await login(page, '/samm/payments/2026-q4/sm');
+    await expect(page.getByTestId('sign-out')).toBeVisible();
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px'));
+    const geometry = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector('.top-bar').getBoundingClientRect();
+        const status = document.querySelector('.sheet__status');
+        return {
+          top: bar.top,
+          bottom: bar.bottom,
+          height: bar.height,
+          controls: ['search-open', 'sign-out'].map((id) => {
+            const box = document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect();
+            return { id, top: box.top, bottom: box.bottom, height: box.height };
+          }),
+          padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+          sticky: status ? parseFloat(getComputedStyle(status).top) : null,
+        };
+      });
+    await expect.poll(async () => (await geometry()).height).toBeGreaterThan(66);
+    const drawn = await geometry();
+    expect(drawn.top).toBeGreaterThanOrEqual(0);
+    for (const control of drawn.controls) {
+      expect(control.height, control.id).toBeGreaterThan(60);
+      expect(control.top, control.id).toBeGreaterThanOrEqual(drawn.top - 0.5);
+      expect(control.bottom, control.id).toBeLessThanOrEqual(drawn.bottom + 0.5);
+    }
+    await expect.poll(async () => (await geometry()).padding).toBeCloseTo(drawn.height, 0);
+    expect(drawn.sticky).not.toBeNull();
+    await expect.poll(async () => (await geometry()).sticky).toBeCloseTo(drawn.height, 0);
+  });
+});
+
 test('the search opens a view', async ({ page }) => {
   await login(page, '/');
   await page.keyboard.press('Control+k');

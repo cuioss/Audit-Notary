@@ -71,7 +71,11 @@
           {name}
           value={option.value}
           checked={option.value === value}
-          disabled={readonly && option.value !== value}
+          disabled={readonly && value !== null && option.value !== value}
+          onclick={(event) => {
+            // A read-only scale keeps its answer: the click (and the arrow key, which clicks) checks nothing.
+            if (readonly) event.preventDefault();
+          }}
           onchange={() => {
             if (!readonly) onchange(option.value);
           }}
@@ -152,8 +156,14 @@
     cursor: default;
   }
 
+  /*
+   * A released scale draws the answers that were not given in the muted text and the quiet border, never faded as a
+   * whole: a fade would take the text below its contrast.
+   */
   .scale--readonly .scale__option:not(.scale__option--chosen) {
-    opacity: 0.55;
+    border-color: var(--color-border);
+    background-color: var(--color-bg-subtle);
+    color: var(--color-text-muted);
   }
 
   .scale__gauge {
@@ -189,8 +199,8 @@
     background-color: var(--color-bg-subtle);
     color: var(--color-text-muted);
     font-family: var(--font-sans);
-    font-size: 11px;
-    line-height: 16px;
+    font-size: var(--text-2xs);
+    line-height: var(--line-height-xs);
     text-align: center;
   }
 

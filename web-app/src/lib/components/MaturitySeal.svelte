@@ -179,6 +179,14 @@
   const ringHole = GEOMETRY.sealInner - 3;
   const SEAL = `${sealPath(GEOMETRY.sealInner, GEOMETRY.sealOuter, 72)} M${ringHole} 0 A${ringHole} ${ringHole} 0 1 0 ${-ringHole} 0 A${ringHole} ${ringHole} 0 1 0 ${ringHole} 0 Z`;
   const extent = GEOMETRY.sealOuter + 14;
+
+  /** The size of a practice label in CSS pixels, the size it keeps however small the rosette is drawn. */
+  const LABEL_PX = 11;
+  // The rosette scales with its width; the labels are counter-scaled, so on a phone they keep their size in pixels.
+  let frameWidth = $state(0);
+  let labelSize = $derived(
+    frameWidth > 0 ? Math.max(LABEL_PX, (LABEL_PX * extent * 2) / frameWidth) : LABEL_PX,
+  );
 </script>
 
 <figure
@@ -188,109 +196,114 @@
   data-testid={testId}
   data-sealed={sealed ?? undefined}
 >
-  <svg
-    class="seal__figure"
-    viewBox="{-extent} {-extent} {extent * 2} {extent * 2}"
-    role="group"
-    aria-label={label}
-  >
-    {#each RINGS as ring (ring)}
-      <circle class="seal__ring" r={radiusOf(ring)} />
-    {/each}
-
-    {#each geometry as cell (`${cell.fn}-${cell.practice}`)}
-      {@const fn = functions[cell.fn]}
-      {@const practice = fn.practices[cell.practice]}
-      {@const active = hovered === practice.id}
-      {#snippet lobes()}
-        <path
-          class="seal__hit"
-          d={lobePath(cell.streams[0][0] - 0.4, cell.streams[1][1] + 0.4, GEOMETRY.max + 6)}
-        />
-        {#each cell.streams as [from, to], stream (stream)}
-          <path class="seal__track" d={lobePath(from, to, GEOMETRY.max)} />
-          <path
-            class="seal__lobe seal__lobe--fn{cell.fn}"
-            d={lobePath(from, to, radiusOf(practice.streams[stream]))}
-          />
-        {/each}
-        {#if practice.target !== null}
-          <path
-            class="seal__target"
-            d={arcPath(radiusOf(practice.target), cell.streams[0][0], cell.streams[1][1])}
-          />
-        {/if}
-      {/snippet}
-      {#if practice.href}
-        <a
-          class="seal__practice"
-          class:seal__practice--active={active}
-          href={practice.href}
-          aria-label={`${practice.shortName}, ${practice.label}`}
-          data-practice={practice.id}
-          onmouseenter={() => (pointed = practice.id)}
-          onmouseleave={() => (pointed = null)}
-          onfocus={() => (focused = practice.id)}
-          onblur={() => (focused = null)}
-        >
-          {@render lobes()}
-        </a>
-      {:else}
-        <g
-          class="seal__practice"
-          class:seal__practice--active={active}
-          role="img"
-          aria-label={`${practice.shortName}, ${practice.label}`}
-          data-practice={practice.id}
-          onmouseenter={() => (pointed = practice.id)}
-          onmouseleave={() => (pointed = null)}
-        >
-          {@render lobes()}
-        </g>
-      {/if}
-    {/each}
-
-    <g class="seal__labels" aria-hidden="true">
-      {#each geometry as cell (`label-${cell.fn}-${cell.practice}`)}
-        {@const practice = functions[cell.fn].practices[cell.practice]}
-        <text
-          class="seal__label"
-          class:seal__label--active={hovered === practice.id}
-          x={GEOMETRY.label * Math.cos((cell.middle * Math.PI) / 180)}
-          y={GEOMETRY.label * Math.sin((cell.middle * Math.PI) / 180)}
-          text-anchor="middle"
-          dominant-baseline="central">{practice.shortName}</text
-        >
+  <div class="seal__frame" bind:clientWidth={frameWidth}>
+    <svg
+      class="seal__figure"
+      viewBox="{-extent} {-extent} {extent * 2} {extent * 2}"
+      role="group"
+      aria-label={label}
+      style:--label-size={labelSize.toFixed(2)}
+    >
+      {#each RINGS as ring (ring)}
+        <circle class="seal__ring" r={radiusOf(ring)} />
       {/each}
-    </g>
 
-    <g class="seal__hub" aria-hidden="true">
-      <circle class="seal__hub-disc" r={GEOMETRY.hub - 4} />
-      {#if hoveredPractice}
-        <text class="seal__hub-name" y="-14" text-anchor="middle">{hoveredPractice.shortName}</text>
-        <text class="seal__hub-figure seal__hub-figure--small" y="14" text-anchor="middle"
-          >{format(hoveredPractice.score)}</text
-        >
-      {:else}
-        <text class="seal__hub-figure" y="6" text-anchor="middle">{overallText}</text>
-        <text class="seal__hub-scale" y="28" text-anchor="middle">{scaleLabel}</text>
-        <text class="seal__hub-name" y="-26" text-anchor="middle">{overallLabel}</text>
-      {/if}
-    </g>
-
-    {#if sealed !== null}
-      <g class="seal__impression" aria-hidden="true">
-        <path class="seal__rim" d={SEAL} fill-rule="evenodd" />
-        <circle class="seal__rim-inner" r={GEOMETRY.sealInner - 3} />
-        <g class="seal__version" transform="translate(0 {GEOMETRY.sealOuter - 4})">
-          <rect class="seal__version-plate" x="-22" y="-12" width="44" height="24" rx="12" />
-          <text class="seal__version-text" text-anchor="middle" dominant-baseline="central"
-            >{sealed}</text
+      {#each geometry as cell (`${cell.fn}-${cell.practice}`)}
+        {@const fn = functions[cell.fn]}
+        {@const practice = fn.practices[cell.practice]}
+        {@const active = hovered === practice.id}
+        {#snippet lobes()}
+          <path
+            class="seal__hit"
+            d={lobePath(cell.streams[0][0] - 0.4, cell.streams[1][1] + 0.4, GEOMETRY.max + 6)}
+          />
+          {#each cell.streams as [from, to], stream (stream)}
+            <path class="seal__track" d={lobePath(from, to, GEOMETRY.max)} />
+            <path
+              class="seal__lobe seal__lobe--fn{cell.fn}"
+              d={lobePath(from, to, radiusOf(practice.streams[stream]))}
+            />
+          {/each}
+          {#if practice.target !== null}
+            <path
+              class="seal__target"
+              d={arcPath(radiusOf(practice.target), cell.streams[0][0], cell.streams[1][1])}
+            />
+          {/if}
+        {/snippet}
+        {#if practice.href}
+          <a
+            class="seal__practice"
+            class:seal__practice--active={active}
+            href={practice.href}
+            aria-label={`${practice.shortName}, ${practice.label}`}
+            data-practice={practice.id}
+            onmouseenter={() => (pointed = practice.id)}
+            onmouseleave={() => (pointed = null)}
+            onfocus={() => (focused = practice.id)}
+            onblur={() => (focused = null)}
           >
-        </g>
+            {@render lobes()}
+          </a>
+        {:else}
+          <g
+            class="seal__practice"
+            class:seal__practice--active={active}
+            role="img"
+            aria-label={`${practice.shortName}, ${practice.label}`}
+            data-practice={practice.id}
+            onmouseenter={() => (pointed = practice.id)}
+            onmouseleave={() => (pointed = null)}
+          >
+            {@render lobes()}
+          </g>
+        {/if}
+      {/each}
+
+      <g class="seal__labels" aria-hidden="true">
+        {#each geometry as cell (`label-${cell.fn}-${cell.practice}`)}
+          {@const practice = functions[cell.fn].practices[cell.practice]}
+          <text
+            class="seal__label"
+            class:seal__label--active={hovered === practice.id}
+            x={GEOMETRY.label * Math.cos((cell.middle * Math.PI) / 180)}
+            y={GEOMETRY.label * Math.sin((cell.middle * Math.PI) / 180)}
+            text-anchor="middle"
+            dominant-baseline="central">{practice.shortName}</text
+          >
+        {/each}
       </g>
-    {/if}
-  </svg>
+
+      <g class="seal__hub" aria-hidden="true">
+        <circle class="seal__hub-disc" r={GEOMETRY.hub - 4} />
+        {#if hoveredPractice}
+          <text class="seal__hub-name" y="-14" text-anchor="middle"
+            >{hoveredPractice.shortName}</text
+          >
+          <text class="seal__hub-figure seal__hub-figure--small" y="14" text-anchor="middle"
+            >{format(hoveredPractice.score)}</text
+          >
+        {:else}
+          <text class="seal__hub-figure" y="6" text-anchor="middle">{overallText}</text>
+          <text class="seal__hub-scale" y="28" text-anchor="middle">{scaleLabel}</text>
+          <text class="seal__hub-name" y="-26" text-anchor="middle">{overallLabel}</text>
+        {/if}
+      </g>
+
+      {#if sealed !== null}
+        <g class="seal__impression" aria-hidden="true">
+          <path class="seal__rim" d={SEAL} fill-rule="evenodd" />
+          <circle class="seal__rim-inner" r={GEOMETRY.sealInner - 3} />
+          <g class="seal__version" transform="translate(0 {GEOMETRY.sealOuter - 4})">
+            <rect class="seal__version-plate" x="-22" y="-12" width="44" height="24" rx="12" />
+            <text class="seal__version-text" text-anchor="middle" dominant-baseline="central"
+              >{sealed}</text
+            >
+          </g>
+        </g>
+      {/if}
+    </svg>
+  </div>
 
   <figcaption class="seal__legend">
     <ul class="seal__legend-list" aria-label={legendLabel}>
@@ -314,9 +327,14 @@
     inline-size: 100%;
   }
 
-  .seal__figure {
+  .seal__frame {
     inline-size: 100%;
     max-inline-size: 30rem;
+  }
+
+  .seal__figure {
+    display: block;
+    inline-size: 100%;
     block-size: auto;
     overflow: visible;
   }
@@ -377,7 +395,12 @@
   .seal__label {
     text-decoration: none;
     fill: var(--color-text-secondary);
-    font-size: 11px;
+    /*
+     * SVG user units, scaled by the seal's viewBox; `--label-size` counter-scales them (the script), so a label keeps
+     * 11 CSS pixels on a phone.
+     */
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units */
+    font-size: calc(var(--label-size, 11) * 1px);
     font-weight: var(--weight-medium);
     letter-spacing: 0.02em;
   }
@@ -417,18 +440,21 @@
   .seal__hub-figure {
     fill: var(--color-text-primary);
     font-family: var(--font-serif);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the seal's viewBox */
     font-size: 34px;
     font-weight: var(--weight-semibold);
     font-feature-settings: 'tnum' 1;
   }
 
   .seal__hub-figure--small {
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the seal's viewBox */
     font-size: 26px;
   }
 
   .seal__hub-scale,
   .seal__hub-name {
     fill: var(--color-text-muted);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the seal's viewBox */
     font-size: 11px;
   }
 
@@ -459,6 +485,7 @@
   .seal__version-text {
     fill: var(--color-seal-rim);
     font-family: var(--font-serif);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the seal's viewBox */
     font-size: 14px;
     font-weight: var(--weight-semibold);
   }

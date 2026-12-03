@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
+import { declarationsOf } from '../test/styles';
 import Avatar from './Avatar.svelte';
 import Chip from './Chip.svelte';
 import ColumnHead from './ColumnHead.svelte';
@@ -58,6 +59,54 @@ describe('Chip', () => {
     expect(screen.getByTestId('chip')).toHaveTextContent('Pseudonym: p-4c1a9e');
     expect(screen.getByTestId('chip').querySelector('.sr-only')).toHaveTextContent('Pseudonym');
     expect(screen.getByTestId('chip')).not.toHaveAttribute('aria-label');
+  });
+
+  /*
+   * `overflow-wrap: normal` alone still lets a line end after the hyphen of `p-4c1a9e`: what keeps a part whole is that it
+   * is not wrapped at all. The rendered lines are measured in web-e2e (isms-risks.spec.js, a risk number in a narrow box).
+   */
+  it('is never broken in the middle by default; only the breakable variant may be (UA-051)', () => {
+    render(Chip, { value: 'p-4c1a9e', testId: 'whole' });
+    render(Chip, { value: 'blob-0123456789abcdef', breakable: true, testId: 'breakable' });
+    expect(screen.getByTestId('whole')).not.toHaveClass('chip--breakable');
+    expect(
+      [...screen.getByTestId('whole').querySelectorAll('.chip__part')].map((p) => p.textContent),
+    ).toEqual(['p-4c1a9e']);
+    expect(screen.getByTestId('breakable')).toHaveClass('chip', 'chip--breakable');
+    expect(declarationsOf('components/Chip.svelte', '.chip__part')).toEqual({
+      'white-space': 'nowrap',
+    });
+    expect(declarationsOf('components/Chip.svelte', '.chip--breakable')).toEqual({
+      'overflow-wrap': 'anywhere',
+    });
+    expect(declarationsOf('components/Chip.svelte', '.chip--breakable .chip__part')).toEqual({
+      'white-space': 'normal',
+    });
+  });
+
+  it('may wrap a tag of several parts after a slash, never inside a part, and copies it whole', () => {
+    render(Chip, { value: 'policies/01JZB1C3E5G7J9M1P3R5T7W9Y2/v3', testId: 'tag' });
+    const chip = screen.getByTestId('tag');
+    expect(chip.textContent).toBe('policies/01JZB1C3E5G7J9M1P3R5T7W9Y2/v3');
+    expect(chip.querySelectorAll('wbr')).toHaveLength(2);
+    expect(chip.querySelector('wbr')?.previousElementSibling?.textContent).toMatch(/\/$/);
+    // Each part is set whole, with the slash that ends it; the line may end only between the parts.
+    expect([...chip.querySelectorAll('.chip__part')].map((part) => part.textContent)).toEqual([
+      'policies/',
+      '01JZB1C3E5G7J9M1P3R5T7W9Y2/',
+      'v3',
+    ]);
+    expect(chip.querySelector('wbr')?.parentElement).toBe(chip);
+    render(Chip, { value: 'p-4c1a9e', testId: 'single' });
+    expect(screen.getByTestId('single').querySelectorAll('wbr')).toHaveLength(0);
+  });
+});
+
+describe('GridTable stacked (UA-096)', () => {
+  it('takes the heads of the columns out entirely where a row stands as a block of labelled lines', () => {
+    expect(
+      declarationsOf('components/GridTable.svelte', '.grid__head', '@container (max-width: 40rem)'),
+    ).toEqual({ display: 'none' });
   });
 });
 
@@ -321,38 +370,39 @@ describe('Sheet', () => {
       'sheet__margin',
     ]);
     expect(screen.getByRole('complementary', { name: 'Register' })).toHaveTextContent('History');
-    expect(container.querySelector('.sheet')).not.toHaveClass('sheet--wide');
+    expect(screen.getByTestId('sheet')).toHaveClass('sheet-frame');
   });
 
-  it('marks a narrow sheet', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+  it('asks its frame, not a measured width: no width class and no margin grid without a margin', () => {
     const { container } = render(Sheet, { children: textSnippet('Record') });
-    expect(container.querySelector('.sheet')).toHaveClass('sheet--narrow');
+    const sheet = container.querySelector('.sheet')!;
+    expect(sheet.parentElement).toHaveClass('sheet-frame');
+    expect(sheet).not.toHaveClass('sheet--margin');
+    expect(sheet.className).not.toMatch(/sheet--(narrow|wide)/);
     expect(container.querySelector('aside')).toBeNull();
   });
 
-  it('places the margin beside the record when wide, with the same elements', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+  it('lays out a margin beside the record with the same elements', () => {
     const { container } = render(Sheet, {
       children: textSnippet('Record'),
       margin: textSnippet('History'),
       status: textSnippet('Saved'),
       marginLabel: 'Register',
     });
-    expect(container.querySelector('.sheet')).toHaveClass('sheet--wide', 'sheet--status');
+    expect(container.querySelector('.sheet')).toHaveClass('sheet--margin', 'sheet--status');
     expect(container.querySelectorAll('.sheet__status')).toHaveLength(1);
     expect(screen.getByRole('complementary', { name: 'Register' })).toHaveTextContent('History');
   });
 
-  it('is wide with a status alone, and with a margin alone', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+  it('takes the margin grid with a status alone, and with a margin alone', () => {
     const first = render(Sheet, { children: textSnippet('Record'), status: textSnippet('Saved') });
-    expect(first.container.querySelector('.sheet')).toHaveClass('sheet--wide');
+    expect(first.container.querySelector('.sheet')).toHaveClass('sheet--margin', 'sheet--status');
     expect(first.container.querySelector('.sheet__margin')).toBeNull();
     const second = render(Sheet, {
       children: textSnippet('Record'),
       margin: textSnippet('History'),
     });
+    expect(second.container.querySelector('.sheet')).toHaveClass('sheet--margin');
     expect(second.container.querySelector('.sheet')).not.toHaveClass('sheet--status');
     expect(second.container.querySelector('.sheet__status')).toBeNull();
   });

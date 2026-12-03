@@ -270,8 +270,16 @@ test.describe('the choice of a recipe (UC-TM-1)', () => {
       });
     // One function for both calls: `unroute` finds the route by the identity of the matcher.
     const isRecipes = (url) => url.pathname === RECIPES_PATH;
+    // The page reads the service before it reads the recipes: the refusal is awaited as the concrete state the notice
+    // follows, so that a slow read of the service under load does not eat the time of the assertion on the notice.
+    const refused = (path) =>
+      page.waitForResponse(
+        (response) => new URL(response.url()).pathname === path && response.status() === 503,
+      );
     await page.route(isRecipes, refuse);
+    const recipesRefused = refused(RECIPES_PATH);
     await page.goto(newAddress(SERVICE.id));
+    await recipesRefused;
     await expect(page.getByTestId('new-threat-model-sheet').locator(DANGER_NOTICE)).toContainText(
       'Git server',
     );
@@ -279,7 +287,9 @@ test.describe('the choice of a recipe (UC-TM-1)', () => {
     await page.unroute(isRecipes, refuse);
 
     await page.route((url) => url.pathname === recipePath('quick-start'), refuse);
+    const recipeRefused = refused(recipePath('quick-start'));
     await page.goto(newAddress(SERVICE.id, 'quick-start'));
+    await recipeRefused;
     await expect(page.getByTestId('recipe-failed')).toContainText('Git server');
     await expect(page.getByTestId('recipe-step')).toHaveCount(0);
   });

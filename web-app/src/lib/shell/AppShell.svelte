@@ -90,10 +90,14 @@
     inset-block-start: var(--space-2);
   }
 
+  /*
+   * The dynamic viewport height: on a phone the shell is as tall as what the browser's own bars leave, so the bottom bar
+   * stands at the edge of the visible page whether they are shown or not.
+   */
   .app-shell {
     display: flex;
     flex: 1 1 auto;
-    min-block-size: 100vh;
+    min-block-size: 100dvh;
     background-color: var(--color-bg-app);
   }
 
@@ -102,7 +106,7 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-inline-size: 0;
-    min-block-size: 100vh;
+    min-block-size: 100dvh;
   }
 
   .app-shell__notices {
@@ -125,7 +129,7 @@
 
   @media (max-width: 767px) {
     .app-shell__notices {
-      padding-inline: var(--space-4);
+      padding-inline: var(--inset-phone);
     }
   }
 </style>

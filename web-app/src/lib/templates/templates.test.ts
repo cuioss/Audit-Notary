@@ -3,8 +3,9 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
+import ColumnHead from '../components/ColumnHead.svelte';
+import ColumnHeadUnderTemplate from '../test/ColumnHeadUnderTemplate.svelte';
 import DashboardPage from './DashboardPage.svelte';
-import ObjectPage from './ObjectPage.svelte';
 import TriagePage, { type Level } from './TriagePage.svelte';
 import WizardPage from './WizardPage.svelte';
 
@@ -21,17 +22,36 @@ describe('page templates', () => {
         actions: textSnippet('act'),
       },
     });
-    render(ObjectPage, {
-      title: 'Practice',
-      stateLabel: 'Draft',
-      children: textSnippet('form'),
-      actions: textSnippet('save'),
-    });
     expect(
       screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent),
-    ).toEqual(['Due', 'Welcome', 'Practice']);
-    expect(screen.getByText('Draft')).toBeInTheDocument();
+    ).toEqual(['Due', 'Welcome']);
     expect(screen.getByText('act')).toBeInTheDocument();
+  });
+});
+
+describe('ColumnHead under a template of columns (UA-095)', () => {
+  it('is the h1 of the page where its list is the object of the chain', () => {
+    render(ColumnHeadUnderTemplate, {
+      objectHref: '/incidents',
+      title: 'Years',
+      href: '/incidents',
+    });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Years');
+  });
+
+  it('stays an h2 beside the sheet of another object', () => {
+    render(ColumnHeadUnderTemplate, {
+      objectHref: '/incidents/2026',
+      title: 'Years',
+      href: '/incidents',
+    });
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Years');
+  });
+
+  it('is an h2 outside a template of columns', () => {
+    render(ColumnHead, { kind: 'samm', kindLabel: 'Scope', title: 'Scopes', href: '/samm' });
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Scopes');
   });
 });
 

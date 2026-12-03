@@ -81,12 +81,12 @@
       display: block;
     }
 
+    /*
+     * A stacked row names each cell by its `data-label`: the heads of the columns go entirely, or a screen reader would
+     * read them as one more line of text before the first row, cut off from the cells they name.
+     */
     .grid__head {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
+      display: none;
     }
 
     .grid :global(tr) {

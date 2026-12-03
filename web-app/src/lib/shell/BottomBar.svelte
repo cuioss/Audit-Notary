@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import { t } from '../i18n';
   import type { Lens } from '../routes';
+  import { publishBarHeight } from './barHeight';
   import { bottomItems, moreItems } from './nav';
 
   /**
@@ -23,7 +24,7 @@
   let moreActive = $derived(more.some((item) => item.lens === activeLens));
 </script>
 
-<nav class="bottom-bar" aria-label={$t('shell.bottom.label')}>
+<nav class="bottom-bar" aria-label={$t('shell.bottom.label')} {@attach publishBarHeight('bottom')}>
   {#each bottom as item (item.lens)}
     <a
       class="bottom-bar__item"
@@ -78,6 +79,11 @@
       z-index: var(--layer-bar);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
+      /*
+       * At least the height of the top bar; it grows where a label wraps to a second line (a narrow phone, a long word).
+       * The scroll padding keeps a focused element clear of the height it really has, `--bottom-bar-height` (barHeight.ts).
+       */
+      min-block-size: var(--bar-height);
       background-color: var(--color-bg-rail);
       border-block-start: 1px solid var(--color-rail-border);
     }
@@ -89,7 +95,7 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-block-size: 56px;
+    padding-block: var(--space-1);
     font-size: var(--text-xs);
     color: var(--color-rail-text);
     text-decoration: none;
@@ -123,7 +129,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-block-size: 44px;
+    min-block-size: var(--target-min);
     padding-inline: var(--space-2);
     border-radius: var(--radius-sm);
     color: var(--color-text-primary);

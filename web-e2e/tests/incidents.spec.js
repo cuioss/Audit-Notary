@@ -48,6 +48,7 @@ import {
   yearPath,
 } from './helpers/incidents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
+import { noticeText } from './helpers/notices.js';
 import { patchRead } from './helpers/samm.js';
 
 /**
@@ -2077,7 +2078,7 @@ test.describe('the lens is written in German', () => {
     await expect(page.getByTestId('stage-step-up-note')).toHaveCount(0);
     await page.getByTestId('stage-complete').click();
     await expect(
-      page.getByText('Ersteinschätzung lässt sich noch nicht abschließen'),
+      noticeText(page, 'Ersteinschätzung lässt sich noch nicht abschließen'),
     ).toBeVisible();
     await expect(page.getByTestId('missing-fields').getByRole('button')).toHaveText([
       'Zu Schweregrad',

@@ -12,6 +12,41 @@
   },
   "overrides": [
     {
+      "files": [
+        "src/lib/components/**",
+        "src/lib/forms/**",
+        "src/lib/shell/**",
+        "src/lib/templates/**",
+        "src/lib/brand/**",
+        "src/styles/**"
+      ],
+      "rules": {
+        "function-disallowed-list": [
+          "rgb",
+          "rgba",
+          "hsl",
+          "hsla",
+          "hwb",
+          "lab",
+          "lch",
+          "oklab",
+          "oklch",
+          "color-mix"
+        ],
+        "declaration-property-value-disallowed-list": {
+          "outline": ["none", "0", "/^0\\s/", "/\\snone$/", "/^none\\s/"],
+          "outline-style": ["none"],
+          "outline-width": ["0"],
+          "transition": ["/(^|[\\s,])all([\\s,]|$)/i"],
+          "transition-property": ["/(^|[\\s,])all([\\s,]|$)/i"],
+          "z-index": ["/^-?\\d+$/"]
+        },
+        "declaration-property-unit-disallowed-list": {
+          "font-size": ["px"]
+        }
+      }
+    },
+    {
       "files": ["src/styles/tokens.css"],
       "customSyntax": null,
       "rules": {

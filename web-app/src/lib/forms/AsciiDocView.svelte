@@ -20,11 +20,13 @@
     delay?: number;
     /** Whether the source stands in for a preview that cannot be had. */
     fallback?: boolean;
+    /** How many levels the rendered headings are moved down, for a preview inside a section (`SafeNodes`). */
+    headingOffset?: number;
     /** A test id. */
     testId?: string;
   }
 
-  let { source, delay = 0, fallback = false, testId }: Props = $props();
+  let { source, delay = 0, fallback = false, headingOffset = 0, testId }: Props = $props();
 
   const services = useFormServices();
 
@@ -63,9 +65,18 @@
   });
 </script>
 
-<div class="asciidoc" data-testid={testId} data-outcome={outcome}>
-  {#if outcome === 'shown'}
-    <RenderedHtml {nodes} />
+<!--
+  While a new rendering is asked, the last one stays where it stands, so the preview does not flicker to nothing with
+  every pause in the typing; `aria-busy` tells assistive technology that it is being replaced.
+-->
+<div
+  class="asciidoc"
+  data-testid={testId}
+  data-outcome={outcome}
+  aria-busy={outcome === 'rendering' ? 'true' : undefined}
+>
+  {#if outcome === 'shown' || (outcome === 'rendering' && nodes.length > 0)}
+    <RenderedHtml {nodes} {headingOffset} />
   {:else if outcome === 'too-large' || outcome === 'unavailable'}
     <p class="asciidoc__note">
       {#if fallback}

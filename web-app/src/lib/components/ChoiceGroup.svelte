@@ -5,6 +5,11 @@
   export interface Choice {
     value: string;
     label: string;
+    /**
+     * The language of the label when it is not that of the interface (WCAG 3.1.2): the name of a language is written in
+     * that language, "Deutsch" in an English interface too.
+     */
+    lang?: string;
   }
 
   /**
@@ -41,7 +46,7 @@
           onchange={() => onchange(choice.value)}
           data-testid={testId ? `${testId}-${choice.value}` : undefined}
         />
-        <span>{choice.label}</span>
+        <span lang={choice.lang}>{choice.label}</span>
       </label>
     {/each}
   </div>

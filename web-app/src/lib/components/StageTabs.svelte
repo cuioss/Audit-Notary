@@ -188,8 +188,11 @@
     }
   }
 
-  /* A phone stands the tabs as rows, one under the other, so no tab is cut off and each one is a target of 44 px. */
-  @media (max-width: 767px) {
+  /*
+   * A narrow record (a phone, a narrow column) stands the tabs as rows, one under the other, so no tab is cut off; the
+   * record's width decides, not the window's.
+   */
+  @container sheet (max-width: 44rem) {
     .stage-tabs {
       grid-template-columns: minmax(0, 1fr);
     }

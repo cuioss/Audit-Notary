@@ -40,7 +40,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: 32px;
+    /* The whole switch with its label is the target: 44 px under the phone trigger (tokens.css, `--target-min`). */
+    min-block-size: max(32px, var(--target-min));
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
     text-align: start;
@@ -79,10 +80,9 @@
     background-color: var(--color-on-brand);
   }
 
-  @media (max-width: 599px) {
-    .toggle {
-      min-block-size: 44px;
-    }
+  /* A switch in error draws the danger border like every other field, whether it is on or off. */
+  .toggle[aria-invalid='true'] .toggle__track {
+    border-color: var(--color-danger);
   }
 
   /*

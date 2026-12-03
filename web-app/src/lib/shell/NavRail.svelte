@@ -35,7 +35,8 @@
       data-testid={item.testId}
     >
       <Icon name={item.icon} size={20} />
-      <span class="rail__label">{$t(item.labelKey)}</span>
+      <!-- Collapsed, the label is still the link's name for assistive technology; only the drawing drops it. -->
+      <span class={['rail__label', collapsed && 'sr-only']}>{$t(item.labelKey)}</span>
     </a>
   </li>
 {/snippet}
@@ -64,9 +65,10 @@
     <ul class="rail__list">
       {@render entry(RAIL_FOOT)}
     </ul>
+    <!-- One fixed name and its pressed state: a name that changed with the state would say the state twice. -->
     <IconButton
       icon="act.back"
-      label={$t(collapsed ? 'shell.rail.expand' : 'shell.rail.collapse')}
+      label={$t('shell.rail.icons-only')}
       pressed={collapsed}
       onclick={onToggle}
       data-testid="rail-toggle"
@@ -86,12 +88,15 @@
     flex-direction: column;
     flex: 0 0 auto;
     inline-size: 232px;
-    block-size: 100vh;
+    /* The dynamic viewport height, so the foot of the rail is never under the browser's own bars. */
+    block-size: 100dvh;
     padding: var(--space-4) var(--space-3);
     gap: var(--space-6);
     background-color: var(--color-bg-rail);
     border-inline-end: 1px solid var(--color-rail-border);
     color: var(--color-rail-text);
+    /* The rail is dark in both themes: its scroll bar and the browser's own controls on it are drawn dark too. */
+    color-scheme: dark;
   }
 
   .rail--collapsed {
@@ -182,10 +187,6 @@
   .rail :global(a:focus-visible),
   .rail :global(button:focus-visible) {
     box-shadow: var(--focus-ring-rail);
-  }
-
-  .rail--collapsed .rail__label {
-    display: none;
   }
 
   .rail--collapsed .rail__item {

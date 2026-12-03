@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
-import { DANGER_NOTICE } from './helpers/notices.js';
+import { DANGER_NOTICE, noticeText } from './helpers/notices.js';
 import { changes, refuseRead } from './helpers/incidents.js';
 import { loginToIsms, REGISTER_ADDRESS } from './helpers/isms.js';
 import {
@@ -101,6 +101,41 @@ test.describe('the list of the risk register (UC-ISMS-2)', () => {
     await expect(page.getByTestId('risk-review-r-007')).toContainText('8 days overdue');
     await expect(page.getByTestId('risk-review-r-012')).toContainText('in 19 days');
     await expectNoSeriousViolations(page, 'risk register');
+  });
+
+  test('a risk number is never broken after its hyphen, even in a box too narrow for it (UA-051)', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRegister(page);
+    const chip = page.getByTestId('risk-r-004').locator('.chip');
+    await expect(chip).toContainText('R-004');
+    // The chip as drawn, copied into a box of 1 px beside it: the lines its number takes, by default and breakable.
+    const lines = await chip.evaluate((drawn) => {
+      const linesOf = (breakable) => {
+        const box = document.createElement('div');
+        box.style.setProperty('inline-size', '1px');
+        const copy = drawn.cloneNode(true);
+        if (breakable) copy.classList.add('chip--breakable');
+        box.append(copy);
+        drawn.parentElement.append(box);
+        // The lines the text of the number is drawn on: one box per line it takes.
+        const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+        let number = null;
+        while (!number && walker.nextNode()) {
+          if (walker.currentNode.textContent.includes('R-004')) number = walker.currentNode;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(number);
+        const count = range.getClientRects().length;
+        box.remove();
+        return count;
+      };
+      return { whole: linesOf(false), breakable: linesOf(true) };
+    });
+    expect(lines.whole).toBe(1);
+    expect(lines.breakable).toBeGreaterThan(1);
   });
 
   test('the first column keeps the register selected, counts it and leads back to the documents', async ({
@@ -475,7 +510,7 @@ test.describe('the save and the transitions of a risk (UC-ISMS-2, UC-DOC-4)', ()
     await loginToRisk(page, IN_REVIEW);
     await field(page, '/title').getByRole('textbox').fill('No tested restore, 2027');
     await page.getByTestId('save-everyone').click();
-    await expect(page.getByText('The Git server cannot be reached')).toBeVisible();
+    await expect(noticeText(page, 'The Git server cannot be reached')).toBeVisible();
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue('No tested restore, 2027');
     expect(sentTo(await acts(request), riskSavePath(IN_REVIEW), 'POST').length).toBeGreaterThan(0);
   });
@@ -1020,7 +1055,7 @@ test.describe('a new risk (UC-ISMS-2)', () => {
     await loginToNewRisk(page);
     await fillNewRisk(page, 'Kept text');
     await page.getByTestId('save-everyone').click();
-    await expect(page.getByText('The Git server cannot be reached')).toBeVisible();
+    await expect(noticeText(page, 'The Git server cannot be reached')).toBeVisible();
     await expect(page.getByTestId('save-state')).toContainText('Your text stays');
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue('Kept text');
     await expect(page).toHaveURL(newRiskAddress());

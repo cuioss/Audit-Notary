@@ -1,6 +1,72 @@
+import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { safeHref, sanitizeHtml, type SafeElement, type SafeNode } from './sanitize';
+import { rulesOf, styleOf } from '../test/styles';
+import RenderedHtml from './RenderedHtml.svelte';
+import {
+  headingLevel,
+  safeHref,
+  sanitizeHtml,
+  shiftHeading,
+  type SafeElement,
+  type SafeNode,
+} from './sanitize';
 import { useProfile } from './testkit';
+
+describe('the heading offset of a preview (UA-099)', () => {
+  it('reads the level of a heading the allow-list keeps, and of nothing else', () => {
+    expect(['h2', 'h3', 'h6'].map(headingLevel)).toEqual([2, 3, 6]);
+    expect(['h1', 'h7', 'p', 'th'].map(headingLevel)).toEqual([null, null, null, null]);
+  });
+
+  it('moves a heading down by the offset, never below h6, and leaves every other element', () => {
+    expect(shiftHeading('h2', 2)).toBe('h4');
+    expect(shiftHeading('h3', 2)).toBe('h5');
+    expect(shiftHeading('h5', 2)).toBe('h6');
+    expect(shiftHeading('h6', 3)).toBe('h6');
+    expect(shiftHeading('h2', 0)).toBe('h2');
+    expect(shiftHeading('p', 2)).toBe('p');
+  });
+
+  it('draws the headings of a rendering lower, keeping the level of the source for their size', () => {
+    const nodes = sanitizeHtml('<h2>Decision</h2><p>Text</p><h3>Why</h3>');
+    const { container } = render(RenderedHtml, { nodes, headingOffset: 2 });
+    const headings = [...container.querySelectorAll('h2, h3, h4, h5, h6')];
+    expect(headings.map((heading) => heading.tagName)).toEqual(['H4', 'H5']);
+    expect(headings.map((heading) => heading.getAttribute('data-level'))).toEqual(['2', '3']);
+  });
+
+  it('sizes every heading by the level of its source, so two levels drawn as h6 stay apart', () => {
+    const nodes = sanitizeHtml('<h2>A</h2><h3>B</h3><h4>C</h4><h5>D</h5><h6>E</h6>');
+    const { container } = render(RenderedHtml, { nodes, headingOffset: 2 });
+    const headings = [...container.querySelectorAll('h2, h3, h4, h5, h6')];
+    expect(headings.map((heading) => heading.tagName)).toEqual(['H4', 'H5', 'H6', 'H6', 'H6']);
+    // jsdom applies no scoped style: each heading is matched against the rules that set a size.
+    const sized = rulesOf(styleOf('forms/RenderedHtml.svelte'))
+      .filter((rule) => rule.declarations['font-size'])
+      .map((rule) => ({
+        selector: rule.selector.replace(/:global\(([^)]*)\)/g, '$1'),
+        size: rule.declarations['font-size'],
+      }));
+    const sizes = headings.map((heading) => {
+      const matching = sized.filter((rule) => heading.matches(rule.selector));
+      expect(matching, heading.textContent ?? '').toHaveLength(1);
+      return matching[0].size;
+    });
+    expect(sizes).toEqual([
+      'var(--text-xl)',
+      'var(--text-lg)',
+      'var(--text-md)',
+      'var(--text-base)',
+      'var(--text-sm)',
+    ]);
+  });
+
+  it('keeps the headings as they are without an offset', () => {
+    const nodes = sanitizeHtml('<h2>Decision</h2>');
+    const { container } = render(RenderedHtml, { nodes });
+    expect(container.querySelector('h2')).toHaveTextContent('Decision');
+  });
+});
 
 /** @returns the nodes as a compact string for comparison */
 function show(nodes: SafeNode[]): string {

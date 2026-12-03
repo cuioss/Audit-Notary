@@ -22,6 +22,33 @@
   src: url('/fonts/SourceSerif4Variable-Roman.woff2') format('woff2');
 }
 
+/*
+ * The fallback faces the page is set in until the two files are loaded: a system face matched to the metrics of the
+ * self-hosted one, so the text does not jump when the file swaps in. `size-adjust` matches the x-height, the overrides
+ * the ascender and the descender of the file's `hhea` table, measured from the files themselves:
+ * InterVariable.woff2 (2048 units: x-height 1118, ascender 1984, descender -494) against Arial (x-height 1062 of 2048,
+ * Liberation Sans shares its metrics); SourceSerif4Variable-Roman.woff2 (1000 units: x-height 475, ascender 1036,
+ * descender -335) against Georgia (x-height 986 of 2048, Gelasio shares its metrics). Progressive enhancement: a browser
+ * without these descriptors uses the system face as it is.
+ */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 105.28%;
+  ascent-override: 92.01%;
+  descent-override: 22.91%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback';
+  src: local('Georgia'), local('Gelasio');
+  size-adjust: 98.66%;
+  ascent-override: 105%;
+  descent-override: 33.95%;
+  line-gap-override: 0%;
+}
+
 *,
 *::before,
 *::after {
@@ -30,8 +57,13 @@
   padding: 0;
 }
 
+/*
+ * A focused element or an anchor scrolled into view stands clear of the sticky top bar, and on the phone of the bottom
+ * bar too, by the height each bar really has (tokens.css, `--top-bar-height` and `--bottom-bar-height`).
+ */
 html {
   height: 100%;
+  scroll-padding-block: var(--top-bar-height) var(--bottom-bar-height);
   font-size: 100%;
   color: var(--color-text-primary);
   background-color: var(--color-bg-app);
