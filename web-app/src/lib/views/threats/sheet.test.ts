@@ -66,18 +66,19 @@ const listOf = (body: ReturnType<typeof saved>, pointer: string) =>
 describe('the status of a threat', () => {
   it('changes in its row, keeps the draft for the person, and saves the whole list for everyone', async () => {
     const kit = await open();
-    expect(screen.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
-    await choose('threat-status-T-01', 'accepted');
-    expect(screen.getByTestId('save-state')).toHaveTextContent('Changed. Keeping it for you…');
+    // The act, the line of the save and the status are each looked up once and read directly after: every lookup over the
+    // whole sheet walks all of its elements, and the waits below would repeat it with each try.
+    const act = screen.getByTestId('save-everyone');
+    const state = screen.getByTestId('save-state');
+    expect(act).toHaveAttribute('aria-disabled', 'true');
+    const status = within(screen.getByTestId('threats-table')).getByTestId('threat-status-T-01');
+    await fireEvent.change(status, { target: { value: 'accepted' } });
+    expect(state).toHaveTextContent('Changed. Keeping it for you…');
     // An accepted threat is no longer untreated.
     await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 50);
-    await vi.waitFor(() =>
-      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
-    );
-    await fireEvent.click(screen.getByTestId('save-everyone'));
-    await vi.waitFor(() =>
-      expect(screen.getByTestId('save-state')).toHaveTextContent(/Saved for everyone at/),
-    );
+    await vi.waitFor(() => expect(state).toHaveAttribute('data-state', 'draft'));
+    await fireEvent.click(act);
+    await vi.waitFor(() => expect(state).toHaveTextContent(/Saved for everyone at/));
     const body = saved(kit);
     expect(Object.keys(body?.parts ?? {})).toEqual(['model']);
     expect(body?.parts.model.blob).toBeTruthy();
