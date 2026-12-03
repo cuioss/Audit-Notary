@@ -1,7 +1,7 @@
 <script lang="ts">
   import { isPeriodField, periodWords } from '../configuration/period';
   import { currentLocale, messagesStore, t } from '../i18n';
-  import { formatDate, formatDateTime } from '../format';
+  import { formatDate, formatDateTime, formatList } from '../format';
   import AsciiDocView from './AsciiDocView.svelte';
   import { useForm } from './context';
   import ResolvedValue from './ResolvedValue.svelte';
@@ -51,18 +51,19 @@
 
   /**
    * @returns the entries of a list of scalars in a cell of a row (the actions of a right), each as its option's text or as
-   * it is, on one line
+   * it is, on one line, as a list of the language
    */
   function listText(held: unknown): string {
     const entries = Array.isArray(held) ? held : [];
     const item = itemNode(node, form.root);
-    return entries
-      .map((entry) =>
+    return formatList(
+      entries.map((entry) =>
         enumMembers(item.schema)
           ? optionOf(form.messages ?? $messagesStore, form.category, form.kind, node.path, entry)
           : String(entry),
-      )
-      .join(', ');
+      ),
+      $currentLocale,
+    );
   }
 
   let text = $derived(typeof value === 'string' ? value : '');

@@ -89,7 +89,9 @@
         : null;
     const name = personName(person);
     const text = teamName ? $t('form.person.option', { name, team: teamName }) : name;
-    return person.state === 'unbound' ? `${text} – ${$t('form.mark.unbound')}` : text;
+    return person.state === 'unbound'
+      ? $t('form.person.option-marked', { option: text, mark: $t('form.mark.unbound') })
+      : text;
   }
 
   let options = $derived.by((): SelectOption[] => {

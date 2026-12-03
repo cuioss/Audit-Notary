@@ -782,7 +782,7 @@ describe('the sheets and the step-up handler (UC-ACC-3)', () => {
     expect(document.querySelector('dialog')).not.toHaveAttribute('open');
   });
 
-  it('says that many people are logging in when a submit cannot start its step-up', async () => {
+  it('says that many people are signing in when a submit cannot start its step-up', async () => {
     const { scope, assessment, model } = await fixture('workshop');
     vi.spyOn(apiClient, 'transition').mockRejectedValue(new ApiError('TOO_MANY_LOGINS', 503));
     const onchanged = vi.fn();
@@ -793,7 +793,7 @@ describe('the sheets and the step-up handler (UC-ACC-3)', () => {
       onchanged,
     });
     await fireEvent.click(screen.getByTestId('assessment-submit'));
-    expect(await screen.findByText(/Many people are logging in right now/)).toBeInTheDocument();
+    expect(await screen.findByText(/Many people are signing in right now/)).toBeInTheDocument();
     expect(onchanged).not.toHaveBeenCalled();
   });
 

@@ -53,10 +53,10 @@ describe('LoginView with local test accounts (profile local)', () => {
   it('shows the form and the notice of local test accounts, outside the shell', async () => {
     await outside('local');
     render(LoginView, { search: '?return=%2Fsamm' });
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log in');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in');
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
-    expect(screen.getByTestId('login-submit')).toHaveTextContent(/^Log in$/);
+    expect(screen.getByTestId('login-submit')).toHaveTextContent(/^Sign in$/);
     expect(
       screen.getByText('This installation uses local test accounts', { exact: false }),
     ).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('SignedOutView', () => {
     render(SignedOutView);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('You are signed out');
     const act = screen.getByTestId('signed-out-login');
-    expect(act).toHaveTextContent(/^Log in$/);
+    expect(act).toHaveTextContent(/^Sign in$/);
     expect(act).toHaveAttribute('href', '/api/v1/auth/login?return=%2F');
     expect(act).toHaveAttribute('data-sveltekit-reload');
     // The page needs no session and makes no request.
@@ -195,7 +195,7 @@ describe('SignedOutView', () => {
 describe('LoginProblemView (profile login-trouble)', () => {
   it.each([
     ['idp-unavailable', 'The login service of your organisation cannot be reached', 'danger'],
-    ['too-many-logins', 'Many people are logging in right now', 'attention'],
+    ['too-many-logins', 'Many people are signing in right now', 'attention'],
     ['unknown-transaction', 'The login took too long or was interrupted', 'attention'],
   ])('names the reason %s', async (reason, title, tone) => {
     await outside(`login-trouble#${reason}`);

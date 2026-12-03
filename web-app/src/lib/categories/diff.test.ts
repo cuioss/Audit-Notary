@@ -7,7 +7,7 @@ import { definitionGroups, placeOf, valueText } from './diff';
 /** The diff of the files of a category as the person who activates it reads it (UC-KND-4). */
 const en = loadMessages('en');
 const t = (key: string, params?: Record<string, string | number>) =>
-  formatString(en[key] ?? key, params);
+  formatString(en[key] ?? key, params, 'en');
 
 const DIFF: DefinitionDiff = {
   category: 'test-note',

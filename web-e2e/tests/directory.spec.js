@@ -94,11 +94,14 @@ test.describe('the fixtures of this spec', () => {
     );
     // The page names the limits of the import, which the helper holds for the tests of the limits.
     await pasteDescriptor(page);
-    const max = LIMITS.bytes / (1024 * 1024);
+    // The size is written in the number format of the language: at most one decimal, none for a whole MiB.
+    const max = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(
+      LIMITS.bytes / (1024 * 1024),
+    );
     await expect(page.getByTestId('import-budget')).toContainText(
       `Documents: 1 of ${LIMITS.documents}.`,
     );
-    await expect(page.getByTestId('import-budget')).toContainText(`of ${max.toFixed(1)} MiB.`);
+    await expect(page.getByTestId('import-budget')).toContainText(`of ${max} MiB.`);
     await useScenario(request, 'workshop');
     await page.goto(PERSONS_ADDRESS);
     await expect(page.getByTestId('persons-table').locator('tbody tr')).toHaveCount(
@@ -347,7 +350,7 @@ test.describe('the Backstage import (UC-CAT-3)', () => {
       ]);
     await expect(page.getByTestId('import-check')).toBeDisabled();
     await expect(page.getByTestId('import-acts')).toContainText(
-      'The documents may be at most 2.0 MiB together.',
+      'The documents may be at most 2 MiB together.',
     );
     expect(await writes(request)).toEqual([]);
   });
@@ -381,9 +384,7 @@ test.describe('the Backstage import (UC-CAT-3)', () => {
     await pasteDescriptor(page);
     await page.getByTestId('import-check').click();
     await expect(page.getByTestId('import-failure')).toContainText('The documents are too large.');
-    await expect(page.getByTestId('import-failure')).toContainText(
-      'The limit is 2.0 MiB together.',
-    );
+    await expect(page.getByTestId('import-failure')).toContainText('The limit is 2 MiB together.');
     await expect(page.getByTestId('import-choose')).toBeVisible();
     await expect(page.getByTestId('import-document-0')).toBeVisible();
   });

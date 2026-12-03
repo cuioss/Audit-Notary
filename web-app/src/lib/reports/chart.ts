@@ -96,7 +96,7 @@ export function placeLabels(
   reach = 40,
   lowest = Number.POSITIVE_INFINITY,
 ): number[] {
-  const order = labels.map((_, index) => index).sort((a, b) => labels[a].y - labels[b].y);
+  const order = labels.map((_, index) => index).toSorted((a, b) => labels[a].y - labels[b].y);
   const placed = new Map<number, number>();
   for (const index of order) {
     let y = labels[index].y;
@@ -109,7 +109,7 @@ export function placeLabels(
   }
   if (lowest !== Number.POSITIVE_INFINITY) {
     const settled = new Map<number, number>();
-    for (const index of [...order].reverse()) {
+    for (const index of order.toReversed()) {
       let y = Math.min(placed.get(index) as number, lowest);
       for (const [other, at] of settled) {
         if (Math.abs(labels[other].x - labels[index].x) < reach && at - y < gap) y = at - gap;

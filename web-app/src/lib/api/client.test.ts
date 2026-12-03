@@ -55,6 +55,47 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('the body of an answer', () => {
+  /** An answer whose head came and whose body never ends, until the request's signal is aborted. */
+  function stalled(signal: AbortSignal): Response {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        signal.addEventListener('abort', () => controller.error(signal.reason));
+      },
+    });
+    return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  it('that stalls until the time limit runs out is a TIMEOUT', async () => {
+    // A short time limit in place of the 15 seconds: the signal of the request is ours to run out.
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    fetchMock.mockImplementation(async (_path: string, init: RequestInit) =>
+      stalled(init.signal as AbortSignal),
+    );
+    const answer = client.getStatus();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    limit.abort(new DOMException('The time limit ran out', 'TimeoutError'));
+    const error = await answer.catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ outcome: 'TIMEOUT', status: 0 });
+    timeout.mockRestore();
+  });
+
+  it('that breaks off is a NETWORK failure', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"ok":'));
+        controller.error(new TypeError('connection reset'));
+      },
+    });
+    fetchMock.mockResolvedValue(new Response(body, { status: 200 }));
+    const error = await client.getStatus().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ outcome: 'NETWORK', status: 0 });
+  });
+});
+
 describe('requests', () => {
   it('reads the status, the texts, the due list, the prefill and the catalogs with GET', async () => {
     fetchMock.mockImplementation(async () => json(200, { ok: true }));

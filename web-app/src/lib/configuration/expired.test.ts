@@ -11,7 +11,7 @@ afterEach(() => {
 
 const messages = loadMessages('en');
 const t = (key: string, params?: Record<string, string | number>) =>
-  formatString(messages[key] ?? key, params);
+  formatString(messages[key] ?? key, params, 'en');
 
 const ITEM: DueItem = {
   kind: 'expired',

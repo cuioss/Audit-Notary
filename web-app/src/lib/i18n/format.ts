@@ -83,7 +83,11 @@ function resolveIcuSelect(result: string, params: Record<string, string | number
   return result.slice(0, openBrace) + replacement + result.slice(closeBrace + 1);
 }
 
-function resolveIcuPlural(result: string, params: Record<string, string | number>): string {
+function resolveIcuPlural(
+  result: string,
+  params: Record<string, string | number>,
+  locale: string,
+): string {
   const pluralIdx = result.indexOf(', plural,');
   if (pluralIdx === -1) return result;
 
@@ -119,7 +123,7 @@ function resolveIcuPlural(result: string, params: Record<string, string | number
       replacement = branches['other'] ?? '';
     }
   }
-  replacement = replacement.replaceAll('#', String(count));
+  replacement = replacement.replaceAll('#', new Intl.NumberFormat(locale).format(count));
   return result.slice(0, openBrace) + replacement + result.slice(closeBrace + 1);
 }
 
@@ -128,9 +132,16 @@ function resolveIcuPlural(result: string, params: Record<string, string | number
  *
  * @param template the catalogue text
  * @param params the parameters; without them the template is returned as it is
+ * @param locale the language of the template: the `#` of a plural is the count in its number format (`1.234` in
+ *   German, `1,234` in English); a `{name}` parameter stays as it was passed, so a year or a version passed as a number
+ *   gains no group separator
  * @returns the text with `select` and `plural` resolved and `{name}` replaced
  */
-export function formatString(template: string, params?: Record<string, string | number>): string {
+export function formatString(
+  template: string,
+  params: Record<string, string | number> | undefined,
+  locale: string,
+): string {
   if (!params) return template;
   let processed = template;
   while (processed.includes(', select,')) {
@@ -139,7 +150,7 @@ export function formatString(template: string, params?: Record<string, string | 
     processed = next;
   }
   while (processed.includes(', plural,')) {
-    const next = resolveIcuPlural(processed, params);
+    const next = resolveIcuPlural(processed, params, locale);
     if (next === processed) break;
     processed = next;
   }

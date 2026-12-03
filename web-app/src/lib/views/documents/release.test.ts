@@ -291,11 +291,11 @@ describe('the release', () => {
     expect(screen.queryByTestId('release-done')).toBeNull();
   });
 
-  it('says that many people are logging in and keeps the review as it was', async () => {
+  it('says that many people are signing in and keeps the review as it was', async () => {
     await open('workshop#note-release-too-many-logins', N4);
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(await findStatusNotice()).toHaveTextContent(
-      'Many people are logging in right now. Try again in a minute.',
+      'Many people are signing in right now. Try again in a minute.',
     );
     expect(screen.queryByTestId('release-done')).toBeNull();
     await vi.waitFor(() =>
@@ -351,6 +351,27 @@ describe('the release', () => {
       screen.getByText('Fill in Owner, then release again. Nothing was changed.'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('release-done')).toBeNull();
+  });
+
+  it('lists several empty mandatory fields as a list of the language, in English and in German', async () => {
+    const missing = () =>
+      new ApiError('MANDATORY_FIELDS_MISSING', 422, [], {
+        missing: ['/title', '/status', '/owner'],
+      });
+    await open('workshop', N4);
+    vi.spyOn(apiClient, 'release').mockRejectedValueOnce(missing());
+    await fireEvent.click(screen.getByTestId('release-act'));
+    expect(
+      await screen.findByText(
+        'Fill in Title, Status, and Owner, then release again. Nothing was changed.',
+      ),
+    ).toBeInTheDocument();
+    resetKit();
+    document.body.innerHTML = '';
+    await open('workshop', N4, 'de');
+    vi.spyOn(apiClient, 'release').mockRejectedValueOnce(missing());
+    await fireEvent.click(screen.getByTestId('release-act'));
+    expect(await screen.findByText(/Titel, \S+ und \S+/)).toBeInTheDocument();
   });
 
   it('shows the document as released when someone released it meanwhile, and writes nothing', async () => {

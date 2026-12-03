@@ -170,6 +170,21 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     expect(screen.getByRole('heading', { name: 'Window', level: 4 })).toBeInTheDocument();
   });
 
+  it('reads a list of scalars in a row as a list of the language', async () => {
+    const rows = [{ label: 'one', attachments: ['a.pdf', 'b.pdf', 'c.pdf'] }];
+    await open('form-sections', { rows }, { readonly: true });
+    expect(screen.getByTestId('table--rows')).toHaveTextContent('a.pdf, b.pdf, and c.pdf');
+  });
+
+  it('reads a list of scalars in a row in German, with "und" before the last entry', async () => {
+    currentLocale.set('de');
+    const rows = [{ label: 'one', attachments: ['a.pdf', 'b.pdf', 'c.pdf'] }];
+    await open('form-sections', { rows }, { readonly: true });
+    useMessages('de');
+    const table = screen.getByTestId('table--rows');
+    expect(await within(table).findByText('a.pdf, b.pdf und c.pdf')).toBeInTheDocument();
+  });
+
   it('reads in German, with the labels of the catalogue and the marks in German', async () => {
     currentLocale.set('de');
     await open(

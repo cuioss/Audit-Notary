@@ -145,7 +145,7 @@ describe('SammReleaseView', () => {
     render(SammReleaseView, { params: PARAMS });
     await fireEvent.click(await act());
     expect(await findStatusNotice()).toHaveTextContent(
-      'Many people are logging in right now. Try again in a minute.',
+      'Many people are signing in right now. Try again in a minute.',
     );
     expect(screen.queryByTestId('release-done')).toBeNull();
     expect(scenario.state()).toBe('too-many-logins');

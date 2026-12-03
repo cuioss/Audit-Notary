@@ -55,6 +55,28 @@ export function formatTime(value: string | Date, locale: string): string {
 }
 
 /**
+ * The stamp of a save, a draft or a restore: the time alone when it falls on today, otherwise the date with the time,
+ * so that a stamp of another day never reads as one of today. A view never formats a save stamp by hand.
+ *
+ * @param value an ISO date-time or an instant
+ * @param locale the language
+ * @param now the present
+ * @returns the stamp, or the value itself when it is no date
+ */
+export function formatStamp(value: string | Date, locale: string, now: Date): string {
+  const date = typeof value === 'string' ? parseInstant(value) : value;
+  if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
+  const today =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  return new Intl.DateTimeFormat(
+    locale,
+    today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' },
+  ).format(date);
+}
+
+/**
  * @param value an ISO date or date-time
  * @param now the present
  * @returns the whole calendar days from today to the day of the value; negative in the past
@@ -111,6 +133,23 @@ export function dayParts(
     month: new Intl.DateTimeFormat(locale, { month: 'short' }).format(date),
     weekday: new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date),
   };
+}
+
+/**
+ * A list in the words and punctuation of the language: "Read, Edit and Approve", "Lesen, Bearbeiten und Freigeben". A
+ * view never joins a list by hand, so that a language orders and punctuates it its own way.
+ *
+ * @param items the entries, each already in words
+ * @param locale the language
+ * @param type `conjunction` for "and", the default; `disjunction` for "or"; `unit` for a list of measures
+ * @returns the list as one text
+ */
+export function formatList(
+  items: readonly string[],
+  locale: string,
+  type: 'conjunction' | 'disjunction' | 'unit' = 'conjunction',
+): string {
+  return new Intl.ListFormat(locale, { type, style: 'long' }).format(items);
 }
 
 /**

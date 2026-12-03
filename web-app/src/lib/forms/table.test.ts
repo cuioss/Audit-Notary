@@ -297,7 +297,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
   it('shows an array of scalars inside a row as a column and keeps it unchanged when another field is edited', async () => {
     const rows = [{ label: 'one', weight: 3, attachments: ['a.pdf', 'b.pdf'] }];
     const { onchange } = await open('form-sections', { rows });
-    expect(cells(table('/rows'))).toEqual([['one', '3', 'a.pdf, b.pdf']]);
+    expect(cells(table('/rows'))).toEqual([['one', '3', 'a.pdf and b.pdf']]);
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
     const dialog = await editor('Rows: row 1');
     expect(within(table('/attachments')).getByText('a.pdf')).toBeInTheDocument();

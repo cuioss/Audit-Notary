@@ -198,11 +198,11 @@ describe('reading the configuration', () => {
       [...row.querySelectorAll('td:not(.table__actions)')].map((cell) => cell.textContent?.trim()),
     );
     expect(rows).toHaveLength(12);
-    expect(rows[0]).toEqual(['samm-assessors', 'samm-assessments', 'Read, Edit']);
+    expect(rows[0]).toEqual(['samm-assessors', 'samm-assessments', 'Read and Edit']);
     expect(rows[1]).toEqual([
       'threat-modelers',
       'threat-models',
-      'Read, Edit, Approve and release',
+      'Read, Edit, and Approve and release',
     ]);
     expect(rights).not.toHaveTextContent(/administer-categories|approve,/);
   });

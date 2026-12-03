@@ -85,7 +85,8 @@ describe('reading a document', () => {
     expect(within(screen.getByTestId('document-history')).getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('restores the own draft over the saved value and says so', async () => {
+  it('restores the own draft over the saved value and says so, with the time of a draft of today', async () => {
+    vi.setSystemTime(new Date('2026-11-26T15:00:00Z'));
     await open('workshop', N2);
     expect(summary()).toHaveValue('Keep audit evidence for ten years; review it every year.');
     expect(screen.getByRole('switch', { name: 'Pinned' })).toHaveAttribute('aria-checked', 'true');
@@ -94,6 +95,17 @@ describe('reading a document', () => {
     );
     expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     expect(screen.getByTestId('save-state')).toHaveTextContent('Saved for you at 9:30 AM');
+  });
+
+  it('names the date of a restored draft of an earlier day, in the notice and in the margin', async () => {
+    vi.setSystemTime(new Date('2026-11-28T09:00:00Z'));
+    await open('workshop', N2);
+    expect(screen.getByTestId('restored-notice')).toHaveTextContent(
+      'Your own draft from Nov 26, 2026, 9:30 AM is on this page. Others do not see it yet.',
+    );
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      'Saved for you at Nov 26, 2026, 9:30 AM',
+    );
   });
 
   it('a clean document has nothing to save and says why', async () => {
@@ -559,7 +571,7 @@ describe('the steps of the workflow', () => {
     await fireEvent.input(screen.getByTestId('document-password'), { target: { value: 'again' } });
     await fireEvent.click(screen.getByTestId('document-confirm'));
     expect(
-      await screen.findByText('Many people are logging in right now. Try again in a minute.'),
+      await screen.findByText('Many people are signing in right now. Try again in a minute.'),
     ).toBeInTheDocument();
     expect(transition).toHaveBeenCalledTimes(3);
   });

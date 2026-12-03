@@ -31,7 +31,7 @@ import { documentHistory, revisionKind, versionOfTag } from './history';
 const MESSAGES = mockMessages('en');
 const MESSAGES_DE = mockMessages('de');
 const t = (key: string, params?: Record<string, string | number>): string =>
-  formatString(MESSAGES[key] ?? key, params);
+  formatString(MESSAGES[key] ?? key, params, 'en');
 
 const NOTE: Category = {
   id: 'test-note',

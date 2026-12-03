@@ -219,7 +219,7 @@ describe('the release', () => {
     );
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(
-      await screen.findByText('Fill in Name, Owner, then release again. Nothing was changed.'),
+      await screen.findByText('Fill in Name and Owner, then release again. Nothing was changed.'),
     ).toBeInTheDocument();
   });
 });

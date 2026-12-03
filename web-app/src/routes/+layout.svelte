@@ -6,14 +6,14 @@
   import Button from '../lib/components/Button.svelte';
   import Notice from '../lib/components/Notice.svelte';
   import Wordmark from '../lib/brand/Wordmark.svelte';
-  import { catalogueReady, t } from '../lib/i18n';
+  import { catalogueReady, t, watchStoredLocale } from '../lib/i18n';
   import { isOutsideShell, lensOf, parseAddress, routeTitleKey } from '../lib/routes';
   import AccessNotices from '../lib/shell/AccessNotices.svelte';
   import LiveRegions from '../lib/shell/LiveRegions.svelte';
   import AppShell from '../lib/shell/AppShell.svelte';
   import ConfirmationNotice from '../lib/shell/ConfirmationNotice.svelte';
   import { boot, bootOutsideShell, bootPhase, session, status } from '../lib/stores/app';
-  import { applyTheme, readThemeChoice, watchSystemTheme } from '../lib/theme';
+  import { applyTheme, readThemeChoice, watchStoredTheme, watchSystemTheme } from '../lib/theme';
 
   /**
    * The root of the app: theme, start (status, texts, session, event stream), the first-login rule
@@ -44,10 +44,15 @@
   onMount(() => {
     applyTheme(readThemeChoice());
     const stopTheme = watchSystemTheme(() => applyTheme(readThemeChoice()));
+    // A theme or language chosen in another tab is shown here too, without a reload.
+    const stopStoredTheme = watchStoredTheme((choice) => applyTheme(choice));
+    const stopStoredLocale = watchStoredLocale();
     let stopBoot: (() => void) | undefined;
     void start().then((stop) => (stopBoot = stop));
     return () => {
       stopTheme();
+      stopStoredTheme();
+      stopStoredLocale();
       stopBoot?.();
     };
   });

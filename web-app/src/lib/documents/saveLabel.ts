@@ -2,7 +2,7 @@
  * The sentence of the save state in a sheet's margin (AUN-WEB-5): what the person's work is, in words they can tell
  * apart — "saved for you" and "saved for everyone" above all.
  */
-import { formatTime } from '../format';
+import { formatStamp } from '../format';
 import type { DocumentController } from './controller.svelte';
 
 /** The translation function of the catalogue (`$t`). */
@@ -11,9 +11,11 @@ export type Translate = (key: string, params?: Record<string, string | number>) 
 /**
  * @param controller the controller of the sheet
  * @param t the translation function
- * @param locale the language, for the time of the last save
+ * @param locale the language, for the stamp of the last save: its time today, its date and time on another day
  * @param readonlyLabel the sentence of a sheet that cannot be edited, which names its document type; `null` for a sheet
  * that can
+ * @param now the present, from the clock store (`$now`): a label derived without it keeps the time-only stamp of a save
+ * after midnight, when the stamp belongs to an earlier day
  * @returns the sentence for the margin
  */
 export function saveLabel(
@@ -21,8 +23,9 @@ export function saveLabel(
   t: Translate,
   locale: string,
   readonlyLabel: string | null,
+  now: Date,
 ): string {
-  const time = () => formatTime(controller.stampAt ?? new Date(), locale);
+  const time = () => formatStamp(controller.stampAt ?? now, locale, now);
   switch (controller.saveState) {
     case 'changed':
       return t('save.changed');

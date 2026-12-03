@@ -152,7 +152,7 @@ export function intervalMonths(interval: string): number | null {
 
 /** The levels of a protection need, highest first: the order of `PROTECTION_LEVELS`, which rises, reversed. */
 const NEED_RANK = new Map<ProtectionLevel, number>(
-  [...PROTECTION_LEVELS].reverse().map((level, index) => [level, index]),
+  PROTECTION_LEVELS.toReversed().map((level, index) => [level, index]),
 );
 
 /**
@@ -186,15 +186,14 @@ export function sortModels(
   const byName = (a: ThreatEvaluationModel, b: ThreatEvaluationModel) =>
     a.service.name.localeCompare(b.service.name, locale, { sensitivity: 'base' }) ||
     a.model.localeCompare(b.model);
-  const copy = [...models];
   switch (sort) {
     case 'service':
-      return copy.sort(byName);
+      return models.toSorted(byName);
     case 'open':
-      return copy.sort((a, b) => b.threats.open - a.threats.open || byName(a, b));
+      return models.toSorted((a, b) => b.threats.open - a.threats.open || byName(a, b));
     case 'untreated':
-      return copy.sort((a, b) => b.threats.untreated - a.threats.untreated || byName(a, b));
+      return models.toSorted((a, b) => b.threats.untreated - a.threats.untreated || byName(a, b));
     default:
-      return copy;
+      return [...models];
   }
 }

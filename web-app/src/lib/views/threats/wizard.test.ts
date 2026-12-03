@@ -231,6 +231,8 @@ describe('the steps', () => {
   });
 
   it('keeps the draft for the person when they go on, and goes back without writing', async () => {
+    // The day of the kept draft of the mock.
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     const kit = await openRecipe();
     await type(/^Name/, 'Scheduler overview');
     await waitFor(() =>
@@ -248,6 +250,8 @@ describe('the steps', () => {
       },
     ]);
     expect(screen.getByTestId('save-state')).toHaveTextContent('Saved for you at');
+    // Kept today: the stamp is the time alone.
+    expect(screen.getByTestId('save-state')).not.toHaveTextContent(/\d{4}/);
     expect(screen.getByTestId('step-announce')).toHaveTextContent('Step 2 of 5: Trust zones');
     expect(screen.getByTestId('recipe-stepper-0')).toHaveTextContent('The frame');
     await waitFor(() =>
@@ -257,6 +261,30 @@ describe('the steps', () => {
     expect(stepTitle()).toBe('The frame');
     expect(field(/^Name/)).toHaveValue('Scheduler overview');
     expect(put(kit, 'quick-start')).toHaveLength(1);
+  });
+
+  it('names the date of a draft kept on an earlier day when the recipe is continued', async () => {
+    vi.setSystemTime(new Date('2027-06-01T10:00:00Z'));
+    await openRecipe('workshop#recipe-draft-saved');
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M/,
+    );
+  });
+
+  it('gives a kept draft the date when the open sheet passes midnight', async () => {
+    // The day of the kept draft of the mock: its stamp is the time alone.
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    await openRecipe('workshop#recipe-draft-saved');
+    expect(screen.getByTestId('save-state')).toHaveTextContent('Saved for you at');
+    expect(screen.getByTestId('save-state')).not.toHaveTextContent(/\d{4}/);
+
+    // The sheet stays open into the next day; the next tick of the clock renews the label.
+    vi.setSystemTime(new Date('2026-11-27T12:00:00Z'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await waitFor(() => expect(screen.getByTestId('save-state')).toHaveTextContent(/2026/));
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      /Saved for you at [A-Z][a-z]{2} \d{1,2}, 2026, \d{1,2}:\d{2} [AP]M/,
+    );
   });
 
   it('goes back to a step that was reached, from the list of the steps', async () => {

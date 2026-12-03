@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { announcements, clearAnnouncements } from '../shell/announcer.svelte';
+import { currentLocale } from '../i18n';
 import { field, last, open } from './formHarness';
 import PickerHarness from './PickerHarness.svelte';
 import SchemaForm from './SchemaForm.svelte';
@@ -213,6 +214,16 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     expect(last(onchange)).toEqual({ owner: 'p-4c1a9e' });
     await fireEvent.change(owner, { target: { value: '' } });
     expect(last(onchange)).toEqual({});
+  });
+
+  it('words the option of a not yet bound person through the catalogue, in German too', async () => {
+    currentLocale.set('de');
+    await open('test-note');
+    useMessages('de');
+    const owner = field('Owner') as HTMLSelectElement;
+    await waitFor(() =>
+      expect(options(owner)).toContain('Mira Haas, Mobile Apps – Noch nicht verknüpft'),
+    );
   });
 
   it('marks a held person that no login has bound yet, and still offers them', async () => {

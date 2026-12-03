@@ -23,17 +23,40 @@ export function instantToLocalInput(instant: string): string | null {
 }
 
 /**
- * @param local the value of an `<input type="datetime-local">`, read in the browser's time zone
- * @returns the instant in UTC to the second, or `null` for an incomplete or impossible entry
+ * What an entry of an `<input type="datetime-local">` names: nothing yet (`incomplete`, also an impossible calendar
+ * date or clock time), a local time that does not exist in the browser's time zone (`nonexistent`, a time in the
+ * gap the clocks skip when they are put forward), or an instant.
  */
-export function localInputToInstant(local: string): string | null {
+export type LocalInputStatus =
+  | { kind: 'incomplete' }
+  | { kind: 'nonexistent' }
+  | { kind: 'instant'; instant: string };
+
+/**
+ * @param local the value of an `<input type="datetime-local">`, read in the browser's time zone
+ * @returns what the entry names
+ */
+export function localInputStatus(local: string): LocalInputStatus {
+  const incomplete: LocalInputStatus = { kind: 'incomplete' };
   const [day, clock, ...extra] = local.split('T');
-  if (clock === undefined || extra.length > 0 || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  if (clock === undefined || extra.length > 0 || !/^\d{4}-\d{2}-\d{2}$/.test(day))
+    return incomplete;
   const time = clock.split(':').map(Number);
   if (time.length < 2 || time.length > 3 || time.some((part) => !Number.isInteger(part)))
-    return null;
+    return incomplete;
   const [year, month, date] = day.split('-').map(Number);
   const [hour, minute, second = 0] = time;
+  // The calendar date and the clock time are judged without a time zone: what fails here is no time anywhere.
+  const wall = new Date(Date.UTC(year, month - 1, date, hour, minute, second));
+  const possible =
+    wall.getUTCFullYear() === year &&
+    wall.getUTCMonth() === month - 1 &&
+    wall.getUTCDate() === date &&
+    wall.getUTCHours() === hour &&
+    wall.getUTCMinutes() === minute &&
+    wall.getUTCSeconds() === second;
+  if (!possible) return incomplete;
+  // A possible time the browser's zone moves to another clock time is one its clocks skip.
   const moment = new Date(year, month - 1, date, hour, minute, second);
   const same =
     moment.getFullYear() === year &&
@@ -42,5 +65,23 @@ export function localInputToInstant(local: string): string | null {
     moment.getHours() === hour &&
     moment.getMinutes() === minute &&
     moment.getSeconds() === second;
-  return same ? moment.toISOString().replace(/\.\d{3}Z$/, 'Z') : null;
+  return same
+    ? { kind: 'instant', instant: moment.toISOString().replace(/\.\d{3}Z$/, 'Z') }
+    : { kind: 'nonexistent' };
+}
+
+/**
+ * @param local the value of an `<input type="datetime-local">`, read in the browser's time zone
+ * @returns the instant in UTC to the second, or `null` for an incomplete, impossible or non-existent entry
+ */
+export function localInputToInstant(local: string): string | null {
+  const status = localInputStatus(local);
+  return status.kind === 'instant' ? status.instant : null;
+}
+
+/**
+ * @returns the browser's time zone (for example `Europe/Berlin`), the zone a `date-time` is shown and entered in
+ */
+export function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }

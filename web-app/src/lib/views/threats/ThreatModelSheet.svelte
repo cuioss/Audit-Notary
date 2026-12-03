@@ -25,7 +25,7 @@
   import { saveLabel } from '../../documents/saveLabel';
   import { isWithin } from '../../forms/fieldErrors';
   import SchemaForm from '../../forms/SchemaForm.svelte';
-  import { formatDate, formatDateTime, formatTime } from '../../format';
+  import { formatDate, formatDateTime, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
@@ -249,7 +249,7 @@
     readonlyLabel ??
       (lead.saveState === 'conflict'
         ? $t('documents.save.conflict', { count: open })
-        : saveLabel(lead, $t, $currentLocale, null)),
+        : saveLabel(lead, $t, $currentLocale, null, $now)),
   );
 
   /** The errors of the part `model` that belong to no table of the sheet: the form of the model shows them. */
@@ -502,7 +502,7 @@
       <Notice
         tone="info"
         title={$t('documents.draft.restored', {
-          time: formatTime(restored.at, $currentLocale),
+          time: formatStamp(restored.at, $currentLocale, $now),
         })}
       />
     </div>

@@ -20,10 +20,11 @@
   import AsciiDocView from '../../forms/AsciiDocView.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { createFormServices, provideFormServices } from '../../forms/services';
-  import { formatTime } from '../../format';
+  import { formatStamp } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { parseAddress } from '../../routes';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
+  import { now } from '../../stores/clock';
   import {
     modelAddress,
     modelSchemaOf,
@@ -192,7 +193,7 @@
                 ? $t('threats.wizard.save.review')
                 : $t('threats.wizard.save.changed')
               : wizard.keptAt
-                ? $t('save.draft', { time: formatTime(wizard.keptAt, $currentLocale) })
+                ? $t('save.draft', { time: formatStamp(wizard.keptAt, $currentLocale, $now) })
                 : $t('threats.wizard.save.clean'),
   );
 

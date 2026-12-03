@@ -34,12 +34,16 @@ export type Waited = 'restored' | 'stale' | null;
 
 /** The editor of the configuration. */
 export class ConfigurationEditor {
+  // The answers of the server are replaced whole and never changed in place, so they are raw state; only the value the
+  // form edits in place is deep state.
   /** The configuration as it was read; `null` until it is. */
-  read = $state<ConfigurationRead | null>(null);
+  read = $state.raw<ConfigurationRead | null>(null);
   /** The value the form edits. */
   value = $state<JsonObject>({});
   /** What the installation has in force, as far as this page knows: what the form is compared with. */
-  baseline = $state<JsonObject>({});
+  baseline = $state.raw<JsonObject>({});
+  /** Whether the person typed something the installation does not have in force. */
+  dirty = $derived(!jsonEqual(this.value, this.baseline));
   /** The violations of the last save, in words; `null` while there is none. */
   errors = $state<FieldError[] | null>(null);
   /** The value the violations belong to: their pointers are into it. */
@@ -47,7 +51,7 @@ export class ConfigurationEditor {
   /** What the last save that wrote nothing tells; `null` for none. */
   refusal = $state<Refusal | null>(null);
   /** The last save that was made. */
-  saved = $state<ConfigurationSaved | null>(null);
+  saved = $state.raw<ConfigurationSaved | null>(null);
   /** Whether a save is under way. */
   working = $state(false);
   /** Whether the configuration could not be read: the catalogue key of the reason; `null` while it can. */
@@ -78,11 +82,6 @@ export class ConfigurationEditor {
     private readonly client: ApiClient = apiClient,
     private readonly person: () => string = () => '',
   ) {}
-
-  /** @returns whether the person typed something the installation does not have in force */
-  get dirty(): boolean {
-    return !jsonEqual(this.value, this.baseline);
-  }
 
   /** @returns whether the head is not in force, so that saving the form as it is repairs it */
   get repairs(): boolean {

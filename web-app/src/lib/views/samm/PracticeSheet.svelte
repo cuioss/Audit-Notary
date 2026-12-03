@@ -250,6 +250,7 @@
           ? $t('save.read-only.released')
           : $t('save.read-only.right')
         : null,
+      $now,
     ),
   );
 
