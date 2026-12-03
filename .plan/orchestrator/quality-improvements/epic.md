@@ -295,6 +295,18 @@ design question is answered. Later quality sources (further audits, review findi
   messages → 8 local lessons (`2026-12-03-15-001..008`); PLAN-03 and PLAN-04 folded (state the PR grouping at outline; a
   hand-shipped slice owes its review, Sonar read and thread resolution; no file surface added, lint clean). PLAN-03, 04 and 05
   are now dependency-unblocked.
+- 2026-12-03 — Operator decision on the open findings of the PLAN-01 and PLAN-02 landings: "fold it where it fits; if
+  there is no fitting plan, make a collector plan for the current and upcoming open issues". Folded: `RowEditor.firstField`
+  (landing defect 6) into PLAN-05, deliverable 2, a file the plan already declares, with one Done-when; no surface added.
+  No other open finding sits in a surface PLAN-03, PLAN-04 or PLAN-05 declares, so the rest went to a new collector,
+  PLAN-11 (`plans/PLAN-11-residue-collector.md`, WS-01, staged, 6 deliverables; the sixth is the section `## Collected
+  Issues`, which the orchestrator extends at each later landing while the spec is staged): announcer and `SaveState`
+  (the #82 thread, Sonar `S7755`), `focusAfter`, `periodWords` (Sonar CRITICAL `S3776`), the five PLAN-02 logic defects,
+  the UA-026/119/120 tests and stylelint self-tests, the `TrendLine` comment, the bottom-bar fallback (a lead). Scope
+  note: six deliverables is the scope-bloat limit; kept as one plan because every item is a small fix of the same two
+  landed plans and a split would cost two outlines for no disjoint surface. It is emitted once PLAN-03, 04, 05 and 10
+  have landed, or earlier on the operator's word; the lint-scope widening waits for PLAN-03 and PLAN-04. Emit order now:
+  PLAN-10 (running), then PLAN-05 (the operator waits for PLAN-10 to land), PLAN-03, PLAN-04, PLAN-11.
 
 ## Open Defects
 
@@ -350,8 +362,8 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
 - PLAN-01 and PLAN-02 residue (2026-12-03): announcer drops text written into a closing dialog and `announce('')` leaves
   pending text; `SaveState` never speaks `conflict`; `focusAfter` and `RowEditor.firstField` can pick an unfocusable element;
   UA-026, UA-119, UA-120 have no test; most stylelint bans have no self-test and the disable-reason rule is convention; a
-  stale `TrendLine` disable reason; the PLAN-02 list in `landings/PLAN-02.md`. One small fix-plan on the operator's word;
-  none is staged.
+  stale `TrendLine` disable reason; the PLAN-02 list in `landings/PLAN-02.md`. [2026-12-03: `firstField` is PLAN-05
+  deliverable 2; everything else is collected in PLAN-11 (staged), which also takes the open findings of the next landings.]
 - PLAN-06 landing (2026-11-30): `integration-tests/README.adoc:8-9` still says CI runs the lane "on pull requests", and
   the Targets table of `doc/development/README.adoc:156-170` has no head column and one stale sentence (`:167-169`).
   Both are repository doc edits — by the next plan that touches `integration-tests/` or `doc/development/`, or by hand.
