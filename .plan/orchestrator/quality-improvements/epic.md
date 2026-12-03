@@ -30,6 +30,8 @@ design question is answered. Later quality sources (further audits, review findi
 - PLAN-01 — The shared kit (components, shell, templates, forms kit, styles, lint). PLAN-03 and PLAN-04 use its
   `focusAfter` helper, the shell announcer, the bar-height and target-size tokens, the Link target prop, the TextField
   `url` type and the component styling API. Six deliverables, kept as one plan by decision (see Decisions).
+  SHIPPED 2026-12-03 as four stacked PRs #82, #84, #86, #87 (`2a8f132`; 78, 72, 39 and 18 files, 156 unique); landing
+  `landings/PLAN-01.md`. Merged with an unanswered review thread on #82 and one open Sonar MINOR (Watches).
 - PLAN-02 — The logic modules. Independent of PLAN-01; wave 1 pairs PLAN-01 with PLAN-02. They share four files
   (`PersonPicker.svelte`, `ReadValue.svelte`, `messages_en.properties` and `messages_de.properties`), so `next` asks
   the operator before running both together. Expected answer: yes, because the catalogue changes are appends of
@@ -282,6 +284,17 @@ design question is answered. Later quality sources (further audits, review findi
   PLAN-03, 04 and 05 folded (a numeric Sonar read at the head and an observed red run; no file surface added, lint clean);
   Watches added for the Sonar CRITICAL and the fixed e2e ports, the architecture-data Watch extended. Concurrency:
   PLAN-01 (parked in this ledger) is in finalize in another session, PLAN-10 is in execute.
+- 2026-12-03 — PLAN-01 landing reconciled (four stacked PRs #82, #84, #86, #87; `landings/PLAN-01.md`; `landing-check`
+  `complete: false`, folded into the Open Defect). The row went `parked` → `shipped` at the landing: the session that ran
+  it was never recorded `running` in this ledger (the operator did not confirm it), so the transition is the reconciliation's,
+  not a launch record. Verified against git, the provider and a read-only three-layer leaf: seven of seven deliverables trace to
+  code (the leaf finds a change for every listed UA item); Done-when not met for the screenshot critique, for the Sonar read
+  (#82 one open MINOR) and for "every review comment answered" (#82 one unresolved thread, #87 one undisposed body finding);
+  UA-026, UA-119 and UA-120 have no test; nine layer-3 residuals, none blocking. The lane's "142 files" is 156 by git. No fix is
+  staged. Layer-1 verdicts not persisted (`corpus set-verdict`): the spec leaves the live corpus in the same act. 9 candidate
+  messages → 8 local lessons (`2026-12-03-15-001..008`); PLAN-03 and PLAN-04 folded (state the PR grouping at outline; a
+  hand-shipped slice owes its review, Sonar read and thread resolution; no file surface added, lint clean). PLAN-03, 04 and 05
+  are now dependency-unblocked.
 
 ## Open Defects
 
@@ -295,7 +308,11 @@ design question is answered. Later quality sources (further audits, review findi
   third time in `plan-02-logic-modules-020.md` (2026-12-03: `unresolved_review_threads`, `review_body_findings_total`,
   `review_body_findings_handled`, `sonar_open_new_issues` and `effort` all `unknown`; the manifest carried no
   `review-gate` and no Sonar step). The orchestrator re-read the numbers from the provider: 0 threads, 0 body findings,
-  Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry.
+  Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry. Recurred a fourth time in
+  `quality-improvements-plan-01-shared-kit-010.md` (2026-12-03: `effort`, `review_body_findings_total`,
+  `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; the counts describe PR #87 only): folded here too.
+  Four landings in this epic carried the gap; the producer fix (finalize recording the review and Sonar counts) is a
+  plan-marshall matter, not this epic's.
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
 
@@ -303,16 +320,38 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
 
 - UA-110 (focus ring of the first list column possibly clipped) was not reproduced at 1440 — PLAN-01 checks it at 390
   and 1024 before fixing; re-check at its landing. [decided 2026-11-29: stands until PLAN-01's landing — see
-  Decisions, handle-open watches]
+  Decisions, handle-open watches] [2026-12-03: PLAN-01 landed; neither its landing message nor the three-layer read
+  records the 390/1024 check, so the question is OPEN — not shown; the owner sees it in the screenshot critique, which
+  was not run]
 - The PR-size rule (≤ 100 files) for PLAN-01 and PLAN-04 — re-check each landing's file count. [decided 2026-11-29:
-  stands until the landings of PLAN-01 and PLAN-04 — see Decisions, handle-open watches]
+  stands until the landings of PLAN-01 and PLAN-04 — see Decisions, handle-open watches] [2026-12-03: PLAN-01 changed
+  156 unique files and shipped as four stacked PRs (78, 72, 39, 18), three of them by hand outside finalize, which ships one
+  PR per plan branch; one merged with an unresolved thread and an open Sonar issue. PLAN-03 and PLAN-04 now state the PR
+  grouping at outline and carry the duties of a hand-shipped slice. Re-check PLAN-04's count at its landing.]
 - Full end-to-end baseline (from the bootstrap report, 2026-11-30): the full e2e suite was never run end to end on
   #62's final head (2 of 2123 failed — a load timeout and a browser crash that left 111 phone tests unrun). `main`
   carries that code unchanged, so one full run on `main` before PLAN-01 or PLAN-02 lands is the baseline their
   landings compare against. The operator's run (the orchestrator runs no builds): the `e2e` canonical command of
   `CLAUDE.md`. Closes when the run is recorded here.
 - CodeRabbit, the required reviewer of a plan-marshall merge, was often rate-limited or skipping in the bootstrap
-  (report of 2026-11-30) — check at the landings of PLAN-01 and PLAN-02 whether it held either merge up.
+  (report of 2026-11-30) — check at the landings of PLAN-01 and PLAN-02 whether it held either merge up. [2026-12-03:
+  CodeRabbit reviewed #81 (three rounds) and #82, #84, #86, #87; PLAN-01's note: a bot with a one-review-per-hour allowance
+  reviews the new head an hour after a review-fix commit (lesson `2026-12-03-15-004`). Neither merge was held up beyond that;
+  retire after PLAN-03 and PLAN-04.]
+- Unanswered review items (2026-12-03, PLAN-01): #82 merged with one unresolved CodeRabbit thread
+  (`web-app/src/lib/components/Dialog.svelte:80`, "accepted announcements can be lost when a dialog closes during the
+  pause", Functional Correctness) and #87's `review-gate` reads `merge_allowed: false`, `body_findings_undisposed`
+  (`coderabbit/additional-1`). The orchestrator does not post to a pull request: the reply and the resolution are the
+  operator's. The leaf reads the thread's mechanism as real but deliberate and tested (`shell.test.ts:388-425`, not
+  re-read).
+- Sonar (2026-12-03, PLAN-01): #82 merged with one open MINOR, `AaI7Bt_H4ZwFvnaUeQS1` (`typescript:S7755`,
+  `web-app/src/lib/shell/announcer.svelte.ts:46`, `scopes[scopes.length - 1]`; `.at(-1)` needs a fallback to type-check);
+  #84, #86 and #87 read 0. With the PLAN-02 CRITICAL (`period.ts:81`) two open issues sit on `main` from this epic.
+- PLAN-01 and PLAN-02 residue (2026-12-03): announcer drops text written into a closing dialog and `announce('')` leaves
+  pending text; `SaveState` never speaks `conflict`; `focusAfter` and `RowEditor.firstField` can pick an unfocusable element;
+  UA-026, UA-119, UA-120 have no test; most stylelint bans have no self-test and the disable-reason rule is convention; a
+  stale `TrendLine` disable reason; the PLAN-02 list in `landings/PLAN-02.md`. One small fix-plan on the operator's word;
+  none is staged.
 - PLAN-06 landing (2026-11-30): `integration-tests/README.adoc:8-9` still says CI runs the lane "on pull requests", and
   the Targets table of `doc/development/README.adoc:156-170` has no head column and one stale sentence (`:167-169`).
   Both are repository doc edits — by the next plan that touches `integration-tests/` or `doc/development/`, or by hand.
