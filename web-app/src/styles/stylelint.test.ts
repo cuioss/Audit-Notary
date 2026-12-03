@@ -50,3 +50,40 @@ describe('the guard against a transition of all properties', () => {
     expect(await reported(css)).not.toContain(GUARD);
   });
 });
+
+describe('the guard against a focus that loses its outline', () => {
+  it.each([
+    '.a { outline: none; }',
+    '.a { outline: NONE; }',
+    '.a { outline: 0; }',
+    '.a { outline: 0px; }',
+    '.a { outline: 0rem; }',
+    '.a { outline: 0em; }',
+    '.a { outline: 0 solid; }',
+    '.a { outline: 0px solid var(--color-brand); }',
+    '.a { outline: solid 0px; }',
+    '.a { outline: none 2px; }',
+    '.a { outline: 2px none var(--color-brand); }',
+    '.a { outline: 2px solid none; }',
+    '.a { outline-style: none; }',
+    '.a { outline-width: 0; }',
+    '.a { outline-width: 0px; }',
+    '.a { outline-width: 0rem; }',
+    '.a { outline-width: 0em; }',
+  ])('rejects %s', async (css) => {
+    expect(await reported(css)).toContain(GUARD);
+  });
+
+  it.each([
+    '.a { outline: 2px solid transparent; }',
+    '.a { outline: 2px solid Highlight; }',
+    '.a { outline: var(--focus-ring); }',
+    '.a { outline: 10px solid transparent; }',
+    '.a { outline: 0.5px solid transparent; }',
+    '.a { outline-style: solid; }',
+    '.a { outline-width: 2px; }',
+    '.a { outline-width: 10px; }',
+  ])('lets %s pass', async (css) => {
+    expect(await reported(css)).not.toContain(GUARD);
+  });
+});
