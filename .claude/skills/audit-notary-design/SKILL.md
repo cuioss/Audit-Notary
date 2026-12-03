@@ -332,7 +332,9 @@ it here)
   category's messages, never the schema's `title`. A field without a key shows its property name on purpose.
 - A mandatory field is marked with the word *required* after its label, never with a colour or an asterisk, and is no
   error before a transition (`showMissing` says it once a transition was refused). A format error is advice ("You can
-  still save"); the server's verdict replaces the browser's errors.
+  still save"); the server's verdict replaces the browser's errors. A browser error shows once the person has left the
+  field (and at once after a refused transition or "Apply changes" in a row dialog), and from then on follows every
+  input.
 - Marks are the tag grammar: a dot (`StatusLabel`) for information (*retired*, *not yet bound*, *former member*), a box
   (`ReasonBadge`) for what needs the person (*not found*, *unknown person*, a row with an error). A person is shown by
   the name, or for a former member by team and role, never by the pseudonym, except as the `Chip` of an unknown one.
