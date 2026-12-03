@@ -422,6 +422,8 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await table.getByRole('button', { name: 'Add row' }).click();
     const added = page.getByRole('dialog', { name: 'Repositories: new row' });
     await added.getByRole('textbox', { name: /^Alias/ }).fill('x'.repeat(200));
+    // A browser error shows once its field is left: leave it before the click, so the grown dialog does not move the button.
+    await added.getByRole('textbox', { name: /^Alias/ }).blur();
     await added.getByRole('button', { name: 'Add to the list' }).click();
     const row = table.getByRole('row').nth(REPOSITORIES.length + 1);
     await expect(row).toContainText('x'.repeat(200));
