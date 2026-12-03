@@ -147,7 +147,9 @@ Done when:
 - Use the kit as PLAN-01 left it; a missing kit capability is reported in the PR body and the inbox message, not built
   inside a view.
 - No pull request changes more than 100 files (owner's rule): if the change set nears it, ship deliverable 4 as its
-  own stacked PR.
+  own stacked PR. The outline states the PR grouping, because finalize ships ONE pull request from the plan's branch:
+  every slice shipped by hand carries its own review round answered and resolved, its Sonar read and its checks
+  (PLAN-01 merged its first slice, #82, with one unresolved review thread and one open Sonar issue).
 - Build and test only through the canonical commands of `CLAUDE.md`.
 - Where the project analyses its pull requests with Sonar (`resolve` reports `sonar: configured`): an
   open Sonar finding is fixed in a pushed commit, or DISMISSED ONLY ON THE OPERATOR'S SELECTION — the
