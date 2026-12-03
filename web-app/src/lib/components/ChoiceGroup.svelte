@@ -37,7 +37,7 @@
   <legend class="choices__legend">{legend}</legend>
   <div class="choices__options">
     {#each choices as choice (choice.value)}
-      <label class="choices__option" class:choices__option--chosen={choice.value === value}>
+      <label class={['choices__option', choice.value === value && 'choices__option--chosen']}>
         <input
           type="radio"
           {name}

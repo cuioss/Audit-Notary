@@ -80,7 +80,7 @@
     ><span aria-hidden="true">–</span><span class="sr-only">{$t('form.read.empty')}</span></span
   >
 {:else if node.kind === 'text'}
-  <span class="read__text" class:read__text--lines={!compact}>{period ?? text}</span>
+  <span class={['read__text', !compact && 'read__text--lines']}>{period ?? text}</span>
 {:else if node.kind === 'number'}
   <span class="read__number">{numberText(value)}</span>
 {:else if node.kind === 'date-time'}

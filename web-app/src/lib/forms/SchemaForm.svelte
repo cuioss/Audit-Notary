@@ -98,13 +98,15 @@
 
   provideFormServices(untrack(() => services) ?? createFormServices());
 
-  /** The errors of the server that still stand: the places changed since the verdict are gone from it. */
-  let server: FieldError[] | null = $state(null);
-  /** The places changed since the verdict of the server. */
-  let touched: string[] = $state([]);
-  $effect.pre(() => {
-    server = errors === null ? null : [...errors];
-    touched = [];
+  /**
+   * The errors of the server that still stand: the places changed since the verdict are gone from it. A new verdict
+   * starts it again; a change writes over it.
+   */
+  let server: FieldError[] | null = $derived(errors === null ? null : [...errors]);
+  /** The places changed since the verdict of the server; a new verdict starts it empty again. */
+  let touched: string[] = $derived.by(() => {
+    void errors;
+    return [];
   });
 
   let browser = $derived(validate(schema, value));

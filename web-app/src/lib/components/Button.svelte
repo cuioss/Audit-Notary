@@ -16,6 +16,10 @@
    *
    * A busy button keeps its label beside the spinner, stays focusable and says that it cannot be taken now
    * (`aria-disabled`), and ignores clicks until the act has run.
+   *
+   * What a caller may change is a prop, never a reach into the button's classes: `inline` sets the act like the plain
+   * text beside it (a step already reached in a `Stepper`), `reasonAlign` places the button and its reason at the start
+   * of their line (the act under a list in a `DataTable`).
    */
   interface Props extends Omit<HTMLButtonAttributes, 'children'> {
     /** The variant. */
@@ -29,6 +33,16 @@
      * reason beneath itself, so a person learns what is missing instead of meeting a dead control.
      */
     disabledReason?: string | null;
+    /**
+     * Where the button and the reason beneath it stand in their line: at its end (the default, an act that closes a
+     * line) or at its start (an act at the start of the line under a list).
+     */
+    reasonAlign?: 'start' | 'end';
+    /**
+     * Sets the act like the plain text beside it: no inline padding, the colour of its surroundings and a compact
+     * height of 36 px, for an act among words of the same kind (a reached step of a `Stepper`). Meant for `ghost`.
+     */
+    inline?: boolean;
     /** The label. */
     children: Snippet;
   }
@@ -38,6 +52,8 @@
     icon,
     busy = false,
     disabledReason = null,
+    reasonAlign = 'end',
+    inline = false,
     type = 'button',
     disabled = false,
     onclick,
@@ -65,12 +81,22 @@
   One structure whether or not a reason is shown, so the button is never rebuilt when the reason comes or goes and
   keeps the keyboard focus.
 -->
-<span class="btn-frame" class:btn-with-reason={!!disabledReason}>
+<span
+  class={[
+    'btn-frame',
+    disabledReason && 'btn-with-reason',
+    disabledReason && reasonAlign === 'start' && 'btn-with-reason--start',
+  ]}
+>
   <button
     {...rest}
     {type}
-    class="btn btn--{variant}"
-    class:btn--unavailable={!!disabledReason}
+    class={[
+      'btn',
+      `btn--${variant}`,
+      disabledReason && 'btn--unavailable',
+      inline && 'btn--inline',
+    ]}
     disabled={disabled || undefined}
     aria-disabled={busy || disabledReason ? 'true' : undefined}
     aria-describedby={describedBy}
@@ -140,6 +166,21 @@
     line-height: var(--line-height-xs);
     color: var(--color-text-muted);
     text-align: end;
+  }
+
+  .btn-frame.btn-with-reason--start {
+    align-items: flex-start;
+  }
+
+  .btn-with-reason--start .btn__reason {
+    text-align: start;
+  }
+
+  /* An act set like the plain text beside it (`inline`). */
+  .btn.btn--inline {
+    min-block-size: 36px;
+    padding-inline: 0;
+    color: inherit;
   }
 
   .btn--primary {

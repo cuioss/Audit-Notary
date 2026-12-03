@@ -68,13 +68,14 @@
   $effect(() => {
     if ($bootPhase === 'outside' && !outside) window.location.reload();
   });
-
-  $effect(() => {
-    if ($catalogueReady) {
-      document.title = $t('page.title', { view: $t(titleKey) });
-    }
-  });
 </script>
+
+<!-- The title names the view once the texts are there; until then the page's own title of app.html stands. -->
+<svelte:head>
+  {#if $catalogueReady}
+    <title>{$t('page.title', { view: $t(titleKey) })}</title>
+  {/if}
+</svelte:head>
 
 {#if outside && ($bootPhase === 'outside' || $bootPhase === 'ready')}
   {@render children()}

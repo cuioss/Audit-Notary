@@ -49,7 +49,7 @@
 <header class="column-head">
   <KindMark {kind} label={kindLabel} />
   <svelte:element this={level} class="column-head__title"
-    ><Link {href} quiet>{title}</Link></svelte:element
+    ><Link {href} quiet hoverUnderline touchTarget="flush">{title}</Link></svelte:element
   >
   {#if meta}
     <div class="column-head__meta">{@render meta()}</div>
@@ -69,19 +69,6 @@
     font-size: var(--text-lg);
     line-height: var(--line-height-lg);
     font-weight: var(--weight-semibold);
-  }
-
-  .column-head__title :global(.link:hover) {
-    text-decoration: underline;
-  }
-
-  /* On the phone the title is a touch target of 44 px; the negative margin keeps the head as high as before. */
-  @media (max-width: 767px) {
-    .column-head__title :global(.link) {
-      display: inline-block;
-      padding-block: var(--space-3);
-      margin-block: calc(var(--space-3) * -1);
-    }
   }
 
   .column-head__meta {

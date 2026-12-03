@@ -4,7 +4,7 @@ import { currentLocale } from '../i18n';
 import type { JsonSchema } from './schema';
 import SchemaForm from './SchemaForm.svelte';
 import { field, last, open } from './formHarness';
-import { MARKED_NOTE, schemaOf, useMessages, useProfile } from './testkit';
+import { CLEAN_NOTE, MARKED_NOTE, schemaOf, useMessages, useProfile } from './testkit';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -309,6 +309,20 @@ describe('SchemaForm: the state it reports', () => {
     expect(component.focusField('/actions/1/what')).toBe(true);
     expect(document.activeElement?.tagName).toBe('BUTTON');
     expect(document.activeElement?.closest('tr')).toHaveAttribute('data-row', '1');
+  });
+
+  it('shows each new verdict of the server whole again, after a change took one of its errors away', async () => {
+    const verdict = () => [{ pointer: '/title', code: 'MAX_LENGTH' }];
+    const { rerender } = await open('test-note', { ...CLEAN_NOTE }, { errors: verdict() });
+    const titleError = () =>
+      field('Title').closest('.field')?.querySelector('.field__error')?.textContent ?? '';
+    expect(titleError()).toBe('This text is too long.');
+    await fireEvent.input(field('Title'), { target: { value: 'Shorter' } });
+    expect(titleError()).toBe('');
+    await rerender({ errors: verdict() });
+    expect(titleError()).toBe('This text is too long.');
+    await rerender({ errors: null });
+    expect(titleError()).toBe('');
   });
 
   it('moves the focus to a field, or to the nearest field that has a control', async () => {

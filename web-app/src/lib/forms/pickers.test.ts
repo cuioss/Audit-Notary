@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { currentLocale } from '../i18n';
+import DocumentRefField from './DocumentRefField.svelte';
 import { field, last, open } from './formHarness';
 import PickerHarness from './PickerHarness.svelte';
 import SchemaForm from './SchemaForm.svelte';
@@ -417,6 +418,21 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
     expect(within(frame).queryByRole('link')).toBeNull();
     await fireEvent.input(related, { target: { value: '' } });
     expect(last(onchange)).toEqual({});
+  });
+
+  it('holds what is typed until the next value comes in, and then shows that value', async () => {
+    useMessages('en');
+    const onchange = vi.fn();
+    const { rerender } = render(DocumentRefField, { label: 'Related', value: 'first', onchange });
+    const input = screen.getByLabelText(/^Related/) as HTMLInputElement;
+    expect(input).toHaveValue('first');
+    await fireEvent.input(input, { target: { value: 'typed' } });
+    expect(input).toHaveValue('typed');
+    expect(onchange).toHaveBeenLastCalledWith('typed');
+    await rerender({ value: 'second' });
+    expect(input).toHaveValue('second');
+    await rerender({ value: undefined });
+    expect(input).toHaveValue('');
   });
 
   it('lists the references in a table, each with its title', async () => {

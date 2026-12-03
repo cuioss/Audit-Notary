@@ -31,8 +31,7 @@
 </script>
 
 <figure
-  class="release-seal"
-  class:release-seal--pressing={pressing}
+  class={['release-seal', pressing && 'release-seal--pressing']}
   data-testid={testId}
   data-sealed={version}
 >

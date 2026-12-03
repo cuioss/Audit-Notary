@@ -57,7 +57,8 @@
 
   let { label, tabs, selected, panel, onselect, testId }: Props = $props();
 
-  let list: HTMLElement | undefined = $state();
+  // Read by the key handler only, never by the template or a rune: a plain reference.
+  let list: HTMLElement | undefined;
 
   /** Moves the focus along the tabs with the arrow keys; the selection stays where it is until the person chooses. */
   function move(event: KeyboardEvent) {
@@ -88,9 +89,11 @@
   {#each tabs as tab (tab.id)}
     <button
       type="button"
-      class="stage-tab"
-      class:stage-tab--selected={tab.id === selected}
-      class:stage-tab--na={tab.status === 'not-applicable'}
+      class={[
+        'stage-tab',
+        tab.id === selected && 'stage-tab--selected',
+        tab.status === 'not-applicable' && 'stage-tab--na',
+      ]}
       role="tab"
       id="stage-tab-{tab.id}"
       aria-selected={tab.id === selected}

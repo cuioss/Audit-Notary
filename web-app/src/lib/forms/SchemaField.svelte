@@ -124,16 +124,13 @@
   <!-- nothing to read, nothing to type -->
 {:else if node.kind === 'section'}
   <section
-    class="section"
-    class:section--nested={depth > 0}
-    class:section--untitled={untitled}
+    class={['section', depth > 0 && 'section--nested', untitled && 'section--untitled']}
     aria-labelledby={sectionId}
     data-pointer={node.pointer}
   >
     <svelte:element
       this={`h${level}`}
-      class="section__title"
-      class:sr-only={untitled}
+      class={['section__title', untitled && 'sr-only']}
       id={sectionId}>{label}</svelte:element
     >
     {#each hints as line, index (index)}
@@ -147,7 +144,7 @@
     </div>
   </section>
 {:else if node.kind === 'table'}
-  <div class="field" class:field--wide={form.wide === true} data-pointer={node.pointer}>
+  <div class={['field', form.wide === true && 'field--wide']} data-pointer={node.pointer}>
     <TableField {node} {label} {hints} {error} {reading} {untitled} />
   </div>
 {:else if reading || node.kind === 'plain'}

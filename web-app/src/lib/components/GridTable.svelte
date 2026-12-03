@@ -27,7 +27,7 @@
 </script>
 
 <div class="grid-frame">
-  <table class="grid" class:grid--compact={compact} data-testid={testId}>
+  <table class={['grid', compact && 'grid--compact']} data-testid={testId}>
     <caption class="sr-only">{caption}</caption>
     <thead class="grid__head">
       <tr>

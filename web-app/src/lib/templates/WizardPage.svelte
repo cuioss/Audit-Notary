@@ -23,7 +23,7 @@
   let { title, intro, testId, children, actions, wide = false }: Props = $props();
 </script>
 
-<div class="wizard" class:wizard--wide={wide} data-testid={testId}>
+<div class={['wizard', wide && 'wizard--wide']} data-testid={testId}>
   <header class="wizard__header">
     <h1 class="wizard__title">{title}</h1>
     {#if intro}

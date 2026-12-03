@@ -33,7 +33,8 @@
     testId,
   }: Props = $props();
 
-  let input: HTMLInputElement | undefined = $state();
+  // Read in handlers only, never by the template or a rune: a plain reference.
+  let input: HTMLInputElement | undefined;
 
   function picked() {
     if (!input) return;

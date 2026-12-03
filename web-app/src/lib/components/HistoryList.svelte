@@ -35,7 +35,7 @@
 
 <ol class="history" aria-label={label} data-testid={testId}>
   {#each entries as entry (entry.key)}
-    <li class="history__line" class:history__line--release={entry.release}>
+    <li class={['history__line', entry.release && 'history__line--release']}>
       <span class="history__mark" aria-hidden="true"></span>
       <span class="history__text">
         <span class="history__who">{entry.who}</span>
