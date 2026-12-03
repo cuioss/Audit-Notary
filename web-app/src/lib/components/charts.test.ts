@@ -398,6 +398,30 @@ describe('the charts at the width they have on the page (UA-088, UA-091)', () =>
       ),
     ).toEqual(['start', 'end']);
   });
+
+  it('thins the first and the last axis title where they are drawn, at the edges, not at their points', async () => {
+    const points = [
+      { label: 'Assessment 2025', value: 1, text: '1' },
+      { label: 'Assessment 2026', value: 2, text: '2' },
+    ];
+    const titles = (container: HTMLElement) =>
+      [...container.querySelectorAll('.trend__axis')].map((node) => [
+        node.textContent,
+        node.getAttribute('x'),
+      ]);
+    // At 200 px the two titles of 93 px stand at 0 to 93 and at 107 to 200: 14 px apart, room enough for both.
+    const wide = render(TrendLine, { points, max: 3, label: 'Fits' });
+    await measureAt(200);
+    expect(titles(wide.container)).toEqual([
+      ['Assessment 2025', '0'],
+      ['Assessment 2026', '200'],
+    ]);
+    wide.unmount();
+    // At 190 px they would stand 4 px apart: the last gives way.
+    const narrow = render(TrendLine, { points, max: 3, label: 'Overlaps' });
+    await measureAt(190);
+    expect(titles(narrow.container)).toEqual([['Assessment 2025', '0']]);
+  });
 });
 
 describe('MaturitySeal on a phone (UA-087)', () => {

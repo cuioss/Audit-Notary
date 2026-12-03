@@ -19,13 +19,21 @@
 
   let { value, label, breakable = false, testId }: Props = $props();
 
-  // The parts between the slashes: a line may end after a slash (`<wbr>`), which adds no character to a copy.
-  let parts = $derived(value.split('/'));
+  /*
+   * The parts between the slashes, each with the slash that ends it. A part is set without wrapping, since a line may
+   * otherwise end after a hyphen in it (`p-4c1a9e`); a line may end after a slash (`<wbr>`, between the parts), which
+   * adds no character to a copy.
+   */
+  let parts = $derived(
+    value.split('/').map((part, index, all) => (index < all.length - 1 ? `${part}/` : part)),
+  );
 </script>
 
 <code class={['chip', breakable && 'chip--breakable']} data-testid={testId}
   >{#if label}<span class="sr-only">{label}:&nbsp;</span
-    >{/if}{#each parts as part, index (index)}{#if index > 0}/<wbr />{/if}{part}{/each}</code
+    >{/if}{#each parts as part, index (index)}{#if index > 0}<wbr />{/if}<span class="chip__part"
+      >{part}</span
+    >{/each}</code
 >
 
 <style>
@@ -43,7 +51,17 @@
     vertical-align: middle;
   }
 
+  /* `overflow-wrap: normal` still lets a line end after a hyphen; a part is never wrapped at all. */
+  .chip__part {
+    white-space: nowrap;
+  }
+
   .chip--breakable {
     overflow-wrap: anywhere;
+  }
+
+  /* The breakable variant may break anywhere, inside a part too. */
+  .chip--breakable .chip__part {
+    white-space: normal;
   }
 </style>

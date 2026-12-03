@@ -48,6 +48,19 @@
     font-size: var(--text-lg);
   }
 
+  /* Below them the steps of the scale go on, so an offset that draws two levels as `h6` keeps them apart. */
+  .asciidoc__rendered :global([data-level='4']) {
+    font-size: var(--text-md);
+  }
+
+  .asciidoc__rendered :global([data-level='5']) {
+    font-size: var(--text-base);
+  }
+
+  .asciidoc__rendered :global([data-level='6']) {
+    font-size: var(--text-sm);
+  }
+
   .asciidoc__rendered :global(p),
   .asciidoc__rendered :global(ul),
   .asciidoc__rendered :global(ol),

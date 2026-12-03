@@ -1,5 +1,6 @@
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
+import { rulesOf, styleOf } from '../test/styles';
 import RenderedHtml from './RenderedHtml.svelte';
 import {
   headingLevel,
@@ -32,6 +33,32 @@ describe('the heading offset of a preview (UA-099)', () => {
     const headings = [...container.querySelectorAll('h2, h3, h4, h5, h6')];
     expect(headings.map((heading) => heading.tagName)).toEqual(['H4', 'H5']);
     expect(headings.map((heading) => heading.getAttribute('data-level'))).toEqual(['2', '3']);
+  });
+
+  it('sizes every heading by the level of its source, so two levels drawn as h6 stay apart', () => {
+    const nodes = sanitizeHtml('<h2>A</h2><h3>B</h3><h4>C</h4><h5>D</h5><h6>E</h6>');
+    const { container } = render(RenderedHtml, { nodes, headingOffset: 2 });
+    const headings = [...container.querySelectorAll('h2, h3, h4, h5, h6')];
+    expect(headings.map((heading) => heading.tagName)).toEqual(['H4', 'H5', 'H6', 'H6', 'H6']);
+    // jsdom applies no scoped style: each heading is matched against the rules that set a size.
+    const sized = rulesOf(styleOf('forms/RenderedHtml.svelte'))
+      .filter((rule) => rule.declarations['font-size'])
+      .map((rule) => ({
+        selector: rule.selector.replace(/:global\(([^)]*)\)/g, '$1'),
+        size: rule.declarations['font-size'],
+      }));
+    const sizes = headings.map((heading) => {
+      const matching = sized.filter((rule) => heading.matches(rule.selector));
+      expect(matching, heading.textContent ?? '').toHaveLength(1);
+      return matching[0].size;
+    });
+    expect(sizes).toEqual([
+      'var(--text-xl)',
+      'var(--text-lg)',
+      'var(--text-md)',
+      'var(--text-base)',
+      'var(--text-sm)',
+    ]);
   });
 
   it('keeps the headings as they are without an offset', () => {

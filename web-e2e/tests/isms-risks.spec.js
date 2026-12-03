@@ -103,6 +103,36 @@ test.describe('the list of the risk register (UC-ISMS-2)', () => {
     await expectNoSeriousViolations(page, 'risk register');
   });
 
+  test('a risk number is never broken after its hyphen, even in a box too narrow for it (UA-051)', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRegister(page);
+    const chip = page.getByTestId('risk-r-004').locator('.chip');
+    await expect(chip).toContainText('R-004');
+    // The chip as drawn, copied into a box of 1 px beside it: the lines its number takes, by default and breakable.
+    const lines = await chip.evaluate((drawn) => {
+      const linesOf = (breakable) => {
+        const box = document.createElement('div');
+        box.style.setProperty('inline-size', '1px');
+        const copy = drawn.cloneNode(true);
+        if (breakable) copy.classList.add('chip--breakable');
+        box.append(copy);
+        drawn.parentElement.append(box);
+        const number = [...copy.querySelectorAll('.chip__part')].find((part) =>
+          part.textContent.includes('R-004'),
+        );
+        const count = number ? number.getClientRects().length : 0;
+        box.remove();
+        return count;
+      };
+      return { whole: linesOf(false), breakable: linesOf(true) };
+    });
+    expect(lines.whole).toBe(1);
+    expect(lines.breakable).toBeGreaterThan(1);
+  });
+
   test('the first column keeps the register selected, counts it and leads back to the documents', async ({
     page,
     request,

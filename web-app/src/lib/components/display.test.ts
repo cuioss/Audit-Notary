@@ -61,14 +61,26 @@ describe('Chip', () => {
     expect(screen.getByTestId('chip')).not.toHaveAttribute('aria-label');
   });
 
+  /*
+   * `overflow-wrap: normal` alone still lets a line end after the hyphen of `p-4c1a9e`: what keeps a part whole is that it
+   * is not wrapped at all. The rendered lines are measured in web-e2e (isms-risks.spec.js, a risk number in a narrow box).
+   */
   it('is never broken in the middle by default; only the breakable variant may be (UA-051)', () => {
     render(Chip, { value: 'p-4c1a9e', testId: 'whole' });
     render(Chip, { value: 'blob-0123456789abcdef', breakable: true, testId: 'breakable' });
     expect(screen.getByTestId('whole')).not.toHaveClass('chip--breakable');
+    expect(
+      [...screen.getByTestId('whole').querySelectorAll('.chip__part')].map((p) => p.textContent),
+    ).toEqual(['p-4c1a9e']);
     expect(screen.getByTestId('breakable')).toHaveClass('chip', 'chip--breakable');
-    expect(declarationsOf('components/Chip.svelte', '.chip')?.['overflow-wrap']).toBe('normal');
+    expect(declarationsOf('components/Chip.svelte', '.chip__part')).toEqual({
+      'white-space': 'nowrap',
+    });
     expect(declarationsOf('components/Chip.svelte', '.chip--breakable')).toEqual({
       'overflow-wrap': 'anywhere',
+    });
+    expect(declarationsOf('components/Chip.svelte', '.chip--breakable .chip__part')).toEqual({
+      'white-space': 'normal',
     });
   });
 
@@ -77,7 +89,14 @@ describe('Chip', () => {
     const chip = screen.getByTestId('tag');
     expect(chip.textContent).toBe('policies/01JZB1C3E5G7J9M1P3R5T7W9Y2/v3');
     expect(chip.querySelectorAll('wbr')).toHaveLength(2);
-    expect(chip.querySelector('wbr')?.previousSibling?.textContent).toMatch(/\/$/);
+    expect(chip.querySelector('wbr')?.previousElementSibling?.textContent).toMatch(/\/$/);
+    // Each part is set whole, with the slash that ends it; the line may end only between the parts.
+    expect([...chip.querySelectorAll('.chip__part')].map((part) => part.textContent)).toEqual([
+      'policies/',
+      '01JZB1C3E5G7J9M1P3R5T7W9Y2/',
+      'v3',
+    ]);
+    expect(chip.querySelector('wbr')?.parentElement).toBe(chip);
     render(Chip, { value: 'p-4c1a9e', testId: 'single' });
     expect(screen.getByTestId('single').querySelectorAll('wbr')).toHaveLength(0);
   });

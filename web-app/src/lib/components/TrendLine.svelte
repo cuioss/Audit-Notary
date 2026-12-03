@@ -42,11 +42,21 @@
 
   const x = (index: number, count: number) =>
     PAD.left + (count <= 1 ? 0 : (index * (W - PAD.left - PAD.right)) / (count - 1));
+  /**
+   * Where an axis label is measured from: the first and the last stand at the edges of the figure (`axisX`), the others
+   * at their points.
+   */
+  const labelAt = (index: number) => {
+    const count = points.length;
+    if (count > 1 && index === 0) return 0;
+    if (count > 1 && index === count - 1) return W;
+    return x(index, count);
+  };
   /** The axis labels that fit side by side; a point whose label gives way keeps its value label. */
   let shown = $derived(
     thinTicks(
       points.map((point, index) => ({ x: index, label: point.label })),
-      (index) => x(index, points.length),
+      labelAt,
       W,
     ),
   );
