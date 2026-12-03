@@ -38,8 +38,18 @@ the epic's `## Decisions`.
      sentence.
    - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
    - Persona: implementer
+2. **The row dialog's first field is a control that can take focus** (a defect PLAN-01 left in the same file; folded in
+   from its landing, 2026-12-03).
+   - `forms/RowEditor.svelte:131` — `firstField` returns the first `input`, `select`, `textarea`, `button` or
+     `[tabindex]` of the row's fields even when it is disabled or hidden, so the dialog's initial focus (UA-024, through
+     `focusAfter`) can silently stay on the close button. Skip a control that is `disabled`, `hidden`, inert or inside
+     an inert or hidden ancestor, and return `undefined` only when none is left.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
 
 Done when:
+- A Vitest test beside `RowEditor` (`forms/table.test.ts`) shows that a row whose first control is disabled opens with
+  the focus on the first control that can take it.
 - A Vitest test in `forms/SchemaForm.test.ts` fails without the change: typing an invalid date-time into a field shows
   no error until the field loses focus; after that, correcting the value clears the error on the next input.
 - A Vitest test shows that a refused transition shows every browser error, left or not.
@@ -86,6 +96,8 @@ Done when:
   wrapper (verify-at-outline)
 - HYPOTHESIS: PLAN-01 changed SchemaForm (UA-117) and SchemaField before this plan starts — confirm/refute at the
   plan's base commit (verify-at-outline)
+- OBSERVED: `firstField` filters nothing — read at `web-app/src/lib/forms/RowEditor.svelte` § `firstField` (`:131-136`,
+  re-read at `2a8f132`)
 - Verify-first clause: before scoping, re-read each cited line at the plan's base commit; a claim whose code moved is
   re-located, and one that no longer holds is named in the PR body.
 

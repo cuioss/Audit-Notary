@@ -1,0 +1,231 @@
+# PLAN-11: Residue collector — the open findings the landed kit and logic plans left, and the ones the next landings leave
+
+epic: quality-improvements
+workstream: WS-01
+
+> Staged plan spec — one shippable unit of work, ready for `/plan-marshall` hand-off.
+> Lives at `plans/PLAN-11-residue-collector.md` and is queued as one row file, `queue/PLAN-11.json`,
+> in the epic ledger. The orchestrator EMITS the command below; it never launches the plan inline.
+> This spec is SELF-SUFFICIENT: the emitted command is a one-line pointer and carries no
+> brief, so every per-plan carry is authored here and nowhere else.
+> This is a COLLECTOR: while it is staged, the orchestrator appends the open findings of each later landing of this
+> epic to `## Collected Issues` and to the deliverables below (the Step 5b fold, with the surface updated in the same
+> edit). It is emitted once PLAN-03, PLAN-04 and PLAN-05 have landed, or earlier on the operator's word.
+
+## Objective
+
+Fix the open findings that the landings of PLAN-01 (the shared kit, #82 #84 #86 #87) and PLAN-02 (the logic modules, #81)
+left on `main`, found by the orchestrator's three-layer read and by the review bots and Sonar: two open Sonar issues, an
+announcer that can drop a save, a save state that never speaks a conflict, a focus helper that can pick a control that
+cannot take focus, five small logic defects, and tests and lint rules the two plans promised and did not ship. Add the
+findings of PLAN-10, PLAN-05, PLAN-03 and PLAN-04 as they land. The three-layer reads are in `landings/PLAN-01.md` and
+`landings/PLAN-02.md`; the findings below were each re-read at the commit named in them.
+
+## Deliverables
+
+1. **The announcer says what it accepted, and the save state says a conflict.**
+   - `shell/announcer.svelte.ts:99-110` — `leaveAnnouncementScope` empties the regions of a dialog that closes, so a save
+     announced inside it within the screen reader's read window is dropped and never re-queued: say it in the scope
+     under it, or keep the text until it was read. This is the mechanism of the unanswered CodeRabbit thread on #82
+     (`components/Dialog.svelte:80`, "accepted announcements can be lost when a dialog closes during the pause"); the
+     routing in `write` is deliberate and tested (`shell/shell.test.ts:388-425`), so the plan decides what stays and
+     answers the thread with the reason.
+   - `shell/announcer.svelte.ts:65-74` — `announce('')` empties the current region and leaves the text still pending, so
+     an earlier text arrives 50 ms later: cancel the pending text of that region.
+   - `shell/announcer.svelte.ts:46` — Sonar `AaI7Bt_H4ZwFvnaUeQS1`, `typescript:S7755`, `scopes[scopes.length - 1]`:
+     `.at(-1)` returns `T | undefined`, so the fix carries the root scope as the fallback.
+   - `components/SaveState.svelte:28` — `ANNOUNCED_SAVE_STATES` is `draft`, `saved`, `failed`: the one outcome that needs
+     the person to act, `conflict`, is shown and never spoken. Speak it (assertive), with the sentence the state already
+     shows; a new sentence is a catalogue key in both languages.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
+2. **`focusAfter` tries the fallback when the first target cannot take focus.**
+   - `focus.ts:21-27` — `focusAfter` returns the first element with `isConnected` even when it is disabled, hidden or
+     inert, so `focus()` does nothing and the fallback is never tried: return the first element that holds the focus
+     after the call (`document.activeElement === element`), else try the next, else `null`.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
+3. **`periodWords` is under the complexity limit.**
+   - `configuration/period.ts:81` — Sonar `AaI5EYImvFTT2OaWfPwv`, `typescript:S3776`, CRITICAL, cognitive complexity 16
+     against 15, open on `main` since #81: split the function (the `Intl.DurationFormat` branch and the fallback list)
+     with no change of the output; the existing tests stay as they are and one test pins each branch.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
+4. **Logic-module residue of PLAN-02.**
+   - `views/SettingsView.svelte:20` — a theme chosen in another tab changes the document, and the theme control keeps the
+     old selection (`theme` is local `$state(readThemeChoice())`): derive the selection from the stored theme.
+   - `i18n/index.ts:191` — `showLocale` increments `latestLocaleRequest` for a `storage` notification or a failed load as
+     well, so it overtakes an in-flight local `setLocale`, which then neither shows nor stores its language and returns
+     `false`: a notification supersedes only what it replaces (the listener path at `:239` is read at outline).
+   - `forms/dateTime.ts:60` — on the autumn overlap hour `new Date(y, m, d, h, …)` takes the earlier occurrence, so a
+     later-occurrence instant that is retyped and edited away and back is stored one hour earlier with no hint: keep the
+     held instant when the typed wall time still names it, or say which occurrence was taken.
+   - `incidents/model.ts:242` — less than a minute left reads "Due in 0 minutes" (the docblock says "less than a minute
+     left is no minute", a deliberate floor): a catalogue sentence for under a minute.
+   - `format.ts:139` — the `formatList` docblock example reads "Read, Edit and Approve" while `Intl.ListFormat` gives
+     "Read, Edit, and Approve": correct the docblock. The Oxford comma itself is the owner's decision (PR #81) and stays.
+   - `documents/display.ts:65,78` — `join('; ')` and `join(', ')` in `plainValue` are hand-built list glue outside the four
+     files UA-067 named: `formatList`.
+   - The UA-121 and UA-115 tests of #81 pass on the old code (the leaf reads `configuration/editor.test.ts:90`,
+     `categories/editor.test.ts:47` and `reports/reports.test.ts:32` as behaviour-neutral): add an input that can fail
+     (an in-place mutation of the held answer, a frozen input that the old code sorted in place), or say in the pull
+     request that the criterion is argued.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
+5. **Tests and lint rules PLAN-01 promised.**
+   - UA-026 (`overscroll-behavior` on `dialog:modal`, `components/Dialog.svelte`), UA-119 (`class:` to `class={[...]}`)
+     and UA-120 (plain `let` for `bind:this` refs) have no test: a static source scan beside `components/components.test.ts:249`
+     for each, or a Playwright check where only rendering shows it.
+   - `styles/stylelint.test.ts` self-tests only `transition: all` and the outline guard: add the `color-mix`, literal
+     `z-index` and px font-size bans, and set `reportDescriptionlessDisables` in `.stylelintrc.json` so that a disable
+     comment without a reason fails (the nine existing disables carry reasons).
+   - `components/TrendLine.svelte:161-162` — `font-size: 11px` behind a disable comment "scaled by the chart's viewBox",
+     which UA-091 made false (the chart draws at the measured width): use `--text-2xs` as `SeriesChart` does, and drop
+     the disable.
+   - `styles/tokens.css:108-110` and `styles/base.css:66` — `--bottom-bar-height` falls back to `--bar-height` where the
+     bottom bar is not drawn (beside the rail), so `scroll-padding-block` reserves 56 px at the bottom on desktop:
+     fall back to 0 for the bottom bar (HYPOTHESIS; `shell/barHeight.ts` says the fallback "holds again").
+   - After PLAN-03 and PLAN-04 have removed the `:global` reach-ins: widen the `.stylelintrc.json` override beyond
+     components, forms, shell, templates, brand and styles to `views/`, `documents/`, `stepup/` and `routes/`, and
+     close `outline: initial|unset` and `outline-style: hidden` in the outline guard.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:css, pm-dev-frontend:lint-config
+   - Persona: implementer
+6. **The collected findings of the later landings.** Each entry of `## Collected Issues` below is one deliverable bullet of
+   this plan, with its source landing, its place and its test; the outline reads the section whole.
+   - Skills: plan-marshall:ref-code-quality, pm-dev-frontend:javascript
+   - Persona: implementer
+
+Done when:
+- Each fixed finding above has a Vitest test (or a source scan) that fails without its change: a second announcement
+  into a dialog that closes within the pause, `announce('')` over a pending text, a `conflict` save state, a disabled
+  first target of `focusAfter`, a theme change from another tab in Settings, a notification overtaking a local
+  `setLocale`, an autumn-overlap round trip, a deadline under a minute, a list through `formatList` in `plainValue`.
+- The red run of each such test is observed once against the base commit's sources (a named mechanism, never a bare
+  `git stash`), or the pull request body says it was argued and not run.
+- The two open Sonar issues, `AaI7Bt_H4ZwFvnaUeQS1` and `AaI5EYImvFTT2OaWfPwv`, are closed by the pushed commits.
+- The pull request's open Sonar findings are read at the head: `0`, or every remaining key selected by the operator
+  (`unknown` for a failed read, never `0`).
+- The Sonar read is a number taken at the head, not a green job: when the composed manifest drops the Sonar step, the
+  plan reads it with `sonar_rest search --project cuioss_Audit-Notary --pr {N}` before the merge.
+- The CodeRabbit thread of #82 (`Dialog.svelte:80`) and the review-body finding of #87 are answered and resolved on the
+  provider, and every review thread of this plan's own pull request is answered and resolved before the merge.
+- `npm run lint` rejects each of the bans of deliverable 5 in its self-test.
+- The quality gate and the e2e build pass (canonical commands of `CLAUDE.md`).
+- Each entry of `## Collected Issues` is fixed or declined with its reason in the pull request.
+
+## Standing Constraints
+
+- Every change to the look or the interaction goes through the project skill `/audit-notary-design` (rules,
+  checklist, screenshot critique); a spoken `conflict` and the "under a minute" sentence are such changes.
+- No new dependency (npm or Maven) without the owner's approval; no change to `.github/project.yml`.
+- Every new or changed text is a catalogue key in both `messages_en.properties` and `messages_de.properties`; no sentence
+  glue in code.
+- Login, session and step-up belong to Token Sheriff (`AGENTS.md`, ADR-0004): nothing here changes them.
+- No pull request changes more than 100 files (owner's rule); the outline states the PR grouping, because finalize ships
+  ONE pull request from the plan's branch, and a slice shipped by hand carries its own review, Sonar read and thread
+  resolution. Deliverables 1 to 3 and 4 to 5 are the natural slices.
+- Build and test only through the canonical commands of `CLAUDE.md`.
+- Where the project analyses its pull requests with Sonar (`resolve` reports `sonar: configured`): an
+  open Sonar finding is fixed in a pushed commit, or DISMISSED ONLY ON THE OPERATOR'S SELECTION — the
+  question tool names each finding key, the progress record records the selection as
+  `operator-selected: {issue-key}: {reason}`, and the chosen key is transmitted through the plan-less
+  transition verb, `plan-marshall:workflow-integration-sonar:sonar_rest transition --issue-key {key}
+  --transition {falsepositive|wontfix}`. The lane never records a dismissal of its own, and
+  `sonar-gate --dismissed-keys` is refused. A dismissal the run cannot transmit is a blocker, never a
+  silent pass. The merge gate reads the open-finding count at the head — `0` confirmed, or every
+  remaining finding's key selected by the operator — and an `undecidable` read blocks.
+
+## Collected Issues
+
+Appended by the orchestrator at each landing while this spec is staged; none yet beyond deliverables 1 to 5.
+
+- Not collected, on purpose: the wizard's `values` and `data` stay deep `$state` — they are edited in place and are not
+  whole API answers, so `$state.raw` there would be wrong (the leaf's layer-2 reading of "one answer of three" is not a
+  defect). The `DateTimeField` zone hint that repeats on every date-time field, the screenshot critique over the kit and
+  over `DateTimeField`, a browser-support target and the Oxford comma are the owner's and the design skill's, not code
+  work of this plan. Port isolation of the local end-to-end run is its own plan if the operator stages it.
+
+## Claim Labels
+
+- OBSERVED: the announcer empties a closing dialog's regions and never re-queues the text — read at
+  `web-app/src/lib/shell/announcer.svelte.ts` § `leaveAnnouncementScope`
+- OBSERVED: `announce('')` returns before touching the pending text — read at `web-app/src/lib/shell/announcer.svelte.ts`
+  § `announce`
+- OBSERVED: `ANNOUNCED_SAVE_STATES` omits `conflict` — read at `web-app/src/lib/components/SaveState.svelte` §
+  `ANNOUNCED_SAVE_STATES`
+- OBSERVED: `focusAfter` returns the first connected element without testing that it took the focus — read at
+  `web-app/src/lib/focus.ts` § `focusAfter`
+- OBSERVED: `scopes[scopes.length - 1]` is the Sonar `S7755` site — read at `web-app/src/lib/shell/announcer.svelte.ts` §
+  `current`
+- OBSERVED: `trend__tick` keeps `font-size: 11px` behind a disable comment naming the viewBox — read at
+  `web-app/src/lib/components/TrendLine.svelte` § `.trend__tick, .trend__axis`
+- OBSERVED: `reportDescriptionlessDisables` is not set — read at `web-app/.stylelintrc.json`
+- HYPOTHESIS: `periodWords` is the function Sonar flags at `period.ts:81` (complexity 16) — confirm/refute at
+  `web-app/src/lib/configuration/period.ts` § `periodWords` (verify-at-outline)
+- HYPOTHESIS: a storage notification increments the request counter through `showLocale` — confirm/refute at
+  `web-app/src/lib/i18n/index.ts` § the `watchStoredLocale` listener (`:239`) (verify-at-outline)
+- HYPOTHESIS: the bottom bar's fallback of 56 px is reserved on desktop where the rail replaces it — confirm/refute at
+  `web-app/src/styles/tokens.css` § `--bottom-bar-height` and `web-app/src/lib/shell/barHeight.ts` § `publishBarHeight`
+  (verify-at-outline)
+- HYPOTHESIS: the sentence for a conflict already exists as a catalogue key, so the announcement needs none of its own —
+  confirm/refute at `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` §
+  `save.state` (verify-at-outline)
+- Verify-first clause: before scoping, re-read each cited line at the plan's base commit; a finding whose code moved or
+  was fixed by PLAN-03, PLAN-04, PLAN-05 or PLAN-10 is dropped and named in the PR body.
+
+## Expected Surface
+
+- OBSERVED: `web-app/src/lib/shell/announcer.svelte.ts`
+- OBSERVED: `web-app/src/lib/shell/shell.test.ts`
+- OBSERVED: `web-app/src/lib/components/SaveState.svelte`
+- OBSERVED: `web-app/src/lib/components/Dialog.svelte`
+- OBSERVED: `web-app/src/lib/components/components.test.ts`
+- OBSERVED: `web-app/src/lib/components/TrendLine.svelte`
+- OBSERVED: `web-app/src/lib/focus.ts`
+- OBSERVED: `web-app/src/lib/focus.test.ts`
+- OBSERVED: `web-app/src/lib/configuration/period.ts`
+- OBSERVED: `web-app/src/lib/configuration/period.test.ts`
+- OBSERVED: `web-app/src/lib/configuration/editor.test.ts`
+- OBSERVED: `web-app/src/lib/categories/editor.test.ts`
+- OBSERVED: `web-app/src/lib/reports/reports.test.ts`
+- OBSERVED: `web-app/src/lib/views/SettingsView.svelte`
+- OBSERVED: `web-app/src/lib/i18n/index.ts`
+- OBSERVED: `web-app/src/lib/i18n/index.test.ts`
+- OBSERVED: `web-app/src/lib/forms/dateTime.ts`
+- OBSERVED: `web-app/src/lib/forms/dateTime.test.ts`
+- OBSERVED: `web-app/src/lib/incidents/model.ts`
+- OBSERVED: `web-app/src/lib/incidents/model.test.ts`
+- OBSERVED: `web-app/src/lib/format.ts`
+- OBSERVED: `web-app/src/lib/documents/display.ts`
+- OBSERVED: `web-app/.stylelintrc.json`
+- OBSERVED: `web-app/src/styles/stylelint.test.ts`
+- HYPOTHESIS: `web-app/src/styles/tokens.css`
+- HYPOTHESIS: `web-app/src/styles/base.css`
+- HYPOTHESIS: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties`
+- HYPOTHESIS: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties`
+
+## Dependencies and Sequencing
+
+- Depends on: PLAN-03, PLAN-04 and PLAN-05 landing (its last lint deliverable widens the stylelint scope over `views/`,
+  which those plans clean first, and its `## Collected Issues` takes their residue); PLAN-10 landing (the collected
+  list takes its residue too). The operator may emit it earlier; then deliverable 5's scope widening and deliverable 6
+  wait for the next run.
+- Overlaps with: PLAN-03 and PLAN-04 (the two message catalogues, appends of different keys; PLAN-03 `views/`
+  directories, none of which this plan edits), PLAN-05 (none: `forms/RowEditor.svelte` is PLAN-05's).
+- Adjacent to: `forms/RowEditor.firstField`, which PLAN-05 fixes; `web-e2e/tests/configuration.spec.js`, which asserts the
+  Oxford-comma list and stays untouched.
+
+## Hand-Off Command
+
+```text
+/plan-marshall task="implement .plan/orchestrator/quality-improvements/plans/PLAN-11-residue-collector.md"
+```
+
+## Write-Boundary
+
+The plan implementing this spec touches only its own repository source and tests. It creates
+and edits NO file under `.plan/orchestrator/` other than its own
+`inbox/{sender}-{seq}` message — the orchestrator owns every other ledger write — and reports
+its outcome through its PR and its inbox message. The inbox exception's qualifiers and the
+sole sanctioned write mechanism are stated in
+`persona-plan-orchestrator/standards/orchestration-model.md` § Ledger Write-Boundary.
