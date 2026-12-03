@@ -126,7 +126,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-6);
-    min-block-size: 100vh;
+    /* The small viewport height: the start screen keeps its place while the browser's own bars come and go. */
+    min-block-size: 100svh;
     padding: var(--space-6);
   }
 

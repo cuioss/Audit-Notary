@@ -28,8 +28,8 @@
     name?: string;
     /** The autocomplete hint. */
     autocomplete?: HTMLInputElement['autocomplete'];
-    /** The input type: text, a password that is not shown, a number, a date or a date and time. */
-    type?: 'text' | 'password' | 'number' | 'date' | 'datetime-local';
+    /** The input type: text, a web address, a password that is not shown, a number, a date or a date and time. */
+    type?: 'text' | 'url' | 'password' | 'number' | 'date' | 'datetime-local';
     /** The step of a number or a time: `1` for whole numbers and seconds, `any` for every number. */
     step?: string;
     /**

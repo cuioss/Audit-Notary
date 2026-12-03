@@ -17,18 +17,28 @@
      * still a link, because it opens an address.
      */
     look?: 'primary' | 'secondary';
+    /**
+     * Gives the link a target of its own height (`--target-min`, 44 px under the phone trigger), for a link that stands
+     * on its own in a table, a record or a notice rather than inside a sentence. Not named `target`, which stays the
+     * anchor's own attribute (`target="_blank"`).
+     */
+    touchTarget?: boolean;
     /** The content. */
     children: Snippet;
   }
 
-  let { href, quiet = false, look, children, ...rest }: Props = $props();
+  let { href, quiet = false, look, touchTarget = false, children, ...rest }: Props = $props();
 </script>
 
 <a
   {...rest}
   {href}
-  class="link {look ? `link--button link--${look}` : ''}"
-  class:link--quiet={quiet}>{@render children()}</a
+  class={[
+    'link',
+    look && ['link--button', `link--${look}`],
+    quiet && 'link--quiet',
+    touchTarget && 'link--target',
+  ]}>{@render children()}</a
 >
 
 <style>
@@ -39,6 +49,12 @@
 
   .link--quiet:hover {
     color: inherit;
+  }
+
+  .link--target {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
   }
 
   .link--button {

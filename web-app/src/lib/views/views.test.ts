@@ -190,6 +190,14 @@ describe('SettingsView', () => {
     await vi.waitFor(() => expect(get(currentLocale)).toBe('de'));
     expect(getMessages).toHaveBeenCalledWith('de');
   });
+
+  it('names each language in itself and gives the name its lang (UA-073)', () => {
+    render(SettingsView);
+    expect(screen.getByText('Deutsch')).toHaveAttribute('lang', 'de');
+    expect(screen.getByText('English')).toHaveAttribute('lang', 'en');
+    // The themes are words of the interface and carry no lang of their own.
+    expect(screen.getByText('Dark')).not.toHaveAttribute('lang');
+  });
 });
 
 describe('AppRouter', () => {

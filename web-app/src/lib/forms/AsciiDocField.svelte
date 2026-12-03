@@ -29,6 +29,11 @@
 
   /** The pause after the last change before the preview is asked for, in milliseconds. */
   const PREVIEW_DELAY_MS = 500;
+  /**
+   * The preview stands in a field of a form section inside the sheet: its headings start two levels lower, an `h2` of
+   * the source at `h4`, so the rendered text never puts an `h2` among the form's sections.
+   */
+  const PREVIEW_HEADING_OFFSET = 2;
 
   let source = $derived(typeof value === 'string' ? value : '');
 </script>
@@ -45,11 +50,13 @@
 >
   {#snippet after()}
     {#if source.trim() !== ''}
-      <section class="preview" aria-label={$t('form.preview.title')}>
+      <!-- A region of its own name per field: a form with several previews has no two regions called "Preview". -->
+      <section class="preview" aria-label={$t('form.preview.region', { label })}>
         <p class="preview__title">{$t('form.preview.title')}</p>
         <AsciiDocView
           {source}
           delay={PREVIEW_DELAY_MS}
+          headingOffset={PREVIEW_HEADING_OFFSET}
           testId={testId ? `${testId}-preview` : undefined}
         />
       </section>

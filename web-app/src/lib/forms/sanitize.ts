@@ -62,6 +62,34 @@ const ELEMENTS = new Set([
   'a',
 ]);
 
+/** The heading levels the allow-list keeps: `h2` to `h6`; an `h1` of the renderer is replaced by its content. */
+const HEADING = /^h([2-6])$/;
+
+/**
+ * The level of a heading of the preview, or `null` for any other element.
+ *
+ * @param tag the element's name
+ * @returns the level, 2 to 6, or `null`
+ */
+export function headingLevel(tag: string): number | null {
+  const match = HEADING.exec(tag);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * The element a heading of the preview is drawn as, moved down by the depth of the place it stands in: a preview inside
+ * a form section must not put an `h2` among the headings of the form's sections. A level below `h6` stays `h6`.
+ *
+ * @param tag the element's name in the sanitised tree
+ * @param offset how many levels the place moves the headings down, from 0
+ * @returns the element to draw; any element that is not a heading is returned unchanged
+ */
+export function shiftHeading(tag: string, offset: number): string {
+  const level = headingLevel(tag);
+  if (level === null || offset <= 0) return tag;
+  return `h${Math.min(6, level + Math.floor(offset))}`;
+}
+
 /** The elements without content, which the view draws without children. */
 export const VOID_ELEMENTS: ReadonlySet<string> = new Set(['br', 'hr']);
 

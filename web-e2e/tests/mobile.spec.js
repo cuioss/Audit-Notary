@@ -934,9 +934,16 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'versions differ (phone)');
   });
 
-  /** Fails when a table is not a list of stacked rows: its column heads are taken out of the flow (a 1 px clip). */
+  /**
+   * Fails when a table is not a list of stacked rows: its column heads are gone (a `GridTable` takes them out entirely,
+   * UA-096) or taken out of the flow (a 1 px clip).
+   */
   async function expectStacked(table) {
     const box = await table.locator('thead').boundingBox();
+    if (box === null) {
+      await expect(table.locator('thead')).toBeHidden();
+      return;
+    }
     expect(box.width).toBeLessThanOrEqual(1);
     expect(box.height).toBeLessThanOrEqual(1);
   }
@@ -2714,3 +2721,149 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'start: a repository was deleted (phone)');
   });
 });
+
+/**
+ * Where the focused element stands against the bars: its box, and the bottom edge of the top bar and the top edge of
+ * the bottom bar. `null` when the focus is on a bar itself or on nothing drawn (a skip link that is hidden).
+ */
+function focusAgainstBars() {
+  const active = document.activeElement;
+  if (!active || active === document.body || active.closest('.top-bar, .bottom-bar')) return null;
+  const box = active.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return null;
+  const top = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 0;
+  const bottom = document.querySelector('.bottom-bar')?.getBoundingClientRect().top ?? innerHeight;
+  return { top: box.top, bottom: box.bottom, barTop: top, barBottom: bottom };
+}
+
+/**
+ * The bars of the shell at 390 px (tokens.css, `--bar-height`; base.css, `scroll-padding-block`): the page scrolls
+ * a focused element clear of them, also when the focus walks backwards (WCAG 2.2, 2.4.11 Focus Not Obscured).
+ */
+test.describe('the shell bars at 390 px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('Shift+Tab never leaves the focused element under the top or the bottom bar', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    // On a phone the sheet stands alone and the top bar names no lens, so the sheet is the sign that the page is drawn.
+    await loginToSamm(page, '/samm/payments/2026-q4/sm');
+    const main = page.getByRole('main');
+    const acts = main.locator('a[href], button:not([disabled]), input, select, textarea');
+    await expect(acts.last()).toBeAttached();
+    // The page is longer than the screen, so walking back from its last act scrolls it.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(
+      true,
+    );
+    await acts.last().focus();
+    let checked = 0;
+    for (let step = 0; step < 20; step++) {
+      await page.keyboard.press('Shift+Tab');
+      const place = await page.evaluate(focusAgainstBars);
+      if (!place) continue;
+      checked++;
+      expect(place.top, `step ${step}: under the top bar`).toBeGreaterThanOrEqual(
+        place.barTop - 0.5,
+      );
+      expect(place.bottom, `step ${step}: under the bottom bar`).toBeLessThanOrEqual(
+        place.barBottom + 0.5,
+      );
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+});
+
+/**
+ * The phone trigger is a narrow window or a coarse pointer (tokens.css): a tablet held at 1024 px keeps the rail, yet
+ * its targets are 44 px, and the top bar keeps its height around them.
+ */
+test.describe('a coarse pointer at 1024 px', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+  test('raises the targets of the shell to 44 px and keeps the top bar at 56 px', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, '/');
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    for (const id of ['search-open', 'sign-out']) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(box.height, id).toBeGreaterThanOrEqual(43.5);
+    }
+    const bar = await page.locator('.top-bar').boundingBox();
+    expect(Math.round(bar.height)).toBe(56);
+  });
+
+  test('draws the focus ring of a column head whole (UA-110)', async ({ page, request }) => {
+    await useScenario(request, 'catalog-admin');
+    await loginToCatalogs(page, catalogAddress('team'));
+    await expectColumnHeadRingWhole(page);
+  });
+});
+
+/**
+ * The title of a column head at 390 px, where it is a target of the phone size whose negative margin pulls it over the
+ * edge of its head (UA-110): its focus ring stands whole inside every box that clips it.
+ */
+test.describe('the focus ring of a column head at 390 px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('is drawn whole (UA-110)', async ({ page, request }) => {
+    await useScenario(request, 'catalog-admin');
+    await loginToCatalogs(page, catalogAddress('team'));
+    await expectColumnHeadRingWhole(page);
+  });
+});
+
+/**
+ * Fails when the focus ring of the first column head's title is cut by an ancestor that clips its overflow. The ring is
+ * the box shadow of `--focus-ring` with the outline offset of `base.css`: the title's box grown by both on every side.
+ */
+async function expectColumnHeadRingWhole(page) {
+  const link = page.locator('.column-head__title a').first();
+  await expect(link).toBeVisible();
+  // Reached by the keyboard, so the ring of `:focus-visible` is drawn.
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  const cut = await link.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const grow =
+      (parseFloat(style.outlineOffset) || 0) +
+      Math.max(
+        parseFloat(style.outlineWidth) || 0,
+        ...[...style.boxShadow.matchAll(/(-?[\d.]+)px/g)].map((match) =>
+          Math.abs(Number(match[1])),
+        ),
+      );
+    const box = element.getBoundingClientRect();
+    const ring = {
+      top: box.top - grow,
+      bottom: box.bottom + grow,
+      left: box.left - grow,
+      right: box.right + grow,
+    };
+    const cuts = [];
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const parentStyle = getComputedStyle(parent);
+      if (parentStyle.overflowX === 'visible' && parentStyle.overflowY === 'visible') continue;
+      const clip = parent.getBoundingClientRect();
+      if (
+        ring.top < clip.top - 0.5 ||
+        ring.bottom > clip.bottom + 0.5 ||
+        ring.left < clip.left - 0.5 ||
+        ring.right > clip.right + 0.5
+      ) {
+        cuts.push(`${parent.tagName.toLowerCase()}.${[...parent.classList].join('.')}`);
+      }
+    }
+    return { grow, cuts };
+  });
+  expect(cut.grow).toBeGreaterThan(0);
+  expect(cut.cuts).toEqual([]);
+}

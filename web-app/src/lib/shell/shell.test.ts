@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
@@ -5,6 +7,7 @@ import type { Action } from '../api/types';
 import { session, streamState } from '../stores/app';
 import { breadcrumb } from '../stores/breadcrumb';
 import { textSnippet } from '../test/snippets';
+import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import AppShell from './AppShell.svelte';
 import {
   ANNOUNCE_DELAY_MS,
@@ -99,6 +102,36 @@ describe('NavRail', () => {
     render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
     expect(screen.getByRole('link', { name: 'Open the start page' })).toBeInTheDocument();
     expect(screen.getByTestId('nav-isms')).toHaveAttribute('title', 'ISMS');
+  });
+
+  it('keeps the label of a collapsed lens for assistive technology, drawn for nobody (UA-109)', () => {
+    render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
+    const label = screen.getByTestId('nav-isms').querySelector('.rail__label');
+    expect(label).toHaveClass('sr-only');
+    expect(screen.getByRole('link', { name: 'ISMS' })).toBe(screen.getByTestId('nav-isms'));
+    expect(
+      rulesOf(styleOf('shell/NavRail.svelte')).some(
+        (rule) => rule.selector.includes('.rail__label') && rule.declarations.display === 'none',
+      ),
+    ).toBe(false);
+  });
+
+  it('names its toggle once, the same in both states, and says the state by aria-pressed (UA-107)', async () => {
+    const { rerender } = render(NavRail, {
+      activeLens: null,
+      collapsed: false,
+      onToggle: () => {},
+    });
+    const toggle = screen.getByTestId('rail-toggle');
+    expect(toggle).toHaveAccessibleName('Show icons only');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await rerender({ activeLens: null, collapsed: true, onToggle: () => {} });
+    expect(screen.getByTestId('rail-toggle')).toHaveAccessibleName('Show icons only');
+    expect(screen.getByTestId('rail-toggle')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('draws the controls of the browser on it dark in both themes (UA-108)', () => {
+    expect(declarationsOf('shell/NavRail.svelte', '.rail')?.['color-scheme']).toBe('dark');
   });
 });
 
@@ -481,4 +514,38 @@ describe('AppShell', () => {
     expect(container.querySelector('.app-shell')).toHaveAttribute('data-stream', 'connected');
     expect(screen.queryByText('Live')).toBeNull();
   });
+});
+
+/**
+ * The geometry of the shell is read from tokens.css: the bars take `--bar-height`, the phone inset is one token, and
+ * a full height is the dynamic viewport, so the browser's own bars on a phone do not cut the page off.
+ */
+describe('shell geometry', () => {
+  const source = (name: string) => fs.readFileSync(path.resolve(__dirname, name), 'utf8');
+
+  it.each(['TopBar.svelte', 'BottomBar.svelte'])('%s is as high as --bar-height', (name) => {
+    expect(source(name)).toContain('block-size: var(--bar-height)');
+  });
+
+  it('draws the top bar opaque, without a mix or a blur behind it', () => {
+    const text = source('TopBar.svelte');
+    expect(text).not.toContain('color-mix');
+    expect(text).not.toContain('backdrop-filter');
+  });
+
+  it.each(['AppShell.svelte', 'GateFrame.svelte', 'NavRail.svelte', '../../routes/+layout.svelte'])(
+    '%s takes the dynamic or small viewport height, never 100vh',
+    (name) => {
+      const text = source(name);
+      expect(text).not.toContain('100vh');
+      expect(text).toMatch(/100[ds]vh/);
+    },
+  );
+
+  it.each(['AppShell.svelte', 'GateFrame.svelte', 'TopBar.svelte'])(
+    '%s insets on a phone by --inset-phone',
+    (name) => {
+      expect(source(name)).toContain('var(--inset-phone)');
+    },
+  );
 });

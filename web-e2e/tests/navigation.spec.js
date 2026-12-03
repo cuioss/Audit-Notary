@@ -250,6 +250,30 @@ test('the rail offers the nine lenses and marks the current one', async ({ page 
   await expect(page).toHaveURL('/');
 });
 
+/**
+ * The height of the shell (tokens.css, `--bar-height`; AppShell and NavRail, `100dvh`): at 1024 px the rail is as high
+ * as the window, the shell at least as high, and the top bar 56 px.
+ */
+test.describe('the shell at 1024 px', () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test('fills the height of the window and keeps the top bar at 56 px', async ({ page }) => {
+    await login(page, '/');
+    const rail = page.getByRole('navigation', { name: 'Main navigation' });
+    await expect(rail).toBeVisible();
+    const sizes = await page.evaluate(() => ({
+      window: innerHeight,
+      shell: document.querySelector('.app-shell').getBoundingClientRect().height,
+      rail: document.querySelector('nav.rail').getBoundingClientRect().height,
+      bar: document.querySelector('.top-bar').getBoundingClientRect().height,
+    }));
+    expect(sizes.window).toBe(768);
+    expect(sizes.shell).toBeGreaterThanOrEqual(sizes.window - 0.5);
+    expect(Math.round(sizes.rail)).toBe(sizes.window);
+    expect(Math.round(sizes.bar)).toBe(56);
+  });
+});
+
 test('the search opens a view', async ({ page }) => {
   await login(page, '/');
   await page.keyboard.press('Control+k');

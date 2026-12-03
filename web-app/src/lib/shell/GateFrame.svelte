@@ -30,7 +30,8 @@
   .gate {
     display: flex;
     flex-direction: column;
-    min-block-size: 100vh;
+    /* The dynamic viewport height: what the browser's own bars leave on a phone. */
+    min-block-size: 100dvh;
     background-color: var(--color-bg-app);
   }
 
@@ -66,7 +67,7 @@
   @media (max-width: 767px) {
     .gate__head,
     .gate__notices {
-      padding-inline: var(--space-4);
+      padding-inline: var(--inset-phone);
     }
   }
 </style>

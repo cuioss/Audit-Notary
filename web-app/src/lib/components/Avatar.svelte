@@ -37,7 +37,7 @@
     background-color: var(--color-bg-surface);
     border: 1px solid var(--color-border-strong);
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--text-2xs);
     font-weight: var(--weight-semibold);
     letter-spacing: 0.02em;
   }
@@ -45,6 +45,6 @@
   .avatar--sm {
     inline-size: 22px;
     block-size: 22px;
-    font-size: 10px;
+    font-size: var(--text-3xs);
   }
 </style>

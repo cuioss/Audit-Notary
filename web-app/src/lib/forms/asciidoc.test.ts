@@ -9,6 +9,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The name of the preview region of the field "Details": the field's own, so two previews never share one (UA-098). */
+const PREVIEW = /^Preview of Details/;
+
 /** @returns the requests to the renderer made so far */
 function renders(requests: string[]): number {
   return requests.filter((request) => request === 'POST /api/v1/render/asciidoc').length;
@@ -21,7 +24,7 @@ describe('AsciiDocField with the preview of the server (AUN-WEB-4, AsciiDoc Prev
     expect(last(onchange)).toEqual({ body: '== Decision' });
     await fireEvent.input(field('Details'), { target: { value: '' } });
     expect(last(onchange)).toEqual({});
-    expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull();
+    expect(screen.queryByRole('region', { name: PREVIEW })).toBeNull();
   });
 
   it('asks for the preview no sooner than 500 ms after the last change and shows what the server renders', async () => {
@@ -40,17 +43,19 @@ describe('AsciiDocField with the preview of the server (AUN-WEB-4, AsciiDoc Prev
     await vi.advanceTimersByTimeAsync(100);
     expect(renders(kit.requests)).toBe(1);
     vi.useRealTimers();
-    const preview = await screen.findByRole('region', { name: 'Preview' });
+    const preview = await screen.findByRole('region', { name: PREVIEW });
+    // The h2 of the source stands two levels lower, below the form's sections (UA-099).
     expect(
-      within(preview).getByRole('heading', { name: 'Decision', level: 2 }),
+      within(preview).getByRole('heading', { name: 'Decision', level: 4 }),
     ).toBeInTheDocument();
+    expect(within(preview).queryByRole('heading', { level: 2 })).toBeNull();
     expect(within(preview).getByText('agree').tagName).toBe('STRONG');
     expect(within(preview).getByText('ops/keys').tagName).toBe('CODE');
   });
 
   it('renders the source it holds when the form opens, with lists and headings of the allow-list', async () => {
     await open('test-note', { ...CLEAN_NOTE });
-    const preview = await screen.findByRole('region', { name: 'Preview' });
+    const preview = await screen.findByRole('region', { name: PREVIEW });
     await within(preview).findByRole('heading', { name: 'Decision' });
     expect(
       within(preview)
@@ -82,6 +87,32 @@ describe('AsciiDocField with the preview of the server (AUN-WEB-4, AsciiDoc Prev
     expect(screen.getByText('second answer')).toBeInTheDocument();
   });
 
+  it('keeps the last rendering while the next one is asked, and says it is busy (UA-094)', async () => {
+    const { kit } = await open('test-note');
+    const waiting = new Map<string, (answer: Rendered) => void>();
+    const services: FormServices = {
+      ...kit.services,
+      render: (source) => new Promise<Rendered>((resolve) => waiting.set(source, resolve)),
+    };
+    await open('test-note', {}, { services });
+    const details = screen.getAllByLabelText(/^Details/).at(-1)!;
+    await fireEvent.input(details, { target: { value: 'first' } });
+    await waitFor(() => expect(waiting.has('first')).toBe(true), { timeout: 2000 });
+    waiting.get('first')!({ state: 'html', html: '<p>first answer</p>' });
+    const shown = await screen.findByText('first answer');
+    const view = shown.closest('[data-outcome]') as HTMLElement;
+    expect(view).not.toHaveAttribute('aria-busy');
+    await fireEvent.input(details, { target: { value: 'second' } });
+    expect(view).toHaveAttribute('data-outcome', 'rendering');
+    expect(view).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText('first answer')).toBeInTheDocument();
+    await waitFor(() => expect(waiting.has('second')).toBe(true), { timeout: 2000 });
+    waiting.get('second')!({ state: 'html', html: '<p>second answer</p>' });
+    await screen.findByText('second answer');
+    expect(view).not.toHaveAttribute('aria-busy');
+    expect(screen.queryByText('first answer')).toBeNull();
+  });
+
   it('shows nothing the allow-list does not let through, and no markup of the server', async () => {
     const { container } = await open(
       'test-note',
@@ -89,7 +120,7 @@ describe('AsciiDocField with the preview of the server (AUN-WEB-4, AsciiDoc Prev
       {},
       'workshop#preview-hostile',
     );
-    const preview = await screen.findByRole('region', { name: 'Preview' });
+    const preview = await screen.findByRole('region', { name: PREVIEW });
     await within(preview).findByRole('heading', { name: 'Decision' });
     expect(within(preview).getByRole('link', { name: 'good link' })).toHaveAttribute(
       'href',

@@ -125,7 +125,7 @@
     {@const found = reference.current.value}
     {#if found.found}
       {#if isLocalAddress(found.address)}
-        <Link href={found.address}>{found.title ?? value}</Link>
+        <Link href={found.address} touchTarget>{found.title ?? value}</Link>
       {:else}
         <span class="resolved__name">{found.title ?? value}</span>
       {/if}
@@ -153,13 +153,5 @@
   .resolved__detail {
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
-  }
-
-  @media (max-width: 599px) {
-    .resolved :global(a.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
   }
 </style>

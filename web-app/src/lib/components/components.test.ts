@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -12,6 +14,7 @@ import { textSnippet } from '../test/snippets';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
 import Dialog from './Dialog.svelte';
+import Disclosure from './Disclosure.svelte';
 import EmptyState from './EmptyState.svelte';
 import Icon from './Icon.svelte';
 import IconButton from './IconButton.svelte';
@@ -92,6 +95,54 @@ describe('Link', () => {
     const link = screen.getByRole('link', { name: 'SAMM' });
     expect(link).toHaveAttribute('href', '/samm');
     expect(link).toHaveClass('link--quiet');
+    expect(link).not.toHaveClass('link--target');
+  });
+
+  it('takes a target of its own height on request, for a link that stands alone in a line', () => {
+    render(Link, { href: '/docs/policy', touchTarget: true, children: textSnippet('Policy') });
+    expect(screen.getByRole('link', { name: 'Policy' })).toHaveClass('link', 'link--target');
+  });
+});
+
+/**
+ * The phone trigger is one rule in tokens.css that raises `--target-min`; a kit component that sizes a target asks
+ * that token and asks no breakpoint of its own, and what stands inside a sheet asks the sheet's width.
+ */
+describe('the kit and the phone trigger', () => {
+  const kit = path.resolve(__dirname);
+  const source = (name: string) => fs.readFileSync(path.join(kit, name), 'utf8');
+
+  it.each(['Toggle.svelte', 'SegmentedControl.svelte', 'Link.svelte'])(
+    '%s sizes its target by --target-min and has no viewport query',
+    (name) => {
+      const text = source(name);
+      expect(text).toContain('var(--target-min)');
+      expect(text).not.toMatch(/@media\s*\(max-width/);
+    },
+  );
+
+  it.each(['SheetHead.svelte', 'DeadlineClock.svelte', 'StageTabs.svelte'])(
+    '%s asks the width of the sheet, not of the window',
+    (name) => {
+      const text = source(name);
+      expect(text).toMatch(/@container sheet \(max-width: [\d.]+rem\)/);
+      expect(text).not.toMatch(/@media\s*\(max-width/);
+    },
+  );
+
+  it('keeps the old 599 px viewport switch out of every component', () => {
+    const offenders = fs
+      .readdirSync(kit)
+      .filter(
+        (name) => name.endsWith('.svelte') && /@media[^{]*max-width:\s*599px/.test(source(name)),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it('draws the small text of the scale, the avatar and the chart with the size tokens, not in pixels', () => {
+    for (const name of ['AnswerScale.svelte', 'Avatar.svelte', 'SeriesChart.svelte']) {
+      expect(source(name), name).not.toMatch(/font-size:\s*\d+px/);
+    }
   });
 });
 
@@ -308,5 +359,67 @@ describe('Dialog', () => {
     announce('Saved for you at 09:51');
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Saved for you at 09:51']));
     clearAnnouncements();
+  });
+});
+
+describe('ChoiceGroup in another language (UA-073)', () => {
+  it('gives a choice its own lang and leaves the others in the language of the page', () => {
+    render(ChoiceGroup, {
+      legend: 'Language',
+      value: 'en',
+      onchange: () => {},
+      choices: [
+        { value: 'en', label: 'English', lang: 'en' },
+        { value: 'de', label: 'Deutsch', lang: 'de' },
+        { value: 'x', label: 'Other' },
+      ],
+    });
+    expect(screen.getByText('Deutsch')).toHaveAttribute('lang', 'de');
+    expect(screen.getByText('English')).toHaveAttribute('lang', 'en');
+    expect(screen.getByText('Other')).not.toHaveAttribute('lang');
+  });
+});
+
+describe('Disclosure as a section heading (design question 18)', () => {
+  it('is a heading of the given level that wraps a button with aria-expanded and aria-controls', async () => {
+    render(Disclosure, {
+      heading: 3,
+      summary: textSnippet('Typed fields'),
+      children: textSnippet('The form'),
+      testId: 'fields',
+    });
+    const heading = screen.getByRole('heading', { level: 3, name: 'Typed fields' });
+    const button = screen.getByRole('button', { name: 'Typed fields' });
+    expect(heading).toContainElement(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    const body = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    // Folded, the content stays in the document, hidden.
+    expect(body).toHaveTextContent('The form');
+    expect(body).not.toBeVisible();
+    await fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(body).toBeVisible();
+    await fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(body).toHaveAttribute('hidden');
+  });
+
+  it('starts open on request and stays the native details without a heading', () => {
+    render(Disclosure, {
+      heading: 2,
+      open: true,
+      summary: textSnippet('Open part'),
+      children: textSnippet('Shown'),
+    });
+    expect(screen.getByRole('button', { name: 'Open part' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    const { container } = render(Disclosure, {
+      summary: textSnippet('Plain'),
+      children: textSnippet('Inside'),
+    });
+    expect(container.querySelector('details > summary')).toHaveTextContent('Plain');
+    expect(screen.queryByRole('heading', { name: 'Plain' })).toBeNull();
   });
 });

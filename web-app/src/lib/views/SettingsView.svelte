@@ -52,8 +52,9 @@
       onchange={chooseLanguage}
       testId="language"
       choices={[
-        { value: 'en', label: $t('settings.language.en') },
-        { value: 'de', label: $t('settings.language.de') },
+        // Each language is named in itself, so its name carries its own `lang` in both interfaces.
+        { value: 'en', label: $t('settings.language.en'), lang: 'en' },
+        { value: 'de', label: $t('settings.language.de'), lang: 'de' },
       ]}
     />
   </section>

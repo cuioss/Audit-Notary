@@ -137,7 +137,8 @@
     font-weight: var(--weight-semibold);
   }
 
-  @media (max-width: 767px) {
+  /* A narrow record (a phone, a narrow column) stands the three parts of a row one under the other. */
+  @container sheet (max-width: 44rem) {
     .clock__row {
       grid-template-columns: minmax(0, 1fr);
     }

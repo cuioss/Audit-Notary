@@ -10,6 +10,8 @@
 </script>
 
 <script lang="ts">
+  import { thinTicks } from '../reports/chart';
+
   /**
    * One measure over time as a line on a fixed scale: the overall score of a scope's released assessments. One series,
    * so no legend; a trend has few points, so every point carries its value as a direct label — nothing depends on the
@@ -29,19 +31,41 @@
   let { points, max, label }: Props = $props();
 
   const H = 180;
-  /** The width the figure has on the page: the chart is drawn at that width, so its text keeps its size on a phone. */
+  /**
+   * The width the figure has on the page: the chart is drawn at that width however narrow it is, never scaled as a whole,
+   * so its text keeps its size on a phone; the width of the drawing only stands in until the figure is measured.
+   */
   let measured = $state(0);
-  let W = $derived(measured >= 240 ? Math.min(measured, 640) : 560);
+  let W = $derived(measured > 0 ? Math.min(measured, 640) : 560);
   const PAD = { top: 16, right: 56, bottom: 34, left: 28 };
   let active: number | null = $state(null);
 
   const x = (index: number, count: number) =>
     PAD.left + (count <= 1 ? 0 : (index * (W - PAD.left - PAD.right)) / (count - 1));
-  /** The axis label of the first point starts at the edge and the last one ends at it, so neither leaves the figure. */
-  const anchorOf = (index: number, count: number) =>
-    count > 1 && index === 0 ? 'start' : count > 1 && index === count - 1 ? 'end' : 'middle';
-  const labelX = (index: number, count: number) =>
-    count > 1 && index === 0 ? 0 : count > 1 && index === count - 1 ? W : x(index, count);
+  /** The axis labels that fit side by side; a point whose label gives way keeps its value label. */
+  let shown = $derived(
+    thinTicks(
+      points.map((point, index) => ({ x: index, label: point.label })),
+      (index) => x(index, points.length),
+      W,
+    ),
+  );
+  /**
+   * The axis label of the first point starts at the edge and the last one ends at it, so neither leaves the figure; a
+   * label between them that would leave it stands at the edge as well (the same estimate as `thinTicks`).
+   */
+  const anchorOf = (index: number, text: string) => {
+    const count = points.length;
+    if (count > 1 && index === 0) return 'start';
+    if (count > 1 && index === count - 1) return 'end';
+    const position = x(index, count);
+    const half = (text.length * 6.2) / 2;
+    return position - half < 0 ? 'start' : position + half > W ? 'end' : 'middle';
+  };
+  const axisX = (index: number, text: string) => {
+    const anchor = anchorOf(index, text);
+    return anchor === 'start' ? 0 : anchor === 'end' ? W : x(index, points.length);
+  };
   // A non-positive max uses a 0–1 scale instead of dividing by zero.
   let top = $derived(max > 0 ? max : 1);
   const y = (value: number) => PAD.top + (1 - value / top) * (H - PAD.top - PAD.bottom);
@@ -80,12 +104,6 @@
         <circle class="trend__hit" cx={x(index, points.length)} cy={y(point.value)} r="16" />
         <circle class="trend__marker" cx={x(index, points.length)} cy={y(point.value)} r="5" />
         <text
-          class="trend__axis"
-          x={labelX(index, points.length)}
-          y={H - 10}
-          text-anchor={anchorOf(index, points.length)}>{point.label}</text
-        >
-        <text
           class="trend__value"
           class:trend__value--active={active === index}
           x={x(index, points.length)}
@@ -93,6 +111,14 @@
           text-anchor="middle">{point.text}</text
         >
       </g>
+    {/each}
+    {#each shown as tick (tick.x)}
+      <text
+        class="trend__axis"
+        x={axisX(tick.x, tick.label)}
+        y={H - 10}
+        text-anchor={anchorOf(tick.x, tick.label)}>{tick.label}</text
+      >
     {/each}
   </svg>
   <!-- The wrapper clips the table: a table that is itself positioned ignores `width: 1px` and widens the page. -->
@@ -124,6 +150,7 @@
   .trend__tick,
   .trend__axis {
     fill: var(--color-text-muted);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the chart's viewBox */
     font-size: 11px;
     font-feature-settings: 'tnum' 1;
   }
@@ -156,6 +183,7 @@
   .trend__value {
     fill: var(--color-text-primary);
     font-family: var(--font-serif);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the chart's viewBox */
     font-size: 15px;
     font-weight: var(--weight-semibold);
   }

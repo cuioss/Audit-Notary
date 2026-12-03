@@ -6,11 +6,15 @@
    * (doc/concepts/visual-design.adoc, The Sheet and Its Margin). The margin holds what the record does not: the save
    * state, the signed history, who works on it, the version.
    *
-   * The sheet measures its own width, never the viewport: in a column it is as narrow as the column. From
-   * {@link WIDE} pixels the margin stands beside the record, divided by the double rule of a ledger's margin, with the
-   * `status` at its top. Below, the `status` stands as a band above the record — the save state and its act must
-   * never scroll out of reach — and the rest of the margin follows the record. Each part is rendered once, in one
-   * place: only the grid moves it, so a focused act in the status keeps its focus when the width changes.
+   * The sheet asks its own width, never the viewport's: its frame is a size container (`sheet-frame`), so in a column
+   * it is as narrow as the column. From 760 px the margin stands beside the record, divided by the double rule of a
+   * ledger's margin, with the `status` at its top. Below, the `status` stands as a band above the record — the save
+   * state and its act must never scroll out of reach — and the rest of the margin follows the record. Each part is
+   * rendered once, in one place: only the grid moves it, so a focused act in the status keeps its focus when the width
+   * changes.
+   *
+   * The record is a size container of its own (`sheet`): what stands in it asks the record's width with a
+   * `@container sheet (…)` rule, not the window's.
    */
   interface Props {
     /** The record: the document's head and its sections. */
@@ -26,21 +30,10 @@
   }
 
   let { children, margin, status, marginLabel, testId }: Props = $props();
-
-  /** The width from which the margin stands beside the record. */
-  const WIDE = 760;
-
-  let width = $state(0);
-  let wide = $derived(width >= WIDE);
 </script>
 
-<div class="sheet-frame" bind:clientWidth={width} data-testid={testId}>
-  <div
-    class="sheet"
-    class:sheet--wide={wide && (!!margin || !!status)}
-    class:sheet--status={!!status}
-    class:sheet--narrow={width > 0 && width < 600}
-  >
+<div class="sheet-frame" data-testid={testId}>
+  <div class={['sheet', (margin || status) && 'sheet--margin', status && 'sheet--status']}>
     {#if status}
       <div class="sheet__status">{@render status()}</div>
     {/if}
@@ -53,6 +46,7 @@
 
 <style>
   .sheet-frame {
+    container: sheet-frame / inline-size;
     inline-size: 100%;
   }
 
@@ -69,19 +63,16 @@
   }
 
   .sheet__record {
+    container: sheet / inline-size;
     grid-area: record;
     min-inline-size: 0;
     padding: var(--space-8) var(--space-10) var(--space-12);
   }
 
-  .sheet--narrow .sheet__record {
-    padding: var(--space-5) var(--space-4) var(--space-8);
-  }
-
   .sheet__status {
     grid-area: status;
     position: sticky;
-    inset-block-start: 56px;
+    inset-block-start: var(--bar-height);
     z-index: var(--layer-sticky);
     padding: var(--space-3) var(--space-5);
     background-color: var(--color-bg-subtle);
@@ -102,45 +93,54 @@
     border-end-end-radius: var(--radius-sheet);
   }
 
+  /* A narrow sheet, a phone or a narrow column: the record keeps less of its paper's edge. */
+  @container sheet-frame (max-width: 599px) {
+    .sheet__record {
+      padding: var(--space-5) var(--space-4) var(--space-8);
+    }
+  }
+
   /* Wide: the margin column beside the record, the status at its top, divided by a ledger's double rule. */
-  .sheet--wide {
-    grid-template-columns: minmax(0, 1fr) 16rem;
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-areas: 'record margin';
-  }
+  @container sheet-frame (min-width: 760px) {
+    .sheet--margin {
+      grid-template-columns: minmax(0, 1fr) 16rem;
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: 'record margin';
+    }
 
-  .sheet--wide.sheet--status {
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: 'record status' 'record margin';
-  }
+    .sheet--margin.sheet--status {
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: 'record status' 'record margin';
+    }
 
-  .sheet--wide .sheet__status,
-  .sheet--wide .sheet__margin {
-    position: static;
-    border: none;
-    border-radius: 0;
-    box-shadow:
-      inset 1px 0 0 var(--color-border-strong),
-      inset 4px 0 0 var(--color-bg-subtle),
-      inset 5px 0 0 var(--color-border-strong);
-  }
+    .sheet--margin .sheet__status,
+    .sheet--margin .sheet__margin {
+      position: static;
+      border: none;
+      border-radius: 0;
+      box-shadow:
+        inset 1px 0 0 var(--color-border-strong),
+        inset 4px 0 0 var(--color-bg-subtle),
+        inset 5px 0 0 var(--color-border-strong);
+    }
 
-  .sheet--wide .sheet__status {
-    padding: var(--space-8) var(--space-6) var(--space-6);
-    border-start-end-radius: var(--radius-sheet);
-  }
+    .sheet--margin .sheet__status {
+      padding: var(--space-8) var(--space-6) var(--space-6);
+      border-start-end-radius: var(--radius-sheet);
+    }
 
-  .sheet--wide .sheet__margin {
-    display: block;
-    padding: var(--space-8) var(--space-6);
-    border-end-end-radius: var(--radius-sheet);
-  }
+    .sheet--margin .sheet__margin {
+      display: block;
+      padding: var(--space-8) var(--space-6);
+      border-end-end-radius: var(--radius-sheet);
+    }
 
-  .sheet--wide.sheet--status .sheet__margin {
-    padding-block-start: var(--space-2);
-  }
+    .sheet--margin.sheet--status .sheet__margin {
+      padding-block-start: var(--space-2);
+    }
 
-  .sheet--wide:not(.sheet--status) .sheet__margin {
-    border-start-end-radius: var(--radius-sheet);
+    .sheet--margin:not(.sheet--status) .sheet__margin {
+      border-start-end-radius: var(--radius-sheet);
+    }
   }
 </style>

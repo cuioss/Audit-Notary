@@ -85,6 +85,7 @@
 
   .release-seal__caption {
     fill: var(--color-text-secondary);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the seal's viewBox */
     font-size: 15px;
     font-weight: var(--weight-medium);
   }
@@ -92,6 +93,7 @@
   .release-seal__version {
     fill: var(--color-text-primary);
     font-family: var(--font-serif);
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the seal's viewBox */
     font-size: 52px;
     font-weight: var(--weight-semibold);
     font-feature-settings: 'tnum' 1;

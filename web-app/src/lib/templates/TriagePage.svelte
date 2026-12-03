@@ -19,6 +19,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
+  import { provideObjectHref } from '../components/ColumnHead.svelte';
   import GapStrip from '../components/GapStrip.svelte';
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
@@ -73,6 +74,9 @@
   let hiddenRight = $derived(levels.slice(win.start + win.columns));
   let objectKey = $derived(levels.at(-1)?.key ?? '');
   let parent = $derived(win.columns === 1 && levels.length > 1 ? levels[levels.length - 2] : null);
+
+  // A chain that ends at a list has no sheet with an `h1`: the list's head is the page's `h1` then (`ColumnHead`).
+  provideObjectHref(() => levels.at(-1)?.href ?? '');
 
   // A new object ends a peek and takes the focus.
   let lastObject = '';
@@ -201,8 +205,8 @@
   /* A list column lies on the desk; it stays in view while the sheet beside it scrolls. */
   .triage__column--list {
     position: sticky;
-    inset-block-start: calc(56px + var(--space-5));
-    max-block-size: calc(100dvh - 56px - var(--space-10));
+    inset-block-start: calc(var(--bar-height) + var(--space-5));
+    max-block-size: calc(100dvh - var(--bar-height) - var(--space-10));
     overflow-y: auto;
     padding-inline-end: var(--space-3);
     scrollbar-gutter: stable;
@@ -225,7 +229,7 @@
 
   .triage__strip {
     position: sticky;
-    inset-block-start: calc(56px + var(--space-5));
+    inset-block-start: calc(var(--bar-height) + var(--space-5));
     flex: 0 0 var(--strip-width);
     /* A long name of a hidden level is clipped in the strip; it never widens the strip past the window's measure. */
     min-inline-size: 0;
@@ -234,7 +238,7 @@
 
   .triage__return {
     position: sticky;
-    inset-block-start: calc(56px + var(--space-5));
+    inset-block-start: calc(var(--bar-height) + var(--space-5));
     flex: 0 0 44px;
     padding-inline-start: var(--space-2);
   }

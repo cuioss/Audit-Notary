@@ -13,6 +13,7 @@ import {
 } from './helpers/documents.js';
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
+import { noticeText } from './helpers/notices.js';
 
 /**
  * The documents lens (UC-DOC-1 to UC-DOC-4, UC-DOC-6; AUN-WEB-4, AUN-WEB-5): the generic lens of the category
@@ -926,10 +927,10 @@ test.describe('a new document (UC-DOC-3)', () => {
     await field(page, '/title').getByRole('textbox').fill('Kept text');
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toContainText('Not saved. Your text stays');
-    await expect(page.getByText('The Git server refused the change')).toBeVisible();
+    await expect(noticeText(page, 'The Git server refused the change')).toBeVisible();
     await gotoState(request, 'note-git-unavailable');
     await page.getByTestId('save-everyone').click();
-    await expect(page.getByText('The Git server cannot be reached')).toBeVisible();
+    await expect(noticeText(page, 'The Git server cannot be reached')).toBeVisible();
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue('Kept text');
   });
 });

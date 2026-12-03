@@ -52,9 +52,12 @@
   /** Four or five lines need more height, so their end labels stand close to the ends of their lines. */
   let H = $derived(series.length >= 4 ? 300 : 220);
   const PAD = { top: 16, right: 58, bottom: 34, left: 28 };
-  /** The width the figure has on the page. */
+  /**
+   * The width the figure has on the page: the chart is drawn at that width however narrow it is, never scaled as a whole,
+   * so its text keeps its size; the width of the drawing only stands in until the figure is measured.
+   */
   let measured = $state(0);
-  let W = $derived(measured >= 240 ? Math.min(measured, 760) : 560);
+  let W = $derived(measured > 0 ? Math.min(measured, 760) : 560);
   let top = $derived(max > 0 ? max : 1);
 
   let x = $derived((value: number) => {
@@ -237,7 +240,7 @@
 
   .chart__tick {
     fill: var(--color-text-muted);
-    font-size: 11px;
+    font-size: var(--text-2xs);
     font-feature-settings: 'tnum' 1;
   }
 
@@ -269,7 +272,7 @@
   .chart__value {
     fill: var(--color-text-primary);
     font-family: var(--font-serif);
-    font-size: 14px;
+    font-size: var(--text-base);
     font-weight: var(--weight-semibold);
     paint-order: stroke;
     stroke: var(--color-bg-surface);

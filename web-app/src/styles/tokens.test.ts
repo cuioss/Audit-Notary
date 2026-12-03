@@ -85,6 +85,7 @@ const RENDERED_PAIRS: [string, string][] = [
   ['--color-danger', '--color-danger-subtle'],
   ['--color-success', '--color-success-subtle'],
   ['--color-on-brand', '--color-danger'],
+  ['--color-on-brand', '--color-danger-hover'],
   ['--color-text-muted', '--color-diff-removed'],
   ['--color-text-primary', '--color-diff-added'],
   ['--color-text-primary', '--color-brand-subtle'],
@@ -121,6 +122,27 @@ describe('tokens.css', () => {
     expect(rootBlock['--color-mascot-cream']).toBe('#f6ddb0');
     expect(rootBlock['--color-mascot-outline']).toBe('#2a1a10');
     expect(darkTheme['--color-mascot-fur']).toBeUndefined();
+  });
+
+  it('declares the small text sizes in rem, so they follow the font size the reader chose', () => {
+    expect(rootBlock['--text-2xs']).toBe('0.6875rem');
+    expect(rootBlock['--text-3xs']).toBe('0.625rem');
+  });
+
+  it('declares the shell geometry once: the bar height, the target minimum and the phone inset', () => {
+    expect(rootBlock['--bar-height']).toBe('56px');
+    expect(rootBlock['--target-min']).toBe('24px');
+    expect(rootBlock['--inset-phone']).toBe('var(--space-4)');
+  });
+
+  it('raises the targets to 44 px under the one phone trigger: a narrow window or a coarse pointer', () => {
+    const triggers = [...css.matchAll(/@media ([^{]*\((?:max-width|pointer)[^{]*)\{/g)].map(
+      (match) => match[1].trim(),
+    );
+    expect(triggers).toEqual(['(max-width: 767px), (pointer: coarse)']);
+    const phone = block('@media (max-width: 767px), (pointer: coarse)');
+    expect(phone['--target-min']).toBe('44px');
+    expect(phone['--control-height']).toBe('44px');
   });
 
   it('declares the layers of layers.ts', () => {

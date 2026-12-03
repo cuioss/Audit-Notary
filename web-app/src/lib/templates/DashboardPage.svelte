@@ -63,8 +63,9 @@
   }
 
   @media (max-width: 767px) {
+    /* The page stands on the line of the shell's notices above it. */
     .dashboard {
-      padding: var(--space-5) var(--space-3) var(--space-8);
+      padding: var(--space-5) var(--inset-phone) var(--space-8);
     }
 
     .dashboard__title {

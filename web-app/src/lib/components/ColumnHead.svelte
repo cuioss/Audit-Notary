@@ -1,3 +1,19 @@
+<script lang="ts" module>
+  import { getContext, setContext } from 'svelte';
+
+  const OBJECT_HREF = Symbol('column-head.object-href');
+
+  /**
+   * Tells the column heads below which level is the object of the page: the template of the columns (`TriagePage`)
+   * calls it with the address of the last level of its chain.
+   *
+   * @param objectHref reads the address of the level that is the page's object
+   */
+  export function provideObjectHref(objectHref: () => string): void {
+    setContext(OBJECT_HREF, objectHref);
+  }
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import KindMark, { type Kind } from './KindMark.svelte';
@@ -6,6 +22,10 @@
   /**
    * The head of a list column: the level's kind, its title as the link that closes the levels to its right, and an
    * optional line below. Compact, so the list starts high.
+   *
+   * The title is an `h2` beside the sheet of an object. Where the list is itself the object of the page (the chain ends
+   * at a list, such as the years of the incidents), its title is the page's `h1`, so that every page has one and the
+   * focus finds it when the list becomes the object (`TriagePage`).
    */
   interface Props {
     /** The level's kind. */
@@ -21,11 +41,16 @@
   }
 
   let { kind, kindLabel, title, href, meta }: Props = $props();
+
+  const objectHref = getContext<(() => string) | undefined>(OBJECT_HREF);
+  let level = $derived(objectHref?.() === href ? 'h1' : 'h2');
 </script>
 
 <header class="column-head">
   <KindMark {kind} label={kindLabel} />
-  <h2 class="column-head__title"><Link {href} quiet>{title}</Link></h2>
+  <svelte:element this={level} class="column-head__title"
+    ><Link {href} quiet>{title}</Link></svelte:element
+  >
   {#if meta}
     <div class="column-head__meta">{@render meta()}</div>
   {/if}

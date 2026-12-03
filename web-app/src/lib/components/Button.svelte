@@ -166,6 +166,10 @@
     color: var(--color-on-brand);
   }
 
+  .btn--danger:hover:not(:disabled) {
+    background-color: var(--color-danger-hover);
+  }
+
   .btn--ghost {
     background-color: transparent;
     color: var(--color-text-secondary);

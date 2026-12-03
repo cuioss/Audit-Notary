@@ -98,10 +98,14 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-    min-block-size: 56px;
-    padding: var(--space-2) var(--space-6);
-    background-color: color-mix(in srgb, var(--color-bg-app) 92%, transparent);
-    backdrop-filter: blur(8px);
+    /*
+     * An exact height, so what stands clear of the bar (a sticky band, the scroll padding) stands exactly below it; the
+     * controls are centred in it, and a 44 px target of the phone trigger fits.
+     */
+    block-size: var(--bar-height);
+    padding: 0 var(--space-6);
+    /* Opaque: the page never shows through the bar it scrolls under. */
+    background-color: var(--color-bg-app);
     border-block-end: 1px solid var(--color-border);
   }
 
@@ -199,7 +203,7 @@
 
   @media (max-width: 767px) {
     .top-bar {
-      padding-inline: var(--space-4);
+      padding-inline: var(--inset-phone);
     }
 
     .top-bar__user {

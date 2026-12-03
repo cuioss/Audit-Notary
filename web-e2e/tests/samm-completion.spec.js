@@ -3,6 +3,7 @@ import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { useLanguage } from './helpers/documents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
+import { noticeText } from './helpers/notices.js';
 import {
   CREATED,
   EVIDENCE,
@@ -505,7 +506,7 @@ test.describe('the targets of a scope', () => {
     await expect(conflict).toContainText(
       'Jordan Weber saved the target of Threat Assessment: 2. Yours is 3, due by',
     );
-    await expect(page.getByText('Someone else changed a target you changed')).toBeVisible();
+    await expect(noticeText(page, 'Someone else changed a target you changed')).toBeVisible();
     await expect(page.getByTestId('save-state')).toContainText(
       'One target was changed by someone else. Decide, then save again.',
     );

@@ -1,12 +1,48 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { tick } from 'svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { rulesOf, styleOf } from '../test/styles';
 import Dumbbell, { type DumbbellRow } from './Dumbbell.svelte';
+import MaturitySeal, { type SealFunction } from './MaturitySeal.svelte';
 import SeriesChart, { type Series } from './SeriesChart.svelte';
+import TrendLine from './TrendLine.svelte';
 
 /**
  * The two charts of the lens Reports: several lines on one scale, and the dumbbell of two moments (AUN-WEB-2: the chart
  * names its series, carries every value as text and never depends on a colour alone).
  */
+
+/**
+ * jsdom measures nothing: a resize observer that remembers what it observes lets a test hand the charts a width, as the
+ * browser does when `bind:clientWidth` reads it.
+ */
+const observed: { callback: ResizeObserverCallback; target: Element }[] = [];
+globalThis.ResizeObserver = class {
+  private readonly callback: ResizeObserverCallback;
+
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
+
+  observe(target: Element): void {
+    observed.push({ callback: this.callback, target });
+  }
+
+  unobserve(): void {}
+
+  disconnect(): void {}
+} as unknown as typeof ResizeObserver;
+
+/** Gives every measured element the width and tells the observers. */
+async function measureAt(width: number): Promise<void> {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+  for (const { callback, target } of observed) {
+    callback([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  }
+  await tick();
+}
+
+const viewBoxWidth = (svg: Element | null) => Number(svg?.getAttribute('viewBox')?.split(' ')[2]);
 const line = (id: string, slot: number, values: [number, number][]): Series => ({
   id,
   label: `Series ${id}`,
@@ -291,5 +327,122 @@ describe('Dumbbell', () => {
     expect(
       [...container.querySelectorAll('.dumbbell__tick')].map((node) => node.textContent),
     ).toEqual(['0', '1', '2', '3']);
+  });
+
+  it('lets the smaller size of a stream win: the rule of level 2 stands after the shared one (UA-086)', () => {
+    const rules = rulesOf(styleOf('components/Dumbbell.svelte'));
+    const shared = rules.findIndex(
+      (rule) =>
+        rule.selector === '.dumbbell__row--1 .dumbbell__name, .dumbbell__row--2 .dumbbell__name',
+    );
+    const stream = rules.findIndex((rule) => rule.selector === '.dumbbell__row--2 .dumbbell__name');
+    expect(shared).toBeGreaterThanOrEqual(0);
+    expect(rules[stream].declarations['font-size']).toBe('var(--text-sm)');
+    expect(stream).toBeGreaterThan(shared);
+  });
+});
+
+describe('the charts at the width they have on the page (UA-088, UA-091)', () => {
+  it('draws a series chart narrower than 240 px at its width, never scaled as a whole', async () => {
+    const { container } = render(SeriesChart, {
+      series: [
+        line('a', 1, [
+          [0, 1],
+          [1, 2],
+        ]),
+      ],
+      ticks: [
+        { x: 0, label: 'First' },
+        { x: 1, label: 'Second' },
+      ],
+      domain: [0, 1],
+      max: 3,
+      label: 'Chart',
+      legendLabel: 'Series',
+    });
+    const svg = container.querySelector('svg.chart__figure');
+    expect(viewBoxWidth(svg)).toBe(560);
+    await measureAt(200);
+    expect(viewBoxWidth(svg)).toBe(200);
+  });
+
+  it('draws a trend line narrower than 240 px at its width and thins its axis titles', async () => {
+    const points = Array.from({ length: 6 }, (_, index) => ({
+      label: `Assessment ${index + 1}`,
+      value: index / 2,
+      text: String(index / 2),
+    }));
+    const { container } = render(TrendLine, { points, max: 3, label: 'Trend' });
+    const svg = container.querySelector('svg.trend__chart');
+    await measureAt(200);
+    expect(viewBoxWidth(svg)).toBe(200);
+    const titles = [...container.querySelectorAll('.trend__axis')].map((node) => node.textContent);
+    // Six titles of 74 px do not stand side by side in 200 px: the first stays, the others give way.
+    expect(titles.length).toBeGreaterThanOrEqual(1);
+    expect(titles.length).toBeLessThan(points.length);
+    expect(titles[0]).toBe('Assessment 1');
+    // Every point keeps its value as a direct label.
+    expect(container.querySelectorAll('.trend__value')).toHaveLength(points.length);
+  });
+
+  it('keeps every axis title of a trend line that has the room', async () => {
+    const points = [
+      { label: 'Q1', value: 1, text: '1' },
+      { label: 'Q2', value: 2, text: '2' },
+    ];
+    const { container } = render(TrendLine, { points, max: 3, label: 'Trend' });
+    await measureAt(640);
+    expect(
+      [...container.querySelectorAll('.trend__axis')].map((node) =>
+        node.getAttribute('text-anchor'),
+      ),
+    ).toEqual(['start', 'end']);
+  });
+});
+
+describe('MaturitySeal on a phone (UA-087)', () => {
+  const functions: SealFunction[] = [
+    {
+      id: 'governance',
+      name: 'Governance',
+      scoreText: '1',
+      practices: [
+        {
+          id: 'sm',
+          shortName: 'SM',
+          name: 'Strategy and Metrics',
+          streams: [1, 1],
+          score: 1,
+          target: null,
+          href: null,
+          label: 'Strategy and Metrics: 1 of 3',
+        },
+      ],
+    },
+  ];
+  const props = {
+    functions,
+    overallText: '1',
+    overallLabel: 'Overall',
+    scaleLabel: 'of 3',
+    label: 'Seal',
+    legendLabel: 'Functions',
+    format: (value: number) => String(value),
+  };
+
+  it('counter-scales its practice labels, so they keep their size where the rosette is drawn small', async () => {
+    const { container } = render(MaturitySeal, props);
+    const svg = container.querySelector('svg.seal__figure') as SVGElement;
+    expect(svg.style.getPropertyValue('--label-size')).toBe('11.00');
+    // Drawn at half its view box, the labels are set twice as large in its units.
+    await measureAt(viewBoxWidth(svg) / 2);
+    expect(svg.style.getPropertyValue('--label-size')).toBe('22.00');
+  });
+
+  it('never sets them smaller than their size where the rosette has room', async () => {
+    const { container } = render(MaturitySeal, props);
+    await measureAt(600);
+    const svg = container.querySelector('svg.seal__figure') as SVGElement;
+    expect(svg.style.getPropertyValue('--label-size')).toBe('11.00');
   });
 });

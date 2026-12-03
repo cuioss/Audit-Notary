@@ -155,7 +155,8 @@
     font-feature-settings: 'tnum' 1;
   }
 
-  @media (max-width: 599px) {
+  /* A narrow record (a phone, a narrow column) takes the title down a step: the record's width, not the window's. */
+  @container sheet (max-width: 34rem) {
     .sheet-head--display .sheet-head__title {
       font-size: var(--text-2xl);
       line-height: var(--line-height-2xl);

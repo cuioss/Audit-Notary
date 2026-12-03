@@ -2,8 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { textSnippet } from '../test/snippets';
+import { declarationsOf } from '../test/styles';
 import AnswerScale from './AnswerScale.svelte';
 import Button from './Button.svelte';
+import CheckboxGroup from './CheckboxGroup.svelte';
 import FieldFrame from './FieldFrame.svelte';
 import Link from './Link.svelte';
 import Select, { groupOptions } from './Select.svelte';
@@ -67,6 +69,33 @@ describe('AnswerScale', () => {
     await fireEvent.change(screen.getByTestId('answer-1'));
     expect(onchange).not.toHaveBeenCalled();
     expect(container.querySelector('kbd')).toBeNull();
+  });
+
+  it('keeps an unanswered read-only scale reachable: read-only by aria-readonly, no answer disabled (UA-092)', async () => {
+    const onchange = vi.fn();
+    render(AnswerScale, {
+      labelledby: 'q',
+      options: OPTIONS,
+      value: null,
+      onchange,
+      readonly: true,
+      testId: 'answer',
+    });
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-readonly', 'true');
+    for (const index of [0, 1, 2]) expect(screen.getByTestId(`answer-${index}`)).toBeEnabled();
+    await fireEvent.click(screen.getByTestId('answer-1'));
+    expect(screen.getByTestId('answer-1')).not.toBeChecked();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('draws the answers not given of a released scale in the muted token, never faded (UA-092)', () => {
+    const rule = declarationsOf(
+      'components/AnswerScale.svelte',
+      '.scale--readonly .scale__option:not(.scale__option--chosen)',
+    );
+    expect(rule).toBeDefined();
+    expect(rule).not.toHaveProperty('opacity');
+    expect(rule?.color).toBe('var(--color-text-muted)');
   });
 });
 
@@ -184,6 +213,76 @@ describe('Toggle', () => {
     await fireEvent.click(toggle);
     expect(onchange).toHaveBeenCalledWith(false);
   });
+
+  it('draws the danger border when invalid, like every other field (UA-103)', () => {
+    render(Toggle, { label: 'Key hints', checked: false, onchange: () => {}, invalid: true });
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
+    expect(
+      declarationsOf('components/Toggle.svelte', ".toggle[aria-invalid='true'] .toggle__track"),
+    ).toEqual({ 'border-color': 'var(--color-danger)' });
+  });
+});
+
+describe('CheckboxGroup (design question 9)', () => {
+  const options = [
+    { value: 'mail', label: 'Mail' },
+    { value: 'chat', label: 'Chat' },
+    { value: 'phone', label: 'Phone' },
+  ];
+
+  it('is a fieldset named by its legend with a native checkbox per option, its label the target', () => {
+    render(CheckboxGroup, {
+      legend: 'Channels',
+      options,
+      values: ['chat'],
+      onchange: () => {},
+      testId: 'channels',
+    });
+    const group = screen.getByRole('group', { name: 'Channels' });
+    expect(group.tagName).toBe('FIELDSET');
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false, true, false]);
+    expect(screen.getByLabelText('Mail')).toBe(screen.getByTestId('channels-mail'));
+    expect(screen.getByTestId('channels-mail').closest('label')).toHaveClass('checkboxes__option');
+    expect(
+      declarationsOf('components/CheckboxGroup.svelte', '.checkboxes__option')?.['min-block-size'],
+    ).toBe('max(32px, var(--target-min))');
+  });
+
+  it('reports the values chosen in the order of the options', async () => {
+    const onchange = vi.fn();
+    render(CheckboxGroup, { legend: 'Channels', options, values: ['phone'], onchange });
+    await fireEvent.click(screen.getByLabelText('Mail'));
+    expect(onchange).toHaveBeenLastCalledWith(['mail', 'phone']);
+    await fireEvent.click(screen.getByLabelText('Phone'));
+    expect(onchange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('says its hint and its error and can be disabled', () => {
+    render(CheckboxGroup, {
+      legend: 'Channels',
+      options,
+      values: [],
+      onchange: () => {},
+      hint: 'Choose any.',
+      error: 'Choose at least one.',
+      disabled: true,
+    });
+    const group = screen.getByRole('group', { name: 'Channels' });
+    expect(group).toHaveAccessibleDescription('Choose any. Choose at least one.');
+    expect(group).toBeDisabled();
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled();
+  });
+
+  it('keeps its focus visible under forced colours', () => {
+    expect(
+      declarationsOf(
+        'components/CheckboxGroup.svelte',
+        '.checkboxes__option:has(input:focus-visible)',
+        '@media (forced-colors: active)',
+      ),
+    ).toEqual({ 'outline-color': 'Highlight' });
+  });
 });
 
 describe('Button with a reason', () => {
@@ -228,6 +327,11 @@ describe('TextField of a password', () => {
   it('is a text field by default', () => {
     render(TextField, { label: 'Name', testId: 'name' });
     expect(screen.getByTestId('name')).toHaveAttribute('type', 'text');
+  });
+
+  it('takes a web address (UA-104)', () => {
+    render(TextField, { label: 'Evidence', type: 'url', testId: 'address' });
+    expect(screen.getByTestId('address')).toHaveAttribute('type', 'url');
   });
 });
 

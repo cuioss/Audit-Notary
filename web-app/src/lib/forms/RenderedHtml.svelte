@@ -10,14 +10,16 @@
   interface Props {
     /** The nodes `sanitizeHtml` made of the server's HTML. */
     nodes: SafeNode[];
+    /** How many levels the headings are moved down where the rendering stands inside a section (`SafeNodes`). */
+    headingOffset?: number;
     /** A test id. */
     testId?: string;
   }
 
-  let { nodes, testId }: Props = $props();
+  let { nodes, headingOffset = 0, testId }: Props = $props();
 </script>
 
-<div class="asciidoc__rendered" data-testid={testId}><SafeNodes {nodes} /></div>
+<div class="asciidoc__rendered" data-testid={testId}><SafeNodes {nodes} {headingOffset} /></div>
 
 <style>
   .asciidoc__rendered {
@@ -37,11 +39,12 @@
     line-height: var(--line-height-lg);
   }
 
-  .asciidoc__rendered :global(h2) {
+  /* The size follows the level of the source, not the element a heading offset made of it. */
+  .asciidoc__rendered :global([data-level='2']) {
     font-size: var(--text-xl);
   }
 
-  .asciidoc__rendered :global(h3) {
+  .asciidoc__rendered :global([data-level='3']) {
     font-size: var(--text-lg);
   }
 
