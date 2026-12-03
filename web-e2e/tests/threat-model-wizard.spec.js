@@ -627,8 +627,9 @@ test.describe('the steps (UC-TM-1)', () => {
     await useScenario(request, 'workshop');
     await clearActs(request);
     await loginToWizard(page);
-    // The name of a project has a length: a longer text is marked at its field and does not go on.
+    // The name of a project has a length: a longer text is marked at its field once the field is left, and does not go on.
     await stepField(page, 'Name').fill('x'.repeat(201));
+    await stepField(page, 'Name').blur();
     const next = page.getByTestId('step-next');
     await expect(next).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByText('Correct the marked fields first.')).toBeVisible();
