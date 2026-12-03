@@ -52,6 +52,29 @@ describe('the categories', () => {
     expect(onnavigate).not.toHaveBeenCalled();
   });
 
+  it('names several document types of a category as a list of the language', async () => {
+    const kinds = [
+      { id: 'note', repository: REPOSITORY },
+      { id: 'memo', repository: REPOSITORY },
+    ];
+    const several = categories(
+      { ...TEST_NOTE, kinds },
+      { id: 'form-sections', generic: true, kinds: [{ id: 'sections', repository: 'x' }] },
+    );
+    await useProfile('workshop', 'en', { 'GET /api/v1/categories': several });
+    const english = render(DocumentsView, { route: 'categories', params: {}, onnavigate: vi.fn() });
+    expect(await screen.findByTestId('category-test-note')).toHaveTextContent(
+      'Document types: Note and Memo',
+    );
+    english.unmount();
+    resetKit();
+    await useProfile('workshop', 'de', { 'GET /api/v1/categories': several });
+    render(DocumentsView, { route: 'categories', params: {}, onnavigate: vi.fn() });
+    const row = await screen.findByTestId('category-test-note');
+    expect(row.textContent).toMatch(/Dokumenttypen: \S+ und \S+/);
+    expect(row.textContent).not.toMatch(/Dokumenttypen: \S+, /);
+  });
+
   it('says so when no category is shown', async () => {
     await useProfile('empty');
     render(DocumentsView, { route: 'categories', params: {}, onnavigate: vi.fn() });

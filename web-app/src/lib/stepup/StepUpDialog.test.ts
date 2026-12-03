@@ -126,7 +126,7 @@ describe('StepUpDialog', () => {
     show(handler);
     await handler.run(() => apiClient.release('samm-assessments', 'payments-2026-q4'));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Many people are logging in right now. Try again in a minute.',
+      'Many people are signing in right now. Try again in a minute.',
     );
   });
 });

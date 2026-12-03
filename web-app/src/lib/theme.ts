@@ -130,3 +130,26 @@ export function watchSystemTheme(onChange: () => void): () => void {
   media.addEventListener('change', listener);
   return () => media.removeEventListener('change', listener);
 }
+
+/**
+ * Subscribes to a theme chosen in another tab of this browser, so every open tab shows the same theme without a
+ * reload.
+ *
+ * The browser reports a write to the storage of another tab only; a storage that was cleared reports no key, and
+ * then the choice falls back to `system` like on a fresh visit.
+ *
+ * @param onChange called with the choice now stored, after another tab changed it
+ * @returns the unsubscribe function
+ */
+export function watchStoredTheme(onChange: (choice: ThemeChoice) => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  const listener = (event: StorageEvent): void => {
+    if (event.key === THEME_STORAGE_KEY || event.key === null) {
+      onChange(readThemeChoice());
+    }
+  };
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
+}

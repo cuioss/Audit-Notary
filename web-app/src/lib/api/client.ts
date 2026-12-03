@@ -1308,8 +1308,8 @@ export class ApiClient {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
-      const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
-      throw new ApiError(timedOut ? 'TIMEOUT' : 'NETWORK', 0);
+      // The answer of the login carries no body, so nothing is read after the head.
+      throw transportFailure(error);
     }
     if (response.status === 200) {
       this.csrfToken = null;
@@ -1351,6 +1351,9 @@ export class ApiClient {
       headers[CSRF_HEADER] = await this.ensureCsrfToken();
     }
     let response: Response;
+    let parsed: unknown;
+    // The body is read within the same time limit as the head: a body that stalls is a TIMEOUT, one that breaks off a
+    // NETWORK failure, never an error of another kind.
     try {
       response = await fetch(path, {
         method,
@@ -1359,11 +1362,10 @@ export class ApiClient {
         credentials: 'same-origin',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
+      parsed = await readJson(response);
     } catch (error) {
-      const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
-      throw new ApiError(timedOut ? 'TIMEOUT' : 'NETWORK', 0);
+      throw transportFailure(error);
     }
-    const parsed = await readJson(response);
     if (response.ok) {
       return parsed as T;
     }
@@ -1592,6 +1594,15 @@ export class ApiClient {
       controller?.abort();
     };
   }
+}
+
+/**
+ * @param error what a request or the read of its body threw
+ * @returns the refusal of a request that got no usable answer: `TIMEOUT` when its time limit ran out, else `NETWORK`
+ */
+function transportFailure(error: unknown): ApiError {
+  const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+  return new ApiError(timedOut ? 'TIMEOUT' : 'NETWORK', 0);
 }
 
 async function readJson(response: Response): Promise<unknown> {

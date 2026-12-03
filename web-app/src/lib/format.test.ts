@@ -5,7 +5,9 @@ import {
   formatAgo,
   formatDate,
   formatDateTime,
+  formatList,
   formatRelativeDay,
+  formatStamp,
   formatTime,
   initials,
 } from './format';
@@ -42,6 +44,32 @@ describe('format', () => {
     expect(initials('Jordan Weber')).toBe('JW');
     expect(initials('Alex Mary Example')).toBe('AE');
     expect(initials('Noor')).toBe('N');
+  });
+
+  it('stamps a save of today with its time and one of an earlier day with its date and time', () => {
+    expect(formatStamp('2026-11-25T09:48:00', 'en', NOW)).toBe('9:48 AM');
+    expect(formatStamp('2026-11-25T09:48:00', 'de', NOW)).toBe('09:48');
+    expect(formatStamp(new Date('2026-11-25T00:05:00'), 'en', NOW)).toBe('12:05 AM');
+    expect(formatStamp('2026-11-24T09:48:00', 'en', NOW)).toBe('Nov 24, 2026, 9:48 AM');
+    expect(formatStamp('2026-11-24T09:48:00', 'de', NOW)).toBe('24.11.2026, 09:48');
+    expect(formatStamp('2025-11-25T09:48:00', 'en', NOW)).toBe('Nov 25, 2025, 9:48 AM');
+  });
+
+  it('hands back a stamp that is no date instead of throwing', () => {
+    expect(formatStamp('nope', 'en', NOW)).toBe('nope');
+    expect(formatStamp(new Date('nope'), 'en', NOW)).toBe('');
+  });
+
+  it('joins a list in the words and punctuation of the language', () => {
+    expect(formatList(['Lesen', 'Bearbeiten', 'Freigeben'], 'de')).toBe(
+      'Lesen, Bearbeiten und Freigeben',
+    );
+    expect(formatList(['Lesen', 'Bearbeiten'], 'de')).toBe('Lesen und Bearbeiten');
+    expect(formatList(['Lesen', 'Bearbeiten'], 'de', 'disjunction')).toBe('Lesen oder Bearbeiten');
+    expect(formatList(['Read', 'Edit', 'Approve'], 'en')).toBe('Read, Edit, and Approve');
+    expect(formatList(['Read', 'Edit'], 'en')).toBe('Read and Edit');
+    expect(formatList(['Read'], 'en')).toBe('Read');
+    expect(formatList([], 'de')).toBe('');
   });
 
   it('hands back what is no date instead of throwing', () => {

@@ -4,7 +4,8 @@
   import RowLink from '../../components/RowLink.svelte';
   import type { Category } from '../../api/types';
   import { categoryName, kindName } from '../../documents/categories';
-  import { messagesStore, t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, messagesStore, t } from '../../i18n';
   import DefinitionsSection from '../categories/DefinitionsSection.svelte';
 
   /**
@@ -51,10 +52,12 @@
         >
           <span class="row__title">{categoryName($messagesStore, category.id)}</span>
           <span class="row__meta">
-            {$t('documents.categories.types')}:
-            {category.kinds
-              .map((kind) => kindName($messagesStore, category.id, kind.id))
-              .join(', ')}
+            {$t('documents.categories.types', {
+              types: formatList(
+                category.kinds.map((kind) => kindName($messagesStore, category.id, kind.id)),
+                $currentLocale,
+              ),
+            })}
           </span>
         </RowLink>
       </li>

@@ -80,12 +80,18 @@ export function importBudget(documents: ImportDocument[]): ImportBudget {
 
 /**
  * @param bytes a size
- * @returns it in the unit a person reads: bytes below one KiB, then KiB with one decimal, then MiB
+ * @param locale the language the value is written in: its decimal mark and its group separator
+ * @returns it in the unit a person reads: bytes below one KiB, then KiB with at most one decimal, then MiB; the unit is
+ * the last part of a catalogue key (`import.unit.<unit>`)
  */
-export function sizeParts(bytes: number): { value: string; unit: 'B' | 'KiB' | 'MiB' } {
-  if (bytes < 1024) return { value: String(bytes), unit: 'B' };
-  if (bytes < 1024 * 1024) return { value: (bytes / 1024).toFixed(1), unit: 'KiB' };
-  return { value: (bytes / (1024 * 1024)).toFixed(1), unit: 'MiB' };
+export function sizeParts(
+  bytes: number,
+  locale: string,
+): { value: string; unit: 'B' | 'KiB' | 'MiB' } {
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  if (bytes < 1024) return { value: format.format(bytes), unit: 'B' };
+  if (bytes < 1024 * 1024) return { value: format.format(bytes / 1024), unit: 'KiB' };
+  return { value: format.format(bytes / (1024 * 1024)), unit: 'MiB' };
 }
 
 /**

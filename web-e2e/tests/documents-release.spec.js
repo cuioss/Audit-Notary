@@ -242,12 +242,12 @@ test.describe('the release', () => {
     await expect(page.getByTestId('release-act')).toBeEnabled();
   });
 
-  test('says that many people are logging in, and keeps the review', async ({ page, request }) => {
+  test('says that many people are signing in, and keeps the review', async ({ page, request }) => {
     await useScenario(request, 'workshop#note-release-too-many-logins');
     await login(page, releaseAddress(NOTES.N4));
     await page.getByTestId('release-act').click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Many people are logging in' }),
+      page.getByRole('status').filter({ hasText: 'Many people are signing in' }),
     ).toBeVisible();
     await expect(page.getByTestId('release-record')).toBeVisible();
     await expect(page.getByTestId('release-act')).toBeEnabled();

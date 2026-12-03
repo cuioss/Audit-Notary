@@ -63,8 +63,8 @@ export class RecipeWizard {
   phase = $state<WizardPhase>('loading');
   /** The catalogue key of the failure of the read, when it failed. */
   loadFailure = $state<string | null>(null);
-  /** The recipe in the language of the interface. */
-  recipe = $state<ThreatRecipe | null>(null);
+  /** The recipe in the language of the interface. The answer is replaced whole, never changed in place. */
+  recipe = $state.raw<ThreatRecipe | null>(null);
   /** The fields of the file of the model filled in so far, by the pointer a step fills. */
   values = $state<ModelValues>({});
   /** The fields of the part `data` the last page holds. */
@@ -179,12 +179,15 @@ export class RecipeWizard {
     return this.recipe !== null && this.current === this.steps.length;
   }
 
-  /** Whether what the page holds differs from what is kept: the page is left only after a question. */
-  get dirty(): boolean {
+  /**
+   * Whether what the page holds differs from what is kept: the page is left only after a question. The copy it compares is
+   * taken once per change of what the page holds, not on every read.
+   */
+  dirty = $derived.by(() => {
     if (this.created) return false;
     const now = this.snapshot();
     return !jsonEqual(now.values, this.baseline.values) || !jsonEqual(now.data, this.baseline.data);
-  }
+  });
 
   /** The name the person gave the model, `''` for none. */
   get name(): string {

@@ -17,7 +17,7 @@ import {
 
 const messages = loadMessages('en');
 const t = (key: string, params?: Record<string, string | number>) =>
-  formatString(messages[key] ?? key, params);
+  formatString(messages[key] ?? key, params, 'en');
 
 function session(...rights: { repository: string; actions: string[] }[]): Session {
   return {

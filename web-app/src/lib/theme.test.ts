@@ -5,6 +5,7 @@ import {
   isThemeChoice,
   readThemeChoice,
   resolveTheme,
+  watchStoredTheme,
   watchSystemTheme,
   writeThemeChoice,
 } from './theme';
@@ -49,5 +50,31 @@ describe('theme', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     stop();
     expect(listeners.size).toBe(0);
+  });
+
+  it('follows a theme chosen in another tab, and a cleared storage, while subscribed', () => {
+    const onChange = vi.fn();
+    const stop = watchStoredTheme(onChange);
+
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: 'dark' }));
+    expect(onChange).toHaveBeenLastCalledWith('dark');
+
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    expect(onChange).toHaveBeenLastCalledWith('system');
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    stop();
+    window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: 'light' }));
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a change of another key in another tab', () => {
+    const onChange = vi.fn();
+    const stop = watchStoredTheme(onChange);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'audit_notary_locale', newValue: 'de' }));
+    expect(onChange).not.toHaveBeenCalled();
+    stop();
   });
 });

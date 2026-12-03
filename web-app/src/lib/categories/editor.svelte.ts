@@ -21,8 +21,8 @@ export type KeepState = 'clean' | 'changed' | 'keeping' | 'kept' | 'failed';
 
 /** The editor of one category. */
 export class DefinitionEditor {
-  /** The definition as it was read; `null` until it is. */
-  definition = $state<Definition | null>(null);
+  /** The definition as it was read; `null` until it is. The answer is replaced whole, never changed in place. */
+  definition = $state.raw<Definition | null>(null);
   /** The text of each file as it is typed, by path. */
   texts = $state<Record<string, string>>({});
   /** The problems of the last check; empty before the first check of this visit. */
@@ -39,6 +39,16 @@ export class DefinitionEditor {
   private stored = $state<Record<string, string>>({});
   /** The texts of the keep under way, `null` when none runs: the server may store them before the answer is here. */
   private sending = $state<Record<string, string> | null>(null);
+  /**
+   * Whether a file was typed in that the draft does not hold yet, or a keep under way carries texts that differ from the
+   * typed ones: typing back to the stored text while that keep runs does not make the editor clean, because the server can
+   * still store what the keep carries.
+   */
+  unkept = $derived.by(() => {
+    const differs = (held: Record<string, string>) =>
+      Object.keys(this.texts).some((path) => this.texts[path] !== held[path]);
+    return differs(this.stored) || (this.sending !== null && differs(this.sending));
+  });
   private timer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private gone = false;
@@ -53,17 +63,6 @@ export class DefinitionEditor {
     private readonly client: ApiClient = apiClient,
     private readonly delay: number = KEEP_DELAY_MS,
   ) {}
-
-  /**
-   * @returns whether a file was typed in that the draft does not hold yet, or a keep under way carries texts that differ
-   *   from the typed ones: typing back to the stored text while that keep runs does not make the editor clean, because the
-   *   server can still store what the keep carries
-   */
-  get unkept(): boolean {
-    const differs = (held: Record<string, string>) =>
-      Object.keys(this.texts).some((path) => this.texts[path] !== held[path]);
-    return differs(this.stored) || (this.sending !== null && differs(this.sending));
-  }
 
   /** @returns where the person's work stands */
   get phase(): KeepState {

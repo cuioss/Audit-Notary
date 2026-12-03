@@ -19,7 +19,7 @@ const de = loadMessages('de');
 
 const t =
   (messages: Record<string, string>) => (key: string, params?: Record<string, string | number>) =>
-    formatString(messages[key] ?? key, params);
+    formatString(messages[key] ?? key, params, messages === de ? 'de' : 'en');
 const has = (messages: Record<string, string>) => (key: string) => Object.hasOwn(messages, key);
 
 function problem(extra: Partial<DefinitionProblem> = {}): DefinitionProblem {

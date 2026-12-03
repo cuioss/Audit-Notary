@@ -11,7 +11,7 @@ const words: DiffWords = {
     'category.configuration.audit-notary.field.categories.id.option.samm': 'SAMM',
     'category.configuration.audit-notary.field.categories.id.option.isms': 'ISMS',
   },
-  t: (key, params) => formatString(messages[key] ?? key, params),
+  t: (key, params) => formatString(messages[key] ?? key, params, 'en'),
   locale: 'en',
 };
 

@@ -199,7 +199,8 @@ describe('the deadlines that are still open', () => {
     // The open one and the one missed and never sent are a duty; the one sent late is a fact.
     expect(within(clock).getAllByRole('listitem')).toHaveLength(2);
     expect(clock).toHaveTextContent('NIS2 early warning');
-    expect(clock).toHaveTextContent('Due in 23 hours');
+    // The time left is floored: never more time left than there is.
+    expect(clock).toHaveTextContent('Due in 22 hours');
     expect(clock).toHaveTextContent('Overdue by 26 hours');
     expect(clock).not.toHaveTextContent('Sent');
     expect(screen.getByText(/can no longer be recorded afterwards/)).toBeInTheDocument();
@@ -401,7 +402,9 @@ describe('the release', () => {
     );
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(
-      await screen.findByText('Fill in Severity, Title, then release again. Nothing was changed.'),
+      await screen.findByText(
+        'Fill in Severity and Title, then release again. Nothing was changed.',
+      ),
     ).toBeInTheDocument();
   });
 });

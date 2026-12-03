@@ -23,7 +23,7 @@
     MAX_IMPORT_DOCUMENTS,
     sizeParts,
   } from '../../directory/directory';
-  import { messagesStore, t } from '../../i18n';
+  import { currentLocale, messagesStore, t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import WizardPage from '../../templates/WizardPage.svelte';
@@ -55,8 +55,10 @@
 
   let administer = $derived(canAdminister($session));
   let budget = $derived(importBudget(documents));
-  let size = $derived(sizeParts(budget.bytes));
-  let cap = $derived(sizeParts(MAX_IMPORT_BYTES));
+  let size = $derived(sizeParts(budget.bytes, $currentLocale));
+  let cap = $derived(sizeParts(MAX_IMPORT_BYTES, $currentLocale));
+  /** The server's limit in the unit a person reads, when it refused the size. */
+  let limitSize = $derived(limit === null ? null : sizeParts(limit, $currentLocale));
   let changes = $derived(result ? result.created.length + result.updated.length : 0);
 
   onMount(() => {
@@ -69,7 +71,7 @@
    * @returns it as the line of a chosen document reads it
    */
   function sizeText(count: number): string {
-    const parts = sizeParts(count);
+    const parts = sizeParts(count, $currentLocale);
     return $t('import.size', { value: parts.value, unit: $t(`import.unit.${parts.unit}`) });
   }
 
@@ -204,10 +206,6 @@
     return null;
   }
 
-  /**
-   * @param catalog a catalog of a created or updated entry
-   * @returns the word for one of its entries
-   */
   /** The titles of the lists of created and updated entries: in the check they are still to come. */
   let createdTitle = $derived(
     step === 'preview' ? 'import.preview.created.title' : 'import.created.title',
@@ -216,6 +214,10 @@
     step === 'preview' ? 'import.preview.updated.title' : 'import.updated.title',
   );
 
+  /**
+   * @param catalog a catalog of a created or updated entry
+   * @returns the word for one of its entries
+   */
   const kindOf = (catalog: string): string => catalogKind($messagesStore, catalog);
 </script>
 
@@ -246,10 +248,10 @@
         <Notice
           tone="danger"
           title={$t(failure)}
-          body={limit !== null
+          body={limitSize !== null
             ? $t('import.error.limit', {
-                value: sizeParts(limit).value,
-                unit: $t(`import.unit.${sizeParts(limit).unit}`),
+                value: limitSize.value,
+                unit: $t(`import.unit.${limitSize.unit}`),
               })
             : undefined}
           live

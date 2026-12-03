@@ -220,17 +220,30 @@ export function stageTabs(
 /** The words of the units of a span of time, from the largest that fits. */
 export type SpanUnit = 'minutes' | 'hours' | 'days';
 
+/** Whether a span is the time left before a deadline or the time a deadline is overdue. */
+export type SpanDirection = 'left' | 'over';
+
 /**
+ * The time left is floored at every unit, so the clock never tells more time left than there is: 1 h 40 min left is
+ * one hour, 47 h 31 min left is 47 hours, and less than a minute left is no minute. The time overdue is rounded, and is
+ * at least one minute.
+ *
  * @param milliseconds a length of time, negative or positive
+ * @param direction whether the length is the time left or the time overdue
  * @returns the length as a whole count of the largest unit that fits: minutes below an hour, hours below two days, else
- *   days; at least one minute
+ *   days
  */
-export function spanOf(milliseconds: number): { unit: SpanUnit; count: number } {
-  const minutes = Math.max(1, Math.round(Math.abs(milliseconds) / 60_000));
+export function spanOf(
+  milliseconds: number,
+  direction: SpanDirection,
+): { unit: SpanUnit; count: number } {
+  const whole = direction === 'left' ? Math.floor : Math.round;
+  const exact = Math.abs(milliseconds) / 60_000;
+  const minutes = direction === 'left' ? whole(exact) : Math.max(1, whole(exact));
   if (minutes < 60) return { unit: 'minutes', count: minutes };
-  const hours = Math.round(minutes / 60);
+  const hours = whole(minutes / 60);
   if (hours < 48) return { unit: 'hours', count: hours };
-  return { unit: 'days', count: Math.round(hours / 24) };
+  return { unit: 'days', count: whole(hours / 24) };
 }
 
 /**
@@ -252,8 +265,8 @@ export function clockRow(
       ? base
       : t('incidents.clock.element', { name: base, number: deadline.element + 1 });
   const due = deadline.due === null ? null : new Date(deadline.due);
-  const span = (milliseconds: number): string => {
-    const { unit, count } = spanOf(milliseconds);
+  const span = (milliseconds: number, direction: SpanDirection): string => {
+    const { unit, count } = spanOf(milliseconds, direction);
     return t(`incidents.span.${unit}`, { count });
   };
   let detail: string;
@@ -266,14 +279,14 @@ export function clockRow(
       late > 0
         ? t('incidents.clock.sent-late', {
             when: when(deadline.sentAt),
-            span: span(late),
+            span: span(late, 'over'),
           })
         : t('incidents.clock.sent', { when: when(deadline.sentAt) });
   } else if (due.getTime() < at.getTime()) {
     needsYou = true;
-    detail = t('incidents.clock.over', { span: span(at.getTime() - due.getTime()) });
+    detail = t('incidents.clock.over', { span: span(at.getTime() - due.getTime(), 'over') });
   } else {
-    detail = t('incidents.clock.left', { span: span(due.getTime() - at.getTime()) });
+    detail = t('incidents.clock.left', { span: span(due.getTime() - at.getTime(), 'left') });
   }
   // A deadline never sent that the clock of the page has overtaken before the server says so is already a duty; one with a
   // notice keeps the status the server gave it.
