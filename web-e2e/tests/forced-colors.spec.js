@@ -74,17 +74,23 @@ test.describe('forced colours on the desktop', () => {
     await expectFocusOutline(page.getByTestId('forced-colours-probe'));
   });
 
-  test('an icon keeps its own colour and is painted in the text colour', async ({
+  test('an icon is painted in the forced colour of the link that holds it', async ({
     page,
     request,
   }) => {
     await useScenario(request, 'workshop');
     await login(page, ASSESSMENT);
-    const icon = page.locator('.rail .ui-icon').first();
+    // Chromium knows `preserve-parent-color` (Icon.svelte), so the icon takes the colour the system gives the link; a
+    // browser without it keeps the fallback, the colour of plain text.
+    const icon = page.locator('.rail a .ui-icon').first();
     await expect(icon).toBeVisible();
+    const linkColour = await icon.evaluate(
+      (element) => getComputedStyle(element.closest('a') ?? element).color,
+    );
+    expect(linkColour).toBe(await systemColour(page, 'LinkText'));
     expect(await computed(icon, ['forcedColorAdjust', 'backgroundColor'])).toEqual({
-      forcedColorAdjust: 'none',
-      backgroundColor: await systemColour(page, 'CanvasText'),
+      forcedColorAdjust: 'preserve-parent-color',
+      backgroundColor: linkColour,
     });
   });
 
