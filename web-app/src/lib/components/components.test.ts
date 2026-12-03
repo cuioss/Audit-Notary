@@ -248,12 +248,16 @@ describe('Stepper', () => {
  */
 describe('the styling API of the kit', () => {
   const lib = path.resolve(__dirname, '..');
-  const REACH_IN = /:global\([^)]*\.(?:btn|link)\b/;
+  // `\b` would not end `btn` before `__reason`, as `_` is a word character: a class of the component is `btn` or `link`
+  // followed by anything but a letter or a digit, so a modifier (`--ghost`) and an element (`__reason`) both count.
+  const REACH_IN = /:global\([^)]*\.(?:btn|link)(?![A-Za-z0-9])/;
   const KNOWN = ['components/GridTable.svelte'];
 
   it('knows a reach-in when it sees one, and leaves the classes of other components alone', () => {
     expect(REACH_IN.test('.crumbs__step :global(.link:hover)')).toBe(true);
     expect(REACH_IN.test('.stepper :global(.btn--ghost)')).toBe(true);
+    expect(REACH_IN.test('.row :global(.btn__reason)')).toBe(true);
+    expect(REACH_IN.test('.row :global(.link__icon)')).toBe(true);
     expect(REACH_IN.test('.rail :global(.icon-btn)')).toBe(false);
   });
 
