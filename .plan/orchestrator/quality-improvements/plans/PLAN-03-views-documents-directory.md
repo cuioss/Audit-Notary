@@ -131,6 +131,11 @@ Done when:
 - The quality gate and the e2e build pass (canonical commands of `CLAUDE.md`).
 - The pull request's open Sonar findings are read at the head: `0`, or every remaining key selected by the operator
   (`unknown` for a failed read, never `0`).
+- The Sonar read is a number taken at the head, not a green job: when the composed manifest drops the Sonar step, the
+  plan reads it with `sonar_rest search --project cuioss_Audit-Notary --pr {N}` before the merge (PLAN-02 merged with
+  one open CRITICAL because the step was dropped).
+- The red run of each such test is observed once against the base commit's sources (a named mechanism, never a bare
+  `git stash`), or the pull request body says it was argued and not run (PLAN-02 merged with it argued only).
 
 ## Standing Constraints
 
