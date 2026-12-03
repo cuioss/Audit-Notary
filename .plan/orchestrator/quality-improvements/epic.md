@@ -321,6 +321,9 @@ design question is answered. Later quality sources (further audits, review findi
   PLAN-05 (one Done-when: read the rights and threat-sheet figures back after the form-kit change); the form-kit cost itself is the
   operator's call (a plan for `forms/`). 9 candidate messages → 5 new lessons (`2026-12-03-17-001..005`) and one recurrence note on
   `2026-12-03-07-004`. PLAN-03, 04 and 05 no longer share a running plan; PLAN-03 and PLAN-04 are emittable beside one other plan.
+- 2026-12-03 — Emit after the PLAN-10 landing: PLAN-05 and PLAN-03 were emitted; the operator started PLAN-03 only and took PLAN-05 back ("we will
+  run 1 only for now"), leaving `parallelization_scope` at 2. PLAN-03 is `running` on the operator's word; PLAN-05 was never recorded `launched`,
+  stays `staged` and is the next to emit; PLAN-04 follows it (3 shared files with PLAN-03, both run the e2e target).
 
 ## Open Defects
 
