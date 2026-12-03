@@ -177,8 +177,8 @@ with it.
 *The one phone trigger* is `@media (max-width: 767px), (pointer: coarse)` in `tokens.css`: a window narrower than the tablet,
 or a coarse primary pointer at any width (the `pointer` media feature,
 link:https://www.w3.org/TR/mediaqueries-4/#pointer[Media Queries Level 4]). A tablet or a laptop with a touch screen as its
-primary pointer gets 44 px targets at every width; a desktop window with a mouse stays compact down to 768 px. The trigger raises `--target-min` and `--control-height`; `Toggle`, `SegmentedControl`, `CheckboxGroup` and a
-`Link` with `touchTarget` take their size from the tokens. The layout of the phone (the bottom bar in place of the rail, the
+primary pointer gets 44 px targets at every width; a desktop window with a mouse stays compact down to 768 px. `Toggle`,
+`SegmentedControl`, `CheckboxGroup` and a `Link` with `touchTarget` take their size from the tokens. The layout of the phone (the bottom bar in place of the rail, the
 one column) still follows the width alone.
 
 A component inside a sheet asks the width of the sheet, never the window's: the frame of a `Sheet` is a size container
@@ -578,10 +578,9 @@ keeps its signature, so no caller needs to know where it stands. The command pal
   2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]).
 * Motion answers an act or marks the one release moment, and the colour answer to a pointer (hover, press) is allowed
   motion too, at `--duration-fast`; under `prefers-reduced-motion` it is off.
-* A target is at least `--target-min`: 24 px, and 44 px under the one phone trigger (a window below 768 px or a coarse
-  pointer; _Tokens_). A link that stands on its own takes its target from `Link`'s `touchTarget` (`true` from the token,
-  `always` 44 px at every width, `flush` 44 px under the trigger while it keeps the height of its line), never from a rule of
-  the view.
+* A target is at least `--target-min` (_Tokens_). A link that stands on its own takes its target from `Link`'s `touchTarget`
+  (`true` from the token, `always` 44 px at every width, `flush` 44 px under the phone trigger while it keeps the height of
+  its line), never from a rule of the view.
 * A busy button stays focusable and says that it cannot be taken now (`aria-disabled`), and ignores clicks until its act has
   run; under the pointer it keeps its look, as the hover rule of every variant leaves out `:disabled` and
   `[aria-disabled='true']`.
