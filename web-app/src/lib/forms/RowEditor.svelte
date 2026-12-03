@@ -4,7 +4,7 @@
   import type { FieldError } from '../api/errors';
   import { t } from '../i18n';
   import { provideForm, useForm, type FormContext } from './context';
-  import { effectiveErrors, isAffectedBy, isWithin, placeOf } from './fieldErrors';
+  import { EVERY_PLACE, effectiveErrors, isAffectedBy, isWithin, placeOf } from './fieldErrors';
   import OtherErrors from './OtherErrors.svelte';
   import SchemaField from './SchemaField.svelte';
   import {
@@ -21,7 +21,8 @@
   /**
    * The editor of one row of a table: the fields of the row's properties (a scalar item is one field), over a copy of
    * the row. What the person changes stays in the copy until they apply it; cancelling leaves the row as it was. The
-   * errors that stand at the row, the server's and the browser's, show at its fields.
+   * errors that stand at the row, the server's and the browser's, show at its fields; a browser error shows once its field
+   * is left, and applying the row counts as leaving every field of it.
    */
   interface Props {
     /** The table. */
@@ -49,6 +50,10 @@
     }),
   );
   let touched: string[] = $state([]);
+  /** The places of the row the person has left, each kept once: their browser errors show. */
+  let left: string[] = $state([]);
+  /** Whether the row is applied: every field of it counts as left. */
+  let applied = $state(false);
 
   // A row that was changed and not applied is content a page that is left would lose: the form is told while it holds it.
   $effect(() => {
@@ -76,7 +81,12 @@
       : rowServer.filter((error) => !touched.some((place) => isAffectedBy(place, error.pointer))),
   );
   let shown = $derived(
-    effectiveErrors(standing, validateWith(parent.root, item.schema, draft), touched),
+    effectiveErrors(
+      standing,
+      validateWith(parent.root, item.schema, draft),
+      touched,
+      parent.showMissing || applied ? EVERY_PLACE : left,
+    ),
   );
   let known = $derived(fieldPointers(parent.root, draft, item));
   /**
@@ -116,24 +126,56 @@
     hasErrorWithin: (pointer) =>
       placed.some((error) => error.place !== null && isWithin(pointer, error.place)),
     isMissing: (pointer) => parent.showMissing && missing.has(pointer),
+    leave(place) {
+      if (!left.includes(place)) left = [...left, place];
+    },
     serverErrors: () => rowServer,
   };
   provideForm(context);
+
+  /**
+   * Applies the row: it counts as leaving every field of the row, and the form is told that the row (or the table, for a
+   * row that is added) was left, so that the row's browser errors show at the table.
+   */
+  function apply(): void {
+    applied = true;
+    parent.leave?.(prefix ?? node.pointer);
+    onapply($state.snapshot(draft));
+  }
 
   let fields = $derived(item.kind === 'section' ? childNodes(item, parent.root) : [item]);
   let fieldsElement: HTMLElement | undefined = $state();
 
   /**
-   * The first field of the row, which the dialog around the editor gives the focus when it opens (`initialFocus`).
+   * @param control a candidate control of the row
+   * @param within the element of the row's fields
+   * @returns whether the control can take the focus: it is not `disabled`, and neither it nor an ancestor up to the
+   * editor is `hidden` or `inert`
+   */
+  function canTakeFocus(control: HTMLElement, within: HTMLElement): boolean {
+    if (control.matches(':disabled')) return false;
+    for (let node: HTMLElement | null = control; node && node !== within; node = node.parentElement) {
+      if (node.hasAttribute('hidden') || node.hasAttribute('inert')) return false;
+    }
+    return true;
+  }
+
+  /**
+   * The first field of the row, which the dialog around the editor gives the focus when it opens (`initialFocus`): the
+   * first control in document order that can take the focus, skipping one that is `disabled`, `hidden` or `inert` or
+   * stands inside a `hidden` or `inert` ancestor.
    *
-   * @returns the first control of the row's fields, or `undefined` before the editor is drawn
+   * @returns the first control of the row's fields that can take the focus, or `undefined` before the editor is drawn
+   * and when no control can
    */
   export function firstField(): HTMLElement | undefined {
-    return (
-      fieldsElement?.querySelector<HTMLElement>(
+    const within = fieldsElement;
+    if (!within) return undefined;
+    return [
+      ...within.querySelectorAll<HTMLElement>(
         'input:not([type="hidden"]), select, textarea, button, [tabindex]:not([tabindex="-1"])',
-      ) ?? undefined
-    );
+      ),
+    ].find((control) => canTakeFocus(control, within));
   }
 </script>
 
@@ -146,7 +188,7 @@
   <OtherErrors errors={unplaced} testId="row-other-errors" />
   <div class="editor__acts">
     <Button variant="ghost" onclick={oncancel}>{$t('common.cancel')}</Button>
-    <Button variant="primary" onclick={() => onapply($state.snapshot(draft))}
+    <Button variant="primary" onclick={apply}
       >{index === null ? $t('form.table.editor.add-act') : $t('form.table.editor.apply')}</Button
     >
   </div>
