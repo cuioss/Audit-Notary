@@ -205,8 +205,8 @@
   /* A list column lies on the desk; it stays in view while the sheet beside it scrolls. */
   .triage__column--list {
     position: sticky;
-    inset-block-start: calc(var(--bar-height) + var(--space-5));
-    max-block-size: calc(100dvh - var(--bar-height) - var(--space-10));
+    inset-block-start: calc(var(--top-bar-height) + var(--space-5));
+    max-block-size: calc(100dvh - var(--top-bar-height) - var(--space-10));
     overflow-y: auto;
     padding-inline-end: var(--space-3);
     scrollbar-gutter: stable;
@@ -229,7 +229,7 @@
 
   .triage__strip {
     position: sticky;
-    inset-block-start: calc(var(--bar-height) + var(--space-5));
+    inset-block-start: calc(var(--top-bar-height) + var(--space-5));
     flex: 0 0 var(--strip-width);
     /* A long name of a hidden level is clipped in the strip; it never widens the strip past the window's measure. */
     min-inline-size: 0;
@@ -238,7 +238,7 @@
 
   .triage__return {
     position: sticky;
-    inset-block-start: calc(var(--bar-height) + var(--space-5));
+    inset-block-start: calc(var(--top-bar-height) + var(--space-5));
     flex: 0 0 44px;
     padding-inline-start: var(--space-2);
   }

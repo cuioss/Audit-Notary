@@ -72,7 +72,7 @@
   .sheet__status {
     grid-area: status;
     position: sticky;
-    inset-block-start: var(--bar-height);
+    inset-block-start: var(--top-bar-height);
     z-index: var(--layer-sticky);
     padding: var(--space-3) var(--space-5);
     background-color: var(--color-bg-subtle);

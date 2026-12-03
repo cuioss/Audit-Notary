@@ -2776,6 +2776,50 @@ test.describe('the shell bars at 390 px', () => {
 });
 
 /**
+ * The bottom bar at 320 px, where the label "Threat models" takes two lines (tokens.css, `--bar-height`, the least
+ * height; shell/barHeight.ts): the bar grows around its items, and the page stands clear of the height it really has.
+ */
+test.describe('the bottom bar at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('grows around a wrapped label, and the scroll padding follows its height', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, '/');
+    await expect(page.locator('.bottom-bar')).toBeVisible();
+    const geometry = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector('.bottom-bar').getBoundingClientRect();
+        const items = [...document.querySelectorAll('.bottom-bar__item')];
+        return {
+          top: bar.top,
+          bottom: bar.bottom,
+          height: bar.height,
+          tallestLabel: Math.max(
+            ...items.map((item) => item.querySelector(':scope > span:last-child').offsetHeight),
+          ),
+          items: items.map((item) => {
+            const box = item.getBoundingClientRect();
+            return { top: box.top, bottom: box.bottom };
+          }),
+          padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+        };
+      });
+    const drawn = await geometry();
+    // The case the bar grows for: a label of two lines of 20 px.
+    expect(drawn.tallestLabel).toBeGreaterThanOrEqual(39);
+    expect(drawn.height).toBeGreaterThan(56);
+    for (const item of drawn.items) {
+      expect(item.top).toBeGreaterThanOrEqual(drawn.top - 0.5);
+      expect(item.bottom).toBeLessThanOrEqual(drawn.bottom + 0.5);
+    }
+    await expect.poll(async () => (await geometry()).padding).toBeCloseTo(drawn.height, 0);
+  });
+});
+
+/**
  * The phone trigger is a narrow window or a coarse pointer (tokens.css): a tablet held at 1024 px keeps the rail, yet
  * its targets are 44 px, and the top bar keeps its height around them.
  */

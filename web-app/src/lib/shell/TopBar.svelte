@@ -7,6 +7,7 @@
   import { t } from '../i18n';
   import { session } from '../stores/app';
   import { breadcrumb } from '../stores/breadcrumb';
+  import { publishBarHeight } from './barHeight';
 
   /**
    * The top bar: where the user is — the lens and the path below it, the page's one breadcrumb — the search and the
@@ -38,7 +39,7 @@
   }
 </script>
 
-<header class="top-bar">
+<header class="top-bar" {@attach publishBarHeight('top')}>
   <nav class="top-bar__where" aria-label={$t('shell.breadcrumb')}>
     <ol class="crumbs">
       <li class="crumbs__step crumbs__step--lens">
@@ -99,11 +100,12 @@
     justify-content: space-between;
     gap: var(--space-4);
     /*
-     * An exact height, so what stands clear of the bar (a sticky band, the scroll padding) stands exactly below it; the
-     * controls are centred in it, and a 44 px target of the phone trigger fits.
+     * At least the bar height, in which a 44 px target of the phone trigger fits, centred; it grows with its controls
+     * when the reader's default font is larger. What stands clear of the bar (a sticky band, the scroll padding) takes
+     * the height it really has, `--top-bar-height` (barHeight.ts).
      */
-    block-size: var(--bar-height);
-    padding: 0 var(--space-6);
+    min-block-size: var(--bar-height);
+    padding: var(--space-1) var(--space-6);
     /* Opaque: the page never shows through the bar it scrolls under. */
     background-color: var(--color-bg-app);
     border-block-end: 1px solid var(--color-border);

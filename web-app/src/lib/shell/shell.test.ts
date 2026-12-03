@@ -523,8 +523,26 @@ describe('AppShell', () => {
 describe('shell geometry', () => {
   const source = (name: string) => fs.readFileSync(path.resolve(__dirname, name), 'utf8');
 
-  it.each(['TopBar.svelte', 'BottomBar.svelte'])('%s is as high as --bar-height', (name) => {
-    expect(source(name)).toContain('block-size: var(--bar-height)');
+  it.each([
+    ['TopBar.svelte', 'top'],
+    ['BottomBar.svelte', 'bottom'],
+  ])(
+    '%s is at least --bar-height high, grows with its content and publishes its height',
+    (name, bar) => {
+      const text = source(name);
+      expect(text).toContain('min-block-size: var(--bar-height)');
+      expect(text).not.toMatch(/[^-]block-size: var\(--bar-height\)/);
+      expect(text).toContain(`{@attach publishBarHeight('${bar}')}`);
+    },
+  );
+
+  it.each([
+    ['../components/Sheet.svelte', 1],
+    ['../templates/TriagePage.svelte', 4],
+  ])('%s stands clear of the top bar by the height it really has', (name, uses) => {
+    const text = source(name);
+    expect(text.match(/var\(--top-bar-height\)/g)).toHaveLength(uses);
+    expect(text).not.toContain('var(--bar-height)');
   });
 
   it('draws the top bar opaque, without a mix or a blur behind it', () => {

@@ -59,11 +59,11 @@
 
 /*
  * A focused element or an anchor scrolled into view stands clear of the sticky top bar, and on the phone of the bottom
- * bar too (tokens.css, `--bar-height`).
+ * bar too, by the height each bar really has (tokens.css, `--top-bar-height` and `--bottom-bar-height`).
  */
 html {
   height: 100%;
-  scroll-padding-block: var(--bar-height);
+  scroll-padding-block: var(--top-bar-height) var(--bottom-bar-height);
   font-size: 100%;
   color: var(--color-text-primary);
   background-color: var(--color-bg-app);

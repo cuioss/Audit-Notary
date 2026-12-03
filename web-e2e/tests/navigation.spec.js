@@ -272,6 +272,44 @@ test.describe('the shell at 1024 px', () => {
     expect(Math.round(sizes.rail)).toBe(sizes.window);
     expect(Math.round(sizes.bar)).toBe(56);
   });
+
+  /*
+   * A reader's default font of 32 px (the root font size; base.css sets it as 100 %): the search and the sign-out need
+   * about 66 px, more than the least height of 56 px. The bar grows around them, and the scroll padding and the sticky
+   * status of a sheet stand clear of the height it really has (shell/barHeight.ts).
+   */
+  test('grows the top bar around its controls at a 32 px default font', async ({ page }) => {
+    await login(page, '/samm/payments/2026-q4/sm');
+    await expect(page.getByTestId('sign-out')).toBeVisible();
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px'));
+    const geometry = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector('.top-bar').getBoundingClientRect();
+        const status = document.querySelector('.sheet__status');
+        return {
+          top: bar.top,
+          bottom: bar.bottom,
+          height: bar.height,
+          controls: ['search-open', 'sign-out'].map((id) => {
+            const box = document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect();
+            return { id, top: box.top, bottom: box.bottom, height: box.height };
+          }),
+          padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+          sticky: status ? parseFloat(getComputedStyle(status).top) : null,
+        };
+      });
+    await expect.poll(async () => (await geometry()).height).toBeGreaterThan(66);
+    const drawn = await geometry();
+    expect(drawn.top).toBeGreaterThanOrEqual(0);
+    for (const control of drawn.controls) {
+      expect(control.height, control.id).toBeGreaterThan(60);
+      expect(control.top, control.id).toBeGreaterThanOrEqual(drawn.top - 0.5);
+      expect(control.bottom, control.id).toBeLessThanOrEqual(drawn.bottom + 0.5);
+    }
+    await expect.poll(async () => (await geometry()).padding).toBeCloseTo(drawn.height, 0);
+    expect(drawn.sticky).not.toBeNull();
+    await expect.poll(async () => (await geometry()).sticky).toBeCloseTo(drawn.height, 0);
+  });
 });
 
 test('the search opens a view', async ({ page }) => {
