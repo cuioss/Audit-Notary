@@ -645,7 +645,8 @@ test.describe('change an entry (UC-CAT-1, UC-CAT-2)', () => {
     await expect(field(page, '/description').getByRole('textbox')).toHaveValue(
       'Takes payments for the web shop, talks to the payment provider and books refunds.',
     );
-    await expect(page.locator('p.sr-only[role="status"]').first()).toContainText(
+    // The sheet has no live region of its own: the polite region of the shell's announcer says who saved.
+    await expect(page.getByTestId('announcer-polite')).toContainText(
       'Jordan Weber saved this entry. What you see is up to date.',
     );
     await expect(page.getByTestId('entry-history')).toContainText('Jordan Weber');

@@ -684,9 +684,11 @@ test.describe('the form and the output of a document type in the editor (UC-KND-
     await clearActs(request);
     const form = page.getByTestId('definition-form-preview');
     // The form is folded: it is long, and the output it feeds comes next; it is opened to be read.
-    await expect(page.getByTestId('definition-form-fold')).toContainText('Form of Note');
-    await expect(page.getByTestId('definition-form-fold')).not.toHaveAttribute('open');
-    await expect(form).toBeHidden();
+    const fold = page.getByTestId('definition-form-fold');
+    const toggle = fold.getByRole('heading', { level: 2 }).getByRole('button');
+    await expect(fold).toContainText('Form of Note');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(fold.locator('.disclosure__body')).toHaveAttribute('hidden', 'until-found');
     await openForm(page);
     await expect(page.getByTestId('definition-view')).toContainText(
       'What you type here is sample data and is never saved.',

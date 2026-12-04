@@ -23,9 +23,9 @@ import { noticeText } from './helpers/notices.js';
  */
 const LENS = '/categories/test-note';
 
-/** @returns the line the sheet announces to a screen reader after a step */
+/** @returns the polite region of the shell's announcer, which says the end state of a step */
 function announcement(page) {
-  return page.getByTestId('document-sheet').locator('p.sr-only[role="status"]');
+  return page.getByTestId('announcer-polite');
 }
 
 test.describe('find the documents (UC-DOC-1)', () => {
