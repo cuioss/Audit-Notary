@@ -69,6 +69,8 @@
   let years = $state<IncidentYears | null>(null);
   let list = $state<IncidentYearList | null>(null);
   let incident = $state<IncidentRead | null>(null);
+  /** The sheet key the held incident was read for (`year/incident@at`); a sheet is drawn only under the address it belongs to. */
+  let incidentKey = $state<string | null>(null);
   let schemas = $state<CategorySchema | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let revisionsFailed = $state(false);
@@ -158,12 +160,14 @@
   async function readIncident() {
     const year = yearId;
     const id = incidentId;
+    const state = at;
     if (!year || !id) return;
     const read = ++latestIncident;
     try {
-      const loaded = await apiClient.getIncident(year, id, at);
+      const loaded = await apiClient.getIncident(year, id, state);
       if (read !== latestIncident) return;
       incident = loaded;
+      incidentKey = `${year}/${id}@${state ?? ''}`;
       incidentForbidden = false;
       succeed('incident');
       void readRevisions(year, loaded.id);
@@ -241,6 +245,7 @@
       latestIncident += 1;
       latestRevisions += 1;
       incident = null;
+      incidentKey = null;
       revisions = null;
       revisionsFailed = false;
       // An incident or an earlier state that was missing must not keep the page at "not found" for the next address,
@@ -390,7 +395,9 @@
         {/key}
       {:else if incidentForbidden}
         {@render blocked()}
-      {:else if incident && schema}
+      {:else if incident && schema && incidentKey === sheetKey}
+        <!-- The incident read for another address is never drawn under this one: its sheet would take the choices meant
+             for the sheet of the answer (the revision a picker was asked for). -->
         {#key sheetKey}
           <IncidentSheet
             {incident}
@@ -401,6 +408,7 @@
             {revisionsFailed}
             onrefresh={() => void readIncident()}
             {onnavigate}
+            keepFocus
           />
         {/key}
       {:else}

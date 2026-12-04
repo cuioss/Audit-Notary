@@ -80,6 +80,11 @@
      * the focus where it is (a choice of a tab only changes what the sheet shows).
      */
     onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice of a revision keeps the focus across the navigation: the lens whose revision choice re-keys the
+     * sheet sets it, so the heading of the new sheet keeps the focus it takes.
+     */
+    keepFocus?: boolean;
   }
 
   let {
@@ -91,6 +96,7 @@
     revisionsFailed = false,
     onrefresh,
     onnavigate,
+    keepFocus = false,
   }: Props = $props();
 
   const PANEL = 'incident-stage-panel';
@@ -726,6 +732,7 @@
           failed={revisionsFailed}
           {reading}
           {onnavigate}
+          {keepFocus}
           addressFor={(ref) =>
             incidentAddress(incident.year, incident.id, {
               at: ref ?? undefined,

@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
-import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
 
 /**
@@ -324,6 +325,46 @@ describe('the address of an incident', () => {
     });
     expect(await screen.findByTestId('incident-list')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found-view')).toBeNull();
+  });
+
+  describe('a choice of an earlier state', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    it('draws the sheet of the chosen state only, whose heading takes the focus and is announced', async () => {
+      await useProfile('workshop', 'en');
+      const onnavigate = vi.fn();
+      const params = { year: '2026', incident: OUTAGE };
+      const view = render(IncidentsView, {
+        route: 'incidents.incident',
+        params,
+        query: {},
+        onnavigate,
+      });
+      await screen.findByTestId('incident-sheet');
+      const ref = await chooseEarlierState();
+      expect(onnavigate).toHaveBeenCalledTimes(1);
+      const [href, options] = onnavigate.mock.calls[0];
+      expect(options).toEqual({ keepFocus: true });
+      const address = new URL(href, 'http://localhost');
+      expect(address.pathname).toBe(`/incidents/2026/${OUTAGE}`);
+      expect(address.searchParams.get('at')).toBe(ref);
+      // The router moves to the address: the incident of the current state is never drawn under it.
+      await view.rerender({ query: Object.fromEntries(address.searchParams) });
+      const stale = screen.queryByTestId('incident-sheet');
+      if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+      await vi.waitFor(() =>
+        expect(
+          within(screen.getByTestId('incident-sheet')).getByRole('heading', { level: 1 }),
+        ).toHaveFocus(),
+      );
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+    });
   });
 
   it('opens the sheet of an earlier year, which is read only for a person with the read right', async () => {

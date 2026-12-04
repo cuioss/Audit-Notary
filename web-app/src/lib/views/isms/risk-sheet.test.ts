@@ -213,7 +213,7 @@ describe('the earlier releases', () => {
     const picker = await screen.findByTestId('revision-select');
     await vi.waitFor(() => expect(within(picker).getAllByRole('option').length).toBeGreaterThan(2));
     await fireEvent.change(picker, { target: { value: 'v2' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-004?at=v2');
+    expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-004?at=v2', { keepFocus: true });
   });
 
   it('reads a release typeset and read-only, with the date it held and no standing against today', async () => {

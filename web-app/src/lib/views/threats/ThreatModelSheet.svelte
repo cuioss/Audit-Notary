@@ -85,8 +85,13 @@
     revisionsFailed?: boolean;
     /** Called when the view should read the model again: after a save, a step, a release meanwhile. */
     onrefresh: () => void;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where the sheet put it. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice of a revision keeps the focus across the navigation: the lens whose revision choice re-keys the
+     * sheet sets it, so the heading of the new sheet keeps the focus it takes.
+     */
+    keepFocus?: boolean;
   }
 
   let {
@@ -97,6 +102,7 @@
     revisionsFailed = false,
     onrefresh,
     onnavigate,
+    keepFocus = false,
   }: Props = $props();
 
   let busy = $state<string | null>(null);
@@ -819,6 +825,7 @@
           failed={revisionsFailed}
           {reading}
           {onnavigate}
+          {keepFocus}
           addressFor={(ref) => modelAddress(model.service.id, model.model, ref ?? undefined)}
         />
       </section>

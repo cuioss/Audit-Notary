@@ -50,8 +50,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `at` of an earlier state, `recipe` of the wizard. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it.
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();
@@ -60,6 +63,8 @@
   let forbidden = $state(false);
   let service = $state<ThreatModelService | null>(null);
   let model = $state<ThreatModelRead | null>(null);
+  /** The sheet key the held model was read for (`service/model@at`); a sheet is drawn only under the address it belongs to. */
+  let modelKey = $state<string | null>(null);
   let schemas = $state<CategorySchema | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let revisionsFailed = $state(false);
@@ -136,12 +141,14 @@
   async function readModel() {
     const serviceId = params.service;
     const segment = params.model;
+    const at = query.at;
     if (!serviceId || !segment) return;
     const read = ++latestModel;
     try {
-      const loaded = await apiClient.getThreatModel(serviceId, segment, query.at);
+      const loaded = await apiClient.getThreatModel(serviceId, segment, at);
       if (read !== latestModel) return;
       model = loaded;
+      modelKey = `${serviceId}/${segment}@${at ?? ''}`;
       succeed('model');
       void readRevisions(loaded.id);
     } catch (error) {
@@ -212,6 +219,7 @@
       latestModel += 1;
       latestRevisions += 1;
       model = null;
+      modelKey = null;
       revisions = null;
       revisionsFailed = false;
       // A model or an earlier state that was missing must not keep the page at "not found" for the next address.
@@ -353,7 +361,9 @@
         />
       {:else if level.key.startsWith('service:')}
         <ServiceColumn {service} selected={params.model ?? null} {canCreate} />
-      {:else if model && schema}
+      {:else if model && schema && modelKey === sheetKey}
+        <!-- The model read for another address is never drawn under this one: its sheet would take the choices meant for
+             the sheet of the answer (the revision a picker was asked for). -->
         {#key sheetKey}
           <ThreatModelSheet
             {model}
@@ -363,6 +373,7 @@
             {revisionsFailed}
             onrefresh={() => void readModel()}
             {onnavigate}
+            keepFocus
           />
         {/key}
       {:else}

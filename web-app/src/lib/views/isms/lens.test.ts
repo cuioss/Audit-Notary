@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { documentAddress } from '../../isms/model';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
-import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
 
 /**
@@ -285,6 +287,43 @@ describe('the document in the chain', () => {
     await open('release', 'isms.document', {}, { ismsdocument: POLICY });
     expect((await screen.findAllByTestId('isms-forbidden')).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('document-sheet')).toBeNull();
+  });
+
+  describe('a choice of an earlier state', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    it('draws the sheet of the chosen state only, whose heading takes the focus and is announced', async () => {
+      await useProfile('workshop', 'en');
+      const onnavigate = vi.fn();
+      const view = render(IsmsView, {
+        route: 'isms.document',
+        params: { ismsdocument: POLICY },
+        query: {},
+        onnavigate,
+      });
+      await screen.findByTestId('document-sheet');
+      const ref = await chooseEarlierState();
+      expect(onnavigate).toHaveBeenCalledTimes(1);
+      expect(onnavigate).toHaveBeenLastCalledWith(documentAddress(POLICY, ref), {
+        keepFocus: true,
+      });
+      // The router moves to the address: the document of the current state is never drawn under it.
+      await view.rerender({ query: { at: ref } });
+      const stale = screen.queryByTestId('document-sheet');
+      if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+      await vi.waitFor(() =>
+        expect(
+          within(screen.getByTestId('document-sheet')).getByRole('heading', { level: 1 }),
+        ).toHaveFocus(),
+      );
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+    });
   });
 });
 

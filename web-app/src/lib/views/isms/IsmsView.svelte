@@ -52,8 +52,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `kind` of the list and of a new document, `at` of an earlier state. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it.
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();
@@ -68,6 +71,8 @@
   let forbidden = $derived(lists.documentsForbidden);
   let schemas = $state<CategorySchema | null>(null);
   let doc = $state<DocumentRead | null>(null);
+  /** The sheet key the held document was read for (`id@at`); a sheet is drawn only under the address it belongs to. */
+  let docKey = $state<string | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let revisionsFailed = $state(false);
   /** The address names a document or an earlier state that does not exist; it goes with the address. */
@@ -122,12 +127,14 @@
 
   async function readDocument() {
     const id = documentId;
+    const state = at;
     if (!id) return;
     const read = ++latestRead;
     try {
-      const loaded = await apiClient.getDocument(DOCUMENTS_REPOSITORY, id, at);
+      const loaded = await apiClient.getDocument(DOCUMENTS_REPOSITORY, id, state);
       if (read !== latestRead) return;
       doc = loaded;
+      docKey = `${id}@${state ?? ''}`;
       documentForbidden = false;
       succeed('document');
       void readRevisions(loaded);
@@ -203,6 +210,7 @@
       latestRead += 1;
       latestRevisions += 1;
       doc = null;
+      docKey = null;
       revisions = null;
       revisionsFailed = false;
       missing = false;
@@ -352,7 +360,9 @@
         {/key}
       {:else if documentForbidden}
         {@render blocked()}
-      {:else if doc && schema}
+      {:else if doc && schema && docKey === sheetKey}
+        <!-- The document read for another address is never drawn under this one: its sheet would take the choices meant
+             for the sheet of the answer (the revision a picker was asked for). -->
         {#key sheetKey}
           <DocumentSheet
             document={doc}
@@ -363,6 +373,7 @@
             {revisionsFailed}
             onrefresh={() => void readDocument()}
             {onnavigate}
+            keepFocus
             addressFor={(ref) => documentAddress(doc!.id, ref)}
             releaseAddress={releaseAddress(doc.id)}
             moreFacts={reviewFact}
