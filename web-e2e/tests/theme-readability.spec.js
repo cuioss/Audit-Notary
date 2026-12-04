@@ -1585,7 +1585,9 @@ const WIZARD_STATES = [
     'recipe-step',
     'step-next',
     async (page) => {
+      // A browser error shows once its field is left.
       await stepField(page, 'Name').fill('x'.repeat(201));
+      await stepField(page, 'Name').blur();
       await expect(page.getByTestId('step-next')).toHaveAttribute('aria-disabled', 'true');
     },
   ],

@@ -24,9 +24,17 @@ function errorOf(label: string): string {
   );
 }
 
+/** Leaves every field of the form, as the person would by moving through it: the errors of the browser show. */
+async function leaveEveryField(): Promise<void> {
+  for (const element of document.querySelectorAll<HTMLElement>('.field[data-pointer]')) {
+    await fireEvent.focusOut(element);
+  }
+}
+
 describe('the errors of the browser', () => {
   it('shows every constraint broken once, at its field, in words', async () => {
     await open('form-validation', { ...BROKEN_VALIDATION });
+    await leaveEveryField();
     expect(errorOf('Code')).toBe('This does not have the expected form.');
     expect(errorOf('Title')).toBe('This text is too short.');
     expect(errorOf('Severity')).toBe('Choose one of the offered values.');
@@ -46,6 +54,8 @@ describe('the errors of the browser', () => {
 
   it('checks a field again when it changes, and never stops the form for a format', async () => {
     const { onchange } = await open('form-validation', { ...BROKEN_VALIDATION });
+    await fireEvent.focusOut(field('Title'));
+    await fireEvent.focusOut(field('Link'));
     await fireEvent.input(field('Title'), { target: { value: 'A title' } });
     expect(errorOf('Title')).toBe('');
     await fireEvent.input(field('Title'), { target: { value: 'No' } });
@@ -94,6 +104,7 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
   it('takes the error of a field away when the field changes, and checks it again', async () => {
     await open('test-note', { ...CLEAN_NOTE }, { errors: REFUSAL });
     await fireEvent.input(field('Related document'), { target: { value: 'not a link' } });
+    await fireEvent.focusOut(field('Related document'));
     expect(errorOf('Related document')).toBe('The format may not be right. You can still save.');
     await fireEvent.input(field('Related document'), { target: { value: 'service:ledger' } });
     expect(errorOf('Related document')).toBe('');
@@ -169,9 +180,9 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
     await open('form-sections', { scope: { tags: ['a'] } });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
     const dialog = await screen.findByRole('dialog', { name: 'Tags: row 1' });
-    await fireEvent.input(within(dialog).getByLabelText(/^Tags/), {
-      target: { value: 'x'.repeat(31) },
-    });
+    const tag = within(dialog).getByLabelText(/^Tags/);
+    await fireEvent.input(tag, { target: { value: 'x'.repeat(31) } });
+    await fireEvent.focusOut(tag);
     expect(dialog).toHaveTextContent('This text is too long.');
     expect(within(dialog).queryByTestId('row-other-errors')).toBeNull();
   });

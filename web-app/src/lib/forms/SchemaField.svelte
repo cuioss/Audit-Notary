@@ -118,6 +118,19 @@
   function typeText(typed: string): void {
     form.change(node.pointer, typed === '' ? undefined : typed);
   }
+
+  /**
+   * Tells the form that the person has left the field, so that its browser errors show. A move of the focus within the
+   * field (to a picker's list, into the row editor of a table) is no leaving.
+   *
+   * @param event the `focusout` at the field's wrapper
+   */
+  function leaveField(event: FocusEvent): void {
+    const wrapper = event.currentTarget;
+    const next = event.relatedTarget;
+    if (wrapper instanceof Node && next instanceof Node && wrapper.contains(next)) return;
+    form.leave?.(node.pointer);
+  }
 </script>
 
 {#if absent}
@@ -144,7 +157,11 @@
     </div>
   </section>
 {:else if node.kind === 'table'}
-  <div class={['field', form.wide === true && 'field--wide']} data-pointer={node.pointer}>
+  <div
+    class={['field', form.wide === true && 'field--wide']}
+    data-pointer={node.pointer}
+    onfocusout={leaveField}
+  >
     <TableField {node} {label} {hints} {error} {reading} {untitled} />
   </div>
 {:else if reading || node.kind === 'plain'}
@@ -162,7 +179,7 @@
     {#if error}<p class="field__error">{error}</p>{/if}
   </div>
 {:else}
-  <div class="field" data-pointer={node.pointer}>
+  <div class="field" data-pointer={node.pointer} onfocusout={leaveField}>
     {#if node.kind === 'text' && node.schema['x-free-text'] === true}
       <TextArea
         {label}

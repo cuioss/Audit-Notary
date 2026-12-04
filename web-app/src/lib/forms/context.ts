@@ -59,6 +59,13 @@ export interface FormContext {
    * @returns the call that tells that the changes are applied or given up
    */
   holdDraft?(): () => void;
+  /**
+   * Tells the form that the person has left the field at this place: its browser errors show from now on, and follow
+   * every input after it. Absent, nothing is told.
+   *
+   * @param place the pointer of the field that was left
+   */
+  leave?(place: string): void;
   /** @returns the errors of the server that still stand, with pointers into this context's value; `null` before an answer */
   serverErrors(): FieldError[] | null;
 }

@@ -4,7 +4,32 @@ import { field, last, open } from './formHarness';
 import type { JsonObject } from './schema';
 import { CLEAN_NOTE } from './testkit';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** @returns whether an element stands in the field of a pointer of a row */
+function inField(element: Element, pointer: string): boolean {
+  return element.closest<HTMLElement>('.field[data-pointer]')?.dataset.pointer === pointer;
+}
+
+/**
+ * Makes the controls a test names unable to take the focus the way the DOM says so: `:disabled` matches them. jsdom draws
+ * no control of a generated form disabled, so the test marks one.
+ *
+ * @param disabled whether a control counts as disabled
+ */
+function disable(disabled: (control: Element) => boolean): void {
+  const matches = Element.prototype.matches;
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+    this: Element,
+    selector: string,
+  ) {
+    if (selector === ':disabled' && disabled(this)) return true;
+    return matches.call(this, selector);
+  });
+}
 
 /** @returns the rows of a table as the texts of their cells */
 function cells(table: HTMLElement): string[][] {
@@ -103,6 +128,44 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add row' }));
     const added = await editor('Actions: new row');
     await waitFor(() => expect(within(added).getByLabelText(/^What/)).toHaveFocus());
+  });
+
+  it('puts the focus on the first control of the row that can take it, past a disabled one', async () => {
+    disable((control) => control.tagName === 'INPUT' && inField(control, '/what'));
+    await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    const dialog = await editor('Actions: row 2');
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Who/)).toHaveFocus());
+  });
+
+  it('puts the focus past a control inside a hidden or inert ancestor', async () => {
+    for (const attribute of ['hidden', 'inert']) {
+      const hasAttribute = Element.prototype.hasAttribute;
+      const spy = vi.spyOn(Element.prototype, 'hasAttribute').mockImplementation(function (
+        this: Element,
+        name: string,
+      ) {
+        if (name === attribute && this.matches('.field[data-pointer="/what"]')) return true;
+        return hasAttribute.call(this, name);
+      });
+      const { unmount } = await open('test-note', { ...CLEAN_NOTE });
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+      const dialog = await editor('Actions: row 2');
+      await waitFor(() => expect(within(dialog).getByLabelText(/^Who/)).toHaveFocus());
+      spy.mockRestore();
+      unmount();
+    }
+  });
+
+  it('gives no field of the row the focus when none can take it', async () => {
+    disable((control) => control.closest('.editor__fields') !== null);
+    await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    const dialog = await editor('Actions: row 2');
+    const fields = dialog.querySelector('.editor__fields') as HTMLElement;
+    // The focus moves after the dialog is drawn: give it that time, then no field may hold it.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(fields.contains(document.activeElement)).toBe(false);
   });
 
   it('asks before a removal in the layout of a danger confirmation: the way out first, then the danger act', async () => {
@@ -331,6 +394,32 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(cells(list)).toEqual([['b.pdf'], ['c.pdf']]);
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
     expect(last(onchange).rows).toEqual([{ label: 'one', attachments: ['b.pdf', 'c.pdf'] }]);
+  });
+
+  it('shows the error of the browser in the row editor only once its field is left', async () => {
+    await open('form-sections', { scope: { tags: ['a'] } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Tags: row 1');
+    const tag = within(dialog).getByLabelText(/^Tags/);
+    await fireEvent.input(tag, { target: { value: 'x'.repeat(31) } });
+    expect(dialog).not.toHaveTextContent('This text is too long.');
+    await fireEvent.focusOut(tag);
+    expect(dialog).toHaveTextContent('This text is too long.');
+    await fireEvent.input(tag, { target: { value: 'short' } });
+    expect(dialog).not.toHaveTextContent('This text is too long.');
+  });
+
+  it('counts applying a row as leaving every field of it, so the row is flagged at the table', async () => {
+    await open('form-sections', { scope: { tags: ['a', 'b'] } });
+    const tags = table('/scope/tags');
+    await fireEvent.click(within(tags).getAllByRole('button', { name: 'Edit row 1' })[0]);
+    const dialog = await editor('Tags: row 1');
+    await fireEvent.input(within(dialog).getByLabelText(/^Tags/), {
+      target: { value: 'x'.repeat(31) },
+    });
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
+    await waitFor(() => expect(within(tags).getByTestId('row-error-0')).toBeInTheDocument());
+    expect(within(tags).queryByTestId('row-error-1')).toBeNull();
   });
 
   it('shows what no component edits as plain data and never changes it', async () => {
