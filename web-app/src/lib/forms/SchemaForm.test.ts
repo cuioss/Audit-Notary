@@ -403,7 +403,7 @@ describe('SchemaForm: when the errors of the browser show (AUN-WEB-4, Validation
     const typed = onchange.mock.calls.length;
     expect(lastState(onchange).errors).toEqual([]);
     await fireEvent.focusOut(field('Title'));
-    expect(onchange.mock.calls.length).toBe(typed + 1);
+    expect(onchange.mock.calls).toHaveLength(typed + 1);
     expect(last(onchange)).toEqual({ title: 'No' });
     expect(lastState(onchange).errors).toEqual([
       expect.objectContaining({ pointer: '/title', code: 'MIN_LENGTH' }),
@@ -416,7 +416,7 @@ describe('SchemaForm: when the errors of the browser show (AUN-WEB-4, Validation
     const typed = onchange.mock.calls.length;
     await fireEvent.focusOut(field('Title'));
     await fireEvent.focusOut(field('Code'));
-    expect(onchange.mock.calls.length).toBe(typed);
+    expect(onchange.mock.calls).toHaveLength(typed);
   });
 
   it('reports nothing for a leave once a refused transition shows every error already', async () => {
