@@ -868,6 +868,55 @@ describe('ScopeSheet, the roadmap', () => {
     render(ScopeSheet, { scope });
     expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
   });
+
+  it('keeps the retry of the model in reach while it reads, then gives the targets the focus', async () => {
+    await useProfile('workshop');
+    const { scope } = await read('payments', '2026-q4');
+    const model = await loadModel(scope.modelVersion);
+    clearModels();
+    let answer: (value: SammModel) => void = () => {};
+    vi.spyOn(apiClient, 'getSammModel')
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    render(ScopeSheet, { scope });
+    const retry = await screen.findByTestId('model-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    // While the read runs, the act that was pressed stays in the page, busy, and keeps the focus.
+    expect(screen.getByTestId('model-retry')).toBe(retry);
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    expect(retry).toHaveFocus();
+    answer(model);
+    const heading = await screen.findByRole('heading', { name: 'Targets' });
+    await vi.waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  it('keeps the retry of the trend in reach while it reads, then gives the trend the focus', async () => {
+    await useProfile('workshop');
+    const { scope } = await read('payments', '2026-q4');
+    const real = apiClient.getSammTrend.bind(apiClient);
+    let go: () => void = () => {};
+    const held = new Promise<void>((resolve) => (go = resolve));
+    vi.spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementationOnce(async (id) => {
+        await held;
+        return real(id);
+      });
+    render(ScopeSheet, { scope });
+    const retry = await screen.findByTestId('trend-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    expect(screen.getByTestId('trend-retry')).toBe(retry);
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    expect(retry).toHaveFocus();
+    go();
+    await vi.waitFor(() => expect(screen.queryByTestId('trend-failure')).toBeNull());
+    const heading = within(screen.getByTestId('trend')).getByRole('heading', {
+      name: 'Overall score over time',
+    });
+    await vi.waitFor(() => expect(heading).toHaveFocus());
+  });
 });
 
 describe('the entries to the forms', () => {

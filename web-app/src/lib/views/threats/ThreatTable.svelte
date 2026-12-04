@@ -518,7 +518,9 @@
         value: categorySlug(name),
         label: $t(`threats.category.${categorySlug(name)}`),
       }))}
-      values={kinds.map((name) => categorySlug(name))}
+      values={kinds
+        .filter((name) => (STRIDE_CATEGORIES as readonly string[]).includes(name))
+        .map((name) => categorySlug(name))}
       onchange={chooseKinds}
       testId="{testId}-category"
     />

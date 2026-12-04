@@ -65,6 +65,8 @@
     const scopeId = params.scope;
     const assessmentId = params.assessment;
     failure = null;
+    // The comparison of an earlier read belongs to that release: it is never drawn under the labels of the next one.
+    comparison = null;
     try {
       const loadedScope = await apiClient.getSammScope(scopeId);
       if (read !== latest) return;
@@ -109,8 +111,9 @@
   });
 
   $effect(() => {
+    // An address that leads nowhere has no path: the scope of an earlier address is not drawn over the not-found view.
     breadcrumb.set(
-      scope && summary
+      !missing && scope && summary
         ? [
             { label: scope.title, href: `/samm/${scope.id}` },
             { label: summary.title, href: base },

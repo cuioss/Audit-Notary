@@ -251,6 +251,41 @@ describe('ScopeSheet', () => {
     expect(dashes).toHaveLength(0);
   });
 
+  it('tells the owner again whether a due day is half typed when the roadmap is replaced, and nothing once gone', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const due = scope.targets.ta.due as string;
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete });
+    // A new editor starts with nothing half typed, and says so.
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    const field = screen.getByTestId('targets-ta-due') as HTMLInputElement;
+    Object.defineProperty(field, 'validity', { value: { badInput: true }, configurable: true });
+    await fireEvent.input(field, { target: { value: '' } });
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // Another practice changes: the typing in this field stands, and so does the flag.
+    await view.rerender({
+      model,
+      targets: { ...scope.targets, sm: { target: 3 } },
+      onincomplete,
+    });
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // The roadmap brings another day for the practice: what was typed is gone, and so is the flag.
+    await view.rerender({
+      model,
+      targets: { ...scope.targets, ta: { ...scope.targets.ta, due: `${due.slice(0, 4)}-12-31` } },
+      onincomplete,
+    });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    await fireEvent.input(screen.getByTestId('targets-ta-due'), { target: { value: '' } });
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // Read only, nothing is waited for.
+    await view.rerender({ model, targets: scope.targets, readonly: true, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    await view.rerender({ model, targets: scope.targets, readonly: false, onincomplete });
+    view.unmount();
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
   it('keeps the list semantics of the styled list of assessments (UA-105)', async () => {
     const { scope } = await fixture('workshop');
     render(ScopeSheet, { scope });

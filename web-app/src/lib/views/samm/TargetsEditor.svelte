@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
   import GridTable from '../../components/GridTable.svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import TextField from '../../components/TextField.svelte';
@@ -71,8 +72,8 @@
     return code ? $t(errorKey(code)) : null;
   }
 
-  /** The practices whose due date is half typed. */
-  const incomplete: Record<string, true> = {};
+  /** The practices whose due date is half typed, each with the day the field held when the typing began. */
+  const incomplete: Record<string, string> = {};
 
   /** Tells the owner whether a due date of a practice that has a target is half typed, after the person's input. */
   function reportIncomplete() {
@@ -80,6 +81,21 @@
       !readonly && Object.keys(incomplete).some((practice) => targets[practice] !== undefined),
     );
   }
+
+  // The state is told again whenever what it depends on changes from outside, and on mount: a replaced roadmap or a
+  // read-only one has no half-typed day to wait for, and a new editor starts with none.
+  $effect(() => {
+    void readonly;
+    const current = targets;
+    // A roadmap that brings another day for a practice writes it into the field, and what was typed there is gone.
+    for (const practice of Object.keys(incomplete)) {
+      if ((current[practice]?.due ?? '') !== incomplete[practice]) delete incomplete[practice];
+    }
+    untrack(reportIncomplete);
+  });
+
+  // An editor that is gone holds nothing half typed: the owner's save is not kept waiting for it.
+  onDestroy(() => onincomplete?.(false));
 
   function setTarget(practice: string, text: string) {
     // Without a target there is no due date to finish.
@@ -94,7 +110,7 @@
     // A half-typed date reads as empty; clearing the day then would wipe what the person is typing. It is no change, so
     // the owner is told it is pending instead: leaving asks, and saving waits until it is finished or cleared.
     if ((typed === '' && input.validity.badInput) || (typed !== '' && !isDate(typed))) {
-      incomplete[practice] = true;
+      incomplete[practice] = entry.due ?? '';
       reportIncomplete();
       return;
     }

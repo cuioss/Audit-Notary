@@ -555,4 +555,17 @@ describe('addresses that are no release', () => {
     render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     expect(await findAlert()).toBeInTheDocument();
   });
+
+  it('reads the categories again on Try again when their list failed, and then shows the review', async () => {
+    await useProfile('workshop');
+    const list = await (await fetchRead('workshop', '/api/v1/categories')).json();
+    const getCategories = vi
+      .spyOn(apiClient, 'listCategories')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockResolvedValue(list);
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await fireEvent.click(await screen.findByTestId('release-read-retry'));
+    expect(await screen.findByTestId('release-record')).toBeInTheDocument();
+    expect(getCategories).toHaveBeenCalledTimes(2);
+  });
 });

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import type { DocumentDiff, Status } from '../../api/types';
 import { clearModels } from '../../samm/store';
 import { session, status } from '../../stores/app';
@@ -315,6 +316,29 @@ describe('SammReleaseView', () => {
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     expect(queryAlert()).toBeNull();
     expect(screen.getByTestId('release-act')).toBeInTheDocument();
+  });
+
+  it('draws no breadcrumb for an address that leads nowhere after one that was found', async () => {
+    await prepare('release');
+    const view = render(SammReleaseView, { params: PARAMS });
+    await act();
+    expect(get(breadcrumb)).toHaveLength(3);
+    // The scope of the earlier address still lists an assessment of this id: its path must not stay over the not-found view.
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValueOnce(new ApiError('NOT_FOUND', 404));
+    await view.rerender({ params: { scope: 'nowhere', assessment: PARAMS.assessment } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    await vi.waitFor(() => expect(get(breadcrumb)).toEqual([]));
+  });
+
+  it('drops the comparison of the previous release while the next one is read', async () => {
+    await prepare('release');
+    const view = render(SammReleaseView, { params: PARAMS });
+    await act();
+    expect(await screen.findByText('Since Payments 2026 Q2')).toBeInTheDocument();
+    // The next read hangs: until it answers, nothing of the earlier comparison stands under the labels of the next release.
+    vi.spyOn(apiClient, 'getSammScope').mockImplementationOnce(() => new Promise(() => {}));
+    await view.rerender({ params: { scope: 'payments', assessment: '2026-q2' } });
+    await vi.waitFor(() => expect(screen.queryByText('Since Payments 2026 Q2')).toBeNull());
   });
 
   it('does without a comparison it cannot read', async () => {

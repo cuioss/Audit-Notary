@@ -175,6 +175,22 @@ describe('ThreatTable', () => {
     );
   });
 
+  it('checks no box for a stored kind that is not one of the six as written, and never writes the canonical one for it', async () => {
+    const onchange = vi.fn();
+    render(ThreatTable, {
+      threats: [threat('T-01', { categories: ['spoofing'] })],
+      mitigations: [],
+      onchange,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    expect(screen.getByTestId('threats-category-spoofing')).not.toBeChecked();
+    await fireEvent.click(screen.getByTestId('threats-category-tampering'));
+    await fireEvent.click(screen.getByTestId('threats-apply'));
+    const [threats] = onchange.mock.calls[0];
+    expect(threats[0].categories).toEqual(['Tampering']);
+    expect(threats[0].categories).not.toContain('Spoofing');
+  });
+
   it('says so, and applies nothing, when the threat was removed by someone else while the dialog was open', async () => {
     const onchange = vi.fn();
     const { rerender } = render(ThreatTable, {

@@ -68,25 +68,53 @@
   let trendFailure = $state<string | null>(null);
   /** The number of the reads of the trend the person asked for again after one failed. */
   let trendAttempt = $state(0);
+  /**
+   * Whether a read of the model or of the trend that the person asked for again is under way: its notice keeps standing,
+   * with the retry busy, so the act that was pressed does not leave the page and take the focus with it.
+   */
+  let modelRetrying = $state(false);
+  let trendRetrying = $state(false);
   let targetsEl: HTMLElement | undefined = $state();
+  let trendEl: HTMLElement | undefined = $state();
+  let assessmentsEl: HTMLElement | undefined = $state();
   let statusEl: HTMLElement | undefined = $state();
 
   let canEdit = $derived(canEditSamm($session));
+
+  /**
+   * Gives the heading of the section that now stands in place of a retried notice the focus (as the release gives its done
+   * title): the retry that was pressed is gone with the notice.
+   */
+  function focusSection(...headings: (() => HTMLElement | null | undefined)[]) {
+    void focusAfter(
+      headings.map((heading) => () => {
+        const element = heading();
+        if (element) element.tabIndex = -1;
+        return element;
+      }),
+    );
+  }
 
   $effect(() => {
     const version = scope?.modelVersion;
     void modelAttempt;
     if (!version) return;
     let current = true;
+    const retrying = untrack(() => modelRetrying);
     failed = false;
     // Another version: the last model goes at once, so a failed load never shows the old practices.
     if (untrack(() => model?.version) !== version) model = null;
     loadModel(version)
       .then((loaded) => {
-        if (current) model = loaded;
+        if (!current) return;
+        model = loaded;
+        modelRetrying = false;
+        if (retrying) focusSection(() => targetsEl?.querySelector<HTMLElement>('h2'));
       })
       .catch(() => {
-        if (current) failed = true;
+        if (!current) return;
+        failed = true;
+        modelRetrying = false;
       });
     return () => {
       current = false;
@@ -99,10 +127,14 @@
     // The assessments are what a release changes: the trend follows them.
     const released = scope?.assessments.filter((entry) => entry.state === 'released').length ?? 0;
     void trendAttempt;
-    trendFailure = null;
+    const retrying = untrack(() => trendRetrying);
+    // A retried read keeps its notice standing until it answers; any other read starts without one.
+    if (!retrying) trendFailure = null;
     if (!id) {
       trend = null;
       trendOf = null;
+      trendFailure = null;
+      trendRetrying = false;
       return;
     }
     let current = true;
@@ -112,18 +144,36 @@
       trend = null;
       trendOf = id;
     }
+    /** The section that stands where the retried notice stood: the trend, else the assessments under it. */
+    const settled = () => {
+      trendRetrying = false;
+      if (retrying) {
+        focusSection(
+          () => trendEl?.querySelector<HTMLElement>('h2'),
+          () => assessmentsEl?.querySelector<HTMLElement>('h2'),
+        );
+      }
+    };
     apiClient
       .getSammTrend(id)
       .then((loaded) => {
-        if (current) trend = loaded;
+        if (!current) return;
+        trend = loaded;
+        trendFailure = null;
+        settled();
       })
       .catch((error: unknown) => {
         if (!current) return;
         trend = null;
         // A person who may not read the assessments, or a scope that is gone, has no trend to miss (as the gaps).
-        if (isApiError(error) && (error.outcome === 'FORBIDDEN' || error.outcome === 'NOT_FOUND'))
+        if (isApiError(error) && (error.outcome === 'FORBIDDEN' || error.outcome === 'NOT_FOUND')) {
+          trendFailure = null;
+          settled();
           return;
+        }
         trendFailure = errorMessageKey(error);
+        // The notice stands again with its retry, which kept the focus: nothing moves.
+        trendRetrying = false;
       });
     return () => {
       current = false;
@@ -295,14 +345,21 @@
         <h2 class="section__title" id="trend-title">{$t('samm.scope.trend')}</h2>
         <Notice tone="danger" title={$t('samm.scope.trend-failed')} body={$t(trendFailure)} live>
           {#snippet actions()}
-            <Button onclick={() => (trendAttempt += 1)} data-testid="trend-retry">
+            <Button
+              busy={trendRetrying}
+              onclick={() => {
+                trendRetrying = true;
+                trendAttempt += 1;
+              }}
+              data-testid="trend-retry"
+            >
               {$t('common.retry')}
             </Button>
           {/snippet}
         </Notice>
       </section>
     {:else if released.length > 1 || (trend && trend.omitted > 0)}
-      <section class="section">
+      <section class="section" bind:this={trendEl} data-testid="trend">
         <h2 class="section__title">{$t('samm.scope.trend')}</h2>
         {#if released.length > 1}
           <TrendLine
@@ -326,7 +383,7 @@
       </section>
     {/if}
 
-    <section class="section">
+    <section class="section" bind:this={assessmentsEl}>
       <h2 class="section__title">{$t('samm.scope.assessments')}</h2>
       {#if scope.assessments.length === 0}
         <p class="section__lede" data-testid="assessments-none">
@@ -414,11 +471,18 @@
           testId="targets"
         />
       </section>
-    {:else if failed}
+    {:else if failed || modelRetrying}
       <section class="section">
         <Notice tone="danger" title={$t('error.unexpected')} live>
           {#snippet actions()}
-            <Button onclick={() => (modelAttempt += 1)} data-testid="model-retry">
+            <Button
+              busy={modelRetrying}
+              onclick={() => {
+                modelRetrying = true;
+                modelAttempt += 1;
+              }}
+              data-testid="model-retry"
+            >
               {$t('common.retry')}
             </Button>
           {/snippet}

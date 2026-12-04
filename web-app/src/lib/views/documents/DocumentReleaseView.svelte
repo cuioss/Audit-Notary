@@ -158,8 +158,10 @@
     }
   }
 
+  /** Reads the record again; when the category list itself failed there is no category yet, so everything is read again. */
   async function reload() {
     if (category) await readRecord(category);
+    else await load();
   }
 
   $effect(() => {
