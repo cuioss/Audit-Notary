@@ -402,9 +402,11 @@
               {@const index = questions.indexOf(question)}
               {@const questionConflicts = conflictsOf(question.id)}
               <li
-                class="question"
-                class:question--active={active === index}
-                class:question--conflict={questionConflicts.length > 0}
+                class={[
+                  'question',
+                  active === index && 'question--active',
+                  questionConflicts.length > 0 && 'question--conflict',
+                ]}
                 bind:this={questionElements[index]}
                 onfocusin={() => (active = index)}
                 data-question={question.id}
@@ -839,6 +841,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;

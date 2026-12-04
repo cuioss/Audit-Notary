@@ -62,10 +62,4 @@
     line-height: var(--line-height-xs);
     color: var(--color-text-secondary);
   }
-
-  @media (max-width: 599px) {
-    .block :global(a.link) {
-      min-block-size: 44px;
-    }
-  }
 </style>

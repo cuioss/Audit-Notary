@@ -337,7 +337,7 @@
         {#each scope.assessments as entry (entry.id)}
           <li class="entry">
             <span class="entry__title"
-              ><Link href="/samm/{scope.id}/{entry.id}">{entry.title}</Link></span
+              ><Link href="/samm/{scope.id}/{entry.id}" touchTarget>{entry.title}</Link></span
             >
             <StatusLabel tone={stateTone(entry.state)} label={$t(`workflow.${entry.state}`)} />
             <span class="entry__meta">{formatDate(entry.date, $currentLocale, 'long')}</span>
@@ -557,6 +557,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;
@@ -600,15 +601,6 @@
   @container (max-width: 40rem) {
     .entry {
       grid-template-columns: minmax(0, 1fr) auto;
-    }
-  }
-
-  /* The link of an assessment has the 44 px of a target on a phone. */
-  @media (max-width: 767px) {
-    .entry__title :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--control-height);
     }
   }
 </style>

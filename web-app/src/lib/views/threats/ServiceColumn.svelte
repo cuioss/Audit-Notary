@@ -116,6 +116,7 @@
           <Link
             href={newAddress(service.service.id, draft.recipe)}
             data-testid="continue-{draft.recipe}"
+            touchTarget
           >
             {$t('threats.draft.continue', { recipe: draft.title })}
           </Link>
@@ -125,7 +126,7 @@
   {/if}
   {#if canCreate && !service.service.retired}
     <p class="column__act">
-      <Link href={newAddress(service.service.id)} data-testid="new-threat-model-link">
+      <Link href={newAddress(service.service.id)} data-testid="new-threat-model-link" touchTarget>
         {$t('threats.new.act')}
       </Link>
     </p>
@@ -163,16 +164,6 @@
 
   .meta-line {
     display: block;
-  }
-
-  /* The links of the page are targets of the phone size (AUN-WEB-2). */
-  @media (max-width: 767px) {
-    .column__drafts :global(.link),
-    .column__act :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
   }
 
   .row__title {

@@ -117,11 +117,13 @@
       removingGone = true;
     }
   });
-  /** Whether the list was reordered or shortened since the server's refusal: its row numbers no longer fit. */
-  let rowsStale = $state(false);
-  $effect.pre(() => {
+  /**
+   * Whether the list was reordered or shortened since the server's refusal: its row numbers no longer fit. A new refusal
+   * is about the list as it stands.
+   */
+  let rowsStale = $derived.by(() => {
     void errors;
-    rowsStale = false;
+    return false;
   });
   let rows = $derived(rowsStale ? {} : errors);
 
@@ -429,7 +431,8 @@
           {#if threat.attributes.transferred}
             <span class="meta" data-testid="threat-transferred-{threat.id}">
               {#if risk && risk.href}
-                {$t('threats.transferred')} <Link href={risk.href}>{risk.id}</Link>
+                {$t('threats.transferred')}
+                <span class="risk"><Link href={risk.href} touchTarget>{risk.id}</Link></span>
               {:else if risk}
                 {$t('threats.transferred')} {risk.id}
               {:else}
@@ -633,7 +636,10 @@
     font-feature-settings: 'lnum' 1;
   }
 
-  /* The act of the transfer reads in the longer German words too: it may take a second line and never leaves the cell. */
+  /*
+   * The act of the transfer reads in the longer German words too: it may take a second line and never leaves the cell.
+   * Kept as a reach-in until Button and Link offer an option to wrap at the full width with the text at the start.
+   */
   .cell :global(.link--button),
   .cell :global(.btn) {
     max-inline-size: 100%;
@@ -642,18 +648,17 @@
   }
 
   /* The id of the risk is never broken in the middle. */
-  .meta :global(.link) {
+  .risk {
     white-space: nowrap;
   }
 
-  /* The link to the risk of a transferred threat is a target of the phone size (AUN-WEB-2). */
-  @media (max-width: 767px) {
-    .meta :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      min-inline-size: 44px;
-    }
+  /*
+   * A short id is as wide as the target too (AUN-WEB-2): `Link touchTarget` sets the height only. Kept as a reach-in
+   * until Link guarantees the width of a short text as well.
+   */
+  .risk :global(.link) {
+    min-inline-size: var(--target-min);
+    justify-content: center;
   }
 
   .errors {

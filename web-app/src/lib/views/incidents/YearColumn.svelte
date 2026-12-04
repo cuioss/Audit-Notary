@@ -183,14 +183,6 @@
     font-size: var(--text-sm);
   }
 
-  @media (max-width: 767px) {
-    .column__act :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
-  }
-
   .row__title {
     font-weight: var(--weight-medium);
   }

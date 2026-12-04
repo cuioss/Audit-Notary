@@ -40,7 +40,7 @@
   let shown = $derived((documents ?? []).filter((entry) => kind === null || entry.kind === kind));
 </script>
 
-<div class="column" class:column--object={object} data-testid="documents-column">
+<div class={['column', object && 'column--object']} data-testid="documents-column">
   <ColumnHead
     kind="category"
     kindLabel={$t('isms.kind.type')}
@@ -58,7 +58,12 @@
         {$t('documents.new')}
       </Link>
     {:else}
-      <Button icon="act.next" disabledReason={$t('documents.list.new.no-right')}>
+      <!-- The act stands at the start of the column: the reason that it is not available reads from the start too. -->
+      <Button
+        icon="act.next"
+        disabledReason={$t('documents.list.new.no-right')}
+        reasonAlign="start"
+      >
         {$t('documents.new')}
       </Button>
     {/if}
@@ -138,15 +143,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     padding-block: var(--space-3);
-  }
-
-  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
-  .column__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .column__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .column__list {

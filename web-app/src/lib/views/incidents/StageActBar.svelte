@@ -100,6 +100,7 @@
         {busy}
         onclick={onact}
         disabledReason={reason}
+        reasonAlign="start"
         data-testid={completed ? 'stage-reopen' : 'stage-complete'}
       >
         {act}
@@ -141,7 +142,7 @@
               <ul class="refusal__list" data-testid="stage-open-before">
                 {#each refusal.open as id (id)}
                   <li>
-                    <Link href={incidentAddress(year, incident, { stage: id })}>
+                    <Link href={incidentAddress(year, incident, { stage: id })} touchTarget>
                       {$t('incidents.stage.refused.open', { stage: names[id] ?? id })}
                     </Link>
                   </li>
@@ -192,15 +193,10 @@
     gap: var(--space-2);
   }
 
-  .bar__act :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .bar__act :global(.btn__reason) {
-    text-align: start;
-  }
-
-  /* The act of a notice names the stage, so in a long language it can be wider than a phone: it wraps and keeps the notice. */
+  /*
+   * The act of a notice names the stage, so in a long language it can be wider than a phone: it wraps and keeps the notice.
+   * Kept as reach-ins until Notice and Button offer an option for acts that wrap at the full width with the text at the start.
+   */
   .bar :global(.notice__actions) {
     flex: 0 1 auto;
     min-inline-size: 0;
@@ -233,11 +229,4 @@
     list-style: none;
   }
 
-  @media (max-width: 767px) {
-    .refusal__list :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
-  }
 </style>

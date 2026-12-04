@@ -59,7 +59,7 @@
   let services = $derived(evaluation.models.length + evaluation.withoutModel.length > 0);
 </script>
 
-<div class="evaluation" class:in-column={offerNew} data-testid={testId}>
+<div class={['evaluation', offerNew && 'in-column']} data-testid={testId}>
   <section class="part" aria-labelledby="{testId}-models">
     <h2 class="part__title sr-only" id="{testId}-models">{$t('reports.threat.table')}</h2>
     {#if evaluation.models.length === 0}
@@ -295,7 +295,8 @@
     font-feature-settings: 'lnum' 1;
   }
 
-  .evaluation :global(tbody th) {
+  /* The head of a row: the rows are this component's own, the heads of the columns are the table's. */
+  .evaluation th[scope='row'] {
     font-family: var(--font-serif);
     font-size: var(--text-md);
     font-weight: var(--weight-semibold);
@@ -303,7 +304,7 @@
 
   /* Where the table has the room, a name of a row is read whole and the id of its model is never broken at its hyphen. */
   @container (min-width: 56rem) {
-    .evaluation :global(tbody th) {
+    .evaluation th[scope='row'] {
       white-space: nowrap;
     }
   }

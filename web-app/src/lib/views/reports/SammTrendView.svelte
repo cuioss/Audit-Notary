@@ -297,12 +297,13 @@
           </p>
         {/if}
         <p class="links">
-          <Link href={trendAddress()} data-testid="trend-all">{$t('reports.trend.all-scopes')}</Link
+          <Link href={trendAddress()} data-testid="trend-all" touchTarget
+            >{$t('reports.trend.all-scopes')}</Link
           >
-          <Link href={compareAddress(chosen.scope)} data-testid="trend-compare"
+          <Link href={compareAddress(chosen.scope)} data-testid="trend-compare" touchTarget
             >{$t('reports.trend.compare')}</Link
           >
-          <Link href="/samm/{chosen.scope}">{$t('reports.trend.open-scope')}</Link>
+          <Link href="/samm/{chosen.scope}" touchTarget>{$t('reports.trend.open-scope')}</Link>
         </p>
       </section>
     {:else}
@@ -440,17 +441,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-6);
-  }
-
-  .links :global(.link) {
-    display: inline-block;
-    padding-block: var(--space-2);
-  }
-
-  /* A link of the row has the 44 px of a target on a phone, in its padding. */
-  @media (max-width: 767px) {
-    .links :global(.link) {
-      padding-block: var(--space-3);
-    }
+    /* A link of the row is a target of its own: its line and a space above and below, 44 px on a phone. */
+    --link-min-block-size: calc(1lh + 2 * var(--space-2));
   }
 </style>

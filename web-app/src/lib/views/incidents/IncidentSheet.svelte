@@ -774,7 +774,10 @@
     border-block-start: 1px solid var(--color-border);
   }
 
-  /* The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. */
+  /*
+   * The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. Kept as a reach-in
+   * until Sheet or SheetHead offer an option for no rule after the head.
+   */
   :global(.sheet-head) + :global(dialog) + .part {
     margin-block-start: 0;
     padding-block-start: 0;
@@ -800,6 +803,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;

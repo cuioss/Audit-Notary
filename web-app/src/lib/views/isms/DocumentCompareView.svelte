@@ -90,8 +90,9 @@
   /** One of the two versions is none of the document's (or the server could not compare them). */
   let refused = $state<string | null>(null);
 
-  let fromPick = $state('');
-  let toPick = $state('');
+  // The pickers follow the address: a pair chosen by a link shows in them; the person's choice holds until it changes.
+  let fromPick = $derived(query.from ?? '');
+  let toPick = $derived(query.to ?? '');
 
   // The document, its revisions and its schema; another document drops the last at once.
   $effect(() => {
@@ -146,12 +147,6 @@
     return () => {
       live = false;
     };
-  });
-
-  // The pickers follow the address: a pair chosen by a link shows in them.
-  $effect(() => {
-    fromPick = query.from ?? '';
-    toPick = query.to ?? '';
   });
 
   let same = $derived(!!query.from && query.from === (query.to ?? ''));
@@ -314,7 +309,12 @@
         </div>
         <div class="pickers__act">
           {#if reason}
-            <Button variant="primary" disabledReason={reason} data-testid="compare-show">
+            <Button
+              variant="primary"
+              disabledReason={reason}
+              reasonAlign="start"
+              data-testid="compare-show"
+            >
               {$t('isms.compare.show')}
             </Button>
           {:else}
@@ -336,7 +336,7 @@
             <ul class="pairs" data-testid="compare-pairs">
               {#each pairs as pair (pair.to.ref)}
                 <li>
-                  <Link href={compareLink(doc.id, pair.from.ref, pair.to.ref)}>
+                  <Link href={compareLink(doc.id, pair.from.ref, pair.to.ref)} touchTarget>
                     {$t('isms.compare.pair', {
                       from: versionOfTag(pair.from.tag ?? pair.from.ref),
                       to: versionOfTag(pair.to.tag ?? pair.to.ref),
@@ -374,7 +374,7 @@
               <dt>{$t('isms.compare.from')}</dt>
               <dd data-testid="compare-side-from">
                 {sideOf(query.from)}
-                <Link href={documentLink(doc.id, query.from)}>
+                <Link href={documentLink(doc.id, query.from)} touchTarget>
                   {$t('isms.compare.read', { version: query.from })}
                 </Link>
               </dd>
@@ -384,11 +384,11 @@
               <dd data-testid="compare-side-to">
                 {sideOf(query.to)}
                 {#if query.to}
-                  <Link href={documentLink(doc.id, query.to)}>
+                  <Link href={documentLink(doc.id, query.to)} touchTarget>
                     {$t('isms.compare.read', { version: query.to })}
                   </Link>
                 {:else}
-                  <Link href={documentLink(doc.id)}>
+                  <Link href={documentLink(doc.id)} touchTarget>
                     {$t('isms.compare.read-current')}
                   </Link>
                 {/if}
@@ -444,14 +444,6 @@
     flex: 0 0 100%;
   }
 
-  .pickers__act :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .pickers__act :global(.btn__reason) {
-    text-align: start;
-  }
-
   .section {
     display: flex;
     flex-direction: column;
@@ -495,20 +487,9 @@
     list-style: none;
   }
 
-  .pairs :global(.link),
-  .sides :global(.link) {
-    display: inline-block;
-    padding-block: var(--space-2);
-  }
-
-  /* A link of a list and the summary of a disclosure have the 44 px of a target on a phone. */
-  @media (max-width: 767px) {
-    .pairs :global(.link),
-    .sides :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--control-height);
-      padding-block: var(--space-2);
-    }
+  /* A link of a list is a target of its own: its line and a space above and below, 44 px under the phone trigger. */
+  .pairs,
+  .sides {
+    --link-min-block-size: calc(1lh + 2 * var(--space-2));
   }
 </style>

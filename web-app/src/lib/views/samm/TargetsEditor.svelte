@@ -72,17 +72,19 @@
   }
 
   /** The practices whose due date is half typed. */
-  let incomplete = $state<Record<string, true>>({});
-  let anyIncomplete = $derived(
-    Object.keys(incomplete).some((practice) => targets[practice] !== undefined),
-  );
-  $effect(() => {
-    onincomplete?.(!readonly && anyIncomplete);
-  });
+  const incomplete: Record<string, true> = {};
+
+  /** Tells the owner whether a due date of a practice that has a target is half typed, after the person's input. */
+  function reportIncomplete() {
+    onincomplete?.(
+      !readonly && Object.keys(incomplete).some((practice) => targets[practice] !== undefined),
+    );
+  }
 
   function setTarget(practice: string, text: string) {
     // Without a target there is no due date to finish.
     if (parseTarget(text) === null) delete incomplete[practice];
+    reportIncomplete();
     onchange?.(withTarget(targets, practice, parseTarget(text), targets[practice]?.due));
   }
 
@@ -93,9 +95,11 @@
     // the owner is told it is pending instead: leaving asks, and saving waits until it is finished or cleared.
     if ((typed === '' && input.validity.badInput) || (typed !== '' && !isDate(typed))) {
       incomplete[practice] = true;
+      reportIncomplete();
       return;
     }
     delete incomplete[practice];
+    reportIncomplete();
     onchange?.(withTarget(targets, practice, entry.target, typed));
   }
 </script>

@@ -93,7 +93,7 @@
               {#each samm.latest as entry (entry.scope)}
                 <li class="latest__row" data-testid="reports-latest-{entry.scope}">
                   <span class="latest__name">
-                    <Link href={trendAddress(entry.scope)}>{entry.name}</Link>
+                    <Link href={trendAddress(entry.scope)} touchTarget>{entry.name}</Link>
                     <span class="latest__meta">{formatDate(entry.date, $currentLocale)}</span>
                   </span>
                   <ScoreMeter
@@ -115,10 +115,10 @@
             </ul>
           {/if}
           <p class="part__links">
-            <Link href={SAMM_TREND_ADDRESS} data-testid="reports-open-trend"
+            <Link href={SAMM_TREND_ADDRESS} data-testid="reports-open-trend" touchTarget
               >{$t('reports.samm.open-trend')}</Link
             >
-            <Link href={SAMM_COMPARE_ADDRESS} data-testid="reports-open-compare"
+            <Link href={SAMM_COMPARE_ADDRESS} data-testid="reports-open-compare" touchTarget
               >{$t('reports.samm.open-compare')}</Link
             >
           </p>
@@ -148,7 +148,7 @@
             )}
           </dl>
           <p class="part__links">
-            <Link href={THREAT_EVALUATION_ADDRESS} data-testid="reports-open-threats"
+            <Link href={THREAT_EVALUATION_ADDRESS} data-testid="reports-open-threats" touchTarget
               >{$t('reports.threats.open')}</Link
             >
           </p>
@@ -162,7 +162,7 @@
           <p class="part__lede">{$t('reports.risks.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.risks'), risks.entries)}
-            {#each [...RISK_RATINGS].reverse() as rating (rating)}
+            {#each RISK_RATINGS.toReversed() as rating (rating)}
               {@render figure($t(`reports.rating.${rating}`), risks.byRating[rating] ?? 0)}
             {/each}
             {@render figure(
@@ -184,7 +184,7 @@
               : $t('reports.risks.none')}
           </p>
           <p class="part__links">
-            <Link href={RISK_REGISTER_ADDRESS} data-testid="reports-open-risks"
+            <Link href={RISK_REGISTER_ADDRESS} data-testid="reports-open-risks" touchTarget
               >{$t('reports.risks.open')}</Link
             >
           </p>
@@ -243,11 +243,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-6);
-  }
-
-  .part__links :global(.link) {
-    display: inline-block;
-    padding-block: var(--space-2);
+    /* A link under a section's figures is a target of its own: its line and a space above and below, 44 px on a phone. */
+    --link-min-block-size: calc(1lh + 2 * var(--space-2));
   }
 
   .figures {
@@ -317,17 +314,6 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-regular);
     color: var(--color-text-secondary);
-  }
-
-  @media (max-width: 767px) {
-    /* The links under a section's figures have the 44 px of a target on a phone. */
-    .part__links :global(.link) {
-      padding-block: var(--space-3);
-    }
-
-    .latest__name :global(.link) {
-      padding-block: var(--space-3);
-    }
   }
 
   /* A row of the latest scores stacks when the dashboard's own width is narrow, whatever the window. */

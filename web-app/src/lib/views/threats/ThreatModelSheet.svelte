@@ -107,7 +107,6 @@
 
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
-  let missingShown = $state(true);
   let confirming = $state<{ act: string; lede: string }>({ act: '', lede: '' });
   let modelForm: SchemaForm | undefined = $state();
   let dataForm: SchemaForm | undefined = $state();
@@ -192,8 +191,10 @@
   let dirty = $derived(modelController.dirty || dataController.dirty);
   let open = $derived(modelController.open + dataController.open);
   let missingPointers = $derived([...modelController.missing, ...dataController.missing]);
-  $effect(() => {
-    if (missingPointers.length > 0) missingShown = true;
+  /** Whether the missing fields are listed: again with every new refusal, until the person goes back to editing. */
+  let missingShown = $derived.by(() => {
+    void missingPointers;
+    return true;
   });
   let missing = $derived(
     missingPointers.map((pointer) => ({
@@ -605,7 +606,7 @@
             />
           {/if}
           {#if review.reviewDue}
-            <span class:meta={!reading}>{formatDate(review.reviewDue, $currentLocale)}</span>
+            <span class={[!reading && 'meta']}>{formatDate(review.reviewDue, $currentLocale)}</span>
           {/if}
         </dd>
       </div>
@@ -627,6 +628,7 @@
           icon="state.clock"
           onclick={startReview}
           disabledReason={startReason}
+          reasonAlign="start"
           data-testid="start-review"
         >
           {$t('threats.review.start')}
@@ -855,7 +857,10 @@
     border-block-start: 1px solid var(--color-border);
   }
 
-  /* The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. */
+  /*
+   * The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. Kept as a reach-in
+   * until Sheet or SheetHead offer an option for no rule after the head.
+   */
   :global(.sheet-head) + :global(dialog) + .part {
     margin-block-start: 0;
     padding-block-start: 0;
@@ -901,11 +906,6 @@
     gap: var(--space-2);
   }
 
-  /* A disabled act and its reason stand at the start of the line like the enabled act, not in the middle of their box. */
-  .review-act :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
   .diagram {
     display: flex;
     flex-direction: column;
@@ -937,6 +937,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;

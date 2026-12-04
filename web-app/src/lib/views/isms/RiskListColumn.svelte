@@ -101,7 +101,7 @@
   </div>
 {/snippet}
 
-<div class="column" class:column--object={object} data-testid="risks-column">
+<div class={['column', object && 'column--object']} data-testid="risks-column">
   <ColumnHead
     kind="category"
     kindLabel={$t('isms.register.kind')}
@@ -125,7 +125,12 @@
         {$t('isms.register.new')}
       </Link>
     {:else}
-      <Button icon="act.next" disabledReason={$t('isms.register.new.no-right')}>
+      <!-- The act stands at the start of the column: the reason that it is not available reads from the start too. -->
+      <Button
+        icon="act.next"
+        disabledReason={$t('isms.register.new.no-right')}
+        reasonAlign="start"
+      >
         {$t('isms.register.new')}
       </Button>
     {/if}
@@ -298,15 +303,6 @@
     padding-block: var(--space-3);
   }
 
-  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
-  .column__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .column__acts :global(.btn__reason) {
-    text-align: start;
-  }
-
   .column__filters {
     display: flex;
     flex-direction: column;
@@ -351,12 +347,5 @@
     display: block;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  /* The summary of the folded filters is a target: 44 px on a phone (AUN-WEB-2). */
-  @media (max-width: 599px) {
-    .column :global(.disclosure__summary) {
-      min-block-size: 44px;
-    }
   }
 </style>

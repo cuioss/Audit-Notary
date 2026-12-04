@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../../i18n';
-  import { REGISTER_ADDRESS } from '../../isms/model';
+  import { REGISTER_ADDRESS, REGISTER_REPOSITORY } from '../../isms/model';
   import { idOf, riskAddress, riskCompareAddress } from '../../isms/risks';
   import DocumentCompareView, { type CompareLens } from './DocumentCompareView.svelte';
 
@@ -20,7 +20,7 @@
   let { params, query = {} }: Props = $props();
 
   let lens: CompareLens = $derived({
-    repository: 'isms-register',
+    repository: REGISTER_REPOSITORY,
     document: idOf(params.entry),
     documentAddress: riskAddress,
     compareAddress: riskCompareAddress,
