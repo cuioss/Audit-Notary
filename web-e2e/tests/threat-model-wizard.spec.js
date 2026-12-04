@@ -129,7 +129,9 @@ test.describe('the fixtures of this spec', () => {
     expect((await read(recipeDraftPath('stride'))).draft).toBeNull();
     const service = await read(servicePath(SERVICE.id));
     expect(service.today).toBe(TODAY);
-    expect(service.drafts).toEqual([{ recipe: 'quick-start', step: DRAFT.step, at: DRAFT.at }]);
+    expect(service.drafts).toEqual([
+      { recipe: 'quick-start', title: 'Quick start', step: DRAFT.step, at: DRAFT.at },
+    ]);
     expect((await page.request.get(recipeDraftPath('nope'))).status()).toBe(404);
 
     // The model the create makes is the one the state reads after it.
@@ -777,7 +779,7 @@ test.describe('the draft is continued where the person left it', () => {
       async (route) => {
         const response = await route.fetch();
         const body = await response.json();
-        body.drafts = [{ recipe: 'quick-start', step: kept.step, at: DRAFT.at }];
+        body.drafts = [{ recipe: 'quick-start', title: 'Quick start', step: kept.step, at: DRAFT.at }];
         await route.fulfill({ response, json: body });
       },
     );

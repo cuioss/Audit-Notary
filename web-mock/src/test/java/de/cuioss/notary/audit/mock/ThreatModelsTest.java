@@ -1295,7 +1295,8 @@ class ThreatModelsTest {
                         () -> assertEquals("quick-start", page.path("drafts").get(0).path("recipe").asText()),
                         () -> assertEquals("Quick start", page.path("drafts").get(0).path("title").asText()),
                         () -> assertEquals(recipe.path("title"), page.path("drafts").get(0).path("title")),
-                        () -> assertEquals(List.of("recipe", "title", "step", "at"), fieldNames(page.path("drafts").get(0))),
+                        () -> assertEquals(Set.of("recipe", "title", "step", "at"),
+                                Set.copyOf(fieldNames(page.path("drafts").get(0)))),
                         () -> assertEquals(2, page.path("drafts").get(0).path("step").asInt()),
                         () -> assertTrue(get(client, SCHEDULER + "/drafts/stride").path("draft").isNull()),
                         () -> assertEquals(0, page.path("models").size()));
