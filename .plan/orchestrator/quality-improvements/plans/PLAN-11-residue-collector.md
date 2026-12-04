@@ -147,6 +147,39 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
   against the 30 to 50 the baseline failed at, and the owner's question in `doc/specification/rest-api.adoc` (German-light and phone pass)
   is not reworded to say it "now concerns the sweep target": add the line and the sentence. Test: `git grep` for the old sentence and the
   total; no code.
+- From PLAN-05 (#93, `landings/PLAN-05.md`, 2026-12-04), forms-kit points, each with a test or an explicit decline:
+  (a) the error that now shows after blur has no live region (`components/FieldFrame.svelte:33-35`, plain `<p>`): a screen-reader user hears nothing
+  until returning to the field; decide with the design skill whether a newly shown browser error goes through the announcer (deliverable 1's
+  routing), test the written text; (b) the lost first click: a click on a button below an invalid field blurs it, the error appears, the layout
+  shifts and the click can be lost (argued in the PR body, not traced): one Playwright check with real focus (Tab, then click below), which is also
+  the missing e2e for "no error while typing, error after leaving"; (c) `Toggle` and other controls that a browser does not focus on click
+  (`forms/SchemaField.svelte:233-244`): the place may never join the left set, so its error shows only after a refused transition: check in WebKit
+  and Firefox where the Playwright projects allow it, else name the limit in the specification; (d) `leave()` reports `onchange` with the unchanged
+  value and `wizard.setValue` clears `failure` (`threats/wizard.svelte.ts:292-301` (`web-app/src/lib/threats/`)): a leave that reveals an error clears a standing save-failure
+  banner: keep the banner, with a test; (e) the `firstField` tests stub `Element.prototype.matches` and `hasAttribute` (`forms/table.test.ts:21-31,
+  139-146`): build a real disabled control and a real `inert` ancestor, and add the missing test of a refused transition inside the row dialog;
+  (f) `doc/specification/web-app.adoc` § Validation and the design skill § 3 do not say that a date-time's "no such local time" error still shows
+  at once, nor that a left place also shows an error above it (a root-level one): add the two sentences; (g) the reports e2e that failed once with
+  "Response has been disposed" in the samm helper (PR #93 body) was not investigated: read the e2e log of the next run and either find the race or
+  record it as a flake; (h) the left set is not reset when a value is replaced from outside and keeps a removed row's index (both show MORE, never fewer):
+  decline unless a test shows a visible defect. Declined, not collected: `canTakeFocus` ignoring CSS `display:none` (the spec scoped it).
+- From PLAN-03 (#94, `landings/PLAN-03.md`, 2026-12-04), each with a test or an explicit decline:
+  (a) `Button` gets the prop for the full-width status acts (the one capability PLAN-03 and PLAN-04 both lacked), then the 32 `:global(.btn|.chip|.link…)` rules in
+  `DueView`, `EntrySheet`, `ActivationView`, `CategoryEditorView`, `ConfigurationView`, `ImportView`, `DocumentSheet`, `NewDocumentSheet`, `ReleaseFlow` and the
+  rules PLAN-04 listed go (UA-052 residue; `git grep ":global(.btn"` over `views/` is the check); (b) UA-012: `data-sveltekit-keepfocus` does nothing in SvelteKit 3.4.0
+  (`runtime/client/utils.js:179-188` only warns `link_option_replaced` in development; the replacement is `data-sveltekit-reset="false"`), and its unit test
+  (`configuration/configuration.test.ts:409`) asserts only the attribute: use the working attribute or `goto` with `reset: false`, and assert the focus, not the
+  attribute, in a test that fails without it; (c) `ConfigurationHistory.svelte:197` arms `asked` on any click, including ctrl, meta and middle click that open a tab: a
+  later back-button arrival at that commit steals focus to the changes heading: arm it only for a plain click; (d) `web-e2e/tests/mobile.spec.js:560-562` calls
+  `scrollIntoViewIfNeeded` before `toBeInViewport`, so "the act is reachable without scrolling after Import" is trivially true: fix the assertion or the scroll;
+  (e) UA-069 stays open: the "Back to the current state" link is shared (`documents/RevisionPicker.svelte:167`, `documents/DocumentSheet.svelte:409`) by the generic,
+  incident, threat and ISMS lenses and pinned by `isms/sheet.test.ts:231`, `documents/pieces.test.ts:387`, `documents.spec.js:186`, `incidents.spec.js:1707` and
+  `threat-models.spec.js:996` (the landing named only the ISMS test): decide the wording once, then change the five pins with it; (f) `RevisionPicker`'s `chosen` is
+  not cleared when its navigation never reaches a sheet (read failed, cancelled), so the next picker of the same document and ref takes it: clear it on failure; (g)
+  `NotFoundView.svelte:25-54` copies the `EmptyState` look and its section `aria-label` repeats the `h1` ("Address not found" is heard twice): give `EmptyState` the capability
+  and use it; (h) not shown by reading, needs a browser: `GridTable` stacked heads clipped but kept for every consumer (Firefox and Safari column-head exposure), and the
+  `inert` form during a create in `NewDocumentSheet.svelte:243`. Not collected: the ISMS `DocumentSheet`'s stale draw and focus reset beside UA-069 (out of scope of
+  both plans, name it in the UA-069 decision).
 - From PLAN-10, one decision, not a fix: the form kit's open and save, 46 % of the rights test (`SchemaForm`, about 75 to 80 % of a warm
   open), is the part PLAN-10 could not remove. Declined here unless the operator stages a plan for `forms/`; PLAN-05's Done-when reads
   the rights-test figure back after its own form-kit change.
@@ -212,7 +245,18 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
 - OBSERVED: `web-app/src/lib/format.ts`
 - OBSERVED: `web-app/src/lib/documents/display.ts`
 - OBSERVED: `doc/development/README.adoc`
+- OBSERVED: `web-app/src/lib/components/FieldFrame.svelte`
+- OBSERVED: `web-app/src/lib/forms/SchemaField.svelte`
+- OBSERVED: `web-app/src/lib/forms/table.test.ts`
+- OBSERVED: `web-app/src/lib/threats/wizard.svelte.ts`
+- OBSERVED: `doc/specification/web-app.adoc`
+- OBSERVED: `.claude/skills/audit-notary-design/SKILL.md`
 - OBSERVED: `doc/specification/rest-api.adoc`
+- OBSERVED: `web-app/src/lib/components/Button.svelte`
+- OBSERVED: `web-app/src/lib/components/EmptyState.svelte`
+- OBSERVED: `web-app/src/lib/components/GridTable.svelte`
+- OBSERVED: `web-app/src/lib/views/`
+- OBSERVED: `web-e2e/tests/mobile.spec.js`
 - OBSERVED: `web-app/.stylelintrc.json`
 - OBSERVED: `web-app/src/styles/stylelint.test.ts`
 - HYPOTHESIS: `web-app/src/styles/tokens.css`

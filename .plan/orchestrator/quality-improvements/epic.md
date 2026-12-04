@@ -39,11 +39,15 @@ design question is answered. Later quality sources (further audits, review findi
   the declared surface (accepted at the pre-merge gate); merged with one open Sonar CRITICAL (Watch).
 - PLAN-03 — Views I (documents, directory, catalogs, categories, configuration, access, start pages). Depends on
   PLAN-01 and PLAN-02.
+  SHIPPED 2026-12-04 as #94 (`dde328c`, 60 files); landing `landings/PLAN-03.md`. Focus, announcements and wording done in the named views; UA-052 partial (32 `:global` rules left in 9 views),
+  UA-012 half dead (`data-sveltekit-keepfocus` does nothing in SvelteKit 3.4.0), UA-069 open; merged without a bot review of the final head.
 - PLAN-04 — Views II (SAMM, incidents, threats, ISMS, reports). Depends on PLAN-01 and PLAN-02. It can run beside
   PLAN-03: they share only the two message catalogues.
 
 - PLAN-05 — Validation timing in the forms kit (design question 11, the operator's option 2). Depends on PLAN-01;
   disjoint from PLAN-02, PLAN-03 and PLAN-04, so it pairs with whichever view plan is free.
+  SHIPPED 2026-12-04 as #93 (`81909e5`, 15 files); landing `landings/PLAN-05.md`. Blur-then-live in the forms kit plus the folded `RowEditor.firstField`;
+  three spec premises did not hold (see Decisions); the rights-test read-back is met (437 and 1,354 ms at a load of 12.7 to 17.5).
 - PLAN-06 — Build and test duration: baseline and targets, the Maven reactor, the Vitest runner, the integration-test
   lane, the CI levers the operator picks, and (deliverable 6, merged in from PLAN-07 on 2026-11-30) the slowest Vitest
   files without real-time waits and the lower `testTimeout`. Runs first while PLAN-01 and PLAN-02 are parked; PLAN-01
@@ -324,6 +328,22 @@ design question is answered. Later quality sources (further audits, review findi
 - 2026-12-03 — Emit after the PLAN-10 landing: PLAN-05 and PLAN-03 were emitted; the operator started PLAN-03 only and took PLAN-05 back ("we will
   run 1 only for now"), leaving `parallelization_scope` at 2. PLAN-03 is `running` on the operator's word; PLAN-05 was never recorded `launched`,
   stays `staged` and is the next to emit; PLAN-04 follows it (3 shared files with PLAN-03, both run the e2e target).
+- 2026-12-03 — PLAN-05 emitted again on the operator's word and started the same day (`running`, beside PLAN-03).
+- 2026-12-04 — PLAN-05 landing reconciled (#93 `81909e5`, 15 files; `landings/PLAN-05.md`; `landing-check` `complete: false`, folded into the Open Defect). Row `running` → `shipped`,
+  `pr` 93. Verified against git, the provider (0 threads, 0 body findings, gate OK, both S5906 issues CLOSED), the PR body (rights read-back stated) and a read-only three-layer leaf;
+  re-read at `81909e5`: both deliverables trace (`firstField` with three tests; blur-then-live in `SchemaForm`/`RowEditor`/`SchemaField`/`fieldErrors`). Three premises of the spec
+  did not hold: half a date-time never reaches the value through `DateTimeField`; the wizard gates Next and Create on the SHOWN errors, so "a caller that blocks on errors sees no change" is
+  wrong (the landing compensated for the blurred case); the recheck after a server verdict now also needs the field left. A spec-authoring finding: the consumer analysis stopped at the implementers
+  (lessons `2026-12-04-07-007`, `2026-12-03-07-001`). Not shown: the design checklist and screenshot critique; the red run (argued, third plan in a row, lesson `2026-12-03-07-013`).
+  Residue folded into PLAN-11 (eight forms-kit points: live region, lost first click, toggle focus, the wizard's cleared failure banner, test strength, two doc sentences, one e2e flake, one decline) and
+  PLAN-04 (three Standing Constraints: `toHaveLength`, the observed red run, the consumers of shown errors). 17 candidate messages → 10 new lessons (`2026-12-04-07-001..010`, one of them the
+  orchestrator's own) and five recurrence notes. The same four failing invocations as PLAN-02 came back: the quoted-invocation fix is still not in the workflow text.
+- 2026-12-04 — PLAN-03 landing reconciled (#94 `dde328c`, 60 files; `landings/PLAN-03.md`; `landing-check` `complete: false`, folded into the Open Defect). Row `running` → `shipped`, `pr` 94. Verified against git, the provider
+  (0 threads, 0 body findings, Sonar 0 and gate OK; CodeRabbit never reviewed the final head) and a read-only three-layer leaf that also ran the scope sweeps the plan's own checks could not; re-read at `dde328c`: 32 `:global(.btn|.chip|.link)`
+  rules left in 9 views, `data-sveltekit-keepfocus` dead in SvelteKit 3.4.0 (one site and its attribute-only test), `mobile.spec.js:560-562` weakened. A layer-3 defect (UA-012) reported to the operator at once, not fixed inline. The spec's
+  "no `:global` left" Done-when was unsatisfiable without a `Button` prop for the full-width status acts, and PLAN-04 carried the same sentence: PLAN-04 rewritten to what the kit can express, the prop and the 32 rules collected in PLAN-11. UA-069
+  (shared by four lenses, pinned by five tests, not one) is the owner's wording decision. Residue folded into PLAN-11 (eight points) and PLAN-04 (two). 3 candidate messages → 1 new lesson (`2026-12-04-13-002`) and two recurrence notes
+  (`2026-12-03-07-012`, `2026-12-04-07-009`). Sonar: one plan, three different reads of "open": the orchestrator reads status in the SonarQube MCP (lesson `2026-12-04-07-010`).
 
 ## Open Defects
 
@@ -340,8 +360,8 @@ design question is answered. Later quality sources (further audits, review findi
   Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry. Recurred a fourth time in
   `quality-improvements-plan-01-shared-kit-010.md` (2026-12-03: `effort`, `review_body_findings_total`,
   `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; the counts describe PR #87 only): folded here too.
-  A fifth time in `plan-10-rights-test-under-load-010.md` (2026-12-03: the same four keys `unknown`, the manifest had no Sonar
-  step; the provider read 0 threads, 0 body findings and 0 Sonar issues on #88): folded here too. Five landings in this epic
+  A seventh time in `plan-03-views-documents-directory-004.md` (2026-12-04: `effort`, `review_body_findings_total`, `review_body_findings_handled` `unknown`, `sonar_open_new_issues` `n/a`; no `review-gate` and no Sonar step in the manifest; the provider read 0 threads, 0 body findings, Sonar 0 on #94): folded here too. A sixth time in `plan-05-validation-timing-018.md` (2026-12-04: the same three keys `unknown`; `sonar_open_new_issues=0` was read through the SonarQube MCP by the plan, not by a finalize step; the provider read 0 threads, 0 body findings, Sonar 0 on #93): folded here too. A fifth time in `plan-10-rights-test-under-load-010.md` (2026-12-03: the same four keys `unknown`, the manifest had no Sonar
+  step; the provider read 0 threads, 0 body findings and 0 Sonar issues on #88): folded here too. Seven landings in this epic
   carried the gap; the producer fix (finalize recording the review and Sonar counts) is a plan-marshall matter, not this epic's.
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
@@ -371,7 +391,8 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   waiting about five hours (four armed waits, the same notice for every window after the second, 57 percent of the plan's tokens
   in 6-finalize), until the operator closed #85 and opened #88 on the same head; the quota did not reset, and the findings of #85
   came back as foreign unanswered findings at the barrier (lessons `2026-12-03-17-002`, `-003`, `-004`). PLAN-05, 03 and 04 are
-  exposed to the same account quota; keep this Watch until they land.]
+  exposed to the same account quota; keep this Watch until they land. 2026-12-04, PLAN-05 (#93, beside PLAN-03): no quota stop; CodeRabbit reviewed with no actionable comment, but its
+  in-place edited summary reopened a triaged finding twice at the barrier and the plan's own status comment was ingested as a finding (lessons `2026-12-04-07-002`, `-003`).]
 - Unanswered review items (2026-12-03, PLAN-01): #82 merged with one unresolved CodeRabbit thread
   (`web-app/src/lib/components/Dialog.svelte:80`, "accepted announcements can be lost when a dialog closes during the
   pause", Functional Correctness) and #87's `review-gate` reads `merge_allowed: false`, `body_findings_undisposed`
@@ -402,7 +423,8 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   green on #81; 2026-12-03, PLAN-10 landed (#88): five full runs at a load of 12.6 to 17.6, none timed out, the slowest test at most
   2,260 ms, the rights test at most 1,646 ms; NOT shown at a load of 40 or more (the base's own run at 85 to 97 had met the 5 s
   line at 4,848 ms, so the Done-when did not separate base from head); retire after PLAN-05 changes the form kit and the suite is
-  read at a load of 40 or more once]
+  read at a load of 40 or more once. 2026-12-04, PLAN-05 changed the form kit (#93): the rights tests 437 and 1,354 ms and the slowest test 1,809 ms at a load of 12.7 to 17.5;
+  still not read at 40 or more]
 - Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
   pass runs at 390 px in the desktop project, not the touch-emulated phone project. The speed-up
   is PLAN-08 (staged 2026-11-30, no test dropped); the coverage choice is still the owner's: drop the German-light
@@ -440,14 +462,17 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   them (`minimal`, or one mapping row for `web-app/src/lib/`). A repository change, not the orchestrator's: a one-line
   edit by the next plan that touches the architecture data, or by hand. [2026-12-03: recurred in PLAN-02 (message 004):
   the outline cannot name test files that pin changed wording, because `.svelte` and test content is outside the
-  architecture content search; 14 such tests were scope creep. Folded here and in lesson `2026-12-03-07-001`.]
+  architecture content search; 14 such tests were scope creep. Folded here and in lesson `2026-12-03-07-001`. 2026-12-04: a third time in PLAN-05 (message 016): every dispatched leaf reported the same gap, a missed third `FormContext` provider and a missed wizard consumer both sit in `.svelte` files; lesson `2026-12-04-07-009` names the producer fix (index `.svelte`, settle which of three modules owns the `.ts` tests).]
 - Sonar (2026-12-03, PLAN-02): PR #81 merged with the quality gate `OK` and one OPEN issue, `AaI5EYImvFTT2OaWfPwv`
   (`typescript:S3776`, CRITICAL code smell, `web-app/src/lib/configuration/period.ts:81`, cognitive complexity 16 against
   15), which the plan's Done-when 3 did not allow without the operator's selection; the lane had dropped the Sonar step
   (lesson `2026-12-03-07-008`). Decision for the operator: a small fix-plan or fold into a later plan that touches
   `configuration/period.ts`. The staged PLAN-03, 04 and 05 now require a numeric Sonar read at the head. PLAN-01 (parked,
   already launched) and PLAN-10 (running) are checked by the orchestrator at their landing. [2026-12-03: PLAN-10's #88 reads 0 open
-  issues and gate OK; the lane had no Sonar step.]
+  issues and gate OK; the lane had no Sonar step. 2026-12-04: PLAN-05's #93 reads 0 open (its two S5906 issues are CLOSED; `sonar_rest search` lists closed
+  issues too, lesson `2026-12-04-07-010`). The two issues of this epic on `main` are OPEN in the SonarQube MCP under the branch keys `AaI6pP6BE5yn-6K6l1GE` (S3776, `period.ts:81`,
+  CRITICAL) and `AaI7ExQsKlemeWcGpcLH` (S7755, `announcer.svelte.ts:46`, MINOR); both are PLAN-11's. `main` also carries about fifty older open issues from before the epic (Java
+  test-class assertion counts, nested ternaries, S6551, S5906 in `views/categories/editor.test.ts:507`): not this epic's.]
 - Local e2e ports (2026-12-03, PLAN-02 message 015): the mock and dev servers of a local e2e run use fixed ports, so a
   plan's e2e could not run beside the operator's dev server or another plan's worktree (5-execute wall 72 h 29 min against
   30 min worked). Until a plan gives every local run free ports (lesson `2026-12-03-07-010`), `next` does not pair two
