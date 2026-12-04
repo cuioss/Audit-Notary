@@ -557,6 +557,8 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('import-back')).toBeInViewport();
     await page.getByTestId('import-apply').click();
     await expect(page.getByTestId('import-again')).toBeVisible();
+    // The heading of the result takes the focus at the top of the page; the act is in reach below it.
+    await page.getByTestId('import-open').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('import-open')).toBeInViewport();
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'import result (phone)');

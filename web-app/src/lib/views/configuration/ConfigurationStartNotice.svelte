@@ -19,9 +19,23 @@
    * a newer version. Each leads to the editor in words. Nothing is said while the latest change is the one in force, and a
    * person without the right to administer the configuration sees nothing and asks for nothing.
    */
+  interface Props {
+    /**
+     * Whether the notice asks for attention (a change that was not applied, or one of a newer version), bindable: the start
+     * page then leaves out its calm figure, which would contradict it.
+     */
+    attention?: boolean;
+  }
+
+  let { attention = $bindable(false) }: Props = $props();
+
   let read = $state<ConfigurationRead | null>(null);
   let kind = $derived<HeadKind>(read ? headKindOf(read) : 'current');
   let allowed = $derived(canConfigure($session));
+
+  $effect(() => {
+    attention = read !== null && kind !== 'current' && kind !== 'empty';
+  });
 
   /** The number of the latest read: the answer of an older one, a result or a failure, is dropped. */
   let latest = 0;

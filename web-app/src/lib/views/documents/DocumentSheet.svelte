@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
+  import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import HistoryList from '../../components/HistoryList.svelte';
@@ -19,11 +19,13 @@
   import { actionsOn, fieldLabel, kindName, transitionName } from '../../documents/categories';
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { documentHistory, versionOfTag } from '../../documents/history';
+  import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import { saveLabel } from '../../documents/saveLabel';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { formatDate, formatDateTime, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { formatAddress } from '../../routes';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -39,7 +41,8 @@
    *
    * What every document sheet shares (the draft, the save, the conflicts, the step-up, the refresh) is the document
    * controller's; the sheet keeps what is the document's: the form, the steps, the words. It reads nothing itself: the
-   * view hands it the read and reads it again when the sheet asks (`onrefresh`).
+   * view hands it the read and reads it again when the sheet asks (`onrefresh`). While it holds changes that are kept
+   * nowhere yet, leaving it asks first (`LeaveGuard`).
    */
   interface Props {
     /** The document as read: the current state, or with `at` an earlier one. */
@@ -56,8 +59,13 @@
     revisionsFailed?: boolean;
     /** Called when the view should read the document again: after a save, a step, a release meanwhile. */
     onrefresh: () => void;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where the sheet put it. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice of a revision keeps the focus across the navigation: the lens whose revision choice re-keys the
+     * sheet sets it, so the heading of the new sheet keeps the focus it takes.
+     */
+    keepFocus?: boolean;
     /**
      * The address of the document as it was at a revision (`null` for the current state), for a lens that has addresses of
      * its own for its documents; the address of the generic lens by default.
@@ -80,16 +88,15 @@
     revisionsFailed = false,
     onrefresh,
     onnavigate,
+    keepFocus = false,
     addressFor,
     releaseAddress,
     moreFacts = [],
     aside,
   }: Props = $props();
 
-  let announcement = $state('');
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
-  let missingShown = $state(true);
   /** What the step-up dialog asks to confirm: a save, or a step of the workflow. */
   let confirming = $state<{ act: string; lede: string }>({ act: '', lede: '' });
   let form: SchemaForm | undefined = $state();
@@ -124,9 +131,23 @@
     onsaved: () => onrefresh(),
     onrefresh: () => onrefresh(),
     onremote: ({ by }) => {
-      announcement = $t('documents.saved-by-other', { name: by.name });
+      announce($t('documents.saved-by-other', { name: by.name }));
     },
   });
+  /**
+   * Whether the sheet holds changes that are kept nowhere yet: edits whose draft is not confirmed kept, including the
+   * moment between the last change and the draft (`DRAFT_DELAY_MS`). The departure for the identity provider keeps the
+   * draft before it leaves, so it is not asked about once that draft is stored (`leaveSafe`); while the draft is still on
+   * its way the edits are locked (`leaving`) but kept nowhere, so the question still stands. A table row edited in its
+   * row editor and not yet applied lives only in the editor, not in the document's value, so it is asked about as well
+   * while the form holds it (`holdsDraft`).
+   */
+  function unkept(): boolean {
+    return (
+      (controller.dirty && !controller.leaveSafe && controller.saveState !== 'draft') ||
+      (form?.holdsDraft() ?? false)
+    );
+  }
   /** Whether the person's own draft came back with the document, and when it was kept. */
   const restored = untrack(() => (canEdit && !doc.frozen ? doc.draft : null));
 
@@ -148,9 +169,13 @@
   onMount(() => (reading ? undefined : controller.watch()));
   onDestroy(() => controller.destroy());
 
-  // A new refusal for empty mandatory fields shows its list again.
-  $effect(() => {
-    if (controller.missing.length > 0) missingShown = true;
+  /**
+   * Whether the list of empty mandatory fields shows: every refusal for them (a new list from the controller) shows it
+   * again, and "back to editing" hides it until the next one.
+   */
+  let missingShown = $derived.by(() => {
+    void controller.missing;
+    return true;
   });
 
   let frozen = $derived(controller.readonlyReason === 'frozen' && !switchedOff && reading === null);
@@ -225,7 +250,14 @@
       act: $t('documents.save'),
       lede: $t('stepup.lede.save', { title: doc.title }),
     };
+    const before = controller.errors;
     await controller.save();
+    // A save refused for its entries (422 VALIDATION) takes the focus to the first field it names.
+    const refused = controller.errors;
+    if (refused !== before && refused && refused.length > 0) {
+      await tick();
+      refused.some((error) => form?.focusField(error.pointer));
+    }
   }
 
   async function run(transition: DocumentTransition) {
@@ -240,10 +272,12 @@
         askSave = transition;
       } else if (result.kind === 'transitioned') {
         askSave = null;
-        announcement = $t('documents.transition.done', {
-          title: doc.title,
-          state: $t(`workflow.${result.state}`),
-        });
+        announce(
+          $t('documents.transition.done', {
+            title: doc.title,
+            state: $t(`workflow.${result.state}`),
+          }),
+        );
       }
     } finally {
       busy = null;
@@ -466,7 +500,7 @@
     onchange={(next) => controller.setValue(next)}
     testId="document-form"
   />
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
+  <LeaveGuard dirty={unkept} />
 
   {#snippet status()}
     <div class="status" bind:this={statusEl}>
@@ -477,7 +511,9 @@
       />
       {#if !readonly}
         <Button
-          variant={saveWaits || doc.transitions.length === 0 ? 'primary' : 'secondary'}
+          variant={!askSave && (saveWaits || doc.transitions.length === 0)
+            ? 'primary'
+            : 'secondary'}
           icon="act.save"
           busy={controller.saveState === 'saving'}
           onclick={() => void save()}
@@ -538,6 +574,7 @@
           failed={revisionsFailed}
           {reading}
           {onnavigate}
+          {keepFocus}
           {addressFor}
         />
       </section>

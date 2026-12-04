@@ -196,6 +196,22 @@ describe('with candidates', () => {
     expect(screen.getByTestId('welcome-save')).toBeInTheDocument();
   });
 
+  it('hides the mascot while a field the server refused is marked (UA-057)', async () => {
+    await useProfile('first-login', 'en', {
+      'PUT /api/v1/directory/me': new Response(
+        JSON.stringify({ outcome: 'VALIDATION', errors: [{ pointer: '/name', code: 'REQUIRED' }] }),
+        { status: 422 },
+      ),
+    });
+    render(WelcomeView, { onnavigate: vi.fn() });
+    await screen.findByTestId('welcome-name');
+    expect(document.querySelector('img[data-pose="welcome"]')).not.toBeNull();
+    await saveEntry();
+    expect(await screen.findByText('Fill in this field.')).toBeInTheDocument();
+    // No notice of its own stands there: the marked field is the refusal, and the figure does not smile beside it.
+    expect(document.querySelector('img[data-pose="welcome"]')).toBeNull();
+  });
+
   it('speaks German', async () => {
     await open('first-login#candidates', 'de');
     await saveEntry();
@@ -203,5 +219,42 @@ describe('with candidates', () => {
     expect(form).toHaveTextContent('Ist einer davon Ihr Eintrag?');
     expect(screen.getByLabelText('Robin Newcomer (Payments, Developer)')).toBeInTheDocument();
     expect(screen.getByTestId('welcome-continue')).toHaveTextContent('Weiter');
+  });
+});
+
+describe('the focus', () => {
+  it('moves to the heading of the candidates once the save that was pressed is gone (UA-005)', async () => {
+    await open('first-login#candidates');
+    const save = screen.getByTestId('welcome-save');
+    save.focus();
+    await fireEvent.click(save);
+    await screen.findByTestId('welcome-candidates');
+    await waitFor(() => expect(screen.getByTestId('welcome-candidates-title')).toHaveFocus());
+    expect(screen.getByTestId('welcome-candidates-title')).toHaveTextContent('Is one of these you?');
+  });
+
+  it('moves to the first field of the entry when the person goes back to it', async () => {
+    await open('first-login#candidates');
+    await saveEntry();
+    const change = await screen.findByTestId('welcome-edit');
+    change.focus();
+    await fireEvent.click(change);
+    await waitFor(() => expect(screen.getByTestId('welcome-name')).toHaveFocus());
+  });
+
+  it('moves to the field the server found not valid, on the entry it goes back to (UA-017)', async () => {
+    await open('first-login#candidates');
+    await saveEntry();
+    await fireEvent.click(await screen.findByLabelText('Robin Newcomer (Payments, Developer)'));
+    await useProfile('first-login#candidates-chosen', 'en', {
+      'PUT /api/v1/directory/me': new Response(
+        JSON.stringify({ outcome: 'VALIDATION', errors: [{ pointer: '/name', code: 'REQUIRED' }] }),
+        { status: 422 },
+      ),
+    });
+    await fireEvent.click(screen.getByTestId('welcome-continue'));
+    await screen.findByText('Fill in this field.');
+    await waitFor(() => expect(screen.getByTestId('welcome-name')).toHaveFocus());
+    expect(screen.getByTestId('welcome-name')).toHaveAttribute('aria-invalid', 'true');
   });
 });

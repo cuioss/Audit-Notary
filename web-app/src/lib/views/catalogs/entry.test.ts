@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import GridTable from '../../components/GridTable.svelte';
 
 const navigation = vi.hoisted(() => ({
   callback: null as null | ((navigation: unknown) => void),
@@ -14,6 +16,7 @@ vi.mock('$app/navigation', () => ({
   goto: navigation.goto,
 }));
 
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
 
@@ -30,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 /** Opens the address of an entry. */
@@ -170,6 +174,25 @@ describe('the sheet of a service', () => {
     const availability = within(screen.getByTestId('needs-availability'));
     expect(availability.getByText('This service')).toBeInTheDocument();
     expect(availability.queryByRole('link')).toBeNull();
+  });
+
+  it('draws both tables of the needs with the shared GridTable, not with a copy of it (UA-049)', async () => {
+    await openEntry('service', 'payment-api');
+    // The shared table, drawn on its own: its classes carry the scope of GridTable, which a copy cannot have.
+    const shared = render(GridTable, {
+      caption: 'shared',
+      heads: ['A'],
+      children: createRawSnippet(() => ({ render: () => '<tr><th scope="row">a</th></tr>' })),
+      testId: 'shared-grid',
+    });
+    const reference = screen.getByTestId('shared-grid').className;
+    for (const table of ['needs-table', 'depends-table']) {
+      const drawn = screen.getByTestId(table);
+      expect(drawn.className).toBe(reference);
+      expect(drawn.querySelector('caption')).toHaveClass('sr-only');
+      expect(within(drawn).getAllByRole('columnheader')).toHaveLength(4);
+    }
+    shared.unmount();
   });
 
   it('reads the stored needs from the entry that supplies the effective ones, not from the form', async () => {
@@ -450,7 +473,24 @@ describe('retiring an entry', () => {
     await waitFor(() =>
       expect(kit.requests).toContain('POST /api/v1/catalogs/service/customer-portal/retirement'),
     );
-    expect(await screen.findByText('Customer Portal is retired.')).toBeInTheDocument();
+    // The end state is said by the shell's announcer, not by a live region of the sheet.
+    await waitFor(() => expect(announcements.polite).toContain('Customer Portal is retired.'));
+  });
+
+  it('keeps no live region of its own for the end state (UA-040)', async () => {
+    await openEntry('service', 'customer-portal');
+    await fireEvent.click(screen.getByTestId('retire-entry'));
+    await fireEvent.click(await screen.findByTestId('retire-confirm'));
+    await waitFor(() => expect(announcements.polite).toContain('Customer Portal is retired.'));
+    // Said once, by the announcer: the sheet neither repeats the sentence nor draws a status line.
+    expect(screen.queryByText('Customer Portal is retired.')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    // A dialog draws regions of its own for the time it is open; they are not the sheet's.
+    expect(
+      Array.from(document.querySelectorAll('[aria-live]')).filter(
+        (region) => !region.closest('dialog'),
+      ),
+    ).toEqual([]);
   });
 
   it('changes nothing when the person cancels', async () => {
@@ -530,6 +570,57 @@ describe('retiring an entry', () => {
     );
     expect(screen.queryByTestId('retired-notice')).toBeNull();
   });
+
+  it('gives the notice of the retirement the focus once the act that was pressed is gone (UA-007)', async () => {
+    const kit = await openEntry('service', 'customer-portal');
+    kit.scenario.goto('service-retired');
+    await fireEvent.click(screen.getByTestId('retire-entry'));
+    await fireEvent.click(await screen.findByTestId('retire-confirm'));
+    const notice = await screen.findByTestId('retired-notice');
+    await waitFor(() => expect(notice).toHaveFocus());
+    expect(screen.queryByTestId('retire-entry')).toBeNull();
+  });
+
+  it('moves no focus when the retirement ends after the person opened another entry', async () => {
+    const kit = await useProfile('catalog-admin', 'en');
+    const real = (globalThis as { fetch: typeof fetch }).fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(input).endsWith('/retirement')) await gate;
+      return real(input, init);
+    });
+    try {
+      const view = render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'customer-portal' },
+        onnavigate: vi.fn(),
+      });
+      await screen.findByTestId('entry-form');
+      await fireEvent.click(screen.getByTestId('retire-entry'));
+      await fireEvent.click(await screen.findByTestId('retire-confirm'));
+      // Another entry is opened while the retirement is under way, and the person works in its form.
+      await view.rerender({
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      await waitFor(() => expect(name()).toHaveValue('Payment API'));
+      const field = name();
+      field.focus();
+      release();
+      await waitFor(() =>
+        expect(kit.requests).toContain('POST /api/v1/catalogs/service/customer-portal/retirement'),
+      );
+      await waitFor(() => expect(announcements.polite).toContain('Customer Portal is retired.'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(field).toHaveFocus();
+      expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+    } finally {
+      release();
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('an entry that someone else saved', () => {
@@ -545,9 +636,11 @@ describe('an entry that someone else saved', () => {
         'Takes payments for the web shop and talks to the payment provider.',
       ),
     );
-    expect(
-      screen.getByText('Jordan Weber saved this entry. What you see is up to date.'),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(announcements.polite).toContain(
+        'Jordan Weber saved this entry. What you see is up to date.',
+      ),
+    );
     expect(screen.queryByTestId('stale-notice')).toBeNull();
   });
 

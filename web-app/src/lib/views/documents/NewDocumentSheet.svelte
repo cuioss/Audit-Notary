@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import Button from '../../components/Button.svelte';
-  import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
@@ -13,7 +12,7 @@
   import type { Category, Created, JsonObject, JsonSchema } from '../../api/types';
   import { kindName } from '../../documents/categories';
   import { diffFields, validationOf } from '../../documents/fields';
-  import { guardLeaving } from '../../documents/leave';
+  import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { messagesStore, t } from '../../i18n';
@@ -97,6 +96,7 @@
   const stepUpState = stepUp.state;
   let errors = $state<FieldError[] | null>(null);
   let failure = $state<string | null>(null);
+  let form: SchemaForm | undefined = $state();
   let saving = $state(false);
   /** Whether the form is gone: a creation that returns later navigates nowhere. */
   let destroyed = false;
@@ -105,8 +105,6 @@
     stepUp.cancel();
   });
   let created = $state(false);
-  let asking = $state(false);
-  let proceed: (() => void) | null = null;
 
   /** Whether the person changed the form from what it started with: only then is something lost by leaving. */
   let dirty = $derived(!jsonEqual(value, started));
@@ -130,14 +128,6 @@
             : filled
               ? $t('documents.new.prefilled')
               : $t('documents.new.clean'),
-  );
-
-  guardLeaving(
-    () => dirty && !created,
-    (go) => {
-      proceed = go;
-      asking = true;
-    },
   );
 
   async function save() {
@@ -169,12 +159,13 @@
     } finally {
       saving = false;
     }
-  }
-
-  function leave() {
-    asking = false;
-    proceed?.();
-    proceed = null;
+    // A save refused for its entries (422 VALIDATION) takes the focus to the first field it names, once the form is
+    // editable again.
+    const refused = errors;
+    if (refused && refused.length > 0) {
+      await tick();
+      refused.some((error) => form?.focusField(error.pointer));
+    }
   }
 </script>
 
@@ -183,7 +174,7 @@
     <EmptyState icon="state.lock" title={noRight ?? $t('documents.list.new.no-right')}>
       {#snippet actions()}
         <Link href={backAddress ?? `/categories/${category.id}`}>
-          {$t('documents.revision.back')}
+          {$t('documents.new.back')}
         </Link>
       {/snippet}
     </EmptyState>
@@ -248,15 +239,21 @@
         <Notice tone={$stepUpState.notice.tone} title={$t($stepUpState.notice.key)} live />
       </div>
     {/if}
-    <SchemaForm
-      {schema}
-      category={category.id}
-      {kind}
-      bind:value
-      {errors}
-      readonly={busy}
-      testId="new-document-form"
-    />
+    <!--
+      While the create runs (and while the step-up dialog asks) the form keeps its look: it is only out of reach, so what
+      is sent is what the person sees, and nothing flips to the read rendering of a stored document and back.
+    -->
+    <div inert={busy}>
+      <SchemaForm
+        bind:this={form}
+        {schema}
+        category={category.id}
+        {kind}
+        bind:value
+        {errors}
+        testId="new-document-form"
+      />
+    </div>
 
     {#snippet status()}
       <div class="status">
@@ -281,22 +278,7 @@
   </Sheet>
 {/if}
 
-<Dialog
-  bind:open={asking}
-  title={$t('documents.new.leave.title')}
-  closeLabel={$t('common.close')}
-  onclose={() => (proceed = null)}
->
-  <p>{$t('documents.new.leave.body')}</p>
-  <div class="leave">
-    <Button onclick={() => (asking = false)} data-testid="leave-stay">
-      {$t('documents.new.leave.stay')}
-    </Button>
-    <Button variant="danger" onclick={leave} data-testid="leave-confirm">
-      {$t('documents.new.leave.confirm')}
-    </Button>
-  </div>
-</Dialog>
+<LeaveGuard dirty={() => dirty && !created} />
 
 <style>
   .muted {
@@ -320,13 +302,6 @@
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
     color: var(--color-text-muted);
-  }
-
-  .leave {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block-start: var(--space-5);
   }
 
   .status {

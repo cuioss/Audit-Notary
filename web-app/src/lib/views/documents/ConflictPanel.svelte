@@ -70,7 +70,8 @@
     <ul class="conflicts__list">
       {#each entries as [pointer, conflict] (pointer)}
         <li class="conflict" data-testid="conflict-{pointer}">
-          <h3 class="conflict__field">{fieldLabel($messagesStore, category, kind, pointer)}</h3>
+          <!-- A field in conflict stands right under the sheet's title, beside the sections of the form: a level 2. -->
+          <h2 class="conflict__field">{fieldLabel($messagesStore, category, kind, pointer)}</h2>
           <dl class="conflict__versions">
             <div>
               <dt>{$t('documents.conflict.own')}</dt>

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS } from '../../directory/directory';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ImportView from './ImportView.svelte';
 
@@ -12,6 +13,7 @@ import ImportView from './ImportView.svelte';
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 const YAML = 'apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: checkout-ui\n';
@@ -51,10 +53,11 @@ describe('choosing the descriptors', () => {
     await open();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Import from Backstage');
     const steps = screen.getByTestId('import-steps');
+    expect(steps).toHaveAccessibleName('Steps of the import');
     expect(
       within(steps)
         .getAllByRole('listitem')
-        .map((item) => item.textContent?.trim()),
+        .map((item) => item.textContent?.replace(/\s+/g, ' ').trim()),
     ).toEqual(['1 Choose documents', '2 Check', '3 Result']);
     expect(within(steps).getByText('Choose documents').closest('li')).toHaveAttribute(
       'aria-current',
@@ -184,6 +187,21 @@ describe('the check', () => {
     );
   });
 
+  it('says that the check is ready through the announcer, and draws no status line of its own (UA-040)', async () => {
+    await open();
+    await check();
+    await waitFor(() => expect(announcements.polite).toEqual(['The check is ready.']));
+    expect(screen.queryByText('The check is ready.')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says nothing while the person only chooses the documents', async () => {
+    await open();
+    await paste();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(announcements.polite).toEqual([]);
+  });
+
   it('gives every item left out the sentence of its reason, its entity, its field and its detail', async () => {
     await open();
     await check();
@@ -226,6 +244,61 @@ describe('the check', () => {
   });
 });
 
+describe('the focus between the steps (UA-006)', () => {
+  it('moves to the heading of the check once the act that was pressed is gone', async () => {
+    await open();
+    await paste();
+    const act = screen.getByTestId('import-check');
+    act.focus();
+    await fireEvent.click(act);
+    await screen.findByTestId('import-result');
+    const heading = screen.getByTestId('import-step-heading');
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByTestId('import-result')).toContainElement(heading);
+  });
+
+  it('moves to the heading of the result after the import', async () => {
+    await open();
+    await check();
+    await fireEvent.click(screen.getByTestId('import-apply'));
+    await screen.findByText('The import is finished');
+    await waitFor(() => expect(screen.getByTestId('import-step-heading')).toHaveFocus());
+  });
+
+  it('shows its steps with the shared stepper: the count for a phone, a done mark, a way back from the check (UA-050)', async () => {
+    await open();
+    expect(screen.getByTestId('import-steps-count')).toHaveTextContent('Step 1 of 3');
+    await check();
+    expect(screen.getByTestId('import-steps-count')).toHaveTextContent('Step 2 of 3');
+    // The documents are done: the mark is a check, and a screen reader hears it in words.
+    const chosen = screen.getByTestId('import-steps-0');
+    expect(chosen).toHaveClass('stepper__step--done');
+    expect(chosen.querySelector('[data-icon="state.check"]')).not.toBeNull();
+    const back = within(chosen).getByRole('button', { name: 'Choose documents (done)' });
+    await fireEvent.click(back);
+    expect(await screen.findByTestId('import-choose')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('import-check'));
+    await screen.findByTestId('import-result');
+    await fireEvent.click(screen.getByTestId('import-apply'));
+    await screen.findByText('The import is finished');
+    expect(screen.getByTestId('import-steps-count')).toHaveTextContent('Step 3 of 3');
+    // What is imported is written: the result offers no way back into the steps, only its own acts.
+    expect(within(screen.getByTestId('import-steps')).queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('import-steps-1')).toHaveClass('stepper__step--done');
+  });
+
+  it('moves to the heading of the documents on the way back', async () => {
+    await open();
+    await check();
+    const back = screen.getByTestId('import-back');
+    back.focus();
+    await fireEvent.click(back);
+    const heading = screen.getByTestId('import-step-heading');
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByTestId('import-choose')).toContainElement(heading);
+  });
+});
+
 describe('the import', () => {
   it('writes in one request, and shows the result with the entries linked', async () => {
     const kit = await open();
@@ -245,7 +318,9 @@ describe('the import', () => {
       }),
     ).toHaveAttribute('href', '/catalogs/service/checkout-ui');
     expect(screen.getByTestId('import-open')).toHaveAttribute('href', '/catalogs');
-    expect(screen.getByText('Imported: 3 created, 2 updated.')).toHaveAttribute('role', 'status');
+    // The end state is said by the shell's announcer; the page draws no live region of its own.
+    await waitFor(() => expect(announcements.polite).toContain('Imported: 3 created, 2 updated.'));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('starts again with no documents', async () => {

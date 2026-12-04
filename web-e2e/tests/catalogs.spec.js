@@ -645,7 +645,8 @@ test.describe('change an entry (UC-CAT-1, UC-CAT-2)', () => {
     await expect(field(page, '/description').getByRole('textbox')).toHaveValue(
       'Takes payments for the web shop, talks to the payment provider and books refunds.',
     );
-    await expect(page.locator('p.sr-only[role="status"]').first()).toContainText(
+    // The sheet has no live region of its own: the polite region of the shell's announcer says who saved.
+    await expect(page.getByTestId('announcer-polite')).toContainText(
       'Jordan Weber saved this entry. What you see is up to date.',
     );
     await expect(page.getByTestId('entry-history')).toContainText('Jordan Weber');
@@ -891,6 +892,7 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await login(page, entryAddress('service', 'payment-api'));
     const needs = page.getByTestId('needs-table');
     await expect(page.getByTestId('service-needs')).toContainText('Effective protection needs');
+    // Below 40 rem the kit table hides its heads from the eye only: they stay column heads in the accessibility tree.
     await expect(needs.getByRole('columnheader')).toHaveText([
       'Dimension',
       'Stored on the service',
@@ -1035,6 +1037,7 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await expect(page.getByTestId('needs-confidentiality')).toContainText('Vertraulichkeit');
     await expect(page.getByTestId('needs-integrity')).toContainText('Integrität');
     await expect(page.getByTestId('needs-availability')).toContainText('Verfügbarkeit');
+    // Below 40 rem the kit table hides its heads from the eye only: they stay column heads in the accessibility tree.
     await expect(page.getByTestId('needs-table').getByRole('columnheader')).toHaveText([
       'Schutzziel',
       'Am Dienst hinterlegt',

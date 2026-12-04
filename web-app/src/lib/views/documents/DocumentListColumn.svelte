@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import Button from '../../components/Button.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
   import Disclosure from '../../components/Disclosure.svelte';
@@ -13,6 +14,7 @@
   import { actionsOn, categoryName, kindName } from '../../documents/categories';
   import { formatDate } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { stateTone } from '../samm/workflow';
 
@@ -20,7 +22,8 @@
    * The documents of a category as a list column (UC-DOC-1): title, state, version and the last change, newest first.
    * The state and the title filter the list in the browser (the list holds at most 500 documents, so a filter is complete
    * while it is not `truncated`). A document with a pending release request carries a box, because someone is waiting
-   * for it; the action *New* creates a document of a document type of the category.
+   * for it; the action *New* creates a document of a document type of the category. Once the person stops changing a
+   * filter, the announcer says politely how many documents match, or that none does.
    */
   interface Props {
     /** The category. */
@@ -61,9 +64,26 @@
         entry.title.toLowerCase().includes(title.trim().toLowerCase()),
     ),
   );
+
+  /** How long the filters rest before the count is said: a word typed letter by letter is said once, at its end. */
+  const FILTER_ANNOUNCE_DELAY_MS = 500;
+  let filterTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(filterTimer));
+
+  /** The person changed a filter: once the filters rest, the count of the documents that match is said, or that none does. */
+  function filterChanged() {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      announce(
+        shown.length === 0
+          ? $t('documents.list.none-match.announce')
+          : $t('documents.list.matches', { count: shown.length }),
+      );
+    }, FILTER_ANNOUNCE_DELAY_MS);
+  }
 </script>
 
-<div class="column" class:column--object={object}>
+<div class={['column', object && 'column--object']}>
   <ColumnHead
     kind="category"
     kindLabel={$t('kind.category')}
@@ -78,7 +98,11 @@
   {#if !switchedOff}
     <div class="column__acts" data-testid="document-new">
       {#if editable.length === 0}
-        <Button icon="act.next" disabledReason={$t('documents.list.new.no-right')}>
+        <Button
+          icon="act.next"
+          disabledReason={$t('documents.list.new.no-right')}
+          reasonAlign="start"
+        >
           {$t('documents.new')}
         </Button>
       {:else if category.kinds.length === 1}
@@ -118,11 +142,13 @@
           placeholder={$t('documents.list.filter.all')}
           bind:value={stateFilter}
           options={STATES.map((value) => ({ value, label: $t(`workflow.${value}`) }))}
+          onchange={filterChanged}
           testId="filter-state"
         />
         <TextField
           label={$t('documents.list.filter.title')}
           bind:value={title}
+          oninput={filterChanged}
           testId="filter-title"
         />
       </div>
@@ -183,15 +209,6 @@
     padding-block: var(--space-3);
   }
 
-  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
-  .column__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .column__acts :global(.btn__reason) {
-    text-align: start;
-  }
-
   .column__filters {
     display: flex;
     flex-direction: column;
@@ -231,12 +248,5 @@
   .row__meta {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  /* The summary of the folded filters is a target: 44 px on a phone (AUN-WEB-2). */
-  @media (max-width: 599px) {
-    .column :global(.disclosure__summary) {
-      min-block-size: 44px;
-    }
   }
 </style>

@@ -765,12 +765,15 @@ describe('the step-up of a save and a transition (UC-ACC-3)', () => {
     expect(draft).toHaveBeenCalledWith(REPOSITORY, N3, expect.anything());
     expect(navigate).not.toHaveBeenCalled();
     expect(controller.leaving).toBe(true);
+    // Locked, but not yet kept anywhere: leaving the page now would still lose the changes.
+    expect(controller.leaveSafe).toBe(false);
     controller.change('/status', 'open');
     expect(controller.edits['/status']).toBeUndefined();
     release();
     await saving;
     expect(navigate).toHaveBeenCalledWith(expect.stringContaining('step-up=mfa'));
     expect(controller.locked).toBe(true);
+    expect(controller.leaveSafe).toBe(true);
   });
 
   it('stays on the page, with the failure shown, when the draft cannot be kept before the departure', async () => {
@@ -783,6 +786,7 @@ describe('the step-up of a save and a transition (UC-ACC-3)', () => {
     await controller.save();
     expect(navigate).not.toHaveBeenCalled();
     expect(controller.leaving).toBe(false);
+    expect(controller.leaveSafe).toBe(false);
     expect(controller.saveState).toBe('failed');
     expect(controller.failure).toBe('error.network');
   });
@@ -799,6 +803,7 @@ describe('the step-up of a save and a transition (UC-ACC-3)', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(draft).not.toHaveBeenCalled();
     expect(controller.leaving).toBe(false);
+    expect(controller.leaveSafe).toBe(false);
     expect(controller.failure).toBe('samm.targets.step-up-stays');
     expect(controller.edits['/summary']).toBe('Only on this page.');
   });

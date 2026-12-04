@@ -18,6 +18,7 @@
   } from '../../directory/directory';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { refreshSession } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import WizardPage from '../../templates/WizardPage.svelte';
@@ -121,6 +122,8 @@
   async function confirmed(day: string, key: string) {
     if (entry) entry = { ...entry, confirmedAt: day, confirmationDue: false };
     announcement = $t(key, { date: formatDate(day, $currentLocale) });
+    // The confirmation stays visible; the announcer says it once, as the end state of the act.
+    announce(announcement);
     await refreshSession();
   }
 
@@ -264,7 +267,7 @@
         </Button>
       </div>
     </form>
-    <p class="profile__done" role="status" aria-live="polite" data-testid="profile-done">
+    <p class="profile__done" data-testid="profile-done">
       {announcement}
     </p>
   {/if}

@@ -9,6 +9,7 @@
   import TextField from '../../components/TextField.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
+  import { focusAfter } from '../../focus';
   import type {
     CatalogEntry,
     Membership,
@@ -31,6 +32,7 @@
     personStateKey,
   } from '../../directory/directory';
   import { t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
@@ -73,7 +75,8 @@
   let query = $state('');
   /** The directory is kept in the organisation's own source: nothing was changed here. */
   let managed = $state(false);
-  let announcement = $state('');
+  /** The confirmation of the last act (erased, added): it stays visible, and the announcer says it once. */
+  let confirmation = $state('');
 
   let rows = $state<Row[]>([blank()]);
   /** The server's field errors of the last entry, by the key of the row and the pointer inside it. */
@@ -84,6 +87,11 @@
   let target = $state<(PersonSummary & { name: string }) | null>(null);
   let confirming = $state(false);
   let erasing = $state(false);
+  /** The section of the table and the form of the entry: where the focus goes after an act removed its own control. */
+  let tableSection: HTMLElement | undefined = $state();
+  let addForm: HTMLFormElement | undefined = $state();
+  /** The heading of the table: the last place for the focus after an erasure, when no row and no search is left. */
+  let tableHeading: HTMLElement | undefined = $state();
 
   let teamNames = $derived(namesOf(teams));
   let roleNames = $derived(namesOf(roles));
@@ -118,15 +126,24 @@
   /** The number of the latest read; the answer of an older one is dropped. */
   let latest = 0;
 
-  async function read(text: string) {
+  /**
+   * Reads the table, by the search text.
+   *
+   * @param text the search text; empty for every person
+   * @returns whether the answer was applied: `true` when the list was replaced and the read failure cleared, `false`
+   *   when the read failed (the previous list stays) or a newer read took its place
+   */
+  async function read(text: string): Promise<boolean> {
     const number = ++latest;
     try {
       const answer = await apiClient.listPersons(text === '' ? undefined : text);
-      if (number !== latest) return;
+      if (number !== latest) return false;
       list = answer;
       readFailure = null;
+      return true;
     } catch (error) {
       if (number === latest) readFailure = errorMessageKey(error);
+      return false;
     }
   }
 
@@ -147,6 +164,16 @@
     );
   }
 
+  /**
+   * Shows the confirmation of an act and has the announcer say it: the end state, once.
+   *
+   * @param text the confirmation
+   */
+  function tellDone(text: string) {
+    confirmation = text;
+    announce(text);
+  }
+
   function ask(person: PersonSummary) {
     if (!hasName(person)) return;
     target = person;
@@ -160,19 +187,22 @@
     erasing = true;
     failure = null;
     managed = false;
-    announcement = '';
+    confirmation = '';
+    const position = shown.findIndex((shownPerson) => shownPerson.pseudonym === person.pseudonym);
     try {
       await apiClient.erasePerson(person.pseudonym);
-      announcement = $t('directory.persons.erased', { name: person.name });
-      await read(query);
+      tellDone($t('directory.persons.erased', { name: person.name }));
+      const refreshed = await read(query);
+      focusAfterErasure(position, refreshed);
     } catch (error) {
       if (isApiError(error) && error.outcome === 'MANAGED_BY_SOURCE') {
         managed = true;
       } else if (isApiError(error) && error.outcome === 'NOT_FOUND') {
         // Erased by someone else meanwhile: the table is read again and no longer shows the person; a failed read
         // keeps its own notice beside this one.
-        await read(query);
+        const refreshed = await read(query);
         failure = 'directory.persons.gone';
+        focusAfterErasure(position, refreshed);
       } else {
         failure = errorMessageKey(error);
       }
@@ -180,6 +210,40 @@
       erasing = false;
       target = null;
     }
+  }
+
+  /**
+   * @param container where to look
+   * @param testId the test id of the element
+   * @returns the element of that test id in the container, if it stands there
+   */
+  function byTestId(container: HTMLElement | undefined, testId: string): HTMLElement | undefined {
+    return [...(container?.querySelectorAll<HTMLElement>('[data-testid]') ?? [])].find(
+      (element) => element.dataset.testid === testId,
+    );
+  }
+
+  /**
+   * The erased person's row is gone with its act: the act of the row now in its place takes the focus, else the act of
+   * the row before it, else the search of the table, else the heading of the table, which stands also when the last
+   * person was erased and the table and its search are gone. When the table could not be read again, it still shows the
+   * erased person in their place, so no row is a candidate: the search of the table takes the focus, else its heading.
+   *
+   * @param position the place the erased person had in the table
+   * @param refreshed whether the table was read again after the erasure and the new list applied
+   */
+  function focusAfterErasure(position: number, refreshed: boolean) {
+    void focusAfter(
+      [
+        () => {
+          if (!refreshed) return undefined;
+          const next = position < 0 ? undefined : (shown[position] ?? shown[position - 1]);
+          return next ? byTestId(tableSection, `erase-${next.pseudonym}`) : undefined;
+        },
+        () => byTestId(tableSection, 'persons-search'),
+      ],
+      () => tableHeading,
+    );
   }
 
   /**
@@ -208,7 +272,7 @@
     adding = true;
     failure = null;
     managed = false;
-    announcement = '';
+    confirmation = '';
     rowErrors = {};
     const sent = entered.map((row) => row.key);
     const persons: PersonDraft[] = entered.map((row) => ({
@@ -219,7 +283,7 @@
     const sentText = new Map(entered.map((row) => [row.key, rowText(row)]));
     try {
       const answer = await apiClient.createPersons(persons);
-      announcement = $t('directory.persons.added', { count: answer.persons.length });
+      tellDone($t('directory.persons.added', { count: answer.persons.length }));
       // A row typed or changed while the request waited is not sent and stays.
       const rest = rows.filter((row) => sentText.get(row.key) !== rowText(row));
       rows = rest.length === 0 ? [blank()] : rest;
@@ -254,8 +318,21 @@
     );
   }
 
+  /**
+   * Removes a person being entered. Its act goes with it: the row before takes the focus (its own act, else its name),
+   * else "Add another person".
+   */
   function removeRow(key: number) {
+    const index = rows.findIndex((row) => row.key === key);
     rows = rows.length === 1 ? [blank()] : rows.filter((row) => row.key !== key);
+    const previous = index - 1;
+    void focusAfter(
+      [
+        () => (previous < 0 ? undefined : byTestId(addForm, `person-row-${previous}-remove`)),
+        () => (previous < 0 ? undefined : byTestId(addForm, `person-row-${previous}-name`)),
+      ],
+      () => byTestId(addForm, 'persons-add-row'),
+    );
   }
 
   /**
@@ -314,14 +391,20 @@
       </div>
     {/if}
   </div>
-  {#if announcement}
-    <p class="persons__done" role="status" aria-live="polite" data-testid="persons-done">
-      {announcement}
-    </p>
+  {#if confirmation}
+    <p class="persons__done" data-testid="persons-done">{confirmation}</p>
   {/if}
 
-  <section class="persons__section" aria-labelledby="persons-table-title">
-    <h2 id="persons-table-title" class="sr-only">{$t('directory.persons.table')}</h2>
+  <section class="persons__section" aria-labelledby="persons-table-title" bind:this={tableSection}>
+    <h2
+      id="persons-table-title"
+      class="sr-only"
+      tabindex="-1"
+      bind:this={tableHeading}
+      data-testid="persons-table-title"
+    >
+      {$t('directory.persons.table')}
+    </h2>
     {#if list === null}
       {#if !failure && !readFailure}<p class="persons__muted">{$t('common.loading')}</p>{/if}
     {:else}
@@ -407,6 +490,7 @@
       <p class="persons__muted">{$t('directory.persons.add.lede')}</p>
       <form
         class="persons__form"
+        bind:this={addForm}
         onsubmit={(event) => {
           event.preventDefault();
           void add();
@@ -465,6 +549,7 @@
             disabledReason={rows.length >= MAX_PERSONS_PER_REQUEST
               ? $t('directory.persons.add.limit', { count: MAX_PERSONS_PER_REQUEST })
               : null}
+            reasonAlign="start"
             onclick={addRow}
             data-testid="persons-add-row"
           >
@@ -475,6 +560,7 @@
             variant="primary"
             busy={adding}
             disabledReason={entered.length === 0 ? $t('directory.persons.add.nothing') : null}
+            reasonAlign="start"
             data-testid="persons-submit"
           >
             {$t('directory.persons.add.submit', { count: entered.length })}
@@ -577,16 +663,6 @@
   .person__act {
     display: flex;
     align-items: flex-start;
-  }
-
-  .person__act :global(.btn-with-reason),
-  .persons__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .person__act :global(.btn__reason),
-  .persons__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .persons__acts {

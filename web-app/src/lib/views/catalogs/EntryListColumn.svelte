@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import Button from '../../components/Button.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
@@ -9,11 +10,13 @@
   import type { CatalogEntry } from '../../api/types';
   import { catalogKind, catalogName, entryAddress } from '../../catalogs/catalogs';
   import { messagesStore, t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
 
   /**
    * The entries of one catalog as a list column (UC-CAT-1): the name and the id of each, the retired ones marked with a
    * dot (information, not a box: nobody has to act), a filter by name, and the action *New* for a person who may
-   * administer the catalogs (an act that says why not for one who may not).
+   * administer the catalogs (an act that says why not for one who may not). While the filter holds a name, the head says
+   * how many of the entries it shows (*n of m*), and once the person stops typing the announcer says it politely.
    */
   interface Props {
     /** The catalog. */
@@ -38,12 +41,37 @@
       `${entry.name} ${entry.id}`.toLowerCase().includes(name.trim().toLowerCase()),
     ),
   );
+  let filtered = $derived(name.trim() !== '');
+
+  /** How long the filter rests before its count is said: a name typed letter by letter is said once, at its end. */
+  const FILTER_ANNOUNCE_DELAY_MS = 500;
+  let filterTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(filterTimer));
+
+  /** The person changed the filter: once it rests, how many entries it shows is said, or that none matches. */
+  function filterChanged() {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      const count = entries?.length ?? 0;
+      announce(
+        shown.length === 0
+          ? $t('catalogs.list.none-match.announce')
+          : filtered
+            ? $t('catalogs.list.filtered', { shown: shown.length, count })
+            : $t('catalogs.list.count', { count }),
+      );
+    }, FILTER_ANNOUNCE_DELAY_MS);
+  }
 </script>
 
-<div class="column" class:column--object={object}>
+<div class={['column', object && 'column--object']}>
   <ColumnHead kind="catalog" kindLabel={$t('lens.catalogs')} {title} href="/catalogs/{catalog}">
     {#snippet meta()}
-      {#if entries !== null}{$t('catalogs.list.count', { count: entries.length })}{/if}
+      {#if entries !== null}
+        {filtered
+          ? $t('catalogs.list.filtered', { shown: shown.length, count: entries.length })
+          : $t('catalogs.list.count', { count: entries.length })}
+      {/if}
     {/snippet}
   </ColumnHead>
 
@@ -53,7 +81,12 @@
         {$t('catalogs.new', { kind })}
       </Link>
     {:else}
-      <Button icon="act.next" disabledReason={$t('catalogs.no-right')} data-testid="new-entry">
+      <Button
+        icon="act.next"
+        disabledReason={$t('catalogs.no-right')}
+        reasonAlign="start"
+        data-testid="new-entry"
+      >
         {$t('catalogs.new', { kind })}
       </Button>
     {/if}
@@ -69,7 +102,12 @@
     />
   {:else}
     <div class="column__filter">
-      <TextField label={$t('catalogs.list.filter')} bind:value={name} testId="filter-name" />
+      <TextField
+        label={$t('catalogs.list.filter')}
+        bind:value={name}
+        oninput={filterChanged}
+        testId="filter-name"
+      />
     </div>
     {#if shown.length === 0}
       <EmptyState
@@ -111,15 +149,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     padding-block: var(--space-3);
-  }
-
-  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
-  .column__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .column__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .column__filter {

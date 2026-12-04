@@ -193,14 +193,16 @@ export async function typeIntoFile(page, text) {
 
 /**
  * Opens the fold of the form of the document type: the form is folded until the person asks for it, and stays as it was left.
+ * The fold is a level-2 heading with a button that says whether the form is open (`aria-expanded`), not a `details`.
  *
  * @param page the page
  */
 export async function openForm(page) {
   const fold = page.getByTestId('definition-form-fold');
   await expect(fold).toBeVisible();
-  if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();
-  await expect(fold).toHaveAttribute('open', '');
+  const toggle = fold.getByRole('heading', { level: 2 }).getByRole('button');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 /**

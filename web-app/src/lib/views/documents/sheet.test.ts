@@ -1,8 +1,23 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const navigation = vi.hoisted(() => ({
+  callback: null as null | ((navigation: unknown) => void),
+  goto: vi.fn(),
+}));
+
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: (callback: (navigation: unknown) => void) => {
+    navigation.callback = callback;
+  },
+  afterNavigate: () => {},
+  goto: navigation.goto,
+}));
+
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { status } from '../../stores/app';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
@@ -10,13 +25,19 @@ import { N1, N2, N3, N6, N7, N9, REPOSITORY, resetKit, useProfile, type Kit } fr
 
 /**
  * The document sheet of the generic lens against the `note-*` states of the `workshop` profile and against `read-only`
- * (AUN-TEST-1): reading, the draft, the save, every refusal with its text, the steps of the workflow, the earlier states.
+ * (AUN-TEST-1): reading, the draft, the save, every refusal with its text, the steps of the workflow, the earlier states,
+ * the question before a sheet with changes kept nowhere is left.
  */
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  navigation.callback = null;
+  navigation.goto.mockClear();
 });
 
-afterEach(resetKit);
+afterEach(() => {
+  resetKit();
+  clearAnnouncements();
+});
 
 /**
  * Opens a document of the lens.
@@ -224,6 +245,13 @@ describe('the draft and the save', () => {
       'Jordan Weber saved this document. What you did not change here is up to date.',
     );
     expect(summary()).toHaveValue('My own summary.');
+    // The end state is said by the shell's announcer; the sheet draws no live region of its own (UA-040).
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContain(
+        'Jordan Weber saved this document. What you did not change here is up to date.',
+      ),
+    );
+    expect(within(screen.getByTestId('document-sheet')).queryByRole('status')).toBeNull();
   });
 
   it('ignores an event for another document', async () => {
@@ -302,6 +330,20 @@ describe('the draft and the save', () => {
     ).toBeInTheDocument();
   });
 
+  it('takes the focus to a field the refused save marks, not to the save that was pressed (UA-016)', async () => {
+    await open('workshop#note-invalid', N2);
+    await type('Rotate every 90 days.');
+    const save = screen.getByTestId('save-everyone');
+    save.focus();
+    await fireEvent.click(save);
+    await screen.findByTestId('failure-notice');
+    await vi.waitFor(() => {
+      const focused = document.activeElement as HTMLElement;
+      expect(screen.getByTestId('document-form')).toContainElement(focused);
+      expect(focused).toHaveAttribute('aria-invalid', 'true');
+    });
+  });
+
   it('says that the document was released meanwhile and keeps the changes', async () => {
     const kit = await open('workshop#note-released-meanwhile', N2);
     await type('Rotate every 90 days.');
@@ -356,6 +398,114 @@ describe('the draft and the save', () => {
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() => expect(leave).toHaveBeenCalledWith('/api/v1/auth/login?step-up=mfa'));
     expect(writes(kit, 'PUT', `/api/v1/drafts/${REPOSITORY}/${N3}`)).toBe(1);
+  });
+});
+
+describe('leaving the sheet (UA-029)', () => {
+  /** A move inside the app to the list of categories, as SvelteKit hands it to the guard. */
+  const leaving = () => ({
+    cancel: vi.fn(),
+    willUnload: false,
+    to: { url: new URL('http://x/categories') },
+  });
+
+  it('asks before a move inside the app while a change is kept nowhere yet, and stays or leaves as chosen', async () => {
+    await open('workshop', N3);
+    // The draft is still on its way: the change is kept nowhere yet.
+    vi.spyOn(apiClient, 'saveDraft').mockImplementation(() => new Promise(() => {}));
+    await type('Restore the nightly backup on a clean host.');
+    const first = leaving();
+    navigation.callback!(first);
+    expect(first.cancel).toHaveBeenCalled();
+    expect(await screen.findByText('Leave this page?')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('leave-stay'));
+    expect(navigation.goto).not.toHaveBeenCalled();
+    expect(summary()).toHaveValue('Restore the nightly backup on a clean host.');
+
+    navigation.callback!(leaving());
+    await fireEvent.click(await screen.findByTestId('leave-confirm'));
+    expect(navigation.goto).toHaveBeenCalledWith('/categories');
+  });
+
+  it('asks in the moment between the change and its draft', async () => {
+    await open('workshop', N3);
+    await type('Restore the nightly backup on a clean host.');
+    expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'changed');
+    const move = leaving();
+    navigation.callback!(move);
+    expect(move.cancel).toHaveBeenCalled();
+  });
+
+  it('lets the person go once the change is kept as the draft', async () => {
+    await open('workshop', N3);
+    await type('Restore the nightly backup on a clean host.');
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 10);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
+    );
+    const move = leaving();
+    navigation.callback!(move);
+    expect(move.cancel).not.toHaveBeenCalled();
+  });
+
+  it('asks while the draft of the departure for the identity provider is still on its way, and not once it is kept', async () => {
+    await open('workshop#note-submit-step-up', N3);
+    await type('Restore the nightly backup on a clean host.');
+    vi.spyOn(apiClient, 'saveDocument').mockRejectedValue(
+      new ApiError('STEP_UP_REQUIRED', 403, [], { stepUp: '/api/v1/auth/login?step-up=mfa' }),
+    );
+    let release: () => void = () => {};
+    const draft = vi.spyOn(apiClient, 'saveDraft').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ outcome: 'DRAFT_SAVED', at: '2026-11-26T09:00:00Z' });
+        }),
+    );
+    const leave = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    await vi.waitFor(() => expect(draft).toHaveBeenCalled());
+    // The edits are locked for the departure, but kept nowhere yet: a move now would lose them.
+    const early = leaving();
+    navigation.callback!(early);
+    expect(early.cancel).toHaveBeenCalled();
+    await fireEvent.click(await screen.findByTestId('leave-stay'));
+    release();
+    await vi.waitFor(() => expect(leave).toHaveBeenCalledWith('/api/v1/auth/login?step-up=mfa'));
+    const late = leaving();
+    navigation.callback!(late);
+    expect(late.cancel).not.toHaveBeenCalled();
+  });
+
+  it('does not ask on a sheet without changes', async () => {
+    await open('workshop', N3);
+    const move = leaving();
+    navigation.callback!(move);
+    expect(move.cancel).not.toHaveBeenCalled();
+  });
+
+  it('asks while the row editor holds a row that is not applied yet, and not once the editor is cancelled', async () => {
+    await open('workshop', N3);
+    const actions = screen.getByTestId('table--actions');
+    await fireEvent.click(within(actions).getByRole('button', { name: 'Add row' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Actions: new row' });
+    await fireEvent.input(within(dialog).getByLabelText(/^What/), {
+      target: { value: 'Restore on a second host' },
+    });
+    // The row lives only in the editor: the document itself has not changed.
+    expect(screen.getByTestId('save-state')).not.toHaveAttribute('data-state', 'changed');
+    const held = leaving();
+    navigation.callback!(held);
+    expect(held.cancel).toHaveBeenCalled();
+    expect(await screen.findByText('Leave this page?')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('leave-stay'));
+
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Actions: new row' })).toBeNull(),
+    );
+    const free = leaving();
+    navigation.callback!(free);
+    expect(free.cancel).not.toHaveBeenCalled();
   });
 });
 
@@ -463,6 +613,10 @@ describe('the steps of the workflow', () => {
     expect(screen.getByTestId('step-up-note')).toHaveTextContent(
       'You confirm your identity once more before the release.',
     );
+    // The new state is said once, by the shell's announcer (UA-040).
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContainEqual(expect.stringMatching(/ is now In review\.$/)),
+    );
   });
 
   it('asks to save first when the person has changes, then saves and submits', async () => {
@@ -481,6 +635,21 @@ describe('the steps of the workflow', () => {
     );
     expect(writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/save`)).toBe(1);
     expect(screen.queryByText('Save your changes first')).toBeNull();
+  });
+
+  it('has one primary act on the sheet while it asks to save first (UA-058)', async () => {
+    await open('workshop#note-submit-stepped-up', N3);
+    await type('Restore the nightly backup on a clean host.');
+    // Before the question, the save in the status is the act the person is led to.
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--primary');
+    await fireEvent.click(screen.getByTestId('transition-test-note.submit'));
+    await screen.findByText('Save your changes first');
+    // The closed step-up dialog keeps its own act in the page; it is not on the sheet until it opens.
+    const primaries = [
+      ...document.querySelectorAll<HTMLElement>('.btn--primary, .link--primary'),
+    ].filter((act) => !act.closest('dialog'));
+    expect(primaries).toEqual([screen.getByTestId('save-first')]);
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--secondary');
   });
 
   it('does not submit when the save before it is refused', async () => {
@@ -630,9 +799,14 @@ describe('the earlier states', () => {
     ]);
     expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}/${N6}/revisions`);
     await fireEvent.change(picker, { target: { value: 'v1' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N6}?at=v1`);
+    // The generic lens re-keys its sheet on a choice, so the navigation keeps the focus the new sheet's heading takes.
+    expect(kit.onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N6}?at=v1`, {
+      keepFocus: true,
+    });
     await fireEvent.change(picker, { target: { value: '' } });
-    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`);
+    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`, {
+      keepFocus: true,
+    });
   });
 
   it('reads an earlier state typeset and read-only, says what it is and leads back', async () => {

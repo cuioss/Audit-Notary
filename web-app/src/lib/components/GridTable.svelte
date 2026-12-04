@@ -82,14 +82,24 @@
     }
 
     /*
-     * A stacked row names each cell by its `data-label`: the heads of the columns go entirely, or a screen reader would
-     * read them as one more line of text before the first row, cut off from the cells they name.
+     * A stacked row names each cell by its `data-label` for the eye. The heads of the columns stay in the accessibility
+     * tree, visually hidden as `sr-only` hides (never `display: none` or `visibility: hidden`, which would take them out of
+     * it): a screen reader keeps the column heads that name the cells. Hidden this way, the head takes no room and leaves
+     * no gap, and none of the chrome of a stacked row (its padding, its rule) is drawn for it.
      */
     .grid__head {
-      display: none;
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
 
-    .grid :global(tr) {
+    .grid :global(tbody tr) {
       padding-block: var(--space-2);
       border-block-end: 1px solid var(--color-border);
     }

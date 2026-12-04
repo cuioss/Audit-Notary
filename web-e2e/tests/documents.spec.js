@@ -23,9 +23,9 @@ import { noticeText } from './helpers/notices.js';
  */
 const LENS = '/categories/test-note';
 
-/** @returns the line the sheet announces to a screen reader after a step */
+/** @returns the polite region of the shell's announcer, which says the end state of a step */
 function announcement(page) {
-  return page.getByTestId('document-sheet').locator('p.sr-only[role="status"]');
+  return page.getByTestId('announcer-polite');
 }
 
 test.describe('find the documents (UC-DOC-1)', () => {
@@ -201,6 +201,24 @@ test.describe('the earlier states of a document (UC-DOC-2)', () => {
     await expect(page.getByTestId('revision-notice')).toBeVisible();
     await page.goto(noteAddress(NOTES.N6, '?at=deadbee'));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
+  });
+
+  test('a choice in the picker gives the heading of the sheet the focus, there and back (UA-002)', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, noteAddress(NOTES.N6));
+    const heading = page.getByTestId('document-sheet').getByRole('heading', { level: 1 });
+    await page.getByTestId('revision-select').selectOption('v1');
+    await expect(page).toHaveURL(noteAddress(NOTES.N6, '?at=v1'));
+    await expect(page.getByTestId('revision-notice')).toBeVisible();
+    // The real navigation of SvelteKit is asked to keep the focus: the heading of the new sheet holds it, not the page.
+    await expect(heading).toBeFocused();
+    await page.getByTestId('revision-select').selectOption('');
+    await expect(page).toHaveURL(noteAddress(NOTES.N6));
+    await expect(page.getByTestId('revision-notice')).toHaveCount(0);
+    await expect(heading).toBeFocused();
   });
 });
 

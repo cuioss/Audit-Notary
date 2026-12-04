@@ -1,4 +1,5 @@
 <script lang="ts">
+  import GridTable from '../../components/GridTable.svelte';
   import Link from '../../components/Link.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import {
@@ -71,95 +72,87 @@
   <h2 class="needs__title">{$t('catalogs.needs.title')}</h2>
   <p class="needs__note">{$t('catalogs.needs.note')}</p>
 
-  <div class="grid-frame">
-    <table class="grid" data-testid="needs-table">
-      <caption class="sr-only">{$t('catalogs.needs.title')}</caption>
-      <thead class="grid__head">
-        <tr>
-          <th scope="col">{$t('catalogs.needs.dimension')}</th>
-          <th scope="col">{$t('catalogs.needs.stored')}</th>
-          <th scope="col">{$t('catalogs.needs.effective')}</th>
-          <th scope="col">{$t('catalogs.needs.decided-by')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each PROTECTION_DIMENSIONS as dimension (dimension)}
-          {@const decider = effective.decidedBy[dimension]}
-          <tr data-testid="needs-{dimension}">
-            <th scope="row">{$t(`catalogs.dimension.${dimension}`)}</th>
-            <td data-label={$t('catalogs.needs.stored')}>{levelText(stored[dimension])}</td>
-            <td data-label={$t('catalogs.needs.effective')}>
-              <span class="grid__figure">{levelText(effective.protectionNeeds[dimension])}</span>
-            </td>
-            <td data-label={$t('catalogs.needs.decided-by')}>
-              {#if decider === own.ref}
-                {who(decider)}
-              {:else if refAddress(decider)}
-                <Link href={refAddress(decider) ?? ''}>{who(decider)}</Link>
-              {:else}
-                {who(decider)}
-              {/if}
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+  <GridTable
+    caption={$t('catalogs.needs.title')}
+    heads={[
+      $t('catalogs.needs.dimension'),
+      $t('catalogs.needs.stored'),
+      $t('catalogs.needs.effective'),
+      $t('catalogs.needs.decided-by'),
+    ]}
+    testId="needs-table"
+  >
+    {#each PROTECTION_DIMENSIONS as dimension (dimension)}
+      {@const decider = effective.decidedBy[dimension]}
+      <tr data-testid="needs-{dimension}">
+        <th scope="row">{$t(`catalogs.dimension.${dimension}`)}</th>
+        <td data-label={$t('catalogs.needs.stored')}>{levelText(stored[dimension])}</td>
+        <td data-label={$t('catalogs.needs.effective')}>
+          <span class="needs__figure">{levelText(effective.protectionNeeds[dimension])}</span>
+        </td>
+        <td data-label={$t('catalogs.needs.decided-by')}>
+          {#if decider === own.ref}
+            {who(decider)}
+          {:else if refAddress(decider)}
+            <Link href={refAddress(decider) ?? ''}>{who(decider)}</Link>
+          {:else}
+            {who(decider)}
+          {/if}
+        </td>
+      </tr>
+    {/each}
+  </GridTable>
 
   <h2 class="needs__title needs__title--spaced">{$t('catalogs.depends.title')}</h2>
   {#if effective.dependencies.length === 0}
     <p class="needs__note" data-testid="depends-none">{$t('catalogs.depends.none')}</p>
   {:else}
     <p class="needs__note">{$t('catalogs.depends.note')}</p>
-    <div class="grid-frame">
-      <table class="grid" data-testid="depends-table">
-        <caption class="sr-only">{$t('catalogs.depends.title')}</caption>
-        <thead class="grid__head">
-          <tr>
-            <th scope="col">{$t('catalogs.depends.service')}</th>
-            <th scope="col">{$t('catalogs.depends.via')}</th>
-            <th scope="col">{$t('catalogs.depends.needs')}</th>
-            <th scope="col">{$t('catalogs.depends.state')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each effective.dependencies as dependency (dependency.ref)}
-            {@const state = stateOf(dependency)}
-            <tr data-testid="depends-{dependency.ref}">
-              <th scope="row" style:--depth={dependency.depth - 1}>
-                <span class="grid__name">
-                  {#if refAddress(dependency.ref)}
-                    <Link href={refAddress(dependency.ref) ?? ''}>{dependency.name}</Link>
-                  {:else}
-                    {dependency.name}
-                  {/if}
-                </span>
-              </th>
-              <td data-label={$t('catalogs.depends.via')}>{who(dependency.via)}</td>
-              <td data-label={$t('catalogs.depends.needs')}>
-                {#if dependency.protectionNeeds}
-                  {@const needs = dependency.protectionNeeds}
-                  <dl class="levels">
-                    {#each PROTECTION_DIMENSIONS as dimension (dimension)}
-                      <div>
-                        <dt>{$t(`catalogs.dimension.${dimension}`)}</dt>
-                        <dd>{levelText(needs[dimension])}</dd>
-                      </div>
-                    {/each}
-                  </dl>
-                {:else}
-                  <span class="needs__note">{$t('catalogs.level.none')}</span>
-                {/if}
-              </td>
-              <td data-label={$t('catalogs.depends.state')}>
-                <!-- The reasons are sentences: they wrap inside the cell instead of widening the page on a phone. -->
-                <StatusLabel tone={state.tone} label={state.label} wrap />
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
+    <GridTable
+      caption={$t('catalogs.depends.title')}
+      heads={[
+        $t('catalogs.depends.service'),
+        $t('catalogs.depends.via'),
+        $t('catalogs.depends.needs'),
+        $t('catalogs.depends.state'),
+      ]}
+      testId="depends-table"
+    >
+      {#each effective.dependencies as dependency (dependency.ref)}
+        {@const state = stateOf(dependency)}
+        <tr data-testid="depends-{dependency.ref}">
+          <th scope="row" style:--depth={dependency.depth - 1}>
+            <span class="needs__name">
+              {#if refAddress(dependency.ref)}
+                <Link href={refAddress(dependency.ref) ?? ''}>{dependency.name}</Link>
+              {:else}
+                {dependency.name}
+              {/if}
+            </span>
+          </th>
+          <td data-label={$t('catalogs.depends.via')}>{who(dependency.via)}</td>
+          <td data-label={$t('catalogs.depends.needs')}>
+            {#if dependency.protectionNeeds}
+              {@const needs = dependency.protectionNeeds}
+              <dl class="levels">
+                {#each PROTECTION_DIMENSIONS as dimension (dimension)}
+                  <div>
+                    <dt>{$t(`catalogs.dimension.${dimension}`)}</dt>
+                    <dd>{levelText(needs[dimension])}</dd>
+                  </div>
+                {/each}
+              </dl>
+            {:else}
+              <span class="needs__note">{$t('catalogs.level.none')}</span>
+            {/if}
+          </td>
+          <td data-label={$t('catalogs.depends.state')}>
+            <!-- The reasons are sentences: they wrap inside the cell instead of widening the page on a phone. -->
+            <StatusLabel tone={state.tone} label={state.label} wrap />
+          </td>
+        </tr>
+      {/each}
+    </GridTable>
   {/if}
 </section>
 
@@ -190,41 +183,13 @@
     color: var(--color-text-muted);
   }
 
-  .grid-frame {
-    container-type: inline-size;
-  }
-
-  .grid {
-    inline-size: 100%;
-    border-collapse: collapse;
-  }
-
-  .grid th,
-  .grid td {
-    padding: var(--space-2) var(--space-3) var(--space-2) 0;
-    text-align: start;
-    vertical-align: top;
-    border-block-end: 1px solid var(--color-border);
-    font-weight: var(--weight-regular);
-    overflow-wrap: anywhere;
-  }
-
-  .grid thead th {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-  }
-
-  .grid tbody th {
-    font-weight: var(--weight-medium);
-  }
-
-  .grid__figure {
+  .needs__figure {
     font-family: var(--font-serif);
     font-weight: var(--weight-semibold);
   }
 
-  .grid__name {
+  /* A dependency of a dependency stands indented under it, so the chain reads as one. */
+  .needs__name {
     display: block;
     padding-inline-start: calc(var(--depth, 0) * var(--space-5));
   }
@@ -249,53 +214,5 @@
 
   .levels dt::after {
     content: ':';
-  }
-
-  @container (max-width: 40rem) {
-    .grid,
-    .grid tbody,
-    .grid tr,
-    .grid th,
-    .grid td {
-      display: block;
-    }
-
-    .grid__head {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    .grid tr {
-      padding-block: var(--space-2);
-      border-block-end: 1px solid var(--color-border);
-    }
-
-    .grid th,
-    .grid td {
-      border-block-end: none;
-      padding-block: var(--space-1);
-    }
-
-    .grid td {
-      display: grid;
-      grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr);
-      gap: var(--space-2);
-      align-items: baseline;
-    }
-
-    /* A link of the stacked rows is a touch target of the phone's size; the padding reaches it without a box. */
-    .grid :global(a) {
-      display: inline-block;
-      padding-block: var(--space-3);
-    }
-
-    .grid td[data-label]::before {
-      content: attr(data-label);
-      font-size: var(--text-xs);
-      color: var(--color-text-muted);
-    }
   }
 </style>

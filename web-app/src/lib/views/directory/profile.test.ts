@@ -15,6 +15,7 @@ vi.mock('$app/navigation', () => ({
   goto: navigation.goto,
 }));
 
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -32,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 /** Opens the page and waits for the form. */
@@ -231,6 +233,23 @@ describe('Is this still right?', () => {
     await waitFor(() => expect(get(session)?.directoryConfirmationDue).toBe(false));
     expect(kit.scenario.state()).toBe('confirmation-done');
     expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([]);
+  });
+
+  it('keeps the confirmation visible and has the announcer say it once (UA-040)', async () => {
+    await open('workshop#confirmation-due');
+    // The line stands in the page before anything was done: it must not be a live region of its own.
+    expect(screen.getByTestId('profile-done')).not.toHaveAttribute('role');
+    expect(screen.getByTestId('profile-done')).not.toHaveAttribute('aria-live');
+    await fireEvent.click(screen.getByTestId('profile-confirm-act'));
+    await waitFor(() =>
+      expect(announcements.polite).toContainEqual(
+        expect.stringMatching(/^Thank you\. Your entry is confirmed as of .*2026/),
+      ),
+    );
+    expect(screen.getByTestId('profile-done')).toHaveTextContent(
+      /Thank you\. Your entry is confirmed as of .*2026/,
+    );
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('does not confirm over changes only the person has: saving them confirms', async () => {

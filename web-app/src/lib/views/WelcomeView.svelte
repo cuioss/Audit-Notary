@@ -8,6 +8,7 @@
   import MascotFigure from '../brand/MascotFigure.svelte';
   import { apiClient } from '../api/client';
   import { errorMessageKey, isApiError } from '../api/errors';
+  import { focusAfter } from '../focus';
   import type { BindingCandidate, CatalogEntry } from '../api/types';
   import { membershipText, namesOf } from '../directory/directory';
   import { t } from '../i18n';
@@ -47,6 +48,9 @@
   let choice = $state('');
   /** The last choice was refused (`NOT_BINDABLE`). */
   let refused = $state(false);
+  /** The form on the page: the entry, or the candidates in its place. */
+  let formEl: HTMLFormElement | undefined = $state();
+  let candidatesHeading: HTMLElement | undefined = $state();
 
   /** The word for one candidate: the name and where the entry is a member. */
   function candidateLabel(candidate: BindingCandidate): string {
@@ -110,6 +114,8 @@
       if (isApiError(error) && error.outcome === 'BINDING_CANDIDATES') {
         candidates = (error.details.candidates as BindingCandidate[] | undefined) ?? [];
         choice = '';
+        // The form is swapped for the candidates: their heading takes the focus.
+        void focusAfter(() => candidatesHeading, firstField);
       } else if (isApiError(error) && error.outcome === 'NOT_BINDABLE') {
         // The candidates stay: the person chooses again. Without candidates there is nothing to choose from.
         if (candidates === null) failure = errorMessageKey(error);
@@ -119,9 +125,14 @@
         fieldErrors = fieldErrorsOf(error);
         if (Object.keys(fieldErrors).length === 0) {
           failure = errorMessageKey(error);
-        } else if (candidates !== null) {
+        } else {
           // The candidates have no fields to mark: the person goes back to the entry, where the errors are shown.
-          edit();
+          if (candidates !== null) edit();
+          // A refused entry takes the focus to the first field it names.
+          void focusAfter(
+            () => formEl?.querySelector<HTMLElement>('[aria-invalid="true"]'),
+            firstField,
+          );
         }
       }
     } finally {
@@ -136,22 +147,46 @@
     refused = false;
   }
 
+  /** The person changes the entry: the form stands again in place of the candidates, and its first field takes the focus. */
+  function change() {
+    edit();
+    void focusAfter(firstField);
+  }
+
+  /** @returns the first field of the entry, once it stands in the page */
+  function firstField(): HTMLElement | null | undefined {
+    return formEl?.querySelector<HTMLElement>('input, select');
+  }
+
   const options = (entries: CatalogEntry[]) =>
     entries.map((entry) => ({ value: entry.id, label: entry.name }));
 </script>
 
 <WizardPage title={$t('welcome.title')} intro={$t('welcome.intro')} testId="welcome-view">
-  <!-- The mascot stays on calm surfaces: not beside a refusal or an error. -->
-  {#if !failure && !refused}
+  <!-- The mascot stays on calm surfaces: not beside a refusal, an error or a field the server refused. -->
+  {#if !failure && !refused && Object.keys(fieldErrors).length === 0}
     <MascotFigure pose="welcome" />
   {/if}
   {#if failure}
     <Notice tone="danger" title={$t(failure)} live />
   {/if}
   {#if loaded && candidates !== null}
-    <form class="welcome__form" onsubmit={save} novalidate data-testid="welcome-candidates">
+    <form
+      class="welcome__form"
+      onsubmit={save}
+      novalidate
+      data-testid="welcome-candidates"
+      bind:this={formEl}
+    >
       <section class="welcome__candidates">
-        <h2 class="welcome__information-title">{$t('welcome.candidates.title')}</h2>
+        <h2
+          class="welcome__information-title"
+          tabindex="-1"
+          bind:this={candidatesHeading}
+          data-testid="welcome-candidates-title"
+        >
+          {$t('welcome.candidates.title')}
+        </h2>
         <p>{$t('welcome.candidates.body')}</p>
       </section>
       {#if refused}
@@ -176,7 +211,7 @@
         ]}
       />
       <div class="welcome__actions">
-        <Button variant="ghost" onclick={edit} disabled={saving} data-testid="welcome-edit">
+        <Button variant="ghost" onclick={change} disabled={saving} data-testid="welcome-edit">
           {$t('welcome.candidates.edit')}
         </Button>
         <Button
@@ -191,7 +226,7 @@
       </div>
     </form>
   {:else if loaded}
-    <form class="welcome__form" onsubmit={save} novalidate>
+    <form class="welcome__form" onsubmit={save} novalidate bind:this={formEl}>
       <TextField
         label={$t('welcome.name')}
         bind:value={name}

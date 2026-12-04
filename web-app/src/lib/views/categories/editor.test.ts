@@ -226,13 +226,30 @@ describe('the form and the output of the draft', () => {
     // The form is folded: it is long, and the output it feeds is the next thing a person looks for. It is drawn all the same.
     const fold = screen.getByTestId('definition-form-fold');
     expect(fold).toHaveTextContent('Form of Note');
-    expect(fold).not.toHaveAttribute('open');
+    expect(within(fold).getByRole('button', { name: 'Form of Note' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     await fireEvent.click(within(fold).getByText('Form of Note'));
     // `priority` and the option `decided` are in the typed texts only.
     expect(within(form).getByLabelText(/Priority/)).toBeInTheDocument();
     const before = requests.length;
     await fireEvent.input(within(form).getByLabelText(/Title/), { target: { value: 'Sample' } });
     expect(requests.slice(before).filter((request) => request.startsWith('PUT'))).toEqual([]);
+  });
+
+  it('keeps the title of the folded form a section heading, which unfolds it (design question 18)', async () => {
+    await open('category-admin', 'test-note', { file: 'note/schema.json' });
+    await loaded();
+    await screen.findByTestId('definition-form-preview');
+    // The outline of the page keeps the form's section while it is folded: its title is a heading of level 2.
+    const heading = screen.getByRole('heading', { level: 2, name: 'Form of Note' });
+    const toggle = within(heading).getByRole('button', { name: 'Form of Note' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // The section is named by the title the heading holds.
+    expect(screen.getByRole('region', { name: 'Form of Note' })).toContainElement(heading);
   });
 
   it('follows the typed fields, and waits while they cannot be read', async () => {

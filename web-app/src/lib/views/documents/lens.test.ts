@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import DocumentsView from './DocumentsView.svelte';
@@ -132,6 +133,56 @@ describe('the document list', () => {
     expect(list.querySelectorAll('li')).toHaveLength(1);
     await fireEvent.input(screen.getByLabelText('Filter by title'), { target: { value: 'zzz' } });
     expect(await screen.findByText('No document matches')).toBeInTheDocument();
+  });
+
+  describe('the count of a filter, said by the announcer (UA-041)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    /** Opens the list with real timers, then takes over the clock for the filters. */
+    async function openList() {
+      await useProfile();
+      render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+      await screen.findByTestId('document-list');
+      vi.useFakeTimers();
+    }
+
+    const typeTitle = (value: string) =>
+      fireEvent.input(screen.getByLabelText('Filter by title'), { target: { value } });
+
+    it('says once, politely, how many documents match when the person stops typing', async () => {
+      await openList();
+      await typeTitle('K');
+      await vi.advanceTimersByTimeAsync(300);
+      await typeTitle('KEY');
+      await vi.advanceTimersByTimeAsync(300);
+      await typeTitle('KEY ROT');
+      await vi.advanceTimersByTimeAsync(300);
+      // Nothing is said while the person is still typing: no state in between.
+      expect(announcements.polite).toEqual([]);
+      await vi.advanceTimersByTimeAsync(300);
+      const shown = screen.getByTestId('document-list').querySelectorAll('li').length;
+      expect(announcements.polite).toEqual([
+        shown === 1 ? 'One document matches.' : `${shown} documents match.`,
+      ]);
+      expect(announcements.assertive).toEqual([]);
+    });
+
+    it('says the count of a chosen state', async () => {
+      await openList();
+      await fireEvent.change(screen.getByTestId('filter-state'), {
+        target: { value: 'released' },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(announcements.polite).toEqual(['2 documents match.']);
+    });
+
+    it('says that no document matches and how to see more', async () => {
+      await openList();
+      await typeTitle('zzz');
+      await vi.advanceTimersByTimeAsync(600);
+      expect(announcements.polite).toEqual(['No document matches. Change the filter to see more.']);
+    });
   });
 
   it('offers New as a link for a person who may edit, and as an act that says why not for one who may not', async () => {
@@ -491,6 +542,58 @@ describe('moving between addresses without leaving the lens', () => {
       expect(kit.requests).toContain('GET /api/v1/categories/other-note/schema'),
     );
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+  });
+
+  describe('a choice of an earlier state (UA-002)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    const DOCUMENT = {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N6 },
+    } as const;
+
+    /** @returns the heading of the drawn sheet */
+    const heading = () =>
+      within(screen.getByTestId('document-sheet')).getByRole('heading', { level: 1 });
+
+    it('draws the sheet of the chosen state only, whose heading takes the focus, there and back', async () => {
+      await useProfile();
+      const onnavigate = vi.fn();
+      const view = render(DocumentsView, { ...DOCUMENT, query: {}, onnavigate });
+      await screen.findByTestId('document-sheet');
+      await fireEvent.change(await screen.findByTestId('revision-select'), {
+        target: { value: 'v1' },
+      });
+      expect(onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}?at=v1`, {
+        keepFocus: true,
+      });
+      // The router moves to the address: the document of the current state is never drawn under it.
+      await view.rerender({ query: { at: 'v1' } });
+      const stale = screen.queryByTestId('document-sheet');
+      if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+      await vi.waitFor(() => expect(heading()).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+
+      clearAnnouncements();
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
+      expect(onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`, {
+        keepFocus: true,
+      });
+      await view.rerender({ query: {} });
+      const earlier = screen.queryByTestId('document-sheet');
+      if (earlier) expect(within(earlier).queryByTestId('revision-notice')).toBeNull();
+      await vi.waitFor(() => expect(screen.getByTestId('document-sheet')).toBeInTheDocument());
+      await vi.waitFor(() => expect(heading()).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual(['Showing the current state of the document.']),
+      );
+    });
   });
 
   it('drops the failure of a document read when the address moves to the list', async () => {

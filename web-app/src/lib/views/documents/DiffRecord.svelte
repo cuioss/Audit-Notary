@@ -1,12 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Disclosure from '../../components/Disclosure.svelte';
+  import { t } from '../../i18n';
   import type { ReleaseChange, ReleaseGroup } from './ReleaseFlow.svelte';
 
   /**
    * The changes of a record as the approver and the reader of a comparison read them: one folding section per property of
    * the document, each change with the words of its field, the value before struck through and the value after marked as
-   * added. The release page (`ReleaseFlow`) and the comparison of two releases draw it the same way; what a value is drawn
+   * added. The strike and the mark are not read out, so each side starts with its word (*Before*, *After*) for a screen
+   * reader. The release page (`ReleaseFlow`) and the comparison of two releases draw it the same way; what a value is drawn
    * as is handed in.
    */
   interface Props {
@@ -46,18 +48,31 @@
       <ul class="changes">
         {#each group.changes as change (change.key)}
           <li
-            class="change"
-            class:change--bare={change.label === ''}
-            class:change--short={shortLabels}
+            class={[
+              'change',
+              change.label === '' && 'change--bare',
+              shortLabels && 'change--short',
+            ]}
           >
             {#if change.label !== ''}
               <span class="change__question">{change.label}</span>
             {/if}
             <span class="change__values">
               {#if change.before !== null && change.before !== undefined}
-                <del class="change__before">{@render value(change, 'before')}</del>
+                <!-- The space after the word is an expression: Svelte drops plain whitespace at the end of an element. -->
+                <del class="change__before"
+                  ><span class="sr-only">{$t('documents.diff.before')}{' '}</span>{@render value(
+                    change,
+                    'before',
+                  )}</del
+                >
               {/if}
-              <ins class="change__after">{@render value(change, 'after')}</ins>
+              <ins class="change__after"
+                ><span class="sr-only">{$t('documents.diff.after')}{' '}</span>{@render value(
+                  change,
+                  'after',
+                )}</ins
+              >
             </span>
           </li>
         {/each}
@@ -167,11 +182,6 @@
     .change {
       grid-template-columns: 1fr;
       gap: var(--space-1);
-    }
-
-    /* The summary of a group of the record is a target: 44 px on a phone (AUN-WEB-2). */
-    .record :global(.disclosure__summary) {
-      min-block-size: 44px;
     }
   }
 </style>

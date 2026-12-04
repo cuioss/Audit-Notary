@@ -23,11 +23,13 @@
     nameOfRef,
   } from '../../catalogs/catalogs';
   import { guardLeaving } from '../../documents/leave';
+  import { focusAfter } from '../../focus';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { formatDateTime, formatTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { parseAddress } from '../../routes';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
   import ServiceNeeds from './ServiceNeeds.svelte';
@@ -79,7 +81,6 @@
   let saving = $state(false);
   let retiring = $state(false);
   let savedAt = $state<string | null>(null);
-  let announcement = $state('');
   /** Who saved the entry after this page read it, while the person has changes of their own. */
   let staleBy = $state<string | null>(null);
   /** Whether the form is gone: a request that returns later navigates nowhere. */
@@ -91,6 +92,10 @@
   let asking = $state(false);
   let proceed: (() => void) | null = null;
   let confirmRetire = $state(false);
+  /** The notice that the entry is retired: it takes the focus after the retirement. */
+  let retiredNotice: HTMLElement | undefined = $state();
+  /** The status of the sheet, an element of this sheet's own: its heading is found from it, never from the page. */
+  let statusBox: HTMLElement | undefined = $state();
 
   /** Whether this page retired the entry: it reads only from then on, before the entry is read again. */
   let retiredHere = $state(false);
@@ -137,7 +142,7 @@
       }
       held = null;
       adopt(read);
-      if (!mine && by) announcement = $t('catalogs.saved-by-other', { name: by.name });
+      if (!mine && by) announce($t('catalogs.saved-by-other', { name: by.name }));
     });
   });
 
@@ -151,7 +156,7 @@
       adopt(read);
       const by = read.history[0]?.by;
       if (by && by.pseudonym !== get(session)?.user.pseudonym) {
-        announcement = $t('catalogs.saved-by-other', { name: by.name });
+        announce($t('catalogs.saved-by-other', { name: by.name }));
       }
     });
   });
@@ -241,8 +246,23 @@
       errors = null;
       // What was typed and not saved is dropped with the retirement: a retired entry reads only.
       value = copy(baseline);
-      announcement = $t('catalogs.retire.done', { name });
+      announce($t('catalogs.retire.done', { name }));
       onchanged();
+      // Retire went with the retirement: the notice that the entry is retired takes the focus, else the sheet's heading.
+      // A sheet that is gone meanwhile (the person opened another entry) moves nothing: neither its own elements nor
+      // those of the sheet that took its place are focused.
+      if (destroyed) return;
+      void focusAfter(
+        () => (destroyed ? undefined : retiredNotice),
+        () => {
+          if (destroyed) return undefined;
+          const heading = statusBox
+            ?.closest('[data-testid="entry-sheet"]')
+            ?.querySelector<HTMLElement>('h1');
+          if (heading) heading.tabIndex = -1;
+          return heading;
+        },
+      );
     } catch (error) {
       failure = errorMessageKey(error);
     } finally {
@@ -298,7 +318,7 @@
     </SheetHead>
 
     {#if retired}
-      <div class="notice" data-testid="retired-notice">
+      <div class="notice" data-testid="retired-notice" tabindex="-1" bind:this={retiredNotice}>
         <Notice
           tone="info"
           title={$t('catalogs.retired.title')}
@@ -339,10 +359,9 @@
     {#if effective && entry && catalog === 'service'}
       <ServiceNeeds {entry} {effective} {stored} />
     {/if}
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     {#snippet status()}
-      <div class="status">
+      <div class="status" bind:this={statusBox}>
         <SaveState state={saveState} {label} testId="save-state" />
         {#if canEdit}
           <Button

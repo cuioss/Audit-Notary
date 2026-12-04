@@ -9,6 +9,7 @@
   import type { ConfigurationCommit, ConfigurationDiff } from '../../api/types';
   import { configurationGroups } from '../../configuration/diff';
   import { configurationAddress } from '../../configuration/model';
+  import { focusAfter } from '../../focus';
   import { formatDateTime } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import DiffRecord from '../documents/DiffRecord.svelte';
@@ -55,14 +56,20 @@
     }
   }
 
+  /** The commit whose changes were read to the end, with their record or their failure; `null` while a read runs. */
+  let diffRead = $state<string | null>(null);
+
   async function readDiff(commit: string | undefined): Promise<void> {
     const ticket = ++latestDiff;
     diff = null;
     diffFailure = null;
+    diffRead = null;
     if (!commit) return;
     try {
       const answer = await apiClient.getConfigurationDiff(commit);
-      if (ticket === latestDiff) diff = answer;
+      if (ticket !== latestDiff) return;
+      diff = answer;
+      diffRead = commit;
     } catch (error) {
       if (ticket !== latestDiff) return;
       diffFailure =
@@ -71,6 +78,7 @@
           : isApiError(error) && error.outcome === 'NOT_FOUND'
             ? 'configuration.history.unknown'
             : readFailureKey(error);
+      diffRead = commit;
     }
   }
 
@@ -91,6 +99,22 @@
     void reading;
     const commit = at;
     untrack(() => void readDiff(commit));
+  });
+
+  /** The commit whose changes the person asked to see, until they stand on the page; `null` on the first load. */
+  let asked = $state<string | null>(null);
+  let changesHeading: HTMLElement | undefined = $state();
+  // "Show changes" keeps the focus across the navigation; once the changes of the commit asked for stand on the page (their
+  // read has ended, with the record or with the notice of its failure, both under the heading), their heading takes the
+  // focus. While the read runs, the request waits. An address opened directly moves nothing.
+  $effect(() => {
+    const commit = at;
+    const read = diffRead;
+    untrack(() => {
+      if (asked === null || asked !== commit || read !== commit) return;
+      asked = null;
+      void focusAfter(() => changesHeading);
+    });
   });
 
   /** The state a commit is in, as the dot says it. */
@@ -169,6 +193,8 @@
                 aria-label={$t('configuration.history.show-of', {
                   time: formatDateTime(commit.at, $currentLocale),
                 })}
+                data-sveltekit-keepfocus=""
+                onclick={() => (asked = commit.commit)}
                 data-testid="history-show-{commit.commit}"
               >
                 {$t('configuration.history.show')}
@@ -187,7 +213,12 @@
 
   {#if at}
     <section class="changes" aria-labelledby="configuration-changes" data-testid="history-diff">
-      <h3 class="changes__title" id="configuration-changes">
+      <h3
+        class="changes__title"
+        id="configuration-changes"
+        tabindex="-1"
+        bind:this={changesHeading}
+      >
         {chosen
           ? $t('configuration.changes.title', {
               time: formatDateTime(chosen.at, $currentLocale),

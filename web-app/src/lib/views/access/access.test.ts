@@ -117,6 +117,23 @@ describe('LoginView with local test accounts (profile local)', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
+  it('gives the first empty field the focus when both are asked for (UA-017)', async () => {
+    await outside('local');
+    render(LoginView, { search: '' });
+    const submit = screen.getByTestId('login-submit');
+    submit.focus();
+    await fireEvent.click(submit);
+    await vi.waitFor(() => expect(screen.getByTestId('login-username')).toHaveFocus());
+  });
+
+  it('gives the password the focus when only the password is missing', async () => {
+    await outside('local');
+    render(LoginView, { search: '' });
+    await fireEvent.input(screen.getByTestId('login-username'), { target: { value: 'alex' } });
+    await fireEvent.click(screen.getByTestId('login-submit'));
+    await vi.waitFor(() => expect(screen.getByTestId('login-password')).toHaveFocus());
+  });
+
   it('says that there is no connection, and keeps the form', async () => {
     await outside('local');
     vi.spyOn(apiClient, 'localLogin').mockRejectedValue(new ApiError('NETWORK', 0));
@@ -180,6 +197,18 @@ describe('SignedOutView', () => {
     render(SignedOutView);
     expect(screen.getByTestId('signed-out-login')).toHaveAttribute('href', '/login?return=%2F');
     expect(screen.getByText('This installation uses local test accounts')).toBeInTheDocument();
+  });
+
+  it('shows the calm figure only while no notice asking for attention stands above it (design question 5)', async () => {
+    await outside('workshop');
+    const calm = render(SignedOutView);
+    expect(calm.container.querySelector('.mascot')).not.toBeNull();
+    calm.unmount();
+    // The notice of local test accounts asks for attention: the figure would contradict it.
+    await outside('local');
+    const { container } = render(SignedOutView);
+    expect(screen.getByText('This installation uses local test accounts')).toBeInTheDocument();
+    expect(container.querySelector('.mascot')).toBeNull();
   });
 
   it('is written in German', async () => {

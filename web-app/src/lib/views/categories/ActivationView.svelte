@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import Chip from '../../components/Chip.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Icon from '../../components/Icon.svelte';
@@ -30,6 +31,7 @@
   import { placeText, problemText } from '../../categories/problems';
   import { parseProperties } from '../../categories/properties';
   import { categoryName, fieldLabel, kindName } from '../../documents/categories';
+  import { focusAfter } from '../../focus';
   import { formatDateTime } from '../../format';
   import { currentLocale, hasMessage, messagesStore, t } from '../../i18n';
   import { StepUpHandler } from '../../stepup/stepUp';
@@ -72,6 +74,8 @@
   let working = $state(false);
   let asking = $state(false);
   let counts = $state({ failing: 0, released: 0 });
+  /** The notice of the activation made: it takes the focus once the activation is done. */
+  let doneNotice: HTMLElement | undefined = $state();
   /** Whether the failing documents were acknowledged in this visit: the request after the question carries it. */
   let acknowledged = false;
   let firstRead = true;
@@ -82,7 +86,10 @@
     if (acknowledged && definition?.draft) rememberAcknowledgement(id, definition.draft.at);
   });
   const stepUpState = stepUp.state;
+  /** Whether the page is gone: an activation that ends later moves no focus, neither here nor on a page in its place. */
+  let destroyed = false;
   onDestroy(() => {
+    destroyed = true;
     latest += 1;
     stepUp.cancel();
     breadcrumb.set([]);
@@ -211,6 +218,21 @@
       );
       if (result.status === 'done') {
         done = result.value;
+        // Activate is gone with the activation: the notice of what was activated takes the focus, else the page's title.
+        // A page that is gone meanwhile moves nothing: the title the selector would find is the one of the page that
+        // took its place, where the person works now.
+        if (destroyed) return;
+        void focusAfter(
+          () => (destroyed ? undefined : doneNotice),
+          () => {
+            if (destroyed) return undefined;
+            const title = globalThis.document.querySelector<HTMLElement>(
+              '[data-testid="activation-view"] h1',
+            );
+            if (title) title.tabIndex = -1;
+            return title;
+          },
+        );
         return;
       }
       if (result.status !== 'refused') return;
@@ -293,7 +315,7 @@
             <ul class="problems" data-testid="activation-problems">
               {#each refusal.problems as problem, index (index)}
                 <li>
-                  <Link href={editAddress(id, problem.file)}>
+                  <Link href={editAddress(id, problem.file)} touchTarget>
                     {nameOf(problem.file)}
                   </Link>
                   {#if problem.line !== null}
@@ -324,10 +346,10 @@
         </div>
       {/if}
       {#if done}
-        <div data-testid="activation-done">
+        <div data-testid="activation-done" tabindex="-1" bind:this={doneNotice}>
           <Notice
             tone="success"
-            title={$t('activation.done.notice', { commit: done.commit })}
+            title={$t('activation.done.notice')}
             body={$t('activation.done.body', { time: formatDateTime(done.at, $currentLocale) })}
             live
           />
@@ -360,9 +382,11 @@
             {#if done}
               <section class="margin__block">
                 <h2 class="margin__title">{$t('activation.margin.version')}</h2>
-                <p class="check">
+                <!-- The saved state has no version number a person reads: its id stands as an id, beside its word. -->
+                <p class="check" data-testid="activation-commit">
                   <Icon name="state.done" size={16} />
-                  <span>{$t('activation.done.commit', { commit: done.commit })}</span>
+                  <span>{$t('activation.done.commit')}</span>
+                  <Chip value={done.commit} />
                 </p>
               </section>
             {:else}
@@ -380,7 +404,7 @@
                     </li>
                   {/if}
                   {#if changes > 0}
-                    <li class="check" class:check--open={totals.failing > 0}>
+                    <li class={['check', totals.failing > 0 && 'check--open']}>
                       <Icon name={totals.failing > 0 ? 'state.open' : 'state.done'} size={16} />
                       <span>
                         {totals.failing > 0
@@ -545,15 +569,6 @@
   .problems__place {
     margin-inline: var(--space-2);
     font-weight: var(--weight-medium);
-  }
-
-  /* The link to the file of a problem is a target: 44 px on a phone (AUN-WEB-2). */
-  @media (max-width: 767px) {
-    .problems :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
   }
 
   .delivered {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import type { CatalogEntry, Membership } from '../../api/types';
@@ -50,11 +51,22 @@
       }));
   }
 
+  /**
+   * The keys of the rows, a stable client key per row that the list sent to the server does not carry: a row removed
+   * before another takes its fields and their state with it, instead of handing them to the row that moves up.
+   */
+  let nextKey = 0;
+  let keys = $state<string[]>(untrack(() => memberships.map(() => `row-${nextKey++}`)));
+  /** The key of every row; a row the holder added from outside gets one by its place. */
+  let rowKeys = $derived(memberships.map((_, index) => keys[index] ?? `held-${index}`));
+
   function add() {
+    keys = [...rowKeys, `row-${nextKey++}`];
     memberships = [...memberships, { team: '', role: '' }];
   }
 
   function remove(index: number) {
+    keys = rowKeys.filter((_, position) => position !== index);
     memberships = memberships.filter((_, position) => position !== index);
     onremove?.();
   }
@@ -67,7 +79,7 @@
 </script>
 
 <div class="memberships" data-testid={testId}>
-  {#each memberships as membership, index (index)}
+  {#each memberships as membership, index (rowKeys[index])}
     <fieldset class="membership" data-testid="{testId}-{index}">
       {#if memberships.length > 1}
         <legend class="membership__legend">{$t('directory.membership.n', { n: index + 1 })}</legend>
@@ -116,6 +128,7 @@
       disabledReason={memberships.length >= MAX_MEMBERSHIPS
         ? $t('directory.membership.limit', { count: MAX_MEMBERSHIPS })
         : null}
+      reasonAlign="start"
       onclick={add}
       data-testid="{testId}-add"
     >
@@ -158,15 +171,5 @@
   .memberships__add {
     display: flex;
     align-items: flex-start;
-  }
-
-  .membership__act :global(.btn-with-reason),
-  .memberships__add :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .membership__act :global(.btn__reason),
-  .memberships__add :global(.btn__reason) {
-    text-align: start;
   }
 </style>

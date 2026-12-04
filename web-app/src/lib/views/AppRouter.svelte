@@ -47,8 +47,11 @@
     pathname: string;
     /** The query of the current location, with its `?`; the pages outside the shell read `return` and `reason`. */
     search?: string;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it.
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { pathname, search = '', onnavigate }: Props = $props();

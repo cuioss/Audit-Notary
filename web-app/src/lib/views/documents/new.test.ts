@@ -130,6 +130,21 @@ describe('the form of a new document', () => {
     ).toBeInTheDocument();
   });
 
+  it('takes the focus to a field the refused first save marks (UA-016)', async () => {
+    await open('workshop#note-invalid');
+    await screen.findByTestId('new-document-sheet');
+    await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
+    const save = screen.getByTestId('save-everyone');
+    save.focus();
+    await fireEvent.click(save);
+    await findAlert();
+    await vi.waitFor(() => {
+      const focused = document.activeElement as HTMLElement;
+      expect(screen.getByTestId('new-document-form')).toContainElement(focused);
+      expect(focused).toHaveAttribute('aria-invalid', 'true');
+    });
+  });
+
   it.each([
     [
       'note-rejected',
@@ -158,6 +173,38 @@ describe('the form of a new document', () => {
       await screen.findByText('Creating a document needs the edit right.'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('save-everyone')).toBeNull();
+    // The way back leads to the list, and says so: it is no way back to a current state of a document (UA-062).
+    expect(screen.getByRole('link', { name: 'Back to the list' })).toHaveAttribute(
+      'href',
+      '/categories/test-note',
+    );
+    expect(screen.queryByText('Back to the current state')).toBeNull();
+  });
+
+  it('keeps the form as it is drawn while the create runs: out of reach, not turned into a read (UA-093)', async () => {
+    const kit = await open();
+    let answer: (value: { address: string }) => void = () => {};
+    vi.spyOn(apiClient, 'createDocument').mockImplementation(
+      () => new Promise((resolve) => (answer = resolve as typeof answer)),
+    );
+    await screen.findByTestId('new-document-sheet');
+    await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
+    const controls = () =>
+      screen.getByTestId('new-document-form').querySelectorAll('input, select, textarea').length;
+    const before = controls();
+    const field = title();
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    await vi.waitFor(() => expect(apiClient.createDocument).toHaveBeenCalled());
+    const form = screen.getByTestId('new-document-form');
+    // The same fields, still fields with the typed text, inside a frame the person cannot reach while it runs.
+    expect(controls()).toBe(before);
+    expect(title()).toBe(field);
+    expect(field).toHaveValue('Phishing drill notes');
+    // `inert` is set as the element's property (jsdom does not reflect it as an attribute; a browser does).
+    const frame = form.parentElement as HTMLElement & { inert?: boolean };
+    expect(frame.inert || frame.hasAttribute('inert')).toBe(true);
+    answer({ address: ADDRESS });
+    await vi.waitFor(() => expect(kit.onnavigate).toHaveBeenCalledWith(ADDRESS, { replace: true }));
   });
 });
 
@@ -180,6 +227,27 @@ describe('leaving the page', () => {
     navigation.callback!({ ...leaving, cancel: vi.fn() });
     await fireEvent.click(await screen.findByTestId('leave-confirm'));
     expect(navigation.goto).toHaveBeenCalledWith('/categories');
+  });
+
+  it('asks with the one shared leave question, not with a copy of its own (UA-030)', async () => {
+    await open();
+    await screen.findByTestId('new-document-sheet');
+    await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
+    navigation.callback!({
+      cancel: vi.fn(),
+      willUnload: false,
+      to: { url: new URL('http://x/categories') },
+    });
+    expect(await screen.findByText('Leave this page?')).toBeInTheDocument();
+    // The question is drawn once, by the mounted LeaveGuard: its acts stand in the guard's row of acts, the way out
+    // first, then the danger act.
+    expect(screen.getAllByTestId('leave-confirm')).toHaveLength(1);
+    const acts = screen.getByTestId('leave-stay').closest('.leave__acts');
+    expect(acts).not.toBeNull();
+    expect(acts).toContainElement(screen.getByTestId('leave-confirm'));
+    expect(
+      screen.getByText('What you typed is not saved anywhere yet. If you leave, it is lost.'),
+    ).toBeInTheDocument();
   });
 
   it('does not ask while the form is empty', async () => {

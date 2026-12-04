@@ -76,8 +76,6 @@
   /** Another administrator activated a new version while this page was open. */
   let activatedMeanwhile = $state<ActiveVersion | null>(null);
   let copying = $state(false);
-  /** The sample data of the form of the document type shown: typed into the form, never saved. */
-  let sample = $state<JsonObject>({});
   /** The commit of the active version the page started from. */
   let knownCommit: string | null = null;
 
@@ -118,10 +116,13 @@
     definition?.files.find((candidate) => candidate.type === 'schema' && candidate.kind === kindId),
   );
   let schema = $derived(schemaFile ? parseSchema(editor.texts[schemaFile.path]) : null);
-  // Another document type is another form: the sample of the last is not its data.
-  $effect.pre(() => {
+  /**
+   * The sample data of the form of the document type shown: typed into the form, never saved. Another document type is
+   * another form, so the sample starts empty again with it.
+   */
+  let sample: JsonObject = $derived.by(() => {
     void kindId;
-    untrack(() => (sample = {}));
+    return {};
   });
 
   function addressOf(path: string): string {
@@ -337,8 +338,9 @@
         {#if kindId}
           <section class="section" aria-labelledby="definition-form">
             <!-- Folded: the form of a document type is long, and the output it feeds comes next. It stays drawn, so the
-                 sample data typed into it is kept while it is folded. -->
-            <Disclosure testId="definition-form-fold">
+                 sample data typed into it is kept while it is folded. Its title is a section heading like the others,
+                 so the outline of the page keeps it. -->
+            <Disclosure heading={2} testId="definition-form-fold">
               {#snippet summary()}
                 <span class="section__title section__title--fold" id="definition-form">
                   {$t('definition.form.title', { kind: kindName(words, id, kindId) })}

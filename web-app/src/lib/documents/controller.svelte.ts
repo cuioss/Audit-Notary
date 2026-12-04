@@ -153,8 +153,14 @@ export class DocumentController {
   draftRefused = $state(false);
   /** Whether the restored draft started from an older version of the part than the one loaded. */
   draftStale = $state(false);
-  /** Whether the departure for the identity provider has begun: no edit is accepted any more. */
+  /** Whether the departure for the identity provider has begun: no edit is accepted any more (the edit lock). */
   leaving = $state(false);
+  /**
+   * Whether the page may be left for the identity provider without the question of the leave guard: set only once the
+   * draft of the departure is stored, cleared with `leaving` and when the departure fails. Between the start of the
+   * departure and the stored draft the edits are locked (`leaving`) but kept nowhere yet, so the question still stands.
+   */
+  leaveSafe = $state(false);
   /** Who saved the loaded version of the part when it was last another person; `null` before. */
   remote = $state<Person | null>(null);
   /** The tag of the release that came between, after a save answered `DOCUMENT_RELEASED`; `null` otherwise. */
@@ -233,8 +239,13 @@ export class DocumentController {
         try {
           await this.keepDraft(true);
           if (owner !== this.generation) throw new Error('step-up of a document no longer shown');
+          // Only now is every accepted edit in the stored draft: the page may be left without the question.
+          this.leaveSafe = true;
         } catch (error) {
-          if (owner === this.generation) this.leaving = false;
+          if (owner === this.generation) {
+            this.leaving = false;
+            this.leaveSafe = false;
+          }
           throw error;
         }
       });
@@ -404,6 +415,7 @@ export class DocumentController {
     this.afterSave = null;
     this.pendingSent = null;
     this.leaving = false;
+    this.leaveSafe = false;
     this.errors = null;
     this.draftRefused = false;
     this.draftStale = false;

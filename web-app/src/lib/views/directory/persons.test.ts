@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import PersonsView from './PersonsView.svelte';
 
@@ -11,6 +12,7 @@ import PersonsView from './PersonsView.svelte';
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 /** Opens the page and waits for the table. */
@@ -219,7 +221,10 @@ describe('adding persons', () => {
         },
       ]),
     );
-    expect(await screen.findByText('2 persons were added.')).toHaveAttribute('role', 'status');
+    // The confirmation stays visible, and the shell's announcer says it once.
+    expect(await screen.findByTestId('persons-done')).toHaveTextContent('2 persons were added.');
+    expect(screen.getByTestId('persons-done')).not.toHaveAttribute('role');
+    await waitFor(() => expect(announcements.polite).toContain('2 persons were added.'));
     await waitFor(() =>
       expect(screen.getByTestId('person-p-5c2d19')).toHaveTextContent('Nadia Kovac'),
     );
@@ -376,6 +381,23 @@ describe('adding persons', () => {
     expect(screen.getByTestId('persons-add-row')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('At most 100 persons can be added at once.')).toBeInTheDocument();
   });
+
+  it('gives the focus to the row before a removed one, and to the act of adding when none is before it (UA-010)', async () => {
+    await open();
+    await fireEvent.click(screen.getByTestId('persons-add-row'));
+    await fireEvent.click(screen.getByTestId('persons-add-row'));
+    await fill(0, 'One');
+    await fill(1, 'Two');
+    await fill(2, 'Three');
+    const second = screen.getByTestId('person-row-1-remove');
+    second.focus();
+    await fireEvent.click(second);
+    await waitFor(() => expect(screen.getByTestId('person-row-0-remove')).toHaveFocus());
+    const first = screen.getByTestId('person-row-0-remove');
+    await fireEvent.click(first);
+    expect(screen.getByTestId('person-row-0-name')).toHaveValue('Three');
+    await waitFor(() => expect(screen.getByTestId('persons-add-row')).toHaveFocus());
+  });
 });
 
 describe('the teams and roles of a person', () => {
@@ -399,6 +421,20 @@ describe('the teams and roles of a person', () => {
     expect(screen.getByText('A person can have at most 5 teams and roles.')).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('person-row-0-membership-4-remove'));
     expect(screen.queryByTestId('person-row-0-membership-4')).toBeNull();
+  });
+
+  it('keeps the fields of a team and role that stays when one before it is removed (UA-014)', async () => {
+    await open();
+    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fireEvent.click(screen.getByTestId('person-row-0-membership-add'));
+    await fill(0, 'Nadia Kovac', 'team:mobile', 'role:product-owner', 1);
+    const stays = screen.getByTestId('person-row-0-membership-1-team');
+    stays.focus();
+    await fireEvent.click(screen.getByTestId('person-row-0-membership-0-remove'));
+    // The row that stays is the same element, moved up: its field and the focus in it are not swapped for another.
+    expect(screen.getByTestId('person-row-0-membership-0-team')).toBe(stays);
+    expect(stays).toHaveValue('team:mobile');
+    expect(screen.queryByTestId('person-row-0-membership-1')).toBeNull();
   });
 
   it('sends a second membership with the first', async () => {
@@ -451,7 +487,16 @@ describe('erasing a person', () => {
     const kit = await open();
     await ask();
     await fireEvent.click(screen.getByTestId('erase-confirm'));
-    expect(await screen.findByText('Jordan Weber is erased.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByTestId('persons-done')).toHaveTextContent('Jordan Weber is erased.');
+    await waitFor(() => expect(announcements.polite).toContain('Jordan Weber is erased.'));
+    // The confirmation stays as plain text: the page keeps no live region of its own (UA-040). A dialog draws regions
+    // of its own for the time it is open; they are not the page's.
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(
+      Array.from(document.querySelectorAll('[aria-live]')).filter(
+        (region) => !region.closest('dialog'),
+      ),
+    ).toEqual([]);
     expect(sentTo(kit, 'POST /api/v1/directory/erasures')).toEqual([{ pseudonym: 'p-2b7f10' }]);
     await waitFor(() => expect(screen.queryByTestId('person-p-2b7f10')).toBeNull());
     expect(kit.scenario.state()).toBe('person-erased');
@@ -501,6 +546,122 @@ describe('erasing a person', () => {
     expect(
       screen.getByText('This entry is gone already. The list is up to date.'),
     ).toBeInTheDocument();
+  });
+
+  it('gives the focus to the erasure of the row that took the place of the erased one (UA-008)', async () => {
+    await open();
+    const acts = within(screen.getByTestId('persons-table'))
+      .getAllByTestId(/^erase-p-/)
+      .map((act) => act.dataset.testid!);
+    const position = acts.indexOf('erase-p-2b7f10');
+    const next = acts[position + 1] ?? acts[position - 1];
+    await ask();
+    await fireEvent.click(screen.getByTestId('erase-confirm'));
+    await screen.findByText('Jordan Weber is erased.');
+    await waitFor(() => expect(screen.queryByTestId('person-p-2b7f10')).toBeNull());
+    await waitFor(() => expect(screen.getByTestId(next)).toHaveFocus());
+  });
+
+  it('gives the focus to the heading of the table when the last person was erased, with no row and no search left', async () => {
+    await useProfile('catalog-admin');
+    const real = (globalThis as { fetch: typeof fetch }).fetch;
+    let erased = false;
+    const jordan = {
+      pseudonym: 'p-2b7f10',
+      name: 'Jordan Weber',
+      state: 'bound',
+      memberships: [{ team: 'team:payments', role: 'role:developer' }],
+    };
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const address = String(input);
+      if (init?.method === 'POST' && address.endsWith('/directory/erasures')) {
+        erased = true;
+        return real(input, init);
+      }
+      if ((init?.method ?? 'GET') === 'GET' && address.endsWith('/directory/persons')) {
+        return new Response(JSON.stringify({ persons: erased ? [] : [jordan], truncated: false }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return real(input, init);
+    });
+    try {
+      render(PersonsView);
+      await screen.findByTestId('persons-table');
+      const act = screen.getByTestId('erase-p-2b7f10');
+      act.focus();
+      await ask();
+      await fireEvent.click(screen.getByTestId('erase-confirm'));
+      await screen.findByText('Jordan Weber is erased.');
+      expect(await screen.findByText('No persons yet')).toBeInTheDocument();
+      expect(screen.queryByTestId('persons-search')).toBeNull();
+      await waitFor(() => expect(screen.getByTestId('persons-table-title')).toHaveFocus());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  /**
+   * Lets the read of the table that follows the erasure fail, so the old list with the erased person stays.
+   *
+   * @param erasure the answer to the erasure; the scenario's own when absent
+   */
+  function failTheReadAfter(erasure?: () => Response) {
+    const real = (globalThis as { fetch: typeof fetch }).fetch;
+    let erased = false;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const address = String(input);
+      if (init?.method === 'POST' && address.endsWith('/directory/erasures')) {
+        erased = true;
+        return erasure ? erasure() : real(input, init);
+      }
+      if (erased && (init?.method ?? 'GET') === 'GET' && address.endsWith('/directory/persons')) {
+        return new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), { status: 503 });
+      }
+      return real(input, init);
+    });
+  }
+
+  it('gives the focus to the search, not to the stale row, when the table cannot be read after the erasure', async () => {
+    await useProfile('catalog-admin');
+    failTheReadAfter();
+    try {
+      render(PersonsView);
+      await screen.findByTestId('persons-table');
+      await ask();
+      await fireEvent.click(screen.getByTestId('erase-confirm'));
+      expect(await screen.findByTestId('persons-done')).toHaveTextContent('Jordan Weber is erased.');
+      expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
+      // The old list stays: the erased person's row still stands, but it is no place for the focus.
+      expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByTestId('persons-search')).toHaveFocus());
+      expect(screen.getByTestId('erase-p-2b7f10')).not.toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('gives the focus to the search, not to the stale row, when the person was gone already and the table cannot be read', async () => {
+    await useProfile('catalog-admin');
+    failTheReadAfter(
+      () => new Response(JSON.stringify({ outcome: 'NOT_FOUND' }), { status: 404 }),
+    );
+    try {
+      render(PersonsView);
+      await screen.findByTestId('persons-table');
+      await ask();
+      await fireEvent.click(screen.getByTestId('erase-confirm'));
+      expect(
+        await screen.findByText('This entry is gone already. The list is up to date.'),
+      ).toBeInTheDocument();
+      expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
+      expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByTestId('persons-search')).toHaveFocus());
+      expect(screen.getByTestId('erase-p-2b7f10')).not.toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

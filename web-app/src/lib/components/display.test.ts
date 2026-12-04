@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
@@ -8,6 +9,7 @@ import Chip from './Chip.svelte';
 import ColumnHead from './ColumnHead.svelte';
 import Disclosure from './Disclosure.svelte';
 import GapStrip from './GapStrip.svelte';
+import GridTable from './GridTable.svelte';
 import HistoryList from './HistoryList.svelte';
 import KindMark, { KIND_ICONS, type Kind } from './KindMark.svelte';
 import MaturitySeal, {
@@ -103,10 +105,42 @@ describe('Chip', () => {
 });
 
 describe('GridTable stacked (UA-096)', () => {
-  it('takes the heads of the columns out entirely where a row stands as a block of labelled lines', () => {
+  const STACKED = '@container (max-width: 40rem)';
+
+  it('hides the heads of the columns from the eye only, where a row stands as a block of labelled lines', () => {
+    const head = declarationsOf('components/GridTable.svelte', '.grid__head', STACKED);
+    // Visually hidden as `sr-only` hides: no room, no gap, and still in the accessibility tree.
+    expect(head).toMatchObject({
+      position: 'absolute',
+      'inline-size': '1px',
+      'block-size': '1px',
+      overflow: 'hidden',
+      'clip-path': 'inset(50%)',
+    });
+    expect(head).not.toHaveProperty('display');
+    expect(head).not.toHaveProperty('visibility');
+    // The chrome of a stacked row (its padding, its rule) is drawn for the rows of the body only, not for the head.
     expect(
-      declarationsOf('components/GridTable.svelte', '.grid__head', '@container (max-width: 40rem)'),
-    ).toEqual({ display: 'none' });
+      declarationsOf('components/GridTable.svelte', '.grid :global(tr)', STACKED),
+    ).toBeUndefined();
+    expect(
+      declarationsOf('components/GridTable.svelte', '.grid :global(tbody tr)', STACKED),
+    ).toMatchObject({ 'border-block-end': '1px solid var(--color-border)' });
+  });
+
+  it('keeps the heads of the columns as column heads with their names', () => {
+    render(GridTable, {
+      caption: 'Persons',
+      heads: ['Name', 'Team and role'],
+      children: createRawSnippet(() => ({
+        render: () =>
+          '<tr><th scope="row">Alex</th><td data-label="Team and role">Payments</td></tr>',
+      })),
+      testId: 'grid',
+    });
+    const heads = within(screen.getByTestId('grid')).getAllByRole('columnheader');
+    expect(heads.map((head) => head.textContent)).toEqual(['Name', 'Team and role']);
+    expect(heads[1]).toHaveAccessibleName('Team and role');
   });
 });
 

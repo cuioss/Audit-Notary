@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConflictField, DocumentTransition, Revision, RevisionAt } from '../../api/types';
 import { messagesStore } from '../../i18n';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { mockMessages } from '../../test/scenarioFetch';
 import CategoryListColumn from './CategoryListColumn.svelte';
 import ConflictPanel from './ConflictPanel.svelte';
+import DiffRecord from './DiffRecord.svelte';
 import DocumentListColumn from './DocumentListColumn.svelte';
+import type { ReleaseChange, ReleaseGroup } from './ReleaseFlow.svelte';
 import RevisionPicker from './RevisionPicker.svelte';
 import TransitionBar from './TransitionBar.svelte';
 import { resetKit } from './testkit';
@@ -95,6 +99,29 @@ describe('TransitionBar', () => {
     );
   });
 
+  it('leaves the save-first act the one primary act while it asks (UA-058)', () => {
+    render(TransitionBar, bar({ askSave: SUBMIT, primary: true, transitions: [SUBMIT, RELEASE] }));
+    const barEl = screen.getByTestId('transition-bar');
+    const primaries = barEl.querySelectorAll('.btn--primary, .link--primary');
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toBe(screen.getByTestId('save-first'));
+    expect(screen.getByTestId('transition-test-note.submit')).toHaveClass('btn--secondary');
+    expect(screen.getByTestId('transition-test-note.release')).toHaveClass('link--secondary');
+  });
+
+  it('draws the release as one control with one stamp, open or held back (UA-060)', () => {
+    const stamps = () =>
+      [...screen.getByTestId('transition-test-note.release').querySelectorAll('.ui-icon')].map(
+        (icon) => icon.getAttribute('data-icon'),
+      );
+    const { unmount } = render(TransitionBar, bar({ transitions: [RELEASE] }));
+    expect(screen.getByTestId('transition-test-note.release').tagName).toBe('A');
+    expect(stamps()).toEqual(['act.stamp']);
+    unmount();
+    render(TransitionBar, bar({ transitions: [RELEASE], rights: ['read'] }));
+    expect(stamps()).toEqual(['act.stamp']);
+  });
+
   it('lists the missing fields with a way to each, and a way back to editing', async () => {
     const props = bar({
       missing: [
@@ -149,6 +176,21 @@ describe('ConflictPanel', () => {
     await fireEvent.click(screen.getByTestId('take-other-/pinned'));
     expect(onresolve).toHaveBeenNthCalledWith(1, '/status', 'own');
     expect(onresolve).toHaveBeenNthCalledWith(2, '/pinned', 'other');
+  });
+
+  it('names each field in conflict with a heading of level 2, under the title of the sheet (UA-100)', () => {
+    render(ConflictPanel, {
+      conflicts,
+      category: 'test-note',
+      kind: 'note',
+      locked: false,
+      onresolve: vi.fn(),
+    });
+    for (const pointer of Object.keys(conflicts)) {
+      const field = within(screen.getByTestId(`conflict-${pointer}`)).getByRole('heading');
+      expect(field.tagName).toBe('H2');
+    }
+    expect(screen.getByRole('heading', { level: 2, name: 'Status' })).toBeInTheDocument();
   });
 
   it('tells two lists of the same size apart by the ids inside their rows', () => {
@@ -343,5 +385,246 @@ describe('RevisionPicker', () => {
     await fireEvent.change(select, { target: { value: '' } });
     expect(onnavigate).toHaveBeenCalledWith('/categories/test-note/X');
     expect(screen.getByTestId('revision-back')).toHaveAttribute('href', '/categories/test-note/X');
+  });
+
+  it('opens the address only, without a second argument, when the focus is not to be kept', async () => {
+    const onnavigate = vi.fn();
+    render(RevisionPicker, {
+      category: 'test-note',
+      document: 'X',
+      revisions,
+      reading: null,
+      onnavigate,
+    });
+    await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: 'v1' } });
+    // The lenses that do not opt in (ISMS) call with the address alone.
+    expect(onnavigate).toHaveBeenCalledTimes(1);
+    expect(onnavigate.mock.calls[0]).toEqual(['/categories/test-note/X?at=v1']);
+  });
+
+  it('asks the navigation to keep the focus when keepFocus is set, there and back', async () => {
+    const onnavigate = vi.fn();
+    render(RevisionPicker, {
+      category: 'test-note',
+      document: 'X',
+      revisions,
+      reading,
+      onnavigate,
+      keepFocus: true,
+    });
+    const select = screen.getByTestId('revision-select');
+    await fireEvent.change(select, { target: { value: '' } });
+    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X', { keepFocus: true });
+    await fireEvent.change(select, { target: { value: 'v1' } });
+    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X?at=v1', {
+      keepFocus: true,
+    });
+  });
+
+  describe('the focus after a choice (UA-002)', () => {
+    const frames: HTMLElement[] = [];
+
+    /** @returns the place of a picker inside a sheet frame with its heading, as the sheet draws it */
+    function sheetFrame(): HTMLElement {
+      const frame = document.createElement('section');
+      frame.className = 'sheet-frame';
+      const heading = document.createElement('h1');
+      heading.textContent = 'Note X';
+      const place = document.createElement('div');
+      frame.append(heading, place);
+      document.body.append(frame);
+      frames.push(frame);
+      return place;
+    }
+
+    const headingOf = (place: HTMLElement) =>
+      place.closest('.sheet-frame')!.querySelector('h1') as HTMLElement;
+
+    /** Chooses in a picker of the current state, then draws the sheet the choice leads to. */
+    async function choose(value: string, shown: RevisionAt | null): Promise<HTMLElement> {
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value } });
+      before.unmount();
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: shown,
+          onnavigate: vi.fn(),
+        },
+      });
+      return place;
+    }
+
+    beforeEach(() => {
+      // A choice that an earlier test made and never saw drawn is dropped by the next picker that is drawn.
+      render(RevisionPicker, {
+        category: 'test-note',
+        document: 'X',
+        revisions,
+        reading,
+        onnavigate: vi.fn(),
+      }).unmount();
+      clearAnnouncements();
+    });
+
+    afterEach(() => {
+      clearAnnouncements();
+      for (const frame of frames.splice(0)) frame.remove();
+    });
+
+    it('gives the heading of the sheet of the chosen revision the focus and says which one is shown', async () => {
+      const place = await choose('v1', reading);
+      await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+    });
+
+    it('says that the current state is shown when the choice goes back to it', async () => {
+      // The current state is the empty choice; the picker of an earlier one offers it.
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
+      before.unmount();
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
+      });
+      await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual(['Showing the current state of the document.']),
+      );
+    });
+
+    it('takes no focus when the sheet is drawn without a choice, and when another revision is drawn', async () => {
+      const place = await choose('v1', null);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(place)).not.toHaveFocus();
+      expect(announcements.polite).toEqual([]);
+      const again = sheetFrame();
+      render(RevisionPicker, {
+        target: again,
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(again)).not.toHaveFocus();
+    });
+
+    it('leaves a choice made in one document to that document: the picker of another takes it not up', async () => {
+      // In document X at v1 the person chooses the current state; its read fails, so no picker of X is drawn again.
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
+      before.unmount();
+      // The person opens document Y, whose current state is drawn: the choice was not made there.
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: {
+          category: 'test-note',
+          document: 'Y',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(place)).not.toHaveFocus();
+      expect(announcements.polite).toEqual([]);
+      // The choice is dropped, not kept for later: a picker of X drawn after it takes nothing up either.
+      const later = sheetFrame();
+      render(RevisionPicker, {
+        target: later,
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(later)).not.toHaveFocus();
+      expect(announcements.polite).toEqual([]);
+    });
+  });
+});
+
+describe('DiffRecord (UA-044)', () => {
+  const groups: ReleaseGroup[] = [
+    {
+      key: 'data',
+      title: 'Data',
+      changes: [
+        {
+          key: 'summary',
+          pointer: '/summary',
+          label: 'Summary',
+          before: 'Rotate every 60 days.',
+          after: 'Rotate every 90 days.',
+        },
+        { key: 'title', pointer: '/title', label: 'Title', before: null, after: 'Key rotation' },
+      ],
+    },
+  ];
+  /** Draws one side of a change as its plain value. */
+  const value = createRawSnippet<[ReleaseChange, 'before' | 'after']>((change, side) => ({
+    render: () => `<span>${String(change()[side()])}</span>`,
+  }));
+
+  /** Draws the record and returns its removals and insertions. */
+  function record() {
+    render(DiffRecord, { groups, count: (count: number) => `${count} changes`, value });
+    const changes = screen.getByTestId('release-record');
+    return {
+      removed: Array.from(changes.querySelectorAll('del')),
+      added: Array.from(changes.querySelectorAll('ins')),
+    };
+  }
+
+  it('starts each side of a change with its word, which only a screen reader reads', () => {
+    const { removed, added } = record();
+    // The strike and the mark are not read out: the words say which side a value is.
+    expect(removed).toHaveLength(1);
+    expect(removed[0]).toHaveTextContent('Before: Rotate every 60 days.');
+    expect(within(removed[0]).getByText('Before:')).toHaveClass('sr-only');
+    expect(added).toHaveLength(2);
+    expect(added[0]).toHaveTextContent('After: Rotate every 90 days.');
+    expect(within(added[0]).getByText('After:')).toHaveClass('sr-only');
+    // A field that had no value before has no struck side, and its new value still says what it is.
+    expect(added[1]).toHaveTextContent('After: Key rotation');
+  });
+
+  it('says the words in German', () => {
+    messagesStore.set(mockMessages('de'));
+    const { removed, added } = record();
+    expect(removed[0]).toHaveTextContent('Vorher: Rotate every 60 days.');
+    expect(added[0]).toHaveTextContent('Nachher: Rotate every 90 days.');
   });
 });

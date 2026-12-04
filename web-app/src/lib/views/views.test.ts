@@ -9,6 +9,7 @@ import { session } from '../stores/app';
 import { findAlert } from '../test/notices';
 import AppRouter from './AppRouter.svelte';
 import DueView from './DueView.svelte';
+import NotFoundView from './NotFoundView.svelte';
 import SettingsView from './SettingsView.svelte';
 import WelcomeView from './WelcomeView.svelte';
 
@@ -169,6 +170,16 @@ describe('WelcomeView', () => {
     vi.spyOn(apiClient, 'getCatalog').mockResolvedValue({ entries: [] });
     render(WelcomeView, { onnavigate: () => {} });
     expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
+  });
+});
+
+describe('NotFoundView', () => {
+  it('says "Address not found" once, as the title of the page, and leads home (UA-066)', () => {
+    render(NotFoundView);
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Address not found');
+    expect(screen.getByText('There is no view at this address.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Due' })).toHaveAttribute('href', '/');
   });
 });
 

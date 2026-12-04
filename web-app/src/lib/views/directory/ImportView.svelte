@@ -8,9 +8,11 @@
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
+  import Stepper from '../../components/Stepper.svelte';
   import TextArea from '../../components/TextArea.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
+  import { focusAfter } from '../../focus';
   import type { ImportDocument, ImportResult } from '../../api/types';
   import { canAdminister, catalogKind, entryAddress } from '../../catalogs/catalogs';
   import {
@@ -24,6 +26,7 @@
     sizeParts,
   } from '../../directory/directory';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import WizardPage from '../../templates/WizardPage.svelte';
@@ -50,8 +53,9 @@
   let invalid = $state<number | null>(null);
   /** The server's limit when it refused the size, in bytes. */
   let limit = $state<number | null>(null);
-  let announcement = $state('');
   let pastes = 0;
+  /** The heading of the step shown: it takes the focus when the step changes. */
+  let stepHeading: HTMLElement | undefined = $state();
 
   let administer = $derived(canAdminister($session));
   let budget = $derived(importBudget(documents));
@@ -60,6 +64,13 @@
   /** The server's limit in the unit a person reads, when it refused the size. */
   let limitSize = $derived(limit === null ? null : sizeParts(limit, $currentLocale));
   let changes = $derived(result ? result.created.length + result.updated.length : 0);
+  /** The position of the step shown, in the stepper. */
+  let position = $derived(STEPS.indexOf(step));
+  /**
+   * The furthest step the stepper offers to go back from: the check goes back to the documents, as its own act does. The
+   * result offers nothing: the import is written and "Import more" starts again.
+   */
+  let reachable = $derived(step === 'preview' ? position : -1);
 
   onMount(() => {
     breadcrumb.set([{ label: $t('import.title'), href: IMPORT_ADDRESS }]);
@@ -135,13 +146,16 @@
     try {
       result = await send();
       step = next;
-      announcement =
+      // The act that was pressed is gone with its step: the heading of the new step takes the focus.
+      void focusAfter(() => stepHeading);
+      announce(
         next === 'done'
           ? $t('import.done.announce', {
               created: result.created.length,
               updated: result.updated.length,
             })
-          : $t('import.preview.announce');
+          : $t('import.preview.announce'),
+      );
     } catch (error) {
       if (isApiError(error) && error.outcome === 'VALIDATION') {
         const first = error.errors.find((item) => /^\/documents\/\d+/.test(item.pointer));
@@ -187,7 +201,7 @@
     step = 'choose';
     result = null;
     failure = notice;
-    announcement = '';
+    void focusAfter(() => stepHeading);
   }
 
   function again() {
@@ -234,14 +248,18 @@
       {/snippet}
     </EmptyState>
   {:else}
-    <ol class="steps" aria-label={$t('import.steps')} data-testid="import-steps">
-      {#each STEPS as name, position (name)}
-        <li aria-current={step === name ? 'step' : undefined} class:steps__now={step === name}>
-          <span class="steps__number">{position + 1}</span>
-          {$t(`import.step.${name}`)}
-        </li>
-      {/each}
-    </ol>
+    <Stepper
+      label={$t('import.steps')}
+      steps={STEPS.map((name) => ({ id: name, title: $t(`import.step.${name}`) }))}
+      current={position}
+      furthest={reachable}
+      count={$t('import.steps.count', { step: position + 1, count: STEPS.length })}
+      doneLabel={$t('import.steps.done')}
+      onselect={(chosen) => {
+        if (chosen === 0) back();
+      }}
+      testId="import-steps"
+    />
 
     {#if failure}
       <div data-testid="import-failure">
@@ -261,7 +279,14 @@
 
     {#if step === 'choose'}
       <section class="import__section" data-testid="import-choose">
-        <h2 class="import__heading">{$t('import.choose.title')}</h2>
+        <h2
+          class="import__heading"
+          tabindex="-1"
+          bind:this={stepHeading}
+          data-testid="import-step-heading"
+        >
+          {$t('import.choose.title')}
+        </h2>
         <p class="import__muted">{$t('import.choose.lede')}</p>
         <div class="import__pick">
           <FilePicker
@@ -282,6 +307,7 @@
         <div class="import__pick">
           <Button
             disabledReason={pasted.trim() === '' ? $t('import.paste.nothing') : null}
+            reasonAlign="start"
             onclick={addPasted}
             data-testid="import-paste-add"
           >
@@ -328,6 +354,14 @@
       </section>
     {:else if result}
       <section class="import__section" data-testid="import-result">
+        <h2
+          class="import__heading"
+          tabindex="-1"
+          bind:this={stepHeading}
+          data-testid="import-step-heading"
+        >
+          {$t(`import.step.${step}`)}
+        </h2>
         {#if step === 'preview'}
           <Notice tone="info" title={$t('import.preview.title')} body={$t('import.preview.body')} />
         {:else}
@@ -431,7 +465,6 @@
         {/if}
       </section>
     {/if}
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     <div class="import__acts" data-testid="import-acts">
       {#if step === 'choose'}
@@ -466,37 +499,6 @@
 </WizardPage>
 
 <style>
-  .steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
-    list-style: none;
-    padding: 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  .steps li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .steps__now {
-    color: var(--color-text-primary);
-    font-weight: var(--weight-semibold);
-  }
-
-  .steps__number {
-    display: inline-grid;
-    place-items: center;
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    font-variant-numeric: tabular-nums;
-  }
-
   .import__section {
     display: flex;
     flex-direction: column;
@@ -521,14 +523,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-  }
-
-  .import__pick :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .import__pick :global(.btn__reason) {
-    text-align: start;
   }
 
   .documents {
