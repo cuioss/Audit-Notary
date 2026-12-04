@@ -90,6 +90,8 @@
   /** The section of the table and the form of the entry: where the focus goes after an act removed its own control. */
   let tableSection: HTMLElement | undefined = $state();
   let addForm: HTMLFormElement | undefined = $state();
+  /** The heading of the table: the last place for the focus after an erasure, when no row and no search is left. */
+  let tableHeading: HTMLElement | undefined = $state();
 
   let teamNames = $derived(namesOf(teams));
   let roleNames = $derived(namesOf(roles));
@@ -214,17 +216,21 @@
 
   /**
    * The erased person's row is gone with its act: the act of the row now in its place takes the focus, else the act of
-   * the row before it, else the search of the table.
+   * the row before it, else the search of the table, else the heading of the table, which stands also when the last
+   * person was erased and the table and its search are gone.
    *
    * @param position the place the erased person had in the table
    */
   function focusAfterErasure(position: number) {
     void focusAfter(
-      () => {
-        const next = position < 0 ? undefined : (shown[position] ?? shown[position - 1]);
-        return next ? byTestId(tableSection, `erase-${next.pseudonym}`) : undefined;
-      },
-      () => byTestId(tableSection, 'persons-search'),
+      [
+        () => {
+          const next = position < 0 ? undefined : (shown[position] ?? shown[position - 1]);
+          return next ? byTestId(tableSection, `erase-${next.pseudonym}`) : undefined;
+        },
+        () => byTestId(tableSection, 'persons-search'),
+      ],
+      () => tableHeading,
     );
   }
 
@@ -377,12 +383,16 @@
     <p class="persons__done" data-testid="persons-done">{confirmation}</p>
   {/if}
 
-  <section
-    class="persons__section"
-    aria-labelledby="persons-table-title"
-    bind:this={tableSection}
-  >
-    <h2 id="persons-table-title" class="sr-only">{$t('directory.persons.table')}</h2>
+  <section class="persons__section" aria-labelledby="persons-table-title" bind:this={tableSection}>
+    <h2
+      id="persons-table-title"
+      class="sr-only"
+      tabindex="-1"
+      bind:this={tableHeading}
+      data-testid="persons-table-title"
+    >
+      {$t('directory.persons.table')}
+    </h2>
     {#if list === null}
       {#if !failure && !readFailure}<p class="persons__muted">{$t('common.loading')}</p>{/if}
     {:else}

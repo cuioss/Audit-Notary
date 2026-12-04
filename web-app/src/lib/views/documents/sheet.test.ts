@@ -448,6 +448,34 @@ describe('leaving the sheet (UA-029)', () => {
     expect(move.cancel).not.toHaveBeenCalled();
   });
 
+  it('asks while the draft of the departure for the identity provider is still on its way, and not once it is kept', async () => {
+    await open('workshop#note-submit-step-up', N3);
+    await type('Restore the nightly backup on a clean host.');
+    vi.spyOn(apiClient, 'saveDocument').mockRejectedValue(
+      new ApiError('STEP_UP_REQUIRED', 403, [], { stepUp: '/api/v1/auth/login?step-up=mfa' }),
+    );
+    let release: () => void = () => {};
+    const draft = vi.spyOn(apiClient, 'saveDraft').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ outcome: 'DRAFT_SAVED', at: '2026-11-26T09:00:00Z' });
+        }),
+    );
+    const leave = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    await vi.waitFor(() => expect(draft).toHaveBeenCalled());
+    // The edits are locked for the departure, but kept nowhere yet: a move now would lose them.
+    const early = leaving();
+    navigation.callback!(early);
+    expect(early.cancel).toHaveBeenCalled();
+    await fireEvent.click(await screen.findByTestId('leave-stay'));
+    release();
+    await vi.waitFor(() => expect(leave).toHaveBeenCalledWith('/api/v1/auth/login?step-up=mfa'));
+    const late = leaving();
+    navigation.callback!(late);
+    expect(late.cancel).not.toHaveBeenCalled();
+  });
+
   it('does not ask on a sheet without changes', async () => {
     await open('workshop', N3);
     const move = leaving();

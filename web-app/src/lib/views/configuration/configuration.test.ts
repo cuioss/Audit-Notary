@@ -415,6 +415,57 @@ describe('the history', () => {
     await waitFor(() => expect(document.getElementById('configuration-changes')).toHaveFocus());
   });
 
+  /**
+   * Asks for the changes of a commit whose read is held back until the returned release is called.
+   *
+   * @param outcome whether the held read answers with the changes or fails
+   * @returns the release of the read
+   */
+  async function askHeld(outcome: 'changes' | 'failure') {
+    await useProfile('config-admin', 'en');
+    status.set(await apiClient.getStatus());
+    const original = apiClient.getConfigurationDiff.bind(apiClient);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(apiClient, 'getConfigurationDiff').mockImplementation(async (commit) => {
+      await gate;
+      if (outcome === 'failure') throw new TypeError('Failed to fetch');
+      return original(commit);
+    });
+    const view = render(ConfigurationView, { query: {} });
+    const show = await screen.findByTestId('history-show-b82f0e5');
+    show.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    show.focus();
+    await fireEvent.click(show);
+    await view.rerender({ query: { at: 'b82f0e5' } });
+    await waitFor(() => expect(apiClient.getConfigurationDiff).toHaveBeenCalledWith('b82f0e5'));
+    return { release };
+  }
+
+  it('waits with the focus until the changes asked for were read, however long the read takes', async () => {
+    const { release } = await askHeld('changes');
+    // The heading stands with "Loading…" under it: the changes are not there yet, so the heading does not take the focus.
+    expect(document.getElementById('configuration-changes')).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(document.getElementById('configuration-changes')).not.toHaveFocus();
+    release();
+    await screen.findByTestId('configuration-record');
+    await waitFor(() => expect(document.getElementById('configuration-changes')).toHaveFocus());
+  });
+
+  it('gives the heading the focus when the read of the changes asked for fails, over the notice of it', async () => {
+    const { release } = await askHeld('failure');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(document.getElementById('configuration-changes')).not.toHaveFocus();
+    release();
+    expect(
+      await within(screen.getByTestId('history-diff')).findByTestId('notice'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(document.getElementById('configuration-changes')).toHaveFocus());
+  });
+
   it('takes no focus for changes that are opened by their address', async () => {
     await open('config-admin', { at: 'd41c7a9' });
     await screen.findByTestId('configuration-record');

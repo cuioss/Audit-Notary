@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import PersonsView from './PersonsView.svelte';
@@ -562,6 +562,45 @@ describe('erasing a person', () => {
     await waitFor(() => expect(screen.getByTestId(next)).toHaveFocus());
   });
 
+  it('gives the focus to the heading of the table when the last person was erased, with no row and no search left', async () => {
+    await useProfile('catalog-admin');
+    const real = (globalThis as { fetch: typeof fetch }).fetch;
+    let erased = false;
+    const jordan = {
+      pseudonym: 'p-2b7f10',
+      name: 'Jordan Weber',
+      state: 'bound',
+      memberships: [{ team: 'team:payments', role: 'role:developer' }],
+    };
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const address = String(input);
+      if (init?.method === 'POST' && address.endsWith('/directory/erasures')) {
+        erased = true;
+        return real(input, init);
+      }
+      if ((init?.method ?? 'GET') === 'GET' && address.endsWith('/directory/persons')) {
+        return new Response(JSON.stringify({ persons: erased ? [] : [jordan], truncated: false }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return real(input, init);
+    });
+    try {
+      render(PersonsView);
+      await screen.findByTestId('persons-table');
+      const act = screen.getByTestId('erase-p-2b7f10');
+      act.focus();
+      await ask();
+      await fireEvent.click(screen.getByTestId('erase-confirm'));
+      await screen.findByText('Jordan Weber is erased.');
+      expect(await screen.findByText('No persons yet')).toBeInTheDocument();
+      expect(screen.queryByTestId('persons-search')).toBeNull();
+      await waitFor(() => expect(screen.getByTestId('persons-table-title')).toHaveFocus());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('in German', () => {

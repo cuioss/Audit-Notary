@@ -580,6 +580,47 @@ describe('retiring an entry', () => {
     await waitFor(() => expect(notice).toHaveFocus());
     expect(screen.queryByTestId('retire-entry')).toBeNull();
   });
+
+  it('moves no focus when the retirement ends after the person opened another entry', async () => {
+    const kit = await useProfile('catalog-admin', 'en');
+    const real = (globalThis as { fetch: typeof fetch }).fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(input).endsWith('/retirement')) await gate;
+      return real(input, init);
+    });
+    try {
+      const view = render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'customer-portal' },
+        onnavigate: vi.fn(),
+      });
+      await screen.findByTestId('entry-form');
+      await fireEvent.click(screen.getByTestId('retire-entry'));
+      await fireEvent.click(await screen.findByTestId('retire-confirm'));
+      // Another entry is opened while the retirement is under way, and the person works in its form.
+      await view.rerender({
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      await waitFor(() => expect(name()).toHaveValue('Payment API'));
+      const field = name();
+      field.focus();
+      release();
+      await waitFor(() =>
+        expect(kit.requests).toContain('POST /api/v1/catalogs/service/customer-portal/retirement'),
+      );
+      await waitFor(() => expect(announcements.polite).toContain('Customer Portal is retired.'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(field).toHaveFocus();
+      expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+    } finally {
+      release();
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('an entry that someone else saved', () => {

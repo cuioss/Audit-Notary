@@ -277,6 +277,37 @@ describe('the activation', () => {
     await waitFor(() => expect(done).toHaveFocus());
   });
 
+  it('moves no focus when the activation ends after the person left for another activation view', async () => {
+    const kit = await useProfile('category-admin#category-compat-clean', 'en');
+    status.set(await apiClient.getStatus());
+    const original = apiClient.activateDefinition.bind(apiClient);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(apiClient, 'activateDefinition').mockImplementationOnce(async (...args) => {
+      await gate;
+      return original(...args);
+    });
+    const first = render(ActivationView, { params: { category: 'test-note' } });
+    await reviewed();
+    await fireEvent.click(screen.getByTestId('activation-act'));
+    await waitFor(() => expect(apiClient.activateDefinition).toHaveBeenCalled());
+    // The person leaves the page while the activation is under way and works on another review.
+    first.unmount();
+    render(ActivationView, { params: { category: 'test-note' } });
+    await reviewed();
+    const act = screen.getByTestId('activation-act');
+    act.focus();
+    release();
+    await waitFor(() =>
+      expect(kit.requests).toContain('POST /api/v1/admin/categories/test-note/activation'),
+    );
+    await vi.advanceTimersByTimeAsync(50);
+    expect(act).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+  });
+
   it('does not ask a second time after the detour of the identity, for the draft that was confirmed', async () => {
     rememberAcknowledgement('test-note', '2026-11-25T17:20:00Z');
     const kit = await open('category-admin#category-activation-acknowledged');

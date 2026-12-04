@@ -246,6 +246,72 @@ describe('the entries of a catalog', () => {
     await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
   });
 
+  describe('the end of a retry', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    /** The heading of the object column, the page's `h1`. */
+    const objectHeading = () =>
+      screen.getByTestId('catalogs-view').querySelector<HTMLElement>('[data-object-column] h1');
+
+    it('says a retry that fails with the same refusal again, though the notice does not change', async () => {
+      await useProfile('catalog-admin', 'en');
+      const read = vi
+        .spyOn(apiClient, 'getCatalog')
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+      const again = await screen.findByTestId('catalogs-retry');
+      // The notice says the first refusal as it appears.
+      await waitFor(() => expect(announcements.assertive).not.toEqual([]));
+      const said = [...announcements.assertive];
+      clearAnnouncements();
+      await fireEvent.click(again);
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(announcements.assertive).toEqual([said[0]]));
+      expect(screen.getByTestId('catalogs-retry')).toBeInTheDocument();
+    });
+
+    it('moves the focus from Try again to the heading of what a retry that succeeded shows', async () => {
+      await useProfile('catalog-admin', 'en');
+      vi.spyOn(apiClient, 'getCatalog').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+      const again = await screen.findByTestId('catalogs-retry');
+      again.focus();
+      await fireEvent.click(again);
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(objectHeading()));
+      expect(objectHeading()).not.toBeNull();
+    });
+
+    it('leaves the focus where the person moved it before the retry ended', async () => {
+      await useProfile('catalog-admin', 'en');
+      const original = apiClient.getCatalog.bind(apiClient);
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(apiClient, 'getCatalog')
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockImplementationOnce(async (catalog) => {
+          await gate;
+          return original(catalog);
+        });
+      render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+      const again = await screen.findByTestId('catalogs-retry');
+      again.focus();
+      await fireEvent.click(again);
+      const elsewhere = screen.getByTestId('catalog-service');
+      elsewhere.focus();
+      release();
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(document.activeElement).toBe(elsewhere);
+    });
+  });
+
   it('drops the failure of a list when the catalogs are shown, which makes no request that could clear it', async () => {
     await useProfile('catalog-admin', 'en', {
       'GET /api/v1/catalogs/team': new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), {

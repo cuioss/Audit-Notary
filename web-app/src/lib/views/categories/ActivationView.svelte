@@ -86,7 +86,10 @@
     if (acknowledged && definition?.draft) rememberAcknowledgement(id, definition.draft.at);
   });
   const stepUpState = stepUp.state;
+  /** Whether the page is gone: an activation that ends later moves no focus, neither here nor on a page in its place. */
+  let destroyed = false;
   onDestroy(() => {
+    destroyed = true;
     latest += 1;
     stepUp.cancel();
     breadcrumb.set([]);
@@ -216,9 +219,13 @@
       if (result.status === 'done') {
         done = result.value;
         // Activate is gone with the activation: the notice of what was activated takes the focus, else the page's title.
+        // A page that is gone meanwhile moves nothing: the title the selector would find is the one of the page that
+        // took its place, where the person works now.
+        if (destroyed) return;
         void focusAfter(
-          () => doneNotice,
+          () => (destroyed ? undefined : doneNotice),
           () => {
+            if (destroyed) return undefined;
             const title = globalThis.document.querySelector<HTMLElement>(
               '[data-testid="activation-view"] h1',
             );

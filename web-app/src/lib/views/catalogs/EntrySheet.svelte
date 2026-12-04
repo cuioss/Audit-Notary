@@ -94,6 +94,8 @@
   let confirmRetire = $state(false);
   /** The notice that the entry is retired: it takes the focus after the retirement. */
   let retiredNotice: HTMLElement | undefined = $state();
+  /** The status of the sheet, an element of this sheet's own: its heading is found from it, never from the page. */
+  let statusBox: HTMLElement | undefined = $state();
 
   /** Whether this page retired the entry: it reads only from then on, before the entry is read again. */
   let retiredHere = $state(false);
@@ -247,12 +249,16 @@
       announce($t('catalogs.retire.done', { name }));
       onchanged();
       // Retire went with the retirement: the notice that the entry is retired takes the focus, else the sheet's heading.
+      // A sheet that is gone meanwhile (the person opened another entry) moves nothing: neither its own elements nor
+      // those of the sheet that took its place are focused.
+      if (destroyed) return;
       void focusAfter(
-        () => retiredNotice,
+        () => (destroyed ? undefined : retiredNotice),
         () => {
-          const heading = globalThis.document.querySelector<HTMLElement>(
-            '[data-testid="entry-sheet"] h1',
-          );
+          if (destroyed) return undefined;
+          const heading = statusBox
+            ?.closest('[data-testid="entry-sheet"]')
+            ?.querySelector<HTMLElement>('h1');
           if (heading) heading.tabIndex = -1;
           return heading;
         },
@@ -355,7 +361,7 @@
     {/if}
 
     {#snippet status()}
-      <div class="status">
+      <div class="status" bind:this={statusBox}>
         <SaveState state={saveState} {label} testId="save-state" />
         {#if canEdit}
           <Button

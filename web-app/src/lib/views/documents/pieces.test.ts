@@ -444,14 +444,26 @@ describe('RevisionPicker', () => {
     async function choose(value: string, shown: RevisionAt | null): Promise<HTMLElement> {
       const before = render(RevisionPicker, {
         target: sheetFrame(),
-        props: { category: 'test-note', document: 'X', revisions, reading: null, onnavigate: vi.fn() },
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
       });
       await fireEvent.change(screen.getByTestId('revision-select'), { target: { value } });
       before.unmount();
       const place = sheetFrame();
       render(RevisionPicker, {
         target: place,
-        props: { category: 'test-note', document: 'X', revisions, reading: shown, onnavigate: vi.fn() },
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: shown,
+          onnavigate: vi.fn(),
+        },
       });
       return place;
     }
@@ -494,7 +506,13 @@ describe('RevisionPicker', () => {
       const place = sheetFrame();
       render(RevisionPicker, {
         target: place,
-        props: { category: 'test-note', document: 'X', revisions, reading: null, onnavigate: vi.fn() },
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
       });
       await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
       await vi.waitFor(() =>
@@ -514,6 +532,46 @@ describe('RevisionPicker', () => {
       });
       await new Promise((resolve) => setTimeout(resolve, 80));
       expect(headingOf(again)).not.toHaveFocus();
+    });
+
+    it('leaves a choice made in one document to that document: the picker of another takes it not up', async () => {
+      // In document X at v1 the person chooses the current state; its read fails, so no picker of X is drawn again.
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
+      before.unmount();
+      // The person opens document Y, whose current state is drawn: the choice was not made there.
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: {
+          category: 'test-note',
+          document: 'Y',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(place)).not.toHaveFocus();
+      expect(announcements.polite).toEqual([]);
+      // The choice is dropped, not kept for later: a picker of X drawn after it takes nothing up either.
+      const later = sheetFrame();
+      render(RevisionPicker, {
+        target: later,
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(),
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(later)).not.toHaveFocus();
+      expect(announcements.polite).toEqual([]);
     });
   });
 });

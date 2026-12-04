@@ -56,14 +56,20 @@
     }
   }
 
+  /** The commit whose changes were read to the end, with their record or their failure; `null` while a read runs. */
+  let diffRead = $state<string | null>(null);
+
   async function readDiff(commit: string | undefined): Promise<void> {
     const ticket = ++latestDiff;
     diff = null;
     diffFailure = null;
+    diffRead = null;
     if (!commit) return;
     try {
       const answer = await apiClient.getConfigurationDiff(commit);
-      if (ticket === latestDiff) diff = answer;
+      if (ticket !== latestDiff) return;
+      diff = answer;
+      diffRead = commit;
     } catch (error) {
       if (ticket !== latestDiff) return;
       diffFailure =
@@ -72,6 +78,7 @@
           : isApiError(error) && error.outcome === 'NOT_FOUND'
             ? 'configuration.history.unknown'
             : readFailureKey(error);
+      diffRead = commit;
     }
   }
 
@@ -97,12 +104,14 @@
   /** The commit whose changes the person asked to see, until they stand on the page; `null` on the first load. */
   let asked = $state<string | null>(null);
   let changesHeading: HTMLElement | undefined = $state();
-  // "Show changes" keeps the focus across the navigation; once the changes of the commit asked for stand on the page, their
-  // heading takes the focus. An address opened directly moves nothing.
+  // "Show changes" keeps the focus across the navigation; once the changes of the commit asked for stand on the page (their
+  // read has ended, with the record or with the notice of its failure, both under the heading), their heading takes the
+  // focus. While the read runs, the request waits. An address opened directly moves nothing.
   $effect(() => {
     const commit = at;
+    const read = diffRead;
     untrack(() => {
-      if (asked === null || asked !== commit) return;
+      if (asked === null || asked !== commit || read !== commit) return;
       asked = null;
       void focusAfter(() => changesHeading);
     });

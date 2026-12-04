@@ -9,7 +9,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
@@ -24,7 +24,9 @@
     type CatalogSchema,
   } from '../../api/types';
   import { canAdminister, catalogKind, catalogName, isCatalog } from '../../catalogs/catalogs';
+  import { focusAfter } from '../../focus';
   import { messagesStore, t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -96,7 +98,7 @@
       const named = data as Partial<CatalogChangedEvent> | null;
       if (!named || named.catalog !== catalog) return;
       void readEntries(named.catalog);
-      if (route === 'catalogs.entry' && named.id === params.id) reloadEntry();
+      if (route === 'catalogs.entry' && named.id === params.id) void reloadEntry();
     });
     return () => {
       stop();
@@ -136,35 +138,37 @@
     });
   });
 
-  /** The number of the reads of the schema the person asked for again after one failed. */
-  let schemaAttempt = $state(0);
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
+
+  async function readSchema(current: string) {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCatalogSchema(current);
+      if (read !== latestSchema) return;
+      loadedSchema = answer;
+      succeed('schema');
+    } catch (error) {
+      if (read !== latestSchema) return;
+      if (isApiError(error) && error.outcome === 'NOT_FOUND') missingSchema = true;
+      else fail('schema', error);
+    }
+  }
 
   // The schema of the catalog, for the form of an entry or of a new one; read again when the person asks after a failure.
   $effect(() => {
     const current = catalog;
-    void schemaAttempt;
+    const needed = wantsEntry;
     untrack(() => (missingSchema = false));
-    if (!current || !wantsEntry) {
+    if (!current || !needed) {
       // The failure of the schema belongs to the address that needed it: the list does not show it.
       untrack(() => succeed('schema'));
       return;
     }
     if (untrack(() => loadedSchema)?.catalog === current) return;
-    let live = true;
-    apiClient
-      .getCatalogSchema(current)
-      .then((answer) => {
-        if (!live) return;
-        loadedSchema = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (!live) return;
-        if (isApiError(error) && error.outcome === 'NOT_FOUND') missingSchema = true;
-        else fail('schema', error);
-      });
+    untrack(() => void readSchema(current));
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
 
@@ -204,21 +208,68 @@
     untrack(() => void readEntry(current, id));
   });
 
-  function reloadEntry() {
-    if (route === 'catalogs.entry' && catalog && params.id) void readEntry(catalog, params.id);
+  function reloadEntry(): Promise<void> {
+    if (route === 'catalogs.entry' && catalog && params.id) return readEntry(catalog, params.id);
+    return Promise.resolve();
   }
 
-  /** Every load that failed is asked again; one that succeeded is left as it is. */
-  function retry() {
-    if (failures.entries && catalog) void readEntries(catalog);
-    if (failures.schema) schemaAttempt += 1;
-    if (failures.entry) reloadEntry();
+  /** The notice of a failed read with its act *Try again*: whether the focus stands in it. */
+  let failureBox: HTMLElement | undefined = $state();
+  /** The number of the latest retry; the end of an older one says and moves nothing. */
+  let latestRetry = 0;
+  /** Whether the view is gone: a retry that ends later says and moves nothing. */
+  let destroyed = false;
+  onDestroy(() => {
+    destroyed = true;
+  });
+
+  /**
+   * The heading of the object now shown, the page's `h1` (`TriagePage`): it takes the focus when a retry that
+   * succeeded removed *Try again*.
+   *
+   * @returns the heading, focusable by script, or `undefined` while none stands
+   */
+  function objectHeading(): HTMLElement | undefined {
+    const heading = globalThis.document.querySelector<HTMLElement>(
+      '[data-testid="catalogs-view"] [data-object-column] h1',
+    );
+    if (!heading) return undefined;
+    heading.tabIndex = -1;
+    return heading;
+  }
+
+  /**
+   * Every load that failed is asked again; one that succeeded is left as it is. When the reads end, the result is
+   * said and the focus follows the act (doc/concepts/visual-design.adoc, Focus): a retry that fails with the same
+   * refusal is announced here, because the notice's text does not change and so the notice says nothing; a changed
+   * refusal is said by the notice itself. A retry that succeeded removes the notice and its act: the focus goes to the
+   * heading of the content that is shown now, unless the person has moved it elsewhere meanwhile.
+   */
+  async function retry() {
+    const attempt = ++latestRetry;
+    const before = failure;
+    const box = failureBox;
+    const reads: Promise<void>[] = [];
+    if (failures.entries && catalog) reads.push(readEntries(catalog));
+    if (failures.schema && catalog && wantsEntry) reads.push(readSchema(catalog));
+    if (failures.entry) reads.push(reloadEntry());
+    await Promise.all(reads);
+    if (destroyed || attempt !== latestRetry) return;
+    if (failure) {
+      if (failure === before) announce($t(failure), { assertive: true });
+      return;
+    }
+    // The notice may already be gone: the focus it held fell to the page, which counts as still on the act.
+    const active = globalThis.document.activeElement;
+    const onAct =
+      !active || active === globalThis.document.body || (box?.contains(active) ?? false);
+    if (onAct) void focusAfter(objectHeading);
   }
 
   /** A save, a creation or a retirement on the sheet: the list and the entry follow at once. */
   function changed() {
     if (catalog) void readEntries(catalog);
-    reloadEntry();
+    void reloadEntry();
   }
 
   const loading = $derived($t('common.loading'));
@@ -275,10 +326,12 @@
   <NotFoundView />
 {:else}
   {#if failure}
-    <div class="catalogs__failure">
+    <div class="catalogs__failure" bind:this={failureBox}>
       <Notice tone="danger" title={$t(failure)} live>
         {#snippet actions()}
-          <Button onclick={retry} data-testid="catalogs-retry">{$t('common.retry')}</Button>
+          <Button onclick={() => void retry()} data-testid="catalogs-retry"
+            >{$t('common.retry')}</Button
+          >
         {/snippet}
       </Notice>
     </div>

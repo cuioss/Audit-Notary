@@ -1,9 +1,22 @@
 <script lang="ts" module>
+  /** A revision the person chose, with the document it was chosen for. */
+  interface Choice {
+    /** The category id of the document. */
+    category: string;
+    /** The document id. */
+    document: string;
+    /** The chosen revision; `null` is the current state. */
+    ref: string | null;
+  }
+
   /**
-   * The revision the person chose last, until the sheet of that revision is drawn (`null` is the current state, `undefined`
-   * no choice): the choice re-keys the sheet, so the picker that was chosen in is gone when the revision is shown.
+   * The revision the person chose last, until the sheet of that revision is drawn (`undefined` for no choice): the choice
+   * re-keys the sheet, so the picker that was chosen in is gone when the revision is shown. The choice belongs to its
+   * document: the next picker drawn takes it up only when it is a picker of that document, and drops it otherwise, so a
+   * choice whose navigation never came to its sheet (a read that failed, a navigation that was cancelled) is never
+   * taken for a choice made in another document.
    */
-  let chosen: string | null | undefined = undefined;
+  let chosen: Choice | undefined = undefined;
 </script>
 
 <script lang="ts">
@@ -105,16 +118,20 @@
    * router leaves that focus alone, because the navigation was asked to keep it.
    */
   function choose(ref: string) {
-    chosen = ref || null;
-    if (keepFocus) onnavigate(addressOf(chosen), { keepFocus: true });
-    else onnavigate(addressOf(chosen));
+    const choice: Choice = { category, document: id, ref: ref || null };
+    chosen = choice;
+    if (keepFocus) onnavigate(addressOf(choice.ref), { keepFocus: true });
+    else onnavigate(addressOf(choice.ref));
   }
 
-  // The sheet of the chosen revision is drawn: its heading takes the focus, and the announcer says what is shown.
+  // The sheet of the chosen revision is drawn: its heading takes the focus, and the announcer says what is shown. A choice
+  // made in another document is dropped here, unanswered: it is not this picker's to answer.
   onMount(() => {
-    if (chosen === undefined) return;
-    const shown = chosen === (reading?.ref ?? null);
+    const choice = chosen;
+    if (choice === undefined) return;
     chosen = undefined;
+    if (choice.category !== category || choice.document !== id) return;
+    const shown = choice.ref === (reading?.ref ?? null);
     if (!shown) return;
     void focusAfter(() => {
       const heading = root?.closest('.sheet-frame')?.querySelector<HTMLElement>('h1');
