@@ -4,11 +4,17 @@
   import AppRouter from '../../lib/views/AppRouter.svelte';
 
   // The one route stub (AUN-WEB-3): every address renders the router, which reads it.
+
+  /**
+   * Opens an address inside the app. `replace` takes the place of the current entry in the history; `keepFocus` turns off
+   * SvelteKit's reset after the navigation (`reset: false`), which leaves the focus (and the scroll) where the view put it.
+   */
+  function navigate(href: string, options?: { replace?: boolean; keepFocus?: boolean }) {
+    void goto(href, {
+      replace: options?.replace,
+      ...(options?.keepFocus ? { reset: false } : {}),
+    });
+  }
 </script>
 
-<AppRouter
-  pathname={page.url.pathname}
-  search={page.url.search}
-  onnavigate={(href: string, options?: { replace?: boolean }) =>
-    void goto(href, { replaceState: options?.replace })}
-/>
+<AppRouter pathname={page.url.pathname} search={page.url.search} onnavigate={navigate} />

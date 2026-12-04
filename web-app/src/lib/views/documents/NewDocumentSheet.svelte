@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
@@ -97,6 +97,7 @@
   const stepUpState = stepUp.state;
   let errors = $state<FieldError[] | null>(null);
   let failure = $state<string | null>(null);
+  let form: SchemaForm | undefined = $state();
   let saving = $state(false);
   /** Whether the form is gone: a creation that returns later navigates nowhere. */
   let destroyed = false;
@@ -168,6 +169,13 @@
       }
     } finally {
       saving = false;
+    }
+    // A save refused for its entries (422 VALIDATION) takes the focus to the first field it names, once the form is
+    // editable again.
+    const refused = errors;
+    if (refused && refused.length > 0) {
+      await tick();
+      refused.some((error) => form?.focusField(error.pointer));
     }
   }
 
@@ -249,6 +257,7 @@
       </div>
     {/if}
     <SchemaForm
+      bind:this={form}
       {schema}
       category={category.id}
       {kind}

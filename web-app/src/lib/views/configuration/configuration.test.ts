@@ -399,6 +399,28 @@ describe('the history', () => {
     await open('config-admin', { at: '0000000' });
     expect(await screen.findByText('This entry is not in the history.')).toBeInTheDocument();
   });
+
+  it('gives the heading of the changes the focus once the changes that were asked for are shown (UA-012)', async () => {
+    await useProfile('config-admin', 'en');
+    status.set(await apiClient.getStatus());
+    const view = render(ConfigurationView, { query: {} });
+    const show = await screen.findByTestId('history-show-b82f0e5');
+    // The link keeps the focus through the navigation, and the address it leads to is then drawn.
+    expect(show).toHaveAttribute('data-sveltekit-keepfocus');
+    show.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    show.focus();
+    await fireEvent.click(show);
+    await view.rerender({ query: { at: 'b82f0e5' } });
+    await screen.findByTestId('configuration-record');
+    await waitFor(() => expect(document.getElementById('configuration-changes')).toHaveFocus());
+  });
+
+  it('takes no focus for changes that are opened by their address', async () => {
+    await open('config-admin', { at: 'd41c7a9' });
+    await screen.findByTestId('configuration-record');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.getElementById('configuration-changes')).not.toHaveFocus();
+  });
 });
 
 describe('saving', () => {

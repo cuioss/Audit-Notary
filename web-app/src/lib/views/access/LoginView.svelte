@@ -7,6 +7,7 @@
   import { loginProviderOf, loginStartAddress } from '../../access/access';
   import { apiClient } from '../../api/client';
   import { errorMessageKey } from '../../api/errors';
+  import { focusAfter } from '../../focus';
   import { t } from '../../i18n';
   import { checkReturn } from '../../routes';
   import GateFrame from '../../shell/GateFrame.svelte';
@@ -36,6 +37,7 @@
   let passwordError = $state<string | null>(null);
   let failure = $state<string | null>(null);
   let busy = $state(false);
+  let form: HTMLFormElement | undefined = $state();
 
   onMount(() => {
     if (provider === 'oidc') apiClient.startLogin('oidc', returnTo);
@@ -46,7 +48,11 @@
     usernameError = username.trim() === '' ? $t('error.validation.REQUIRED') : null;
     passwordError = password === '' ? $t('error.validation.REQUIRED') : null;
     failure = null;
-    if (usernameError || passwordError) return;
+    if (usernameError || passwordError) {
+      // A refused sign-in takes the focus to the first field it names.
+      void focusAfter(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]'));
+      return;
+    }
     busy = true;
     try {
       if (await apiClient.localLogin(username.trim(), password)) {
@@ -66,7 +72,7 @@
 <GateFrame>
   {#if provider === 'local'}
     <WizardPage title={$t('login.title')} intro={$t('login.intro')} testId="login-view">
-      <form class="login" onsubmit={submit} novalidate>
+      <form class="login" onsubmit={submit} novalidate bind:this={form}>
         {#if failure}
           <Notice tone="danger" title={$t(failure)} live />
         {/if}

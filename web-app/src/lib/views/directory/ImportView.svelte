@@ -11,6 +11,7 @@
   import TextArea from '../../components/TextArea.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
+  import { focusAfter } from '../../focus';
   import type { ImportDocument, ImportResult } from '../../api/types';
   import { canAdminister, catalogKind, entryAddress } from '../../catalogs/catalogs';
   import {
@@ -52,6 +53,8 @@
   let limit = $state<number | null>(null);
   let announcement = $state('');
   let pastes = 0;
+  /** The heading of the step shown: it takes the focus when the step changes. */
+  let stepHeading: HTMLElement | undefined = $state();
 
   let administer = $derived(canAdminister($session));
   let budget = $derived(importBudget(documents));
@@ -135,6 +138,8 @@
     try {
       result = await send();
       step = next;
+      // The act that was pressed is gone with its step: the heading of the new step takes the focus.
+      void focusAfter(() => stepHeading);
       announcement =
         next === 'done'
           ? $t('import.done.announce', {
@@ -188,6 +193,7 @@
     result = null;
     failure = notice;
     announcement = '';
+    void focusAfter(() => stepHeading);
   }
 
   function again() {
@@ -261,7 +267,14 @@
 
     {#if step === 'choose'}
       <section class="import__section" data-testid="import-choose">
-        <h2 class="import__heading">{$t('import.choose.title')}</h2>
+        <h2
+          class="import__heading"
+          tabindex="-1"
+          bind:this={stepHeading}
+          data-testid="import-step-heading"
+        >
+          {$t('import.choose.title')}
+        </h2>
         <p class="import__muted">{$t('import.choose.lede')}</p>
         <div class="import__pick">
           <FilePicker
@@ -328,6 +341,14 @@
       </section>
     {:else if result}
       <section class="import__section" data-testid="import-result">
+        <h2
+          class="import__heading"
+          tabindex="-1"
+          bind:this={stepHeading}
+          data-testid="import-step-heading"
+        >
+          {$t(`import.step.${step}`)}
+        </h2>
         {#if step === 'preview'}
           <Notice tone="info" title={$t('import.preview.title')} body={$t('import.preview.body')} />
         {:else}

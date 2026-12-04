@@ -23,6 +23,7 @@
     nameOfRef,
   } from '../../catalogs/catalogs';
   import { guardLeaving } from '../../documents/leave';
+  import { focusAfter } from '../../focus';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { formatDateTime, formatTime } from '../../format';
@@ -91,6 +92,8 @@
   let asking = $state(false);
   let proceed: (() => void) | null = null;
   let confirmRetire = $state(false);
+  /** The notice that the entry is retired: it takes the focus after the retirement. */
+  let retiredNotice: HTMLElement | undefined = $state();
 
   /** Whether this page retired the entry: it reads only from then on, before the entry is read again. */
   let retiredHere = $state(false);
@@ -243,6 +246,17 @@
       value = copy(baseline);
       announcement = $t('catalogs.retire.done', { name });
       onchanged();
+      // Retire went with the retirement: the notice that the entry is retired takes the focus, else the sheet's heading.
+      void focusAfter(
+        () => retiredNotice,
+        () => {
+          const heading = globalThis.document.querySelector<HTMLElement>(
+            '[data-testid="entry-sheet"] h1',
+          );
+          if (heading) heading.tabIndex = -1;
+          return heading;
+        },
+      );
     } catch (error) {
       failure = errorMessageKey(error);
     } finally {
@@ -298,7 +312,7 @@
     </SheetHead>
 
     {#if retired}
-      <div class="notice" data-testid="retired-notice">
+      <div class="notice" data-testid="retired-notice" tabindex="-1" bind:this={retiredNotice}>
         <Notice
           tone="info"
           title={$t('catalogs.retired.title')}

@@ -130,6 +130,21 @@ describe('the form of a new document', () => {
     ).toBeInTheDocument();
   });
 
+  it('takes the focus to a field the refused first save marks (UA-016)', async () => {
+    await open('workshop#note-invalid');
+    await screen.findByTestId('new-document-sheet');
+    await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
+    const save = screen.getByTestId('save-everyone');
+    save.focus();
+    await fireEvent.click(save);
+    await findAlert();
+    await vi.waitFor(() => {
+      const focused = document.activeElement as HTMLElement;
+      expect(screen.getByTestId('new-document-form')).toContainElement(focused);
+      expect(focused).toHaveAttribute('aria-invalid', 'true');
+    });
+  });
+
   it.each([
     [
       'note-rejected',

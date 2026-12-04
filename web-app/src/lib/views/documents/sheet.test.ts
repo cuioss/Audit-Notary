@@ -302,6 +302,20 @@ describe('the draft and the save', () => {
     ).toBeInTheDocument();
   });
 
+  it('takes the focus to a field the refused save marks, not to the save that was pressed (UA-016)', async () => {
+    await open('workshop#note-invalid', N2);
+    await type('Rotate every 90 days.');
+    const save = screen.getByTestId('save-everyone');
+    save.focus();
+    await fireEvent.click(save);
+    await screen.findByTestId('failure-notice');
+    await vi.waitFor(() => {
+      const focused = document.activeElement as HTMLElement;
+      expect(screen.getByTestId('document-form')).toContainElement(focused);
+      expect(focused).toHaveAttribute('aria-invalid', 'true');
+    });
+  });
+
   it('says that the document was released meanwhile and keeps the changes', async () => {
     const kit = await open('workshop#note-released-meanwhile', N2);
     await type('Rotate every 90 days.');
@@ -630,9 +644,14 @@ describe('the earlier states', () => {
     ]);
     expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}/${N6}/revisions`);
     await fireEvent.change(picker, { target: { value: 'v1' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N6}?at=v1`);
+    // The generic lens re-keys its sheet on a choice, so the navigation keeps the focus the new sheet's heading takes.
+    expect(kit.onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N6}?at=v1`, {
+      keepFocus: true,
+    });
     await fireEvent.change(picker, { target: { value: '' } });
-    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`);
+    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`, {
+      keepFocus: true,
+    });
   });
 
   it('reads an earlier state typeset and read-only, says what it is and leads back', async () => {

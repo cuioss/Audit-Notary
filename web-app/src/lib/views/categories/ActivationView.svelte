@@ -30,6 +30,7 @@
   import { placeText, problemText } from '../../categories/problems';
   import { parseProperties } from '../../categories/properties';
   import { categoryName, fieldLabel, kindName } from '../../documents/categories';
+  import { focusAfter } from '../../focus';
   import { formatDateTime } from '../../format';
   import { currentLocale, hasMessage, messagesStore, t } from '../../i18n';
   import { StepUpHandler } from '../../stepup/stepUp';
@@ -72,6 +73,8 @@
   let working = $state(false);
   let asking = $state(false);
   let counts = $state({ failing: 0, released: 0 });
+  /** The notice of the activation made: it takes the focus once the activation is done. */
+  let doneNotice: HTMLElement | undefined = $state();
   /** Whether the failing documents were acknowledged in this visit: the request after the question carries it. */
   let acknowledged = false;
   let firstRead = true;
@@ -211,6 +214,17 @@
       );
       if (result.status === 'done') {
         done = result.value;
+        // Activate is gone with the activation: the notice of what was activated takes the focus, else the page's title.
+        void focusAfter(
+          () => doneNotice,
+          () => {
+            const title = globalThis.document.querySelector<HTMLElement>(
+              '[data-testid="activation-view"] h1',
+            );
+            if (title) title.tabIndex = -1;
+            return title;
+          },
+        );
         return;
       }
       if (result.status !== 'refused') return;
@@ -324,7 +338,7 @@
         </div>
       {/if}
       {#if done}
-        <div data-testid="activation-done">
+        <div data-testid="activation-done" tabindex="-1" bind:this={doneNotice}>
           <Notice
             tone="success"
             title={$t('activation.done.notice', { commit: done.commit })}

@@ -9,6 +9,7 @@
   import type { ConfigurationCommit, ConfigurationDiff } from '../../api/types';
   import { configurationGroups } from '../../configuration/diff';
   import { configurationAddress } from '../../configuration/model';
+  import { focusAfter } from '../../focus';
   import { formatDateTime } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import DiffRecord from '../documents/DiffRecord.svelte';
@@ -93,6 +94,20 @@
     untrack(() => void readDiff(commit));
   });
 
+  /** The commit whose changes the person asked to see, until they stand on the page; `null` on the first load. */
+  let asked = $state<string | null>(null);
+  let changesHeading: HTMLElement | undefined = $state();
+  // "Show changes" keeps the focus across the navigation; once the changes of the commit asked for stand on the page, their
+  // heading takes the focus. An address opened directly moves nothing.
+  $effect(() => {
+    const commit = at;
+    untrack(() => {
+      if (asked === null || asked !== commit) return;
+      asked = null;
+      void focusAfter(() => changesHeading);
+    });
+  });
+
   /** The state a commit is in, as the dot says it. */
   const TONES: Record<ConfigurationCommit['status'], StatusTone> = {
     APPLIED: 'success',
@@ -169,6 +184,8 @@
                 aria-label={$t('configuration.history.show-of', {
                   time: formatDateTime(commit.at, $currentLocale),
                 })}
+                data-sveltekit-keepfocus=""
+                onclick={() => (asked = commit.commit)}
                 data-testid="history-show-{commit.commit}"
               >
                 {$t('configuration.history.show')}
@@ -187,7 +204,12 @@
 
   {#if at}
     <section class="changes" aria-labelledby="configuration-changes" data-testid="history-diff">
-      <h3 class="changes__title" id="configuration-changes">
+      <h3
+        class="changes__title"
+        id="configuration-changes"
+        tabindex="-1"
+        bind:this={changesHeading}
+      >
         {chosen
           ? $t('configuration.changes.title', {
               time: formatDateTime(chosen.at, $currentLocale),

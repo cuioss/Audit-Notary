@@ -530,6 +530,16 @@ describe('retiring an entry', () => {
     );
     expect(screen.queryByTestId('retired-notice')).toBeNull();
   });
+
+  it('gives the notice of the retirement the focus once the act that was pressed is gone (UA-007)', async () => {
+    const kit = await openEntry('service', 'customer-portal');
+    kit.scenario.goto('service-retired');
+    await fireEvent.click(screen.getByTestId('retire-entry'));
+    await fireEvent.click(await screen.findByTestId('retire-confirm'));
+    const notice = await screen.findByTestId('retired-notice');
+    await waitFor(() => expect(notice).toHaveFocus());
+    expect(screen.queryByTestId('retire-entry')).toBeNull();
+  });
 });
 
 describe('an entry that someone else saved', () => {

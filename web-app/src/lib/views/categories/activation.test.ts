@@ -261,6 +261,16 @@ describe('the activation', () => {
     expect(screen.getByTestId('activation-ack').closest('dialog')).not.toHaveAttribute('open');
   });
 
+  it('gives the notice of the activation the focus once the act that was pressed is gone (UA-011)', async () => {
+    await open('category-admin#category-compat-clean');
+    await reviewed();
+    const act = screen.getByTestId('activation-act');
+    act.focus();
+    await fireEvent.click(act);
+    const done = await screen.findByTestId('activation-done');
+    await waitFor(() => expect(done).toHaveFocus());
+  });
+
   it('does not ask a second time after the detour of the identity, for the draft that was confirmed', async () => {
     rememberAcknowledgement('test-note', '2026-11-25T17:20:00Z');
     const kit = await open('category-admin#category-activation-acknowledged');

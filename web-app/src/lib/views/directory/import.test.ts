@@ -226,6 +226,39 @@ describe('the check', () => {
   });
 });
 
+describe('the focus between the steps (UA-006)', () => {
+  it('moves to the heading of the check once the act that was pressed is gone', async () => {
+    await open();
+    await paste();
+    const act = screen.getByTestId('import-check');
+    act.focus();
+    await fireEvent.click(act);
+    await screen.findByTestId('import-result');
+    const heading = screen.getByTestId('import-step-heading');
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByTestId('import-result')).toContainElement(heading);
+  });
+
+  it('moves to the heading of the result after the import', async () => {
+    await open();
+    await check();
+    await fireEvent.click(screen.getByTestId('import-apply'));
+    await screen.findByText('The import is finished');
+    await waitFor(() => expect(screen.getByTestId('import-step-heading')).toHaveFocus());
+  });
+
+  it('moves to the heading of the documents on the way back', async () => {
+    await open();
+    await check();
+    const back = screen.getByTestId('import-back');
+    back.focus();
+    await fireEvent.click(back);
+    const heading = screen.getByTestId('import-step-heading');
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByTestId('import-choose')).toContainElement(heading);
+  });
+});
+
 describe('the import', () => {
   it('writes in one request, and shows the result with the entries linked', async () => {
     const kit = await open();

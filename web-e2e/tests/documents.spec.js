@@ -202,6 +202,24 @@ test.describe('the earlier states of a document (UC-DOC-2)', () => {
     await page.goto(noteAddress(NOTES.N6, '?at=deadbee'));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
+
+  test('a choice in the picker gives the heading of the sheet the focus, there and back (UA-002)', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, noteAddress(NOTES.N6));
+    const heading = page.getByTestId('document-sheet').getByRole('heading', { level: 1 });
+    await page.getByTestId('revision-select').selectOption('v1');
+    await expect(page).toHaveURL(noteAddress(NOTES.N6, '?at=v1'));
+    await expect(page.getByTestId('revision-notice')).toBeVisible();
+    // The real navigation of SvelteKit is asked to keep the focus: the heading of the new sheet holds it, not the page.
+    await expect(heading).toBeFocused();
+    await page.getByTestId('revision-select').selectOption('');
+    await expect(page).toHaveURL(noteAddress(NOTES.N6));
+    await expect(page.getByTestId('revision-notice')).toHaveCount(0);
+    await expect(heading).toBeFocused();
+  });
 });
 
 /** The last draft the mock received for a note, as the fields of its single part. */

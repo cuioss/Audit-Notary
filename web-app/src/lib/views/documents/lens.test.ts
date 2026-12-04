@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import DocumentsView from './DocumentsView.svelte';
@@ -491,6 +492,58 @@ describe('moving between addresses without leaving the lens', () => {
       expect(kit.requests).toContain('GET /api/v1/categories/other-note/schema'),
     );
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+  });
+
+  describe('a choice of an earlier state (UA-002)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    const DOCUMENT = {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N6 },
+    } as const;
+
+    /** @returns the heading of the drawn sheet */
+    const heading = () =>
+      within(screen.getByTestId('document-sheet')).getByRole('heading', { level: 1 });
+
+    it('draws the sheet of the chosen state only, whose heading takes the focus, there and back', async () => {
+      await useProfile();
+      const onnavigate = vi.fn();
+      const view = render(DocumentsView, { ...DOCUMENT, query: {}, onnavigate });
+      await screen.findByTestId('document-sheet');
+      await fireEvent.change(await screen.findByTestId('revision-select'), {
+        target: { value: 'v1' },
+      });
+      expect(onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}?at=v1`, {
+        keepFocus: true,
+      });
+      // The router moves to the address: the document of the current state is never drawn under it.
+      await view.rerender({ query: { at: 'v1' } });
+      const stale = screen.queryByTestId('document-sheet');
+      if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+      await vi.waitFor(() => expect(heading()).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+
+      clearAnnouncements();
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
+      expect(onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`, {
+        keepFocus: true,
+      });
+      await view.rerender({ query: {} });
+      const earlier = screen.queryByTestId('document-sheet');
+      if (earlier) expect(within(earlier).queryByTestId('revision-notice')).toBeNull();
+      await vi.waitFor(() => expect(screen.getByTestId('document-sheet')).toBeInTheDocument());
+      await vi.waitFor(() => expect(heading()).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual(['Showing the current state of the document.']),
+      );
+    });
   });
 
   it('drops the failure of a document read when the address moves to the list', async () => {

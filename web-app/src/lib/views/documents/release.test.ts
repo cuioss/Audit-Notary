@@ -428,6 +428,16 @@ describe('the release', () => {
     expect(await screen.findByTestId('release-done')).toHaveTextContent('Released as v2');
     expect(kit.requests).toContain(`POST /api/v1/releases/${REPOSITORY}/${N5}`);
   });
+
+  it('gives the way to the released document the focus once the act that was pressed is gone (UA-013)', async () => {
+    await open('workshop#note-release-request', N5);
+    vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
+    const act = screen.getByTestId('release-act');
+    act.focus();
+    await fireEvent.click(act);
+    await screen.findByTestId('release-done');
+    await vi.waitFor(() => expect(screen.getByTestId('release-open')).toHaveFocus());
+  });
 });
 
 describe('when the release cannot be taken', () => {

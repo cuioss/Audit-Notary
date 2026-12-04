@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
+  import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import HistoryList from '../../components/HistoryList.svelte';
@@ -56,8 +56,13 @@
     revisionsFailed?: boolean;
     /** Called when the view should read the document again: after a save, a step, a release meanwhile. */
     onrefresh: () => void;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where the sheet put it. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice of a revision keeps the focus across the navigation: the lens whose revision choice re-keys the
+     * sheet sets it, so the heading of the new sheet keeps the focus it takes.
+     */
+    keepFocus?: boolean;
     /**
      * The address of the document as it was at a revision (`null` for the current state), for a lens that has addresses of
      * its own for its documents; the address of the generic lens by default.
@@ -80,6 +85,7 @@
     revisionsFailed = false,
     onrefresh,
     onnavigate,
+    keepFocus = false,
     addressFor,
     releaseAddress,
     moreFacts = [],
@@ -225,7 +231,14 @@
       act: $t('documents.save'),
       lede: $t('stepup.lede.save', { title: doc.title }),
     };
+    const before = controller.errors;
     await controller.save();
+    // A save refused for its entries (422 VALIDATION) takes the focus to the first field it names.
+    const refused = controller.errors;
+    if (refused !== before && refused && refused.length > 0) {
+      await tick();
+      refused.some((error) => form?.focusField(error.pointer));
+    }
   }
 
   async function run(transition: DocumentTransition) {
@@ -538,6 +551,7 @@
           failed={revisionsFailed}
           {reading}
           {onnavigate}
+          {keepFocus}
           {addressFor}
         />
       </section>

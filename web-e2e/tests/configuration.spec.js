@@ -531,6 +531,27 @@ test.describe('the history of the configuration (UC-OPS-6)', () => {
     await expect(page.getByTestId('configuration-record')).not.toContainText('meeting-minutes');
   });
 
+  test('a chosen change gives the heading of its changes the focus, and a reload does not (UA-012)', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    await page.getByTestId('history-show-7c3a9d1').click();
+    await expect(page).toHaveURL(atAddress('7c3a9d1'));
+    await expect(page.getByTestId('configuration-record')).toBeVisible();
+    // The link keeps the focus through the real navigation; the heading of the changes takes it once they are drawn.
+    const heading = page.locator('#configuration-changes');
+    await expect(heading).toBeFocused();
+    await page.getByTestId('history-show-d41c7a9').click();
+    await expect(page).toHaveURL(atAddress('d41c7a9'));
+    await expect(page.getByTestId('configuration-record')).toContainText('5 minutes');
+    await expect(heading).toBeFocused();
+    await page.reload();
+    await expect(page.getByTestId('configuration-record')).toBeVisible();
+    await expect(heading).not.toBeFocused();
+  });
+
   test('the first change of the history is the whole configuration, and the German record is German', async ({
     page,
     request,

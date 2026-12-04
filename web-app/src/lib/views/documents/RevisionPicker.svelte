@@ -1,15 +1,29 @@
+<script lang="ts" module>
+  /**
+   * The revision the person chose last, until the sheet of that revision is drawn (`null` is the current state, `undefined`
+   * no choice): the choice re-keys the sheet, so the picker that was chosen in is gone when the revision is shown.
+   */
+  let chosen: string | null | undefined = undefined;
+</script>
+
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Link from '../../components/Link.svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import type { Revision, RevisionAt } from '../../api/types';
   import { revisionKind } from '../../documents/history';
+  import { focusAfter } from '../../focus';
   import { formatDateTime } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { formatAddress } from '../../routes';
+  import { announce } from '../../shell/announcer.svelte';
 
   /**
    * The earlier states of a document (UC-DOC-2): a choice among the releases and the saves, which reads the document as it
    * was then at `?at=`. The current state is the empty choice; an earlier one comes with a link back.
+   *
+   * A choice only changes what the page shows: once the sheet of the chosen revision is drawn its heading takes the
+   * focus and the announcer says which revision is shown.
    */
   interface Props {
     /** The category id. */
@@ -24,8 +38,13 @@
     failed?: boolean;
     /** What the open read says about its revision; `null` for the current state. */
     reading: RevisionAt | null;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where the picker put it. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice asks the navigation to keep the focus, for a lens whose choice re-keys the sheet: the heading of the
+     * new sheet keeps the focus it takes. Without it a choice opens the address only.
+     */
+    keepFocus?: boolean;
     /**
      * The address of the document as it was at a revision (`null` for the current state), for a lens that has its own
      * address for its documents; the address of the generic lens by default.
@@ -41,6 +60,7 @@
     failed = false,
     reading,
     onnavigate,
+    keepFocus = false,
     addressFor,
   }: Props = $props();
 
@@ -77,9 +97,41 @@
     }
     return listed;
   });
+
+  let root: HTMLDivElement | undefined = $state();
+
+  /**
+   * Shows the chosen revision. The navigation re-keys the sheet, whose heading then takes the focus; with `keepFocus` the
+   * router leaves that focus alone, because the navigation was asked to keep it.
+   */
+  function choose(ref: string) {
+    chosen = ref || null;
+    if (keepFocus) onnavigate(addressOf(chosen), { keepFocus: true });
+    else onnavigate(addressOf(chosen));
+  }
+
+  // The sheet of the chosen revision is drawn: its heading takes the focus, and the announcer says what is shown.
+  onMount(() => {
+    if (chosen === undefined) return;
+    const shown = chosen === (reading?.ref ?? null);
+    chosen = undefined;
+    if (!shown) return;
+    void focusAfter(() => {
+      const heading = root?.closest('.sheet-frame')?.querySelector<HTMLElement>('h1');
+      if (heading) heading.tabIndex = -1;
+      return heading;
+    });
+    announce(
+      reading
+        ? $t('documents.revision.shown', {
+            what: describe(revisionKind(reading, $t), reading.by.name, reading.at),
+          })
+        : $t('documents.revision.shown.current'),
+    );
+  });
 </script>
 
-<div class="revisions" data-testid="revision-picker">
+<div class="revisions" data-testid="revision-picker" bind:this={root}>
   {#if failed}
     <p class="revisions__note">{$t('documents.revision.failed')}</p>
   {:else if revisions !== null || reading}
@@ -88,7 +140,7 @@
       placeholder={$t('documents.revision.current')}
       value={reading?.ref ?? ''}
       {options}
-      onchange={(ref) => onnavigate(addressOf(ref || null))}
+      onchange={choose}
       testId="revision-select"
     />
     {#if truncated}

@@ -48,8 +48,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `kind` of a new document, `at` of an earlier state. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it.
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();
@@ -58,6 +61,8 @@
   let documents = $state<Record<string, { list: DocumentSummary[]; truncated: boolean }>>({});
   let loadedSchemas = $state<CategorySchema | null>(null);
   let doc = $state<DocumentRead | null>(null);
+  /** The sheet key the held document was read for (`id@at`); a sheet is drawn only under the address it belongs to. */
+  let docKey = $state<string | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let missing = $state(false);
 
@@ -225,6 +230,7 @@
       const loaded = await findDocument(apiClient, current, id, at);
       if (read !== latestRead) return;
       doc = loaded;
+      docKey = `${id}@${at ?? ''}`;
       succeed('document');
       void readRevisions(loaded);
     } catch (error) {
@@ -264,6 +270,7 @@
     });
     if (route !== 'categories.document' || !id || !current) {
       doc = null;
+      docKey = null;
       revisions = null;
       missing = false;
       // The failure of a read belongs to the document asked: it does not stay over the list or the new document.
@@ -272,6 +279,7 @@
     }
     untrack(() => {
       doc = null;
+      docKey = null;
       revisions = null;
       revisionsFailed = false;
       missing = false;
@@ -395,7 +403,9 @@
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('document:')}
-        {#if category && doc && schema}
+        <!-- The document read for another address is never drawn under this one: its sheet would take the choices meant
+             for the sheet of the answer (the revision a picker was asked for). -->
+        {#if category && doc && schema && docKey === sheetKey}
           {#key sheetKey}
             <DocumentSheet
               document={doc}
@@ -406,6 +416,7 @@
               {revisionsFailed}
               onrefresh={reloadDocument}
               {onnavigate}
+              keepFocus
             />
           {/key}
         {:else}

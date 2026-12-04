@@ -376,6 +376,23 @@ describe('adding persons', () => {
     expect(screen.getByTestId('persons-add-row')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('At most 100 persons can be added at once.')).toBeInTheDocument();
   });
+
+  it('gives the focus to the row before a removed one, and to the act of adding when none is before it (UA-010)', async () => {
+    await open();
+    await fireEvent.click(screen.getByTestId('persons-add-row'));
+    await fireEvent.click(screen.getByTestId('persons-add-row'));
+    await fill(0, 'One');
+    await fill(1, 'Two');
+    await fill(2, 'Three');
+    const second = screen.getByTestId('person-row-1-remove');
+    second.focus();
+    await fireEvent.click(second);
+    await waitFor(() => expect(screen.getByTestId('person-row-0-remove')).toHaveFocus());
+    const first = screen.getByTestId('person-row-0-remove');
+    await fireEvent.click(first);
+    expect(screen.getByTestId('person-row-0-name')).toHaveValue('Three');
+    await waitFor(() => expect(screen.getByTestId('persons-add-row')).toHaveFocus());
+  });
 });
 
 describe('the teams and roles of a person', () => {
@@ -399,6 +416,20 @@ describe('the teams and roles of a person', () => {
     expect(screen.getByText('A person can have at most 5 teams and roles.')).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('person-row-0-membership-4-remove'));
     expect(screen.queryByTestId('person-row-0-membership-4')).toBeNull();
+  });
+
+  it('keeps the fields of a team and role that stays when one before it is removed (UA-014)', async () => {
+    await open();
+    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fireEvent.click(screen.getByTestId('person-row-0-membership-add'));
+    await fill(0, 'Nadia Kovac', 'team:mobile', 'role:product-owner', 1);
+    const stays = screen.getByTestId('person-row-0-membership-1-team');
+    stays.focus();
+    await fireEvent.click(screen.getByTestId('person-row-0-membership-0-remove'));
+    // The row that stays is the same element, moved up: its field and the focus in it are not swapped for another.
+    expect(screen.getByTestId('person-row-0-membership-0-team')).toBe(stays);
+    expect(stays).toHaveValue('team:mobile');
+    expect(screen.queryByTestId('person-row-0-membership-1')).toBeNull();
   });
 
   it('sends a second membership with the first', async () => {
@@ -502,6 +533,21 @@ describe('erasing a person', () => {
       screen.getByText('This entry is gone already. The list is up to date.'),
     ).toBeInTheDocument();
   });
+
+  it('gives the focus to the erasure of the row that took the place of the erased one (UA-008)', async () => {
+    await open();
+    const acts = within(screen.getByTestId('persons-table'))
+      .getAllByTestId(/^erase-p-/)
+      .map((act) => act.dataset.testid!);
+    const position = acts.indexOf('erase-p-2b7f10');
+    const next = acts[position + 1] ?? acts[position - 1];
+    await ask();
+    await fireEvent.click(screen.getByTestId('erase-confirm'));
+    await screen.findByText('Jordan Weber is erased.');
+    await waitFor(() => expect(screen.queryByTestId('person-p-2b7f10')).toBeNull());
+    await waitFor(() => expect(screen.getByTestId(next)).toHaveFocus());
+  });
+
 });
 
 describe('in German', () => {

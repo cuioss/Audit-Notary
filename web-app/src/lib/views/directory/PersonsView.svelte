@@ -9,6 +9,7 @@
   import TextField from '../../components/TextField.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
+  import { focusAfter } from '../../focus';
   import type {
     CatalogEntry,
     Membership,
@@ -84,6 +85,9 @@
   let target = $state<(PersonSummary & { name: string }) | null>(null);
   let confirming = $state(false);
   let erasing = $state(false);
+  /** The section of the table and the form of the entry: where the focus goes after an act removed its own control. */
+  let tableSection: HTMLElement | undefined = $state();
+  let addForm: HTMLFormElement | undefined = $state();
 
   let teamNames = $derived(namesOf(teams));
   let roleNames = $derived(namesOf(roles));
@@ -161,10 +165,12 @@
     failure = null;
     managed = false;
     announcement = '';
+    const position = shown.findIndex((shownPerson) => shownPerson.pseudonym === person.pseudonym);
     try {
       await apiClient.erasePerson(person.pseudonym);
       announcement = $t('directory.persons.erased', { name: person.name });
       await read(query);
+      focusAfterErasure(position);
     } catch (error) {
       if (isApiError(error) && error.outcome === 'MANAGED_BY_SOURCE') {
         managed = true;
@@ -173,6 +179,7 @@
         // keeps its own notice beside this one.
         await read(query);
         failure = 'directory.persons.gone';
+        focusAfterErasure(position);
       } else {
         failure = errorMessageKey(error);
       }
@@ -180,6 +187,33 @@
       erasing = false;
       target = null;
     }
+  }
+
+  /**
+   * @param container where to look
+   * @param testId the test id of the element
+   * @returns the element of that test id in the container, if it stands there
+   */
+  function byTestId(container: HTMLElement | undefined, testId: string): HTMLElement | undefined {
+    return [...(container?.querySelectorAll<HTMLElement>('[data-testid]') ?? [])].find(
+      (element) => element.dataset.testid === testId,
+    );
+  }
+
+  /**
+   * The erased person's row is gone with its act: the act of the row now in its place takes the focus, else the act of
+   * the row before it, else the search of the table.
+   *
+   * @param position the place the erased person had in the table
+   */
+  function focusAfterErasure(position: number) {
+    void focusAfter(
+      () => {
+        const next = position < 0 ? undefined : (shown[position] ?? shown[position - 1]);
+        return next ? byTestId(tableSection, `erase-${next.pseudonym}`) : undefined;
+      },
+      () => byTestId(tableSection, 'persons-search'),
+    );
   }
 
   /**
@@ -254,8 +288,21 @@
     );
   }
 
+  /**
+   * Removes a person being entered. Its act goes with it: the row before takes the focus (its own act, else its name),
+   * else "Add another person".
+   */
   function removeRow(key: number) {
+    const index = rows.findIndex((row) => row.key === key);
     rows = rows.length === 1 ? [blank()] : rows.filter((row) => row.key !== key);
+    const previous = index - 1;
+    void focusAfter(
+      [
+        () => (previous < 0 ? undefined : byTestId(addForm, `person-row-${previous}-remove`)),
+        () => (previous < 0 ? undefined : byTestId(addForm, `person-row-${previous}-name`)),
+      ],
+      () => byTestId(addForm, 'persons-add-row'),
+    );
   }
 
   /**
@@ -320,7 +367,11 @@
     </p>
   {/if}
 
-  <section class="persons__section" aria-labelledby="persons-table-title">
+  <section
+    class="persons__section"
+    aria-labelledby="persons-table-title"
+    bind:this={tableSection}
+  >
     <h2 id="persons-table-title" class="sr-only">{$t('directory.persons.table')}</h2>
     {#if list === null}
       {#if !failure && !readFailure}<p class="persons__muted">{$t('common.loading')}</p>{/if}
@@ -407,6 +458,7 @@
       <p class="persons__muted">{$t('directory.persons.add.lede')}</p>
       <form
         class="persons__form"
+        bind:this={addForm}
         onsubmit={(event) => {
           event.preventDefault();
           void add();

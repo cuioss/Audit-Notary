@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConflictField, DocumentTransition, Revision, RevisionAt } from '../../api/types';
 import { messagesStore } from '../../i18n';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { mockMessages } from '../../test/scenarioFetch';
 import CategoryListColumn from './CategoryListColumn.svelte';
 import ConflictPanel from './ConflictPanel.svelte';
@@ -343,5 +344,135 @@ describe('RevisionPicker', () => {
     await fireEvent.change(select, { target: { value: '' } });
     expect(onnavigate).toHaveBeenCalledWith('/categories/test-note/X');
     expect(screen.getByTestId('revision-back')).toHaveAttribute('href', '/categories/test-note/X');
+  });
+
+  it('opens the address only, without a second argument, when the focus is not to be kept', async () => {
+    const onnavigate = vi.fn();
+    render(RevisionPicker, {
+      category: 'test-note',
+      document: 'X',
+      revisions,
+      reading: null,
+      onnavigate,
+    });
+    await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: 'v1' } });
+    // The lenses that do not opt in (ISMS) call with the address alone.
+    expect(onnavigate).toHaveBeenCalledTimes(1);
+    expect(onnavigate.mock.calls[0]).toEqual(['/categories/test-note/X?at=v1']);
+  });
+
+  it('asks the navigation to keep the focus when keepFocus is set, there and back', async () => {
+    const onnavigate = vi.fn();
+    render(RevisionPicker, {
+      category: 'test-note',
+      document: 'X',
+      revisions,
+      reading,
+      onnavigate,
+      keepFocus: true,
+    });
+    const select = screen.getByTestId('revision-select');
+    await fireEvent.change(select, { target: { value: '' } });
+    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X', { keepFocus: true });
+    await fireEvent.change(select, { target: { value: 'v1' } });
+    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X?at=v1', {
+      keepFocus: true,
+    });
+  });
+
+  describe('the focus after a choice (UA-002)', () => {
+    const frames: HTMLElement[] = [];
+
+    /** @returns the place of a picker inside a sheet frame with its heading, as the sheet draws it */
+    function sheetFrame(): HTMLElement {
+      const frame = document.createElement('section');
+      frame.className = 'sheet-frame';
+      const heading = document.createElement('h1');
+      heading.textContent = 'Note X';
+      const place = document.createElement('div');
+      frame.append(heading, place);
+      document.body.append(frame);
+      frames.push(frame);
+      return place;
+    }
+
+    const headingOf = (place: HTMLElement) =>
+      place.closest('.sheet-frame')!.querySelector('h1') as HTMLElement;
+
+    /** Chooses in a picker of the current state, then draws the sheet the choice leads to. */
+    async function choose(value: string, shown: RevisionAt | null): Promise<HTMLElement> {
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: { category: 'test-note', document: 'X', revisions, reading: null, onnavigate: vi.fn() },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value } });
+      before.unmount();
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: { category: 'test-note', document: 'X', revisions, reading: shown, onnavigate: vi.fn() },
+      });
+      return place;
+    }
+
+    beforeEach(() => {
+      // A choice that an earlier test made and never saw drawn is dropped by the next picker that is drawn.
+      render(RevisionPicker, {
+        category: 'test-note',
+        document: 'X',
+        revisions,
+        reading,
+        onnavigate: vi.fn(),
+      }).unmount();
+      clearAnnouncements();
+    });
+
+    afterEach(() => {
+      clearAnnouncements();
+      for (const frame of frames.splice(0)) frame.remove();
+    });
+
+    it('gives the heading of the sheet of the chosen revision the focus and says which one is shown', async () => {
+      const place = await choose('v1', reading);
+      await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+    });
+
+    it('says that the current state is shown when the choice goes back to it', async () => {
+      // The current state is the empty choice; the picker of an earlier one offers it.
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
+      before.unmount();
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: { category: 'test-note', document: 'X', revisions, reading: null, onnavigate: vi.fn() },
+      });
+      await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual(['Showing the current state of the document.']),
+      );
+    });
+
+    it('takes no focus when the sheet is drawn without a choice, and when another revision is drawn', async () => {
+      const place = await choose('v1', null);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(place)).not.toHaveFocus();
+      expect(announcements.polite).toEqual([]);
+      const again = sheetFrame();
+      render(RevisionPicker, {
+        target: again,
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(headingOf(again)).not.toHaveFocus();
+    });
   });
 });

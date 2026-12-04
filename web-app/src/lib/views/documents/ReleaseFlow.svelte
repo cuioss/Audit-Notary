@@ -103,6 +103,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type ApiError } from '../../api/errors';
   import { stepUpMethodOf } from '../../access/access';
+  import { focusAfter } from '../../focus';
   import { formatDateTime, formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { StepUpHandler } from '../../stepup/stepUp';
@@ -211,6 +212,8 @@
    * not seen yet after a refusal changed the record.
    */
   let releasing = $state(false);
+  /** The acts of the status: the release, then the way on to the released document. */
+  let acts: HTMLDivElement | undefined = $state();
 
   // The step-up handler decides whether the release asks and how (UC-ACC-3); the flow keeps the release's own outcomes.
   const stepUp = new StepUpHandler();
@@ -232,6 +235,17 @@
       if (result.status === 'done') {
         released = { tag: result.value.tag, at: result.value.at };
         onreleased?.(released);
+        // The act is gone with the release: the way on to the released document takes the focus, else the done title.
+        void focusAfter(
+          () => acts?.querySelector<HTMLElement>('[data-testid="release-open"]'),
+          () => {
+            const title = globalThis.document.querySelector<HTMLElement>(
+              '[data-testid="release-view"] h1',
+            );
+            if (title) title.tabIndex = -1;
+            return title;
+          },
+        );
       } else if (result.status === 'refused') {
         await refuse(result.error);
       }
@@ -379,7 +393,7 @@
       </section>
 
       {#snippet status()}
-        <div class="margin__block margin__block--acts">
+        <div class="margin__block margin__block--acts" bind:this={acts}>
           {#if released}
             <Link href={openHref} look="primary" data-testid="release-open">{texts.open}</Link>
           {:else}
