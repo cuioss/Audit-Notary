@@ -779,7 +779,9 @@ test.describe('the draft is continued where the person left it', () => {
       async (route) => {
         const response = await route.fetch();
         const body = await response.json();
-        body.drafts = [{ recipe: 'quick-start', title: 'Quick start', step: kept.step, at: DRAFT.at }];
+        body.drafts = [
+          { recipe: 'quick-start', title: 'Quick start', step: kept.step, at: DRAFT.at },
+        ];
         await route.fulfill({ response, json: body });
       },
     );
