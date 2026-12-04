@@ -138,10 +138,15 @@
    * Whether the sheet holds changes that are kept nowhere yet: edits whose draft is not confirmed kept, including the
    * moment between the last change and the draft (`DRAFT_DELAY_MS`). The departure for the identity provider keeps the
    * draft before it leaves, so it is not asked about once that draft is stored (`leaveSafe`); while the draft is still on
-   * its way the edits are locked (`leaving`) but kept nowhere, so the question still stands.
+   * its way the edits are locked (`leaving`) but kept nowhere, so the question still stands. A table row edited in its
+   * row editor and not yet applied lives only in the editor, not in the document's value, so it is asked about as well
+   * while the form holds it (`holdsDraft`).
    */
   function unkept(): boolean {
-    return controller.dirty && !controller.leaveSafe && controller.saveState !== 'draft';
+    return (
+      (controller.dirty && !controller.leaveSafe && controller.saveState !== 'draft') ||
+      (form?.holdsDraft() ?? false)
+    );
   }
   /** Whether the person's own draft came back with the document, and when it was kept. */
   const restored = untrack(() => (canEdit && !doc.frozen ? doc.draft : null));

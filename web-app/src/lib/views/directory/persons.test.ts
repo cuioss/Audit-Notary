@@ -601,6 +601,68 @@ describe('erasing a person', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  /**
+   * Lets the read of the table that follows the erasure fail, so the old list with the erased person stays.
+   *
+   * @param erasure the answer to the erasure; the scenario's own when absent
+   */
+  function failTheReadAfter(erasure?: () => Response) {
+    const real = (globalThis as { fetch: typeof fetch }).fetch;
+    let erased = false;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const address = String(input);
+      if (init?.method === 'POST' && address.endsWith('/directory/erasures')) {
+        erased = true;
+        return erasure ? erasure() : real(input, init);
+      }
+      if (erased && (init?.method ?? 'GET') === 'GET' && address.endsWith('/directory/persons')) {
+        return new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), { status: 503 });
+      }
+      return real(input, init);
+    });
+  }
+
+  it('gives the focus to the search, not to the stale row, when the table cannot be read after the erasure', async () => {
+    await useProfile('catalog-admin');
+    failTheReadAfter();
+    try {
+      render(PersonsView);
+      await screen.findByTestId('persons-table');
+      await ask();
+      await fireEvent.click(screen.getByTestId('erase-confirm'));
+      expect(await screen.findByTestId('persons-done')).toHaveTextContent('Jordan Weber is erased.');
+      expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
+      // The old list stays: the erased person's row still stands, but it is no place for the focus.
+      expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByTestId('persons-search')).toHaveFocus());
+      expect(screen.getByTestId('erase-p-2b7f10')).not.toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('gives the focus to the search, not to the stale row, when the person was gone already and the table cannot be read', async () => {
+    await useProfile('catalog-admin');
+    failTheReadAfter(
+      () => new Response(JSON.stringify({ outcome: 'NOT_FOUND' }), { status: 404 }),
+    );
+    try {
+      render(PersonsView);
+      await screen.findByTestId('persons-table');
+      await ask();
+      await fireEvent.click(screen.getByTestId('erase-confirm'));
+      expect(
+        await screen.findByText('This entry is gone already. The list is up to date.'),
+      ).toBeInTheDocument();
+      expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
+      expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByTestId('persons-search')).toHaveFocus());
+      expect(screen.getByTestId('erase-p-2b7f10')).not.toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('in German', () => {

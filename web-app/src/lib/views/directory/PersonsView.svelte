@@ -126,15 +126,24 @@
   /** The number of the latest read; the answer of an older one is dropped. */
   let latest = 0;
 
-  async function read(text: string) {
+  /**
+   * Reads the table, by the search text.
+   *
+   * @param text the search text; empty for every person
+   * @returns whether the answer was applied: `true` when the list was replaced and the read failure cleared, `false`
+   *   when the read failed (the previous list stays) or a newer read took its place
+   */
+  async function read(text: string): Promise<boolean> {
     const number = ++latest;
     try {
       const answer = await apiClient.listPersons(text === '' ? undefined : text);
-      if (number !== latest) return;
+      if (number !== latest) return false;
       list = answer;
       readFailure = null;
+      return true;
     } catch (error) {
       if (number === latest) readFailure = errorMessageKey(error);
+      return false;
     }
   }
 
@@ -183,17 +192,17 @@
     try {
       await apiClient.erasePerson(person.pseudonym);
       tellDone($t('directory.persons.erased', { name: person.name }));
-      await read(query);
-      focusAfterErasure(position);
+      const refreshed = await read(query);
+      focusAfterErasure(position, refreshed);
     } catch (error) {
       if (isApiError(error) && error.outcome === 'MANAGED_BY_SOURCE') {
         managed = true;
       } else if (isApiError(error) && error.outcome === 'NOT_FOUND') {
         // Erased by someone else meanwhile: the table is read again and no longer shows the person; a failed read
         // keeps its own notice beside this one.
-        await read(query);
+        const refreshed = await read(query);
         failure = 'directory.persons.gone';
-        focusAfterErasure(position);
+        focusAfterErasure(position, refreshed);
       } else {
         failure = errorMessageKey(error);
       }
@@ -217,14 +226,17 @@
   /**
    * The erased person's row is gone with its act: the act of the row now in its place takes the focus, else the act of
    * the row before it, else the search of the table, else the heading of the table, which stands also when the last
-   * person was erased and the table and its search are gone.
+   * person was erased and the table and its search are gone. When the table could not be read again, it still shows the
+   * erased person in their place, so no row is a candidate: the search of the table takes the focus, else its heading.
    *
    * @param position the place the erased person had in the table
+   * @param refreshed whether the table was read again after the erasure and the new list applied
    */
-  function focusAfterErasure(position: number) {
+  function focusAfterErasure(position: number, refreshed: boolean) {
     void focusAfter(
       [
         () => {
+          if (!refreshed) return undefined;
           const next = position < 0 ? undefined : (shown[position] ?? shown[position - 1]);
           return next ? byTestId(tableSection, `erase-${next.pseudonym}`) : undefined;
         },

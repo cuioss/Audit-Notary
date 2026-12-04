@@ -482,6 +482,31 @@ describe('leaving the sheet (UA-029)', () => {
     navigation.callback!(move);
     expect(move.cancel).not.toHaveBeenCalled();
   });
+
+  it('asks while the row editor holds a row that is not applied yet, and not once the editor is cancelled', async () => {
+    await open('workshop', N3);
+    const actions = screen.getByTestId('table--actions');
+    await fireEvent.click(within(actions).getByRole('button', { name: 'Add row' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Actions: new row' });
+    await fireEvent.input(within(dialog).getByLabelText(/^What/), {
+      target: { value: 'Restore on a second host' },
+    });
+    // The row lives only in the editor: the document itself has not changed.
+    expect(screen.getByTestId('save-state')).not.toHaveAttribute('data-state', 'changed');
+    const held = leaving();
+    navigation.callback!(held);
+    expect(held.cancel).toHaveBeenCalled();
+    expect(await screen.findByText('Leave this page?')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('leave-stay'));
+
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Actions: new row' })).toBeNull(),
+    );
+    const free = leaving();
+    navigation.callback!(free);
+    expect(free.cancel).not.toHaveBeenCalled();
+  });
 });
 
 describe('what others do meanwhile', () => {
