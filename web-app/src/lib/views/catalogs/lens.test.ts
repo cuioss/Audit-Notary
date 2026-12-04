@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
 import { CATALOGS } from '../../api/types';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -229,6 +230,20 @@ describe('the entries of a catalog', () => {
     });
     render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
     expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
+  });
+
+  it('offers to read a list again that could not be read, as the other lenses do (UA-081)', async () => {
+    await useProfile('catalog-admin', 'en');
+    const read = vi
+      .spyOn(apiClient, 'getCatalog')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    const again = await screen.findByTestId('catalogs-retry');
+    expect(again).toHaveTextContent('Try again');
+    await fireEvent.click(again);
+    expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
   });
 
   it('drops the failure of a list when the catalogs are shown, which makes no request that could clear it', async () => {

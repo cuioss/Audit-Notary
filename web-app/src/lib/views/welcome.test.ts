@@ -196,6 +196,22 @@ describe('with candidates', () => {
     expect(screen.getByTestId('welcome-save')).toBeInTheDocument();
   });
 
+  it('hides the mascot while a field the server refused is marked (UA-057)', async () => {
+    await useProfile('first-login', 'en', {
+      'PUT /api/v1/directory/me': new Response(
+        JSON.stringify({ outcome: 'VALIDATION', errors: [{ pointer: '/name', code: 'REQUIRED' }] }),
+        { status: 422 },
+      ),
+    });
+    render(WelcomeView, { onnavigate: vi.fn() });
+    await screen.findByTestId('welcome-name');
+    expect(document.querySelector('img[data-pose="welcome"]')).not.toBeNull();
+    await saveEntry();
+    expect(await screen.findByText('Fill in this field.')).toBeInTheDocument();
+    // No notice of its own stands there: the marked field is the refusal, and the figure does not smile beside it.
+    expect(document.querySelector('img[data-pose="welcome"]')).toBeNull();
+  });
+
   it('speaks German', async () => {
     await open('first-login#candidates', 'de');
     await saveEntry();

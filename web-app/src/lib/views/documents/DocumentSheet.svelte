@@ -502,7 +502,7 @@
       />
       {#if !readonly}
         <Button
-          variant={saveWaits || doc.transitions.length === 0 ? 'primary' : 'secondary'}
+          variant={!askSave && (saveWaits || doc.transitions.length === 0) ? 'primary' : 'secondary'}
           icon="act.save"
           busy={controller.saveState === 'saving'}
           onclick={() => void save()}

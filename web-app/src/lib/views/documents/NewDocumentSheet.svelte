@@ -174,7 +174,7 @@
     <EmptyState icon="state.lock" title={noRight ?? $t('documents.list.new.no-right')}>
       {#snippet actions()}
         <Link href={backAddress ?? `/categories/${category.id}`}>
-          {$t('documents.revision.back')}
+          {$t('documents.new.back')}
         </Link>
       {/snippet}
     </EmptyState>
@@ -239,16 +239,21 @@
         <Notice tone={$stepUpState.notice.tone} title={$t($stepUpState.notice.key)} live />
       </div>
     {/if}
-    <SchemaForm
-      bind:this={form}
-      {schema}
-      category={category.id}
-      {kind}
-      bind:value
-      {errors}
-      readonly={busy}
-      testId="new-document-form"
-    />
+    <!--
+      While the create runs (and while the step-up dialog asks) the form keeps its look: it is only out of reach, so what
+      is sent is what the person sees, and nothing flips to the read rendering of a stored document and back.
+    -->
+    <div inert={busy}>
+      <SchemaForm
+        bind:this={form}
+        {schema}
+        category={category.id}
+        {kind}
+        bind:value
+        {errors}
+        testId="new-document-form"
+      />
+    </div>
 
     {#snippet status()}
       <div class="status">

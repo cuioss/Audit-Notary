@@ -1,5 +1,6 @@
 <script lang="ts">
   import Button from '../../components/Button.svelte';
+  import Icon from '../../components/Icon.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import type { Action, DocumentTransition } from '../../api/types';
@@ -60,6 +61,9 @@
     reasonFor,
   }: Props = $props();
 
+  /** Whether the steps carry the primary look: never while the save-first act is the one primary act of the bar. */
+  let leads = $derived(primary && !askSave);
+
   /** @returns the words of a step: "Release" for the release, the category's own text for the others */
   function actOf(transition: DocumentTransition): string {
     return transition.release
@@ -81,16 +85,17 @@
       <div class="bar__acts">
         {#each transitions as transition (transition.id)}
           {#if transition.release && reasonOf(transition) === null}
+            <!-- The release opens its page: a link, with the same stamp the disabled release carries. -->
             <Link
               href={releaseHref}
-              look={primary ? 'primary' : 'secondary'}
+              look={leads ? 'primary' : 'secondary'}
               data-testid="transition-{transition.id}"
             >
-              {actOf(transition)}
+              <Icon name="act.stamp" size={16} />{actOf(transition)}
             </Link>
           {:else}
             <Button
-              variant={primary ? 'primary' : 'secondary'}
+              variant={leads ? 'primary' : 'secondary'}
               icon={transition.release ? 'act.stamp' : 'act.next'}
               busy={busy === transition.id}
               onclick={() => onact(transition)}

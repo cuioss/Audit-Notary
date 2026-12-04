@@ -10,6 +10,7 @@
 
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import Button from '../../components/Button.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
@@ -135,9 +136,13 @@
     });
   });
 
-  // The schema of the catalog, for the form of an entry or of a new one.
+  /** The number of the reads of the schema the person asked for again after one failed. */
+  let schemaAttempt = $state(0);
+
+  // The schema of the catalog, for the form of an entry or of a new one; read again when the person asks after a failure.
   $effect(() => {
     const current = catalog;
+    void schemaAttempt;
     untrack(() => (missingSchema = false));
     if (!current || !wantsEntry) {
       // The failure of the schema belongs to the address that needed it: the list does not show it.
@@ -203,6 +208,13 @@
     if (route === 'catalogs.entry' && catalog && params.id) void readEntry(catalog, params.id);
   }
 
+  /** Every load that failed is asked again; one that succeeded is left as it is. */
+  function retry() {
+    if (failures.entries && catalog) void readEntries(catalog);
+    if (failures.schema) schemaAttempt += 1;
+    if (failures.entry) reloadEntry();
+  }
+
   /** A save, a creation or a retirement on the sheet: the list and the entry follow at once. */
   function changed() {
     if (catalog) void readEntries(catalog);
@@ -264,7 +276,11 @@
 {:else}
   {#if failure}
     <div class="catalogs__failure">
-      <Notice tone="danger" title={$t(failure)} live />
+      <Notice tone="danger" title={$t(failure)} live>
+        {#snippet actions()}
+          <Button onclick={retry} data-testid="catalogs-retry">{$t('common.retry')}</Button>
+        {/snippet}
+      </Notice>
     </div>
   {/if}
   <TriagePage

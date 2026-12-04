@@ -163,8 +163,8 @@
 </script>
 
 <WizardPage title={$t('welcome.title')} intro={$t('welcome.intro')} testId="welcome-view">
-  <!-- The mascot stays on calm surfaces: not beside a refusal or an error. -->
-  {#if !failure && !refused}
+  <!-- The mascot stays on calm surfaces: not beside a refusal, an error or a field the server refused. -->
+  {#if !failure && !refused && Object.keys(fieldErrors).length === 0}
     <MascotFigure pose="welcome" />
   {/if}
   {#if failure}

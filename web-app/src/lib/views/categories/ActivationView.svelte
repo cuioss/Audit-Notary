@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import Chip from '../../components/Chip.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Icon from '../../components/Icon.svelte';
@@ -341,7 +342,7 @@
         <div data-testid="activation-done" tabindex="-1" bind:this={doneNotice}>
           <Notice
             tone="success"
-            title={$t('activation.done.notice', { commit: done.commit })}
+            title={$t('activation.done.notice')}
             body={$t('activation.done.body', { time: formatDateTime(done.at, $currentLocale) })}
             live
           />
@@ -374,9 +375,11 @@
             {#if done}
               <section class="margin__block">
                 <h2 class="margin__title">{$t('activation.margin.version')}</h2>
-                <p class="check">
+                <!-- The saved state has no version number a person reads: its id stands as an id, beside its word. -->
+                <p class="check" data-testid="activation-commit">
                   <Icon name="state.done" size={16} />
-                  <span>{$t('activation.done.commit', { commit: done.commit })}</span>
+                  <span>{$t('activation.done.commit')}</span>
+                  <Chip value={done.commit} />
                 </p>
               </section>
             {:else}

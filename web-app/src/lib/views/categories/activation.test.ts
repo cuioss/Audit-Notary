@@ -229,7 +229,13 @@ describe('the activation', () => {
     });
     await fireEvent.click(screen.getByTestId('activation-ack-act'));
     const done = await screen.findByTestId('activation-done');
-    expect(done).toHaveTextContent('Activated as e3a9c52');
+    // The notice says what happened; the id of the saved state is no version a person reads (UA-064): it stands in the
+    // margin as an id, beside its word.
+    expect(done).toHaveTextContent(/^Activated In use since/);
+    expect(done).not.toHaveTextContent('e3a9c52');
+    const commit = screen.getByTestId('activation-commit');
+    expect(commit).toHaveTextContent('Saved state');
+    expect(commit.querySelector('.chip')).toHaveTextContent('e3a9c52');
     expect(POSTS(kit)[1].body).toEqual({ draft: '2026-11-25T17:20:00Z', acknowledgeFailing: true });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Test notes is activated');
     expect(screen.getByTestId('activation-open')).toHaveAttribute(

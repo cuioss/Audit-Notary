@@ -8,6 +8,7 @@
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
+  import Stepper from '../../components/Stepper.svelte';
   import TextArea from '../../components/TextArea.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
@@ -63,6 +64,13 @@
   /** The server's limit in the unit a person reads, when it refused the size. */
   let limitSize = $derived(limit === null ? null : sizeParts(limit, $currentLocale));
   let changes = $derived(result ? result.created.length + result.updated.length : 0);
+  /** The position of the step shown, in the stepper. */
+  let position = $derived(STEPS.indexOf(step));
+  /**
+   * The furthest step the stepper offers to go back from: the check goes back to the documents, as its own act does. The
+   * result offers nothing: the import is written and "Import more" starts again.
+   */
+  let reachable = $derived(step === 'preview' ? position : -1);
 
   onMount(() => {
     breadcrumb.set([{ label: $t('import.title'), href: IMPORT_ADDRESS }]);
@@ -240,14 +248,18 @@
       {/snippet}
     </EmptyState>
   {:else}
-    <ol class="steps" aria-label={$t('import.steps')} data-testid="import-steps">
-      {#each STEPS as name, position (name)}
-        <li aria-current={step === name ? 'step' : undefined} class:steps__now={step === name}>
-          <span class="steps__number">{position + 1}</span>
-          {$t(`import.step.${name}`)}
-        </li>
-      {/each}
-    </ol>
+    <Stepper
+      label={$t('import.steps')}
+      steps={STEPS.map((name) => ({ id: name, title: $t(`import.step.${name}`) }))}
+      current={position}
+      furthest={reachable}
+      count={$t('import.steps.count', { step: position + 1, count: STEPS.length })}
+      doneLabel={$t('import.steps.done')}
+      onselect={(chosen) => {
+        if (chosen === 0) back();
+      }}
+      testId="import-steps"
+    />
 
     {#if failure}
       <div data-testid="import-failure">
@@ -486,37 +498,6 @@
 </WizardPage>
 
 <style>
-  .steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
-    list-style: none;
-    padding: 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  .steps li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .steps__now {
-    color: var(--color-text-primary);
-    font-weight: var(--weight-semibold);
-  }
-
-  .steps__number {
-    display: inline-grid;
-    place-items: center;
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    font-variant-numeric: tabular-nums;
-  }
-
   .import__section {
     display: flex;
     flex-direction: column;

@@ -53,10 +53,11 @@ describe('choosing the descriptors', () => {
     await open();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Import from Backstage');
     const steps = screen.getByTestId('import-steps');
+    expect(steps).toHaveAccessibleName('Steps of the import');
     expect(
       within(steps)
         .getAllByRole('listitem')
-        .map((item) => item.textContent?.trim()),
+        .map((item) => item.textContent?.replace(/\s+/g, ' ').trim()),
     ).toEqual(['1 Choose documents', '2 Check', '3 Result']);
     expect(within(steps).getByText('Choose documents').closest('li')).toHaveAttribute(
       'aria-current',
@@ -262,6 +263,28 @@ describe('the focus between the steps (UA-006)', () => {
     await fireEvent.click(screen.getByTestId('import-apply'));
     await screen.findByText('The import is finished');
     await waitFor(() => expect(screen.getByTestId('import-step-heading')).toHaveFocus());
+  });
+
+  it('shows its steps with the shared stepper: the count for a phone, a done mark, a way back from the check (UA-050)', async () => {
+    await open();
+    expect(screen.getByTestId('import-steps-count')).toHaveTextContent('Step 1 of 3');
+    await check();
+    expect(screen.getByTestId('import-steps-count')).toHaveTextContent('Step 2 of 3');
+    // The documents are done: the mark is a check, and a screen reader hears it in words.
+    const chosen = screen.getByTestId('import-steps-0');
+    expect(chosen).toHaveClass('stepper__step--done');
+    expect(chosen.querySelector('[data-icon="state.check"]')).not.toBeNull();
+    const back = within(chosen).getByRole('button', { name: 'Choose documents (done)' });
+    await fireEvent.click(back);
+    expect(await screen.findByTestId('import-choose')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('import-check'));
+    await screen.findByTestId('import-result');
+    await fireEvent.click(screen.getByTestId('import-apply'));
+    await screen.findByText('The import is finished');
+    expect(screen.getByTestId('import-steps-count')).toHaveTextContent('Step 3 of 3');
+    // What is imported is written: the result offers no way back into the steps, only its own acts.
+    expect(within(screen.getByTestId('import-steps')).queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('import-steps-1')).toHaveClass('stepper__step--done');
   });
 
   it('moves to the heading of the documents on the way back', async () => {

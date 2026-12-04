@@ -584,6 +584,21 @@ describe('the steps of the workflow', () => {
     expect(screen.queryByText('Save your changes first')).toBeNull();
   });
 
+  it('has one primary act on the sheet while it asks to save first (UA-058)', async () => {
+    await open('workshop#note-submit-stepped-up', N3);
+    await type('Restore the nightly backup on a clean host.');
+    // Before the question, the save in the status is the act the person is led to.
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--primary');
+    await fireEvent.click(screen.getByTestId('transition-test-note.submit'));
+    await screen.findByText('Save your changes first');
+    // The closed step-up dialog keeps its own act in the page; it is not on the sheet until it opens.
+    const primaries = [
+      ...document.querySelectorAll<HTMLElement>('.btn--primary, .link--primary'),
+    ].filter((act) => !act.closest('dialog'));
+    expect(primaries).toEqual([screen.getByTestId('save-first')]);
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--secondary');
+  });
+
   it('does not submit when the save before it is refused', async () => {
     const kit = await open('workshop#note-rejected', N2);
     await type('Rotate every 90 days.');

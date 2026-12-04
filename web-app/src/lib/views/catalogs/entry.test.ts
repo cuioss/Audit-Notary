@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import GridTable from '../../components/GridTable.svelte';
 
 const navigation = vi.hoisted(() => ({
   callback: null as null | ((navigation: unknown) => void),
@@ -172,6 +174,25 @@ describe('the sheet of a service', () => {
     const availability = within(screen.getByTestId('needs-availability'));
     expect(availability.getByText('This service')).toBeInTheDocument();
     expect(availability.queryByRole('link')).toBeNull();
+  });
+
+  it('draws both tables of the needs with the shared GridTable, not with a copy of it (UA-049)', async () => {
+    await openEntry('service', 'payment-api');
+    // The shared table, drawn on its own: its classes carry the scope of GridTable, which a copy cannot have.
+    const shared = render(GridTable, {
+      caption: 'shared',
+      heads: ['A'],
+      children: createRawSnippet(() => ({ render: () => '<tr><th scope="row">a</th></tr>' })),
+      testId: 'shared-grid',
+    });
+    const reference = screen.getByTestId('shared-grid').className;
+    for (const table of ['needs-table', 'depends-table']) {
+      const drawn = screen.getByTestId(table);
+      expect(drawn.className).toBe(reference);
+      expect(drawn.querySelector('caption')).toHaveClass('sr-only');
+      expect(within(drawn).getAllByRole('columnheader')).toHaveLength(4);
+    }
+    shared.unmount();
   });
 
   it('reads the stored needs from the entry that supplies the effective ones, not from the form', async () => {

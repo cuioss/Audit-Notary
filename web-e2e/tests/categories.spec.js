@@ -1140,7 +1140,8 @@ test.describe('the activation (UC-KND-4)', () => {
       { draft: DRAFT_AT, acknowledgeFailing: false },
     ]);
     await page.getByTestId('activation-ack-act').click();
-    await expect(page.getByTestId('activation-done')).toContainText('Activated as e3a9c52');
+    await expect(page.getByTestId('activation-done')).toContainText('Activated');
+    await expect(page.getByTestId('activation-done')).not.toContainText('e3a9c52');
     await expect(page.getByTestId('activation-done')).toContainText('In use since');
     // The same request, sent again with what the person confirmed.
     expect(activationBodies(await acts(request))).toEqual([
@@ -1156,7 +1157,9 @@ test.describe('the activation (UC-KND-4)', () => {
       editAddress(TEST_NOTE),
     );
     await expect(page.getByTestId('activation-act')).toHaveCount(0);
-    await expect(page.getByTestId('activation-sheet')).toContainText('Version e3a9c52');
+    // The saved state stands as an id beside its word, not as a version number (UA-064).
+    await expect(page.getByTestId('activation-commit')).toContainText('Saved state');
+    await expect(page.getByTestId('activation-commit').locator('.chip')).toHaveText('e3a9c52');
     // The category was on, so nothing is said of being off.
     await expect(page.getByTestId('activation-stays-off')).toHaveCount(0);
     await expect(page.getByTestId('activation-excluded')).toHaveCount(0);
@@ -1208,7 +1211,7 @@ test.describe('the activation (UC-KND-4)', () => {
     await loginToActivation(page);
     await clearActs(request);
     await page.getByTestId('activation-act').click();
-    await expect(page.getByTestId('activation-done')).toContainText('Activated as');
+    await expect(page.getByTestId('activation-done')).toContainText('Activated');
     expect(activations(await acts(request))).toHaveLength(1);
     await expect(page.locator('dialog[open]')).toHaveCount(0);
   });
@@ -1244,7 +1247,8 @@ test.describe('the activation (UC-KND-4)', () => {
       ),
     ).toBeNull();
     await page.getByTestId('activation-act').click();
-    await expect(page.getByTestId('activation-done')).toContainText('Activated as e3a9c52');
+    await expect(page.getByTestId('activation-done')).toContainText('Activated');
+    await expect(page.getByTestId('activation-commit')).toContainText('e3a9c52');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     expect(activationBodies(await acts(request)).at(-1)).toEqual({
       draft: DRAFT_AT,
@@ -1271,7 +1275,8 @@ test.describe('the activation (UC-KND-4)', () => {
     await expectNoSeriousViolations(page, 'categories: activation, the password');
     await field.fill('secret');
     await page.getByTestId('activation-confirm').click();
-    await expect(page.getByTestId('activation-done')).toContainText('Activated as e3a9c52');
+    await expect(page.getByTestId('activation-done')).toContainText('Activated');
+    await expect(page.getByTestId('activation-commit')).toContainText('e3a9c52');
     const bodies = activationBodies(await acts(request));
     expect(bodies[0]).toEqual({ draft: DRAFT_AT, acknowledgeFailing: false });
     // The mock does not keep a password: what it records is that one was sent.
@@ -1297,7 +1302,8 @@ test.describe('the activation (UC-KND-4)', () => {
     );
     await loginToActivation(page);
     await page.getByTestId('activation-act').click();
-    await expect(page.getByTestId('activation-done')).toContainText('Activated as abc1234');
+    await expect(page.getByTestId('activation-done')).toContainText('Activated');
+    await expect(page.getByTestId('activation-commit')).toContainText('abc1234');
     await expect(page.getByTestId('activation-stays-off')).toHaveText(
       'The category stays off until a configuration administrator switches it on.',
     );

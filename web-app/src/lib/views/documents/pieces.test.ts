@@ -99,6 +99,29 @@ describe('TransitionBar', () => {
     );
   });
 
+  it('leaves the save-first act the one primary act while it asks (UA-058)', () => {
+    render(TransitionBar, bar({ askSave: SUBMIT, primary: true, transitions: [SUBMIT, RELEASE] }));
+    const barEl = screen.getByTestId('transition-bar');
+    const primaries = barEl.querySelectorAll('.btn--primary, .link--primary');
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toBe(screen.getByTestId('save-first'));
+    expect(screen.getByTestId('transition-test-note.submit')).toHaveClass('btn--secondary');
+    expect(screen.getByTestId('transition-test-note.release')).toHaveClass('link--secondary');
+  });
+
+  it('draws the release as one control with one stamp, open or held back (UA-060)', () => {
+    const stamps = () =>
+      [...screen.getByTestId('transition-test-note.release').querySelectorAll('.ui-icon')].map(
+        (icon) => icon.getAttribute('data-icon'),
+      );
+    const { unmount } = render(TransitionBar, bar({ transitions: [RELEASE] }));
+    expect(screen.getByTestId('transition-test-note.release').tagName).toBe('A');
+    expect(stamps()).toEqual(['act.stamp']);
+    unmount();
+    render(TransitionBar, bar({ transitions: [RELEASE], rights: ['read'] }));
+    expect(stamps()).toEqual(['act.stamp']);
+  });
+
   it('lists the missing fields with a way to each, and a way back to editing', async () => {
     const props = bar({
       missing: [
@@ -153,6 +176,21 @@ describe('ConflictPanel', () => {
     await fireEvent.click(screen.getByTestId('take-other-/pinned'));
     expect(onresolve).toHaveBeenNthCalledWith(1, '/status', 'own');
     expect(onresolve).toHaveBeenNthCalledWith(2, '/pinned', 'other');
+  });
+
+  it('names each field in conflict with a heading of level 2, under the title of the sheet (UA-100)', () => {
+    render(ConflictPanel, {
+      conflicts,
+      category: 'test-note',
+      kind: 'note',
+      locked: false,
+      onresolve: vi.fn(),
+    });
+    for (const pointer of Object.keys(conflicts)) {
+      const field = within(screen.getByTestId(`conflict-${pointer}`)).getByRole('heading');
+      expect(field.tagName).toBe('H2');
+    }
+    expect(screen.getByRole('heading', { level: 2, name: 'Status' })).toBeInTheDocument();
   });
 
   it('tells two lists of the same size apart by the ids inside their rows', () => {
