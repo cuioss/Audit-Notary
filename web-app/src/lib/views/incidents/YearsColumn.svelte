@@ -74,11 +74,11 @@
                     label={$t('incidents.year.missed', { count: year.withMissedDeadline })}
                   />
                 {:else}
-                  <!-- Every incident of the year is released: a deadline missed is a fact of the record, nothing to do. -->
-                  <StatusLabel
-                    tone="danger"
-                    label={$t('incidents.year.missed', { count: year.withMissedDeadline })}
-                  />
+                  <!-- Every incident of the year is released: a deadline missed is a fact of the record, nothing to do,
+                       so it is a line of meta text and no mark (one tag per fact). -->
+                  <span class="row__meta" data-testid="year-missed-{year.year}">
+                    {$t('incidents.year.missed', { count: year.withMissedDeadline })}
+                  </span>
                 {/if}
               {/if}
             </span>

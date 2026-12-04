@@ -306,7 +306,7 @@
           {$t('samm.scope.assessments-none')}
         </p>
       {/if}
-      <ol class="entries">
+      <ol class="entries" role="list" data-testid="scope-assessments">
         {#each scope.assessments as entry (entry.id)}
           <li class="entry">
             <span class="entry__title"

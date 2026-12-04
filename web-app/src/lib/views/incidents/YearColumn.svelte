@@ -111,11 +111,11 @@
           <span class="row__line">
             {#if row.deadlines.missed > 0}
               {#if row.frozen}
-                <!-- A released incident: a deadline missed is a fact of the record, nothing is left to do. -->
-                <StatusLabel
-                  tone="danger"
-                  label={$t('incidents.row.missed', { count: row.deadlines.missed })}
-                />
+                <!-- A released incident: a deadline missed is a fact of the record, nothing is left to do. The state is
+                     the row's one dot, so the fact is a line of meta text (one tag per fact). -->
+                <span class="row__meta" data-testid="incident-missed-{row.id}">
+                  {$t('incidents.row.missed', { count: row.deadlines.missed })}
+                </span>
               {:else}
                 <ReasonBadge
                   tone="danger"
@@ -237,7 +237,11 @@
     color: var(--color-success);
   }
 
-  /* An open stage is an empty ring, one that does not apply a dash: the word beside the mark says it as well. */
+  /*
+   * An open stage is an empty ring, one that does not apply a dash. The status in words is read by a screen reader only
+   * (`sr-only`), as doc/concepts/visual-design.adoc decides for the stages of a row: the eye reads the glyph, its colour
+   * and the stage's name.
+   */
   .stage__open {
     inline-size: 10px;
     block-size: 10px;

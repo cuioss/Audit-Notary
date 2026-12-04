@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import CheckboxGroup from '../../components/CheckboxGroup.svelte';
   import Chip from '../../components/Chip.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import Link from '../../components/Link.svelte';
@@ -9,7 +10,6 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TextArea from '../../components/TextArea.svelte';
   import TextField from '../../components/TextField.svelte';
-  import Toggle from '../../components/Toggle.svelte';
   import type { OtmMitigation, OtmThreat, ThreatTreatment } from '../../api/types';
   import { STRIDE_CATEGORIES, THREAT_TREATMENTS } from '../../api/types';
   import DataTable from '../../forms/DataTable.svelte';
@@ -333,8 +333,16 @@
     await table?.focusRow(index);
   }
 
-  function toggleKind(name: string, on: boolean) {
-    kinds = on ? [...kinds, name] : kinds.filter((entry) => entry !== name);
+  /**
+   * Takes the kinds the group reports, by their slugs, back to the names of the model. A kind the threat holds that the
+   * six do not offer stays as it was: the group neither shows nor drops it.
+   */
+  function chooseKinds(slugs: string[]) {
+    const offered = STRIDE_CATEGORIES.filter((name) => slugs.includes(categorySlug(name)));
+    const other = kinds.filter(
+      (name) => !(STRIDE_CATEGORIES as readonly string[]).includes(name),
+    );
+    kinds = [...other, ...offered];
   }
 </script>
 
@@ -501,17 +509,16 @@
       error={descriptionError}
       testId="{testId}-field-description"
     />
-    <fieldset class="kinds">
-      <legend class="kinds__legend">{$t('threats.field.categories')}</legend>
-      {#each STRIDE_CATEGORIES as name (name)}
-        <Toggle
-          label={$t(`threats.category.${categorySlug(name)}`)}
-          checked={kinds.includes(name)}
-          onchange={(on) => toggleKind(name, on)}
-          testId="{testId}-category-{categorySlug(name)}"
-        />
-      {/each}
-    </fieldset>
+    <CheckboxGroup
+      legend={$t('threats.field.categories')}
+      options={STRIDE_CATEGORIES.map((name) => ({
+        value: categorySlug(name),
+        label: $t(`threats.category.${categorySlug(name)}`),
+      }))}
+      values={kinds.map((name) => categorySlug(name))}
+      onchange={chooseKinds}
+      testId="{testId}-category"
+    />
     <div class="pair">
       <TextField
         label={$t('threats.likelihood')}
@@ -667,20 +674,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .kinds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-5);
-    border: 0;
-    padding: 0;
-  }
-
-  .kinds__legend {
-    inline-size: 100%;
-    margin-block-end: var(--space-1);
-    font-weight: var(--weight-medium);
   }
 
   .pair {

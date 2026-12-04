@@ -90,7 +90,7 @@
             <p class="reports__muted">{$t('reports.samm.latest.empty')}</p>
           {:else}
             <h3 class="part__sub">{$t('reports.samm.latest')}</h3>
-            <ul class="latest">
+            <ul class="latest" role="list">
               {#each samm.latest as entry (entry.scope)}
                 <li class="latest__row" data-testid="reports-latest-{entry.scope}">
                   <span class="latest__name">
@@ -200,7 +200,9 @@
 </DashboardPage>
 
 <style>
+  /* The sections ask the width they are given, not the window's: the dashboard is a size container of its own. */
   .reports {
+    container: reports / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
@@ -338,13 +340,16 @@
       padding-block: var(--space-3);
     }
 
+    .latest__name :global(.link) {
+      padding-block: var(--space-3);
+    }
+  }
+
+  /* A row of the latest scores stacks when the dashboard's own width is narrow, whatever the window. */
+  @container reports (max-width: 40rem) {
     .latest__row {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-1);
-    }
-
-    .latest__name :global(.link) {
-      padding-block: var(--space-3);
     }
   }
 </style>

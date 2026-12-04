@@ -10,6 +10,7 @@ import { getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import AssessmentListColumn from './AssessmentListColumn.svelte';
 import AssessmentSheet from './AssessmentSheet.svelte';
+import EvidenceEditor from './EvidenceEditor.svelte';
 import PracticeListColumn from './PracticeListColumn.svelte';
 import PracticeSheet from './PracticeSheet.svelte';
 import SammOverview from './SammOverview.svelte';
@@ -140,7 +141,34 @@ describe('AssessmentListColumn', () => {
       scope.assessments.length,
     );
     expect(screen.getByTestId('assessment-2026-q4')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('assessment-2026-q4')).toHaveTextContent('63');
+    expect(await screen.findByTestId('assessment-answered-2026-q4')).toHaveTextContent('63');
+  });
+
+  it('counts the questions of the model the draft names, not a number of its own (UA-090)', async () => {
+    const { scope, model } = await fixture('workshop');
+    // A model of another size: only its first business function.
+    const smaller: SammModel = { ...model, functions: model.functions.slice(0, 1) };
+    const total = smaller.functions
+      .flatMap((fn) => fn.practices)
+      .flatMap((practice) => practice.streams)
+      .reduce((sum, stream) => sum + stream.questions.length, 0);
+    clearModels();
+    const read = vi.spyOn(apiClient, 'getSammModel').mockResolvedValue(smaller);
+    try {
+      render(AssessmentListColumn, { scope, selected: null });
+      const answered = await screen.findByTestId('assessment-answered-2026-q4');
+      expect(answered).toHaveTextContent(new RegExp(`63\\D+${total}\\b`));
+      expect(answered).not.toHaveTextContent('90');
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('keeps the list semantics of its styled list (UA-105)', async () => {
+    const { scope } = await fixture('workshop');
+    render(AssessmentListColumn, { scope, selected: null });
+    expect(screen.getByTestId('assessment-list')).toHaveAttribute('role', 'list');
   });
 });
 
@@ -183,7 +211,34 @@ describe('ScopeSheet', () => {
     expect(screen.getByTestId('scope-sheet')).toBeInTheDocument();
     expect(await screen.findByText('Overall score over time')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
-    expect(within(screen.getByTestId('targets')).getAllByRole('listitem')).toHaveLength(15);
+    expect(screen.getByTestId('targets').querySelectorAll('tbody tr')).toHaveLength(15);
+  });
+
+  it('draws the targets of each business function as a table of the kit, every cell named for the narrow stack (UA-048)', async () => {
+    const { scope, model } = await fixture('workshop');
+    render(ScopeSheet, { scope });
+    await screen.findByRole('heading', { name: 'Targets' });
+    const tables = screen.getByTestId('targets').querySelectorAll('table');
+    expect(tables).toHaveLength(model.functions.length);
+    const rows = screen.getByTestId('targets').querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(15);
+    for (const row of rows) {
+      expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1);
+      const cells = [...row.querySelectorAll('td')];
+      expect(cells).toHaveLength(2);
+      expect(cells.map((cell) => cell.getAttribute('data-label'))).toEqual(['Target', 'Due by']);
+    }
+    // No head hidden from a screen reader stands in for the head of the table.
+    expect(screen.getByTestId('targets').querySelector('[aria-hidden="true"] .row__cap')).toBeNull();
+  });
+
+  it('keeps the list semantics of the styled list of assessments (UA-105)', async () => {
+    const { scope } = await fixture('workshop');
+    render(ScopeSheet, { scope });
+    expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
+    const list = screen.getByTestId('scope-sheet').querySelector('ol.entries');
+    expect(list).not.toBeNull();
+    expect(list).toHaveAttribute('role', 'list');
   });
 
   it('has no trend with a single release', async () => {
@@ -287,6 +342,23 @@ describe('AssessmentSheet', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent('assessments/payments-2026-q2/v1');
     expect(screen.getByTestId('gap-list').querySelectorAll('li').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('assessment-submit')).not.toBeInTheDocument();
+  });
+
+  it('keeps the list semantics of its styled lists of gaps and of people (UA-105)', async () => {
+    const { scope, assessment, model } = await fixture('workshop', 'payments', '2026-q2');
+    const { container } = render(AssessmentSheet, { scope, assessment, model });
+    expect(screen.getByTestId('gap-list')).toHaveAttribute('role', 'list');
+    const people = container.querySelectorAll('ul.people');
+    expect(people.length).toBeGreaterThan(0);
+    for (const list of people) expect(list).toHaveAttribute('role', 'list');
+  });
+
+  it('names the two assessments of the comparison in the legend of its dumbbell (UA-046)', async () => {
+    const { scope, assessment, model } = await fixture('release');
+    render(AssessmentSheet, { scope, assessment, model });
+    const since = await screen.findByTestId('since-list');
+    expect(since).toHaveTextContent(assessment.title);
+    expect(since.querySelectorAll('[data-testid^="dumbbell-"]').length).toBeGreaterThan(0);
   });
 
   it('leaves out the comparison the server cannot give', async () => {
@@ -735,27 +807,70 @@ describe('PracticeSheet', () => {
 });
 
 describe('SinceList', () => {
-  it('draws a loss apart from a gain and names an unknown function by its id', async () => {
-    const { model } = await fixture('workshop');
+  /** @returns a comparison of every business function of the model and one the model does not know, which lost */
+  function comparisonOf(model: SammModel): SammComparison {
     const practices: SammComparison['functions'][number]['practices'] = [];
-    const { container } = render(SinceList, {
-      model,
-      comparison: {
-        from: '2026-q2',
-        to: '2026-q4',
-        modelVersion: 'v2.2.0',
-        overall: { from: 1, to: 1.5, delta: 0.5 },
-        functions: [
-          ...model.functions.map((fn) => ({ id: fn.id, from: 1, to: 1.5, delta: 0.5, practices })),
-          { id: 'unknown', from: 2, to: 1, delta: -1, practices },
-        ],
-      },
-    });
+    return {
+      from: '2026-q2',
+      to: '2026-q4',
+      modelVersion: 'v2.2.0',
+      overall: { from: 1, to: 1.5, delta: 0.5 },
+      functions: [
+        ...model.functions.map((fn) => ({ id: fn.id, from: 1, to: 1.5, delta: 0.5, practices })),
+        { id: 'unknown', from: 2, to: 1, delta: -1, practices },
+      ],
+    };
+  }
+
+  it('names every business function, an unknown one by its id, with both scores and the change in words', async () => {
+    const { model } = await fixture('workshop');
+    render(SinceList, { model, comparison: comparisonOf(model), fromLabel: 'Q2', toLabel: 'Q4' });
     expect(screen.getByTestId('since-list').querySelectorAll('li')).toHaveLength(
       model.functions.length + 1,
     );
     expect(screen.getByText('unknown')).toBeInTheDocument();
-    expect(container.querySelectorAll('.since__span--down')).toHaveLength(1);
+    expect(screen.getByTestId('dumbbell-unknown')).toHaveTextContent('unknown');
+  });
+
+  it('draws the change as the reports do, a dumbbell coloured by the series slot of the business function (UA-046)', async () => {
+    const { model } = await fixture('workshop');
+    render(SinceList, { model, comparison: comparisonOf(model), fromLabel: 'Q2', toLabel: 'Q4' });
+    const rows = model.functions.map((fn) => screen.getByTestId(`dumbbell-${fn.id}`));
+    expect(rows).toHaveLength(5);
+    rows.forEach((row, index) => expect(row).toHaveClass(`series--${index + 1}`));
+    // A loss is drawn like a gain: no colour of a direction, and the legend names the two assessments.
+    expect(screen.getByTestId('dumbbell-unknown')).toHaveClass('series--0');
+    expect(screen.getByTestId('since-list')).toHaveTextContent('Q2');
+    expect(screen.getByTestId('since-list')).toHaveTextContent('Q4');
+  });
+});
+
+describe('EvidenceEditor', () => {
+  const RUNBOOK = { question: null, title: 'Runbook', url: 'https://example.org/runbook' };
+  const POLICY = { question: null, title: 'Policy', url: 'https://example.org/policy' };
+
+  it('names in the prompt the link it was asked about, after a newer list reordered the rows (UA-097)', async () => {
+    const onchange = vi.fn();
+    const { rerender } = render(EvidenceEditor, {
+      links: [RUNBOOK, POLICY],
+      questions: [],
+      onchange,
+    });
+    await fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
+    const prompt = () => screen.getByTestId('evidence-remove-confirm').closest('dialog');
+    expect(prompt()).toHaveTextContent('Runbook');
+    await rerender({ links: [POLICY, RUNBOOK], questions: [], onchange });
+    expect(prompt()).toHaveTextContent('Runbook');
+    expect(prompt()).not.toHaveTextContent('Policy');
+    await fireEvent.click(screen.getByTestId('evidence-remove-confirm'));
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(onchange).toHaveBeenLastCalledWith([POLICY]);
+  });
+
+  it('asks for the address in a field of the type url (UA-104)', async () => {
+    render(EvidenceEditor, { links: [], questions: [], onchange: vi.fn() });
+    await fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
+    expect(screen.getByTestId('evidence-field-url')).toHaveAttribute('type', 'url');
   });
 });
 

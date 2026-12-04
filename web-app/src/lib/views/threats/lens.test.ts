@@ -154,6 +154,29 @@ describe('a service', () => {
     );
   });
 
+  it('gives a model row one mark, its review, and says the workflow state in words (UA-054)', async () => {
+    await open('workshop', 'threat-models.service', { service: 'payment-api' });
+    const row = await screen.findByTestId('model-checkout-flow');
+    // A dot or a box carries `data-tone`: one per row, the review; the state is a line of meta text without a mark.
+    expect(row.querySelectorAll('[data-tone]')).toHaveLength(1);
+    const state = screen.getByTestId('model-state-checkout-flow');
+    expect(state).toHaveTextContent('Released as v3');
+    expect(state.querySelector('[data-tone]')).toBeNull();
+    expect(state).not.toHaveAttribute('data-tone');
+  });
+
+  it('keeps the list semantics of the styled list of models (UA-105)', async () => {
+    await open('workshop', 'threat-models.service', { service: 'payment-api' });
+    expect(await screen.findByTestId('model-list')).toHaveAttribute('role', 'list');
+  });
+
+  it('keeps the list semantics of the styled list of started recipes (UA-105)', async () => {
+    await open('workshop#recipe-draft-saved', 'threat-models.service', {
+      service: 'report-scheduler',
+    });
+    expect(await screen.findByTestId('recipe-drafts')).toHaveAttribute('role', 'list');
+  });
+
   it('says that a service without a model has none and offers the first one', async () => {
     await open('workshop', 'threat-models.service', { service: 'report-scheduler' });
     expect(await screen.findByTestId('service-no-models')).toBeInTheDocument();
@@ -185,6 +208,12 @@ describe('a service', () => {
       'A threat model of Report scheduler, step by step.',
     );
     expect(screen.queryByText('Not built yet')).toBeNull();
+  });
+
+  it('keeps the list semantics of the styled list of recipes (UA-105)', async () => {
+    await open('workshop', 'threat-models.new', { service: 'report-scheduler' });
+    const choice = await screen.findByTestId('recipe-choice');
+    expect(choice.querySelector('ul')).toHaveAttribute('role', 'list');
   });
 });
 

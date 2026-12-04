@@ -370,7 +370,7 @@
             to: formatScore(comparison.overall.to, $currentLocale),
           })}
         </p>
-        <SinceList {comparison} {model} />
+        <SinceList {comparison} {model} fromLabel={previous.title} toLabel={assessment.title} />
       </section>
     {/if}
 
@@ -378,7 +378,7 @@
       <section class="section" aria-labelledby="gaps-title">
         <h2 class="section__title" id="gaps-title">{$t('samm.gaps')}</h2>
         <p class="section__lede">{$t('samm.gaps.lede', { count: gaps.length })}</p>
-        <ul class="gaps" data-testid="gap-list">
+        <ul class="gaps" role="list" data-testid="gap-list">
           {#each gaps as gap (gap.practice)}
             <li class="gap">
               <span class="gap__name"
@@ -424,7 +424,7 @@
         {/if}
         <section class="margin__block">
           <h2 class="margin__title">{$t('samm.assessors')}</h2>
-          <ul class="people">
+          <ul class="people" role="list">
             {#each assessment.assessors as person (person.pseudonym)}
               <li class="person">
                 <Avatar name={person.name} size="sm" />
@@ -620,7 +620,8 @@
     color: var(--color-text-muted);
   }
 
-  @media (max-width: 767px) {
+  /* The gap asks the width of the record it stands in (the sheet's `sheet` container), not the window's. */
+  @container sheet (max-width: 36rem) {
     .gap {
       grid-template-columns: 1fr;
       gap: var(--space-1);

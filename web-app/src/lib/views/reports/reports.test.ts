@@ -81,6 +81,14 @@ describe('ReportsView', () => {
     );
   });
 
+  it('keeps the list semantics of the styled list of the latest assessments (UA-105)', async () => {
+    await useProfile('workshop');
+    render(ReportsView);
+    const row = await screen.findByTestId('reports-latest-payments');
+    const list = row.closest('ul');
+    expect(list).toHaveAttribute('role', 'list');
+  });
+
   it('shows the date of the figures in the lede', async () => {
     await useProfile('workshop');
     render(ReportsView);

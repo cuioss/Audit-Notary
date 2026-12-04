@@ -244,7 +244,12 @@
 
 {#snippet since()}
   {#if model && comparison}
-    <SinceList {comparison} {model} />
+    <SinceList
+      {comparison}
+      {model}
+      fromLabel={previous?.title ?? comparison.from}
+      toLabel={assessment?.title ?? comparison.to}
+    />
   {/if}
 {/snippet}
 

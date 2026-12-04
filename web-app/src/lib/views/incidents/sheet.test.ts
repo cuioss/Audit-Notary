@@ -194,6 +194,29 @@ describe('the head and the tabs', () => {
     expect(tab('triage')).toHaveTextContent('Open');
   });
 
+  it('makes Save primary only while it waits, with a step of the workflow and without one (UA-059)', async () => {
+    await open('workshop', CARD);
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--secondary');
+    resetKit();
+    document.body.innerHTML = '';
+    // The same incident with no step the person may take: nothing is to be saved, so Save is still not the act of the screen.
+    const read = apiClient.getIncident.bind(apiClient);
+    const spy = vi
+      .spyOn(apiClient, 'getIncident')
+      .mockImplementation(async (...args: Parameters<typeof read>) => ({
+        ...(await read(...args)),
+        transitions: [],
+      }));
+    try {
+      await open('workshop', CARD);
+      expect(spy).toHaveBeenCalled();
+      expect(screen.getByTestId('save-everyone')).toHaveClass('btn--secondary');
+      expect(screen.getByTestId('save-everyone')).not.toHaveClass('btn--primary');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('names who completed a stage, and when', async () => {
     await open('workshop', CARD, { stage: 'triage' });
     expect(screen.getByTestId('stage-completion')).toHaveTextContent('Completed by Alex Example');

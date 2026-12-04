@@ -55,6 +55,26 @@ describe('SammView', () => {
     expect(get(breadcrumb)).toEqual([]);
   });
 
+  it('draws the overview as a table of the kit: a row head per scope and every other cell named (UA-047)', async () => {
+    await useProfile('workshop');
+    render(SammView, { params: {} });
+    const overview = await screen.findByTestId('samm-overview');
+    const table = await vi.waitFor(() => {
+      const found = overview.querySelector('table');
+      if (!found) throw new Error('The overview has no table yet.');
+      return found;
+    });
+    expect(table).toHaveAttribute('data-testid', 'samm-register');
+    const rows = [...table.querySelectorAll('tbody tr')];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1);
+      const cells = [...row.querySelectorAll('td')];
+      expect(cells).toHaveLength(3);
+      for (const cell of cells) expect(cell.getAttribute('data-label')).toBeTruthy();
+    }
+  });
+
   it('shows a scope beside the scopes and names it in the breadcrumb', async () => {
     await useProfile('workshop');
     render(SammView, { params: { scope: 'payments' } });

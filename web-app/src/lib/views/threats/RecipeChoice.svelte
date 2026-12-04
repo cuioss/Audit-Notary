@@ -92,7 +92,7 @@
     <section class="recipes" aria-labelledby="recipes-title" data-testid="recipe-choice">
       <h2 class="recipes__title" id="recipes-title">{$t('threats.new.recipes.title')}</h2>
       <p class="recipes__lede">{$t('threats.new.recipes.lede')}</p>
-      <ul class="recipes__list">
+      <ul class="recipes__list" role="list" data-testid="recipe-list">
         {#each recipes as recipe (recipe.id)}
           {@const draft = draftOf(recipe.id)}
           <li class="recipe" data-testid="recipe-{recipe.id}">

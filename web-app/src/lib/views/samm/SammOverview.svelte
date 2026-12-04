@@ -1,5 +1,6 @@
 <script lang="ts">
   import Button from '../../components/Button.svelte';
+  import GridTable from '../../components/GridTable.svelte';
   import Link from '../../components/Link.svelte';
   import ScoreMeter from '../../components/ScoreMeter.svelte';
   import Sheet from '../../components/Sheet.svelte';
@@ -61,33 +62,37 @@
     <p class="summary">
       {$t('samm.overview.summary', { count: scopes.scopes.length, released })}
     </p>
-    <table class="register">
-      <caption class="sr-only">{$t('samm.overview.caption')}</caption>
-      <thead>
+    <GridTable
+      caption={$t('samm.overview.caption')}
+      heads={[
+        $t('kind.scope'),
+        $t('samm.overview.latest'),
+        $t('samm.overview.score'),
+        $t('samm.overview.open'),
+      ]}
+      testId="samm-register"
+    >
+      {#each scopes.scopes as entry (entry.id)}
         <tr>
-          <th scope="col">{$t('kind.scope')}</th>
-          <th scope="col">{$t('samm.overview.latest')}</th>
-          <th scope="col" class="register__score">{$t('samm.overview.score')}</th>
-          <th scope="col">{$t('samm.overview.open')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each scopes.scopes as entry (entry.id)}
-          <tr>
-            <th scope="row">
-              <Link href="/samm/{entry.id}">{entry.title}</Link>
+          <th scope="row">
+            <span class="cell">
+              <span class="register__name"><Link href="/samm/{entry.id}">{entry.title}</Link></span>
               <span class="register__meta">{$t(`samm.subject.${entry.subject.kind}`)}</span>
-            </th>
-            <td>
-              {#if entry.latest}
+            </span>
+          </th>
+          <td data-label={$t('samm.overview.latest')}>
+            {#if entry.latest}
+              <span class="cell">
                 <Link href="/samm/{entry.id}/{entry.latest.assessment}">{entry.latest.title}</Link>
                 <span class="register__meta">{formatDate(entry.latest.date, $currentLocale)}</span>
-              {:else}
-                <span class="register__meta">{$t('samm.scope.none-released')}</span>
-              {/if}
-            </td>
-            <td class="register__score">
-              {#if entry.latest}
+              </span>
+            {:else}
+              <span class="register__meta">{$t('samm.scope.none-released')}</span>
+            {/if}
+          </td>
+          <td data-label={$t('samm.overview.score')}>
+            {#if entry.latest}
+              <span class="register__score">
                 <ScoreMeter
                   value={entry.latest.overall}
                   text={formatScore(entry.latest.overall, $currentLocale)}
@@ -95,23 +100,25 @@
                     score: formatScore(entry.latest.overall, $currentLocale),
                   })}
                 />
-              {/if}
-            </td>
-            <td>
-              {#if entry.open}
+              </span>
+            {/if}
+          </td>
+          <td data-label={$t('samm.overview.open')}>
+            {#if entry.open}
+              <span class="cell">
                 <Link href="/samm/{entry.id}/{entry.open.assessment}">{entry.open.title}</Link>
                 <StatusLabel
                   tone={stateTone(entry.open.state)}
                   label={$t(`workflow.${entry.open.state}`)}
                 />
-              {:else}
-                <span class="register__meta">{$t('samm.overview.none-open')}</span>
-              {/if}
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+              </span>
+            {:else}
+              <span class="register__meta">{$t('samm.overview.none-open')}</span>
+            {/if}
+          </td>
+        </tr>
+      {/each}
+    </GridTable>
   {/if}
 </Sheet>
 
@@ -125,39 +132,23 @@
     color: var(--color-text-secondary);
   }
 
-  .register {
-    inline-size: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-base);
+  /*
+   * A cell of several lines is one element (a `GridTable` stacks every child of a cell as an item of its own), its lines
+   * one under the other. The table asks the width of its own frame, so a narrow sheet stacks its rows as labelled lines.
+   */
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .register th,
-  .register td {
-    padding: var(--space-3) var(--space-3) var(--space-3) 0;
-    text-align: start;
-    vertical-align: top;
-    border-block-end: 1px solid var(--color-border);
-  }
-
-  .register thead th {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    border-block-end-color: var(--color-border-strong);
-  }
-
-  .register tbody th {
+  .register__name {
     font-family: var(--font-serif);
     font-size: var(--text-md);
     font-weight: var(--weight-semibold);
   }
 
-  .register :global(.link) {
-    display: block;
-  }
-
   .register__meta {
-    display: block;
     font-family: var(--font-sans);
     font-size: var(--text-sm);
     font-weight: var(--weight-regular);
@@ -165,34 +156,8 @@
   }
 
   .register__score {
+    display: block;
     inline-size: 12rem;
-  }
-
-  @media (max-width: 767px) {
-    .register thead {
-      display: none;
-    }
-
-    .register tr {
-      display: grid;
-      gap: var(--space-1);
-      padding-block: var(--space-3);
-      border-block-end: 1px solid var(--color-border);
-    }
-
-    .register th,
-    .register td {
-      border: none;
-      padding: 0;
-    }
-
-    .register__score {
-      inline-size: auto;
-    }
-
-    /* A link of a stacked row has the 44 px of a target in its padding, not in a box. */
-    .register :global(.link) {
-      padding-block: var(--space-3);
-    }
+    max-inline-size: 100%;
   }
 </style>

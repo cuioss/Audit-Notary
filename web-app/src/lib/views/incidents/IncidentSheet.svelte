@@ -670,8 +670,10 @@
     <div class="status" bind:this={statusEl}>
       <SaveState state={readonly ? 'read-only' : lead.saveState} {label} testId="save-state" />
       {#if !readonly}
+        <!-- One primary act per screen: Save is primary only while it waits; otherwise the act of the stage or the
+             transition bar is. -->
         <Button
-          variant={saveWaits || incident.transitions.length === 0 ? 'primary' : 'secondary'}
+          variant={saveWaits ? 'primary' : 'secondary'}
           icon="act.save"
           busy={lead.saveState === 'saving'}
           onclick={() => void save()}

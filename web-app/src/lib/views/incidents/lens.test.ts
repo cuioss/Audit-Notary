@@ -71,6 +71,16 @@ describe('the years, the first column', () => {
     );
   });
 
+  it('gives a year whose incidents are all released no mark for its missed deadline, only a line of text (UA-055)', async () => {
+    await open('workshop', 'incidents');
+    const older = await screen.findByTestId('year-2025');
+    // A dot or a box carries `data-tone`: a fact of the record that needs nobody is neither.
+    expect(older.querySelectorAll('[data-tone]')).toHaveLength(0);
+    expect(screen.getByTestId('year-missed-2025')).toHaveTextContent(
+      'One incident with a missed deadline',
+    );
+  });
+
   it('says in the second column that a year is selected', async () => {
     await open('workshop', 'incidents.year', { year: '2026' });
     await screen.findByTestId('incident-list');
@@ -168,6 +178,14 @@ describe('the incidents of a year, the second column', () => {
     document.body.innerHTML = '';
     await open('workshop', 'incidents.year', { year: '2026' });
     expect((await screen.findByTestId(`incident-${CARD}`)).querySelector('.reason')).not.toBeNull();
+  });
+
+  it('gives the row of a released incident one mark, its state, and its missed deadline as text (UA-055)', async () => {
+    await open('workshop', 'incidents.year', { year: '2025' });
+    const id = '01JZ3B5D7F9H1K3N5Q7S9V1X3Z';
+    const newsletter = await screen.findByTestId(`incident-${id}`);
+    expect(newsletter.querySelectorAll('[data-tone]')).toHaveLength(1);
+    expect(screen.getByTestId(`incident-missed-${id}`)).toHaveTextContent('One deadline missed');
   });
 
   it('shows a released incident as released, with no deadline open', async () => {

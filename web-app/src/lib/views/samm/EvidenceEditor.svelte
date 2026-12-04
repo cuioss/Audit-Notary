@@ -64,8 +64,11 @@
   let urlText = $state('');
   let questionId = $state('');
   let removing = $state<number | null>(null);
-  /** The link as it stood when its removal was asked: what the position is checked against before it goes. */
-  let removingLink: SammEvidenceLink | null = null;
+  /**
+   * The link as it stood when its removal was asked: what the prompt names and what the position is checked against before
+   * it goes, so a list reordered meanwhile never names one link and removes another.
+   */
+  let removingLink = $state<SammEvidenceLink | null>(null);
   let removeOpen = $state(false);
   let showProblem = $state(false);
   /** Whether the list was reordered or shortened since the server's refusal: its row numbers no longer fit. */
@@ -270,6 +273,7 @@
     <TextField
       label={$t('samm.evidence.url')}
       mark={$t('form.required')}
+      type="url"
       hint={$t('samm.evidence.url.hint', { max: MAX_EVIDENCE_URL })}
       bind:value={urlText}
       error={fieldError('url')}
@@ -302,10 +306,8 @@
   closeLabel={$t('common.close')}
   onclose={() => (removing = null)}
 >
-  <p>
-    {$t('samm.evidence.remove.body', {
-      title: removing === null ? '' : (links[removing]?.title ?? ''),
-    })}
+  <p data-testid="{testId}-remove-body">
+    {$t('samm.evidence.remove.body', { title: removingLink?.title ?? '' })}
   </p>
   <div class="acts">
     <Button onclick={() => (removeOpen = false)} data-testid="{testId}-remove-cancel">
