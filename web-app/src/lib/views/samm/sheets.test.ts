@@ -17,6 +17,7 @@ import SammOverview from './SammOverview.svelte';
 import ScopeListColumn from './ScopeListColumn.svelte';
 import ScopeSheet from './ScopeSheet.svelte';
 import SinceList from './SinceList.svelte';
+import TargetsEditor from './TargetsEditor.svelte';
 
 /**
  * The SAMM sheets and columns against the data of the `web-mock` profiles (AUN-TEST-1).
@@ -232,6 +233,24 @@ describe('ScopeSheet', () => {
     expect(screen.getByTestId('targets').querySelector('[aria-hidden="true"] .row__cap')).toBeNull();
   });
 
+  it('reads a practice without a target or without a day in words, never as a bare dash (UA-068)', async () => {
+    const { scope, model } = await fixture('workshop');
+    const [first, second] = model.functions[0].practices;
+    const targets = { ...scope.targets, [second.id]: { target: 2 } };
+    delete targets[first.id];
+    render(TargetsEditor, { model, targets, readonly: true });
+    const rowOf = (id: string) =>
+      screen.getByTestId('targets').querySelector<HTMLElement>(`tr[data-practice="${id}"]`)!;
+    const cellsOf = (id: string) => [...rowOf(id).querySelectorAll('td')];
+    expect(cellsOf(first.id)[0]).toHaveTextContent('No target');
+    expect(cellsOf(first.id)[1]).toHaveTextContent('No due date');
+    expect(cellsOf(second.id)[1]).toHaveTextContent('No due date');
+    const dashes = [...screen.getByTestId('targets').querySelectorAll('td')].filter((cell) =>
+      /^[–—-]$/.test(cell.textContent!.trim()),
+    );
+    expect(dashes).toHaveLength(0);
+  });
+
   it('keeps the list semantics of the styled list of assessments (UA-105)', async () => {
     const { scope } = await fixture('workshop');
     render(ScopeSheet, { scope });
@@ -321,6 +340,23 @@ describe('AssessmentSheet', () => {
     expect(screen.queryByTestId('maturity-seal')).not.toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('maturity-view-seal'));
     expect(screen.getByTestId('maturity-seal')).toBeInTheDocument();
+  });
+
+  it('says in words that a practice has no target, never with a bare dash (UA-068)', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    const practice = model.functions[0].practices[0];
+    const targets = { ...scope.targets };
+    delete targets[practice.id];
+    render(AssessmentSheet, { scope: { ...scope, targets }, assessment, model });
+    await fireEvent.click(screen.getByTestId('maturity-view-table'));
+    const table = screen.getByTestId('maturity-table');
+    const row = within(table).getByRole('link', { name: practice.name }).closest('tr')!;
+    const cells = [...row.querySelectorAll('td')];
+    expect(cells[3]).toHaveTextContent('No target');
+    const dashes = [...table.querySelectorAll('td')].filter((cell) =>
+      /^[–—-]$/.test(cell.textContent!.trim()),
+    );
+    expect(dashes).toHaveLength(0);
   });
 
   it('offers the review of an assessment in review and compares it with the last release', async () => {

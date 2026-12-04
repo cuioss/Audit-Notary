@@ -848,6 +848,23 @@ describe('the step-up of the review', () => {
     expect(bodyOf(kit, COMPLETE(STUFFING, 'review'))).toMatchObject({ password: 'secret' });
   });
 
+  it('names the reopening in the dialog when the server asks to confirm a reopening (UA-061)', async () => {
+    await open('workshop', STUFFING, { stage: 'triage' });
+    status.set({ ...get(status)!, stepUp: 'password' });
+    const reopen = vi
+      .spyOn(apiClient, 'reopenStage')
+      .mockRejectedValueOnce(new ApiError('STEP_UP_REQUIRED', 403));
+    await fireEvent.click(screen.getByTestId('stage-reopen'));
+    const confirm = await screen.findByTestId('document-confirm');
+    const dialog = confirm.closest('dialog')!;
+    await vi.waitFor(() => expect(dialog).toHaveAttribute('open'));
+    expect(reopen).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveTextContent('Reopen stage');
+    expect(dialog).toHaveTextContent('Enter your password to reopen the stage Triage of');
+    expect(dialog).not.toHaveTextContent('Complete stage');
+    expect(dialog).not.toHaveTextContent('to complete the stage');
+  });
+
   it('says nothing of a confirmation where the installation asks for none', async () => {
     await open('local', STUFFING, { stage: 'review' });
     expect(screen.queryByTestId('stage-step-up-note')).toBeNull();
@@ -932,6 +949,19 @@ describe('the report', () => {
     ).toBe(true);
     await fireEvent.click(screen.getByTestId('report-toggle'));
     expect(screen.queryByTestId('report-preview')).toBeNull();
+  });
+
+  it('marks every section of the English report as English in the German interface (UA-072)', async () => {
+    await open('workshop', STUFFING, {}, 'de');
+    await fireEvent.click(screen.getByTestId('report-toggle'));
+    const preview = await screen.findByTestId('report-preview');
+    await vi.waitFor(() =>
+      expect(within(preview).getAllByTestId('report-section').length).toBeGreaterThan(5),
+    );
+    const sections = within(preview).getAllByTestId('report-section');
+    expect(sections.filter((section) => section.getAttribute('lang') === 'en')).toHaveLength(
+      sections.length,
+    );
   });
 
   it('says that the report of a released incident is the one the release committed, and is no download', async () => {

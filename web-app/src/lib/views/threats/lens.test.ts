@@ -1,6 +1,7 @@
 import { isInaccessible, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { scenarioFetch } from '../../test/scenarioFetch';
 import { modelAddress } from '../../threats/model';
 import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
@@ -189,6 +190,29 @@ describe('a service', () => {
     });
     const link = await screen.findByTestId('continue-quick-start');
     expect(link).toHaveAttribute('href', '/threat-models/report-scheduler/new?recipe=quick-start');
+  });
+
+  it('names a started recipe by the title the page names, in its language, never by its id (UA-063)', async () => {
+    const path = '/api/v1/threat-models/report-scheduler';
+    const page = (await (await scenarioFetch('workshop#recipe-draft-saved').fetch(path)).json()) as {
+      drafts: { recipe: string; title: string }[];
+    };
+    expect(page.drafts).toHaveLength(1);
+    await useProfile('workshop#recipe-draft-saved', 'de', {
+      [`GET ${path}`]: {
+        ...page,
+        drafts: page.drafts.map((draft) => ({ ...draft, title: 'Schnellstart' })),
+      },
+    });
+    render(ThreatModelsView, {
+      route: 'threat-models.service',
+      params: { service: 'report-scheduler' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const link = await screen.findByTestId('continue-quick-start');
+    expect(link).toHaveTextContent('Schnellstart');
+    expect(link).not.toHaveTextContent(/quick start/i);
   });
 
   it('gives a retired service no new model', async () => {

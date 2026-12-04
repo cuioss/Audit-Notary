@@ -7,7 +7,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { ThreatModelService } from '../../api/types';
   import { formatDate } from '../../format';
-  import { currentLocale, humanizeKey, t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
   import { intervalMonths, linkTarget, statusTone } from '../../reports/reports';
   import { modelAddress, newAddress, serviceAddress } from '../../threats/model';
 
@@ -117,7 +117,7 @@
             href={newAddress(service.service.id, draft.recipe)}
             data-testid="continue-{draft.recipe}"
           >
-            {$t('threats.draft.continue', { recipe: humanizeKey(draft.recipe) })}
+            {$t('threats.draft.continue', { recipe: draft.title })}
           </Link>
         </li>
       {/each}

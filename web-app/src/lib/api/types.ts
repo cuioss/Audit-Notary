@@ -1292,6 +1292,8 @@ export interface ThreatModelSummary {
 /** A recipe the person started and has not finished. */
 export interface ThreatRecipeDraft {
   recipe: string;
+  /** The title of the recipe in the language of the request. */
+  title: string;
   /** The zero-based step the person goes on to. */
   step: number;
   at: string;

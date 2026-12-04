@@ -116,7 +116,7 @@
             <td data-label={$t('samm.target')}>
               {#if readonly}
                 <span class="row__value"
-                  >{entry ? formatScore(entry.target, $currentLocale) : '–'}</span
+                  >{entry ? formatScore(entry.target, $currentLocale) : $t('samm.targets.none')}</span
                 >
               {:else}
                 <Select
@@ -134,7 +134,9 @@
             <td data-label={$t('samm.target.due')}>
               {#if readonly}
                 <span class="row__value"
-                  >{entry?.due ? formatDate(entry.due, $currentLocale) : '–'}</span
+                  >{entry?.due
+                    ? formatDate(entry.due, $currentLocale)
+                    : $t('samm.targets.no-due')}</span
                 >
               {:else if entry}
                 <TextField
@@ -147,7 +149,7 @@
                   testId="{testId}-{practice.id}-due"
                 />
               {:else}
-                <span class="row__value">–</span>
+                <span class="row__value">{$t('samm.targets.no-due')}</span>
               {/if}
             </td>
           </tr>

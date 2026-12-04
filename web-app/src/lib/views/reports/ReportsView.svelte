@@ -77,9 +77,8 @@
       {#if summary.samm}
         {@const samm = summary.samm}
         <section class="part" aria-labelledby="reports-samm" data-testid="reports-samm">
-          <h2 class="part__title" id="reports-samm">
-            <Link href={SAMM_TREND_ADDRESS}>{$t('reports.samm.title')}</Link>
-          </h2>
+          <!-- One link per report: the heading names the section, the link under the figures opens the report. -->
+          <h2 class="part__title" id="reports-samm">{$t('reports.samm.title')}</h2>
           <p class="part__lede">{$t('reports.samm.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.scopes'), samm.scopes)}
@@ -129,9 +128,7 @@
       {#if summary.threatModels}
         {@const threats = summary.threatModels}
         <section class="part" aria-labelledby="reports-threats" data-testid="reports-threats">
-          <h2 class="part__title" id="reports-threats">
-            <Link href={THREAT_EVALUATION_ADDRESS}>{$t('reports.threats.title')}</Link>
-          </h2>
+          <h2 class="part__title" id="reports-threats">{$t('reports.threats.title')}</h2>
           <p class="part__lede">{$t('reports.threats.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.services'), threats.services)}
@@ -161,9 +158,7 @@
       {#if summary.risks}
         {@const risks = summary.risks}
         <section class="part" aria-labelledby="reports-risks" data-testid="reports-risks">
-          <h2 class="part__title" id="reports-risks">
-            <Link href={RISK_REGISTER_ADDRESS}>{$t('reports.risks.title')}</Link>
-          </h2>
+          <h2 class="part__title" id="reports-risks">{$t('reports.risks.title')}</h2>
           <p class="part__lede">{$t('reports.risks.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.risks'), risks.entries)}
@@ -230,11 +225,6 @@
     font-size: var(--text-xl);
     line-height: var(--line-height-xl);
     font-weight: var(--weight-semibold);
-  }
-
-  .part__title :global(.link) {
-    color: var(--color-text-primary);
-    text-decoration-color: var(--color-border-strong);
   }
 
   .part__lede {
@@ -330,12 +320,7 @@
   }
 
   @media (max-width: 767px) {
-    /* The link of a section's head and the ones under its figures have the 44 px of a target on a phone. */
-    .part__title :global(.link) {
-      display: inline-block;
-      padding-block: var(--space-2);
-    }
-
+    /* The links under a section's figures have the 44 px of a target on a phone. */
     .part__links :global(.link) {
       padding-block: var(--space-3);
     }

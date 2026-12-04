@@ -412,10 +412,16 @@
     if (!entry) return;
     const name = names[entry.id] ?? entry.id;
     const completing = entry.status === 'open';
-    confirming = {
-      act: $t('incidents.stage.complete'),
-      lede: $t('incidents.stage.step-up.lede', { stage: name, title: incident.title }),
-    };
+    // The dialog names the act that was taken: a reopening the server asks to confirm reads "Reopen stage", not "Complete".
+    confirming = completing
+      ? {
+          act: $t('incidents.stage.complete'),
+          lede: $t('incidents.stage.step-up.lede', { stage: name, title: incident.title }),
+        }
+      : {
+          act: $t('incidents.stage.reopen'),
+          lede: $t('incidents.stage.step-up.lede.reopen', { stage: name, title: incident.title }),
+        };
     const done = completing
       ? await acts.complete(entry, blobOf(entry.part))
       : await acts.reopen(entry, blobOf(entry.part));

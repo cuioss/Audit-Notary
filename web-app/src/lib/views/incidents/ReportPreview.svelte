@@ -68,7 +68,8 @@
     </p>
     <p class="meta" data-testid="report-english">{$t('incidents.report.english')}</p>
     {#each sections as section (section.key)}
-      <section class="report__section" data-testid="report-section">
+      <!-- The report is English in both interfaces: its text carries its language (visual-design.adoc, Copy). -->
+      <section class="report__section" lang="en" data-testid="report-section">
         <AsciiDocView source={section.source} fallback />
       </section>
     {/each}

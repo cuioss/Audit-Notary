@@ -325,7 +325,9 @@
                   <td class="num">{formatScore(own.streams[1], $currentLocale)}</td>
                   <td class="num num--strong">{formatScore(own.score, $currentLocale)}</td>
                   <td class="num"
-                    >{target === undefined ? '–' : formatScore(target, $currentLocale)}</td
+                    >{target === undefined
+                      ? $t('samm.targets.none')
+                      : formatScore(target, $currentLocale)}</td
                   >
                   {#if comparison}
                     <td class="num">
