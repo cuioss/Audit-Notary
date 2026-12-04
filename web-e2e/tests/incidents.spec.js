@@ -1923,9 +1923,10 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page, yearAddress(2026));
-    expect(await rowStatuses(page, CREDENTIAL_STUFFING)).toEqual(
-      statusesOf(CREDENTIAL_STUFFING.stages),
-    );
+    // The list may still be on its way when the login returns: the first read waits for it as the next one does.
+    await expect
+      .poll(() => rowStatuses(page, CREDENTIAL_STUFFING))
+      .toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
     await gotoState(request, 'incident-review-completed');
     await expect
       .poll(() => rowStatuses(page, CREDENTIAL_STUFFING))
