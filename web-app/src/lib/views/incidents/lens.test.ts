@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
@@ -293,6 +294,23 @@ describe('the address of an incident', () => {
   it('is the not-found view for an earlier state that does not exist, and for one that is no revision', async () => {
     await open('workshop', 'incidents.incident', { year: '2026', incident: OUTAGE }, { at: 'v9' });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+  });
+
+  it('offers a retry when the schema cannot be read, and the retry reads it again (UA-080)', async () => {
+    await useProfile('workshop', 'en');
+    const schema = vi
+      .spyOn(apiClient, 'getCategorySchema')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await fireEvent.click(await screen.findByTestId('schema-retry'));
+    expect(await screen.findByTestId('incident-sheet')).toBeInTheDocument();
+    expect(schema).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('schema-retry')).toBeNull();
   });
 
   it('is the not-found view for an incident the person has no right on', async () => {

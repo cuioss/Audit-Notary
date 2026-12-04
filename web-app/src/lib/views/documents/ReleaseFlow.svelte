@@ -316,11 +316,18 @@
     testId="release"
   />
   {#if failure}
+    <!-- A read that fails offers it again: the page never stays at a failure without a way on. -->
     <Notice
       tone="danger"
       title={$t(failure === 'error.git-unavailable' ? 'release.read-unavailable' : failure)}
       live
-    />
+    >
+      {#snippet actions()}
+        <Button onclick={() => void onreload()} data-testid="release-read-retry">
+          {$t('common.retry')}
+        </Button>
+      {/snippet}
+    </Notice>
   {:else if !ready}
     <p class="muted">{$t('common.loading')}</p>
   {:else}

@@ -1,6 +1,8 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { documentAddress } from '../../isms/model';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -281,6 +283,23 @@ describe('the document in the chain', () => {
     await open('workshop', 'isms.document', {}, { ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
+  });
+
+  it('offers a retry when the document cannot be read, and the retry reads it again (UA-081)', async () => {
+    await useProfile('workshop', 'en');
+    const read = vi
+      .spyOn(apiClient, 'getDocument')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await fireEvent.click(await screen.findByTestId('document-retry'));
+    expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('document-retry')).toBeNull();
   });
 
   it('refuses the document to a person who may not read the repository', async () => {

@@ -847,13 +847,17 @@ describe('ScopeSheet, the roadmap', () => {
     expect(screen.getByTestId('save-targets')).not.toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('shows no trend when it cannot be read', async () => {
+  it('draws no trend when it cannot be read, and says so in its place (UA-084)', async () => {
     await useProfile('workshop');
     const { scope } = await read('payments', '2026-q4');
     vi.spyOn(apiClient, 'getSammTrend').mockRejectedValue(new Error('down'));
     render(ScopeSheet, { scope });
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
-    expect(screen.queryByText('Overall score over time')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('trend-failure')).toHaveTextContent(
+      'The overall score over time could not be read.',
+    );
+    expect(screen.queryByTestId('trend-omitted')).not.toBeInTheDocument();
+    expect(screen.getByTestId('scope-sheet').querySelector('figure.trend')).toBeNull();
   });
 
   it('says when the model of the scope cannot be read', async () => {

@@ -268,6 +268,20 @@ describe('ScopeSheet', () => {
     expect(screen.queryByTestId('assessments-none')).not.toBeInTheDocument();
   });
 
+  it('says that the trend cannot be read where the trend stands, and reads it again on retry (UA-084)', async () => {
+    const { scope } = await fixture('workshop');
+    const trend = vi
+      .spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    render(ScopeSheet, { scope });
+    const failure = await screen.findByTestId('trend-failure');
+    expect(failure).toHaveTextContent('The overall score over time could not be read.');
+    await fireEvent.click(within(failure).getByTestId('trend-retry'));
+    await vi.waitFor(() => expect(screen.queryByTestId('trend-failure')).toBeNull());
+    expect(await screen.findByText('Overall score over time')).toBeInTheDocument();
+    expect(trend).toHaveBeenCalledTimes(2);
+  });
+
   it('says so under its heading when no assessment was started yet', async () => {
     const { scope } = await fixture('workshop');
     render(ScopeSheet, { scope: { ...scope, assessments: [] } });

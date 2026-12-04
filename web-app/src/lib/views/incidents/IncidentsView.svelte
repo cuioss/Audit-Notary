@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import Button from '../../components/Button.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
@@ -86,7 +87,11 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'years' | 'year' | 'incident' | 'schema';
   let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
+  /** The load whose failure the notice names, in a fixed order, so that its retry is the one offered. */
+  let failed = $derived(
+    (['schema', 'incident', 'year', 'years'] as const).find((load) => failures[load]) ?? null,
+  );
+  let failure = $derived(failed ? (failures[failed] ?? null) : null);
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -287,6 +292,14 @@
     };
   });
 
+  /** Reads again the load whose failure the notice names; a failure never ends the page without a way on. */
+  function retry(load: Load) {
+    if (load === 'schema') schemaAttempt += 1;
+    else if (load === 'incident') void readIncident();
+    else if (load === 'year') void reloadYear();
+    else reloadYears();
+  }
+
   const loading = $derived($t('common.loading'));
 
   let levels: Level[] = $derived.by(() => {
@@ -347,9 +360,16 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  {#if failure}
+  {#if failure && failed}
+    {@const load = failed}
     <div class="incidents__failure">
-      <Notice tone="danger" title={$t(failure)} live />
+      <Notice tone="danger" title={$t(failure)} live>
+        {#snippet actions()}
+          <Button onclick={() => retry(load)} data-testid="{load}-retry">
+            {$t('common.retry')}
+          </Button>
+        {/snippet}
+      </Notice>
     </div>
   {/if}
   {#snippet blocked()}

@@ -10,6 +10,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TrendLine from '../../components/TrendLine.svelte';
   import { apiClient } from '../../api/client';
+  import { errorMessageKey, isApiError } from '../../api/errors';
   import type {
     JsonObject,
     SammModel,
@@ -58,9 +59,15 @@
 
   let model = $state<SammModel | null>(null);
   let failed = $state(false);
+  /** The number of the reads of the model the person asked for again after one failed. */
+  let modelAttempt = $state(0);
   let trend = $state<SammTrend | null>(null);
   /** The scope the trend belongs to. */
   let trendOf: string | null = null;
+  /** The catalogue key of the failure to read the trend, `null` for none. */
+  let trendFailure = $state<string | null>(null);
+  /** The number of the reads of the trend the person asked for again after one failed. */
+  let trendAttempt = $state(0);
   let targetsEl: HTMLElement | undefined = $state();
   let statusEl: HTMLElement | undefined = $state();
 
@@ -68,6 +75,7 @@
 
   $effect(() => {
     const version = scope?.modelVersion;
+    void modelAttempt;
     if (!version) return;
     let current = true;
     failed = false;
@@ -90,6 +98,8 @@
     const id = scope?.id;
     // The assessments are what a release changes: the trend follows them.
     const released = scope?.assessments.filter((entry) => entry.state === 'released').length ?? 0;
+    void trendAttempt;
+    trendFailure = null;
     if (!id) {
       trend = null;
       trendOf = null;
@@ -107,8 +117,13 @@
       .then((loaded) => {
         if (current) trend = loaded;
       })
-      .catch(() => {
-        if (current) trend = null;
+      .catch((error: unknown) => {
+        if (!current) return;
+        trend = null;
+        // A person who may not read the assessments, or a scope that is gone, has no trend to miss (as the gaps).
+        if (isApiError(error) && (error.outcome === 'FORBIDDEN' || error.outcome === 'NOT_FOUND'))
+          return;
+        trendFailure = errorMessageKey(error);
       });
     return () => {
       current = false;
@@ -273,8 +288,20 @@
       testId="scope"
     />
 
-    <!-- The chart needs two points; the note about what it leaves out stands whenever something is left out. -->
-    {#if released.length > 1 || (trend && trend.omitted > 0)}
+    <!-- The chart needs two points; the note about what it leaves out stands whenever something is left out. A read that
+         failed says so where the trend would stand, with its retry. -->
+    {#if trendFailure}
+      <section class="section" aria-labelledby="trend-title" data-testid="trend-failure">
+        <h2 class="section__title" id="trend-title">{$t('samm.scope.trend')}</h2>
+        <Notice tone="danger" title={$t('samm.scope.trend-failed')} body={$t(trendFailure)} live>
+          {#snippet actions()}
+            <Button onclick={() => (trendAttempt += 1)} data-testid="trend-retry">
+              {$t('common.retry')}
+            </Button>
+          {/snippet}
+        </Notice>
+      </section>
+    {:else if released.length > 1 || (trend && trend.omitted > 0)}
       <section class="section">
         <h2 class="section__title">{$t('samm.scope.trend')}</h2>
         {#if released.length > 1}
@@ -389,7 +416,13 @@
       </section>
     {:else if failed}
       <section class="section">
-        <Notice tone="danger" title={$t('error.unexpected')} live />
+        <Notice tone="danger" title={$t('error.unexpected')} live>
+          {#snippet actions()}
+            <Button onclick={() => (modelAttempt += 1)} data-testid="model-retry">
+              {$t('common.retry')}
+            </Button>
+          {/snippet}
+        </Notice>
       </section>
     {/if}
 

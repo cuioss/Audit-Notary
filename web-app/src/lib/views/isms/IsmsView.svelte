@@ -83,8 +83,9 @@
   type Load = 'schema' | 'document';
   let failures = $state<Partial<Record<Load, string>>>({});
   // The documents lens does not need the register but for the count on its row: a register that cannot be read leaves the
-  // count out and is not told here (the register lens tells it, in its own column).
-  let failure = $derived(Object.values(failures).find(Boolean) ?? lists.documentsFailure);
+  // count out and is not told here (the register lens tells it, in its own column). The order is that of the retries below,
+  // so the notice offers the retry of the failure it names.
+  let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -296,7 +297,11 @@
             <Button onclick={() => (schemaAttempt += 1)} data-testid="schema-retry">
               {$t('common.retry')}
             </Button>
-          {:else if !Object.values(failures).some(Boolean)}
+          {:else if failures.document}
+            <Button onclick={() => void readDocument()} data-testid="document-retry">
+              {$t('common.retry')}
+            </Button>
+          {:else}
             <Button onclick={() => lists.retry()} data-testid="lists-retry">
               {$t('common.retry')}
             </Button>

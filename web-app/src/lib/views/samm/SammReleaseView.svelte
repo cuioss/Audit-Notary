@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import MaturitySeal, { type SealFunction } from '../../components/MaturitySeal.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey } from '../../api/errors';
+  import { errorMessageKey, isApiError } from '../../api/errors';
   import type {
     DocumentDiff,
     SammAssessment,
@@ -23,6 +23,7 @@
     type ReleaseTexts,
   } from '../documents/ReleaseFlow.svelte';
   import SinceList from './SinceList.svelte';
+  import NotFoundView from '../NotFoundView.svelte';
   import { previousRelease, versionOf } from './workflow';
 
   /**
@@ -44,6 +45,8 @@
   let diff = $state<DocumentDiff | null>(null);
   let comparison = $state<SammComparison | null>(null);
   let failure = $state<string | null>(null);
+  /** The address names a scope or an assessment that does not exist; it goes with the address. */
+  let missing = $state(false);
 
   let summary = $derived(
     scope?.assessments.find((entry) => entry.id === params.assessment) ?? null,
@@ -54,33 +57,55 @@
     $session?.rights.find((right) => right.repository === 'samm-assessments')?.actions ?? [],
   );
 
+  /** The number of the latest read: an answer to an earlier one (another address, a retry meanwhile) is dropped. */
+  let latest = 0;
+
   async function load() {
+    const read = ++latest;
+    const scopeId = params.scope;
+    const assessmentId = params.assessment;
     failure = null;
     try {
-      scope = await apiClient.getSammScope(params.scope);
-      const entry = scope.assessments.find((item) => item.id === params.assessment);
-      if (!entry) throw new Error('unknown assessment');
+      const loadedScope = await apiClient.getSammScope(scopeId);
+      if (read !== latest) return;
+      const entry = loadedScope.assessments.find((item) => item.id === assessmentId);
+      // An assessment the scope does not list is an address that leads nowhere, not a failure of the read.
+      if (!entry) {
+        missing = true;
+        return;
+      }
       const [doc, loadedModel, loadedDiff] = await Promise.all([
         apiClient.getSammAssessment(entry.document),
         loadModel(entry.modelVersion),
         apiClient.getDiff('samm-assessments', entry.document),
       ]);
+      if (read !== latest) return;
+      scope = loadedScope;
       assessment = doc;
       model = loadedModel;
       diff = loadedDiff;
-      const before = previousRelease(scope.assessments, entry.id);
-      comparison = before
-        ? await apiClient.compareSamm(scope.id, before.id, entry.id).catch(() => null)
+      const before = previousRelease(loadedScope.assessments, entry.id);
+      const loadedComparison = before
+        ? await apiClient.compareSamm(loadedScope.id, before.id, entry.id).catch(() => null)
         : null;
+      if (read === latest) comparison = loadedComparison;
     } catch (error) {
-      failure = errorMessageKey(error);
+      if (read !== latest) return;
+      if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')) {
+        missing = true;
+      } else {
+        failure = errorMessageKey(error);
+      }
     }
   }
 
   $effect(() => {
     void params.scope;
     void params.assessment;
-    void load();
+    untrack(() => {
+      missing = false;
+      void load();
+    });
   });
 
   $effect(() => {
@@ -95,7 +120,10 @@
     );
   });
 
-  onDestroy(() => breadcrumb.set([]));
+  onDestroy(() => {
+    latest += 1;
+    breadcrumb.set([]);
+  });
 
   let score = $derived(model && assessment ? assessmentScore(model, assessment.answers) : null);
   let complete = $derived(score ? score.answered === score.questions : false);
@@ -257,21 +285,25 @@
   {answerText(change.pointer, side === 'before' ? change.before : change.after)}
 {/snippet}
 
-<ReleaseFlow
-  repository="samm-assessments"
-  id={assessment?.id ?? ''}
-  {texts}
-  ready={!!assessment && !!model && !!score && !!diff}
-  {failure}
-  {groups}
-  folded
-  {unavailable}
-  {checks}
-  backHref={base}
-  openHref={base}
-  onreload={load}
-  {stage}
-  since={comparison && previous ? since : undefined}
-  sinceTitle={previous ? $t('samm.since', { title: previous.title }) : ''}
-  {value}
-/>
+{#if missing}
+  <NotFoundView />
+{:else}
+  <ReleaseFlow
+    repository="samm-assessments"
+    id={assessment?.id ?? ''}
+    {texts}
+    ready={!!assessment && !!model && !!score && !!diff}
+    {failure}
+    {groups}
+    folded
+    {unavailable}
+    {checks}
+    backHref={base}
+    openHref={base}
+    onreload={load}
+    {stage}
+    since={comparison && previous ? since : undefined}
+    sinceTitle={previous ? $t('samm.since', { title: previous.title }) : ''}
+    {value}
+  />
+{/if}
