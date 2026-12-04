@@ -1318,7 +1318,9 @@ test.describe('the wizard is written in German', () => {
     await expect(state(page)).toHaveText('Geändert. Beim Weitergehen wird es für Sie aufbewahrt.');
     await page.getByTestId('step-next').click();
     await expect(stepHeading(page)).toHaveText('Vertrauenszonen');
-    await expect(page.getByTestId('step-announce')).toHaveText('Schritt 2 von 5: Vertrauenszonen');
+    await expect(page.getByTestId('announcer-polite')).toContainText(
+      'Schritt 2 von 5: Vertrauenszonen',
+    );
     await expect(state(page)).toContainText('für Sie gespeichert');
     await expect(page.getByTestId('step-back')).toHaveText('Zurück');
     await expect(page.getByRole('button', { name: 'Zeile hinzufügen' })).toBeVisible();
