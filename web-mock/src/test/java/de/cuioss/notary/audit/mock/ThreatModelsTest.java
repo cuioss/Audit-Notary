@@ -1274,7 +1274,7 @@ class ThreatModelsTest {
     class WorkshopWizard {
 
         @Test
-        @DisplayName("recipe-draft-saved: the draft of quick-start is at step 2 with the project and one zone, the page lists it, the others stay none")
+        @DisplayName("recipe-draft-saved: the draft of quick-start is at step 2 with the project and one zone, the page lists it with the recipe's title, the others stay none")
         void shouldKeepTheRecipeDraft() {
             try (var client = start("workshop")) {
                 assertTrue(get(client, SCHEDULER + "/drafts/quick-start").path("draft").isNull());
@@ -1283,6 +1283,7 @@ class ThreatModelsTest {
                 var draft = get(client, SCHEDULER + "/drafts/quick-start").path("draft");
                 var fields = draft.path("parts").path("model").path("fields");
                 var page = get(client, SCHEDULER);
+                var recipe = find(get(client, CATEGORY + "recipes").path("recipes"), "id", "quick-start");
                 assertAll(
                         () -> assertEquals(2, draft.path("step").asInt()),
                         () -> assertEquals("2026-11-26T09:20:00Z", draft.path("at").asText()),
@@ -1292,6 +1293,9 @@ class ThreatModelsTest {
                         () -> assertEquals(80, fields.path("/trustZones").get(0).path("risk").path("trustRating").asInt()),
                         () -> assertEquals(1, page.path("drafts").size()),
                         () -> assertEquals("quick-start", page.path("drafts").get(0).path("recipe").asText()),
+                        () -> assertEquals("Quick start", page.path("drafts").get(0).path("title").asText()),
+                        () -> assertEquals(recipe.path("title"), page.path("drafts").get(0).path("title")),
+                        () -> assertEquals(List.of("recipe", "title", "step", "at"), fieldNames(page.path("drafts").get(0))),
                         () -> assertEquals(2, page.path("drafts").get(0).path("step").asInt()),
                         () -> assertTrue(get(client, SCHEDULER + "/drafts/stride").path("draft").isNull()),
                         () -> assertEquals(0, page.path("models").size()));
