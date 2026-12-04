@@ -199,6 +199,42 @@ describe('the events', () => {
   });
 });
 
+describe('the calm figure of an empty daybook (design question 5)', () => {
+  /**
+   * Opens the start page of a configuration administrator with nothing due.
+   *
+   * @param profile the profile, which decides what the notice of the configuration says
+   * @returns the container of the page
+   */
+  async function openEmpty(profile: string): Promise<HTMLElement> {
+    await useProfile(profile);
+    vi.spyOn(apiClient, 'getDue').mockResolvedValue({ items: [] });
+    const { container } = render(DueView);
+    await vi.waitFor(() => expect(container.querySelector('.due__calm')).not.toBeNull());
+    return container;
+  }
+
+  it('leaves the figure out while the notice of the configuration asks for attention', async () => {
+    const container = await openEmpty('config-admin#configuration-rejected-head');
+    const notice = await screen.findByTestId('configuration-notice');
+    expect(within(notice).getByTestId('notice')).toHaveAttribute('data-tone', 'attention');
+    await vi.waitFor(() => expect(container.querySelector('.mascot')).toBeNull());
+  });
+
+  it('shows the figure while the configuration in force asks for nothing', async () => {
+    const container = await openEmpty('config-admin');
+    await vi.waitFor(() => expect(container.querySelector('.mascot')).not.toBeNull());
+    expect(screen.queryByTestId('configuration-notice')).toBeNull();
+  });
+
+  it('shows the figure beside the notice of an installation without a configuration, which asks for no alarm', async () => {
+    const container = await openEmpty('new-installation');
+    const notice = await screen.findByTestId('configuration-notice');
+    expect(within(notice).getByTestId('notice')).toHaveAttribute('data-tone', 'info');
+    expect(container.querySelector('.mascot')).not.toBeNull();
+  });
+});
+
 describe('the reviews of the ISMS', () => {
   const SCOPE = '01JZB4F6H8K0N2Q4S6V8X0Z2C5';
   const ACCESS = '01JZB2D4F6H8K0N2Q4S6V8X0Z3';

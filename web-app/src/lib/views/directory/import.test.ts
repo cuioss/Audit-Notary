@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS } from '../../directory/directory';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ImportView from './ImportView.svelte';
 
@@ -12,6 +13,7 @@ import ImportView from './ImportView.svelte';
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 const YAML = 'apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: checkout-ui\n';
@@ -184,6 +186,21 @@ describe('the check', () => {
     );
   });
 
+  it('says that the check is ready through the announcer, and draws no status line of its own (UA-040)', async () => {
+    await open();
+    await check();
+    await waitFor(() => expect(announcements.polite).toEqual(['The check is ready.']));
+    expect(screen.queryByText('The check is ready.')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says nothing while the person only chooses the documents', async () => {
+    await open();
+    await paste();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(announcements.polite).toEqual([]);
+  });
+
   it('gives every item left out the sentence of its reason, its entity, its field and its detail', async () => {
     await open();
     await check();
@@ -278,7 +295,9 @@ describe('the import', () => {
       }),
     ).toHaveAttribute('href', '/catalogs/service/checkout-ui');
     expect(screen.getByTestId('import-open')).toHaveAttribute('href', '/catalogs');
-    expect(screen.getByText('Imported: 3 created, 2 updated.')).toHaveAttribute('role', 'status');
+    // The end state is said by the shell's announcer; the page draws no live region of its own.
+    await waitFor(() => expect(announcements.polite).toContain('Imported: 3 created, 2 updated.'));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('starts again with no documents', async () => {

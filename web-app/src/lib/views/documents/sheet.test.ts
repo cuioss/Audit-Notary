@@ -1,8 +1,23 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const navigation = vi.hoisted(() => ({
+  callback: null as null | ((navigation: unknown) => void),
+  goto: vi.fn(),
+}));
+
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: (callback: (navigation: unknown) => void) => {
+    navigation.callback = callback;
+  },
+  afterNavigate: () => {},
+  goto: navigation.goto,
+}));
+
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { status } from '../../stores/app';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
@@ -10,13 +25,19 @@ import { N1, N2, N3, N6, N7, N9, REPOSITORY, resetKit, useProfile, type Kit } fr
 
 /**
  * The document sheet of the generic lens against the `note-*` states of the `workshop` profile and against `read-only`
- * (AUN-TEST-1): reading, the draft, the save, every refusal with its text, the steps of the workflow, the earlier states.
+ * (AUN-TEST-1): reading, the draft, the save, every refusal with its text, the steps of the workflow, the earlier states,
+ * the question before a sheet with changes kept nowhere is left.
  */
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  navigation.callback = null;
+  navigation.goto.mockClear();
 });
 
-afterEach(resetKit);
+afterEach(() => {
+  resetKit();
+  clearAnnouncements();
+});
 
 /**
  * Opens a document of the lens.
@@ -224,6 +245,13 @@ describe('the draft and the save', () => {
       'Jordan Weber saved this document. What you did not change here is up to date.',
     );
     expect(summary()).toHaveValue('My own summary.');
+    // The end state is said by the shell's announcer; the sheet draws no live region of its own (UA-040).
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContain(
+        'Jordan Weber saved this document. What you did not change here is up to date.',
+      ),
+    );
+    expect(within(screen.getByTestId('document-sheet')).queryByRole('status')).toBeNull();
   });
 
   it('ignores an event for another document', async () => {
@@ -373,6 +401,61 @@ describe('the draft and the save', () => {
   });
 });
 
+describe('leaving the sheet (UA-029)', () => {
+  /** A move inside the app to the list of categories, as SvelteKit hands it to the guard. */
+  const leaving = () => ({
+    cancel: vi.fn(),
+    willUnload: false,
+    to: { url: new URL('http://x/categories') },
+  });
+
+  it('asks before a move inside the app while a change is kept nowhere yet, and stays or leaves as chosen', async () => {
+    await open('workshop', N3);
+    // The draft is still on its way: the change is kept nowhere yet.
+    vi.spyOn(apiClient, 'saveDraft').mockImplementation(() => new Promise(() => {}));
+    await type('Restore the nightly backup on a clean host.');
+    const first = leaving();
+    navigation.callback!(first);
+    expect(first.cancel).toHaveBeenCalled();
+    expect(await screen.findByText('Leave this page?')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('leave-stay'));
+    expect(navigation.goto).not.toHaveBeenCalled();
+    expect(summary()).toHaveValue('Restore the nightly backup on a clean host.');
+
+    navigation.callback!(leaving());
+    await fireEvent.click(await screen.findByTestId('leave-confirm'));
+    expect(navigation.goto).toHaveBeenCalledWith('/categories');
+  });
+
+  it('asks in the moment between the change and its draft', async () => {
+    await open('workshop', N3);
+    await type('Restore the nightly backup on a clean host.');
+    expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'changed');
+    const move = leaving();
+    navigation.callback!(move);
+    expect(move.cancel).toHaveBeenCalled();
+  });
+
+  it('lets the person go once the change is kept as the draft', async () => {
+    await open('workshop', N3);
+    await type('Restore the nightly backup on a clean host.');
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + 10);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'draft'),
+    );
+    const move = leaving();
+    navigation.callback!(move);
+    expect(move.cancel).not.toHaveBeenCalled();
+  });
+
+  it('does not ask on a sheet without changes', async () => {
+    await open('workshop', N3);
+    const move = leaving();
+    navigation.callback!(move);
+    expect(move.cancel).not.toHaveBeenCalled();
+  });
+});
+
 describe('what others do meanwhile', () => {
   it('refreshes a field nobody changed here, in place, and leaves the one that was changed', async () => {
     const before = await readOf('workshop', N3, {});
@@ -476,6 +559,10 @@ describe('the steps of the workflow', () => {
     expect(screen.queryByTestId('transition-test-note.submit')).toBeNull();
     expect(screen.getByTestId('step-up-note')).toHaveTextContent(
       'You confirm your identity once more before the release.',
+    );
+    // The new state is said once, by the shell's announcer (UA-040).
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContainEqual(expect.stringMatching(/ is now In review\.$/)),
     );
   });
 

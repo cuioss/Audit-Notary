@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import Button from '../../components/Button.svelte';
-  import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
@@ -13,7 +12,7 @@
   import type { Category, Created, JsonObject, JsonSchema } from '../../api/types';
   import { kindName } from '../../documents/categories';
   import { diffFields, validationOf } from '../../documents/fields';
-  import { guardLeaving } from '../../documents/leave';
+  import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { messagesStore, t } from '../../i18n';
@@ -106,8 +105,6 @@
     stepUp.cancel();
   });
   let created = $state(false);
-  let asking = $state(false);
-  let proceed: (() => void) | null = null;
 
   /** Whether the person changed the form from what it started with: only then is something lost by leaving. */
   let dirty = $derived(!jsonEqual(value, started));
@@ -131,14 +128,6 @@
             : filled
               ? $t('documents.new.prefilled')
               : $t('documents.new.clean'),
-  );
-
-  guardLeaving(
-    () => dirty && !created,
-    (go) => {
-      proceed = go;
-      asking = true;
-    },
   );
 
   async function save() {
@@ -177,12 +166,6 @@
       await tick();
       refused.some((error) => form?.focusField(error.pointer));
     }
-  }
-
-  function leave() {
-    asking = false;
-    proceed?.();
-    proceed = null;
   }
 </script>
 
@@ -290,22 +273,7 @@
   </Sheet>
 {/if}
 
-<Dialog
-  bind:open={asking}
-  title={$t('documents.new.leave.title')}
-  closeLabel={$t('common.close')}
-  onclose={() => (proceed = null)}
->
-  <p>{$t('documents.new.leave.body')}</p>
-  <div class="leave">
-    <Button onclick={() => (asking = false)} data-testid="leave-stay">
-      {$t('documents.new.leave.stay')}
-    </Button>
-    <Button variant="danger" onclick={leave} data-testid="leave-confirm">
-      {$t('documents.new.leave.confirm')}
-    </Button>
-  </div>
-</Dialog>
+<LeaveGuard dirty={() => dirty && !created} />
 
 <style>
   .muted {
@@ -329,13 +297,6 @@
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
     color: var(--color-text-muted);
-  }
-
-  .leave {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block-start: var(--space-5);
   }
 
   .status {

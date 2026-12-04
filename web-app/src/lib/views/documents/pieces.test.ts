@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConflictField, DocumentTransition, Revision, RevisionAt } from '../../api/types';
 import { messagesStore } from '../../i18n';
@@ -6,7 +7,9 @@ import { announcements, clearAnnouncements } from '../../shell/announcer.svelte'
 import { mockMessages } from '../../test/scenarioFetch';
 import CategoryListColumn from './CategoryListColumn.svelte';
 import ConflictPanel from './ConflictPanel.svelte';
+import DiffRecord from './DiffRecord.svelte';
 import DocumentListColumn from './DocumentListColumn.svelte';
+import type { ReleaseChange, ReleaseGroup } from './ReleaseFlow.svelte';
 import RevisionPicker from './RevisionPicker.svelte';
 import TransitionBar from './TransitionBar.svelte';
 import { resetKit } from './testkit';
@@ -474,5 +477,58 @@ describe('RevisionPicker', () => {
       await new Promise((resolve) => setTimeout(resolve, 80));
       expect(headingOf(again)).not.toHaveFocus();
     });
+  });
+});
+
+describe('DiffRecord (UA-044)', () => {
+  const groups: ReleaseGroup[] = [
+    {
+      key: 'data',
+      title: 'Data',
+      changes: [
+        {
+          key: 'summary',
+          pointer: '/summary',
+          label: 'Summary',
+          before: 'Rotate every 60 days.',
+          after: 'Rotate every 90 days.',
+        },
+        { key: 'title', pointer: '/title', label: 'Title', before: null, after: 'Key rotation' },
+      ],
+    },
+  ];
+  /** Draws one side of a change as its plain value. */
+  const value = createRawSnippet<[ReleaseChange, 'before' | 'after']>((change, side) => ({
+    render: () => `<span>${String(change()[side()])}</span>`,
+  }));
+
+  /** Draws the record and returns its removals and insertions. */
+  function record() {
+    render(DiffRecord, { groups, count: (count: number) => `${count} changes`, value });
+    const changes = screen.getByTestId('release-record');
+    return {
+      removed: Array.from(changes.querySelectorAll('del')),
+      added: Array.from(changes.querySelectorAll('ins')),
+    };
+  }
+
+  it('starts each side of a change with its word, which only a screen reader reads', () => {
+    const { removed, added } = record();
+    // The strike and the mark are not read out: the words say which side a value is.
+    expect(removed).toHaveLength(1);
+    expect(removed[0]).toHaveTextContent('Before: Rotate every 60 days.');
+    expect(within(removed[0]).getByText('Before:')).toHaveClass('sr-only');
+    expect(added).toHaveLength(2);
+    expect(added[0]).toHaveTextContent('After: Rotate every 90 days.');
+    expect(within(added[0]).getByText('After:')).toHaveClass('sr-only');
+    // A field that had no value before has no struck side, and its new value still says what it is.
+    expect(added[1]).toHaveTextContent('After: Key rotation');
+  });
+
+  it('says the words in German', () => {
+    messagesStore.set(mockMessages('de'));
+    const { removed, added } = record();
+    expect(removed[0]).toHaveTextContent('Vorher: Rotate every 60 days.');
+    expect(added[0]).toHaveTextContent('Nachher: Rotate every 90 days.');
   });
 });

@@ -38,6 +38,8 @@
    */
   let items = $state<Entry[] | null>(null);
   let failure = $state<string | null>(null);
+  /** Whether the notice of the configuration asks for attention: the calm figure of an empty daybook is left out then. */
+  let configurationAttention = $state(false);
 
   /**
    * An entry the list shows: an item with an address the app has a view for, or the end of a retention, which has no page
@@ -201,7 +203,7 @@
 </script>
 
 <DashboardPage title={$t('due.title')} intro={$t('due.intro')} testId="due-view">
-  <ConfigurationStartNotice />
+  <ConfigurationStartNotice bind:attention={configurationAttention} />
   {#if deleted}
     <div data-testid="due-deleted">
       <Notice
@@ -221,7 +223,9 @@
     <p class="due__loading">{$t('common.loading')}</p>
   {:else if items.length === 0}
     <div class="due__calm">
-      <MascotFigure pose="at-work" />
+      {#if !configurationAttention}
+        <MascotFigure pose="at-work" />
+      {/if}
       <EmptyState title={$t('due.empty')} body={$t('due.empty.body')} />
     </div>
   {:else}

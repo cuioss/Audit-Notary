@@ -29,6 +29,7 @@
   import { formatDateTime, formatTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { parseAddress } from '../../routes';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
   import ServiceNeeds from './ServiceNeeds.svelte';
@@ -80,7 +81,6 @@
   let saving = $state(false);
   let retiring = $state(false);
   let savedAt = $state<string | null>(null);
-  let announcement = $state('');
   /** Who saved the entry after this page read it, while the person has changes of their own. */
   let staleBy = $state<string | null>(null);
   /** Whether the form is gone: a request that returns later navigates nowhere. */
@@ -140,7 +140,7 @@
       }
       held = null;
       adopt(read);
-      if (!mine && by) announcement = $t('catalogs.saved-by-other', { name: by.name });
+      if (!mine && by) announce($t('catalogs.saved-by-other', { name: by.name }));
     });
   });
 
@@ -154,7 +154,7 @@
       adopt(read);
       const by = read.history[0]?.by;
       if (by && by.pseudonym !== get(session)?.user.pseudonym) {
-        announcement = $t('catalogs.saved-by-other', { name: by.name });
+        announce($t('catalogs.saved-by-other', { name: by.name }));
       }
     });
   });
@@ -244,7 +244,7 @@
       errors = null;
       // What was typed and not saved is dropped with the retirement: a retired entry reads only.
       value = copy(baseline);
-      announcement = $t('catalogs.retire.done', { name });
+      announce($t('catalogs.retire.done', { name }));
       onchanged();
       // Retire went with the retirement: the notice that the entry is retired takes the focus, else the sheet's heading.
       void focusAfter(
@@ -353,7 +353,6 @@
     {#if effective && entry && catalog === 'service'}
       <ServiceNeeds {entry} {effective} {stored} />
     {/if}
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     {#snippet status()}
       <div class="status">

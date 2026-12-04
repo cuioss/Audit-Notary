@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import PersonsView from './PersonsView.svelte';
 
@@ -11,6 +12,7 @@ import PersonsView from './PersonsView.svelte';
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 /** Opens the page and waits for the table. */
@@ -219,7 +221,10 @@ describe('adding persons', () => {
         },
       ]),
     );
-    expect(await screen.findByText('2 persons were added.')).toHaveAttribute('role', 'status');
+    // The confirmation stays visible, and the shell's announcer says it once.
+    expect(await screen.findByTestId('persons-done')).toHaveTextContent('2 persons were added.');
+    expect(screen.getByTestId('persons-done')).not.toHaveAttribute('role');
+    await waitFor(() => expect(announcements.polite).toContain('2 persons were added.'));
     await waitFor(() =>
       expect(screen.getByTestId('person-p-5c2d19')).toHaveTextContent('Nadia Kovac'),
     );
@@ -482,7 +487,16 @@ describe('erasing a person', () => {
     const kit = await open();
     await ask();
     await fireEvent.click(screen.getByTestId('erase-confirm'));
-    expect(await screen.findByText('Jordan Weber is erased.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByTestId('persons-done')).toHaveTextContent('Jordan Weber is erased.');
+    await waitFor(() => expect(announcements.polite).toContain('Jordan Weber is erased.'));
+    // The confirmation stays as plain text: the page keeps no live region of its own (UA-040). A dialog draws regions
+    // of its own for the time it is open; they are not the page's.
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(
+      Array.from(document.querySelectorAll('[aria-live]')).filter(
+        (region) => !region.closest('dialog'),
+      ),
+    ).toEqual([]);
     expect(sentTo(kit, 'POST /api/v1/directory/erasures')).toEqual([{ pseudonym: 'p-2b7f10' }]);
     await waitFor(() => expect(screen.queryByTestId('person-p-2b7f10')).toBeNull());
     expect(kit.scenario.state()).toBe('person-erased');

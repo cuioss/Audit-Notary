@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATALOGS } from '../../api/types';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
@@ -107,6 +108,64 @@ describe('the entries of a catalog', () => {
     expect(list.querySelectorAll('li')).toHaveLength(2);
     await fireEvent.input(screen.getByLabelText('Filter by name'), { target: { value: 'zzz' } });
     expect(await screen.findByText('No entry matches')).toBeInTheDocument();
+  });
+
+  describe('the count while filtering (UA-042)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    /** Opens the services with real timers, then takes over the clock for the filter. */
+    async function openServices() {
+      await useProfile('catalog-admin');
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      await screen.findByTestId('entry-list');
+      vi.useFakeTimers();
+    }
+
+    const filter = (value: string) =>
+      fireEvent.input(screen.getByLabelText('Filter by name'), { target: { value } });
+
+    it('says in the head how many of the entries the filter shows, and the whole count without it', async () => {
+      await openServices();
+      await filter('REPORT');
+      expect(screen.getByText('2 of 8 entries')).toBeInTheDocument();
+      expect(screen.queryByText('8 entries')).toBeNull();
+      await filter('');
+      expect(screen.getByText('8 entries')).toBeInTheDocument();
+    });
+
+    it('says the count politely once the person stops typing', async () => {
+      await openServices();
+      await filter('REP');
+      await vi.advanceTimersByTimeAsync(300);
+      await filter('REPORT');
+      await vi.advanceTimersByTimeAsync(300);
+      // Nothing is said while the person is still typing: no state in between.
+      expect(announcements.polite).toEqual([]);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(announcements.polite).toEqual(['2 of 8 entries']);
+      expect(announcements.assertive).toEqual([]);
+    });
+
+    it('says that no entry matches and how to see more', async () => {
+      await openServices();
+      await filter('zzz');
+      await vi.advanceTimersByTimeAsync(600);
+      expect(announcements.polite).toEqual(['No entry matches. Change the filter to see more.']);
+    });
+
+    it('says it in German', async () => {
+      await useProfile('catalog-admin', 'de');
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      await screen.findByTestId('entry-list');
+      vi.useFakeTimers();
+      await fireEvent.input(screen.getByLabelText('Nach Namen filtern'), {
+        target: { value: 'REPORT' },
+      });
+      expect(screen.getByText('2 von 8 Einträgen')).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(announcements.polite).toEqual(['2 von 8 Einträgen']);
+    });
   });
 
   it('offers New as a link with the right to administer the catalogs', async () => {

@@ -135,6 +135,56 @@ describe('the document list', () => {
     expect(await screen.findByText('No document matches')).toBeInTheDocument();
   });
 
+  describe('the count of a filter, said by the announcer (UA-041)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    /** Opens the list with real timers, then takes over the clock for the filters. */
+    async function openList() {
+      await useProfile();
+      render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+      await screen.findByTestId('document-list');
+      vi.useFakeTimers();
+    }
+
+    const typeTitle = (value: string) =>
+      fireEvent.input(screen.getByLabelText('Filter by title'), { target: { value } });
+
+    it('says once, politely, how many documents match when the person stops typing', async () => {
+      await openList();
+      await typeTitle('K');
+      await vi.advanceTimersByTimeAsync(300);
+      await typeTitle('KEY');
+      await vi.advanceTimersByTimeAsync(300);
+      await typeTitle('KEY ROT');
+      await vi.advanceTimersByTimeAsync(300);
+      // Nothing is said while the person is still typing: no state in between.
+      expect(announcements.polite).toEqual([]);
+      await vi.advanceTimersByTimeAsync(300);
+      const shown = screen.getByTestId('document-list').querySelectorAll('li').length;
+      expect(announcements.polite).toEqual([
+        shown === 1 ? 'One document matches.' : `${shown} documents match.`,
+      ]);
+      expect(announcements.assertive).toEqual([]);
+    });
+
+    it('says the count of a chosen state', async () => {
+      await openList();
+      await fireEvent.change(screen.getByTestId('filter-state'), {
+        target: { value: 'released' },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(announcements.polite).toEqual(['2 documents match.']);
+    });
+
+    it('says that no document matches and how to see more', async () => {
+      await openList();
+      await typeTitle('zzz');
+      await vi.advanceTimersByTimeAsync(600);
+      expect(announcements.polite).toEqual(['No document matches. Change the filter to see more.']);
+    });
+  });
+
   it('offers New as a link for a person who may edit, and as an act that says why not for one who may not', async () => {
     await useProfile();
     const edit = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });

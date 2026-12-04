@@ -32,6 +32,7 @@
     personStateKey,
   } from '../../directory/directory';
   import { t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
@@ -74,7 +75,8 @@
   let query = $state('');
   /** The directory is kept in the organisation's own source: nothing was changed here. */
   let managed = $state(false);
-  let announcement = $state('');
+  /** The confirmation of the last act (erased, added): it stays visible, and the announcer says it once. */
+  let confirmation = $state('');
 
   let rows = $state<Row[]>([blank()]);
   /** The server's field errors of the last entry, by the key of the row and the pointer inside it. */
@@ -151,6 +153,16 @@
     );
   }
 
+  /**
+   * Shows the confirmation of an act and has the announcer say it: the end state, once.
+   *
+   * @param text the confirmation
+   */
+  function tellDone(text: string) {
+    confirmation = text;
+    announce(text);
+  }
+
   function ask(person: PersonSummary) {
     if (!hasName(person)) return;
     target = person;
@@ -164,11 +176,11 @@
     erasing = true;
     failure = null;
     managed = false;
-    announcement = '';
+    confirmation = '';
     const position = shown.findIndex((shownPerson) => shownPerson.pseudonym === person.pseudonym);
     try {
       await apiClient.erasePerson(person.pseudonym);
-      announcement = $t('directory.persons.erased', { name: person.name });
+      tellDone($t('directory.persons.erased', { name: person.name }));
       await read(query);
       focusAfterErasure(position);
     } catch (error) {
@@ -242,7 +254,7 @@
     adding = true;
     failure = null;
     managed = false;
-    announcement = '';
+    confirmation = '';
     rowErrors = {};
     const sent = entered.map((row) => row.key);
     const persons: PersonDraft[] = entered.map((row) => ({
@@ -253,7 +265,7 @@
     const sentText = new Map(entered.map((row) => [row.key, rowText(row)]));
     try {
       const answer = await apiClient.createPersons(persons);
-      announcement = $t('directory.persons.added', { count: answer.persons.length });
+      tellDone($t('directory.persons.added', { count: answer.persons.length }));
       // A row typed or changed while the request waited is not sent and stays.
       const rest = rows.filter((row) => sentText.get(row.key) !== rowText(row));
       rows = rest.length === 0 ? [blank()] : rest;
@@ -361,10 +373,8 @@
       </div>
     {/if}
   </div>
-  {#if announcement}
-    <p class="persons__done" role="status" aria-live="polite" data-testid="persons-done">
-      {announcement}
-    </p>
+  {#if confirmation}
+    <p class="persons__done" data-testid="persons-done">{confirmation}</p>
   {/if}
 
   <section

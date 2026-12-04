@@ -10,9 +10,12 @@
   /**
    * The landing of every logout, `/signed-out`, outside the shell (UC-ACC-2, rest-api.adoc, Addresses Outside the
    * Shell): the session of this browser has ended, and one act starts the login again with `return=/`. Opening the
-   * page needs no session and creates none. A calm surface: the notary stands beside the words.
+   * page needs no session and creates none. A calm surface: the notary stands beside the words, except while the frame
+   * shows the notice of local test accounts, which asks for attention and which the calm figure would contradict.
    */
   let provider = $derived(loginProviderOf($status));
+  /** Whether the frame's notice of local test accounts (tone attention) stands above the page. */
+  let attention = $derived(provider === 'local');
 </script>
 
 <GateFrame>
@@ -22,7 +25,9 @@
     testId="signed-out-view"
   >
     <div class="signed-out">
-      <MascotFigure pose="done" />
+      {#if !attention}
+        <MascotFigure pose="done" />
+      {/if}
       <Link
         href={loginStartAddress(provider, '/')}
         look="primary"

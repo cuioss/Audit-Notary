@@ -19,11 +19,13 @@
   import { actionsOn, fieldLabel, kindName, transitionName } from '../../documents/categories';
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { documentHistory, versionOfTag } from '../../documents/history';
+  import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import { saveLabel } from '../../documents/saveLabel';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { formatDate, formatDateTime, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { formatAddress } from '../../routes';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -39,7 +41,8 @@
    *
    * What every document sheet shares (the draft, the save, the conflicts, the step-up, the refresh) is the document
    * controller's; the sheet keeps what is the document's: the form, the steps, the words. It reads nothing itself: the
-   * view hands it the read and reads it again when the sheet asks (`onrefresh`).
+   * view hands it the read and reads it again when the sheet asks (`onrefresh`). While it holds changes that are kept
+   * nowhere yet, leaving it asks first (`LeaveGuard`).
    */
   interface Props {
     /** The document as read: the current state, or with `at` an earlier one. */
@@ -92,7 +95,6 @@
     aside,
   }: Props = $props();
 
-  let announcement = $state('');
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
   let missingShown = $state(true);
@@ -130,9 +132,17 @@
     onsaved: () => onrefresh(),
     onrefresh: () => onrefresh(),
     onremote: ({ by }) => {
-      announcement = $t('documents.saved-by-other', { name: by.name });
+      announce($t('documents.saved-by-other', { name: by.name }));
     },
   });
+  /**
+   * Whether the sheet holds changes that are kept nowhere yet: edits whose draft is not confirmed kept, including the
+   * moment between the last change and the draft (`DRAFT_DELAY_MS`). The departure for the identity provider keeps the
+   * draft before it leaves, so it is not asked about.
+   */
+  function unkept(): boolean {
+    return controller.dirty && !controller.leaving && controller.saveState !== 'draft';
+  }
   /** Whether the person's own draft came back with the document, and when it was kept. */
   const restored = untrack(() => (canEdit && !doc.frozen ? doc.draft : null));
 
@@ -253,10 +263,12 @@
         askSave = transition;
       } else if (result.kind === 'transitioned') {
         askSave = null;
-        announcement = $t('documents.transition.done', {
-          title: doc.title,
-          state: $t(`workflow.${result.state}`),
-        });
+        announce(
+          $t('documents.transition.done', {
+            title: doc.title,
+            state: $t(`workflow.${result.state}`),
+          }),
+        );
       }
     } finally {
       busy = null;
@@ -479,7 +491,7 @@
     onchange={(next) => controller.setValue(next)}
     testId="document-form"
   />
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
+  <LeaveGuard dirty={unkept} />
 
   {#snippet status()}
     <div class="status" bind:this={statusEl}>

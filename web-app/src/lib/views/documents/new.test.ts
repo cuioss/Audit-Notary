@@ -197,6 +197,27 @@ describe('leaving the page', () => {
     expect(navigation.goto).toHaveBeenCalledWith('/categories');
   });
 
+  it('asks with the one shared leave question, not with a copy of its own (UA-030)', async () => {
+    await open();
+    await screen.findByTestId('new-document-sheet');
+    await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
+    navigation.callback!({
+      cancel: vi.fn(),
+      willUnload: false,
+      to: { url: new URL('http://x/categories') },
+    });
+    expect(await screen.findByText('Leave this page?')).toBeInTheDocument();
+    // The question is drawn once, by the mounted LeaveGuard: its acts stand in the guard's row of acts, the way out
+    // first, then the danger act.
+    expect(screen.getAllByTestId('leave-confirm')).toHaveLength(1);
+    const acts = screen.getByTestId('leave-stay').closest('.leave__acts');
+    expect(acts).not.toBeNull();
+    expect(acts).toContainElement(screen.getByTestId('leave-confirm'));
+    expect(
+      screen.getByText('What you typed is not saved anywhere yet. If you leave, it is lost.'),
+    ).toBeInTheDocument();
+  });
+
   it('does not ask while the form is empty', async () => {
     await open();
     await screen.findByTestId('new-document-sheet');

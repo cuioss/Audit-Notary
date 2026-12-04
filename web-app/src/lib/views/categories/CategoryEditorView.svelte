@@ -337,8 +337,9 @@
         {#if kindId}
           <section class="section" aria-labelledby="definition-form">
             <!-- Folded: the form of a document type is long, and the output it feeds comes next. It stays drawn, so the
-                 sample data typed into it is kept while it is folded. -->
-            <Disclosure testId="definition-form-fold">
+                 sample data typed into it is kept while it is folded. Its title is a section heading like the others,
+                 so the outline of the page keeps it. -->
+            <Disclosure heading={2} testId="definition-form-fold">
               {#snippet summary()}
                 <span class="section__title section__title--fold" id="definition-form">
                   {$t('definition.form.title', { kind: kindName(words, id, kindId) })}

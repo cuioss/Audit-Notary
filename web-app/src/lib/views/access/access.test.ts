@@ -199,6 +199,18 @@ describe('SignedOutView', () => {
     expect(screen.getByText('This installation uses local test accounts')).toBeInTheDocument();
   });
 
+  it('shows the calm figure only while no notice asking for attention stands above it (design question 5)', async () => {
+    await outside('workshop');
+    const calm = render(SignedOutView);
+    expect(calm.container.querySelector('.mascot')).not.toBeNull();
+    calm.unmount();
+    // The notice of local test accounts asks for attention: the figure would contradict it.
+    await outside('local');
+    const { container } = render(SignedOutView);
+    expect(screen.getByText('This installation uses local test accounts')).toBeInTheDocument();
+    expect(container.querySelector('.mascot')).toBeNull();
+  });
+
   it('is written in German', async () => {
     await outside('workshop');
     currentLocale.set('de');

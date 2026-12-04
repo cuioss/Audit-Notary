@@ -25,6 +25,7 @@
     sizeParts,
   } from '../../directory/directory';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import WizardPage from '../../templates/WizardPage.svelte';
@@ -51,7 +52,6 @@
   let invalid = $state<number | null>(null);
   /** The server's limit when it refused the size, in bytes. */
   let limit = $state<number | null>(null);
-  let announcement = $state('');
   let pastes = 0;
   /** The heading of the step shown: it takes the focus when the step changes. */
   let stepHeading: HTMLElement | undefined = $state();
@@ -140,13 +140,14 @@
       step = next;
       // The act that was pressed is gone with its step: the heading of the new step takes the focus.
       void focusAfter(() => stepHeading);
-      announcement =
+      announce(
         next === 'done'
           ? $t('import.done.announce', {
               created: result.created.length,
               updated: result.updated.length,
             })
-          : $t('import.preview.announce');
+          : $t('import.preview.announce'),
+      );
     } catch (error) {
       if (isApiError(error) && error.outcome === 'VALIDATION') {
         const first = error.errors.find((item) => /^\/documents\/\d+/.test(item.pointer));
@@ -192,7 +193,6 @@
     step = 'choose';
     result = null;
     failure = notice;
-    announcement = '';
     void focusAfter(() => stepHeading);
   }
 
@@ -452,7 +452,6 @@
         {/if}
       </section>
     {/if}
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     <div class="import__acts" data-testid="import-acts">
       {#if step === 'choose'}

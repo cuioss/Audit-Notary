@@ -14,6 +14,7 @@ vi.mock('$app/navigation', () => ({
   goto: navigation.goto,
 }));
 
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
 
@@ -30,6 +31,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetKit();
+  clearAnnouncements();
 });
 
 /** Opens the address of an entry. */
@@ -450,7 +452,24 @@ describe('retiring an entry', () => {
     await waitFor(() =>
       expect(kit.requests).toContain('POST /api/v1/catalogs/service/customer-portal/retirement'),
     );
-    expect(await screen.findByText('Customer Portal is retired.')).toBeInTheDocument();
+    // The end state is said by the shell's announcer, not by a live region of the sheet.
+    await waitFor(() => expect(announcements.polite).toContain('Customer Portal is retired.'));
+  });
+
+  it('keeps no live region of its own for the end state (UA-040)', async () => {
+    await openEntry('service', 'customer-portal');
+    await fireEvent.click(screen.getByTestId('retire-entry'));
+    await fireEvent.click(await screen.findByTestId('retire-confirm'));
+    await waitFor(() => expect(announcements.polite).toContain('Customer Portal is retired.'));
+    // Said once, by the announcer: the sheet neither repeats the sentence nor draws a status line.
+    expect(screen.queryByText('Customer Portal is retired.')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    // A dialog draws regions of its own for the time it is open; they are not the sheet's.
+    expect(
+      Array.from(document.querySelectorAll('[aria-live]')).filter(
+        (region) => !region.closest('dialog'),
+      ),
+    ).toEqual([]);
   });
 
   it('changes nothing when the person cancels', async () => {
@@ -555,9 +574,11 @@ describe('an entry that someone else saved', () => {
         'Takes payments for the web shop and talks to the payment provider.',
       ),
     );
-    expect(
-      screen.getByText('Jordan Weber saved this entry. What you see is up to date.'),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(announcements.polite).toContain(
+        'Jordan Weber saved this entry. What you see is up to date.',
+      ),
+    );
     expect(screen.queryByTestId('stale-notice')).toBeNull();
   });
 
