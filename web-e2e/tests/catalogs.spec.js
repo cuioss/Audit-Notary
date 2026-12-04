@@ -892,7 +892,8 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await login(page, entryAddress('service', 'payment-api'));
     const needs = page.getByTestId('needs-table');
     await expect(page.getByTestId('service-needs')).toContainText('Effective protection needs');
-    await expect(needs.getByRole('columnheader')).toHaveText([
+    // The kit table takes its heads out of the tree below 40 rem, and the sheet column is narrower.
+    await expect(needs.getByRole('columnheader', { includeHidden: true })).toHaveText([
       'Dimension',
       'Stored on the service',
       'Effective',
@@ -1036,12 +1037,10 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await expect(page.getByTestId('needs-confidentiality')).toContainText('Vertraulichkeit');
     await expect(page.getByTestId('needs-integrity')).toContainText('Integrität');
     await expect(page.getByTestId('needs-availability')).toContainText('Verfügbarkeit');
-    await expect(page.getByTestId('needs-table').getByRole('columnheader')).toHaveText([
-      'Schutzziel',
-      'Am Dienst hinterlegt',
-      'Wirksam',
-      'Bestimmt durch',
-    ]);
+    // The kit table takes its heads out of the tree below 40 rem, and the sheet column is narrower.
+    await expect(
+      page.getByTestId('needs-table').getByRole('columnheader', { includeHidden: true }),
+    ).toHaveText(['Schutzziel', 'Am Dienst hinterlegt', 'Wirksam', 'Bestimmt durch']);
     await expect(page.getByTestId('needs-confidentiality')).toContainText('Normal');
     await expect(page.getByTestId('cycle-notice')).toContainText(
       'Dienste hängen im Kreis voneinander ab',
