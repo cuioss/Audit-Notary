@@ -652,8 +652,9 @@ xref:category-samm.adoc#AUN-SAMM-7[AUN-SAMM-7]
 |The page of one service in the lens *Threat models*: `{"today", "service": {"id", "name", "lifecycle", "retired", "owner",
 "protectionNeed", "reviewInterval"}, "reviewIntervals", "models": [{"model", "document", "title", "address", "state",
 "version", "lastReview", "daysSinceReview", "reviewDue", "dueInDays", "status", "threats", "requested", "updatedAt"}],
-"drafts": [{"recipe", "step", "at"}]}`: the threat models of the service (none is a service without a model), the review
-intervals of the kind and the person's own unfinished recipe drafts. The first column of the lens is the answer of
+"drafts": [{"recipe", "title", "step", "at"}]}`: the threat models of the service (none is a service without a model), the
+review intervals of the kind and the person's own unfinished recipe drafts, each with the title of its recipe in the
+language of the request. The first column of the lens is the answer of
 `GET /api/v1/reports/threat-evaluation`, which this request does not repeat. The exact body is in <<_threat_model_service>>
 |`404 NOT_FOUND` for a service that is in no catalog; `403 FORBIDDEN` without `read` on `threat-models`. Served from the
 last fetched state while the Git server is unreachable
@@ -3136,12 +3137,13 @@ with the members `document`, `title`, `requested` and `updatedAt`):
       "threats": { "total": 9, "open": 3, "untreated": 2, "transferred": 1 },
       "requested": false, "updatedAt": "2026-06-02T09:30:00Z" }
   ],
-  "drafts": [ { "recipe": "stride", "step": 2, "at": "2026-11-25T16:10:00Z" } ]
+  "drafts": [ { "recipe": "stride", "title": "STRIDE, step by step", "step": 2, "at": "2026-11-25T16:10:00Z" } ]
 }
 ----
 
 `models` is ordered as the evaluation orders its rows. `drafts` are the person's own unfinished recipes for this service
-(<<_threat_model_recipe_draft>>); a service without a model answers `"models": []`. A retired service
+(<<_threat_model_recipe_draft>>); `title` is the title of the recipe in the language of the request, as
+<<_threat_model_recipes>> resolves it. A service without a model answers `"models": []`. A retired service
 (`"retired": true`) keeps its models readable and gets no new one (`409 SERVICE_RETIRED` on the create). The members of a
 row are computed as in <<_threat_evaluation>>; a model that was never released has the `null`s of its `unreleased` row.
 
