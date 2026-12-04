@@ -136,10 +136,10 @@
     margin-block-start: var(--space-2);
   }
 
-  /* On the phone the one act is the width of the form: a target to hit with a thumb. */
+  /* On the phone the one act is the width of the form (a column stretches it): a target to hit with a thumb. */
   @media (max-width: 767px) {
-    .login__acts :global(.btn) {
-      flex: 1 1 auto;
+    .login__acts {
+      flex-direction: column;
     }
   }
 </style>

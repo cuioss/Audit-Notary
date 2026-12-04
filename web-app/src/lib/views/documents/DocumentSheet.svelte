@@ -97,7 +97,6 @@
 
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
-  let missingShown = $state(true);
   /** What the step-up dialog asks to confirm: a save, or a step of the workflow. */
   let confirming = $state<{ act: string; lede: string }>({ act: '', lede: '' });
   let form: SchemaForm | undefined = $state();
@@ -164,9 +163,13 @@
   onMount(() => (reading ? undefined : controller.watch()));
   onDestroy(() => controller.destroy());
 
-  // A new refusal for empty mandatory fields shows its list again.
-  $effect(() => {
-    if (controller.missing.length > 0) missingShown = true;
+  /**
+   * Whether the list of empty mandatory fields shows: every refusal for them (a new list from the controller) shows it
+   * again, and "back to editing" hides it until the next one.
+   */
+  let missingShown = $derived.by(() => {
+    void controller.missing;
+    return true;
   });
 
   let frozen = $derived(controller.readonlyReason === 'frozen' && !switchedOff && reading === null);

@@ -308,7 +308,7 @@
             <ul class="problems" data-testid="activation-problems">
               {#each refusal.problems as problem, index (index)}
                 <li>
-                  <Link href={editAddress(id, problem.file)}>
+                  <Link href={editAddress(id, problem.file)} touchTarget>
                     {nameOf(problem.file)}
                   </Link>
                   {#if problem.line !== null}
@@ -397,7 +397,7 @@
                     </li>
                   {/if}
                   {#if changes > 0}
-                    <li class="check" class:check--open={totals.failing > 0}>
+                    <li class={['check', totals.failing > 0 && 'check--open']}>
                       <Icon name={totals.failing > 0 ? 'state.open' : 'state.done'} size={16} />
                       <span>
                         {totals.failing > 0
@@ -562,15 +562,6 @@
   .problems__place {
     margin-inline: var(--space-2);
     font-weight: var(--weight-medium);
-  }
-
-  /* The link to the file of a problem is a target: 44 px on a phone (AUN-WEB-2). */
-  @media (max-width: 767px) {
-    .problems :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
   }
 
   .delivered {

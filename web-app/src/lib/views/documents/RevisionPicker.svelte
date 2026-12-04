@@ -147,7 +147,7 @@
       <p class="revisions__note">{$t('documents.revision.truncated')}</p>
     {/if}
     {#if reading}
-      <Link href={addressOf(null)} data-testid="revision-back">
+      <Link href={addressOf(null)} touchTarget data-testid="revision-back">
         {$t('documents.revision.back')}
       </Link>
     {/if}
@@ -170,13 +170,5 @@
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
     color: var(--color-text-muted);
-  }
-
-  @media (max-width: 599px) {
-    .revisions :global(a.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
   }
 </style>

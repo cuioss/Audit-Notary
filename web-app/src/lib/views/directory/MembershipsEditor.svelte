@@ -128,6 +128,7 @@
       disabledReason={memberships.length >= MAX_MEMBERSHIPS
         ? $t('directory.membership.limit', { count: MAX_MEMBERSHIPS })
         : null}
+      reasonAlign="start"
       onclick={add}
       data-testid="{testId}-add"
     >
@@ -170,15 +171,5 @@
   .memberships__add {
     display: flex;
     align-items: flex-start;
-  }
-
-  .membership__act :global(.btn-with-reason),
-  .memberships__add :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .membership__act :global(.btn__reason),
-  .memberships__add :global(.btn__reason) {
-    text-align: start;
   }
 </style>

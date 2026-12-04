@@ -76,8 +76,6 @@
   /** Another administrator activated a new version while this page was open. */
   let activatedMeanwhile = $state<ActiveVersion | null>(null);
   let copying = $state(false);
-  /** The sample data of the form of the document type shown: typed into the form, never saved. */
-  let sample = $state<JsonObject>({});
   /** The commit of the active version the page started from. */
   let knownCommit: string | null = null;
 
@@ -118,10 +116,13 @@
     definition?.files.find((candidate) => candidate.type === 'schema' && candidate.kind === kindId),
   );
   let schema = $derived(schemaFile ? parseSchema(editor.texts[schemaFile.path]) : null);
-  // Another document type is another form: the sample of the last is not its data.
-  $effect.pre(() => {
+  /**
+   * The sample data of the form of the document type shown: typed into the form, never saved. Another document type is
+   * another form, so the sample starts empty again with it.
+   */
+  let sample: JsonObject = $derived.by(() => {
     void kindId;
-    untrack(() => (sample = {}));
+    return {};
   });
 
   function addressOf(path: string): string {

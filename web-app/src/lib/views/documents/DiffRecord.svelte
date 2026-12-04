@@ -48,9 +48,11 @@
       <ul class="changes">
         {#each group.changes as change (change.key)}
           <li
-            class="change"
-            class:change--bare={change.label === ''}
-            class:change--short={shortLabels}
+            class={[
+              'change',
+              change.label === '' && 'change--bare',
+              shortLabels && 'change--short',
+            ]}
           >
             {#if change.label !== ''}
               <span class="change__question">{change.label}</span>
@@ -180,11 +182,6 @@
     .change {
       grid-template-columns: 1fr;
       gap: var(--space-1);
-    }
-
-    /* The summary of a group of the record is a target: 44 px on a phone (AUN-WEB-2). */
-    .record :global(.disclosure__summary) {
-      min-block-size: 44px;
     }
   }
 </style>

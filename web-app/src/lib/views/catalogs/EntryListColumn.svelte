@@ -64,7 +64,7 @@
   }
 </script>
 
-<div class="column" class:column--object={object}>
+<div class={['column', object && 'column--object']}>
   <ColumnHead kind="catalog" kindLabel={$t('lens.catalogs')} {title} href="/catalogs/{catalog}">
     {#snippet meta()}
       {#if entries !== null}
@@ -81,7 +81,12 @@
         {$t('catalogs.new', { kind })}
       </Link>
     {:else}
-      <Button icon="act.next" disabledReason={$t('catalogs.no-right')} data-testid="new-entry">
+      <Button
+        icon="act.next"
+        disabledReason={$t('catalogs.no-right')}
+        reasonAlign="start"
+        data-testid="new-entry"
+      >
         {$t('catalogs.new', { kind })}
       </Button>
     {/if}
@@ -144,15 +149,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     padding-block: var(--space-3);
-  }
-
-  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
-  .column__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .column__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .column__filter {

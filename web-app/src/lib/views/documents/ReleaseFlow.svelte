@@ -365,7 +365,7 @@
         <h2 class="section__title" id="release-what">
           {released ? $t('release.sealed') : $t('release.what')}
         </h2>
-        <div class="stage" class:stage--done={!!released}>
+        <div class={['stage', released && 'stage--done']}>
           {@render stage(released)}
           {#if released && mascot}
             <div class="stage__mascot"><MascotFigure pose="done" /></div>
@@ -436,7 +436,7 @@
               <h2 class="margin__title">{$t('release.check')}</h2>
               <ul class="checks">
                 {#each checks as check (check.key)}
-                  <li class="check" class:check--open={check.open}>
+                  <li class={['check', check.open && 'check--open']}>
                     <Icon name={check.icon} size={16} />
                     <span>{check.text}</span>
                   </li>

@@ -133,7 +133,7 @@
   let grouped = $derived.by(() => {
     const result: { group: Group; days: { date: string; items: Entry[] }[] }[] = [];
     if (!items) return result;
-    const sorted = [...items].sort((a, b) => a.due.localeCompare(b.due));
+    const sorted = items.toSorted((a, b) => a.due.localeCompare(b.due));
     for (const group of GROUPS) {
       const inGroup = sorted.filter((item) => groupOf(daysFrom(item.due, $now)) === group);
       if (inGroup.length === 0) continue;
@@ -238,8 +238,10 @@
           {#each grouped as { group, days } (group)}
             <section class="daybook__group" aria-labelledby="due-{group}">
               <h2
-                class="daybook__group-title"
-                class:daybook__group-title--overdue={group === 'overdue'}
+                class={[
+                  'daybook__group-title',
+                  group === 'overdue' && 'daybook__group-title--overdue',
+                ]}
                 id="due-{group}"
               >
                 {$t(`due.group.${group}`)}
@@ -272,6 +274,7 @@
                             {:else}
                               <Link
                                 href={item.address}
+                                touchTarget="flush"
                                 aria-label={$t('due.open', { title: titleOf(item) })}
                               >
                                 {titleOf(item)}
@@ -514,15 +517,6 @@
     .entry__when {
       grid-column: 2;
       padding-block-start: 0;
-    }
-  }
-
-  /* The link of an entry has the 44 px of a target on a phone, also when its title is one line. */
-  @media (max-width: 767px) {
-    .entry__title :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--control-height);
     }
   }
 </style>

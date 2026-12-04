@@ -307,6 +307,7 @@
         <div class="import__pick">
           <Button
             disabledReason={pasted.trim() === '' ? $t('import.paste.nothing') : null}
+            reasonAlign="start"
             onclick={addPasted}
             data-testid="import-paste-add"
           >
@@ -522,14 +523,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-  }
-
-  .import__pick :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .import__pick :global(.btn__reason) {
-    text-align: start;
   }
 
   .documents {

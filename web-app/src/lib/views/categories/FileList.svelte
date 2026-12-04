@@ -37,17 +37,20 @@
 <nav aria-label={label} data-testid="file-list">
   <ul class="files">
     {#each files as file (file.path)}
-      <li class="files__item" class:files__item--current={file.path === current}>
+      <li class={['files__item', file.path === current && 'files__item--current']}>
         <Link
           href={addressOf(file.path)}
           quiet
+          touchTarget
           aria-current={file.path === current ? 'page' : undefined}
           data-testid="file-{file.path}"
         >
-          <span class="files__name">{file.label}</span>
-          {#if file.errors > 0}
-            <ReasonBadge label={$t('definition.files.errors', { count: file.errors })} />
-          {/if}
+          <span class="files__label">
+            <span class="files__name">{file.label}</span>
+            {#if file.errors > 0}
+              <ReasonBadge label={$t('definition.files.errors', { count: file.errors })} />
+            {/if}
+          </span>
         </Link>
       </li>
     {/each}
@@ -62,29 +65,28 @@
     list-style: none;
   }
 
-  .files__item :global(.link) {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: 32px;
-    padding-block: var(--space-1);
+  /*
+   * The link is quiet, so it takes the ink of its item; its target is 32 px high (44 px under the phone trigger,
+   * `touchTarget`), and the line under it marks the file shown.
+   */
+  .files__item {
+    --link-min-block-size: 32px;
+    --link-quiet-hover-color: var(--color-text-primary);
+
+    display: flex;
     border-block-end: 2px solid transparent;
     color: var(--color-text-secondary);
   }
 
-  .files__item :global(.link:hover) {
-    color: var(--color-text-primary);
-  }
-
-  .files__item--current :global(.link) {
+  .files__item--current {
     color: var(--color-text-primary);
     font-weight: var(--weight-semibold);
     border-block-end-color: var(--color-brand);
   }
 
-  @media (max-width: 767px) {
-    .files__item :global(.link) {
-      min-block-size: 44px;
-    }
+  .files__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 </style>

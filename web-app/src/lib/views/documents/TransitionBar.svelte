@@ -100,6 +100,7 @@
               busy={busy === transition.id}
               onclick={() => onact(transition)}
               disabledReason={reasonOf(transition)}
+              reasonAlign="start"
               data-testid="transition-{transition.id}"
             >
               {actOf(transition)}
@@ -163,15 +164,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-  }
-
-  /* A step that is disabled and its reason stand at the start of the line, like the enabled step. */
-  .bar__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .bar__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .missing__acts {

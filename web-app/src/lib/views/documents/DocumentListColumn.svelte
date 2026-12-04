@@ -83,7 +83,7 @@
   }
 </script>
 
-<div class="column" class:column--object={object}>
+<div class={['column', object && 'column--object']}>
   <ColumnHead
     kind="category"
     kindLabel={$t('kind.category')}
@@ -98,7 +98,11 @@
   {#if !switchedOff}
     <div class="column__acts" data-testid="document-new">
       {#if editable.length === 0}
-        <Button icon="act.next" disabledReason={$t('documents.list.new.no-right')}>
+        <Button
+          icon="act.next"
+          disabledReason={$t('documents.list.new.no-right')}
+          reasonAlign="start"
+        >
           {$t('documents.new')}
         </Button>
       {:else if category.kinds.length === 1}
@@ -205,15 +209,6 @@
     padding-block: var(--space-3);
   }
 
-  /* The act stands at the start of the column: the reason that it is not available reads from the start too. */
-  .column__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .column__acts :global(.btn__reason) {
-    text-align: start;
-  }
-
   .column__filters {
     display: flex;
     flex-direction: column;
@@ -253,12 +248,5 @@
   .row__meta {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  /* The summary of the folded filters is a target: 44 px on a phone (AUN-WEB-2). */
-  @media (max-width: 599px) {
-    .column :global(.disclosure__summary) {
-      min-block-size: 44px;
-    }
   }
 </style>

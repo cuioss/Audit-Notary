@@ -62,10 +62,10 @@
   const stepUpState = stepUp.state;
   onDestroy(() => stepUp.cancel());
 
-  // Each question starts without the answer of the earlier one.
-  $effect(() => {
-    if (open) failure = null;
-  });
+  /** Each question starts without the answer of the earlier one: the answer goes when the dialog closes. */
+  function closed(): void {
+    failure = null;
+  }
 
   let confirms = $derived(stepUpMethodOf($status) !== 'off');
 
@@ -75,8 +75,11 @@
     running = item;
     working = true;
     failure = null;
-    /** @returns whether the dialog still asks about the repository of this request: only then the answer is told in it */
-    const asks = () => item?.repository === alias;
+    /**
+     * @returns whether the dialog still stands open and asks about the repository of this request: only then the answer is
+     * told in it, so a closed dialog opens again without it
+     */
+    const asks = () => open && item?.repository === alias;
     try {
       const result = await stepUp.run((password) => apiClient.deleteRepository(alias, password));
       if (result.status === 'done') {
@@ -118,6 +121,7 @@
   bind:open
   title={$t('expired.title', { repository: shown?.repository ?? '' })}
   closeLabel={$t('common.close')}
+  onclose={closed}
 >
   {#if shown}
     <div class="confirm" data-testid="expired-dialog">

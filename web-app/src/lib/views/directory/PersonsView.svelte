@@ -527,6 +527,7 @@
             disabledReason={rows.length >= MAX_PERSONS_PER_REQUEST
               ? $t('directory.persons.add.limit', { count: MAX_PERSONS_PER_REQUEST })
               : null}
+            reasonAlign="start"
             onclick={addRow}
             data-testid="persons-add-row"
           >
@@ -537,6 +538,7 @@
             variant="primary"
             busy={adding}
             disabledReason={entered.length === 0 ? $t('directory.persons.add.nothing') : null}
+            reasonAlign="start"
             data-testid="persons-submit"
           >
             {$t('directory.persons.add.submit', { count: entered.length })}
@@ -639,16 +641,6 @@
   .person__act {
     display: flex;
     align-items: flex-start;
-  }
-
-  .person__act :global(.btn-with-reason),
-  .persons__acts :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .person__act :global(.btn__reason),
-  .persons__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .persons__acts {
