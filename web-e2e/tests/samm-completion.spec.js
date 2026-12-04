@@ -1394,17 +1394,24 @@ test.describe('the trend of a scope', () => {
     }
   });
 
-  test('is left out of the sheet when it cannot be read, and the rest stays', async ({
+  test('says that it cannot be read and offers to read it again, and the rest stays (UA-084)', async ({
     page,
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await page.route(`**${trendPath('payments')}`, (route) =>
-      route.fulfill({ status: 503, json: { outcome: 'GIT_UNAVAILABLE' } }),
-    );
+    const refuse = (route) => route.fulfill({ status: 503, json: { outcome: 'GIT_UNAVAILABLE' } });
+    await page.route(`**${trendPath('payments')}`, refuse);
     await loginToSamm(page, SCOPE);
     await expect(page.getByTestId('targets-sm-target')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Overall score over time' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Overall score over time' })).toBeVisible();
+    await expect(page.getByTestId('trend-failure')).toContainText(
+      'The overall score over time could not be read.',
+    );
+    // The read goes through the next time: the chart takes the place of the notice.
+    await page.unroute(`**${trendPath('payments')}`, refuse);
+    await page.getByTestId('trend-retry').click();
+    await expect(page.getByTestId('trend-failure')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: /Overall score of the released/ })).toBeVisible();
   });
 });
 

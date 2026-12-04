@@ -196,7 +196,10 @@ export async function patchRead(page, pattern, patch, { times = Infinity } = {})
       return await route.fulfill({ response, json: patch(body) });
     } catch (error) {
       // The test may end while a read the page started is on its way (a read after a refusal): the answer is no one's then.
-      if (page.isClosed()) return undefined;
+      // The page may not be marked closed yet while its answer is already disposed: those errors say the same.
+      if (page.isClosed() || /disposed|Test ended|has been closed/i.test(String(error?.message))) {
+        return undefined;
+      }
       throw error;
     }
   });
