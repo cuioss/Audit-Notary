@@ -138,7 +138,10 @@ Done when:
   only rendering shows it (UA-001 stage tabs by keyboard).
 - Deliverable 5 changes no rendered result: the existing tests and the `audit-notary-design` screenshot critique
   (en/de, light/dark, 1440/390) show no difference except the phone targets of UA-032.
-- No `:global(.btn|.chip|.link…)` and no `class:` directive is left in `web-app/src/lib/views/`.
+- No `class:` directive is left in `web-app/src/lib/views/`, and no `:global(.btn|.chip|.link…)` is left in the views of this plan that the kit's props and custom
+  properties can express. PLAN-03 landed with 32 such rules left in 9 of its views, because `Button` has no prop for the full-width status acts
+  (`reasonAlign` and `inline` are not enough) and the spec forbade building kit capability in a view: this plan does the same, lists each remaining rule
+  with the capability it lacks in the pull request body, and leaves it for PLAN-11, which adds the prop and removes the rules in every view at once.
 - The `rest-api.adoc` row of `GET /api/v1/threat-models/{service}` names the draft `title`.
 - The quality gate and the e2e build pass (canonical commands of `CLAUDE.md`).
 - The pull request's open Sonar findings are read at the head: `0`, or every remaining key selected by the operator
@@ -151,6 +154,18 @@ Done when:
 
 ## Standing Constraints
 
+- Tests: assert a length with `toHaveLength(n)` (and `toHaveBeenCalledTimes(n)` for a mock), never `expect(x.length).toBe(n)`: Sonar `typescript:S5906`
+  flags it, the local lint does not, and PLAN-05 paid a finalize loop-back for two such lines (lesson `2026-12-04-07-008`).
+- Observed red run: a new test is run once against the base commit's sources (restore the changed production file from the base in the worktree,
+  run the one test file, record the failing assertion, put the change back); "argued" is allowed only for a test that cannot run against the base, and
+  the task and the pull request body name that reason (PLAN-02, PLAN-10 and PLAN-05 all took the argued path; lesson `2026-12-03-07-013`).
+- `views/documents/RevisionPicker.svelte` hands the person's revision choice to the re-keyed sheet through a module-level `chosen`, consumed before the
+  `shown` check; only `documents/DocumentsView.svelte:408` guards the stale draw (`docKey`) and passes `keepFocus`. The incident, threat-model, ISMS and risk
+  views re-key their sheet without that guard (PLAN-03 landing, layer 3, not run): at outline say per lens whether a stale sheet's picker can consume the
+  choice, and give the same guard where it can.
+- Forms kit after PLAN-05: a browser error shows once its field was left, then follows every input, and a caller that counts the reported errors sees
+  the SHOWN ones: `RecipeWizardSheet` gates *Next* and *Create* on that count (`threats/RecipeWizardSheet.svelte:200,206,362,403`). Re-read every view
+  of this plan that gates on `onchange`'s `errors` at outline and say per consumer what the new timing shows (lesson `2026-12-04-07-007`).
 - Every change to the look or the interaction goes through the project skill `/audit-notary-design` (rules,
   checklist, screenshot critique); read `doc/concepts/visual-design.adoc` before changing a view.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc`; change the row before the mock and the
