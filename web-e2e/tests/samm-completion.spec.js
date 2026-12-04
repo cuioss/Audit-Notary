@@ -599,7 +599,8 @@ test.describe('the targets of a scope', () => {
       by: { pseudonym: JORDAN.pseudonym, name: JORDAN.name },
     });
     await expect(page.getByTestId('targets-sm-target')).toHaveValue('3');
-    await expect(page.getByRole('status').filter({ hasText: 'saved the targets.' })).toHaveText(
+    // Said by the polite region of the shell: the sheet draws no live region of its own (UA-031).
+    await expect(page.getByTestId('announcer-polite')).toHaveText(
       'Jordan Weber saved the targets. Targets you did not change are up to date.',
     );
   });

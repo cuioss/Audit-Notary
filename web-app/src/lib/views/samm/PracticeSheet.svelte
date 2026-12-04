@@ -25,12 +25,14 @@
   import AsciiDocField from '../../forms/AsciiDocField.svelte';
   import AsciiDocView from '../../forms/AsciiDocView.svelte';
   import { saveLabel } from '../../documents/saveLabel';
+  import { focusAfter } from '../../focus';
   import { currentLocale, t } from '../../i18n';
   import { evidenceErrorsOf } from '../../samm/evidence';
   import { historyEntries } from '../../samm/history';
   import { EVIDENCE_KEY, SAMM_KEYS } from '../../samm/fieldKeys';
   import { canEditSamm } from '../../samm/rights';
   import { findPractice, formatScore, practiceScore, practicesInOrder } from '../../samm/scores';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -66,7 +68,8 @@
 
   const HINTS_KEY = 'audit_notary_key_hints';
 
-  let announcement = $state('');
+  let sheetEl: HTMLElement | undefined = $state();
+  let statusEl: HTMLElement | undefined = $state();
   let changedBy: Record<string, string> = $state({});
   let hints = $state(readHints());
   let questionElements: HTMLElement[] = $state([]);
@@ -100,12 +103,45 @@
         }
       }
       changedBy = marks;
-      announcement = $t('practice.saved-by-other', {
-        name: by.name,
-        practice: practice?.name ?? practiceId,
-      });
+      announce(
+        $t('practice.saved-by-other', {
+          name: by.name,
+          practice: practice?.name ?? practiceId,
+        }),
+      );
     },
   });
+
+  /** @returns the first act of a conflict, or of the status: the button, or an act that says why it cannot be taken */
+  function firstAct(holder: Element | null | undefined): HTMLElement | null {
+    return holder?.querySelector<HTMLElement>('button, [aria-disabled]') ?? null;
+  }
+
+  /**
+   * Decides one conflict: of an answer, a comment or the evidence. The decided conflict leaves the page together with the
+   * button that was pressed, so the focus moves on to the first act of the conflict now in its place, else of the last
+   * one, else to the save act (as `ConflictPanel` decides a field), and never falls to the page.
+   *
+   * @param event the press, whose button names the conflict that was decided
+   */
+  function decide(key: string, keep: 'own' | 'other', event: MouseEvent) {
+    const conflicts = () => [...(sheetEl?.querySelectorAll('.conflict') ?? [])];
+    const pressed = (event.currentTarget as Element | null)?.closest('.conflict') ?? null;
+    const index = pressed ? conflicts().indexOf(pressed) : -1;
+    controller.resolve(key, keep);
+    void focusAfter(
+      () => {
+        const rows = conflicts();
+        return firstAct(rows[Math.min(Math.max(index, 0), rows.length - 1)]);
+      },
+      () => firstAct(statusEl),
+    );
+  }
+
+  /** @returns how a move between questions scrolls: at once when the person asks for reduced motion, else smoothly */
+  function scrollBehavior(): ScrollBehavior {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
 
   /** Whether the controls refuse a change: the sheet is read-only, or the departure for the provider has begun. */
   let locked = $derived(readonly || controller.leaving);
@@ -278,7 +314,7 @@
         element?.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
         element?.querySelector<HTMLInputElement>('input[type="radio"]');
       radio?.focus();
-      element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      element?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
     }
   }
 
@@ -300,7 +336,7 @@
   <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
 {:else}
   <Sheet testId="practice-sheet" marginLabel={$t('sheet.margin')}>
-    <div data-practice-sheet>
+    <div data-practice-sheet bind:this={sheetEl}>
       <SheetHead
         kind="practice"
         kindLabel={$t('kind.practice-of', { fn: entry.fn.name })}
@@ -417,13 +453,13 @@
                       </p>
                       <div class="conflict__acts">
                         <Button
-                          onclick={() => controller.resolve(key, 'own')}
+                          onclick={(event) => decide(key, 'own', event)}
                           disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
                         >
                           {$t('practice.conflict.keep-own')}
                         </Button>
                         <Button
-                          onclick={() => controller.resolve(key, 'other')}
+                          onclick={(event) => decide(key, 'other', event)}
                           disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
                         >
                           {$t(
@@ -494,13 +530,13 @@
               </p>
               <div class="conflict__acts">
                 <Button
-                  onclick={() => controller.resolve(EVIDENCE_KEY, 'own')}
+                  onclick={(event) => decide(EVIDENCE_KEY, 'own', event)}
                   disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
                 >
                   {$t('practice.conflict.keep-own')}
                 </Button>
                 <Button
-                  onclick={() => controller.resolve(EVIDENCE_KEY, 'other')}
+                  onclick={(event) => decide(EVIDENCE_KEY, 'other', event)}
                   disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
                 >
                   {$t('samm.evidence.conflict.take-other', { name: conflict.by.name })}
@@ -534,10 +570,9 @@
         {/if}
       </nav>
     </div>
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     {#snippet status()}
-      <div class="status">
+      <div class="status" bind:this={statusEl}>
         <SaveState
           state={readonly ? 'read-only' : controller.saveState}
           {label}

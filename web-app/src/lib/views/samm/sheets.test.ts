@@ -4,6 +4,7 @@ import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammComparison, SammModel, SammScope, Status } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session, status } from '../../stores/app';
 import { getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -65,6 +66,7 @@ beforeEach(() => clearModels());
 afterEach(() => {
   session.set(null);
   status.set(null);
+  clearAnnouncements();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -579,6 +581,48 @@ describe('PracticeSheet', () => {
     expect(frozen.getAllByText(/can no longer be edited/)).toHaveLength(2);
   });
 
+  it('moves the focus to the next conflict once one is decided, and to the save act after the last (UA-004)', async () => {
+    const { scope, assessment, model } = await fixture('workshop#conflict');
+    const { container } = render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    await fireEvent.click(screen.getByTestId('answer-sm-a-2-3'));
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    const conflict = await screen.findByTestId('conflict-sm-a-2');
+    within(conflict).getByRole('button', { name: 'Keep mine' }).focus();
+    const conflicts = () => container.querySelectorAll('.conflict').length;
+    const first = conflicts();
+    // Each decision leaves the focus on the first act of the conflict now in its place, never on the page.
+    for (let left = first; left > 0; left -= 1) {
+      const pressed = document.activeElement as HTMLElement;
+      expect(pressed).toHaveTextContent('Keep mine');
+      await fireEvent.click(pressed);
+      await vi.waitFor(() => expect(conflicts()).toBe(left - 1));
+      if (left > 1) {
+        await vi.waitFor(() => expect(document.activeElement).toHaveTextContent('Keep mine'));
+      }
+    }
+    expect(first).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-everyone')));
+  });
+
+  it('scrolls to the next question at once when the person asks for reduced motion (UA-106)', async () => {
+    const scroll = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)', media: query })),
+    );
+    try {
+      const { scope, assessment, model } = await fixture('workshop');
+      render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+      await fireEvent.keyDown(screen.getByTestId('answer-sm-a-1-0'), { key: 'j' });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it('says when the draft cannot be kept', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { scope, assessment, model } = await fixture('workshop');
@@ -674,9 +718,9 @@ describe('PracticeSheet', () => {
     const saved = await apiClient.getSammAssessment('payments-2026-q4');
     expect(other.parts.sm.blob).not.toBe(saved.parts.sm.blob);
     await rerender({ assessment: saved });
-    expect(screen.getByText(/^Jordan Weber saved Strategy and Metrics\./)).toHaveAttribute(
-      'role',
-      'status',
+    // Said in the polite region of the shell: the sheet draws no region of its own (UA-031).
+    await vi.waitFor(() =>
+      expect(announcements.polite.join(' ')).toMatch(/^Jordan Weber saved Strategy and Metrics\./),
     );
     expect(screen.getAllByText('Jordan Weber just saved this practice.').length).toBeGreaterThan(0);
   });

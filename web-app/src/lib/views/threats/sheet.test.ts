@@ -2,6 +2,11 @@ import { fireEvent, isInaccessible, render, screen, within } from '@testing-libr
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
 
@@ -13,7 +18,10 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
-afterEach(resetKit);
+afterEach(() => {
+  resetKit();
+  clearAnnouncements();
+});
 
 const DOCUMENT = 'payment-api-checkout-flow';
 const SAVE = `POST /api/v1/documents/threat-models/${DOCUMENT}/save`;
@@ -149,6 +157,17 @@ describe('the review', () => {
     expect(Object.keys(body?.parts ?? {})).toEqual(['data']);
     expect(body?.parts.data.fields).toEqual({ '/last-review': '2026-11-26' });
     expect(body?.parts.data.blob).toBeTruthy();
+  });
+
+  it('tells the review that was started through the regions of the shell, and draws no region of its own (UA-031)', async () => {
+    await open();
+    await fireEvent.click(screen.getByTestId('start-review'));
+    await vi.advanceTimersByTimeAsync(ANNOUNCE_DELAY_MS);
+    await vi.waitFor(() => expect(announcements.polite).toHaveLength(1));
+    expect(announcements.polite[0]).toContain('Nov 26, 2026');
+    expect(
+      screen.getByTestId('threat-model-sheet').querySelectorAll('[role="status"][aria-live]'),
+    ).toHaveLength(0);
   });
 
   it('shows the review of a model that was never released as not yet reviewed', async () => {

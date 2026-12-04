@@ -42,6 +42,7 @@
   import { saveRank } from '../../threats/model';
   import { session, status as appStatus } from '../../stores/app';
   import { now } from '../../stores/clock';
+  import { announce } from '../../shell/announcer.svelte';
   import ConflictPanel from '../documents/ConflictPanel.svelte';
   import RevisionPicker from '../documents/RevisionPicker.svelte';
   import TransitionBar from '../documents/TransitionBar.svelte';
@@ -74,8 +75,11 @@
     revisionsFailed?: boolean;
     /** Called when the view should read the incident again: after a save, a step, a release meanwhile. */
     onrefresh: () => void;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where it is (a choice of a tab only changes what the sheet shows).
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let {
@@ -90,8 +94,8 @@
   }: Props = $props();
 
   const PANEL = 'incident-stage-panel';
+  const REPORT = 'incident-report-preview';
 
-  let announcement = $state('');
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
   let askStage = $state<string | null>(null);
@@ -139,7 +143,7 @@
       },
       onrefresh: () => onrefresh(),
       onremote: ({ by }) => {
-        announcement = $t('documents.saved-by-other', { name: by.name });
+        announce($t('documents.saved-by-other', { name: by.name }));
       },
     });
   }
@@ -336,10 +340,12 @@
         askSave = transition;
       } else if (result.kind === 'transitioned') {
         askSave = null;
-        announcement = $t('documents.transition.done', {
-          title: incident.title,
-          state: $t(`workflow.${result.state}`),
-        });
+        announce(
+          $t('documents.transition.done', {
+            title: incident.title,
+            state: $t(`workflow.${result.state}`),
+          }),
+        );
       }
     } finally {
       busy = null;
@@ -408,11 +414,10 @@
       ? await acts.complete(entry, blobOf(entry.part))
       : await acts.reopen(entry, blobOf(entry.part));
     if (done) {
-      announcement = $t(
-        completing ? 'incidents.stage.done.complete' : 'incidents.stage.done.reopen',
-        {
+      announce(
+        $t(completing ? 'incidents.stage.done.complete' : 'incidents.stage.done.reopen', {
           stage: name,
-        },
+        }),
       );
     }
   }
@@ -445,8 +450,10 @@
   function choose(id: string) {
     acts.clear();
     askStage = null;
+    // A tab only changes what the sheet shows: the focus stays on the tab that was chosen (visual-design.adoc, Focus).
     onnavigate(incidentAddress(incident.year, incident.id, { stage: id, at: reading?.ref }), {
       replace: true,
+      keepFocus: true,
     });
   }
 
@@ -630,23 +637,28 @@
         variant="secondary"
         icon="act.expand"
         onclick={() => (showReport = !showReport)}
+        aria-expanded={showReport}
+        aria-controls={REPORT}
         data-testid="report-toggle"
       >
         {showReport ? $t('incidents.report.hide') : $t('incidents.report.show')}
       </Button>
     </div>
-    {#if showReport}
-      <ReportPreview
-        year={String(incident.year)}
-        incident={incident.id}
-        at={reading?.ref}
-        stamp={`${incident.version}/${incident.asOf}/${Object.values(incident.parts)
-          .map((part) => part.blob ?? '')
-          .join(',')}/${incident.state}`}
-      />
-    {/if}
+    <!-- The region the toggle shows and hides: it stands in the page either way, so the toggle always names it, and a
+         hidden one takes no room in the column. -->
+    <div id={REPORT} hidden={!showReport} data-testid="report-region">
+      {#if showReport}
+        <ReportPreview
+          year={String(incident.year)}
+          incident={incident.id}
+          at={reading?.ref}
+          stamp={`${incident.version}/${incident.asOf}/${Object.values(incident.parts)
+            .map((part) => part.blob ?? '')
+            .join(',')}/${incident.state}`}
+        />
+      {/if}
+    </div>
   </section>
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
   {#snippet status()}
     <div class="status" bind:this={statusEl}>

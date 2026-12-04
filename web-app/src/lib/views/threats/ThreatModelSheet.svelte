@@ -29,6 +29,7 @@
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -98,7 +99,6 @@
     onnavigate,
   }: Props = $props();
 
-  let announcement = $state('');
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
   let missingShown = $state(true);
@@ -132,7 +132,7 @@
     onsaved: () => onrefresh(),
     onrefresh: () => onrefresh(),
     onremote: ({ by }) => {
-      announcement = $t('documents.saved-by-other', { name: by.name });
+      announce($t('documents.saved-by-other', { name: by.name }));
     },
   });
   const dataController = new DocumentController({
@@ -141,7 +141,7 @@
     onsaved: () => onrefresh(),
     onrefresh: () => onrefresh(),
     onremote: ({ by }) => {
-      announcement = $t('documents.saved-by-other', { name: by.name });
+      announce($t('documents.saved-by-other', { name: by.name }));
     },
   });
   const restored = untrack(() => (canEdit && !model.frozen ? model.draft : null));
@@ -298,10 +298,12 @@
         askSave = transition;
       } else if (result.kind === 'transitioned') {
         askSave = null;
-        announcement = $t('documents.transition.done', {
-          title: model.title,
-          state: $t(`workflow.${result.state}`),
-        });
+        announce(
+          $t('documents.transition.done', {
+            title: model.title,
+            state: $t(`workflow.${result.state}`),
+          }),
+        );
       }
     } finally {
       busy = null;
@@ -360,9 +362,11 @@
   /** The act of starting the review: the review date becomes today (an edit of the model does not change it). */
   function startReview() {
     dataController.setValue({ ...dataController.value, 'last-review': model.review.today });
-    announcement = $t('threats.review.started', {
-      date: formatDate(model.review.today, $currentLocale),
-    });
+    announce(
+      $t('threats.review.started', {
+        date: formatDate(model.review.today, $currentLocale),
+      }),
+    );
   }
 
   let version = $derived(versionOfTag(model.release?.tag ?? ''));
@@ -748,7 +752,6 @@
       />
     </section>
   {/if}
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
   {#snippet status()}
     <div class="status" bind:this={statusEl}>

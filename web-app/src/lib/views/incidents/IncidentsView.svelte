@@ -51,8 +51,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `at` of an earlier state, `stage` of the tab. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it (the sheet's choice of a stage tab).
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();

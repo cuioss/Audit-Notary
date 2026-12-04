@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { status } from '../../stores/app';
 import { SCENARIO_DIR } from '../../test/scenarioFetch';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -24,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   resetKit();
   status.set(null);
+  clearAnnouncements();
 });
 
 const CARD = '01JZ9T4M6Q8S0V2X4B6D8F0H2K';
@@ -90,12 +96,22 @@ function tab(stage: string): HTMLElement {
   return screen.getByTestId(`stage-tabs-${stage}`);
 }
 
-/** Chooses a tab the way the person does and lets the address follow, as the view does after the navigation. */
+/**
+ * Chooses a tab the way the person does and lets the address follow, as the view does after the navigation. The address
+ * takes no new place in the history, and the focus stays on the tab that was chosen (UA-003).
+ */
 async function goTo(stage: string, kit: { onnavigate: ReturnType<typeof vi.fn> }) {
   await fireEvent.click(tab(stage));
   expect(kit.onnavigate).toHaveBeenLastCalledWith(expect.stringContaining(`stage=${stage}`), {
     replace: true,
+    keepFocus: true,
   });
+}
+
+/** Waits until the polite region of the shell says the text: the sheet draws no region of its own (UA-031). */
+async function politelySays(text: string): Promise<void> {
+  await vi.advanceTimersByTimeAsync(ANNOUNCE_DELAY_MS);
+  await vi.waitFor(() => expect(announcements.polite).toContain(text));
 }
 
 describe('the head and the tabs', () => {
@@ -139,7 +155,15 @@ describe('the head and the tabs', () => {
     await goTo('review', kit);
     expect(kit.onnavigate).toHaveBeenLastCalledWith(`/incidents/2026/${CARD}?stage=review`, {
       replace: true,
+      keepFocus: true,
     });
+  });
+
+  it('asks the address to follow a tab with the focus kept on the tab, so it does not fall to the page (UA-003)', async () => {
+    const kit = await open('workshop', CARD);
+    await fireEvent.click(tab('notifications'));
+    expect(kit.onnavigate).toHaveBeenCalledTimes(1);
+    expect(kit.onnavigate.mock.calls[0][1]).toEqual({ replace: true, keepFocus: true });
   });
 
   it('greys a stage that does not apply, with the condition, and keeps its form', async () => {
@@ -665,7 +689,7 @@ describe('completing a stage', () => {
     await fireEvent.click(screen.getByTestId('stage-complete'));
     await vi.waitFor(() => expect(tab('review')).toHaveTextContent('Completed'));
     expect(bodyOf(kit, COMPLETE(STUFFING, 'review'))).toEqual({ blob: expect.any(String) });
-    expect(screen.getByText('Stage Review is completed.')).toBeInTheDocument();
+    await politelySays('Stage Review is completed.');
     expect(screen.getByTestId('stage-completion')).toHaveTextContent('Completed by Alex Example');
     expect(screen.getByTestId('stage-reopen')).toHaveTextContent('Reopen stage');
     expect(screen.getByTestId('stage-form')).not.toContainElement(screen.queryByRole('textbox'));
@@ -685,7 +709,7 @@ describe('completing a stage', () => {
     expect(tab('response')).not.toHaveTextContent('Signed off before');
     await fireEvent.click(screen.getByTestId('stage-reopen'));
     await vi.waitFor(() => expect(tab('triage')).toHaveTextContent('Open'));
-    expect(screen.getByText('Stage Triage is open again.')).toBeInTheDocument();
+    await politelySays('Stage Triage is open again.');
     expect(tab('response')).toHaveTextContent('Signed off before an earlier stage was reopened');
     expect(screen.getByTestId('stage-complete')).toBeInTheDocument();
   });
@@ -1075,6 +1099,38 @@ describe('the draft of the person', () => {
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('stale-notice')).toBeInTheDocument();
+  });
+});
+
+describe('the focus, the announcements and the report region', () => {
+  it('names the report it shows and hides, and whether it is shown (UA-045)', async () => {
+    await open('workshop', CARD);
+    const toggle = screen.getByTestId('report-toggle');
+    const region = screen.getByTestId('report-region');
+    expect(toggle).toHaveAttribute('aria-controls', region.id);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(region).not.toBeVisible();
+    await fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(region).toBeVisible();
+  });
+
+  it('tells a save of someone else through the regions of the shell, and draws no region of its own (UA-031)', async () => {
+    const kit = await open('workshop', CARD);
+    const url = `/api/v1/incidents/2026/${CARD}`;
+    const read = await (await fetch(url)).json();
+    read.parts['privacy-assessment'] = {
+      ...read.parts['privacy-assessment'],
+      blob: 'aaaaaaa',
+      savedBy: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+    };
+    vi.spyOn(apiClient, 'getIncident').mockResolvedValue(read);
+    kit.emit('document-saved', { repository: 'isms-incidents-2026', id: CARD, fields: [] });
+    await vi.advanceTimersByTimeAsync(ANNOUNCE_DELAY_MS);
+    await vi.waitFor(() => expect(announcements.polite.join(' ')).toContain('Jordan Weber saved'));
+    expect(
+      screen.getByTestId('incident-sheet').querySelectorAll('[role="status"][aria-live]'),
+    ).toHaveLength(0);
   });
 });
 

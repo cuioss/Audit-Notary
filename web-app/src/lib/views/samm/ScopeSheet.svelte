@@ -21,6 +21,7 @@
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import { saveLabel } from '../../documents/saveLabel';
+  import { focusAfter } from '../../focus';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { TARGET_KEYS } from '../../samm/fieldKeys';
@@ -28,6 +29,7 @@
   import { formatScore } from '../../samm/scores';
   import { loadModel } from '../../samm/store';
   import { targetErrorsOf } from '../../samm/targets';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -59,7 +61,8 @@
   let trend = $state<SammTrend | null>(null);
   /** The scope the trend belongs to. */
   let trendOf: string | null = null;
-  let announcement = $state('');
+  let targetsEl: HTMLElement | undefined = $state();
+  let statusEl: HTMLElement | undefined = $state();
 
   let canEdit = $derived(canEditSamm($session));
 
@@ -121,9 +124,28 @@
     onsaved: () => onsaved?.(),
     onrefresh: () => onrefresh?.(),
     onremote: ({ by }) => {
-      announcement = $t('samm.targets.saved-by-other', { name: by.name });
+      announce($t('samm.targets.saved-by-other', { name: by.name }));
     },
   });
+
+  /**
+   * Decides the conflict of one practice. The decided conflict leaves the page together with the button that was pressed,
+   * so the focus moves on to the first act of the conflict now in its place, else of the last one, else to the save act
+   * (as `ConflictPanel` decides a field), and never falls to the page.
+   */
+  function decide(key: string, keep: 'own' | 'other') {
+    const index = Object.keys(controller.conflicts).indexOf(key);
+    controller.resolve(key, keep);
+    const actOf = (row: Element | undefined) =>
+      row?.querySelector<HTMLElement>('button, [aria-disabled]') ?? null;
+    void focusAfter(
+      () => {
+        const rows = targetsEl?.querySelectorAll('.conflict') ?? [];
+        return actOf(rows[Math.min(Math.max(index, 0), rows.length - 1)]);
+      },
+      () => actOf(statusEl),
+    );
+  }
 
   // The roadmap belongs to one scope: when the scope changes the controller starts fresh. It runs before the sheet is
   // drawn, so the first draw already knows the rights and the loaded version.
@@ -316,7 +338,7 @@
     {/if}
 
     {#if model}
-      <section class="section" aria-labelledby="targets-title">
+      <section class="section" aria-labelledby="targets-title" bind:this={targetsEl}>
         <h2 class="section__title" id="targets-title">{$t('samm.scope.targets')}</h2>
         <p class="section__lede">{$t('samm.scope.targets-lede')}</p>
         {#if controller.open > 0}
@@ -341,13 +363,13 @@
             </p>
             <div class="conflict__acts">
               <Button
-                onclick={() => controller.resolve(key, 'own')}
+                onclick={() => decide(key, 'own')}
                 disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
               >
                 {$t('practice.conflict.keep-own')}
               </Button>
               <Button
-                onclick={() => controller.resolve(key, 'other')}
+                onclick={() => decide(key, 'other')}
                 disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
               >
                 {$t('samm.targets.conflict.take-other', { name: conflict.by.name })}
@@ -370,10 +392,9 @@
         <Notice tone="danger" title={$t('error.unexpected')} live />
       </section>
     {/if}
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     {#snippet status()}
-      <div class="status">
+      <div class="status" bind:this={statusEl}>
         <SaveState state={saveState} {label} testId="save-state" />
         {#if canEdit}
           <Button

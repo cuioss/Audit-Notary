@@ -376,7 +376,8 @@ test.describe('the steps (UC-TM-1)', () => {
     await expect(page.getByTestId('recipe-stepper-1')).not.toHaveAttribute('aria-current', 'step');
     await expect(page.getByTestId('recipe-stepper-4')).toContainText('Review and create');
     await expect(page.getByTestId('recipe-stepper-count')).toHaveText('Step 1 of 5');
-    await expect(page.getByTestId('step-announce')).toHaveText('Step 1 of 5: The frame');
+    // The first step is shown, not announced: only a step the person moves to is said (the shell's announcer).
+    await expect(page.getByTestId('announcer-polite')).not.toContainText('Step 1 of 5');
     // Nothing of the steps ahead is an act, and there is no step before the first.
     await expect(stepper.getByRole('button')).toHaveCount(0);
     await expect(page.getByTestId('step-back')).toHaveCount(0);
@@ -418,7 +419,7 @@ test.describe('the steps (UC-TM-1)', () => {
     await expect(state(page)).toContainText('Saved for you at');
     await expect(state(page)).toContainText('Others do not see it yet.');
     // The step is announced politely and takes the focus on its heading; the first step is now a step that was reached.
-    await expect(page.getByTestId('step-announce')).toHaveText('Step 2 of 5: Trust zones');
+    await expect(page.getByTestId('announcer-polite')).toContainText('Step 2 of 5: Trust zones');
     await expect(stepHeading(page)).toBeFocused();
     await expect(page.getByTestId('recipe-stepper-count')).toHaveText('Step 2 of 5');
     await expect(page.getByTestId('recipe-stepper-1')).toHaveAttribute('aria-current', 'step');
@@ -735,7 +736,8 @@ test.describe('the draft is continued where the person left it', () => {
     await expect(page.getByTestId('recipe-stepper-3').getByRole('button')).toHaveCount(0);
     await expect(state(page)).toHaveAttribute('data-state', 'draft');
     await expect(state(page)).toContainText('Saved for you at');
-    await expect(page.getByTestId('step-announce')).toHaveText('Step 3 of 5: Components');
+    // The step the draft continues at is shown, not announced: no step was moved to on this page yet.
+    await expect(page.getByTestId('announcer-polite')).not.toContainText('Step 3 of 5');
     await expectNoSeriousViolations(page, 'threat models: a draft that is continued');
 
     await page.getByTestId('step-back').click();
@@ -881,7 +883,9 @@ test.describe('the last page and the create (UC-TM-1)', () => {
     await walkQuickStart(page);
     await expect(page.getByTestId('recipe-stepper-count')).toHaveText('Step 5 of 5');
     await expect(page.getByTestId('recipe-stepper-4')).toHaveAttribute('aria-current', 'step');
-    await expect(page.getByTestId('step-announce')).toHaveText('Step 5 of 5: Review and create');
+    await expect(page.getByTestId('announcer-polite')).toContainText(
+      'Step 5 of 5: Review and create',
+    );
     await expect(page.getByTestId('recipe-step')).toContainText('Check what you filled in.');
     await expect(page.getByTestId('summary-project')).toContainText(CREATED.name);
     await expect(page.getByTestId('summary-zones')).toContainText('One entry');

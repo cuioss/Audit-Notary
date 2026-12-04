@@ -17,6 +17,7 @@ vi.mock('$app/navigation', () => ({
 import { apiClient } from '../../api/client';
 import type { SammAssessment, SammModel, SammModelList, SammScope } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { findAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -77,6 +78,7 @@ beforeEach(() => {
 
 afterEach(() => {
   session.set(null);
+  clearAnnouncements();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -377,6 +379,43 @@ describe('NewAssessmentSheet', () => {
     expect(create.mock.calls[0][1].assessors).toEqual([]);
   });
 
+  it('moves the focus to the remove act now at the place of a removed row, else to the add act (UA-009)', async () => {
+    const { models } = await useProfile('workshop');
+    const scope = await apiClient.getSammScope('shop');
+    render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    // The last row goes: the focus moves to the remove act of the row that is last now.
+    await fireEvent.click(screen.getByTestId('assessor-1-remove'));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('assessor-0-remove')),
+    );
+    // The only row goes: the focus moves to the act that adds one.
+    await fireEvent.click(screen.getByTestId('assessor-0-remove'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('assessor-add')));
+    expect(screen.queryAllByTestId(/^assessor-\d+$/)).toHaveLength(0);
+  });
+
+  it('keeps a picked person with the row when an earlier row is removed (UA-015)', async () => {
+    const { models } = await useProfile('workshop');
+    const scope = await apiClient.getSammScope('shop');
+    const create = vi.spyOn(apiClient, 'createSammAssessment');
+    const onnavigate = vi.fn();
+    render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate });
+    await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    await choose('assessor-1-person', /^Jordan Weber/);
+    const picked = screen.getByTestId('assessor-1');
+    await fireEvent.click(screen.getByTestId('assessor-0-remove'));
+    // The row of the person is the same row, moved up: what its picker holds stays with it.
+    expect(screen.getByTestId('assessor-0')).toBe(picked);
+    expect(screen.queryAllByTestId(/^assessor-\d+$/)).toHaveLength(1);
+    await fireEvent.click(screen.getByTestId('create-assessment'));
+    await vi.waitFor(() => expect(onnavigate).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0][1].assessors).toEqual(['p-2b7f10']);
+  });
+
   it('limits the further assessors and says so', async () => {
     const { models } = await useProfile('workshop');
     const scope = await apiClient.getSammScope('shop');
@@ -633,6 +672,20 @@ describe('ScopeSheet, the roadmap', () => {
     expect(screen.getByTestId('targets-ta-target')).toHaveValue('3');
   });
 
+  it('moves the focus to the save act once the last conflict is decided, never to the page (UA-004)', async () => {
+    await useProfile('workshop#targets-conflict');
+    const { scope } = await read('payments', '2026-q4');
+    render(ScopeSheet, { scope });
+    await screen.findByTestId('targets-ta-target');
+    await choose('targets-ta-target', '3');
+    await fireEvent.click(screen.getByTestId('save-targets'));
+    const conflict = await screen.findByTestId('conflict-target-ta');
+    const keep = within(conflict).getByRole('button', { name: 'Keep mine' });
+    keep.focus();
+    await fireEvent.click(keep);
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-targets')));
+  });
+
   it('says when the Git server cannot be reached and keeps the changes', async () => {
     await useProfile('workshop#samm-git-unavailable');
     const { scope } = await read('payments', '2026-q4');
@@ -682,11 +735,12 @@ describe('ScopeSheet, the roadmap', () => {
         },
       },
     });
-    expect(
-      screen.getByText(
+    // Said in the polite region of the shell: the sheet draws no region of its own (UA-031).
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContain(
         'Jordan Weber saved the targets. Targets you did not change are up to date.',
       ),
-    ).toBeInTheDocument();
+    );
     expect(screen.getByTestId('targets-sm-target')).toHaveValue('3');
   });
 

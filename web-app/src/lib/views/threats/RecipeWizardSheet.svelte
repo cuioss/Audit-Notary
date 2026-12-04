@@ -23,6 +23,7 @@
   import { formatStamp } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { parseAddress } from '../../routes';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { now } from '../../stores/clock';
   import {
@@ -96,7 +97,6 @@
   provideFormServices(services);
 
   let heading: HTMLElement | undefined = $state();
-  let announcement = $state('');
   /** The browser's own errors of the form on the page: a step with one does not go on. */
   let formErrors = $state(0);
   let destroyed = false;
@@ -138,9 +138,9 @@
     { id: 'review', title: $t('threats.wizard.review.title') },
   ]);
 
-  // A step the person moves to is announced politely and takes the focus on its heading; the first one is just shown. The
-  // errors of the form on the page are the step's own: another step starts without them, a change of the language (the
-  // title only) keeps them.
+  // A step the person moves to is announced politely through the shell's announcer and takes the focus on its heading;
+  // the first one is just shown. The errors of the form on the page are the step's own: another step starts without them,
+  // a change of the language (the title only) keeps them and moves nothing.
   let shown = false;
   let announced = -1;
   $effect(() => {
@@ -149,17 +149,21 @@
     const text = title;
     if (!ready) return;
     untrack(() => {
-      if (position !== announced) formErrors = 0;
+      const moved = position !== announced;
+      if (moved) formErrors = 0;
       announced = position;
-      announcement = $t('threats.wizard.announce', {
-        step: position + 1,
-        count: wizard.steps.length + 1,
-        title: text,
-      });
       if (!shown) {
         shown = true;
         return;
       }
+      if (!moved) return;
+      announce(
+        $t('threats.wizard.announce', {
+          step: position + 1,
+          count: wizard.steps.length + 1,
+          title: text,
+        }),
+      );
       void tick().then(() => heading?.focus());
     });
   });
@@ -411,10 +415,6 @@
         {/if}
       {/if}
     </section>
-
-    <p class="sr-only" role="status" aria-live="polite" data-testid="step-announce">
-      {announcement}
-    </p>
 
     {#snippet status()}
       <div class="status">
