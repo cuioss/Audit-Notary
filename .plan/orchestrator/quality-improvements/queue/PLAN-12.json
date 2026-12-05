@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-11",
-  "slug": "residue-collector",
+  "id": "PLAN-12",
+  "slug": "kit-api-sweep",
   "workstream": "WS-01",
   "status": "staged",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 11
+  "seq": 12
 }
