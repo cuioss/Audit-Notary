@@ -73,7 +73,7 @@ Verdict line: layer 1 major (1), minor (4), layer 2 gaps (UA-052 partial, UA-012
 | No live region and no `class:` left; no `:global(.btn…)` left in the 17 views | `class:` and live regions met; **`:global` not met** (32 left in 9 views) |
 | UA-069 | **Open** on purpose; the reason is incomplete |
 | Open Sonar findings at the head: 0 or operator-selected | **0 on #94** (re-read: the SonarQube MCP finds no issue on the pull request; `gate-status` `OK`); the lane reported `n/a` (no Sonar step) |
-| Every review comment answered | Met: `review-gate` reads 0 threads, 0 review-body findings, `merge_allowed: true`; GitHub shows 11 threads, none unresolved. **CodeRabbit never reviewed the final head `6f8ef5c`** (quota refusal) and Sourcery refused the pull request (size), so the last head has no bot review |
+| Every review comment answered | Met: `review-gate` reads 0 threads, 0 review-body findings, `merge_allowed: true`; GitHub shows 11 threads, none unresolved. CodeRabbit reviewed `4dd6aaf` and `18d9def` (three reviews) and, on the final head `6f8ef5c`, answered inside an existing thread at 13:37 (an analysis chain, no fresh review summary); the pull request merged at 13:43. Sourcery refused the pull request (size). [Corrected 2026-12-05: this row first said CodeRabbit never reviewed the final head; `gh api pulls/94/reviews` lists a review on `6f8ef5c`.] |
 | Observed red run, or argued and said so | Not shown (the PR body was not read by the leaf) |
 | Design checklist and screenshot critique (en/de, light/dark, 1440/390) | **Not run** (disclosed) |
 | No pull request above 100 files | Met: 60 |
@@ -82,7 +82,7 @@ Verdict line: layer 1 major (1), minor (4), layer 2 gaps (UA-052 partial, UA-012
 
 - **Scope.** 60 files; the documents, directory, catalogs, categories, configuration, access views and start pages, their tests, six e2e files, two catalogues; the widening of `GridTable` and the documents controller
   was at the owner's request. No dependency, `.github/project.yml` untouched, the login change is focus only (ADR-0004).
-- **Review.** Two CodeRabbit rounds were fixed and answered (nine tasks, then two); the final head had no bot review. Nothing is open at the provider.
+- **Review.** Two CodeRabbit rounds were fixed and answered (nine tasks, then two); the final head got CodeRabbit's reply inside an existing thread and no fresh review summary (corrected 2026-12-05). Nothing is open at the provider.
 - **Incomplete landing.** The seventh in this epic: folded into the Open Defect.
 
 ## Metrics
