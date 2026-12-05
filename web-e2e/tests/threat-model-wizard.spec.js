@@ -650,6 +650,53 @@ test.describe('the steps (UC-TM-1)', () => {
     await goOn(page, 'Trust zones');
   });
 
+  test('marks a field only once the person leaves it with Tab, and holds the step from then on', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToWizard(page);
+    const name = stepField(page, 'Name');
+    const next = page.getByTestId('step-next');
+    // Typed with the real focus in the field: while the person is in it, nothing is marked and the step is not held.
+    await name.click();
+    await page.keyboard.type('x'.repeat(201));
+    await expect(name).toBeFocused();
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(stepForm(page).getByText('This text is too long.')).toHaveCount(0);
+    await expect(next).not.toHaveAttribute('aria-disabled', 'true');
+    // Tab leaves the field: the mark comes, the focus is where Tab put it, and the step is held.
+    await page.keyboard.press('Tab');
+    await expect(name).not.toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(stepForm(page).getByText('This text is too long.')).toBeVisible();
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    // From then on the mark follows the typing at once, without the field being left again.
+    await name.click();
+    await page.keyboard.press('Backspace');
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(next).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('keeps a click on the field below an invalid one, though the mark draws in above it', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToWizard(page);
+    const name = stepField(page, 'Name');
+    const description = stepField(page, 'Description');
+    await name.click();
+    await page.keyboard.type('x'.repeat(201));
+    // The click leaves the name: its mark moves the field below down, and the click still lands in that field.
+    await description.click();
+    await expect(stepForm(page).getByText('This text is too long.')).toBeVisible();
+    await expect(description).toBeFocused();
+    await page.keyboard.type('How a report is sent.');
+    await expect(description).toHaveValue('How a report is sent.');
+    await expect(name).toHaveValue('x'.repeat(201));
+  });
+
   test('stays on the step and says so when the server refuses the draft, and keeps what was typed', async ({
     page,
     request,

@@ -183,7 +183,13 @@ test.describe('the earlier states of a document (UC-DOC-2)', () => {
     await expect(page.getByTestId('document-form').getByRole('textbox')).toHaveCount(0);
     // Reading an earlier state writes nothing.
     expect((await acts(request)).filter((act) => act.method !== 'GET')).toEqual([]);
-    await page.getByTestId('revision-back').click();
+    // The way back is said once on the screen, in the notice (UA-069): the picker beside it draws no second link.
+    await expect(page.getByRole('link', { name: 'Back to the current state' })).toHaveCount(1);
+    await expect(page.getByTestId('revision-picker').getByRole('link')).toHaveCount(0);
+    await page
+      .getByTestId('revision-notice')
+      .getByRole('link', { name: 'Back to the current state' })
+      .click();
     await expect(page).toHaveURL(noteAddress(NOTES.N6));
     await expect(page.getByTestId('revision-notice')).toHaveCount(0);
     await expect(field(page, '/title').getByRole('textbox')).toBeEditable();

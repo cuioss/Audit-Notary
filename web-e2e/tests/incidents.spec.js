@@ -1723,7 +1723,13 @@ test.describe('the earlier states of an incident (UC-DOC-2)', () => {
     await expect(page.getByTestId('transition-bar')).toHaveCount(0);
     await expect(page.getByTestId('clock-stopped')).toBeVisible();
     await expect(page.getByTestId('stage-form').locator('input, select, textarea')).toHaveCount(0);
-    await page.getByTestId('revision-back').click();
+    // The way back is said once on the screen, in the notice (UA-069): the picker beside it draws no second link.
+    await expect(page.getByRole('link', { name: 'Back to the current state' })).toHaveCount(1);
+    await expect(page.getByTestId('revision-picker').getByRole('link')).toHaveCount(0);
+    await page
+      .getByTestId('revision-notice')
+      .getByRole('link', { name: 'Back to the current state' })
+      .click();
     await expect(page).toHaveURL(incidentAddress(OUTAGE, { stage: 'triage' }));
     await expectNoSeriousViolations(page, 'incident: a revision');
   });
