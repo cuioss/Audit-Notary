@@ -8,7 +8,7 @@
   /**
    * The change of each business function between two released assessments (AUN-SAMM-5), drawn as the reports draw the
    * same change (`Dumbbell`): the earlier score a ring, the later a filled dot, the bar between them in the series colour
-   * of the business function (by its place in the model, the same colour in every chart), in the comparison's order. Every row says its two scores and the change in words, so no value
+   * of the business function (by its place in the model), in the comparison's order. Every row says its two scores and the change in words, so no value
    * depends on a colour. The chart asks the width of the sheet it stands in, not the window's.
    */
   interface Props {
