@@ -164,6 +164,15 @@ describe('TriagePage', () => {
     );
   });
 
+  it('forgets a mark that a fresh page never reached: a later visit takes the focus', async () => {
+    openingByPage('/b');
+    const { rerender } = render(TriagePage, props(chain('a')));
+    await rerender({ levels: chain('a', 'b') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title b' })),
+    );
+  });
+
   it('announces a new object that has no heading to take the focus', async () => {
     clearAnnouncements();
     const plain = createRawSnippet((current: () => Level) => ({
