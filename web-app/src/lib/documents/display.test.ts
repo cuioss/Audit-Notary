@@ -67,6 +67,25 @@ describe('the content of a list and a section', () => {
     expect(text).not.toContain(';');
   });
 
+  it('keeps the two sides of a conflict apart when an entry holds the word the list is joined with', () => {
+    const own = line(['a and b', 'c']);
+    const other = line(['a', 'b and c']);
+    expect(own).not.toBe(other);
+    expect(own).toBe('2 entries: “a and b” and c');
+    expect(other).toBe('2 entries: a and “b and c”');
+    // An entry that holds the comma of a longer list is set off too.
+    expect(line(['a, b', 'c', 'd'])).toBe('3 entries: “a, b”, c, and d');
+  });
+
+  it('keeps an ordinary list as the language joins it, without quotes', () => {
+    expect(line(['A', 'B'])).toBe('2 entries: A and B');
+  });
+
+  it('keeps the two sides apart in German, with the German quotes', () => {
+    expect(german(['a und b', 'c'])).toBe('2 Einträge: „a und b“ und c');
+    expect(german(['a', 'b und c'])).toBe('2 Einträge: a und „b und c“');
+  });
+
   it('joins the members of a section as the language joins a list too', () => {
     const text = german({ a: 'eins', b: 'zwei', c: 'drei' });
     expect(text).toMatch(/: zwei und .*: drei/);
