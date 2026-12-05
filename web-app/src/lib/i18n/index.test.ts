@@ -256,6 +256,59 @@ describe('a language chosen in another tab', () => {
     currentLocale.set('en');
   });
 
+  it('does not bring back the language of another tab over a switch here whose write was refused', async () => {
+    localStorage.clear();
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    const answers = new Map<string, (messages: Record<string, string>) => void>();
+    vi.spyOn(apiClient, 'getMessages').mockImplementation(
+      (locale) =>
+        new Promise((resolve) => {
+          answers.set(locale, resolve);
+        }),
+    );
+    currentLocale.set('en');
+    const stop = watchStoredLocale();
+
+    // This tab chooses German; then a notification of another tab's English starts, and its texts are slower.
+    const local = setLocale('de');
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: 'en' }));
+    // The storage refuses every write while German completes: the stored language stays the other tab's English.
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    answers.get('de')?.({ 'lens.due': 'Fällig' });
+    expect(await local).toBe(true);
+    setItem.mockRestore();
+    expect(storedLocale()).toBe('en');
+
+    answers.get('en')?.({ 'lens.due': 'Due' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(get(currentLocale)).toBe('de');
+    expect(get(messagesStore)).toEqual({ 'lens.due': 'Fällig' });
+
+    stop();
+    currentLocale.set('en');
+  });
+
+  it('still shows a notification that starts after a switch here', async () => {
+    localStorage.clear();
+    vi.spyOn(apiClient, 'getMessages').mockImplementation((locale) =>
+      Promise.resolve(locale === 'de' ? { 'lens.due': 'Fällig' } : { 'lens.due': 'Due' }),
+    );
+    currentLocale.set('en');
+    const stop = watchStoredLocale();
+
+    expect(await setLocale('de')).toBe(true);
+    // Afterwards another tab stores English and tells this one.
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCALE_STORAGE_KEY, newValue: 'en' }));
+    await vi.waitFor(() => expect(get(currentLocale)).toBe('en'));
+    expect(get(messagesStore)).toEqual({ 'lens.due': 'Due' });
+
+    stop();
+    currentLocale.set('en');
+  });
+
   it('shows nothing when the stored choice is gone, as when another tab cleared it', () => {
     const getMessages = vi.spyOn(apiClient, 'getMessages').mockResolvedValue({});
     currentLocale.set('en');
