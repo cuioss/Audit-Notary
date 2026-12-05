@@ -14,6 +14,7 @@
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
   import type { SammModelList, SammScope } from '../../api/types';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
+  import { focusAfter } from '../../focus';
   import { errorKey } from '../../forms/fieldErrors';
   import PersonPicker from '../../forms/PersonPicker.svelte';
   import { createFormServices, provideFormServices } from '../../forms/services';
@@ -67,8 +68,13 @@
   let date = $state(today());
   let touchedDate = $state(false);
   let chosenVersion = $state<string | null>(null);
-  /** The further assessors: a pseudonym, or `undefined` for a row not yet picked. */
-  let assessors = $state<(string | undefined)[]>([]);
+  /**
+   * The further assessors, one row each: a stable id that keys the row, so the choice of a picker stays with its person
+   * when a row above it is removed, and the pseudonym, or `undefined` for a row not yet picked.
+   */
+  let assessors = $state<{ id: number; pseudonym: string | undefined }[]>([]);
+  let nextRow = 0;
+  let assessorsEl: HTMLElement | undefined = $state();
   let errors = $state<FieldError[] | null>(null);
   let failure = $state<string | null>(null);
   /**
@@ -138,7 +144,7 @@
 
   /** The rows of the assessors that are sent, with the position they have in the list the server reads. */
   let sent = $derived(
-    assessors.flatMap((pseudonym, row) => (pseudonym ? [{ pseudonym, row }] : [])),
+    assessors.flatMap(({ pseudonym }, row) => (pseudonym ? [{ pseudonym, row }] : [])),
   );
 
   /** @param field the first segment of a pointer of the body @returns the text of its error, or `null` */
@@ -163,8 +169,31 @@
     ),
   );
 
-  function pick(row: number, pseudonym: string | undefined) {
-    assessors = assessors.map((held, position) => (position === row ? pseudonym : held));
+  function pick(id: number, pseudonym: string | undefined) {
+    assessors = assessors.map((held) => (held.id === id ? { id, pseudonym } : held));
+  }
+
+  function addAssessor() {
+    assessors = [...assessors, { id: nextRow++, pseudonym: undefined }];
+  }
+
+  /** @returns the act that removes the person of a row, by its position in the list as it now stands */
+  function removeActAt(position: number): HTMLElement | null {
+    const rows = assessorsEl?.querySelectorAll('.row') ?? [];
+    return rows[position]?.querySelector<HTMLElement>('[data-testid$="-remove"]') ?? null;
+  }
+
+  /**
+   * Removes the person of a row. The act that was pressed leaves with its row, so the focus moves to the act that removes
+   * the person now at that position, else to the last row's, else to *Add assessor*, and never falls to the page.
+   */
+  function removeAssessor(id: number) {
+    const position = assessors.findIndex((held) => held.id === id);
+    assessors = assessors.filter((held) => held.id !== id);
+    void focusAfter(
+      [() => removeActAt(position), () => removeActAt(assessors.length - 1)],
+      () => assessorsEl?.querySelector<HTMLElement>('[data-testid="assessor-add"]'),
+    );
   }
 
   async function create() {
@@ -291,7 +320,7 @@
         testId="new-assessment-model"
       />
 
-      <section class="assessors" aria-labelledby="new-assessors">
+      <section class="assessors" aria-labelledby="new-assessors" bind:this={assessorsEl}>
         <h2 class="assessors__title" id="new-assessors">{$t('samm.assessors')}</h2>
         <p class="assessors__lede">{$t('samm.new.assessment.assessors-lede')}</p>
         {#if errorOf('assessors')}<p class="error">{errorOf('assessors')}</p>{/if}
@@ -303,19 +332,19 @@
               <span class="person__role">{$t('samm.new.assessment.you')}</span>
             </span>
           </li>
-          {#each assessors as held, row (row)}
+          {#each assessors as held, row (held.id)}
             <li class="row" data-testid="assessor-{row}">
               <PersonPicker
                 label={$t('samm.new.assessment.assessor', { number: row + 2 })}
-                value={held}
+                value={held.pseudonym}
                 error={assessorError(row)}
-                onchange={(next) => pick(row, next)}
+                onchange={(next) => pick(held.id, next)}
                 testId="assessor-{row}-person"
               />
               <Button
                 variant="ghost"
                 icon="act.close"
-                onclick={() => (assessors = assessors.filter((_, position) => position !== row))}
+                onclick={() => removeAssessor(held.id)}
                 aria-label={$t('samm.new.assessment.assessor-remove-row', { number: row + 2 })}
                 data-testid="assessor-{row}-remove"
               >
@@ -328,7 +357,7 @@
           disabledReason={assessors.length >= MAX_ASSESSORS
             ? $t('samm.new.assessment.assessors-limit', { count: MAX_ASSESSORS })
             : null}
-          onclick={() => (assessors = [...assessors, undefined])}
+          onclick={addAssessor}
           data-testid="assessor-add"
         >
           {$t('samm.new.assessment.assessor-add')}

@@ -52,8 +52,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `kind` of the list and of a new document, `at` of an earlier state. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it.
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();
@@ -68,6 +71,8 @@
   let forbidden = $derived(lists.documentsForbidden);
   let schemas = $state<CategorySchema | null>(null);
   let doc = $state<DocumentRead | null>(null);
+  /** The sheet key the held document was read for (`id@at`); a sheet is drawn only under the address it belongs to. */
+  let docKey = $state<string | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let revisionsFailed = $state(false);
   /** The address names a document or an earlier state that does not exist; it goes with the address. */
@@ -78,8 +83,9 @@
   type Load = 'schema' | 'document';
   let failures = $state<Partial<Record<Load, string>>>({});
   // The documents lens does not need the register but for the count on its row: a register that cannot be read leaves the
-  // count out and is not told here (the register lens tells it, in its own column).
-  let failure = $derived(Object.values(failures).find(Boolean) ?? lists.documentsFailure);
+  // count out and is not told here (the register lens tells it, in its own column). The order is that of the retries below,
+  // so the notice offers the retry of the failure it names.
+  let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -122,12 +128,14 @@
 
   async function readDocument() {
     const id = documentId;
+    const state = at;
     if (!id) return;
     const read = ++latestRead;
     try {
-      const loaded = await apiClient.getDocument(DOCUMENTS_REPOSITORY, id, at);
+      const loaded = await apiClient.getDocument(DOCUMENTS_REPOSITORY, id, state);
       if (read !== latestRead) return;
       doc = loaded;
+      docKey = `${id}@${state ?? ''}`;
       documentForbidden = false;
       succeed('document');
       void readRevisions(loaded);
@@ -203,6 +211,7 @@
       latestRead += 1;
       latestRevisions += 1;
       doc = null;
+      docKey = null;
       revisions = null;
       revisionsFailed = false;
       missing = false;
@@ -288,7 +297,11 @@
             <Button onclick={() => (schemaAttempt += 1)} data-testid="schema-retry">
               {$t('common.retry')}
             </Button>
-          {:else if !Object.values(failures).some(Boolean)}
+          {:else if failures.document}
+            <Button onclick={() => void readDocument()} data-testid="document-retry">
+              {$t('common.retry')}
+            </Button>
+          {:else}
             <Button onclick={() => lists.retry()} data-testid="lists-retry">
               {$t('common.retry')}
             </Button>
@@ -352,7 +365,9 @@
         {/key}
       {:else if documentForbidden}
         {@render blocked()}
-      {:else if doc && schema}
+      {:else if doc && schema && docKey === sheetKey}
+        <!-- The document read for another address is never drawn under this one: its sheet would take the choices meant
+             for the sheet of the answer (the revision a picker was asked for). -->
         {#key sheetKey}
           <DocumentSheet
             document={doc}
@@ -363,6 +378,7 @@
             {revisionsFailed}
             onrefresh={() => void readDocument()}
             {onnavigate}
+            keepFocus
             addressFor={(ref) => documentAddress(doc!.id, ref)}
             releaseAddress={releaseAddress(doc.id)}
             moreFacts={reviewFact}

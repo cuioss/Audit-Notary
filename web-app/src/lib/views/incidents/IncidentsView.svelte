@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import Button from '../../components/Button.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
@@ -51,8 +52,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `at` of an earlier state, `stage` of the tab. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it (the sheet's choice of a stage tab).
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();
@@ -66,6 +70,8 @@
   let years = $state<IncidentYears | null>(null);
   let list = $state<IncidentYearList | null>(null);
   let incident = $state<IncidentRead | null>(null);
+  /** The sheet key the held incident was read for (`year/incident@at`); a sheet is drawn only under the address it belongs to. */
+  let incidentKey = $state<string | null>(null);
   let schemas = $state<CategorySchema | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let revisionsFailed = $state(false);
@@ -81,7 +87,11 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'years' | 'year' | 'incident' | 'schema';
   let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
+  /** The load whose failure the notice names, in a fixed order, so that its retry is the one offered. */
+  let failed = $derived(
+    (['schema', 'incident', 'year', 'years'] as const).find((load) => failures[load]) ?? null,
+  );
+  let failure = $derived(failed ? (failures[failed] ?? null) : null);
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -155,12 +165,14 @@
   async function readIncident() {
     const year = yearId;
     const id = incidentId;
+    const state = at;
     if (!year || !id) return;
     const read = ++latestIncident;
     try {
-      const loaded = await apiClient.getIncident(year, id, at);
+      const loaded = await apiClient.getIncident(year, id, state);
       if (read !== latestIncident) return;
       incident = loaded;
+      incidentKey = `${year}/${id}@${state ?? ''}`;
       incidentForbidden = false;
       succeed('incident');
       void readRevisions(year, loaded.id);
@@ -238,6 +250,7 @@
       latestIncident += 1;
       latestRevisions += 1;
       incident = null;
+      incidentKey = null;
       revisions = null;
       revisionsFailed = false;
       // An incident or an earlier state that was missing must not keep the page at "not found" for the next address,
@@ -278,6 +291,14 @@
       live = false;
     };
   });
+
+  /** Reads again the load whose failure the notice names; a failure never ends the page without a way on. */
+  function retry(load: Load) {
+    if (load === 'schema') schemaAttempt += 1;
+    else if (load === 'incident') void readIncident();
+    else if (load === 'year') void reloadYear();
+    else reloadYears();
+  }
 
   const loading = $derived($t('common.loading'));
 
@@ -339,9 +360,16 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  {#if failure}
+  {#if failure && failed}
+    {@const load = failed}
     <div class="incidents__failure">
-      <Notice tone="danger" title={$t(failure)} live />
+      <Notice tone="danger" title={$t(failure)} live>
+        {#snippet actions()}
+          <Button onclick={() => retry(load)} data-testid="{load}-retry">
+            {$t('common.retry')}
+          </Button>
+        {/snippet}
+      </Notice>
     </div>
   {/if}
   {#snippet blocked()}
@@ -387,7 +415,9 @@
         {/key}
       {:else if incidentForbidden}
         {@render blocked()}
-      {:else if incident && schema}
+      {:else if incident && schema && incidentKey === sheetKey}
+        <!-- The incident read for another address is never drawn under this one: its sheet would take the choices meant
+             for the sheet of the answer (the revision a picker was asked for). -->
         {#key sheetKey}
           <IncidentSheet
             {incident}
@@ -398,6 +428,7 @@
             {revisionsFailed}
             onrefresh={() => void readIncident()}
             {onnavigate}
+            keepFocus
           />
         {/key}
       {:else}

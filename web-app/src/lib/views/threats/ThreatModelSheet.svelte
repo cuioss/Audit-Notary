@@ -29,6 +29,7 @@
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -84,8 +85,13 @@
     revisionsFailed?: boolean;
     /** Called when the view should read the model again: after a save, a step, a release meanwhile. */
     onrefresh: () => void;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where the sheet put it. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice of a revision keeps the focus across the navigation: the lens whose revision choice re-keys the
+     * sheet sets it, so the heading of the new sheet keeps the focus it takes.
+     */
+    keepFocus?: boolean;
   }
 
   let {
@@ -96,12 +102,11 @@
     revisionsFailed = false,
     onrefresh,
     onnavigate,
+    keepFocus = false,
   }: Props = $props();
 
-  let announcement = $state('');
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
-  let missingShown = $state(true);
   let confirming = $state<{ act: string; lede: string }>({ act: '', lede: '' });
   let modelForm: SchemaForm | undefined = $state();
   let dataForm: SchemaForm | undefined = $state();
@@ -132,7 +137,7 @@
     onsaved: () => onrefresh(),
     onrefresh: () => onrefresh(),
     onremote: ({ by }) => {
-      announcement = $t('documents.saved-by-other', { name: by.name });
+      announce($t('documents.saved-by-other', { name: by.name }));
     },
   });
   const dataController = new DocumentController({
@@ -141,7 +146,7 @@
     onsaved: () => onrefresh(),
     onrefresh: () => onrefresh(),
     onremote: ({ by }) => {
-      announcement = $t('documents.saved-by-other', { name: by.name });
+      announce($t('documents.saved-by-other', { name: by.name }));
     },
   });
   const restored = untrack(() => (canEdit && !model.frozen ? model.draft : null));
@@ -186,8 +191,10 @@
   let dirty = $derived(modelController.dirty || dataController.dirty);
   let open = $derived(modelController.open + dataController.open);
   let missingPointers = $derived([...modelController.missing, ...dataController.missing]);
-  $effect(() => {
-    if (missingPointers.length > 0) missingShown = true;
+  /** Whether the missing fields are listed: again with every new refusal, until the person goes back to editing. */
+  let missingShown = $derived.by(() => {
+    void missingPointers;
+    return true;
   });
   let missing = $derived(
     missingPointers.map((pointer) => ({
@@ -298,10 +305,12 @@
         askSave = transition;
       } else if (result.kind === 'transitioned') {
         askSave = null;
-        announcement = $t('documents.transition.done', {
-          title: model.title,
-          state: $t(`workflow.${result.state}`),
-        });
+        announce(
+          $t('documents.transition.done', {
+            title: model.title,
+            state: $t(`workflow.${result.state}`),
+          }),
+        );
       }
     } finally {
       busy = null;
@@ -360,9 +369,11 @@
   /** The act of starting the review: the review date becomes today (an edit of the model does not change it). */
   function startReview() {
     dataController.setValue({ ...dataController.value, 'last-review': model.review.today });
-    announcement = $t('threats.review.started', {
-      date: formatDate(model.review.today, $currentLocale),
-    });
+    announce(
+      $t('threats.review.started', {
+        date: formatDate(model.review.today, $currentLocale),
+      }),
+    );
   }
 
   let version = $derived(versionOfTag(model.release?.tag ?? ''));
@@ -595,7 +606,7 @@
             />
           {/if}
           {#if review.reviewDue}
-            <span class:meta={!reading}>{formatDate(review.reviewDue, $currentLocale)}</span>
+            <span class={[!reading && 'meta']}>{formatDate(review.reviewDue, $currentLocale)}</span>
           {/if}
         </dd>
       </div>
@@ -617,6 +628,7 @@
           icon="state.clock"
           onclick={startReview}
           disabledReason={startReason}
+          reasonAlign="start"
           data-testid="start-review"
         >
           {$t('threats.review.start')}
@@ -748,7 +760,6 @@
       />
     </section>
   {/if}
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
   {#snippet status()}
     <div class="status" bind:this={statusEl}>
@@ -816,6 +827,7 @@
           failed={revisionsFailed}
           {reading}
           {onnavigate}
+          {keepFocus}
           addressFor={(ref) => modelAddress(model.service.id, model.model, ref ?? undefined)}
         />
       </section>
@@ -845,7 +857,10 @@
     border-block-start: 1px solid var(--color-border);
   }
 
-  /* The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. */
+  /*
+   * The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. Kept as a reach-in
+   * until Sheet or SheetHead offer an option for no rule after the head.
+   */
   :global(.sheet-head) + :global(dialog) + .part {
     margin-block-start: 0;
     padding-block-start: 0;
@@ -891,11 +906,6 @@
     gap: var(--space-2);
   }
 
-  /* A disabled act and its reason stand at the start of the line like the enabled act, not in the middle of their box. */
-  .review-act :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
   .diagram {
     display: flex;
     flex-direction: column;
@@ -927,6 +937,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;

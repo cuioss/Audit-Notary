@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentLocale, messagesStore } from '../../i18n';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { findAlert, getAlert } from '../../test/notices';
 import { mockMessages } from '../../test/scenarioFetch';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -15,7 +20,16 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
-afterEach(resetKit);
+afterEach(() => {
+  resetKit();
+  clearAnnouncements();
+});
+
+/** @returns what the polite region of the shell says once the pause of the announcer is over */
+async function politelySaid(): Promise<string> {
+  await vi.advanceTimersByTimeAsync(ANNOUNCE_DELAY_MS);
+  return announcements.polite.join(' ');
+}
 
 const SERVICE = { service: 'report-scheduler' };
 
@@ -227,7 +241,8 @@ describe('the steps', () => {
     expect(screen.getByTestId('recipe-stepper-0')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByTestId('recipe-stepper-4')).toHaveTextContent('Review and create');
     expect(screen.getByTestId('recipe-stepper-count')).toHaveTextContent('Step 1 of 5');
-    expect(screen.getByTestId('step-announce')).toHaveTextContent('Step 1 of 5: The frame');
+    // The first step is the page the person opened: its heading says it, and it is not announced as a move (UA-031).
+    expect(await politelySaid()).not.toContain('Step 1 of 5');
   });
 
   it('keeps the draft for the person when they go on, and goes back without writing', async () => {
@@ -252,7 +267,7 @@ describe('the steps', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Saved for you at');
     // Kept today: the stamp is the time alone.
     expect(screen.getByTestId('save-state')).not.toHaveTextContent(/\d{4}/);
-    expect(screen.getByTestId('step-announce')).toHaveTextContent('Step 2 of 5: Trust zones');
+    expect(await politelySaid()).toContain('Step 2 of 5: Trust zones');
     expect(screen.getByTestId('recipe-stepper-0')).toHaveTextContent('The frame');
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 })),

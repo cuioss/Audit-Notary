@@ -709,6 +709,17 @@ test.describe('at 390 px', () => {
     expect(box.height).toBeGreaterThanOrEqual(43.5);
     expect(box.width).toBeGreaterThanOrEqual(43.5);
   }
+  /** The target of a box of a checkbox group is its whole label, never the glyph of the box (CheckboxGroup). */
+  function checkboxLabel(page, testId) {
+    return page.getByTestId(testId).locator('xpath=ancestor::label[1]');
+  }
+  /** A stacked cell of a grid table names its column for the eye: the `::before` of the cell holds the word. */
+  async function expectNamedCell(cell) {
+    await expect(cell).toBeVisible();
+    const named = await cell.evaluate((element) => getComputedStyle(element, '::before').content);
+    expect(named).not.toBe('none');
+    expect(named).not.toBe('""');
+  }
 
   test('the form of a new scope fits, its controls are targets of the phone size and its targets are a list', async ({
     page,
@@ -727,7 +738,7 @@ test.describe('at 390 px', () => {
     await expect(
       page.getByTestId('new-scope-targets-editor').locator('.head').first(),
     ).toBeHidden();
-    await expect(row.locator('.row__cap').first()).toBeVisible();
+    await expectNamedCell(row.locator('td[data-label]').first());
     await expectTarget(page.getByTestId('new-scope-targets-editor-sm-target'));
     await choose(page, 'new-scope-targets-editor-sm-target', '2');
     await expectTarget(page.getByTestId('new-scope-targets-editor-sm-due'));
@@ -793,9 +804,9 @@ test.describe('at 390 px', () => {
     await loginToSamm(page, '/samm/payments');
     await expect(page.getByTestId('targets-ta-target')).toBeVisible();
     await expect(page.getByTestId('targets').locator('.head').first()).toBeHidden();
-    await expect(
-      page.getByTestId('targets').locator('[data-practice="ta"] .row__cap').first(),
-    ).toBeVisible();
+    await expectNamedCell(
+      page.getByTestId('targets').locator('[data-practice="ta"] td[data-label]').first(),
+    );
     await expectTarget(page.getByTestId('targets-ta-target'));
     await expectTarget(page.getByTestId('targets-ta-due'));
     await expectNoSideways(page);
@@ -1292,7 +1303,7 @@ test.describe('at 390 px', () => {
     await expectTarget(page.getByTestId('threats-field-name'));
     await expectTarget(page.getByTestId('threats-field-likelihood'));
     await expectTarget(page.getByTestId('threats-field-status'));
-    await expectTarget(page.getByTestId('threats-category-tampering'));
+    await expectTarget(checkboxLabel(page, 'threats-category-tampering'));
     await expectTarget(page.getByTestId('threats-apply'));
     await expectTarget(page.getByTestId('threats-cancel'));
     await expectNoSideways(page);
@@ -1501,7 +1512,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByRole('dialog')).toBeInViewport();
     await expectTarget(page.getByTestId('wizard-threats-field-name'));
     await expectTarget(page.getByTestId('wizard-threats-field-likelihood'));
-    await expectTarget(page.getByTestId('wizard-threats-category-tampering'));
+    await expectTarget(checkboxLabel(page, 'wizard-threats-category-tampering'));
     await expectTarget(page.getByTestId('wizard-threats-apply'));
     await expectTarget(page.getByTestId('wizard-threats-cancel'));
     await expectNoSeriousViolations(page, 'threat models wizard threat dialog (phone)');

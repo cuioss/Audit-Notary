@@ -2,11 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import type { DocumentDiff, Status } from '../../api/types';
 import { clearModels } from '../../samm/store';
 import { session, status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
-import { findAlert, findStatusNotice } from '../../test/notices';
+import { findAlert, findStatusNotice, queryAlert } from '../../test/notices';
 import { bodyOf, scenarioFetch } from '../../test/scenarioFetch';
 import SammReleaseView from './SammReleaseView.svelte';
 
@@ -276,11 +277,83 @@ describe('SammReleaseView', () => {
     expect(screen.getByTestId('record-unknown-part')).toHaveTextContent('unknown-part');
   });
 
-  it('shows a failure to load and an unknown assessment', async () => {
+  it('is the not-found view for an assessment the scope does not list, not a failure (UA-082)', async () => {
     await prepare('release');
     render(SammReleaseView, { params: { scope: 'payments', assessment: 'nope' } });
-    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(queryAlert()).toBeNull();
     expect(get(breadcrumb)).toEqual([]);
+  });
+
+  it('shows a failure to load with its retry, which reads the release again', async () => {
+    await prepare('release');
+    const read = vi
+      .spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new TypeError('down'));
+    render(SammReleaseView, { params: PARAMS });
+    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    expect(await act()).toHaveTextContent(/^Release$/);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  // Only the scope's own read says the address leads nowhere: a record the server does not find is a failure with its retry.
+  it.each(['getSammModel', 'getSammAssessment', 'getDiff'] as const)(
+    'shows a refusal NOT_FOUND of %s as a failure with its retry, not as an address that leads nowhere',
+    async (method) => {
+      await prepare('release');
+      const read = vi.spyOn(apiClient, method).mockRejectedValueOnce(new ApiError('NOT_FOUND', 404));
+      render(SammReleaseView, { params: PARAMS });
+      expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+      expect(screen.queryByTestId('not-found-view')).toBeNull();
+      await fireEvent.click(screen.getByTestId('release-read-retry'));
+      expect(await act()).toHaveTextContent(/^Release$/);
+      expect(read).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('drops the answer of an earlier address that comes after the answer of the current one (UA-082)', async () => {
+    await prepare('release');
+    const real = apiClient.getSammScope.bind(apiClient);
+    let releaseEarlier: () => void = () => {};
+    const earlier = new Promise<void>((resolve) => (releaseEarlier = resolve));
+    const read = vi.spyOn(apiClient, 'getSammScope').mockImplementationOnce(async (id) => {
+      await earlier;
+      return real(id);
+    });
+    const view = render(SammReleaseView, { params: { scope: 'nowhere', assessment: '2026-q4' } });
+    await view.rerender({ params: PARAMS });
+    expect(await act()).toHaveTextContent(/^Release$/);
+    expect(read).toHaveBeenCalledTimes(2);
+    // The earlier address names a scope that does not exist: its late answer, drawn, would replace the release.
+    releaseEarlier();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    expect(queryAlert()).toBeNull();
+    expect(screen.getByTestId('release-act')).toBeInTheDocument();
+  });
+
+  it('draws no breadcrumb for an address that leads nowhere after one that was found', async () => {
+    await prepare('release');
+    const view = render(SammReleaseView, { params: PARAMS });
+    await act();
+    expect(get(breadcrumb)).toHaveLength(3);
+    // The scope of the earlier address still lists an assessment of this id: its path must not stay over the not-found view.
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValueOnce(new ApiError('NOT_FOUND', 404));
+    await view.rerender({ params: { scope: 'nowhere', assessment: PARAMS.assessment } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    await vi.waitFor(() => expect(get(breadcrumb)).toEqual([]));
+  });
+
+  it('drops the comparison of the previous release while the next one is read', async () => {
+    await prepare('release');
+    const view = render(SammReleaseView, { params: PARAMS });
+    await act();
+    expect(await screen.findByText('Since Payments 2026 Q2')).toBeInTheDocument();
+    // The next read hangs: until it answers, nothing of the earlier comparison stands under the labels of the next release.
+    vi.spyOn(apiClient, 'getSammScope').mockImplementationOnce(() => new Promise(() => {}));
+    await view.rerender({ params: { scope: 'payments', assessment: '2026-q2' } });
+    await vi.waitFor(() => expect(screen.queryByText('Since Payments 2026 Q2')).toBeNull());
   });
 
   it('does without a comparison it cannot read', async () => {

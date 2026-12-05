@@ -206,7 +206,7 @@
         {$t('reports.risk.asof.show')}
       </Button>
       {#if asOf !== undefined}
-        <Link href={riskRegisterAddress()} data-testid="risk-now"
+        <Link href={riskRegisterAddress()} data-testid="risk-now" touchTarget
           >{$t('reports.risk.asof.now')}</Link
         >
       {/if}
@@ -394,11 +394,8 @@
     align-items: center;
     gap: var(--space-2) var(--space-5);
     grid-column: 1 / -1;
-  }
-
-  .control__acts :global(.link) {
-    display: inline-block;
-    padding-block: var(--space-3);
+    /* The link beside the act is a target of its own: its line and a space above and below. */
+    --link-min-block-size: calc(1lh + 2 * var(--space-3));
   }
 
   .section {

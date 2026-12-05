@@ -1,8 +1,12 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import { documentAddress } from '../../isms/model';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
-import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
 
 /**
@@ -281,10 +285,64 @@ describe('the document in the chain', () => {
     expect(get(breadcrumb)).toEqual([]);
   });
 
+  it('offers a retry when the document cannot be read, and the retry reads it again (UA-081)', async () => {
+    await useProfile('workshop', 'en');
+    const read = vi
+      .spyOn(apiClient, 'getDocument')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await fireEvent.click(await screen.findByTestId('document-retry'));
+    expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('document-retry')).toBeNull();
+  });
+
   it('refuses the document to a person who may not read the repository', async () => {
     await open('release', 'isms.document', {}, { ismsdocument: POLICY });
     expect((await screen.findAllByTestId('isms-forbidden')).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('document-sheet')).toBeNull();
+  });
+
+  describe('a choice of an earlier state', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    it('draws the sheet of the chosen state only, whose heading takes the focus and is announced', async () => {
+      await useProfile('workshop', 'en');
+      const onnavigate = vi.fn();
+      const view = render(IsmsView, {
+        route: 'isms.document',
+        params: { ismsdocument: POLICY },
+        query: {},
+        onnavigate,
+      });
+      await screen.findByTestId('document-sheet');
+      const ref = await chooseEarlierState();
+      expect(onnavigate).toHaveBeenCalledTimes(1);
+      expect(onnavigate).toHaveBeenLastCalledWith(documentAddress(POLICY, ref), {
+        keepFocus: true,
+      });
+      // The router moves to the address: the document of the current state is never drawn under it.
+      await view.rerender({ query: { at: ref } });
+      const stale = screen.queryByTestId('document-sheet');
+      if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+      await vi.waitFor(() =>
+        expect(
+          within(screen.getByTestId('document-sheet')).getByRole('heading', { level: 1 }),
+        ).toHaveFocus(),
+      );
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+    });
   });
 });
 

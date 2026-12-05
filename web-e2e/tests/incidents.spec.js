@@ -525,6 +525,25 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
     await expect(page.getByTestId('stage-panel')).toHaveAttribute('data-stage', 'triage');
   });
 
+  test('keeps the focus on the tab chosen by the keyboard once the address follows it (UA-001)', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToSheet(page, CARD_DATA);
+    await tab(page, 'privacy-assessment').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(page, 'response')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(incidentAddress(CARD_DATA, { stage: 'response' }));
+    await expect(page.getByTestId('stage-panel')).toHaveAttribute('data-stage', 'response');
+    // The navigation of the address does not reset the focus to the page: it stays on the tab, where the next arrow works.
+    await expect(tab(page, 'response')).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('tab');
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(page, 'notifications')).toBeFocused();
+  });
+
   test('a stage that does not apply stays a tab, greyed, with the condition under which it applies', async ({
     page,
     request,
@@ -1184,9 +1203,10 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     );
     await expect(page.getByTestId('stage-reopen')).toBeVisible();
     await expect(page.getByTestId('stage-complete')).toHaveCount(0);
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Stage Privacy assessment is completed.' }),
-    ).toHaveCount(1);
+    // Said by the polite region of the shell: the sheet draws no live region of its own (UA-031).
+    await expect(page.getByTestId('announcer-polite')).toContainText(
+      'Stage Privacy assessment is completed.',
+    );
     // The response is ready and the review waits for it.
     await chooseStage(page, 'response');
     await expect(page.getByTestId('stage-bar')).not.toContainText('Complete Response first.');
@@ -1287,9 +1307,8 @@ test.describe('reopening a stage (UC-IR-1)', () => {
     await expect(tab(page, 'response')).toHaveAttribute('data-status', 'completed');
     await expect(page.getByTestId('stage-complete')).toHaveText('Complete stage');
     await expect(page.getByTestId('stage-reopen')).toHaveCount(0);
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Stage Triage is open again.' }),
-    ).toHaveCount(1);
+    // Said by the polite region of the shell: the sheet draws no live region of its own (UA-031).
+    await expect(page.getByTestId('announcer-polite')).toContainText('Stage Triage is open again.');
     // Its completion stays in the signed history, before the reopening.
     const history = page.getByTestId('document-history');
     await expect(history).toContainText('Reopened the stage Triage');
@@ -1904,9 +1923,10 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page, yearAddress(2026));
-    expect(await rowStatuses(page, CREDENTIAL_STUFFING)).toEqual(
-      statusesOf(CREDENTIAL_STUFFING.stages),
-    );
+    // The list may still be on its way when the login returns: the first read waits for it as the next one does.
+    await expect
+      .poll(() => rowStatuses(page, CREDENTIAL_STUFFING))
+      .toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
     await gotoState(request, 'incident-review-completed');
     await expect
       .poll(() => rowStatuses(page, CREDENTIAL_STUFFING))

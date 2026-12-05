@@ -210,7 +210,9 @@ describe('the earlier states', () => {
     const picker = await screen.findByTestId('revision-select');
     await vi.waitFor(() => expect(within(picker).getAllByRole('option').length).toBeGreaterThan(2));
     await fireEvent.change(picker, { target: { value: 'v2' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith(`/isms/documents/${POLICY}?at=v2`);
+    expect(kit.onnavigate).toHaveBeenCalledWith(`/isms/documents/${POLICY}?at=v2`, {
+      keepFocus: true,
+    });
   });
 
   it('reads a release typeset and read-only, and leads back to the current state of the lens', async () => {

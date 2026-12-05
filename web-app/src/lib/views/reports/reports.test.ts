@@ -81,6 +81,31 @@ describe('ReportsView', () => {
     );
   });
 
+  it('gives each report one link in its section, not a linked heading as well (UA-071)', async () => {
+    await useProfile('workshop');
+    render(ReportsView);
+    await screen.findByTestId('reports-samm');
+    for (const [section, report] of [
+      ['reports-samm', '/reports/samm-trend'],
+      ['reports-threats', '/reports/threat-evaluation'],
+      ['reports-risks', '/reports/risk-register'],
+    ]) {
+      const part = screen.getByTestId(section);
+      expect(within(part).getByRole('heading', { level: 2 }).querySelectorAll('a')).toHaveLength(0);
+      expect(
+        [...part.querySelectorAll('a')].filter((link) => link.getAttribute('href') === report),
+      ).toHaveLength(1);
+    }
+  });
+
+  it('keeps the list semantics of the styled list of the latest assessments (UA-105)', async () => {
+    await useProfile('workshop');
+    render(ReportsView);
+    const row = await screen.findByTestId('reports-latest-payments');
+    const list = row.closest('ul');
+    expect(list).toHaveAttribute('role', 'list');
+  });
+
   it('shows the date of the figures in the lede', async () => {
     await useProfile('workshop');
     render(ReportsView);

@@ -103,10 +103,13 @@
       removingGone = true;
     }
   });
-  let rowsStale = $state(false);
-  $effect.pre(() => {
+  /**
+   * Whether the list was reordered or shortened since the server's refusal: its row numbers no longer fit. A new refusal
+   * is about the list as it stands.
+   */
+  let rowsStale = $derived.by(() => {
     void errors;
-    rowsStale = false;
+    return false;
   });
   let rows = $derived(rowsStale ? {} : errors);
 

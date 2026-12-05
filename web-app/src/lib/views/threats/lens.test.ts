@@ -1,6 +1,9 @@
 import { isInaccessible, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { scenarioFetch } from '../../test/scenarioFetch';
+import { modelAddress } from '../../threats/model';
+import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
 
 /**
@@ -99,6 +102,44 @@ describe('the evaluation, the first column', () => {
   });
 });
 
+describe('a choice of an earlier state', () => {
+  beforeEach(clearAnnouncements);
+  afterEach(clearAnnouncements);
+
+  it('draws the sheet of the chosen state only, whose heading takes the focus and is announced', async () => {
+    await useProfile('workshop', 'en');
+    const onnavigate = vi.fn();
+    const view = render(ThreatModelsView, {
+      route: 'threat-models.model',
+      params: CHECKOUT,
+      query: {},
+      onnavigate,
+    });
+    await screen.findByTestId('threat-model-sheet');
+    const ref = await chooseEarlierState();
+    expect(onnavigate).toHaveBeenCalledTimes(1);
+    expect(onnavigate).toHaveBeenLastCalledWith(
+      modelAddress(CHECKOUT.service, CHECKOUT.model, ref),
+      { keepFocus: true },
+    );
+    // The router moves to the address: the model of the current state is never drawn under it.
+    await view.rerender({ query: { at: ref } });
+    const stale = screen.queryByTestId('threat-model-sheet');
+    if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+    await vi.waitFor(() =>
+      expect(
+        within(screen.getByTestId('threat-model-sheet')).getByRole('heading', { level: 1 }),
+      ).toHaveFocus(),
+    );
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        expect.stringMatching(/^Showing the document as it was: .+\.$/),
+      ]),
+    );
+  });
+});
+
 describe('a service', () => {
   it('lists its models with their state, their review and their threats', async () => {
     await open('workshop', 'threat-models.service', { service: 'payment-api' });
@@ -114,6 +155,29 @@ describe('a service', () => {
     );
   });
 
+  it('gives a model row one mark, its review, and says the workflow state in words (UA-054)', async () => {
+    await open('workshop', 'threat-models.service', { service: 'payment-api' });
+    const row = await screen.findByTestId('model-checkout-flow');
+    // A dot or a box carries `data-tone`: one per row, the review; the state is a line of meta text without a mark.
+    expect(row.querySelectorAll('[data-tone]')).toHaveLength(1);
+    const state = screen.getByTestId('model-state-checkout-flow');
+    expect(state).toHaveTextContent('Released as v3');
+    expect(state.querySelector('[data-tone]')).toBeNull();
+    expect(state).not.toHaveAttribute('data-tone');
+  });
+
+  it('keeps the list semantics of the styled list of models (UA-105)', async () => {
+    await open('workshop', 'threat-models.service', { service: 'payment-api' });
+    expect(await screen.findByTestId('model-list')).toHaveAttribute('role', 'list');
+  });
+
+  it('keeps the list semantics of the styled list of started recipes (UA-105)', async () => {
+    await open('workshop#recipe-draft-saved', 'threat-models.service', {
+      service: 'report-scheduler',
+    });
+    expect(await screen.findByTestId('recipe-drafts')).toHaveAttribute('role', 'list');
+  });
+
   it('says that a service without a model has none and offers the first one', async () => {
     await open('workshop', 'threat-models.service', { service: 'report-scheduler' });
     expect(await screen.findByTestId('service-no-models')).toBeInTheDocument();
@@ -126,6 +190,29 @@ describe('a service', () => {
     });
     const link = await screen.findByTestId('continue-quick-start');
     expect(link).toHaveAttribute('href', '/threat-models/report-scheduler/new?recipe=quick-start');
+  });
+
+  it('names a started recipe by the title the page names, in its language, never by its id (UA-063)', async () => {
+    const path = '/api/v1/threat-models/report-scheduler';
+    const page = (await (await scenarioFetch('workshop#recipe-draft-saved').fetch(path)).json()) as {
+      drafts: { recipe: string; title: string }[];
+    };
+    expect(page.drafts).toHaveLength(1);
+    await useProfile('workshop#recipe-draft-saved', 'de', {
+      [`GET ${path}`]: {
+        ...page,
+        drafts: page.drafts.map((draft) => ({ ...draft, title: 'Schnellstart' })),
+      },
+    });
+    render(ThreatModelsView, {
+      route: 'threat-models.service',
+      params: { service: 'report-scheduler' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const link = await screen.findByTestId('continue-quick-start');
+    expect(link).toHaveTextContent('Schnellstart');
+    expect(link).not.toHaveTextContent(/quick start/i);
   });
 
   it('gives a retired service no new model', async () => {
@@ -145,6 +232,12 @@ describe('a service', () => {
       'A threat model of Report scheduler, step by step.',
     );
     expect(screen.queryByText('Not built yet')).toBeNull();
+  });
+
+  it('keeps the list semantics of the styled list of recipes (UA-105)', async () => {
+    await open('workshop', 'threat-models.new', { service: 'report-scheduler' });
+    const choice = await screen.findByTestId('recipe-choice');
+    expect(choice.querySelector('ul')).toHaveAttribute('role', 'list');
   });
 });
 

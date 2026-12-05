@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
-import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import { ApiError } from '../../api/errors';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
 
 /**
@@ -66,6 +68,16 @@ describe('the years, the first column', () => {
     expect(current.querySelector('.reason')).not.toBeNull();
     expect(screen.getByTestId('year-2025').querySelector('.reason')).toBeNull();
     expect(screen.getByTestId('year-2025')).toHaveTextContent(
+      'One incident with a missed deadline',
+    );
+  });
+
+  it('gives a year whose incidents are all released no mark for its missed deadline, only a line of text (UA-055)', async () => {
+    await open('workshop', 'incidents');
+    const older = await screen.findByTestId('year-2025');
+    // A dot or a box carries `data-tone`: a fact of the record that needs nobody is neither.
+    expect(older.querySelectorAll('[data-tone]')).toHaveLength(0);
+    expect(screen.getByTestId('year-missed-2025')).toHaveTextContent(
       'One incident with a missed deadline',
     );
   });
@@ -167,6 +179,14 @@ describe('the incidents of a year, the second column', () => {
     document.body.innerHTML = '';
     await open('workshop', 'incidents.year', { year: '2026' });
     expect((await screen.findByTestId(`incident-${CARD}`)).querySelector('.reason')).not.toBeNull();
+  });
+
+  it('gives the row of a released incident one mark, its state, and its missed deadline as text (UA-055)', async () => {
+    await open('workshop', 'incidents.year', { year: '2025' });
+    const id = '01JZ3B5D7F9H1K3N5Q7S9V1X3Z';
+    const newsletter = await screen.findByTestId(`incident-${id}`);
+    expect(newsletter.querySelectorAll('[data-tone]')).toHaveLength(1);
+    expect(screen.getByTestId(`incident-missed-${id}`)).toHaveTextContent('One deadline missed');
   });
 
   it('shows a released incident as released, with no deadline open', async () => {
@@ -276,6 +296,23 @@ describe('the address of an incident', () => {
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
   });
 
+  it('offers a retry when the schema cannot be read, and the retry reads it again (UA-080)', async () => {
+    await useProfile('workshop', 'en');
+    const schema = vi
+      .spyOn(apiClient, 'getCategorySchema')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await fireEvent.click(await screen.findByTestId('schema-retry'));
+    expect(await screen.findByTestId('incident-sheet')).toBeInTheDocument();
+    expect(schema).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('schema-retry')).toBeNull();
+  });
+
   it('is the not-found view for an incident the person has no right on', async () => {
     await open('release', 'incidents.incident', { year: '2026', incident: CARD });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
@@ -324,6 +361,46 @@ describe('the address of an incident', () => {
     });
     expect(await screen.findByTestId('incident-list')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found-view')).toBeNull();
+  });
+
+  describe('a choice of an earlier state', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    it('draws the sheet of the chosen state only, whose heading takes the focus and is announced', async () => {
+      await useProfile('workshop', 'en');
+      const onnavigate = vi.fn();
+      const params = { year: '2026', incident: OUTAGE };
+      const view = render(IncidentsView, {
+        route: 'incidents.incident',
+        params,
+        query: {},
+        onnavigate,
+      });
+      await screen.findByTestId('incident-sheet');
+      const ref = await chooseEarlierState();
+      expect(onnavigate).toHaveBeenCalledTimes(1);
+      const [href, options] = onnavigate.mock.calls[0];
+      expect(options).toEqual({ keepFocus: true });
+      const address = new URL(href, 'http://localhost');
+      expect(address.pathname).toBe(`/incidents/2026/${OUTAGE}`);
+      expect(address.searchParams.get('at')).toBe(ref);
+      // The router moves to the address: the incident of the current state is never drawn under it.
+      await view.rerender({ query: Object.fromEntries(address.searchParams) });
+      const stale = screen.queryByTestId('incident-sheet');
+      if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());
+      await vi.waitFor(() =>
+        expect(
+          within(screen.getByTestId('incident-sheet')).getByRole('heading', { level: 1 }),
+        ).toHaveFocus(),
+      );
+      await vi.waitFor(() =>
+        expect(announcements.polite).toEqual([
+          expect.stringMatching(/^Showing the document as it was: .+\.$/),
+        ]),
+      );
+    });
   });
 
   it('opens the sheet of an earlier year, which is read only for a person with the read right', async () => {

@@ -2,7 +2,8 @@
  * What the tests of the documents lens share: a profile of the scenario mock behind `fetch` (AUN-TEST-1), the session of
  * its user, the catalogue with the category's own texts, and the event stream as a function the test calls.
  */
-import { vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/svelte';
+import { expect, vi } from 'vitest';
 import { apiClient, type EventListener } from '../../api/client';
 import { currentLocale, messagesStore } from '../../i18n';
 import { session, status } from '../../stores/app';
@@ -92,6 +93,22 @@ export function hold(method: string, pathname: string): () => void {
     return inner(input, init);
   }) as typeof fetch);
   return () => release();
+}
+
+/**
+ * Chooses an earlier state in the revision picker of the drawn sheet, the newest it offers, once its list has answered.
+ *
+ * @returns the ref of the chosen state
+ */
+export async function chooseEarlierState(): Promise<string> {
+  const select = await screen.findByTestId('revision-select');
+  let ref = '';
+  await vi.waitFor(() => {
+    ref = [...select.querySelectorAll('option')].map((option) => option.value).find(Boolean) ?? '';
+    expect(ref).not.toBe('');
+  });
+  await fireEvent.change(select, { target: { value: ref } });
+  return ref;
 }
 
 /** Clears what a test set. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import ScoreMeter from '../../components/ScoreMeter.svelte';
@@ -6,11 +7,13 @@
   import type { SammScope } from '../../api/types';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
-  import { formatScore } from '../../samm/scores';
+  import { assessmentScore, formatScore } from '../../samm/scores';
+  import { loadModel } from '../../samm/store';
   import { stateTone } from './workflow';
 
   /**
-   * The assessments of a scope as a list column, newest first.
+   * The assessments of a scope as a list column, newest first. A draft says how far it is answered against the questions
+   * of the model its own version names, never a number fixed in the view: another model version has another count.
    */
   interface Props {
     /** The scope, or `null` while loading. */
@@ -20,6 +23,30 @@
   }
 
   let { scope, selected }: Props = $props();
+
+  /** The question count of each model version the list names, once its model is read. */
+  let totals = $state<Record<string, number>>({});
+
+  let versions = $derived(
+    scope ? [...new Set(scope.assessments.map((entry) => entry.modelVersion))] : [],
+  );
+
+  $effect(() => {
+    let current = true;
+    for (const version of versions) {
+      if (!version || untrack(() => totals[version]) !== undefined) continue;
+      loadModel(version).then(
+        (model) => {
+          if (current) totals[version] = assessmentScore(model, {}).questions;
+        },
+        // A model that cannot be read leaves the count unsaid; the assessment's sheet says why.
+        () => {},
+      );
+    }
+    return () => {
+      current = false;
+    };
+  });
 </script>
 
 {#if scope === null}
@@ -28,7 +55,7 @@
   <ColumnHead kind="scope" kindLabel={$t('kind.scope')} title={scope.title} href="/samm/{scope.id}">
     {#snippet meta()}{$t(`samm.subject.${scope.subject.kind}`)}{/snippet}
   </ColumnHead>
-  <ul class="column__list" data-testid="assessment-list">
+  <ul class="column__list" role="list" data-testid="assessment-list">
     {#each scope.assessments as entry (entry.id)}
       <li>
         <RowLink
@@ -49,9 +76,12 @@
               tone={entry.state === 'released' ? 'ink' : 'muted'}
             />
           {:else}
-            <span class="row__meta"
-              >{$t('samm.answered', { count: entry.answered, total: 90 })}</span
-            >
+            {@const total = totals[entry.modelVersion]}
+            {#if total !== undefined}
+              <span class="row__meta" data-testid="assessment-answered-{entry.id}"
+                >{$t('samm.answered', { count: entry.answered, total })}</span
+              >
+            {/if}
           {/if}
         </RowLink>
       </li>

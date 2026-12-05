@@ -62,8 +62,9 @@
   let compareFailure = $state<string | null>(null);
   let model = $state<SammModel | null>(null);
 
-  let fromPick = $state('');
-  let toPick = $state('');
+  // The pickers follow the address: a pair chosen by a link shows in them; the person's choice holds until it changes.
+  let fromPick = $derived(query.from ?? '');
+  let toPick = $derived(query.to ?? '');
 
   $effect(() => {
     let current = true;
@@ -103,12 +104,6 @@
     return () => {
       current = false;
     };
-  });
-
-  // The pickers follow the address: a pair chosen by a link shows in them.
-  $effect(() => {
-    fromPick = query.from ?? '';
-    toPick = query.to ?? '';
   });
 
   $effect(() => {
@@ -175,7 +170,7 @@
 
   /** The assessments of the scope, the earliest first. */
   let assessments = $derived(
-    [...(scope?.assessments ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
+    (scope?.assessments ?? []).toSorted((a, b) => a.date.localeCompare(b.date)),
   );
   const describe = (entry: SammAssessmentSummary) =>
     $t('reports.compare.assessment', {
@@ -324,7 +319,12 @@
           </div>
           <div class="pickers__act">
             {#if reason}
-              <Button variant="primary" disabledReason={reason} data-testid="compare-show">
+              <Button
+                variant="primary"
+                disabledReason={reason}
+                reasonAlign="start"
+                data-testid="compare-show"
+              >
                 {$t('reports.compare.show')}
               </Button>
             {:else}
@@ -345,7 +345,7 @@
             <ul class="pairs" data-testid="compare-pairs">
               {#each pairs as pair (pair.to.id)}
                 <li>
-                  <Link href={compareAddress(scope.id, pair.from.id, pair.to.id)}>
+                  <Link href={compareAddress(scope.id, pair.from.id, pair.to.id)} touchTarget>
                     {$t('reports.compare.pair', { from: pair.from.title, to: pair.to.title })}
                   </Link>
                 </li>
@@ -433,7 +433,7 @@
           {/each}
         </section>
         <p class="links">
-          <Link href={trendAddress(query.scope)} data-testid="compare-trend"
+          <Link href={trendAddress(query.scope)} data-testid="compare-trend" touchTarget
             >{$t('reports.samm.open-trend')}</Link
           >
         </p>
@@ -479,14 +479,6 @@
     flex: 0 0 100%;
   }
 
-  .pickers__act :global(.btn-with-reason) {
-    align-items: flex-start;
-  }
-
-  .pickers__act :global(.btn__reason) {
-    text-align: start;
-  }
-
   .section {
     display: flex;
     flex-direction: column;
@@ -509,21 +501,9 @@
     list-style: none;
   }
 
-  .pairs :global(.link),
-  .links :global(.link) {
-    display: inline-block;
-    padding-block: var(--space-2);
-  }
-
-  /* A link of a list and the summary of a disclosure have the 44 px of a target on a phone. */
-  @media (max-width: 767px) {
-    .pairs :global(.link),
-    .links :global(.link) {
-      padding-block: var(--space-3);
-    }
-
-    .section :global(.disclosure__summary) {
-      min-block-size: 44px;
-    }
+  /* A link of a list is a target of its own: its line and a space above and below, 44 px under the phone trigger. */
+  .pairs,
+  .links {
+    --link-min-block-size: calc(1lh + 2 * var(--space-2));
   }
 </style>

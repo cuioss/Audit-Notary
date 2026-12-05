@@ -7,10 +7,9 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { ThreatModelService } from '../../api/types';
   import { formatDate } from '../../format';
-  import { currentLocale, humanizeKey, t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
   import { intervalMonths, linkTarget, statusTone } from '../../reports/reports';
   import { modelAddress, newAddress, serviceAddress } from '../../threats/model';
-  import { stateTone } from '../samm/workflow';
 
   /**
    * A service of the lens Threat models (UC-TM-1, UC-TM-2): its threat models with the state of each and its review, the
@@ -61,7 +60,7 @@
   {#if service.models.length === 0}
     <p class="column__empty" data-testid="service-no-models">{$t('threats.service.no-models')}</p>
   {:else}
-    <ul class="column__list" data-testid="model-list">
+    <ul class="column__list" role="list" data-testid="model-list">
       {#each service.models as entry (entry.model)}
         <li>
           <RowLink
@@ -70,13 +69,13 @@
             testId="model-{entry.model}"
           >
             <span class="row__title">{entry.title}</span>
+            <!-- One tag per row (the tag grammar): the review status is the mark, the workflow state a line of meta text. -->
+            <span class="row__meta" data-testid="model-state-{entry.model}">
+              {entry.version === null
+                ? $t(`workflow.${entry.state}`)
+                : $t('workflow.released-as', { version: `v${entry.version}` })}
+            </span>
             <span class="row__line">
-              <StatusLabel
-                tone={stateTone(entry.state)}
-                label={entry.version === null
-                  ? $t(`workflow.${entry.state}`)
-                  : $t('workflow.released-as', { version: `v${entry.version}` })}
-              />
               {#if entry.status === 'overdue'}
                 <ReasonBadge
                   tone="danger"
@@ -111,14 +110,15 @@
     </ul>
   {/if}
   {#if service.drafts.length > 0}
-    <ul class="column__drafts" data-testid="recipe-drafts">
+    <ul class="column__drafts" role="list" data-testid="recipe-drafts">
       {#each service.drafts as draft (draft.recipe)}
         <li>
           <Link
             href={newAddress(service.service.id, draft.recipe)}
             data-testid="continue-{draft.recipe}"
+            touchTarget
           >
-            {$t('threats.draft.continue', { recipe: humanizeKey(draft.recipe) })}
+            {$t('threats.draft.continue', { recipe: draft.title })}
           </Link>
         </li>
       {/each}
@@ -126,7 +126,7 @@
   {/if}
   {#if canCreate && !service.service.retired}
     <p class="column__act">
-      <Link href={newAddress(service.service.id)} data-testid="new-threat-model-link">
+      <Link href={newAddress(service.service.id)} data-testid="new-threat-model-link" touchTarget>
         {$t('threats.new.act')}
       </Link>
     </p>
@@ -164,16 +164,6 @@
 
   .meta-line {
     display: block;
-  }
-
-  /* The links of the page are targets of the phone size (AUN-WEB-2). */
-  @media (max-width: 767px) {
-    .column__drafts :global(.link),
-    .column__act :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-    }
   }
 
   .row__title {

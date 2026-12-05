@@ -17,6 +17,7 @@ vi.mock('$app/navigation', () => ({
 import { apiClient } from '../../api/client';
 import type { SammAssessment, SammModel, SammModelList, SammScope } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { findAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -77,6 +78,7 @@ beforeEach(() => {
 
 afterEach(() => {
   session.set(null);
+  clearAnnouncements();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -377,6 +379,43 @@ describe('NewAssessmentSheet', () => {
     expect(create.mock.calls[0][1].assessors).toEqual([]);
   });
 
+  it('moves the focus to the remove act now at the place of a removed row, else to the add act (UA-009)', async () => {
+    const { models } = await useProfile('workshop');
+    const scope = await apiClient.getSammScope('shop');
+    render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    // The last row goes: the focus moves to the remove act of the row that is last now.
+    await fireEvent.click(screen.getByTestId('assessor-1-remove'));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('assessor-0-remove')),
+    );
+    // The only row goes: the focus moves to the act that adds one.
+    await fireEvent.click(screen.getByTestId('assessor-0-remove'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('assessor-add')));
+    expect(screen.queryAllByTestId(/^assessor-\d+$/)).toHaveLength(0);
+  });
+
+  it('keeps a picked person with the row when an earlier row is removed (UA-015)', async () => {
+    const { models } = await useProfile('workshop');
+    const scope = await apiClient.getSammScope('shop');
+    const create = vi.spyOn(apiClient, 'createSammAssessment');
+    const onnavigate = vi.fn();
+    render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate });
+    await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    await fireEvent.click(screen.getByTestId('assessor-add'));
+    await choose('assessor-1-person', /^Jordan Weber/);
+    const picked = screen.getByTestId('assessor-1');
+    await fireEvent.click(screen.getByTestId('assessor-0-remove'));
+    // The row of the person is the same row, moved up: what its picker holds stays with it.
+    expect(screen.getByTestId('assessor-0')).toBe(picked);
+    expect(screen.queryAllByTestId(/^assessor-\d+$/)).toHaveLength(1);
+    await fireEvent.click(screen.getByTestId('create-assessment'));
+    await vi.waitFor(() => expect(onnavigate).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0][1].assessors).toEqual(['p-2b7f10']);
+  });
+
   it('limits the further assessors and says so', async () => {
     const { models } = await useProfile('workshop');
     const scope = await apiClient.getSammScope('shop');
@@ -633,6 +672,20 @@ describe('ScopeSheet, the roadmap', () => {
     expect(screen.getByTestId('targets-ta-target')).toHaveValue('3');
   });
 
+  it('moves the focus to the save act once the last conflict is decided, never to the page (UA-004)', async () => {
+    await useProfile('workshop#targets-conflict');
+    const { scope } = await read('payments', '2026-q4');
+    render(ScopeSheet, { scope });
+    await screen.findByTestId('targets-ta-target');
+    await choose('targets-ta-target', '3');
+    await fireEvent.click(screen.getByTestId('save-targets'));
+    const conflict = await screen.findByTestId('conflict-target-ta');
+    const keep = within(conflict).getByRole('button', { name: 'Keep mine' });
+    keep.focus();
+    await fireEvent.click(keep);
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-targets')));
+  });
+
   it('says when the Git server cannot be reached and keeps the changes', async () => {
     await useProfile('workshop#samm-git-unavailable');
     const { scope } = await read('payments', '2026-q4');
@@ -682,11 +735,12 @@ describe('ScopeSheet, the roadmap', () => {
         },
       },
     });
-    expect(
-      screen.getByText(
+    // Said in the polite region of the shell: the sheet draws no region of its own (UA-031).
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContain(
         'Jordan Weber saved the targets. Targets you did not change are up to date.',
       ),
-    ).toBeInTheDocument();
+    );
     expect(screen.getByTestId('targets-sm-target')).toHaveValue('3');
   });
 
@@ -793,13 +847,17 @@ describe('ScopeSheet, the roadmap', () => {
     expect(screen.getByTestId('save-targets')).not.toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('shows no trend when it cannot be read', async () => {
+  it('draws no trend when it cannot be read, and says so in its place (UA-084)', async () => {
     await useProfile('workshop');
     const { scope } = await read('payments', '2026-q4');
     vi.spyOn(apiClient, 'getSammTrend').mockRejectedValue(new Error('down'));
     render(ScopeSheet, { scope });
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
-    expect(screen.queryByText('Overall score over time')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('trend-failure')).toHaveTextContent(
+      'The overall score over time could not be read.',
+    );
+    expect(screen.queryByTestId('trend-omitted')).not.toBeInTheDocument();
+    expect(screen.getByTestId('scope-sheet').querySelector('figure.trend')).toBeNull();
   });
 
   it('says when the model of the scope cannot be read', async () => {
@@ -809,6 +867,55 @@ describe('ScopeSheet, the roadmap', () => {
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new Error('down'));
     render(ScopeSheet, { scope });
     expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+  });
+
+  it('keeps the retry of the model in reach while it reads, then gives the targets the focus', async () => {
+    await useProfile('workshop');
+    const { scope } = await read('payments', '2026-q4');
+    const model = await loadModel(scope.modelVersion);
+    clearModels();
+    let answer: (value: SammModel) => void = () => {};
+    vi.spyOn(apiClient, 'getSammModel')
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    render(ScopeSheet, { scope });
+    const retry = await screen.findByTestId('model-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    // While the read runs, the act that was pressed stays in the page, busy, and keeps the focus.
+    expect(screen.getByTestId('model-retry')).toBe(retry);
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    expect(retry).toHaveFocus();
+    answer(model);
+    const heading = await screen.findByRole('heading', { name: 'Targets' });
+    await vi.waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  it('keeps the retry of the trend in reach while it reads, then gives the trend the focus', async () => {
+    await useProfile('workshop');
+    const { scope } = await read('payments', '2026-q4');
+    const real = apiClient.getSammTrend.bind(apiClient);
+    let go: () => void = () => {};
+    const held = new Promise<void>((resolve) => (go = resolve));
+    vi.spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementationOnce(async (id) => {
+        await held;
+        return real(id);
+      });
+    render(ScopeSheet, { scope });
+    const retry = await screen.findByTestId('trend-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    expect(screen.getByTestId('trend-retry')).toBe(retry);
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    expect(retry).toHaveFocus();
+    go();
+    await vi.waitFor(() => expect(screen.queryByTestId('trend-failure')).toBeNull());
+    const heading = within(screen.getByTestId('trend')).getByRole('heading', {
+      name: 'Overall score over time',
+    });
+    await vi.waitFor(() => expect(heading).toHaveFocus());
   });
 });
 
@@ -1233,5 +1340,22 @@ describe('EvidenceEditor, a list that changes while its dialog is open', () => {
     await fireEvent.click(screen.getByTestId('evidence-apply'));
     expect(onchange).toHaveBeenCalledOnce();
     expect(onchange.mock.calls[0][0]).toHaveLength(50);
+  });
+});
+
+describe('ScopeSheet, the retry of its model', () => {
+  it('moves no focus into the targets of a later scope after a retry that a scope without a model version ended', async () => {
+    await useProfile('workshop');
+    const scope = await apiClient.getSammScope('payments');
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new TypeError('down'));
+    const view = render(ScopeSheet, { scope });
+    await fireEvent.click(await screen.findByTestId('model-retry'));
+    // Before the retried read answers, the sheet shows a scope that pins no model version: the retry ends there.
+    await view.rerender({ scope: { ...scope, modelVersion: '' } });
+    // The model of the next scope loads: the person asked for no retry there, so the focus does not move to its targets.
+    await view.rerender({ scope });
+    const heading = await screen.findByRole('heading', { name: 'Targets' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).not.toBe(heading);
   });
 });

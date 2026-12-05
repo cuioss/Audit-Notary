@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
+  import GridTable from '../../components/GridTable.svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import TextField from '../../components/TextField.svelte';
   import type { SammModel, SammTarget } from '../../api/types';
@@ -70,18 +72,45 @@
     return code ? $t(errorKey(code)) : null;
   }
 
-  /** The practices whose due date is half typed. */
-  let incomplete = $state<Record<string, true>>({});
-  let anyIncomplete = $derived(
-    Object.keys(incomplete).some((practice) => targets[practice] !== undefined),
-  );
+  /** The practices whose due date is half typed, each with the day the field held when the typing began. */
+  const incomplete: Record<string, string> = {};
+  /** Per practice, how often its due field was drawn again to drop what was typed in it. */
+  const redrawn: Record<string, number> = $state({});
+
+  /** Tells the owner whether a due date of a practice that has a target is half typed, after the person's input. */
+  function reportIncomplete() {
+    onincomplete?.(
+      !readonly && Object.keys(incomplete).some((practice) => targets[practice] !== undefined),
+    );
+  }
+
+  // The state is told again whenever what it depends on changes from outside, and on mount: a replaced roadmap or a
+  // read-only one has no half-typed day to wait for, and a new editor starts with none.
   $effect(() => {
-    onincomplete?.(!readonly && anyIncomplete);
+    const locked = readonly;
+    const current = targets;
+    for (const practice of Object.keys(incomplete)) {
+      const entry = current[practice];
+      // Read only, or without the target, there is no date field: nothing typed is left.
+      if (locked || entry === undefined) {
+        delete incomplete[practice];
+      } else if ((entry.due ?? '') !== incomplete[practice]) {
+        // A roadmap that brings another day for a practice, or none, draws the field again with it, and what was typed
+        // there is gone (an input whose typing reads as empty keeps it when only its value is set to empty).
+        delete incomplete[practice];
+        untrack(() => (redrawn[practice] = (redrawn[practice] ?? 0) + 1));
+      }
+    }
+    untrack(reportIncomplete);
   });
+
+  // An editor that is gone holds nothing half typed: the owner's save is not kept waiting for it.
+  onDestroy(() => onincomplete?.(false));
 
   function setTarget(practice: string, text: string) {
     // Without a target there is no due date to finish.
     if (parseTarget(text) === null) delete incomplete[practice];
+    reportIncomplete();
     onchange?.(withTarget(targets, practice, parseTarget(text), targets[practice]?.due));
   }
 
@@ -91,10 +120,12 @@
     // A half-typed date reads as empty; clearing the day then would wipe what the person is typing. It is no change, so
     // the owner is told it is pending instead: leaving asks, and saving waits until it is finished or cleared.
     if ((typed === '' && input.validity.badInput) || (typed !== '' && !isDate(typed))) {
-      incomplete[practice] = true;
+      incomplete[practice] = entry.due ?? '';
+      reportIncomplete();
       return;
     }
     delete incomplete[practice];
+    reportIncomplete();
     onchange?.(withTarget(targets, practice, entry.target, typed));
   }
 </script>
@@ -103,21 +134,19 @@
   {#each model.functions as fn (fn.id)}
     <section class="group" aria-labelledby="{testId}-{fn.id}">
       <h3 class="group__title" id="{testId}-{fn.id}">{fn.name}</h3>
-      <p class="head" aria-hidden="true">
-        <span></span>
-        <span>{$t('samm.target')}</span>
-        <span>{$t('samm.target.due')}</span>
-      </p>
-      <ul class="rows" aria-label={$t('samm.targets.caption', { name: fn.name })}>
+      <GridTable
+        caption={$t('samm.targets.caption', { name: fn.name })}
+        heads={[$t('kind.practice'), $t('samm.target'), $t('samm.target.due')]}
+        testId="{testId}-{fn.id}-table"
+      >
         {#each fn.practices as practice (practice.id)}
           {@const entry = targets[practice.id]}
-          <li class="row" data-practice={practice.id}>
-            <span class="row__name">{practice.name}</span>
-            <span class="row__cell">
-              <span class="row__cap" aria-hidden="true">{$t('samm.target')}</span>
+          <tr data-practice={practice.id}>
+            <th scope="row">{practice.name}</th>
+            <td data-label={$t('samm.target')}>
               {#if readonly}
                 <span class="row__value"
-                  >{entry ? formatScore(entry.target, $currentLocale) : '–'}</span
+                  >{entry ? formatScore(entry.target, $currentLocale) : $t('samm.targets.none')}</span
                 >
               {:else}
                 <Select
@@ -131,30 +160,33 @@
                   testId="{testId}-{practice.id}-target"
                 />
               {/if}
-            </span>
-            <span class="row__cell">
-              <span class="row__cap" aria-hidden="true">{$t('samm.target.due')}</span>
+            </td>
+            <td data-label={$t('samm.target.due')}>
               {#if readonly}
                 <span class="row__value"
-                  >{entry?.due ? formatDate(entry.due, $currentLocale) : '–'}</span
+                  >{entry?.due
+                    ? formatDate(entry.due, $currentLocale)
+                    : $t('samm.targets.no-due')}</span
                 >
               {:else if entry}
-                <TextField
-                  label={$t('samm.targets.due-of', { name: practice.name })}
-                  labelHidden
-                  type="date"
-                  value={entry.due ?? ''}
-                  error={errorOf(practice.id, 'due')}
-                  oninput={(typed, input) => setDue(practice.id, typed, input)}
-                  testId="{testId}-{practice.id}-due"
-                />
+                {#key redrawn[practice.id] ?? 0}
+                  <TextField
+                    label={$t('samm.targets.due-of', { name: practice.name })}
+                    labelHidden
+                    type="date"
+                    value={entry.due ?? ''}
+                    error={errorOf(practice.id, 'due')}
+                    oninput={(typed, input) => setDue(practice.id, typed, input)}
+                    testId="{testId}-{practice.id}-due"
+                  />
+                {/key}
               {:else}
-                <span class="row__value">–</span>
+                <span class="row__value">{$t('samm.targets.no-due')}</span>
               {/if}
-            </span>
-          </li>
+            </td>
+          </tr>
         {/each}
-      </ul>
+      </GridTable>
     </section>
   {/each}
 </div>
@@ -167,10 +199,6 @@
     max-inline-size: 44rem;
   }
 
-  .group {
-    container-type: inline-size;
-  }
-
   .group__title {
     margin-block-end: var(--space-1);
     font-size: var(--text-sm);
@@ -179,67 +207,8 @@
     color: var(--color-text-secondary);
   }
 
-  .head,
-  .row {
-    display: grid;
-    grid-template-columns: minmax(8rem, 1fr) 7rem 10rem;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  .head {
-    padding-block-end: var(--space-1);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    border-block-end: 1px solid var(--color-border-strong);
-  }
-
-  .rows {
-    list-style: none;
-  }
-
-  .row {
-    padding-block: var(--space-2);
-    border-block-end: 1px solid var(--color-border);
-  }
-
-  .row__name {
-    font-weight: var(--weight-medium);
-  }
-
-  .row__cell {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-inline-size: 0;
-  }
-
-  .row__cap {
-    display: none;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
+  /* The rows are a `GridTable`: on a narrow column each row stands as a block of lines labelled by their column. */
   .row__value {
     font-feature-settings: 'tnum' 1;
-  }
-
-  /* Narrow: the head goes, each cell names itself, the name stands over the two cells. */
-  @container (max-width: 27rem) {
-    .head {
-      display: none;
-    }
-
-    .row {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .row__name {
-      grid-column: 1 / -1;
-    }
-
-    .row__cap {
-      display: block;
-    }
   }
 </style>

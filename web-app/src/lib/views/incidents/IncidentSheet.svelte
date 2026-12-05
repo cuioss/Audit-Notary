@@ -42,6 +42,7 @@
   import { saveRank } from '../../threats/model';
   import { session, status as appStatus } from '../../stores/app';
   import { now } from '../../stores/clock';
+  import { announce } from '../../shell/announcer.svelte';
   import ConflictPanel from '../documents/ConflictPanel.svelte';
   import RevisionPicker from '../documents/RevisionPicker.svelte';
   import TransitionBar from '../documents/TransitionBar.svelte';
@@ -74,8 +75,16 @@
     revisionsFailed?: boolean;
     /** Called when the view should read the incident again: after a save, a step, a release meanwhile. */
     onrefresh: () => void;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where it is (a choice of a tab only changes what the sheet shows).
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Whether a choice of a revision keeps the focus across the navigation: the lens whose revision choice re-keys the
+     * sheet sets it, so the heading of the new sheet keeps the focus it takes.
+     */
+    keepFocus?: boolean;
   }
 
   let {
@@ -87,11 +96,12 @@
     revisionsFailed = false,
     onrefresh,
     onnavigate,
+    keepFocus = false,
   }: Props = $props();
 
   const PANEL = 'incident-stage-panel';
+  const REPORT = 'incident-report-preview';
 
-  let announcement = $state('');
   let busy = $state<string | null>(null);
   let askSave = $state<DocumentTransition | null>(null);
   let askStage = $state<string | null>(null);
@@ -139,7 +149,7 @@
       },
       onrefresh: () => onrefresh(),
       onremote: ({ by }) => {
-        announcement = $t('documents.saved-by-other', { name: by.name });
+        announce($t('documents.saved-by-other', { name: by.name }));
       },
     });
   }
@@ -336,10 +346,12 @@
         askSave = transition;
       } else if (result.kind === 'transitioned') {
         askSave = null;
-        announcement = $t('documents.transition.done', {
-          title: incident.title,
-          state: $t(`workflow.${result.state}`),
-        });
+        announce(
+          $t('documents.transition.done', {
+            title: incident.title,
+            state: $t(`workflow.${result.state}`),
+          }),
+        );
       }
     } finally {
       busy = null;
@@ -400,19 +412,24 @@
     if (!entry) return;
     const name = names[entry.id] ?? entry.id;
     const completing = entry.status === 'open';
-    confirming = {
-      act: $t('incidents.stage.complete'),
-      lede: $t('incidents.stage.step-up.lede', { stage: name, title: incident.title }),
-    };
+    // The dialog names the act that was taken: a reopening the server asks to confirm reads "Reopen stage", not "Complete".
+    confirming = completing
+      ? {
+          act: $t('incidents.stage.complete'),
+          lede: $t('incidents.stage.step-up.lede', { stage: name, title: incident.title }),
+        }
+      : {
+          act: $t('incidents.stage.reopen'),
+          lede: $t('incidents.stage.step-up.lede.reopen', { stage: name, title: incident.title }),
+        };
     const done = completing
       ? await acts.complete(entry, blobOf(entry.part))
       : await acts.reopen(entry, blobOf(entry.part));
     if (done) {
-      announcement = $t(
-        completing ? 'incidents.stage.done.complete' : 'incidents.stage.done.reopen',
-        {
+      announce(
+        $t(completing ? 'incidents.stage.done.complete' : 'incidents.stage.done.reopen', {
           stage: name,
-        },
+        }),
       );
     }
   }
@@ -445,8 +462,10 @@
   function choose(id: string) {
     acts.clear();
     askStage = null;
+    // A tab only changes what the sheet shows: the focus stays on the tab that was chosen (visual-design.adoc, Focus).
     onnavigate(incidentAddress(incident.year, incident.id, { stage: id, at: reading?.ref }), {
       replace: true,
+      keepFocus: true,
     });
   }
 
@@ -630,30 +649,37 @@
         variant="secondary"
         icon="act.expand"
         onclick={() => (showReport = !showReport)}
+        aria-expanded={showReport}
+        aria-controls={REPORT}
         data-testid="report-toggle"
       >
         {showReport ? $t('incidents.report.hide') : $t('incidents.report.show')}
       </Button>
     </div>
-    {#if showReport}
-      <ReportPreview
-        year={String(incident.year)}
-        incident={incident.id}
-        at={reading?.ref}
-        stamp={`${incident.version}/${incident.asOf}/${Object.values(incident.parts)
-          .map((part) => part.blob ?? '')
-          .join(',')}/${incident.state}`}
-      />
-    {/if}
+    <!-- The region the toggle shows and hides: it stands in the page either way, so the toggle always names it, and a
+         hidden one takes no room in the column. -->
+    <div id={REPORT} hidden={!showReport} data-testid="report-region">
+      {#if showReport}
+        <ReportPreview
+          year={String(incident.year)}
+          incident={incident.id}
+          at={reading?.ref}
+          stamp={`${incident.version}/${incident.asOf}/${Object.values(incident.parts)
+            .map((part) => part.blob ?? '')
+            .join(',')}/${incident.state}`}
+        />
+      {/if}
+    </div>
   </section>
-  <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
   {#snippet status()}
     <div class="status" bind:this={statusEl}>
       <SaveState state={readonly ? 'read-only' : lead.saveState} {label} testId="save-state" />
       {#if !readonly}
+        <!-- One primary act per screen: Save is primary only while it waits; otherwise the act of the stage or the
+             transition bar is. -->
         <Button
-          variant={saveWaits || incident.transitions.length === 0 ? 'primary' : 'secondary'}
+          variant={saveWaits ? 'primary' : 'secondary'}
           icon="act.save"
           busy={lead.saveState === 'saving'}
           onclick={() => void save()}
@@ -714,6 +740,7 @@
           failed={revisionsFailed}
           {reading}
           {onnavigate}
+          {keepFocus}
           addressFor={(ref) =>
             incidentAddress(incident.year, incident.id, {
               at: ref ?? undefined,
@@ -747,7 +774,10 @@
     border-block-start: 1px solid var(--color-border);
   }
 
-  /* The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. */
+  /*
+   * The head of the sheet ends in a rule of its own: a part right under it does not draw a second one. Kept as a reach-in
+   * until Sheet or SheetHead offer an option for no rule after the head.
+   */
   :global(.sheet-head) + :global(dialog) + .part {
     margin-block-start: 0;
     padding-block-start: 0;
@@ -773,6 +803,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;

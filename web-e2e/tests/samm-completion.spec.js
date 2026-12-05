@@ -599,7 +599,8 @@ test.describe('the targets of a scope', () => {
       by: { pseudonym: JORDAN.pseudonym, name: JORDAN.name },
     });
     await expect(page.getByTestId('targets-sm-target')).toHaveValue('3');
-    await expect(page.getByRole('status').filter({ hasText: 'saved the targets.' })).toHaveText(
+    // Said by the polite region of the shell: the sheet draws no live region of its own (UA-031).
+    await expect(page.getByTestId('announcer-polite')).toHaveText(
       'Jordan Weber saved the targets. Targets you did not change are up to date.',
     );
   });
@@ -1393,17 +1394,24 @@ test.describe('the trend of a scope', () => {
     }
   });
 
-  test('is left out of the sheet when it cannot be read, and the rest stays', async ({
+  test('says that it cannot be read and offers to read it again, and the rest stays (UA-084)', async ({
     page,
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await page.route(`**${trendPath('payments')}`, (route) =>
-      route.fulfill({ status: 503, json: { outcome: 'GIT_UNAVAILABLE' } }),
-    );
+    const refuse = (route) => route.fulfill({ status: 503, json: { outcome: 'GIT_UNAVAILABLE' } });
+    await page.route(`**${trendPath('payments')}`, refuse);
     await loginToSamm(page, SCOPE);
     await expect(page.getByTestId('targets-sm-target')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Overall score over time' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Overall score over time' })).toBeVisible();
+    await expect(page.getByTestId('trend-failure')).toContainText(
+      'The overall score over time could not be read.',
+    );
+    // The read goes through the next time: the chart takes the place of the notice.
+    await page.unroute(`**${trendPath('payments')}`, refuse);
+    await page.getByTestId('trend-retry').click();
+    await expect(page.getByTestId('trend-failure')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: /Overall score of the released/ })).toBeVisible();
   });
 });
 

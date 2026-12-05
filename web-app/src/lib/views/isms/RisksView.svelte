@@ -72,8 +72,11 @@
     params: Record<string, string>;
     /** The admitted query of the address: `origin` of a new risk, `at` of an earlier release. */
     query?: Record<string, string>;
-    /** Opens an address inside the app; `replace` takes the place of the current one in the history. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
+     * the focus where the view put it.
+     */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { route, params, query = {}, onnavigate }: Props = $props();
@@ -90,6 +93,8 @@
 
   let schemas = $state<CategorySchema | null>(null);
   let doc = $state<DocumentRead | null>(null);
+  /** The sheet key the held risk was read for (`entry@at`); a sheet is drawn only under the address it belongs to. */
+  let docKey = $state<string | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let revisionsFailed = $state(false);
   /** The address names a risk or an earlier release that does not exist, or an origin that does not; it goes with the address. */
@@ -134,12 +139,15 @@
 
   async function readDocument() {
     const id = riskId;
+    const segment = entry;
+    const state = at;
     if (!id) return;
     const read = ++latestRead;
     try {
-      const loaded = await apiClient.getDocument(REGISTER_REPOSITORY, id, at);
+      const loaded = await apiClient.getDocument(REGISTER_REPOSITORY, id, state);
       if (read !== latestRead) return;
       doc = loaded;
+      docKey = `${segment}@${state ?? ''}`;
       documentForbidden = false;
       succeed('document');
       void readRevisions(loaded);
@@ -215,6 +223,7 @@
       latestRead += 1;
       latestRevisions += 1;
       doc = null;
+      docKey = null;
       revisions = null;
       revisionsFailed = false;
       missing = false;
@@ -456,7 +465,9 @@
         {/if}
       {:else if documentForbidden}
         {@render blocked()}
-      {:else if doc && schema}
+      {:else if doc && schema && docKey === sheetKey}
+        <!-- The risk read for another address is never drawn under this one: its sheet would take the choices meant for the
+             sheet of the answer (the revision a picker was asked for). -->
         {#key sheetKey}
           <DocumentSheet
             document={doc}
@@ -467,6 +478,7 @@
             {revisionsFailed}
             onrefresh={() => void readDocument()}
             {onnavigate}
+            keepFocus
             addressFor={(ref) => riskAddress(doc!.id, ref)}
             releaseAddress={riskReleaseAddress(doc.id)}
             moreFacts={[{ term: $t('isms.risk.number'), value: doc.id }, ...reviewFact]}
@@ -539,11 +551,5 @@
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
     color: var(--color-text-secondary);
-  }
-
-  @media (max-width: 599px) {
-    .block :global(a.link) {
-      min-block-size: 44px;
-    }
   }
 </style>

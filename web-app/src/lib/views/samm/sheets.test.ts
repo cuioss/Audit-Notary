@@ -4,17 +4,20 @@ import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammComparison, SammModel, SammScope, Status } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session, status } from '../../stores/app';
 import { getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import AssessmentListColumn from './AssessmentListColumn.svelte';
 import AssessmentSheet from './AssessmentSheet.svelte';
+import EvidenceEditor from './EvidenceEditor.svelte';
 import PracticeListColumn from './PracticeListColumn.svelte';
 import PracticeSheet from './PracticeSheet.svelte';
 import SammOverview from './SammOverview.svelte';
 import ScopeListColumn from './ScopeListColumn.svelte';
 import ScopeSheet from './ScopeSheet.svelte';
 import SinceList from './SinceList.svelte';
+import TargetsEditor from './TargetsEditor.svelte';
 
 /**
  * The SAMM sheets and columns against the data of the `web-mock` profiles (AUN-TEST-1).
@@ -65,6 +68,7 @@ beforeEach(() => clearModels());
 afterEach(() => {
   session.set(null);
   status.set(null);
+  clearAnnouncements();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -138,7 +142,34 @@ describe('AssessmentListColumn', () => {
       scope.assessments.length,
     );
     expect(screen.getByTestId('assessment-2026-q4')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('assessment-2026-q4')).toHaveTextContent('63');
+    expect(await screen.findByTestId('assessment-answered-2026-q4')).toHaveTextContent('63');
+  });
+
+  it('counts the questions of the model the draft names, not a number of its own (UA-090)', async () => {
+    const { scope, model } = await fixture('workshop');
+    // A model of another size: only its first business function.
+    const smaller: SammModel = { ...model, functions: model.functions.slice(0, 1) };
+    const total = smaller.functions
+      .flatMap((fn) => fn.practices)
+      .flatMap((practice) => practice.streams)
+      .reduce((sum, stream) => sum + stream.questions.length, 0);
+    clearModels();
+    const read = vi.spyOn(apiClient, 'getSammModel').mockResolvedValue(smaller);
+    try {
+      render(AssessmentListColumn, { scope, selected: null });
+      const answered = await screen.findByTestId('assessment-answered-2026-q4');
+      expect(answered).toHaveTextContent(new RegExp(`63\\D+${total}\\b`));
+      expect(answered).not.toHaveTextContent('90');
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('keeps the list semantics of its styled list (UA-105)', async () => {
+    const { scope } = await fixture('workshop');
+    render(AssessmentListColumn, { scope, selected: null });
+    expect(screen.getByTestId('assessment-list')).toHaveAttribute('role', 'list');
   });
 });
 
@@ -181,7 +212,146 @@ describe('ScopeSheet', () => {
     expect(screen.getByTestId('scope-sheet')).toBeInTheDocument();
     expect(await screen.findByText('Overall score over time')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
-    expect(within(screen.getByTestId('targets')).getAllByRole('listitem')).toHaveLength(15);
+    expect(screen.getByTestId('targets').querySelectorAll('tbody tr')).toHaveLength(15);
+  });
+
+  it('draws the targets of each business function as a table of the kit, every cell named for the narrow stack (UA-048)', async () => {
+    const { scope, model } = await fixture('workshop');
+    render(ScopeSheet, { scope });
+    await screen.findByRole('heading', { name: 'Targets' });
+    const tables = screen.getByTestId('targets').querySelectorAll('table');
+    expect(tables).toHaveLength(model.functions.length);
+    const rows = screen.getByTestId('targets').querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(15);
+    for (const row of rows) {
+      expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1);
+      const cells = [...row.querySelectorAll('td')];
+      expect(cells).toHaveLength(2);
+      expect(cells.map((cell) => cell.getAttribute('data-label'))).toEqual(['Target', 'Due by']);
+    }
+    // No head hidden from a screen reader stands in for the head of the table.
+    expect(screen.getByTestId('targets').querySelector('[aria-hidden="true"] .row__cap')).toBeNull();
+  });
+
+  it('reads a practice without a target or without a day in words, never as a bare dash (UA-068)', async () => {
+    const { scope, model } = await fixture('workshop');
+    const [first, second] = model.functions[0].practices;
+    const targets = { ...scope.targets, [second.id]: { target: 2 } };
+    delete targets[first.id];
+    render(TargetsEditor, { model, targets, readonly: true });
+    const rowOf = (id: string) =>
+      screen.getByTestId('targets').querySelector<HTMLElement>(`tr[data-practice="${id}"]`)!;
+    const cellsOf = (id: string) => [...rowOf(id).querySelectorAll('td')];
+    expect(cellsOf(first.id)[0]).toHaveTextContent('No target');
+    expect(cellsOf(first.id)[1]).toHaveTextContent('No due date');
+    expect(cellsOf(second.id)[1]).toHaveTextContent('No due date');
+    const dashes = [...screen.getByTestId('targets').querySelectorAll('td')].filter((cell) =>
+      /^[–—-]$/.test(cell.textContent!.trim()),
+    );
+    expect(dashes).toHaveLength(0);
+  });
+
+  it('tells the owner again whether a due day is half typed when the roadmap is replaced, and nothing once gone', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const due = scope.targets.ta.due as string;
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete });
+    // A new editor starts with nothing half typed, and says so.
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    const field = screen.getByTestId('targets-ta-due') as HTMLInputElement;
+    Object.defineProperty(field, 'validity', { value: { badInput: true }, configurable: true });
+    await fireEvent.input(field, { target: { value: '' } });
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // Another practice changes: the typing in this field stands, and so does the flag.
+    await view.rerender({
+      model,
+      targets: { ...scope.targets, sm: { target: 3 } },
+      onincomplete,
+    });
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // The roadmap brings another day for the practice: what was typed is gone, and so is the flag.
+    await view.rerender({
+      model,
+      targets: { ...scope.targets, ta: { ...scope.targets.ta, due: `${due.slice(0, 4)}-12-31` } },
+      onincomplete,
+    });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    // The field was drawn again with that day: half a day typed into the new one is flagged again.
+    await typeHalf('ta');
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // Read only, nothing is waited for.
+    await view.rerender({ model, targets: scope.targets, readonly: true, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    await view.rerender({ model, targets: scope.targets, readonly: false, onincomplete });
+    view.unmount();
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  /** Types half a day into the due field of a practice: the browser reads it as empty and flags the input as bad. */
+  async function typeHalf(practice: string): Promise<HTMLInputElement> {
+    const field = screen.getByTestId(`targets-${practice}-due`) as HTMLInputElement;
+    Object.defineProperty(field, 'validity', { value: { badInput: true }, configurable: true });
+    await fireEvent.input(field, { target: { value: '' } });
+    return field;
+  }
+
+  it('forgets a half-typed due day once the roadmap is read only, so editable again nothing is waited for', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete });
+    await typeHalf('ta');
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    await view.rerender({ model, targets: scope.targets, readonly: true, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    // The date fields were gone meanwhile: nothing typed is left in the new ones.
+    await view.rerender({ model, targets: scope.targets, readonly: false, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  it('forgets a half-typed due day of a target the roadmap removed, also when the target had no day', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const targets = { ...scope.targets, sm: { target: 2 } };
+    const view = render(TargetsEditor, { model, targets, onincomplete });
+    await typeHalf('sm');
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    const without: SammScope['targets'] = { ...targets };
+    delete without.sm;
+    await view.rerender({ model, targets: without, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    // The target chosen again has a new, empty field: nothing is half typed in it.
+    await view.rerender({ model, targets, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  it('draws the due field afresh when the roadmap removes the day typed over, and keeps it for another change', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete });
+    const field = await typeHalf('ta');
+    // Another practice changes: the field, and what was typed in it, stand.
+    const other = { ...scope.targets, sm: { target: 3 } };
+    await view.rerender({ model, targets: other, onincomplete });
+    expect(screen.getByTestId('targets-ta-due')).toBe(field);
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // The roadmap removes the day: the field is drawn again without what was typed, as the guards are released.
+    await view.rerender({
+      model,
+      targets: { ...other, ta: { target: scope.targets.ta.target } },
+      onincomplete,
+    });
+    expect(screen.getByTestId('targets-ta-due')).not.toBe(field);
+    expect(field.isConnected).toBe(false);
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  it('keeps the list semantics of the styled list of assessments (UA-105)', async () => {
+    const { scope } = await fixture('workshop');
+    render(ScopeSheet, { scope });
+    expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
+    const list = screen.getByTestId('scope-sheet').querySelector('ol.entries');
+    expect(list).not.toBeNull();
+    expect(list).toHaveAttribute('role', 'list');
   });
 
   it('has no trend with a single release', async () => {
@@ -190,6 +360,20 @@ describe('ScopeSheet', () => {
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
     expect(screen.queryByText('Overall score over time')).not.toBeInTheDocument();
     expect(screen.queryByTestId('assessments-none')).not.toBeInTheDocument();
+  });
+
+  it('says that the trend cannot be read where the trend stands, and reads it again on retry (UA-084)', async () => {
+    const { scope } = await fixture('workshop');
+    const trend = vi
+      .spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    render(ScopeSheet, { scope });
+    const failure = await screen.findByTestId('trend-failure');
+    expect(failure).toHaveTextContent('The overall score over time could not be read.');
+    await fireEvent.click(within(failure).getByTestId('trend-retry'));
+    await vi.waitFor(() => expect(screen.queryByTestId('trend-failure')).toBeNull());
+    expect(await screen.findByText('Overall score over time')).toBeInTheDocument();
+    expect(trend).toHaveBeenCalledTimes(2);
   });
 
   it('says so under its heading when no assessment was started yet', async () => {
@@ -266,6 +450,23 @@ describe('AssessmentSheet', () => {
     expect(screen.getByTestId('maturity-seal')).toBeInTheDocument();
   });
 
+  it('says in words that a practice has no target, never with a bare dash (UA-068)', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    const practice = model.functions[0].practices[0];
+    const targets = { ...scope.targets };
+    delete targets[practice.id];
+    render(AssessmentSheet, { scope: { ...scope, targets }, assessment, model });
+    await fireEvent.click(screen.getByTestId('maturity-view-table'));
+    const table = screen.getByTestId('maturity-table');
+    const row = within(table).getByRole('link', { name: practice.name }).closest('tr')!;
+    const cells = [...row.querySelectorAll('td')];
+    expect(cells[3]).toHaveTextContent('No target');
+    const dashes = [...table.querySelectorAll('td')].filter((cell) =>
+      /^[–—-]$/.test(cell.textContent!.trim()),
+    );
+    expect(dashes).toHaveLength(0);
+  });
+
   it('offers the review of an assessment in review and compares it with the last release', async () => {
     const { scope, assessment, model } = await fixture('release');
     render(AssessmentSheet, { scope, assessment, model });
@@ -285,6 +486,23 @@ describe('AssessmentSheet', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent('assessments/payments-2026-q2/v1');
     expect(screen.getByTestId('gap-list').querySelectorAll('li').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('assessment-submit')).not.toBeInTheDocument();
+  });
+
+  it('keeps the list semantics of its styled lists of gaps and of people (UA-105)', async () => {
+    const { scope, assessment, model } = await fixture('workshop', 'payments', '2026-q2');
+    const { container } = render(AssessmentSheet, { scope, assessment, model });
+    expect(screen.getByTestId('gap-list')).toHaveAttribute('role', 'list');
+    const people = container.querySelectorAll('ul.people');
+    expect(people.length).toBeGreaterThan(0);
+    for (const list of people) expect(list).toHaveAttribute('role', 'list');
+  });
+
+  it('names the two assessments of the comparison in the legend of its dumbbell (UA-046)', async () => {
+    const { scope, assessment, model } = await fixture('release');
+    render(AssessmentSheet, { scope, assessment, model });
+    const since = await screen.findByTestId('since-list');
+    expect(since).toHaveTextContent(assessment.title);
+    expect(since.querySelectorAll('[data-testid^="dumbbell-"]').length).toBeGreaterThan(0);
   });
 
   it('leaves out the comparison the server cannot give', async () => {
@@ -579,6 +797,48 @@ describe('PracticeSheet', () => {
     expect(frozen.getAllByText(/can no longer be edited/)).toHaveLength(2);
   });
 
+  it('moves the focus to the next conflict once one is decided, and to the save act after the last (UA-004)', async () => {
+    const { scope, assessment, model } = await fixture('workshop#conflict');
+    const { container } = render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    await fireEvent.click(screen.getByTestId('answer-sm-a-2-3'));
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    const conflict = await screen.findByTestId('conflict-sm-a-2');
+    within(conflict).getByRole('button', { name: 'Keep mine' }).focus();
+    const conflicts = () => container.querySelectorAll('.conflict').length;
+    const first = conflicts();
+    // Each decision leaves the focus on the first act of the conflict now in its place, never on the page.
+    for (let left = first; left > 0; left -= 1) {
+      const pressed = document.activeElement as HTMLElement;
+      expect(pressed).toHaveTextContent('Keep mine');
+      await fireEvent.click(pressed);
+      await vi.waitFor(() => expect(conflicts()).toBe(left - 1));
+      if (left > 1) {
+        await vi.waitFor(() => expect(document.activeElement).toHaveTextContent('Keep mine'));
+      }
+    }
+    expect(first).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-everyone')));
+  });
+
+  it('scrolls to the next question at once when the person asks for reduced motion (UA-106)', async () => {
+    const scroll = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)', media: query })),
+    );
+    try {
+      const { scope, assessment, model } = await fixture('workshop');
+      render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+      await fireEvent.keyDown(screen.getByTestId('answer-sm-a-1-0'), { key: 'j' });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it('says when the draft cannot be kept', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { scope, assessment, model } = await fixture('workshop');
@@ -674,9 +934,9 @@ describe('PracticeSheet', () => {
     const saved = await apiClient.getSammAssessment('payments-2026-q4');
     expect(other.parts.sm.blob).not.toBe(saved.parts.sm.blob);
     await rerender({ assessment: saved });
-    expect(screen.getByText(/^Jordan Weber saved Strategy and Metrics\./)).toHaveAttribute(
-      'role',
-      'status',
+    // Said in the polite region of the shell: the sheet draws no region of its own (UA-031).
+    await vi.waitFor(() =>
+      expect(announcements.polite.join(' ')).toMatch(/^Jordan Weber saved Strategy and Metrics\./),
     );
     expect(screen.getAllByText('Jordan Weber just saved this practice.').length).toBeGreaterThan(0);
   });
@@ -691,27 +951,70 @@ describe('PracticeSheet', () => {
 });
 
 describe('SinceList', () => {
-  it('draws a loss apart from a gain and names an unknown function by its id', async () => {
-    const { model } = await fixture('workshop');
+  /** @returns a comparison of every business function of the model and one the model does not know, which lost */
+  function comparisonOf(model: SammModel): SammComparison {
     const practices: SammComparison['functions'][number]['practices'] = [];
-    const { container } = render(SinceList, {
-      model,
-      comparison: {
-        from: '2026-q2',
-        to: '2026-q4',
-        modelVersion: 'v2.2.0',
-        overall: { from: 1, to: 1.5, delta: 0.5 },
-        functions: [
-          ...model.functions.map((fn) => ({ id: fn.id, from: 1, to: 1.5, delta: 0.5, practices })),
-          { id: 'unknown', from: 2, to: 1, delta: -1, practices },
-        ],
-      },
-    });
+    return {
+      from: '2026-q2',
+      to: '2026-q4',
+      modelVersion: 'v2.2.0',
+      overall: { from: 1, to: 1.5, delta: 0.5 },
+      functions: [
+        ...model.functions.map((fn) => ({ id: fn.id, from: 1, to: 1.5, delta: 0.5, practices })),
+        { id: 'unknown', from: 2, to: 1, delta: -1, practices },
+      ],
+    };
+  }
+
+  it('names every business function, an unknown one by its id, with both scores and the change in words', async () => {
+    const { model } = await fixture('workshop');
+    render(SinceList, { model, comparison: comparisonOf(model), fromLabel: 'Q2', toLabel: 'Q4' });
     expect(screen.getByTestId('since-list').querySelectorAll('li')).toHaveLength(
       model.functions.length + 1,
     );
     expect(screen.getByText('unknown')).toBeInTheDocument();
-    expect(container.querySelectorAll('.since__span--down')).toHaveLength(1);
+    expect(screen.getByTestId('dumbbell-unknown')).toHaveTextContent('unknown');
+  });
+
+  it('draws the change as the reports do, a dumbbell coloured by the series slot of the business function (UA-046)', async () => {
+    const { model } = await fixture('workshop');
+    render(SinceList, { model, comparison: comparisonOf(model), fromLabel: 'Q2', toLabel: 'Q4' });
+    const rows = model.functions.map((fn) => screen.getByTestId(`dumbbell-${fn.id}`));
+    expect(rows).toHaveLength(5);
+    rows.forEach((row, index) => expect(row).toHaveClass(`series--${index + 1}`));
+    // A loss is drawn like a gain: no colour of a direction, and the legend names the two assessments.
+    expect(screen.getByTestId('dumbbell-unknown')).toHaveClass('series--0');
+    expect(screen.getByTestId('since-list')).toHaveTextContent('Q2');
+    expect(screen.getByTestId('since-list')).toHaveTextContent('Q4');
+  });
+});
+
+describe('EvidenceEditor', () => {
+  const RUNBOOK = { question: null, title: 'Runbook', url: 'https://example.org/runbook' };
+  const POLICY = { question: null, title: 'Policy', url: 'https://example.org/policy' };
+
+  it('names in the prompt the link it was asked about, after a newer list reordered the rows (UA-097)', async () => {
+    const onchange = vi.fn();
+    const { rerender } = render(EvidenceEditor, {
+      links: [RUNBOOK, POLICY],
+      questions: [],
+      onchange,
+    });
+    await fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
+    const prompt = () => screen.getByTestId('evidence-remove-confirm').closest('dialog');
+    expect(prompt()).toHaveTextContent('Runbook');
+    await rerender({ links: [POLICY, RUNBOOK], questions: [], onchange });
+    expect(prompt()).toHaveTextContent('Runbook');
+    expect(prompt()).not.toHaveTextContent('Policy');
+    await fireEvent.click(screen.getByTestId('evidence-remove-confirm'));
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(onchange).toHaveBeenLastCalledWith([POLICY]);
+  });
+
+  it('asks for the address in a field of the type url (UA-104)', async () => {
+    render(EvidenceEditor, { links: [], questions: [], onchange: vi.fn() });
+    await fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
+    expect(screen.getByTestId('evidence-field-url')).toHaveAttribute('type', 'url');
   });
 });
 

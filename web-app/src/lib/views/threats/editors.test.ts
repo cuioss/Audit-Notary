@@ -155,6 +155,42 @@ describe('ThreatTable', () => {
     expect(threats[0].categories).toEqual(['Spoofing', 'Repudiation']);
   });
 
+  it('offers the six kinds of STRIDE as checkboxes of one group, not as switches (UA-053)', async () => {
+    render(ThreatTable, {
+      threats: [threat('T-01', { categories: ['Spoofing'] })],
+      mitigations: [],
+      onchange: vi.fn(),
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    const kinds = [...document.querySelectorAll<HTMLElement>('[data-testid^="threats-category-"]')];
+    expect(kinds).toHaveLength(6);
+    for (const kind of kinds) {
+      expect(kind).toHaveAttribute('type', 'checkbox');
+      expect(kind).not.toHaveAttribute('role', 'switch');
+    }
+    expect(screen.getByTestId('threats-category-spoofing')).toBeChecked();
+    expect(screen.getByTestId('threats-category-tampering')).not.toBeChecked();
+    expect(screen.getByTestId('threats-category-spoofing').closest('fieldset')).toContainElement(
+      screen.getByTestId('threats-category-tampering'),
+    );
+  });
+
+  it('checks no box for a stored kind that is not one of the six as written, and never writes the canonical one for it', async () => {
+    const onchange = vi.fn();
+    render(ThreatTable, {
+      threats: [threat('T-01', { categories: ['spoofing'] })],
+      mitigations: [],
+      onchange,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    expect(screen.getByTestId('threats-category-spoofing')).not.toBeChecked();
+    await fireEvent.click(screen.getByTestId('threats-category-tampering'));
+    await fireEvent.click(screen.getByTestId('threats-apply'));
+    const [threats] = onchange.mock.calls[0];
+    expect(threats[0].categories).toEqual(['Tampering']);
+    expect(threats[0].categories).not.toContain('Spoofing');
+  });
+
   it('says so, and applies nothing, when the threat was removed by someone else while the dialog was open', async () => {
     const onchange = vi.fn();
     const { rerender } = render(ThreatTable, {

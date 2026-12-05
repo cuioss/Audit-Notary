@@ -64,16 +64,20 @@
   let urlText = $state('');
   let questionId = $state('');
   let removing = $state<number | null>(null);
-  /** The link as it stood when its removal was asked: what the position is checked against before it goes. */
-  let removingLink: SammEvidenceLink | null = null;
+  /**
+   * The link as it stood when its removal was asked: what the prompt names and what the position is checked against before
+   * it goes, so a list reordered meanwhile never names one link and removes another.
+   */
+  let removingLink = $state<SammEvidenceLink | null>(null);
   let removeOpen = $state(false);
   let showProblem = $state(false);
-  /** Whether the list was reordered or shortened since the server's refusal: its row numbers no longer fit. */
-  let rowsStale = $state(false);
-  $effect.pre(() => {
-    // A new refusal is about the list as it stands.
+  /**
+   * Whether the list was reordered or shortened since the server's refusal: its row numbers no longer fit. A new refusal
+   * is about the list as it stands.
+   */
+  let rowsStale = $derived.by(() => {
     void errors;
-    rowsStale = false;
+    return false;
   });
   let rows = $derived(rowsStale ? {} : errors.rows);
 
@@ -226,7 +230,11 @@
       {:else if column === 1}
         <!-- Only an absolute https address becomes a link: the server's text is data, never a way out of the page. -->
         {#if isHttpsUrl(link.url)}
-          <Link href={link.url} rel="noopener noreferrer" target="_blank">{link.url}</Link>
+          <span class="url">
+            <Link href={link.url} rel="noopener noreferrer" target="_blank" touchTarget>
+              {link.url}
+            </Link>
+          </span>
         {:else}
           {link.url}
         {/if}
@@ -270,6 +278,7 @@
     <TextField
       label={$t('samm.evidence.url')}
       mark={$t('form.required')}
+      type="url"
       hint={$t('samm.evidence.url.hint', { max: MAX_EVIDENCE_URL })}
       bind:value={urlText}
       error={fieldError('url')}
@@ -302,10 +311,8 @@
   closeLabel={$t('common.close')}
   onclose={() => (removing = null)}
 >
-  <p>
-    {$t('samm.evidence.remove.body', {
-      title: removing === null ? '' : (links[removing]?.title ?? ''),
-    })}
+  <p data-testid="{testId}-remove-body">
+    {$t('samm.evidence.remove.body', { title: removingLink?.title ?? '' })}
   </p>
   <div class="acts">
     <Button onclick={() => (removeOpen = false)} data-testid="{testId}-remove-cancel">
@@ -344,12 +351,9 @@
     gap: var(--space-4);
   }
 
-  /* Phone: an address in a row is a target of 44 px, however many lines it takes. */
+  /* A narrow column: an address breaks anywhere rather than leaving its row. */
   @media (max-width: 599px) {
-    .evidence :global(a.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
+    .url {
       overflow-wrap: anywhere;
     }
   }

@@ -77,9 +77,8 @@
       {#if summary.samm}
         {@const samm = summary.samm}
         <section class="part" aria-labelledby="reports-samm" data-testid="reports-samm">
-          <h2 class="part__title" id="reports-samm">
-            <Link href={SAMM_TREND_ADDRESS}>{$t('reports.samm.title')}</Link>
-          </h2>
+          <!-- One link per report: the heading names the section, the link under the figures opens the report. -->
+          <h2 class="part__title" id="reports-samm">{$t('reports.samm.title')}</h2>
           <p class="part__lede">{$t('reports.samm.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.scopes'), samm.scopes)}
@@ -90,11 +89,11 @@
             <p class="reports__muted">{$t('reports.samm.latest.empty')}</p>
           {:else}
             <h3 class="part__sub">{$t('reports.samm.latest')}</h3>
-            <ul class="latest">
+            <ul class="latest" role="list">
               {#each samm.latest as entry (entry.scope)}
                 <li class="latest__row" data-testid="reports-latest-{entry.scope}">
                   <span class="latest__name">
-                    <Link href={trendAddress(entry.scope)}>{entry.name}</Link>
+                    <Link href={trendAddress(entry.scope)} touchTarget>{entry.name}</Link>
                     <span class="latest__meta">{formatDate(entry.date, $currentLocale)}</span>
                   </span>
                   <ScoreMeter
@@ -116,10 +115,10 @@
             </ul>
           {/if}
           <p class="part__links">
-            <Link href={SAMM_TREND_ADDRESS} data-testid="reports-open-trend"
+            <Link href={SAMM_TREND_ADDRESS} data-testid="reports-open-trend" touchTarget
               >{$t('reports.samm.open-trend')}</Link
             >
-            <Link href={SAMM_COMPARE_ADDRESS} data-testid="reports-open-compare"
+            <Link href={SAMM_COMPARE_ADDRESS} data-testid="reports-open-compare" touchTarget
               >{$t('reports.samm.open-compare')}</Link
             >
           </p>
@@ -129,9 +128,7 @@
       {#if summary.threatModels}
         {@const threats = summary.threatModels}
         <section class="part" aria-labelledby="reports-threats" data-testid="reports-threats">
-          <h2 class="part__title" id="reports-threats">
-            <Link href={THREAT_EVALUATION_ADDRESS}>{$t('reports.threats.title')}</Link>
-          </h2>
+          <h2 class="part__title" id="reports-threats">{$t('reports.threats.title')}</h2>
           <p class="part__lede">{$t('reports.threats.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.services'), threats.services)}
@@ -151,7 +148,7 @@
             )}
           </dl>
           <p class="part__links">
-            <Link href={THREAT_EVALUATION_ADDRESS} data-testid="reports-open-threats"
+            <Link href={THREAT_EVALUATION_ADDRESS} data-testid="reports-open-threats" touchTarget
               >{$t('reports.threats.open')}</Link
             >
           </p>
@@ -161,13 +158,11 @@
       {#if summary.risks}
         {@const risks = summary.risks}
         <section class="part" aria-labelledby="reports-risks" data-testid="reports-risks">
-          <h2 class="part__title" id="reports-risks">
-            <Link href={RISK_REGISTER_ADDRESS}>{$t('reports.risks.title')}</Link>
-          </h2>
+          <h2 class="part__title" id="reports-risks">{$t('reports.risks.title')}</h2>
           <p class="part__lede">{$t('reports.risks.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.risks'), risks.entries)}
-            {#each [...RISK_RATINGS].reverse() as rating (rating)}
+            {#each RISK_RATINGS.toReversed() as rating (rating)}
               {@render figure($t(`reports.rating.${rating}`), risks.byRating[rating] ?? 0)}
             {/each}
             {@render figure(
@@ -189,7 +184,7 @@
               : $t('reports.risks.none')}
           </p>
           <p class="part__links">
-            <Link href={RISK_REGISTER_ADDRESS} data-testid="reports-open-risks"
+            <Link href={RISK_REGISTER_ADDRESS} data-testid="reports-open-risks" touchTarget
               >{$t('reports.risks.open')}</Link
             >
           </p>
@@ -200,7 +195,9 @@
 </DashboardPage>
 
 <style>
+  /* The sections ask the width they are given, not the window's: the dashboard is a size container of its own. */
   .reports {
+    container: reports / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
@@ -230,11 +227,6 @@
     font-weight: var(--weight-semibold);
   }
 
-  .part__title :global(.link) {
-    color: var(--color-text-primary);
-    text-decoration-color: var(--color-border-strong);
-  }
-
   .part__lede {
     max-inline-size: var(--measure);
     color: var(--color-text-secondary);
@@ -251,11 +243,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-6);
-  }
-
-  .part__links :global(.link) {
-    display: inline-block;
-    padding-block: var(--space-2);
+    /* A link under a section's figures is a target of its own: its line and a space above and below, 44 px on a phone. */
+    --link-min-block-size: calc(1lh + 2 * var(--space-2));
   }
 
   .figures {
@@ -327,24 +316,11 @@
     color: var(--color-text-secondary);
   }
 
-  @media (max-width: 767px) {
-    /* The link of a section's head and the ones under its figures have the 44 px of a target on a phone. */
-    .part__title :global(.link) {
-      display: inline-block;
-      padding-block: var(--space-2);
-    }
-
-    .part__links :global(.link) {
-      padding-block: var(--space-3);
-    }
-
+  /* A row of the latest scores stacks when the dashboard's own width is narrow, whatever the window. */
+  @container reports (max-width: 40rem) {
     .latest__row {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-1);
-    }
-
-    .latest__name :global(.link) {
-      padding-block: var(--space-3);
     }
   }
 </style>

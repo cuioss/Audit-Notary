@@ -10,6 +10,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TrendLine from '../../components/TrendLine.svelte';
   import { apiClient } from '../../api/client';
+  import { errorMessageKey, isApiError } from '../../api/errors';
   import type {
     JsonObject,
     SammModel,
@@ -21,6 +22,7 @@
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import { saveLabel } from '../../documents/saveLabel';
+  import { focusAfter } from '../../focus';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { TARGET_KEYS } from '../../samm/fieldKeys';
@@ -28,6 +30,7 @@
   import { formatScore } from '../../samm/scores';
   import { loadModel } from '../../samm/store';
   import { targetErrorsOf } from '../../samm/targets';
+  import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -56,26 +59,66 @@
 
   let model = $state<SammModel | null>(null);
   let failed = $state(false);
+  /** The number of the reads of the model the person asked for again after one failed. */
+  let modelAttempt = $state(0);
   let trend = $state<SammTrend | null>(null);
   /** The scope the trend belongs to. */
   let trendOf: string | null = null;
-  let announcement = $state('');
+  /** The catalogue key of the failure to read the trend, `null` for none. */
+  let trendFailure = $state<string | null>(null);
+  /** The number of the reads of the trend the person asked for again after one failed. */
+  let trendAttempt = $state(0);
+  /**
+   * Whether a read of the model or of the trend that the person asked for again is under way: its notice keeps standing,
+   * with the retry busy, so the act that was pressed does not leave the page and take the focus with it.
+   */
+  let modelRetrying = $state(false);
+  let trendRetrying = $state(false);
+  let targetsEl: HTMLElement | undefined = $state();
+  let trendEl: HTMLElement | undefined = $state();
+  let assessmentsEl: HTMLElement | undefined = $state();
+  let statusEl: HTMLElement | undefined = $state();
 
   let canEdit = $derived(canEditSamm($session));
 
+  /**
+   * Gives the heading of the section that now stands in place of a retried notice the focus (as the release gives its done
+   * title): the retry that was pressed is gone with the notice.
+   */
+  function focusSection(...headings: (() => HTMLElement | null | undefined)[]) {
+    void focusAfter(
+      headings.map((heading) => () => {
+        const element = heading();
+        if (element) element.tabIndex = -1;
+        return element;
+      }),
+    );
+  }
+
   $effect(() => {
     const version = scope?.modelVersion;
-    if (!version) return;
+    void modelAttempt;
+    if (!version) {
+      // No model to read: a retry asked for under another scope ends here, so no later load takes the focus for it.
+      modelRetrying = false;
+      return;
+    }
     let current = true;
+    const retrying = untrack(() => modelRetrying);
     failed = false;
     // Another version: the last model goes at once, so a failed load never shows the old practices.
     if (untrack(() => model?.version) !== version) model = null;
     loadModel(version)
       .then((loaded) => {
-        if (current) model = loaded;
+        if (!current) return;
+        model = loaded;
+        modelRetrying = false;
+        if (retrying) focusSection(() => targetsEl?.querySelector<HTMLElement>('h2'));
       })
       .catch(() => {
-        if (current) failed = true;
+        if (!current) return;
+        failed = true;
+        modelRetrying = false;
       });
     return () => {
       current = false;
@@ -87,9 +130,15 @@
     const id = scope?.id;
     // The assessments are what a release changes: the trend follows them.
     const released = scope?.assessments.filter((entry) => entry.state === 'released').length ?? 0;
+    void trendAttempt;
+    const retrying = untrack(() => trendRetrying);
+    // A retried read keeps its notice standing until it answers; any other read starts without one.
+    if (!retrying) trendFailure = null;
     if (!id) {
       trend = null;
       trendOf = null;
+      trendFailure = null;
+      trendRetrying = false;
       return;
     }
     let current = true;
@@ -99,13 +148,36 @@
       trend = null;
       trendOf = id;
     }
+    /** The section that stands where the retried notice stood: the trend, else the assessments under it. */
+    const settled = () => {
+      trendRetrying = false;
+      if (retrying) {
+        focusSection(
+          () => trendEl?.querySelector<HTMLElement>('h2'),
+          () => assessmentsEl?.querySelector<HTMLElement>('h2'),
+        );
+      }
+    };
     apiClient
       .getSammTrend(id)
       .then((loaded) => {
-        if (current) trend = loaded;
+        if (!current) return;
+        trend = loaded;
+        trendFailure = null;
+        settled();
       })
-      .catch(() => {
-        if (current) trend = null;
+      .catch((error: unknown) => {
+        if (!current) return;
+        trend = null;
+        // A person who may not read the assessments, or a scope that is gone, has no trend to miss (as the gaps).
+        if (isApiError(error) && (error.outcome === 'FORBIDDEN' || error.outcome === 'NOT_FOUND')) {
+          trendFailure = null;
+          settled();
+          return;
+        }
+        trendFailure = errorMessageKey(error);
+        // The notice stands again with its retry, which kept the focus: nothing moves.
+        trendRetrying = false;
       });
     return () => {
       current = false;
@@ -121,9 +193,28 @@
     onsaved: () => onsaved?.(),
     onrefresh: () => onrefresh?.(),
     onremote: ({ by }) => {
-      announcement = $t('samm.targets.saved-by-other', { name: by.name });
+      announce($t('samm.targets.saved-by-other', { name: by.name }));
     },
   });
+
+  /**
+   * Decides the conflict of one practice. The decided conflict leaves the page together with the button that was pressed,
+   * so the focus moves on to the first act of the conflict now in its place, else of the last one, else to the save act
+   * (as `ConflictPanel` decides a field), and never falls to the page.
+   */
+  function decide(key: string, keep: 'own' | 'other') {
+    const index = Object.keys(controller.conflicts).indexOf(key);
+    controller.resolve(key, keep);
+    const actOf = (row: Element | undefined) =>
+      row?.querySelector<HTMLElement>('button, [aria-disabled]') ?? null;
+    void focusAfter(
+      () => {
+        const rows = targetsEl?.querySelectorAll('.conflict') ?? [];
+        return actOf(rows[Math.min(Math.max(index, 0), rows.length - 1)]);
+      },
+      () => actOf(statusEl),
+    );
+  }
 
   // The roadmap belongs to one scope: when the scope changes the controller starts fresh. It runs before the sheet is
   // drawn, so the first draw already knows the rights and the loaded version.
@@ -251,9 +342,28 @@
       testId="scope"
     />
 
-    <!-- The chart needs two points; the note about what it leaves out stands whenever something is left out. -->
-    {#if released.length > 1 || (trend && trend.omitted > 0)}
-      <section class="section">
+    <!-- The chart needs two points; the note about what it leaves out stands whenever something is left out. A read that
+         failed says so where the trend would stand, with its retry. -->
+    {#if trendFailure}
+      <section class="section" aria-labelledby="trend-title" data-testid="trend-failure">
+        <h2 class="section__title" id="trend-title">{$t('samm.scope.trend')}</h2>
+        <Notice tone="danger" title={$t('samm.scope.trend-failed')} body={$t(trendFailure)} live>
+          {#snippet actions()}
+            <Button
+              busy={trendRetrying}
+              onclick={() => {
+                trendRetrying = true;
+                trendAttempt += 1;
+              }}
+              data-testid="trend-retry"
+            >
+              {$t('common.retry')}
+            </Button>
+          {/snippet}
+        </Notice>
+      </section>
+    {:else if released.length > 1 || (trend && trend.omitted > 0)}
+      <section class="section" bind:this={trendEl} data-testid="trend">
         <h2 class="section__title">{$t('samm.scope.trend')}</h2>
         {#if released.length > 1}
           <TrendLine
@@ -277,18 +387,18 @@
       </section>
     {/if}
 
-    <section class="section">
+    <section class="section" bind:this={assessmentsEl}>
       <h2 class="section__title">{$t('samm.scope.assessments')}</h2>
       {#if scope.assessments.length === 0}
         <p class="section__lede" data-testid="assessments-none">
           {$t('samm.scope.assessments-none')}
         </p>
       {/if}
-      <ol class="entries">
+      <ol class="entries" role="list" data-testid="scope-assessments">
         {#each scope.assessments as entry (entry.id)}
           <li class="entry">
             <span class="entry__title"
-              ><Link href="/samm/{scope.id}/{entry.id}">{entry.title}</Link></span
+              ><Link href="/samm/{scope.id}/{entry.id}" touchTarget>{entry.title}</Link></span
             >
             <StatusLabel tone={stateTone(entry.state)} label={$t(`workflow.${entry.state}`)} />
             <span class="entry__meta">{formatDate(entry.date, $currentLocale, 'long')}</span>
@@ -316,7 +426,7 @@
     {/if}
 
     {#if model}
-      <section class="section" aria-labelledby="targets-title">
+      <section class="section" aria-labelledby="targets-title" bind:this={targetsEl}>
         <h2 class="section__title" id="targets-title">{$t('samm.scope.targets')}</h2>
         <p class="section__lede">{$t('samm.scope.targets-lede')}</p>
         {#if controller.open > 0}
@@ -341,13 +451,13 @@
             </p>
             <div class="conflict__acts">
               <Button
-                onclick={() => controller.resolve(key, 'own')}
+                onclick={() => decide(key, 'own')}
                 disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
               >
                 {$t('practice.conflict.keep-own')}
               </Button>
               <Button
-                onclick={() => controller.resolve(key, 'other')}
+                onclick={() => decide(key, 'other')}
                 disabledReason={controller.locked ? $t('practice.conflict.locked') : null}
               >
                 {$t('samm.targets.conflict.take-other', { name: conflict.by.name })}
@@ -365,15 +475,27 @@
           testId="targets"
         />
       </section>
-    {:else if failed}
+    {:else if failed || modelRetrying}
       <section class="section">
-        <Notice tone="danger" title={$t('error.unexpected')} live />
+        <Notice tone="danger" title={$t('error.unexpected')} live>
+          {#snippet actions()}
+            <Button
+              busy={modelRetrying}
+              onclick={() => {
+                modelRetrying = true;
+                modelAttempt += 1;
+              }}
+              data-testid="model-retry"
+            >
+              {$t('common.retry')}
+            </Button>
+          {/snippet}
+        </Notice>
       </section>
     {/if}
-    <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
     {#snippet status()}
-      <div class="status">
+      <div class="status" bind:this={statusEl}>
         <SaveState state={saveState} {label} testId="save-state" />
         {#if canEdit}
           <Button
@@ -503,6 +625,7 @@
     gap: var(--space-3);
   }
 
+  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
   .status :global(.btn-with-reason) {
     max-inline-size: none;
     align-items: stretch;
@@ -546,15 +669,6 @@
   @container (max-width: 40rem) {
     .entry {
       grid-template-columns: minmax(0, 1fr) auto;
-    }
-  }
-
-  /* The link of an assessment has the 44 px of a target on a phone. */
-  @media (max-width: 767px) {
-    .entry__title :global(.link) {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--control-height);
     }
   }
 </style>
