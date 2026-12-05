@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { parse } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ANNOUNCE_DELAY_MS,
@@ -24,6 +25,13 @@ import Notice from './Notice.svelte';
 import Select from './Select.svelte';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
+
+/**
+ * The directories of the kit below `src/lib`, as the design concept names them (_The kit_; `src/styles/` holds no
+ * component). Every source guard of the kit reads this one list, so that a directory is never covered by one and missed
+ * by another.
+ */
+const KIT_DIRS = ['brand', 'components', 'forms', 'shell', 'templates'];
 
 describe('Button', () => {
   it('acts on click and names its variant', async () => {
@@ -261,7 +269,7 @@ describe('the styling API of the kit', () => {
     expect(REACH_IN.test('.rail :global(.icon-btn)')).toBe(false);
   });
 
-  it.each(['components', 'forms', 'shell', 'templates'])(
+  it.each(KIT_DIRS)(
     'no component under %s reaches into the classes of a Button or a Link',
     (dir) => {
       const offenders = fs
@@ -282,9 +290,8 @@ describe('the styling API of the kit', () => {
  */
 describe('the source rules of the kit', () => {
   const lib = path.resolve(__dirname, '..');
-  const KIT = ['components', 'forms', 'shell', 'templates'];
   const read = (file: string) => fs.readFileSync(path.join(lib, file), 'utf8');
-  const kitFiles = KIT.flatMap((dir) =>
+  const kitFiles = KIT_DIRS.flatMap((dir) =>
     fs
       .readdirSync(path.join(lib, dir))
       .filter((name) => name.endsWith('.svelte'))
@@ -300,15 +307,32 @@ describe('the source rules of the kit', () => {
   const holdsModalPage = (source: string) =>
     /\.dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/.test(source);
 
-  const CLASS_DIRECTIVE = /<[^>]*\sclass:[A-Za-z_$][\w$-]*/;
-  const usesClassDirective = (source: string) => CLASS_DIRECTIVE.test(markupOf(source));
+  /**
+   * @param node a node of the tree the Svelte parser builds, or a list of them
+   * @param seen the nodes already looked at, so that a reference back up the tree ends the walk
+   * @returns whether a `class:` directive stands at or below the node
+   */
+  const holdsClassDirective = (node: unknown, seen = new WeakSet<object>()): boolean => {
+    if (node === null || typeof node !== 'object' || seen.has(node)) return false;
+    seen.add(node);
+    if ((node as { type?: unknown }).type === 'ClassDirective') return true;
+    return Object.values(node).some((child) => holdsClassDirective(child, seen));
+  };
+  // The parser reads the markup as Svelte does, so a `>` inside an attribute's value (an arrow function) does not end a
+  // tag for it; the script and the style blocks are no part of the fragment it walks.
+  const usesClassDirective = (source: string) =>
+    holdsClassDirective(parse(source, { modern: true }).fragment);
 
-  /** @returns the names `bind:this` fills that the script declares as state */
+  /**
+   * @returns the names `bind:this` fills that the script declares as state. A name may end with `$`, where `\b` finds
+   *   no boundary before the `:` or the space that follows, so the end of the name is the end of the identifier
+   *   characters.
+   */
   const stateRefs = (source: string) =>
     [...markupOf(source).matchAll(/bind:this=\{\s*([A-Za-z_$][\w$]*)\s*\}/g)]
       .map((match) => match[1])
       .filter((name) =>
-        new RegExp(`\\blet\\s+${name.replace('$', '\\$')}\\b[^;]*=\\s*\\$state`).test(
+        new RegExp(`\\blet\\s+${name.replaceAll('$', '\\$')}(?![\\w$])[^;]*=\\s*\\$state`).test(
           scriptOf(source),
         ),
       );
@@ -325,7 +349,11 @@ describe('the source rules of the kit', () => {
 
   it('knows a class: directive in the markup, and not the class attribute or a style', () => {
     expect(usesClassDirective('<span class:active={on}>x</span>')).toBe(true);
-    expect(usesClassDirective('<li\n  class="item"\n  class:item--open={open}\n>')).toBe(true);
+    expect(usesClassDirective('<li\n  class="item"\n  class:item--open={open}\n></li>')).toBe(true);
+    // A `>` inside an earlier attribute does not end the tag: the order of the attributes changes nothing.
+    expect(usesClassDirective('<button onclick={() => go()} class:active={on}>x</button>')).toBe(
+      true,
+    );
     expect(usesClassDirective("<span class={['item', on && 'item--on']}>x</span>")).toBe(false);
     expect(usesClassDirective('<style>\n  a { content: "class:x"; }\n</style>')).toBe(false);
   });
@@ -336,8 +364,8 @@ describe('the source rules of the kit', () => {
   });
 
   it('knows an element reference held as state, and leaves a plain let alone', () => {
-    const planted = (declaration: string) =>
-      `<script lang="ts">\n  ${declaration}\n</script>\n<div bind:this={element}></div>`;
+    const planted = (declaration: string, name = 'element') =>
+      `<script lang="ts">\n  ${declaration}\n</script>\n<div bind:this={${name}}></div>`;
     expect(stateRefs(planted('let element: HTMLElement | undefined = $state();'))).toEqual([
       'element',
     ]);
@@ -345,6 +373,11 @@ describe('the source rules of the kit', () => {
       'element',
     ]);
     expect(stateRefs(planted('let element: HTMLElement | undefined;'))).toEqual([]);
+    // A name may end with `$`, where a word boundary does not stand before the `:` or the space that follows it.
+    expect(
+      stateRefs(planted('let element$: HTMLElement | undefined = $state();', 'element$')),
+    ).toEqual(['element$']);
+    expect(stateRefs(planted('let element$: HTMLElement | undefined;', 'element$'))).toEqual([]);
   });
 
   /**
