@@ -74,6 +74,8 @@
 
   /** The practices whose due date is half typed, each with the day the field held when the typing began. */
   const incomplete: Record<string, string> = {};
+  /** Per practice, how often its due field was drawn again to drop what was typed in it. */
+  const redrawn: Record<string, number> = $state({});
 
   /** Tells the owner whether a due date of a practice that has a target is half typed, after the person's input. */
   function reportIncomplete() {
@@ -85,11 +87,19 @@
   // The state is told again whenever what it depends on changes from outside, and on mount: a replaced roadmap or a
   // read-only one has no half-typed day to wait for, and a new editor starts with none.
   $effect(() => {
-    void readonly;
+    const locked = readonly;
     const current = targets;
-    // A roadmap that brings another day for a practice writes it into the field, and what was typed there is gone.
     for (const practice of Object.keys(incomplete)) {
-      if ((current[practice]?.due ?? '') !== incomplete[practice]) delete incomplete[practice];
+      const entry = current[practice];
+      // Read only, or without the target, there is no date field: nothing typed is left.
+      if (locked || entry === undefined) {
+        delete incomplete[practice];
+      } else if ((entry.due ?? '') !== incomplete[practice]) {
+        // A roadmap that brings another day for a practice, or none, draws the field again with it, and what was typed
+        // there is gone (an input whose typing reads as empty keeps it when only its value is set to empty).
+        delete incomplete[practice];
+        untrack(() => (redrawn[practice] = (redrawn[practice] ?? 0) + 1));
+      }
     }
     untrack(reportIncomplete);
   });
@@ -159,15 +169,17 @@
                     : $t('samm.targets.no-due')}</span
                 >
               {:else if entry}
-                <TextField
-                  label={$t('samm.targets.due-of', { name: practice.name })}
-                  labelHidden
-                  type="date"
-                  value={entry.due ?? ''}
-                  error={errorOf(practice.id, 'due')}
-                  oninput={(typed, input) => setDue(practice.id, typed, input)}
-                  testId="{testId}-{practice.id}-due"
-                />
+                {#key redrawn[practice.id] ?? 0}
+                  <TextField
+                    label={$t('samm.targets.due-of', { name: practice.name })}
+                    labelHidden
+                    type="date"
+                    value={entry.due ?? ''}
+                    error={errorOf(practice.id, 'due')}
+                    oninput={(typed, input) => setDue(practice.id, typed, input)}
+                    testId="{testId}-{practice.id}-due"
+                  />
+                {/key}
               {:else}
                 <span class="row__value">{$t('samm.targets.no-due')}</span>
               {/if}

@@ -276,13 +276,72 @@ describe('ScopeSheet', () => {
       onincomplete,
     });
     expect(onincomplete).toHaveBeenLastCalledWith(false);
-    await fireEvent.input(screen.getByTestId('targets-ta-due'), { target: { value: '' } });
+    // The field was drawn again with that day: half a day typed into the new one is flagged again.
+    await typeHalf('ta');
     expect(onincomplete).toHaveBeenLastCalledWith(true);
     // Read only, nothing is waited for.
     await view.rerender({ model, targets: scope.targets, readonly: true, onincomplete });
     expect(onincomplete).toHaveBeenLastCalledWith(false);
     await view.rerender({ model, targets: scope.targets, readonly: false, onincomplete });
     view.unmount();
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  /** Types half a day into the due field of a practice: the browser reads it as empty and flags the input as bad. */
+  async function typeHalf(practice: string): Promise<HTMLInputElement> {
+    const field = screen.getByTestId(`targets-${practice}-due`) as HTMLInputElement;
+    Object.defineProperty(field, 'validity', { value: { badInput: true }, configurable: true });
+    await fireEvent.input(field, { target: { value: '' } });
+    return field;
+  }
+
+  it('forgets a half-typed due day once the roadmap is read only, so editable again nothing is waited for', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete });
+    await typeHalf('ta');
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    await view.rerender({ model, targets: scope.targets, readonly: true, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    // The date fields were gone meanwhile: nothing typed is left in the new ones.
+    await view.rerender({ model, targets: scope.targets, readonly: false, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  it('forgets a half-typed due day of a target the roadmap removed, also when the target had no day', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const targets = { ...scope.targets, sm: { target: 2 } };
+    const view = render(TargetsEditor, { model, targets, onincomplete });
+    await typeHalf('sm');
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    const without: SammScope['targets'] = { ...targets };
+    delete without.sm;
+    await view.rerender({ model, targets: without, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+    // The target chosen again has a new, empty field: nothing is half typed in it.
+    await view.rerender({ model, targets, onincomplete });
+    expect(onincomplete).toHaveBeenLastCalledWith(false);
+  });
+
+  it('draws the due field afresh when the roadmap removes the day typed over, and keeps it for another change', async () => {
+    const { scope, model } = await fixture('workshop');
+    const onincomplete = vi.fn();
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete });
+    const field = await typeHalf('ta');
+    // Another practice changes: the field, and what was typed in it, stand.
+    const other = { ...scope.targets, sm: { target: 3 } };
+    await view.rerender({ model, targets: other, onincomplete });
+    expect(screen.getByTestId('targets-ta-due')).toBe(field);
+    expect(onincomplete).toHaveBeenLastCalledWith(true);
+    // The roadmap removes the day: the field is drawn again without what was typed, as the guards are released.
+    await view.rerender({
+      model,
+      targets: { ...other, ta: { target: scope.targets.ta.target } },
+      onincomplete,
+    });
+    expect(screen.getByTestId('targets-ta-due')).not.toBe(field);
+    expect(field.isConnected).toBe(false);
     expect(onincomplete).toHaveBeenLastCalledWith(false);
   });
 

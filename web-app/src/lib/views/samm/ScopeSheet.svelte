@@ -98,7 +98,11 @@
   $effect(() => {
     const version = scope?.modelVersion;
     void modelAttempt;
-    if (!version) return;
+    if (!version) {
+      // No model to read: a retry asked for under another scope ends here, so no later load takes the focus for it.
+      modelRetrying = false;
+      return;
+    }
     let current = true;
     const retrying = untrack(() => modelRetrying);
     failed = false;

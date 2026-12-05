@@ -1342,3 +1342,20 @@ describe('EvidenceEditor, a list that changes while its dialog is open', () => {
     expect(onchange.mock.calls[0][0]).toHaveLength(50);
   });
 });
+
+describe('ScopeSheet, the retry of its model', () => {
+  it('moves no focus into the targets of a later scope after a retry that a scope without a model version ended', async () => {
+    await useProfile('workshop');
+    const scope = await apiClient.getSammScope('payments');
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new TypeError('down'));
+    const view = render(ScopeSheet, { scope });
+    await fireEvent.click(await screen.findByTestId('model-retry'));
+    // Before the retried read answers, the sheet shows a scope that pins no model version: the retry ends there.
+    await view.rerender({ scope: { ...scope, modelVersion: '' } });
+    // The model of the next scope loads: the person asked for no retry there, so the focus does not move to its targets.
+    await view.rerender({ scope });
+    const heading = await screen.findByRole('heading', { name: 'Targets' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).not.toBe(heading);
+  });
+});

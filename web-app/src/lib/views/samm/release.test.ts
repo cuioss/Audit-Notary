@@ -297,6 +297,21 @@ describe('SammReleaseView', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  // Only the scope's own read says the address leads nowhere: a record the server does not find is a failure with its retry.
+  it.each(['getSammModel', 'getSammAssessment', 'getDiff'] as const)(
+    'shows a refusal NOT_FOUND of %s as a failure with its retry, not as an address that leads nowhere',
+    async (method) => {
+      await prepare('release');
+      const read = vi.spyOn(apiClient, method).mockRejectedValueOnce(new ApiError('NOT_FOUND', 404));
+      render(SammReleaseView, { params: PARAMS });
+      expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+      expect(screen.queryByTestId('not-found-view')).toBeNull();
+      await fireEvent.click(screen.getByTestId('release-read-retry'));
+      expect(await act()).toHaveTextContent(/^Release$/);
+      expect(read).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('drops the answer of an earlier address that comes after the answer of the current one (UA-082)', async () => {
     await prepare('release');
     const real = apiClient.getSammScope.bind(apiClient);

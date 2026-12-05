@@ -67,8 +67,12 @@
     failure = null;
     // The comparison of an earlier read belongs to that release: it is never drawn under the labels of the next one.
     comparison = null;
+    // Only the scope's own read can say the address leads nowhere: a model, an assessment or a diff the server does not
+    // find is a failure of the read, with its retry.
+    let scopeRead = false;
     try {
       const loadedScope = await apiClient.getSammScope(scopeId);
+      scopeRead = true;
       if (read !== latest) return;
       const entry = loadedScope.assessments.find((item) => item.id === assessmentId);
       // An assessment the scope does not list is an address that leads nowhere, not a failure of the read.
@@ -93,7 +97,11 @@
       if (read === latest) comparison = loadedComparison;
     } catch (error) {
       if (read !== latest) return;
-      if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')) {
+      if (
+        !scopeRead &&
+        isApiError(error) &&
+        (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')
+      ) {
         missing = true;
       } else {
         failure = errorMessageKey(error);
