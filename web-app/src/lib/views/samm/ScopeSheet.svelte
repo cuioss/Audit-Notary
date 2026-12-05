@@ -95,23 +95,34 @@
     );
   }
 
+  /** The model version the last read was for: a retry belongs to it and is not carried over to another one. */
+  let modelOf: string | null = null;
+
   $effect(() => {
     const version = scope?.modelVersion;
     void modelAttempt;
     if (!version) {
       // No model to read: a retry asked for under another scope ends here, so no later load takes the focus for it.
+      modelOf = null;
       modelRetrying = false;
       return;
     }
     let current = true;
-    const retrying = untrack(() => modelRetrying);
-    failed = false;
+    const same = modelOf === version;
+    modelOf = version;
+    // A retry belongs to the version it was asked for: a read of another one starts without it and moves no focus.
+    const retrying = same && untrack(() => modelRetrying);
+    if (!same) {
+      modelRetrying = false;
+      failed = false;
+    }
     // Another version: the last model goes at once, so a failed load never shows the old practices.
     if (untrack(() => model?.version) !== version) model = null;
     loadModel(version)
       .then((loaded) => {
         if (!current) return;
         model = loaded;
+        failed = false;
         modelRetrying = false;
         if (retrying) focusSection(() => targetsEl?.querySelector<HTMLElement>('h2'));
       })
@@ -131,9 +142,6 @@
     // The assessments are what a release changes: the trend follows them.
     const released = scope?.assessments.filter((entry) => entry.state === 'released').length ?? 0;
     void trendAttempt;
-    const retrying = untrack(() => trendRetrying);
-    // A retried read keeps its notice standing until it answers; any other read starts without one.
-    if (!retrying) trendFailure = null;
     if (!id) {
       trend = null;
       trendOf = null;
@@ -143,10 +151,17 @@
     }
     let current = true;
     void released;
-    // Another scope: the trend of the last one goes at once, so it never stands under this scope's name.
-    if (trendOf !== id) {
+    const same = trendOf === id;
+    // A retry belongs to the scope it was asked for: a read of another scope starts without it and moves no focus.
+    const retrying = same && untrack(() => trendRetrying);
+    // Another scope: the trend of the last one and its notice go at once, so they never stand under this scope's name.
+    // A read of the same scope (asked for again, or after a release) keeps a standing notice and its retry until it
+    // answers, so the act the person may be on does not leave the page.
+    if (!same) {
       trend = null;
       trendOf = id;
+      trendFailure = null;
+      trendRetrying = false;
     }
     /** The section that stands where the retried notice stood: the trend, else the assessments under it. */
     const settled = () => {

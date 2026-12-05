@@ -568,4 +568,57 @@ describe('addresses that are no release', () => {
     expect(await screen.findByTestId('release-record')).toBeInTheDocument();
     expect(getCategories).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps the failure and its busy retry, with the focus, while the record is read again, then focuses the title', async () => {
+    await useProfile('workshop');
+    const real = apiClient.getDiff.bind(apiClient);
+    let answer: () => void = () => {};
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(
+        (...args) => new Promise((resolve) => (answer = () => resolve(real(...args)))),
+      );
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
+    const retry = screen.getByTestId('release-read-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    // The read runs: the notice and the pressed act stand, busy, and keep the focus (UA-007).
+    await vi.waitFor(() => expect(retry).toHaveAttribute('data-busy', 'true'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    expect(retry.isConnected).toBe(true);
+    expect(document.activeElement).toBe(retry);
+    answer();
+    expect(await screen.findByTestId('release-record')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+    );
+  });
+
+  it('leaves the focus on the retry when the record cannot be read again', async () => {
+    await useProfile('workshop');
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await findAlert();
+    const retry = screen.getByTestId('release-read-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(retry).not.toHaveAttribute('data-busy', 'true'));
+    expect(screen.getByTestId('release-read-retry')).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it('draws nothing of the release of an earlier document while the next one is read', async () => {
+    await useProfile('workshop');
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    expect(await screen.findByTestId('release-record')).toBeInTheDocument();
+    vi.spyOn(apiClient, 'getDiff').mockImplementationOnce(() => new Promise(() => {}));
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
+    await vi.waitFor(() => expect(screen.queryByTestId('release-record')).toBeNull());
+    expect(screen.queryByTestId('release-act')).toBeNull();
+  });
 });

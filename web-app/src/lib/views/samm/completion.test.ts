@@ -15,6 +15,7 @@ vi.mock('$app/navigation', () => ({
 }));
 
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammModel, SammModelList, SammScope } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
@@ -684,6 +685,57 @@ describe('ScopeSheet, the roadmap', () => {
     keep.focus();
     await fireEvent.click(keep);
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-targets')));
+  });
+
+  it('moves the focus to the conflict now in the place of a decided one, of several, then to the save act (UA-004)', async () => {
+    await useProfile('workshop');
+    const { scope } = await read('payments', '2026-q4');
+    const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+    vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
+      new ApiError('CONFLICT', 409, [], {
+        outcome: 'CONFLICT',
+        conflicts: [
+          {
+            part: 'targets',
+            blob: 'b2',
+            fields: [
+              { pointer: '/sm', own: { target: 3 }, other: { target: 1 }, by },
+              { pointer: '/ta', own: { target: 3 }, other: { target: 2 }, by },
+              { pointer: '/rt', own: { target: 2 }, other: null, by },
+            ],
+          },
+        ],
+      }),
+    );
+    render(ScopeSheet, { scope });
+    await screen.findByTestId('targets-ta-target');
+    await choose('targets-sm-target', '3');
+    await choose('targets-ta-target', '3');
+    await choose('targets-rt-target', '2');
+    await fireEvent.click(screen.getByTestId('save-targets'));
+    const middle = await screen.findByTestId('conflict-target-ta');
+    expect(screen.getAllByTestId(/^conflict-target-/)).toHaveLength(3);
+    // The middle one is decided by taking the other side: the one after it moves into its place and takes the focus.
+    const take = within(middle).getByRole('button', { name: 'Take the target of Jordan Weber' });
+    take.focus();
+    await fireEvent.click(take);
+    const last = screen.getByTestId('conflict-target-rt');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(within(last).getByRole('button', { name: 'Keep mine' })),
+    );
+    expect(screen.getByTestId('targets-ta-target')).toHaveValue('2');
+    // The last one is decided: the focus goes back to the one before it, the last that stands.
+    await fireEvent.click(within(last).getByRole('button', { name: 'Keep mine' }));
+    const first = screen.getByTestId('conflict-target-sm');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(within(first).getByRole('button', { name: 'Keep mine' })),
+    );
+    await fireEvent.click(
+      within(first).getByRole('button', { name: 'Take the target of Jordan Weber' }),
+    );
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-targets')));
+    expect(screen.queryAllByTestId(/^conflict-target-/)).toHaveLength(0);
+    expect(screen.getByTestId('targets-sm-target')).toHaveValue('1');
   });
 
   it('says when the Git server cannot be reached and keeps the changes', async () => {

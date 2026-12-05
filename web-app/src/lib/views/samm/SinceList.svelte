@@ -8,7 +8,7 @@
   /**
    * The change of each business function between two released assessments (AUN-SAMM-5), drawn as the reports draw the
    * same change (`Dumbbell`): the earlier score a ring, the later a filled dot, the bar between them in the series colour
-   * of the business function, in model order. Every row says its two scores and the change in words, so no value
+   * of the business function (by its place in the model, the same colour in every chart), in the comparison's order. Every row says its two scores and the change in words, so no value
    * depends on a colour. The chart asks the width of the sheet it stands in, not the window's.
    */
   interface Props {
@@ -23,7 +23,7 @@
   let { comparison, model, fromLabel, toLabel }: Props = $props();
 
   let rows: DumbbellRow[] = $derived(
-    comparison.functions.map((change, index): DumbbellRow => ({
+    comparison.functions.map((change): DumbbellRow => ({
       id: change.id,
       label: model.functions.find((fn) => fn.id === change.id)?.name ?? change.id,
       from: change.from,
@@ -34,7 +34,9 @@
       }),
       change: formatDelta(change.delta, $currentLocale),
       level: 0,
-      slot: slotOf(index) ?? undefined,
+      // The colour belongs to the business function, by its place in the model: a comparison that holds fewer functions
+      // shifts no colour onto another function. A function the model does not know is drawn without a slot.
+      slot: slotOf(model.functions.findIndex((fn) => fn.id === change.id)) ?? undefined,
     })),
   );
 </script>

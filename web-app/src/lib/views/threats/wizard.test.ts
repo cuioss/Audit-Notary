@@ -444,6 +444,26 @@ describe('the steps', () => {
     expect(screen.getByText('Korrigieren Sie zuerst die markierten Felder.')).toBeInTheDocument();
   });
 
+  it('marks an error of a field once the field is left, then follows the typing at once', async () => {
+    await openRecipe();
+    // While the person is still in the field, the text that is too long is not marked yet.
+    await type(/^Name/, 'x'.repeat(201));
+    expect(screen.queryByText('This text is too long.')).toBeNull();
+    expect(field(/^Name/)).not.toHaveAttribute('aria-invalid', 'true');
+    // Left, the field says what is wrong.
+    await fireEvent.focusOut(field(/^Name/));
+    await waitFor(() => expect(screen.getByText('This text is too long.')).toBeInTheDocument());
+    expect(field(/^Name/)).toHaveAttribute('aria-invalid', 'true');
+    // From then on the mark follows each change, without the field being left again.
+    await type(/^Name/, 'Scheduler overview');
+    await waitFor(() => expect(screen.queryByText('This text is too long.')).toBeNull());
+    expect(field(/^Name/)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('step-next')).not.toHaveAttribute('aria-disabled', 'true');
+    await type(/^Name/, 'y'.repeat(201));
+    await waitFor(() => expect(screen.getByText('This text is too long.')).toBeInTheDocument());
+    expect(screen.getByTestId('step-next')).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('offers to read the schema again when it could not be read, and then shows the step', async () => {
     const answers: Record<string, unknown> = {
       'GET /api/v1/categories/threat-models/schema': new Response(

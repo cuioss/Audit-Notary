@@ -347,6 +347,44 @@ describe('SammCompareView', () => {
     expect(get(breadcrumb)[0].label).toBe('Compare two assessments');
   });
 
+  it('colours each business function by its place in the model, also in a comparison that leaves one out', async () => {
+    await useProfile('workshop');
+    const real = apiClient.compareSamm.bind(apiClient);
+    vi.spyOn(apiClient, 'compareSamm').mockImplementation(async (...args) => {
+      const full = await real(...args);
+      return { ...full, functions: full.functions.slice(1).reverse() };
+    });
+    const model = await apiClient.getSammModel('v2.2.0');
+    render(SammCompareView, { query: PAIR, onnavigate: navigate });
+    const result = await screen.findByTestId('compare-result');
+    const kept = model.functions.slice(1);
+    await vi.waitFor(() =>
+      expect(within(result).getByTestId(`dumbbell-${kept[0].id}`)).toHaveTextContent(kept[0].name),
+    );
+    for (const fn of kept) {
+      expect(within(result).getByTestId(`dumbbell-${fn.id}`)).toHaveClass(
+        `series--${model.functions.indexOf(fn) + 1}`,
+      );
+    }
+    expect(within(result).queryByTestId(`dumbbell-${model.functions[0].id}`)).toBeNull();
+  });
+
+  it('shows in both pickers the pair the address names when only its other side changed', async () => {
+    await useProfile('workshop');
+    const view = render(SammCompareView, { query: PAIR, onnavigate: navigate });
+    await screen.findByTestId('compare-result');
+    const from = screen.getByTestId('compare-from') as HTMLSelectElement;
+    await vi.waitFor(() => expect(from.options.length).toBeGreaterThan(2));
+    // The person picks another earlier assessment and does not show it; a link then changes only the later side.
+    await fireEvent.change(from, { target: { value: '2026-q2' } });
+    expect(from.value).toBe('2026-q2');
+    await view.rerender({ query: { ...PAIR, to: '2026-q4' }, onnavigate: navigate });
+    await vi.waitFor(() =>
+      expect((screen.getByTestId('compare-to') as HTMLSelectElement).value).toBe('2026-q4'),
+    );
+    expect((screen.getByTestId('compare-from') as HTMLSelectElement).value).toBe(PAIR.from);
+  });
+
   it('shows the practices and streams of a function under it', async () => {
     await useProfile('workshop');
     render(SammCompareView, { query: PAIR, onnavigate: navigate });

@@ -90,9 +90,17 @@
   /** One of the two versions is none of the document's (or the server could not compare them). */
   let refused = $state<string | null>(null);
 
-  // The pickers follow the address: a pair chosen by a link shows in them; the person's choice holds until it changes.
-  let fromPick = $derived(query.from ?? '');
-  let toPick = $derived(query.to ?? '');
+  // The pickers follow the address as a pair: whenever the address names another pair (a link, the back button), both
+  // pickers show it, even where only one side changed, so they never show a pair other than the one compared under them.
+  // The person's choice in a picker holds until the address changes.
+  let fromPick = $derived.by(() => {
+    void query.to;
+    return query.from ?? '';
+  });
+  let toPick = $derived.by(() => {
+    void query.from;
+    return query.to ?? '';
+  });
 
   // The document, its revisions and its schema; another document drops the last at once.
   $effect(() => {

@@ -167,6 +167,27 @@ describe('the pickers and the pairs', () => {
     expect(screen.getByText('Choose two different versions.')).toBeInTheDocument();
   });
 
+  it('shows in both pickers the pair the address names when only its other side changed', async () => {
+    await useProfile('workshop');
+    const view = render(DocumentCompareView, {
+      params: { ismsdocument: POLICY },
+      query: { from: 'v1', to: 'v2' },
+    });
+    await screen.findByTestId('compare-result');
+    // The person picks another earlier version and does not show it; a link then changes only the later side.
+    await fireEvent.change(screen.getByTestId('compare-from'), { target: { value: 'v2' } });
+    expect((screen.getByTestId('compare-from') as HTMLSelectElement).value).toBe('v2');
+    await view.rerender({ params: { ismsdocument: POLICY }, query: { from: 'v1', to: 'v3' } });
+    await vi.waitFor(() =>
+      expect((screen.getByTestId('compare-to') as HTMLSelectElement).value).toBe('v3'),
+    );
+    expect((screen.getByTestId('compare-from') as HTMLSelectElement).value).toBe('v1');
+    expect(screen.getByTestId('compare-show')).toHaveAttribute(
+      'href',
+      `/isms/documents/${POLICY}/compare?from=v1&to=v3`,
+    );
+  });
+
   it('says that a document with one release cannot be compared yet, and shows no picker', async () => {
     await open(AUDIT_2025);
     expect(await screen.findByTestId('compare-too-few')).toHaveTextContent('Not two releases yet');

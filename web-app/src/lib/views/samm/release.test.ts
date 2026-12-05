@@ -356,6 +356,62 @@ describe('SammReleaseView', () => {
     await vi.waitFor(() => expect(screen.queryByText('Since Payments 2026 Q2')).toBeNull());
   });
 
+  it('draws nothing of the release of an earlier address while the next address is read', async () => {
+    await prepare('release');
+    const view = render(SammReleaseView, { params: PARAMS });
+    await act();
+    expect(screen.getByTestId('record-sm')).toBeInTheDocument();
+    // The next read hangs: until it answers, no seal, record or act of the earlier assessment stands under the new address.
+    vi.spyOn(apiClient, 'getSammScope').mockImplementationOnce(() => new Promise(() => {}));
+    await view.rerender({ params: { scope: 'payments', assessment: '2026-q2' } });
+    await vi.waitFor(() => expect(screen.queryByTestId('release-act')).toBeNull());
+    expect(screen.queryByTestId('record-sm')).toBeNull();
+    expect(screen.queryByTestId('release-seal')).toBeNull();
+    expect(document.querySelector('h1')).not.toHaveTextContent('Payments 2026 Q4');
+  });
+
+  it('keeps the failure and its busy retry, with the focus, while the retried read runs, then focuses the title', async () => {
+    await prepare('release');
+    const real = apiClient.getSammScope.bind(apiClient);
+    let answer: () => void = () => {};
+    vi.spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new TypeError('down'))
+      .mockImplementationOnce(
+        (id) => new Promise((resolve) => (answer = () => resolve(real(id)))),
+      );
+    render(SammReleaseView, { params: PARAMS });
+    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+    const retry = screen.getByTestId('release-read-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    // The read runs: the notice and the pressed act stand, busy, and keep the focus (UA-007).
+    await vi.waitFor(() => expect(retry).toHaveAttribute('data-busy', 'true'));
+    expect(retry.isConnected).toBe(true);
+    expect(document.activeElement).toBe(retry);
+    answer();
+    expect(await act()).toHaveTextContent(/^Release$/);
+    // The notice is gone with its act: the title of the page takes the focus, never the page.
+    await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelector('h1')));
+  });
+
+  it('leaves the focus on the retry when the retried read fails again', async () => {
+    await prepare('release');
+    const read = vi
+      .spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new TypeError('down'))
+      .mockRejectedValueOnce(new TypeError('down'));
+    render(SammReleaseView, { params: PARAMS });
+    await findAlert();
+    const retry = screen.getByTestId('release-read-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(retry).not.toHaveAttribute('data-busy', 'true'));
+    expect(screen.getByTestId('release-read-retry')).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+    expect(screen.queryByTestId('release-act')).toBeNull();
+  });
+
   it('does without a comparison it cannot read', async () => {
     await prepare('release', (path) =>
       path.endsWith('/compare') ? new Response('{}', { status: 500 }) : null,

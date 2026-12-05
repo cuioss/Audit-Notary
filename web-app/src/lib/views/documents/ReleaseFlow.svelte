@@ -238,13 +238,7 @@
         // The act is gone with the release: the way on to the released document takes the focus, else the done title.
         void focusAfter(
           () => acts?.querySelector<HTMLElement>('[data-testid="release-open"]'),
-          () => {
-            const title = globalThis.document.querySelector<HTMLElement>(
-              '[data-testid="release-view"] h1',
-            );
-            if (title) title.tabIndex = -1;
-            return title;
-          },
+          pageTitle,
         );
       } else if (result.status === 'refused') {
         await refuse(result.error);
@@ -252,6 +246,32 @@
     } finally {
       releasing = false;
     }
+  }
+
+  /** The title of the page, made able to take the focus. */
+  function pageTitle(): HTMLElement | null {
+    const title = globalThis.document.querySelector<HTMLElement>('[data-testid="release-view"] h1');
+    if (title) title.tabIndex = -1;
+    return title;
+  }
+
+  /** Whether a read the person asked for again after a failure is under way. */
+  let retrying = $state(false);
+
+  /**
+   * Reads the document again after a failed read. The view keeps the notice and its retry, which is busy, standing until
+   * the read answers (UA-007): a failure again leaves the focus on the retry; a read that succeeded replaced the notice,
+   * and the title of the page takes the focus that went with it.
+   */
+  async function retry() {
+    if (retrying) return;
+    retrying = true;
+    try {
+      await onreload();
+    } finally {
+      retrying = false;
+    }
+    if (!failure) void focusAfter(pageTitle);
   }
 
   /** Tells a refusal of the release: what the person must do, and what the flow reads again. */
@@ -323,7 +343,7 @@
       live
     >
       {#snippet actions()}
-        <Button onclick={() => void onreload()} data-testid="release-read-retry">
+        <Button busy={retrying} onclick={() => void retry()} data-testid="release-read-retry">
           {$t('common.retry')}
         </Button>
       {/snippet}

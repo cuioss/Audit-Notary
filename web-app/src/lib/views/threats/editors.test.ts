@@ -175,10 +175,10 @@ describe('ThreatTable', () => {
     );
   });
 
-  it('checks no box for a stored kind that is not one of the six as written, and never writes the canonical one for it', async () => {
+  it('checks no box for a stored kind that is not one of the six as written, keeps it on a write and never writes the canonical one for it', async () => {
     const onchange = vi.fn();
     render(ThreatTable, {
-      threats: [threat('T-01', { categories: ['spoofing'] })],
+      threats: [threat('T-01', { categories: ['spoofing', 'custom kind'] })],
       mitigations: [],
       onchange,
     });
@@ -187,8 +187,25 @@ describe('ThreatTable', () => {
     await fireEvent.click(screen.getByTestId('threats-category-tampering'));
     await fireEvent.click(screen.getByTestId('threats-apply'));
     const [threats] = onchange.mock.calls[0];
-    expect(threats[0].categories).toEqual(['Tampering']);
+    // A kind the six do not offer has no box to take it away: the write keeps it as it was stored.
+    expect(threats[0].categories).toEqual(['spoofing', 'custom kind', 'Tampering']);
     expect(threats[0].categories).not.toContain('Spoofing');
+  });
+
+  it('keeps a stored kind the six do not offer when a box is unchecked and checked again', async () => {
+    const onchange = vi.fn();
+    render(ThreatTable, {
+      threats: [threat('T-01', { categories: ['Spoofing', 'custom kind'] })],
+      mitigations: [],
+      onchange,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    expect(screen.getByTestId('threats-category-spoofing')).toBeChecked();
+    await fireEvent.click(screen.getByTestId('threats-category-spoofing'));
+    await fireEvent.click(screen.getByTestId('threats-category-tampering'));
+    await fireEvent.click(screen.getByTestId('threats-apply'));
+    const [threats] = onchange.mock.calls[0];
+    expect(threats[0].categories).toEqual(['custom kind', 'Tampering']);
   });
 
   it('says so, and applies nothing, when the threat was removed by someone else while the dialog was open', async () => {

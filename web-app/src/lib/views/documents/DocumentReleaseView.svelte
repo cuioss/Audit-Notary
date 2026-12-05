@@ -136,8 +136,11 @@
     }
   }
 
+  /**
+   * Reads the category and the record. A failure stands until the read answers: a retry keeps its notice and its busy act
+   * where the focus is (UA-007); a new address clears it before (see the effect below).
+   */
   async function load() {
-    failure = null;
     if (lens) {
       category = lens.category;
       await readRecord(lens.category);
@@ -167,7 +170,13 @@
   $effect(() => {
     void params.category;
     void documentId;
-    untrack(() => void load());
+    untrack(() => {
+      // Another address: the flow of the last one and its failure go at once, so neither stands under the new address.
+      doc = null;
+      diff = null;
+      failure = null;
+      void load();
+    });
   });
 
   onDestroy(() => {
