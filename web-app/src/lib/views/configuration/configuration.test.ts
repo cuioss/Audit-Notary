@@ -1,6 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// SvelteKit reads the options of a link here when it is clicked; the package exports no such entry, so the test reads the
+// file of the installed version itself.
+// @ts-expect-error -- the file is plain JavaScript that SvelteKit ships without a declaration of its own
+import { get_router_options } from '../../../../node_modules/@sveltejs/kit/src/runtime/client/utils.js';
 import { apiClient } from '../../api/client';
 import type { ConfigurationSaved } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
@@ -405,15 +409,41 @@ describe('the history', () => {
     status.set(await apiClient.getStatus());
     const view = render(ConfigurationView, { query: {} });
     const show = await screen.findByTestId('history-show-b82f0e5');
-    // The link keeps the focus through the navigation, and the address it leads to is then drawn.
-    expect(show).toHaveAttribute('data-sveltekit-keepfocus');
+    // SvelteKit's own reading of the link: its navigation does not reset the focus (nor the scroll) to the page. The
+    // attribute `data-sveltekit-keepfocus` that SvelteKit 3 no longer reads leaves `reset` at true.
+    expect(get_router_options(show).reset).toBe(false);
     show.addEventListener('click', (event) => event.preventDefault(), { once: true });
     show.focus();
     await fireEvent.click(show);
+    // The focus stays on the link until the address it leads to is drawn, then moves to the heading of the changes.
+    expect(show).toHaveFocus();
     await view.rerender({ query: { at: 'b82f0e5' } });
     await screen.findByTestId('configuration-record');
     await waitFor(() => expect(document.getElementById('configuration-changes')).toHaveFocus());
   });
+
+  it.each([
+    ['the Ctrl key', { ctrlKey: true }],
+    ['the Meta key', { metaKey: true }],
+    ['the Shift key', { shiftKey: true }],
+    ['the middle button', { button: 1 }],
+  ])(
+    'leaves the focus alone for a click with %s, which opens the changes in another tab (UA-012)',
+    async (_name, click) => {
+      await useProfile('config-admin', 'en');
+      status.set(await apiClient.getStatus());
+      const view = render(ConfigurationView, { query: {} });
+      const show = await screen.findByTestId('history-show-b82f0e5');
+      show.addEventListener('click', (event) => event.preventDefault(), { once: true });
+      show.focus();
+      await fireEvent.click(show, click);
+      // This page later comes to the same commit (the back button): its heading must not take the focus then.
+      await view.rerender({ query: { at: 'b82f0e5' } });
+      await screen.findByTestId('configuration-record');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(document.getElementById('configuration-changes')).not.toHaveFocus();
+    },
+  );
 
   /**
    * Asks for the changes of a commit whose read is held back until the returned release is called.

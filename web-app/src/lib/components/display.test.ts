@@ -8,6 +8,7 @@ import Avatar from './Avatar.svelte';
 import Chip from './Chip.svelte';
 import ColumnHead from './ColumnHead.svelte';
 import Disclosure from './Disclosure.svelte';
+import EmptyState from './EmptyState.svelte';
 import GapStrip from './GapStrip.svelte';
 import GridTable from './GridTable.svelte';
 import HistoryList from './HistoryList.svelte';
@@ -760,5 +761,30 @@ describe('MaturitySeal', () => {
     expect(seal).toHaveAttribute('data-sealed', 'v1');
     expect(seal).toHaveClass('seal--sealed', 'seal--pressing');
     expect(container.querySelector('.seal__version-text')).toHaveTextContent('v1');
+  });
+});
+
+describe('EmptyState', () => {
+  it('is a section with its title as a heading, the sentence and the act', () => {
+    render(EmptyState, {
+      title: 'Nothing is due',
+      body: 'Every document is up to date.',
+      actions: textSnippet('Act'),
+    });
+    const block = screen.getByTestId('empty-state');
+    expect(block.tagName).toBe('SECTION');
+    expect(within(block).getByRole('heading', { level: 2 })).toHaveTextContent('Nothing is due');
+    expect(block).toHaveTextContent('Every document is up to date.');
+    expect(block.querySelector('.empty__actions')).toHaveTextContent('Act');
+  });
+
+  it('goes without a title where the heading of the page names the answer: no heading, no section', () => {
+    render(EmptyState, { icon: 'state.alert', body: 'Nothing here.', testId: 'quiet' });
+    const block = screen.getByTestId('quiet');
+    expect(block.tagName).toBe('DIV');
+    expect(block).toHaveClass('empty');
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(block).toHaveTextContent('Nothing here.');
+    expect(block.querySelector('.empty__actions')).toBeNull();
   });
 });

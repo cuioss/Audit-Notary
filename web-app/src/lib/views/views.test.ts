@@ -181,6 +181,16 @@ describe('NotFoundView', () => {
     expect(screen.getByText('There is no view at this address.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Due' })).toHaveAttribute('href', '/');
   });
+
+  it('draws the block under the title as an empty state that is no region named like the title (UA-066)', () => {
+    render(NotFoundView);
+    const block = screen.getByTestId('not-found');
+    expect(block).toHaveClass('empty');
+    expect(block.tagName).toBe('DIV');
+    expect(block).not.toHaveAttribute('aria-label');
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.getAllByText('Address not found')).toHaveLength(1);
+  });
 });
 
 describe('SettingsView', () => {
