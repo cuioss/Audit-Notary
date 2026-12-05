@@ -25,8 +25,11 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]{5,18}Z$/;
 /** A day as the documents store it. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Marks that stand in for the entries of a list while its words are read off; no text of a document holds them. */
-const MARKS = ['', '', ''];
+/**
+ * Marks that stand in for the entries of a list while its words are read off: three characters of Unicode's private use
+ * area (U+E000 to U+E002), which no text of a document holds.
+ */
+const MARKS = [0xe000, 0xe001, 0xe002].map((code) => String.fromCodePoint(code));
 
 /**
  * @param locale the language
@@ -36,7 +39,9 @@ const MARKS = ['', '', ''];
 function listWords(locale: string): string[] {
   const words = new Set<string>();
   for (const marks of [MARKS.slice(0, 2), MARKS]) {
-    for (const word of formatList(marks, locale).split(/[-]/)) {
+    let text = formatList(marks, locale);
+    for (const mark of MARKS) text = text.replaceAll(mark, '\n');
+    for (const word of text.split('\n')) {
       if (word !== '') words.add(word);
     }
   }
