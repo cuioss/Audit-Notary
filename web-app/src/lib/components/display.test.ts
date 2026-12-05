@@ -326,7 +326,7 @@ describe('SaveState', () => {
     expect(screen.getByTestId('save')).not.toHaveAttribute('aria-live');
   });
 
-  it('says "Saved for you", "Saved for everyone" and a failed save, and not the states in between', async () => {
+  it('says "Saved for you", "Saved for everyone", a conflict and a failed save, and not the states in between', async () => {
     clearAnnouncements();
     const { rerender } = render(SaveState, { state: 'clean', label: 'Nothing changed' });
     const said = async (state: SaveStateKind, label: string) => {
@@ -345,7 +345,17 @@ describe('SaveState', () => {
     clearAnnouncements();
     expect(await said('failed', 'Not saved')).toEqual(['Not saved']);
     expect(announcements.assertive).toEqual(['Not saved']);
-    expect(ANNOUNCED_SAVE_STATES).toEqual(['draft', 'saved', 'failed']);
+    expect(ANNOUNCED_SAVE_STATES).toEqual(['draft', 'saved', 'conflict', 'failed']);
+  });
+
+  it('says a conflict assertively, with the sentence it shows', async () => {
+    clearAnnouncements();
+    const { rerender } = render(SaveState, { state: 'saving', label: 'Saving' });
+    await rerender({ state: 'conflict', label: 'Someone else saved in the meantime.' });
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.assertive).toEqual(['Someone else saved in the meantime.']);
+    expect(announcements.polite).toEqual([]);
+    clearAnnouncements();
   });
 
   it('does not say the state the sheet opens with', async () => {

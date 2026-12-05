@@ -18,6 +18,7 @@ import {
   createAnnouncementRegions,
   enterAnnouncementScope,
   leaveAnnouncementScope,
+  READ_WINDOW_MS,
 } from './announcer.svelte';
 import BottomBar from './BottomBar.svelte';
 import CommandPalette from './CommandPalette.svelte';
@@ -368,7 +369,6 @@ describe('the announcer', () => {
       announce('Saved for you at 09:51');
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS / 2);
       announce(['Saved for everyone at 09:52', 'Saved for you at 09:51']);
-      announce('');
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS / 2);
       // The pause that began with the first is not started again: both are said when it ends.
       expect(announcements.polite).toEqual([
@@ -402,14 +402,17 @@ describe('the announcer', () => {
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
       expect(inner.assertive).toEqual(['Refused']);
       expect(outer.assertive).toEqual([]);
-      // What waits when the dialog on top closes is said in the one under it.
+      // What waits when the dialog on top closes is said in the one under it, after what the dialog said just before.
       announce('Changes applied.');
       leaveAnnouncementScope(inner);
       expect(inner.assertive).toEqual([]);
       expect(outer.polite).toEqual([]);
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
       expect(outer.polite).toEqual(['Changes applied.']);
+      expect(outer.assertive).toEqual(['Refused']);
       expect(inner.polite).toEqual([]);
+      // Once the read window is over, what the dialog said counts as read and is not said again under it.
+      vi.advanceTimersByTime(READ_WINDOW_MS);
       leaveAnnouncementScope(outer);
       leaveAnnouncementScope(outer);
       leaveAnnouncementScope(announcements);
@@ -437,6 +440,7 @@ describe('the announcer', () => {
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
       expect(inner.polite).toEqual(['One person matches.']);
       expect(outer.polite).toEqual([]);
+      vi.advanceTimersByTime(READ_WINDOW_MS);
       leaveAnnouncementScope(inner);
       announce('No person matches.');
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
@@ -444,6 +448,79 @@ describe('the announcer', () => {
     } finally {
       leaveAnnouncementScope(inner);
       leaveAnnouncementScope(outer);
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('says again under it what a dialog said when it closes within the read window', () => {
+    vi.useFakeTimers();
+    const dialog = createAnnouncementRegions();
+    try {
+      clearAnnouncements();
+      enterAnnouncementScope(dialog);
+      announce('Changes applied.');
+      announce('Refused', { assertive: true });
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(dialog.polite).toEqual(['Changes applied.']);
+      // The dialog closes before the screen reader may have read its regions: they go with it.
+      vi.advanceTimersByTime(READ_WINDOW_MS - ANNOUNCE_DELAY_MS - 1);
+      leaveAnnouncementScope(dialog);
+      expect(dialog.polite).toEqual([]);
+      expect(announcements.polite).toEqual([]);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Changes applied.']);
+      expect(announcements.assertive).toEqual(['Refused']);
+    } finally {
+      leaveAnnouncementScope(dialog);
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('says in the scope under it what a dialog said, before what still waits, each text once', () => {
+    vi.useFakeTimers();
+    const dialog = createAnnouncementRegions();
+    try {
+      clearAnnouncements();
+      enterAnnouncementScope(dialog);
+      announce('Row removed.');
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      announce(['Changes applied.', 'Row removed.']);
+      leaveAnnouncementScope(dialog);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Row removed.', 'Changes applied.']);
+    } finally {
+      leaveAnnouncementScope(dialog);
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('empties the region and drops what waits there when nothing is announced', () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      announce('Saved for you at 09:51');
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      announce('Saved for everyone at 09:52');
+      announce(['', ' ']);
+      expect(announcements.polite).toEqual([]);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS * 2);
+      // Nothing arrives after the pause: the waiting text and its pause are gone.
+      expect(announcements.polite).toEqual([]);
+      // The assertive region keeps what waits for it.
+      announce('Refused', { assertive: true });
+      announce('');
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.assertive).toEqual(['Refused']);
+      // A later announcement starts a pause of its own.
+      announce('Saved for everyone at 09:53');
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS - 1);
+      expect(announcements.polite).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(announcements.polite).toEqual(['Saved for everyone at 09:53']);
+    } finally {
       clearAnnouncements();
       vi.useRealTimers();
     }
