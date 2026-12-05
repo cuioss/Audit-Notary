@@ -255,23 +255,39 @@
     return title;
   }
 
-  /** Whether a read the person asked for again after a failure is under way. */
-  let retrying = $state(false);
+  /**
+   * The address of the document whose read the person asked for again after a failure, while that read is under way;
+   * `null` for none. The view keeps one flow across an address change, so the retry belongs to the address it started
+   * for: a read of an earlier address that still waits neither holds the retry of the next one busy nor blocks it.
+   */
+  let retryingFor = $state<string | null>(null);
+  /** Whether the retry of the address shown now is under way. */
+  let retrying = $derived(retryingFor === backHref);
+  /** Whether the flow still stands: a retry that answers after it went asks for nothing. */
+  let mounted = true;
+
+  onDestroy(() => {
+    mounted = false;
+  });
 
   /**
    * Reads the document again after a failed read. The view keeps the notice and its retry, which is busy, standing until
    * the read answers (UA-007): a failure again leaves the focus on the retry; a read that succeeded replaced the notice,
-   * and the title of the page takes the focus that went with it.
+   * and the title of the page takes the focus that went with it. A retry whose address is no longer the one shown when
+   * its read answers, or once the page is drawn again, asks for no focus: the person has moved on.
    */
   async function retry() {
-    if (retrying) return;
-    retrying = true;
+    const address = backHref;
+    if (retryingFor === address) return;
+    retryingFor = address;
     try {
       await onreload();
     } finally {
-      retrying = false;
+      if (retryingFor === address) retryingFor = null;
     }
-    if (!failure) void focusAfter(pageTitle);
+    const owned = () => mounted && backHref === address;
+    if (!owned() || failure) return;
+    void focusAfter(() => (owned() ? pageTitle() : null));
   }
 
   /** Tells a refusal of the release: what the person must do, and what the flow reads again. */
