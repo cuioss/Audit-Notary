@@ -20,6 +20,7 @@
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
   import { provideObjectHref } from '../components/ColumnHead.svelte';
+  import { takeOpeningByPage } from '../focus';
   import GapStrip from '../components/GapStrip.svelte';
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
@@ -39,7 +40,9 @@
    *
    * When the object changes, focus moves to its heading, so a keyboard or screen reader user lands where the content is
    * and hears its name there. The change is announced (through the shell's announcer) only when the object has no
-   * heading to take the focus: a heading that takes it is read out, and a second announcement would say it twice.
+   * heading to take the focus: a heading that takes it is read out, and a second announcement would say it twice. An object
+   * that the page opens by itself (`openingByPage`: a lens that opens its first object on a visit) takes neither: nobody
+   * acted, and the Tab key still starts at the top of the page.
    */
   interface Props {
     /** The chain, left to right; the last level is the object. */
@@ -91,7 +94,8 @@
     shownBefore = true;
     peek = null;
     const object = levels.at(-1);
-    if (first || !object) return;
+    const byPage = object ? takeOpeningByPage(object.href) : false;
+    if (first || !object || byPage) return;
     void tick().then(() => {
       const heading = root?.querySelector<HTMLElement>('[data-object-column] h1');
       if (heading) {

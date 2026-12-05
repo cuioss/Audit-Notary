@@ -564,6 +564,8 @@ refusal, the count of what a search found or that it found nothing. A state in b
 * the person picker announces the count of the persons its filter leaves, or the sentence that none is left, once for the same
   text while the search goes on; once the search is cleared, the next outcome is said again, even in the same words;
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
+* an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
+  focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
 
 The page under an open modal dialog is inert and its regions are not read. The announcer therefore keeps a stack of scopes,
 the root layout's regions at the bottom (`createAnnouncementRegions`, `enterAnnouncementScope`, `leaveAnnouncementScope`):
