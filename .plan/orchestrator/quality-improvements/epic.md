@@ -43,6 +43,8 @@ design question is answered. Later quality sources (further audits, review findi
   UA-012 half dead (`data-sveltekit-keepfocus` does nothing in SvelteKit 3.4.0), UA-069 open; merged without a bot review of the final head.
 - PLAN-04 — Views II (SAMM, incidents, threats, ISMS, reports). Depends on PLAN-01 and PLAN-02. It can run beside
   PLAN-03: they share only the two message catalogues.
+  SHIPPED 2026-12-05 as #96 (`0edcd5f`, mock, 4 files) and #98 (`df79aec`, views, 63 files); landing `landings/PLAN-04.md`. UA-052 partial (27 `:global` rules left in 10 views, 8 of them removable by `reasonAlign`),
+  two vacuous e2e assertions, the screenshot critique deferred by the owner.
 
 - PLAN-05 — Validation timing in the forms kit (design question 11, the operator's option 2). Depends on PLAN-01;
   disjoint from PLAN-02, PLAN-03 and PLAN-04, so it pairs with whichever view plan is free.
@@ -338,6 +340,10 @@ design question is answered. Later quality sources (further audits, review findi
   Residue folded into PLAN-11 (eight forms-kit points: live region, lost first click, toggle focus, the wizard's cleared failure banner, test strength, two doc sentences, one e2e flake, one decline) and
   PLAN-04 (three Standing Constraints: `toHaveLength`, the observed red run, the consumers of shown errors). 17 candidate messages → 10 new lessons (`2026-12-04-07-001..010`, one of them the
   orchestrator's own) and five recurrence notes. The same four failing invocations as PLAN-02 came back: the quoted-invocation fix is still not in the workflow text.
+- 2026-12-05 — PLAN-04 landing reconciled (#96 `0edcd5f` 4 files and #98 `df79aec` 63 files; `landings/PLAN-04.md`; `landing-check` `complete: false`, folded into the Open Defect). Row `running` → `shipped`, `pr` 98. Verified against git, the provider
+  (0 threads; ONE CodeRabbit review-body finding undisposed on #98 although the lane reports it answered; Sonar 0 and gate OK by the SonarQube MCP) and a read-only three-layer leaf that also ran the scope sweeps; re-read at `df79aec`: 59 `:global` rules in 19 views
+  (27 in PLAN-04's 10), `reasonAlign` exists on `Button` so 8 `.btn__reason` rules were removable, `mobile.spec.js:739,806` vacuous, `ThreatTable` `chooseKinds` comment false. No blocker. The rewritten `:global` Done-when overstated the kit gap: one capability per rule is PLAN-11's.
+  Residue folded into PLAN-11 (points a to k). 10 candidate messages → 7 new lessons (`2026-12-05-11-001..007`) and 3 recurrence notes (`2026-12-04-07-005`, `-07-009`, `2026-12-03-07-004`). Operator-owned: dispose `additional-1` on #98, the screenshot critique (deferred by the owner), the repository's squash-message default.
 - 2026-12-04 — PLAN-03 landing reconciled (#94 `dde328c`, 60 files; `landings/PLAN-03.md`; `landing-check` `complete: false`, folded into the Open Defect). Row `running` → `shipped`, `pr` 94. Verified against git, the provider
   (0 threads, 0 body findings, Sonar 0 and gate OK; CodeRabbit never reviewed the final head) and a read-only three-layer leaf that also ran the scope sweeps the plan's own checks could not; re-read at `dde328c`: 32 `:global(.btn|.chip|.link)`
   rules left in 9 views, `data-sveltekit-keepfocus` dead in SvelteKit 3.4.0 (one site and its attribute-only test), `mobile.spec.js:560-562` weakened. A layer-3 defect (UA-012) reported to the operator at once, not fixed inline. The spec's
@@ -360,8 +366,8 @@ design question is answered. Later quality sources (further audits, review findi
   Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry. Recurred a fourth time in
   `quality-improvements-plan-01-shared-kit-010.md` (2026-12-03: `effort`, `review_body_findings_total`,
   `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; the counts describe PR #87 only): folded here too.
-  A seventh time in `plan-03-views-documents-directory-004.md` (2026-12-04: `effort`, `review_body_findings_total`, `review_body_findings_handled` `unknown`, `sonar_open_new_issues` `n/a`; no `review-gate` and no Sonar step in the manifest; the provider read 0 threads, 0 body findings, Sonar 0 on #94): folded here too. A sixth time in `plan-05-validation-timing-018.md` (2026-12-04: the same three keys `unknown`; `sonar_open_new_issues=0` was read through the SonarQube MCP by the plan, not by a finalize step; the provider read 0 threads, 0 body findings, Sonar 0 on #93): folded here too. A fifth time in `plan-10-rights-test-under-load-010.md` (2026-12-03: the same four keys `unknown`, the manifest had no Sonar
-  step; the provider read 0 threads, 0 body findings and 0 Sonar issues on #88): folded here too. Seven landings in this epic
+  An eighth time in `plan-04-views-samm-incidents-threats-011.md` (2026-12-05: `effort`, `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; no `review-gate` and no Sonar step in the manifest; the provider read 0 threads, ONE undisposed review-body finding and 0 Sonar issues on #98): folded here too. A seventh time in `plan-03-views-documents-directory-004.md` (2026-12-04: `effort`, `review_body_findings_total`, `review_body_findings_handled` `unknown`, `sonar_open_new_issues` `n/a`; no `review-gate` and no Sonar step in the manifest; the provider read 0 threads, 0 body findings, Sonar 0 on #94): folded here too. A sixth time in `plan-05-validation-timing-018.md` (2026-12-04: the same three keys `unknown`; `sonar_open_new_issues=0` was read through the SonarQube MCP by the plan, not by a finalize step; the provider read 0 threads, 0 body findings, Sonar 0 on #93): folded here too. A fifth time in `plan-10-rights-test-under-load-010.md` (2026-12-03: the same four keys `unknown`, the manifest had no Sonar
+  step; the provider read 0 threads, 0 body findings and 0 Sonar issues on #88): folded here too. Eight landings in this epic
   carried the gap; the producer fix (finalize recording the review and Sonar counts) is a plan-marshall matter, not this epic's.
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
@@ -490,3 +496,6 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   question recorded in no file (the current behaviour is, at `web-mock/README.adoc:501`). Needs one line among the
   open questions — a repository doc edit, so by the next plan that touches `web-mock/` or by hand, not by the
   orchestrator.
+- PLAN-04 (2026-12-05): the PR-size watch is met (63 and 4 files; PLAN-01 was 156 in four PRs, PLAN-03 60); retire it with PLAN-11. The weakened-assertions watch hit a second time (PLAN-03 `mobile.spec.js:560-562`, PLAN-04
+  `mobile.spec.js:739,806` and `sheets.test.ts:233`, assertions on elements that no longer exist): PLAN-11 makes one pass. CodeRabbit left one review-body finding undisposed on #98 although the lane reported it answered (as #87):
+  the provider and the lane count it differently. The squash message carries the PR body and the bot summary (second landing).

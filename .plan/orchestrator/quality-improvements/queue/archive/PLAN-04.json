@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-04",
+  "slug": "views-samm-incidents-threats",
+  "workstream": "WS-02",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "plan-04-views-samm-incidents-threats",
+  "pr": "98",
+  "landing": "landings/PLAN-04.md",
+  "seq": 4
+}
