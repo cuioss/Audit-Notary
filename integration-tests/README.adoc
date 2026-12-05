@@ -5,8 +5,8 @@
 The integration lane of `doc/specification/testing.adoc`: the native image of `audit-notary` in its distroless container,
 with a Keycloak, in one compose stack. The tests talk to it over HTTPS as a browser would, including the login form of
 Keycloak. Gitea joins with the Git round trip (AUN-NFR-5); until then the repositories are local bare repositories
-mounted as `file:` remotes (AUN-CONF-2). The module deploys nothing. CI runs the profile in the workflow `.github/workflows/integration-tests.yml` (on push to
-`main`, on pull requests and in the merge queue); it publishes no report pages.
+mounted as `file:` remotes (AUN-CONF-2). The module deploys nothing. CI runs the profile in the workflow `.github/workflows/integration-tests.yml` in the
+merge queue, on a push to `main` and on a manual dispatch, not on pull requests; it publishes no report pages.
 
 == Running
 

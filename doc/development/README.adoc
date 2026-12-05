@@ -198,8 +198,9 @@ per file costs about 0.7 s of start-up per file and that reusing workers would s
 |10:25 min
 |under 5 min
 |Not reached. The floor is the Integration Tests module itself (native image and Keycloak): 7:02 min, the median of
-the last five pull requests. While the native integration tests run on every pull request, the target cannot be
-reached; without them the next longest job is `sonar-build` with 5:58 min.
+the last five pull requests that ran it. Since lever (a) the native integration tests run in the merge queue and on
+`main`, not on pull requests, so the critical path of a pull request is now its next longest job, `sonar-build`, with
+5:58 min, still above the target.
 |===
 
 === Local builds
@@ -624,7 +625,7 @@ CI*:
 |Inner apply, a role query for _Add to the list_ |161 |5 %
 |Outer apply, a role query for _Add to the list_ |250 |8 %
 |Save and the saved notice |590 |18 %
-|Total of the three runs |3,299 |100 %
+|Sum of the parts over the three runs |3,297 |100 %
 |===
 
 The queries of the test took 41 %; opening the view and the save, which draw and re-derive the whole configuration form,
@@ -666,11 +667,13 @@ figure at the start, not a mean over the run. *Local, load 12.6 to 17.6, not fro
 The figures to watch: in these runs the rights test took at most 1,646 ms (target under 5 s), the threat-sheet test at most
 1,875 ms (target under 7.5 s) and no test more than 2,260 ms, 12.7 s below the limit of 15 s. These runs were made at a
 load average of 12.6 to 17.6, the before-change full run at 85 to 97: the two sets do not compare like for like, and the
-fall from 4,848 to at most 1,646 ms is not the effect of the change alone. The per-test figures after the change from CI
-are read from the run of the pull request.
+fall from 4,848 to at most 1,646 ms is not the effect of the change alone. No per-test figure after the change was taken
+from CI.
 
 Not met:
 
+* The five runs after the change ran at a load average of 12.6 to 17.6, not at the 30 to 50 under which the baseline
+  failed; they show the tests within their limits at that lower load only.
 * The rights test under 5 s at a load average of 40 or more is not shown: no run at a load of 40 or more was made after the
   change. The last figure measured under such a load is the one before it: 4,848 ms at 85 to 97.
 * No figure was taken on an idle machine; every local figure carries the load it ran under.
