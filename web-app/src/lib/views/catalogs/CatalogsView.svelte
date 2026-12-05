@@ -24,7 +24,7 @@
     type CatalogSchema,
   } from '../../api/types';
   import { canAdminister, catalogKind, catalogName, isCatalog } from '../../catalogs/catalogs';
-  import { focusAfter } from '../../focus';
+  import { focusAfter, openingByPage } from '../../focus';
   import { messagesStore, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
@@ -90,7 +90,10 @@
 
   onMount(() => {
     // The first visit opens the first catalog; a later visit to the address shows the catalogs.
-    if (route === 'catalogs' && !visited) onnavigate(`/catalogs/${CATALOGS[0]}`, { replace: true });
+    if (route === 'catalogs' && !visited) {
+      openingByPage(`/catalogs/${CATALOGS[0]}`);
+      onnavigate(`/catalogs/${CATALOGS[0]}`, { replace: true });
+    }
     visited = true;
     // An entry of the catalog that someone saved, created or retired: the list and the open entry are read again.
     const stop = apiClient.subscribeEvents((event, data) => {

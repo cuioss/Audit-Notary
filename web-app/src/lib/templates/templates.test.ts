@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
+import { openingByPage } from '../focus';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
 import ColumnHead from '../components/ColumnHead.svelte';
@@ -129,6 +130,47 @@ describe('TriagePage', () => {
     );
     await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
     expect(announcements.polite).toEqual([]);
+  });
+
+  it('leaves the focus and the announcements alone for an object the page opened by itself, once', async () => {
+    clearAnnouncements();
+    const { rerender } = render(TriagePage, props(chain('a')));
+    openingByPage('/b');
+    await rerender({ levels: chain('a', 'b') });
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(document.activeElement).toBe(document.body);
+    expect(announcements.polite).toEqual([]);
+    // The mark is used up: the person's own move to the same address takes the focus.
+    await rerender({ levels: chain('a', 'c') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title c' })),
+    );
+    await rerender({ levels: chain('a', 'b') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title b' })),
+    );
+  });
+
+  it('forgets the mark of a navigation the person overtook: a later visit takes the focus', async () => {
+    const { rerender } = render(TriagePage, props(chain('a')));
+    openingByPage('/b');
+    await rerender({ levels: chain('a', 'c') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title c' })),
+    );
+    await rerender({ levels: chain('a', 'b') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title b' })),
+    );
+  });
+
+  it('forgets a mark that a fresh page never reached: a later visit takes the focus', async () => {
+    openingByPage('/b');
+    const { rerender } = render(TriagePage, props(chain('a')));
+    await rerender({ levels: chain('a', 'b') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title b' })),
+    );
   });
 
   it('announces a new object that has no heading to take the focus', async () => {

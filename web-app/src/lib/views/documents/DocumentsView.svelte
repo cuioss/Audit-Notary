@@ -22,6 +22,7 @@
   } from '../../documents/categories';
   import { LIFECYCLE_EVENTS } from '../../api/types';
   import { canAdminister } from '../../categories/model';
+  import { openingByPage } from '../../focus';
   import { messagesStore, t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -137,6 +138,7 @@
         const only = list.categories.filter(isShown);
         // With one category the lens opens it.
         if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
+          openingByPage(`/categories/${only[0].id}`);
           onnavigate(`/categories/${only[0].id}`, { replace: true });
         }
       })

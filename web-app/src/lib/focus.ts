@@ -28,3 +28,32 @@ export async function focusAfter(
   }
   return null;
 }
+
+/** The addresses a page opens by itself and has not shown yet. */
+const openedByPage = new Set<string>();
+
+/**
+ * Says that the page opens `address` by itself, not for an act of the person: a lens that opens its first object on a visit
+ * (the first catalog, the only category). The template of columns then leaves the focus where it is, so that on a fresh page
+ * the Tab key still starts at the skip link, and says nothing: nobody asked for the change
+ * (doc/concepts/visual-design.adoc, Focus and Announcements). Call it right before the navigation to `address`.
+ *
+ * @param address the address the page is about to open, as the chain of the template names it
+ */
+export function openingByPage(address: string): void {
+  openedByPage.add(address);
+}
+
+/**
+ * Whether the page opened `address` by itself. The first object that is shown after the mark either is that address or has
+ * replaced it (the person went elsewhere before the page's own navigation ended), so the answer is given once and every
+ * mark is gone after it: a later visit of the person to the same address takes the focus.
+ *
+ * @param address the address of the object that is now shown
+ * @returns `true` when `openingByPage(address)` was called and has not been taken yet
+ */
+export function takeOpeningByPage(address: string): boolean {
+  const byPage = openedByPage.has(address);
+  openedByPage.clear();
+  return byPage;
+}
