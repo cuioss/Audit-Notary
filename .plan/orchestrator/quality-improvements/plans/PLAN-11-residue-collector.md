@@ -107,7 +107,7 @@ Done when:
   (`unknown` for a failed read, never `0`).
 - The Sonar read is a number taken at the head, not a green job: when the composed manifest drops the Sonar step, the
   plan reads it with `sonar_rest search --project cuioss_Audit-Notary --pr {N}` before the merge.
-- The CodeRabbit thread of #82 (`Dialog.svelte:80`) and the review-body finding of #87 are answered and resolved on the
+- The CodeRabbit thread of #82 (`Dialog.svelte:80`) and the review-body findings of #87 and #98 (`coderabbit/additional-1`, `review-gate` reads `body_findings_undisposed` on both, and #82 one unresolved thread, re-read 2026-12-05) are answered and resolved on the
   provider, and every review thread of this plan's own pull request is answered and resolved before the merge.
 - `npm run lint` rejects each of the bans of deliverable 5 in its self-test.
 - The quality gate and the e2e build pass (canonical commands of `CLAUDE.md`).
@@ -201,6 +201,14 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
   `PracticeSheet:899`, `EvidenceEditor:355`, `RecipeWizardSheet:567`, `RiskListColumn:71` are to be confirmed as layout against UA-032; (j) the scope pickers of `SammCompareView:266`, `SammTrendView:193` and `RiskRegisterView:132`
   navigate on change without `keepFocus` (not in any spec); (k) not shown by reading, needs a browser: the visual equivalence of the `Link touchTarget` and `--link-min-block-size` replacement in about 15 files and of the `GridTable`,
   `Dumbbell` and `CheckboxGroup` swaps, which the design skill's screenshot critique (owed for PLAN-01, 05, 03 and 04) settles.
+- From the cleanup and handle-open pass (2026-12-05, `epic.md` § Decisions), found by re-reading the earlier landings and the Watches against `main` at `87e129d`:
+  (a) PLAN-02 left the wizard's `values` and `data` as deep `$state` (`threats/wizard.svelte.ts:66,69`, re-read; `recipe` is `$state.raw`), so UA-121 (`$state.raw` for a replaced answer) is delivered for one answer of three: use `$state.raw`
+  where the answer is replaced whole and never changed in place, or say why `values` and `data` are edited in place; with a test that fails on a held-answer mutation; (b) stale integration-lane statements (the lane runs in the merge queue
+  and on `main`, `.github/workflows/integration-tests.yml` triggers `merge_group`, `push` to `main` and `workflow_dispatch`, not `pull_request`): `integration-tests/README.adoc:9` says it runs "on pull requests", and
+  `doc/development/README.adoc:200-202` (row *Pull-request critical path*) says "while the native integration tests run on every pull request"; the head column the table lacks and the lines moved since the first note, so re-read both at the outline;
+  (c) the e2e sweep keyboard test on `/categories` and `/catalogs` is red on `main` since 2026-12-03 (`epic.md` § Open Defects): taken in or run first through `/e2e-sweep-findings` on the operator's word.
+  Not collected, because they are the owner's or the design skill's (named in the PLAN-01 and PLAN-02 landings): the browser-support target in `doc/concepts/visual-design.adoc`, the `DateTimeField` zone hint that repeats on every date-time
+  field, the screenshot critique of the kit and of `DateTimeField`, the margin column that can still overflow, the six local branches the owner deletes.
 - From PLAN-10, one decision, not a fix: the form kit's open and save, 46 % of the rights test (`SchemaForm`, about 75 to 80 % of a warm
   open), is the part PLAN-10 could not remove. Declined here unless the operator stages a plan for `forms/`; PLAN-05's Done-when reads
   the rights-test figure back after its own form-kit change.
@@ -215,29 +223,41 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
 
 - OBSERVED: the announcer empties a closing dialog's regions and never re-queues the text — read at
   `web-app/src/lib/shell/announcer.svelte.ts` § `leaveAnnouncementScope`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: announcer.svelte.ts:99 leaveAnnouncementScope(regions) empties the regions, read at 87e129d
 - OBSERVED: `announce('')` returns before touching the pending text — read at `web-app/src/lib/shell/announcer.svelte.ts`
   § `announce`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: announcer.svelte.ts:65-70 announce: parts empty -> current()[region] = [] then return before pending, read at 87e129d
 - OBSERVED: `ANNOUNCED_SAVE_STATES` omits `conflict` — read at `web-app/src/lib/components/SaveState.svelte` §
   `ANNOUNCED_SAVE_STATES`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: SaveState.svelte:28 ANNOUNCED_SAVE_STATES = draft, saved, failed, read at 87e129d
 - OBSERVED: `focusAfter` returns the first connected element without testing that it took the focus — read at
   `web-app/src/lib/focus.ts` § `focusAfter`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: focus.ts:22-27 returns the first isConnected element after focus(), no activeElement test, read at 87e129d
 - OBSERVED: `scopes[scopes.length - 1]` is the Sonar `S7755` site — read at `web-app/src/lib/shell/announcer.svelte.ts` §
   `current`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: announcer.svelte.ts:46 return scopes[scopes.length - 1], read at 87e129d
 - OBSERVED: `trend__tick` keeps `font-size: 11px` behind a disable comment naming the viewBox — read at
   `web-app/src/lib/components/TrendLine.svelte` § `.trend__tick, .trend__axis`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: TrendLine.svelte:161-162 font-size: 11px behind stylelint-disable naming the viewBox, read at 87e129d
 - OBSERVED: `reportDescriptionlessDisables` is not set — read at `web-app/.stylelintrc.json`
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: .stylelintrc.json: git grep reportDescriptionlessDisables finds 0, read at 87e129d
 - HYPOTHESIS: `periodWords` is the function Sonar flags at `period.ts:81` (complexity 16) — confirm/refute at
   `web-app/src/lib/configuration/period.ts` § `periodWords` (verify-at-outline)
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: period.ts:81 export function periodWords, the Sonar S3776 site (the SonarQube MCP lists the issue OPEN on main), read at 87e129d
 - HYPOTHESIS: a storage notification increments the request counter through `showLocale` — confirm/refute at
   `web-app/src/lib/i18n/index.ts` § the `watchStoredLocale` listener (`:239`) (verify-at-outline)
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: i18n/index.ts:191-193 showLocale increments latestLocaleRequest; the listener at :235 (watchStoredLocale) calls it by the claim, the call itself at :239 not re-read
 - HYPOTHESIS: the bottom bar's fallback of 56 px is reserved on desktop where the rail replaces it — confirm/refute at
   `web-app/src/styles/tokens.css` § `--bottom-bar-height` and `web-app/src/lib/shell/barHeight.ts` § `publishBarHeight`
   (verify-at-outline)
+  - verdict: unverifiable | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: tokens.css:110 --bottom-bar-height: var(--bar-height) is the fallback; whether the desktop layout reserves 56 px needs a browser
 - HYPOTHESIS: the sentence for a conflict already exists as a catalogue key, so the announcement needs none of its own —
   confirm/refute at `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` §
   `save.state` (verify-at-outline)
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: messages_en.properties:136 save.conflict ('... changed by someone else. Decide, then save again.') and :453 documents.save.conflict exist; SaveState.svelte:13 'state.conflict' is an ICON name, not a key, and SaveState holds no $t call by grep, so which key the spoken sentence reuses is for the outline
 - OBSERVED: the PLAN-10 section promises CI per-test figures and gives none, and its part table sums to 3,297 ms against a total row of
   3,299 — read at `doc/development/README.adoc` § *The rights test and the threat-sheet test* (`fe6a168`)
+  - verdict: corroborated | checked_at: 87e129d | by: quality-improvements/cleanup | rescoped: n/a | evidence: doc/development/README.adoc:669 promises per-test CI figures, the part rows 934+366+713+73+210+161+250+590 = 3,297 against the total row 3,299 at :627
 - Verify-first clause: before scoping, re-read each cited line at the plan's base commit; a finding whose code moved or
   was fixed by PLAN-03, PLAN-04, PLAN-05 or PLAN-10 is dropped and named in the PR body.
 
@@ -274,6 +294,10 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
 - OBSERVED: `.claude/skills/audit-notary-design/SKILL.md`
 - OBSERVED: `doc/specification/rest-api.adoc`
 - OBSERVED: `web-app/src/lib/components/Button.svelte`
+- OBSERVED: `integration-tests/README.adoc`
+- OBSERVED: `web-app/src/lib/threats/wizard.svelte.ts`
+- OBSERVED: `web-e2e/tests/a11y-sweep.spec.js`
+- OBSERVED: `web-e2e/tests/helpers/a11y.js`
 - OBSERVED: `web-app/src/lib/components/Notice.svelte`
 - OBSERVED: `web-app/src/lib/components/Link.svelte`
 - OBSERVED: `web-e2e/tests/reports.spec.js`
