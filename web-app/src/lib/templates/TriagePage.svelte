@@ -94,8 +94,8 @@
     shownBefore = true;
     peek = null;
     const object = levels.at(-1);
-    const byPage = object ? takeOpeningByPage(object.href) : false;
-    if (first || !object || byPage) return;
+    // The first object is never the page's own opening, and taking a mark forgets the others: take only from the second on.
+    if (first || !object || takeOpeningByPage(object.href)) return;
     void tick().then(() => {
       const heading = root?.querySelector<HTMLElement>('[data-object-column] h1');
       if (heading) {
