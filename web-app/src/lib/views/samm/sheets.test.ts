@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
@@ -8,6 +9,7 @@ import { announcements, clearAnnouncements } from '../../shell/announcer.svelte'
 import { session, status } from '../../stores/app';
 import { getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
+import { declarationsOf, rulesOf, styleOf } from '../../test/styles';
 import AssessmentListColumn from './AssessmentListColumn.svelte';
 import AssessmentSheet from './AssessmentSheet.svelte';
 import EvidenceEditor from './EvidenceEditor.svelte';
@@ -229,8 +231,14 @@ describe('ScopeSheet', () => {
       expect(cells).toHaveLength(2);
       expect(cells.map((cell) => cell.getAttribute('data-label'))).toEqual(['Target', 'Due by']);
     }
-    // No head hidden from a screen reader stands in for the head of the table.
-    expect(screen.getByTestId('targets').querySelector('[aria-hidden="true"] .row__cap')).toBeNull();
+    // Each table has its own column heads in the accessibility tree, and each cell's label is the head of its column: a
+    // screen reader names the cells by the heads, the eye by the labels of the stacked row.
+    for (const table of tables) {
+      const heads = [...table.querySelectorAll('thead th[scope="col"]')];
+      expect(heads.map((head) => head.textContent?.trim()).slice(1)).toEqual(['Target', 'Due by']);
+      for (const head of heads) expect(head.closest('[aria-hidden="true"], [hidden]')).toBeNull();
+      expect(table.querySelector('caption')).toHaveTextContent(/\S/);
+    }
   });
 
   it('reads a practice without a target or without a day in words, never as a bare dash (UA-068)', async () => {
@@ -345,6 +353,38 @@ describe('ScopeSheet', () => {
     expect(onincomplete).toHaveBeenLastCalledWith(false);
   });
 
+  it('keeps the focus in the due field the person is in when the roadmap draws it again, so it does not fall to the page', async () => {
+    const { scope, model } = await fixture('workshop');
+    const due = scope.targets.ta.due as string;
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete: vi.fn() });
+    const field = await typeHalf('ta');
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    // A newer roadmap brings another day for the practice: the field is drawn again, and the focus goes on to it.
+    await view.rerender({
+      model,
+      targets: { ...scope.targets, ta: { ...scope.targets.ta, due: `${due.slice(0, 4)}-12-31` } },
+    });
+    const redrawn = screen.getByTestId('targets-ta-due');
+    expect(redrawn).not.toBe(field);
+    await vi.waitFor(() => expect(document.activeElement).toBe(redrawn));
+  });
+
+  it('moves no focus when the roadmap draws again a due field the person is not in', async () => {
+    const { scope, model } = await fixture('workshop');
+    const due = scope.targets.ta.due as string;
+    const view = render(TargetsEditor, { model, targets: scope.targets, onincomplete: vi.fn() });
+    await typeHalf('ta');
+    const elsewhere = screen.getByTestId('targets-sm-target');
+    elsewhere.focus();
+    await view.rerender({
+      model,
+      targets: { ...scope.targets, ta: { ...scope.targets.ta, due: `${due.slice(0, 4)}-12-31` } },
+    });
+    await tick();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   it('keeps the list semantics of the styled list of assessments (UA-105)', async () => {
     const { scope } = await fixture('workshop');
     render(ScopeSheet, { scope });
@@ -374,6 +414,103 @@ describe('ScopeSheet', () => {
     await vi.waitFor(() => expect(screen.queryByTestId('trend-failure')).toBeNull());
     expect(await screen.findByText('Overall score over time')).toBeInTheDocument();
     expect(trend).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the failure notice and its busy retry when the scope is read again after a release meanwhile', async () => {
+    const { scope } = await fixture('workshop');
+    vi.spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const view = render(ScopeSheet, { scope });
+    const retry = within(await screen.findByTestId('trend-failure')).getByTestId('trend-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    // The open assessment is released meanwhile: the trend is read again, and the notice with the pressed act stands.
+    await view.rerender({
+      scope: {
+        ...scope,
+        assessments: scope.assessments.map((entry) => ({ ...entry, state: 'released' as const })),
+      },
+    });
+    await tick();
+    expect(retry.isConnected).toBe(true);
+    expect(screen.getByTestId('trend-failure')).toContainElement(retry);
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it('keeps the failure notice standing while the trend of the same scope is read again for a release', async () => {
+    const { scope } = await fixture('workshop');
+    vi.spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const view = render(ScopeSheet, { scope });
+    const notice = await screen.findByTestId('trend-failure');
+    await view.rerender({
+      scope: {
+        ...scope,
+        assessments: scope.assessments.map((entry) => ({ ...entry, state: 'released' as const })),
+      },
+    });
+    await tick();
+    expect(notice.isConnected).toBe(true);
+    expect(within(notice).getByTestId('trend-retry')).toBeInTheDocument();
+  });
+
+  it('moves no focus for a retry of the trend when the trend of another scope arrives', async () => {
+    const { scope } = await fixture('workshop');
+    const other = await apiClient.getSammScope('identity');
+    const trend = vi
+      .spyOn(apiClient, 'getSammTrend')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const view = render(ScopeSheet, { scope });
+    const retry = within(await screen.findByTestId('trend-failure')).getByTestId('trend-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    // Another scope opens while the retry is under way: its notice is gone, and its read is no retry of the person.
+    await view.rerender({ scope: other });
+    await vi.waitFor(() => expect(trend).toHaveBeenCalledTimes(3));
+    expect(screen.queryByTestId('trend-failure')).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
+    await tick();
+    await tick();
+    expect(document.activeElement?.tagName).not.toBe('H2');
+  });
+
+  it('moves no focus for a retry of the model when the model of another version arrives', async () => {
+    const { scope, model } = await fixture('workshop');
+    clearModels();
+    const read = vi
+      .spyOn(apiClient, 'getSammModel')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce({ ...model, version: 'v2.1.0' });
+    const view = render(ScopeSheet, { scope });
+    const retry = await screen.findByTestId('model-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    await view.rerender({ scope: { ...scope, modelVersion: 'v2.1.0' } });
+    expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(3);
+    await tick();
+    await tick();
+    expect(document.activeElement).not.toBe(screen.getByRole('heading', { name: 'Targets' }));
+  });
+
+  it('moves the focus to the targets once a retried read of the model succeeds', async () => {
+    const { scope } = await fixture('workshop');
+    clearModels();
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
+    render(ScopeSheet, { scope });
+    const retry = await screen.findByTestId('model-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    const heading = await screen.findByRole('heading', { name: 'Targets' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
   it('says so under its heading when no assessment was started yet', async () => {
@@ -486,6 +623,16 @@ describe('AssessmentSheet', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent('assessments/payments-2026-q2/v1');
     expect(screen.getByTestId('gap-list').querySelectorAll('li').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('assessment-submit')).not.toBeInTheDocument();
+  });
+
+  it('lays out its record by the width of the sheet it stands in, not of the window (UA-037)', () => {
+    // jsdom applies no container query: the rule is read as written, against the container the record of a sheet is.
+    expect(declarationsOf('components/Sheet.svelte', '.sheet__record')?.container).toBe(
+      'sheet / inline-size',
+    );
+    const record = rulesOf(styleOf('views/samm/AssessmentSheet.svelte'));
+    expect(record.some((rule) => rule.within?.startsWith('@container sheet'))).toBe(true);
+    expect(record.filter((rule) => rule.within?.startsWith('@media'))).toEqual([]);
   });
 
   it('keeps the list semantics of its styled lists of gaps and of people (UA-105)', async () => {
@@ -820,6 +967,55 @@ describe('PracticeSheet', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-everyone')));
   });
 
+  it('moves the focus on from a conflict decided by taking the other side, to the evidence and then the save act (UA-004)', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    const theirs = [{ question: null, title: 'Runbook of Jordan', url: 'https://example.org/jw' }];
+    vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
+      new ApiError('CONFLICT', 409, [], {
+        outcome: 'CONFLICT',
+        conflicts: [
+          {
+            part: 'sm',
+            blob: 'b2',
+            fields: [
+              {
+                pointer: '/answers/sm/sm-a-1/answer',
+                own: 1,
+                other: 0,
+                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+              },
+              {
+                pointer: '/evidence/sm',
+                own: [],
+                other: theirs,
+                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    await fireEvent.click(screen.getByTestId('answer-sm-a-1-3'));
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    const answer = await screen.findByTestId('conflict-sm-a-1');
+    const evidence = screen.getByTestId('conflict-evidence');
+    const take = within(answer).getByRole('button', { name: 'Take the answer of Jordan Weber' });
+    take.focus();
+    await fireEvent.click(take);
+    // The answer's conflict is gone with the pressed button: the focus moves to the first act of the evidence conflict.
+    await vi.waitFor(() => expect(screen.queryByTestId('conflict-sm-a-1')).toBeNull());
+    expect(screen.getByTestId('answer-sm-a-1-0')).toBeChecked();
+    const evidenceActs = within(evidence).getAllByRole('button');
+    await vi.waitFor(() => expect(document.activeElement).toBe(evidenceActs[0]));
+    // The evidence is decided by taking the other list: the last conflict is gone, the save act takes the focus.
+    evidenceActs[1].focus();
+    await fireEvent.click(evidenceActs[1]);
+    await vi.waitFor(() => expect(screen.queryByTestId('conflict-evidence')).toBeNull());
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-everyone')));
+    expect(screen.getByTestId('evidence')).toHaveTextContent('Runbook of Jordan');
+  });
+
   it('scrolls to the next question at once when the person asks for reduced motion (UA-106)', async () => {
     const scroll = vi.fn();
     const original = HTMLElement.prototype.scrollIntoView;
@@ -986,6 +1182,17 @@ describe('SinceList', () => {
     expect(screen.getByTestId('dumbbell-unknown')).toHaveClass('series--0');
     expect(screen.getByTestId('since-list')).toHaveTextContent('Q2');
     expect(screen.getByTestId('since-list')).toHaveTextContent('Q4');
+  });
+
+  it('keeps the colour of each business function when the comparison leaves one out and lists them in another order', async () => {
+    const { model } = await fixture('workshop');
+    const full = comparisonOf(model);
+    const comparison = { ...full, functions: full.functions.slice(1, -1).reverse() };
+    render(SinceList, { model, comparison, fromLabel: 'Q2', toLabel: 'Q4' });
+    model.functions.slice(1).forEach((fn) => {
+      const index = model.functions.indexOf(fn);
+      expect(screen.getByTestId(`dumbbell-${fn.id}`)).toHaveClass(`series--${index + 1}`);
+    });
   });
 });
 

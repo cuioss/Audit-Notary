@@ -117,6 +117,18 @@
     });
   });
 
+  /**
+   * @param event the click on "Show changes"
+   * @returns whether the click opens the changes on this page: a plain primary click. A click with a modifier key or with
+   * another button opens a tab or a window, and the page that stays must not move its focus when it later comes to show
+   * that commit.
+   */
+  function isPlainClick(event: MouseEvent): boolean {
+    return (
+      event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
+    );
+  }
+
   /** The state a commit is in, as the dot says it. */
   const TONES: Record<ConfigurationCommit['status'], StatusTone> = {
     APPLIED: 'success',
@@ -193,8 +205,10 @@
                 aria-label={$t('configuration.history.show-of', {
                   time: formatDateTime(commit.at, $currentLocale),
                 })}
-                data-sveltekit-keepfocus=""
-                onclick={() => (asked = commit.commit)}
+                data-sveltekit-reset="false"
+                onclick={(event) => {
+                  if (isPlainClick(event)) asked = commit.commit;
+                }}
                 data-testid="history-show-{commit.commit}"
               >
                 {$t('configuration.history.show')}

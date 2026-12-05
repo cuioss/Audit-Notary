@@ -205,7 +205,7 @@
     likelihoodText = String(held?.risk.likelihood ?? 50);
     impactText = String(held?.risk.impact ?? 50);
     statusText = treatmentOf(held?.attributes.status);
-    kinds = [...(held?.categories ?? [])];
+    kinds = STRIDE_CATEGORIES.filter((name) => held?.categories?.includes(name));
     showProblem = false;
     dialogNote = null;
     openedId = held?.id ?? null;
@@ -279,7 +279,9 @@
       },
       attributes: { ...held?.attributes, status: merged.status },
     };
-    if (!untouched('categories')) next.categories = merged.categories;
+    // A kind the threat holds that the six do not offer is not the dialog's to drop (AUN-TM-2: what the application does
+    // not read is preserved on write): a change of the kinds writes the chosen ones after it.
+    if (!untouched('categories')) next.categories = [...unofferedKinds(held), ...merged.categories];
     if (!untouched('description')) {
       if (merged.description === '') delete next.description;
       else next.description = merged.description;
@@ -335,16 +337,19 @@
     await table?.focusRow(index);
   }
 
-  /**
-   * Takes the kinds the group reports, by their slugs, back to the names of the model. A kind the threat holds that the
-   * six do not offer stays as it was: the group neither shows nor drops it.
-   */
-  function chooseKinds(slugs: string[]) {
-    const offered = STRIDE_CATEGORIES.filter((name) => slugs.includes(categorySlug(name)));
-    const other = kinds.filter(
+  /** @returns the kinds a threat holds that the six do not offer, in its order; none for a new threat */
+  function unofferedKinds(held: OtmThreat | undefined): string[] {
+    return (held?.categories ?? []).filter(
       (name) => !(STRIDE_CATEGORIES as readonly string[]).includes(name),
     );
-    kinds = [...other, ...offered];
+  }
+
+  /**
+   * Takes the kinds the group reports, by their slugs, back to the names of the model. The group holds the six only; a
+   * kind the threat holds that the six do not offer is neither shown nor dropped: `apply` keeps it from the stored threat.
+   */
+  function chooseKinds(slugs: string[]) {
+    kinds = STRIDE_CATEGORIES.filter((name) => slugs.includes(categorySlug(name)));
   }
 </script>
 

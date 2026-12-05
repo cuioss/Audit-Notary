@@ -384,7 +384,9 @@ describe('RevisionPicker', () => {
     expect(select).toHaveValue('v1');
     await fireEvent.change(select, { target: { value: '' } });
     expect(onnavigate).toHaveBeenCalledWith('/categories/test-note/X');
-    expect(screen.getByTestId('revision-back')).toHaveAttribute('href', '/categories/test-note/X');
+    // The link back is the sheet's notice's, said once on the screen (UA-069): the picker draws no second one.
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByText('Back to the current state')).toBeNull();
   });
 
   it('opens the address only, without a second argument, when the focus is not to be kept', async () => {
@@ -572,6 +574,64 @@ describe('RevisionPicker', () => {
       await new Promise((resolve) => setTimeout(resolve, 80));
       expect(headingOf(later)).not.toHaveFocus();
       expect(announcements.polite).toEqual([]);
+    });
+
+    it.each([
+      ['ends with the picker still standing (cancelled)', () => Promise.resolve()],
+      ['fails', () => Promise.reject(new Error('navigation failed'))],
+    ])(
+      'drops a choice whose navigation %s: a later picker of the same revision takes it not up',
+      async (_name, navigation) => {
+        // The person chooses v1, but the navigation does not re-key the sheet: the picker that was chosen in stays.
+        const stays = render(RevisionPicker, {
+          target: sheetFrame(),
+          props: {
+            category: 'test-note',
+            document: 'X',
+            revisions,
+            reading: null,
+            onnavigate: vi.fn(navigation),
+          },
+        });
+        await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: 'v1' } });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        stays.unmount();
+        // Later, v1 of X is drawn for another reason (an address opened by hand): nothing was chosen for it.
+        const later = sheetFrame();
+        render(RevisionPicker, {
+          target: later,
+          props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+        });
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        expect(headingOf(later)).not.toHaveFocus();
+        expect(announcements.polite).toEqual([]);
+      },
+    );
+
+    it('keeps a choice whose navigation re-keyed the sheet, for the picker of the revision drawn after it', async () => {
+      let arrive: () => void = () => {};
+      const navigation = new Promise<void>((resolve) => (arrive = resolve));
+      const before = render(RevisionPicker, {
+        target: sheetFrame(),
+        props: {
+          category: 'test-note',
+          document: 'X',
+          revisions,
+          reading: null,
+          onnavigate: vi.fn(() => navigation),
+        },
+      });
+      await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: 'v1' } });
+      // The navigation re-keys the sheet: the picker goes before the navigation has ended.
+      before.unmount();
+      arrive();
+      await navigation;
+      const place = sheetFrame();
+      render(RevisionPicker, {
+        target: place,
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
+      });
+      await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
     });
   });
 });

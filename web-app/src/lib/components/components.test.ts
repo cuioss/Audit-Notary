@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { parse } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ANNOUNCE_DELAY_MS,
@@ -24,6 +25,13 @@ import Notice from './Notice.svelte';
 import Select from './Select.svelte';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
+
+/**
+ * The directories of the kit below `src/lib`, as the design concept names them (_The kit_; `src/styles/` holds no
+ * component). Every source guard of the kit reads this one list, so that a directory is never covered by one and missed
+ * by another.
+ */
+const KIT_DIRS = ['brand', 'components', 'forms', 'shell', 'templates'];
 
 describe('Button', () => {
   it('acts on click and names its variant', async () => {
@@ -261,7 +269,7 @@ describe('the styling API of the kit', () => {
     expect(REACH_IN.test('.rail :global(.icon-btn)')).toBe(false);
   });
 
-  it.each(['components', 'forms', 'shell', 'templates'])(
+  it.each(KIT_DIRS)(
     'no component under %s reaches into the classes of a Button or a Link',
     (dir) => {
       const offenders = fs
@@ -272,6 +280,216 @@ describe('the styling API of the kit', () => {
       expect(offenders).toEqual(KNOWN.filter((file) => file.startsWith(`${dir}/`)));
     },
   );
+});
+
+/**
+ * Rules of the kit's source that no render shows: a modal dialog keeps the page behind it still (UA-026), a class is
+ * set through the `class` attribute and never through a `class:` directive (UA-119), and an element reference that
+ * `bind:this` fills is a plain `let`, not state (UA-120). Each scan is first shown a planted counter-example, so that a
+ * scan that finds nothing is known to look.
+ */
+describe('the source rules of the kit', () => {
+  const lib = path.resolve(__dirname, '..');
+  const read = (file: string) => fs.readFileSync(path.join(lib, file), 'utf8');
+  const kitFiles = KIT_DIRS.flatMap((dir) =>
+    fs
+      .readdirSync(path.join(lib, dir))
+      .filter((name) => name.endsWith('.svelte'))
+      .map((name) => `${dir}/${name}`),
+  );
+  /** @returns the source without its script and style blocks: the markup alone */
+  const markupOf = (source: string) =>
+    source.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+
+  const holdsModalPage = (source: string) =>
+    /\.dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/.test(source);
+
+  /**
+   * @param node a node of the tree the Svelte parser builds, or a list of them
+   * @param seen the nodes already looked at, so that a reference back up the tree ends the walk
+   * @returns whether a `class:` directive stands at or below the node
+   */
+  const holdsClassDirective = (node: unknown, seen = new WeakSet<object>()): boolean => {
+    if (node === null || typeof node !== 'object' || seen.has(node)) return false;
+    seen.add(node);
+    if ((node as { type?: unknown }).type === 'ClassDirective') return true;
+    return Object.values(node).some((child) => holdsClassDirective(child, seen));
+  };
+  // The parser reads the markup as Svelte does, so a `>` inside an attribute's value (an arrow function) does not end a
+  // tag for it; the script and the style blocks are no part of the fragment it walks.
+  const usesClassDirective = (source: string) =>
+    holdsClassDirective(parse(source, { modern: true }).fragment);
+
+  /**
+   * The wrappers TypeScript sets around an expression without changing its value: `x as T`, `x satisfies T`, `x!` and
+   * `<T>x`. The parser keeps them in the tree, as only `compile` strips the TypeScript of a script.
+   */
+  const TS_WRAPPERS = new Set([
+    'TSAsExpression',
+    'TSSatisfiesExpression',
+    'TSNonNullExpression',
+    'TSTypeAssertion',
+  ]);
+
+  /** @returns the expression inside every TypeScript wrapper around it */
+  const unwrapped = (expression: unknown): unknown => {
+    let node = expression as { type?: unknown; expression?: unknown } | null;
+    while (node && typeof node.type === 'string' && TS_WRAPPERS.has(node.type)) {
+      node = node.expression as typeof node;
+    }
+    return node;
+  };
+
+  /** @returns whether the expression, inside any TypeScript wrapper, is a call of `$state` or of `$state.raw` */
+  const callsState = (expression: unknown): boolean => {
+    const call = unwrapped(expression) as {
+      type?: unknown;
+      callee?: { type?: unknown; name?: unknown; object?: { name?: unknown }; property?: { name?: unknown } };
+    } | null;
+    if (call?.type !== 'CallExpression' || !call.callee) return false;
+    const { callee } = call;
+    if (callee.type === 'Identifier') return callee.name === '$state';
+    return (
+      callee.type === 'MemberExpression' &&
+      callee.object?.name === '$state' &&
+      callee.property?.name === 'raw'
+    );
+  };
+
+  /**
+   * @param node a node of the tree the Svelte parser builds, or a list of them
+   * @param names the names found so far
+   * @param seen the nodes already looked at, so that a reference back up the tree ends the walk
+   * @returns the names a `let` declares with `$state` or `$state.raw` as the initializer of their own declarator, also
+   *   inside a TypeScript assertion: in `let a = $state(0), b;` that is `a` and not `b`
+   */
+  const stateLets = (node: unknown, names = new Set<string>(), seen = new WeakSet<object>()) => {
+    if (node === null || typeof node !== 'object' || seen.has(node)) return names;
+    seen.add(node);
+    const declaration = node as {
+      type?: unknown;
+      kind?: unknown;
+      declarations?: { id: { type?: unknown; name?: unknown }; init: unknown }[];
+    };
+    if (declaration.type === 'VariableDeclaration' && declaration.kind === 'let') {
+      for (const { id, init } of declaration.declarations ?? []) {
+        if (id.type === 'Identifier' && typeof id.name === 'string' && callsState(init)) {
+          names.add(id.name);
+        }
+      }
+    }
+    for (const child of Object.values(node)) stateLets(child, names, seen);
+    return names;
+  };
+
+  /**
+   * @returns the names `bind:this` fills that the script declares as state. The parser reads the declarations, so a
+   *   name that ends with `$` is a name like any other, and a sibling declared in the same `let` lends the bound name
+   *   none of its initializer.
+   */
+  const stateRefs = (source: string) => {
+    const tree = parse(source, { modern: true });
+    const state = stateLets([tree.module, tree.instance]);
+    return [...markupOf(source).matchAll(/bind:this=\{\s*([A-Za-z_$][\w$]*)\s*\}/g)]
+      .map((match) => match[1])
+      .filter((name) => state.has(name));
+  };
+
+  it('knows a modal dialog that lets the page behind it scroll', () => {
+    expect(holdsModalPage('.dialog:modal {\n  overscroll-behavior: contain;\n}')).toBe(true);
+    expect(holdsModalPage('.dialog:modal {\n  margin: 0;\n}')).toBe(false);
+    expect(holdsModalPage('.dialog::backdrop {\n  overscroll-behavior: contain;\n}')).toBe(false);
+  });
+
+  it('keeps the page behind an open Dialog still (UA-026)', () => {
+    expect(holdsModalPage(read('components/Dialog.svelte'))).toBe(true);
+  });
+
+  it('knows a class: directive in the markup, and not the class attribute or a style', () => {
+    expect(usesClassDirective('<span class:active={on}>x</span>')).toBe(true);
+    expect(usesClassDirective('<li\n  class="item"\n  class:item--open={open}\n></li>')).toBe(true);
+    // A `>` inside an earlier attribute does not end the tag: the order of the attributes changes nothing.
+    expect(usesClassDirective('<button onclick={() => go()} class:active={on}>x</button>')).toBe(
+      true,
+    );
+    expect(usesClassDirective("<span class={['item', on && 'item--on']}>x</span>")).toBe(false);
+    expect(usesClassDirective('<style>\n  a { content: "class:x"; }\n</style>')).toBe(false);
+  });
+
+  it('sets no class through a class: directive in the kit (UA-119)', () => {
+    expect(kitFiles.length).toBeGreaterThan(0);
+    expect(kitFiles.filter((file) => usesClassDirective(read(file)))).toEqual([]);
+  });
+
+  it('knows an element reference held as state, and leaves a plain let alone', () => {
+    const planted = (declaration: string, name = 'element') =>
+      `<script lang="ts">\n  ${declaration}\n</script>\n<div bind:this={${name}}></div>`;
+    expect(stateRefs(planted('let element: HTMLElement | undefined = $state();'))).toEqual([
+      'element',
+    ]);
+    expect(stateRefs(planted('let element = $state<HTMLElement | null>(null);'))).toEqual([
+      'element',
+    ]);
+    expect(stateRefs(planted('let element: HTMLElement | undefined;'))).toEqual([]);
+    // A name may end with `$`, where a word boundary does not stand before the `:` or the space that follows it.
+    expect(
+      stateRefs(planted('let element$: HTMLElement | undefined = $state();', 'element$')),
+    ).toEqual(['element$']);
+    expect(stateRefs(planted('let element$: HTMLElement | undefined;', 'element$'))).toEqual([]);
+    // One `let` may declare several names: only the initializer of the bound name's own declarator counts.
+    expect(
+      stateRefs(
+        planted(
+          'let element$: HTMLElement | undefined = undefined, count = $state(0);',
+          'element$',
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      stateRefs(
+        planted('let count = 0, element$: HTMLElement | undefined = $state();', 'element$'),
+      ),
+    ).toEqual(['element$']);
+    // The parser keeps the TypeScript of the script: a call wrapped in an assertion is still a call of `$state`.
+    expect(stateRefs(planted('let element = $state() as HTMLElement | undefined;'))).toEqual([
+      'element',
+    ]);
+    expect(
+      stateRefs(planted('let element = $state.raw(null) satisfies HTMLElement | null;')),
+    ).toEqual(['element']);
+    expect(stateRefs(planted('let element = $state<HTMLElement>()!;'))).toEqual(['element']);
+    expect(stateRefs(planted('let element = <HTMLElement | undefined>$state();'))).toEqual([
+      'element',
+    ]);
+    expect(
+      stateRefs(planted('let element = ($state() as unknown) as HTMLElement | undefined;')),
+    ).toEqual(['element']);
+    expect(stateRefs(planted('let element = undefined as HTMLElement | undefined;'))).toEqual([]);
+    expect(stateRefs(planted('let element = document.body!;'))).toEqual([]);
+  });
+
+  /**
+   * The references the kit still holds as state although each is read only in a handler, a function or an effect that
+   * runs after the element is bound. They are known and kept for a later change; when one goes, it goes from this list
+   * too, and a new one fails the scan.
+   */
+  const KNOWN_STATE_REFS = [
+    'components/Dialog.svelte: element',
+    'forms/DataTable.svelte: grid',
+    'forms/RowEditor.svelte: fieldsElement',
+    'forms/SchemaForm.svelte: root',
+    'forms/TableField.svelte: table',
+    'forms/TableField.svelte: rowEditor',
+    'shell/CommandPalette.svelte: input',
+    'shell/CommandPalette.svelte: list',
+    'templates/TriagePage.svelte: root',
+  ];
+
+  it('holds every other element reference bind:this fills in a plain let (UA-120)', () => {
+    expect(
+      kitFiles.flatMap((file) => stateRefs(read(file)).map((name) => `${file}: ${name}`)),
+    ).toEqual(KNOWN_STATE_REFS);
+  });
 });
 
 /**

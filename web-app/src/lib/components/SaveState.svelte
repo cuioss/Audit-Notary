@@ -22,10 +22,13 @@
   export const SAVE_STATES = Object.keys(SAVE_STATE_ICONS) as SaveStateKind[];
 
   /**
-   * The states that are announced when the save state comes to them: the end states of a save. The states in between
-   * (a change, keeping it, saving) are shown and not spoken.
+   * The states that are announced when the save state comes to them: the end states of a save, among them a conflict,
+   * which needs the person to act. The states in between (a change, keeping it, saving) are shown and not spoken.
    */
-  export const ANNOUNCED_SAVE_STATES: readonly SaveStateKind[] = ['draft', 'saved', 'failed'];
+  export const ANNOUNCED_SAVE_STATES: readonly SaveStateKind[] = ['draft', 'saved', 'conflict', 'failed'];
+
+  /** The announced states that interrupt: a save that did not go through and one that met another person's save. */
+  const ASSERTIVE_SAVE_STATES: readonly SaveStateKind[] = ['conflict', 'failed'];
 </script>
 
 <script lang="ts">
@@ -34,7 +37,8 @@
 
   /**
    * The save state of a document in its margin: an icon and one sentence. Only its end states are announced, through
-   * the shell's announcer: "Saved for you", "Saved for everyone" and a save that did not go through
+   * the shell's announcer with the sentence the state shows: "Saved for you" and "Saved for everyone" politely, a save
+   * that met another person's save (a conflict) and one that did not go through assertively
    * ({@link ANNOUNCED_SAVE_STATES}); the state the sheet opens with is not. "Saved for you" and "saved for everyone" are
    * two states the person must always be able to tell apart.
    */
@@ -57,7 +61,7 @@
     if (now === said) return;
     said = now;
     if (!first && ANNOUNCED_SAVE_STATES.includes(state)) {
-      announce(label, { assertive: state === 'failed' });
+      announce(label, { assertive: ASSERTIVE_SAVE_STATES.includes(state) });
     }
   });
 </script>

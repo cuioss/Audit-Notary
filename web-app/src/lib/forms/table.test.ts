@@ -4,31 +4,37 @@ import { field, last, open } from './formHarness';
 import type { JsonObject } from './schema';
 import { CLEAN_NOTE } from './testkit';
 
+/** The watchers of the row editor a test started; each stops after the test. */
+const watchers: MutationObserver[] = [];
+
 afterEach(() => {
+  for (const watcher of watchers.splice(0)) watcher.disconnect();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-/** @returns whether an element stands in the field of a pointer of a row */
-function inField(element: Element, pointer: string): boolean {
-  return element.closest<HTMLElement>('.field[data-pointer]')?.dataset.pointer === pointer;
+/**
+ * Changes the fields of each row editor as soon as it is drawn, before the dialog moves the focus a tick later: no
+ * schema of the fixtures draws a control disabled or a field hidden or inert, so the test makes real ones in the DOM.
+ *
+ * @param change what is done to the element of the row's fields
+ */
+function whenEditorDrawn(change: (fields: HTMLElement) => void): void {
+  const changed = new WeakSet<Element>();
+  const watcher = new MutationObserver(() => {
+    for (const fields of document.querySelectorAll<HTMLElement>('.editor__fields')) {
+      if (changed.has(fields)) continue;
+      changed.add(fields);
+      change(fields);
+    }
+  });
+  watcher.observe(document.body, { childList: true, subtree: true });
+  watchers.push(watcher);
 }
 
-/**
- * Makes the controls a test names unable to take the focus the way the DOM says so: `:disabled` matches them. jsdom draws
- * no control of a generated form disabled, so the test marks one.
- *
- * @param disabled whether a control counts as disabled
- */
-function disable(disabled: (control: Element) => boolean): void {
-  const matches = Element.prototype.matches;
-  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
-    this: Element,
-    selector: string,
-  ) {
-    if (selector === ':disabled' && disabled(this)) return true;
-    return matches.call(this, selector);
-  });
+/** @returns the field of a pointer of a row */
+function fieldOf(fields: HTMLElement, pointer: string): HTMLElement {
+  return fields.querySelector<HTMLElement>(`.field[data-pointer="${pointer}"]`)!;
 }
 
 /** @returns the rows of a table as the texts of their cells */
@@ -131,34 +137,37 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
   });
 
   it('puts the focus on the first control of the row that can take it, past a disabled one', async () => {
-    disable((control) => control.tagName === 'INPUT' && inField(control, '/what'));
+    whenEditorDrawn((fields) => {
+      const what = fieldOf(fields, '/what').querySelector('input')!;
+      what.disabled = true;
+    });
     await open('test-note', { ...CLEAN_NOTE });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
     const dialog = await editor('Actions: row 2');
+    expect(within(dialog).getByLabelText(/^What/)).toBeDisabled();
     await waitFor(() => expect(within(dialog).getByLabelText(/^Who/)).toHaveFocus());
   });
 
-  it('puts the focus past a control inside a hidden or inert ancestor', async () => {
-    for (const attribute of ['hidden', 'inert']) {
-      const hasAttribute = Element.prototype.hasAttribute;
-      const spy = vi.spyOn(Element.prototype, 'hasAttribute').mockImplementation(function (
-        this: Element,
-        name: string,
-      ) {
-        if (name === attribute && this.matches('.field[data-pointer="/what"]')) return true;
-        return hasAttribute.call(this, name);
-      });
-      const { unmount } = await open('test-note', { ...CLEAN_NOTE });
+  it.each(['hidden', 'inert'])(
+    'puts the focus past a control inside a %s ancestor',
+    async (attribute) => {
+      whenEditorDrawn((fields) => fieldOf(fields, '/what').setAttribute(attribute, ''));
+      await open('test-note', { ...CLEAN_NOTE });
       await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
       const dialog = await editor('Actions: row 2');
+      expect(fieldOf(dialog, '/what')).toHaveAttribute(attribute);
       await waitFor(() => expect(within(dialog).getByLabelText(/^Who/)).toHaveFocus());
-      spy.mockRestore();
-      unmount();
-    }
-  });
+    },
+  );
 
   it('gives no field of the row the focus when none can take it', async () => {
-    disable((control) => control.closest('.editor__fields') !== null);
+    whenEditorDrawn((fields) => {
+      for (const control of fields.querySelectorAll<HTMLButtonElement>(
+        'input, select, textarea, button',
+      )) {
+        control.disabled = true;
+      }
+    });
     await open('test-note', { ...CLEAN_NOTE });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
     const dialog = await editor('Actions: row 2');
@@ -407,6 +416,21 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(dialog).toHaveTextContent('This text is too long.');
     await fireEvent.input(tag, { target: { value: 'short' } });
     expect(dialog).not.toHaveTextContent('This text is too long.');
+  });
+
+  it('shows the error of the browser in the row editor, without a leave, once a transition is refused', async () => {
+    const { rerender } = await open('form-sections', { scope: { tags: ['a'] } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Tags: row 1');
+    await fireEvent.input(within(dialog).getByLabelText(/^Tags/), {
+      target: { value: 'x'.repeat(31) },
+    });
+    expect(dialog).not.toHaveTextContent('This text is too long.');
+    // The form refuses to go on while the row editor is open: every error shows, the row's too, and the editor stays.
+    await rerender({ showMissing: true });
+    await waitFor(() => expect(dialog).toHaveTextContent('This text is too long.'));
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Tags/)).toHaveValue('x'.repeat(31));
   });
 
   it('counts applying a row as leaving every field of it, so the row is flagged at the table', async () => {

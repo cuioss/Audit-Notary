@@ -311,8 +311,11 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   browser error that the server did not repeat disappears when the answer arrives, and the server's error of a field
   goes when the field changes. The browser shows its error of a field once the person has left the field and from then
   on checks every input, so the error goes as soon as the value is right; a refused transition and _Apply changes_ in
-  a row dialog show every browser error at once, and no browser error stops a draft or a save. An error whose pointer
-  names no field of the form is listed under the form.
+  a row dialog show every browser error at once, and no browser error stops a draft or a save. Leaving a field also
+  shows a browser error of a place above it, up to the form's root (an error about the whole list, row or value), and
+  an error below it. One error does not wait for the leave: a date-time whose local time does not exist in the
+  browser's time zone (the hour the clocks skip) says so as soon as it is typed. An error whose pointer names no field
+  of the form is listed under the form.
 * *The codes* the form has a text for (PROVISIONAL): `REFERENCE_NOT_FOUND` (specified,
   xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]), `PSEUDONYM_UNKNOWN` (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]),
   and the keyword of the failing constraint in capitals (`TYPE`, `ENUM`, `CONST`, `MIN_LENGTH`, `MAX_LENGTH`,

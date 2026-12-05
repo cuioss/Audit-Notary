@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import GridTable from '../../components/GridTable.svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import TextField from '../../components/TextField.svelte';
@@ -98,11 +98,26 @@
         // A roadmap that brings another day for a practice, or none, draws the field again with it, and what was typed
         // there is gone (an input whose typing reads as empty keeps it when only its value is set to empty).
         delete incomplete[practice];
+        const field = dueField(practice);
+        const focused = field !== null && field === document.activeElement;
         untrack(() => (redrawn[practice] = (redrawn[practice] ?? 0) + 1));
+        // The field the person is in is drawn again: the focus goes on to the new one, so it is not dropped to the page.
+        if (focused) void tick().then(() => dueField(practice)?.focus());
       }
     }
     untrack(reportIncomplete);
   });
+
+  /** The table's element; read only to find a field, so not reactive. */
+  let root: HTMLDivElement | undefined;
+
+  /** @returns the due field of a practice as it is drawn now, or `null` */
+  function dueField(practice: string): HTMLInputElement | null {
+    return (
+      root?.querySelector<HTMLInputElement>(`input[data-testid="${testId}-${practice}-due"]`) ??
+      null
+    );
+  }
 
   // An editor that is gone holds nothing half typed: the owner's save is not kept waiting for it.
   onDestroy(() => onincomplete?.(false));
@@ -130,7 +145,7 @@
   }
 </script>
 
-<div class="targets" data-testid={testId}>
+<div class="targets" data-testid={testId} bind:this={root}>
   {#each model.functions as fn (fn.id)}
     <section class="group" aria-labelledby="{testId}-{fn.id}">
       <h3 class="group__title" id="{testId}-{fn.id}">{fn.name}</h3>

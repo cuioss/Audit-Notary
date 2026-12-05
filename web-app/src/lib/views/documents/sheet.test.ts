@@ -824,14 +824,13 @@ describe('the earlier states', () => {
     expect(screen.queryByTestId('save-everyone')).toBeNull();
     expect(screen.queryByTestId('transition-bar')).toBeNull();
     expect(within(screen.getByTestId('document-form')).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(screen.getByTestId('revision-picker')).getByRole('link')).toHaveAttribute(
-      'href',
-      `/categories/test-note/${N6}`,
-    );
+    // The way back is said once, in the notice (UA-069); the picker offers the current state as its empty choice.
+    expect(within(screen.getByTestId('revision-picker')).queryByRole('link')).toBeNull();
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
       `/categories/test-note/${N6}`,
     );
+    expect(screen.getAllByRole('link', { name: 'Back to the current state' })).toHaveLength(1);
     await vi.waitFor(() => expect(screen.getByTestId('revision-select')).toHaveValue('v1'));
   });
 

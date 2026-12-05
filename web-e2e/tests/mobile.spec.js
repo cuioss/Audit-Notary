@@ -557,9 +557,11 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('import-back')).toBeInViewport();
     await page.getByTestId('import-apply').click();
     await expect(page.getByTestId('import-again')).toBeVisible();
-    // The heading of the result takes the focus at the top of the page; the act is in reach below it.
-    await page.getByTestId('import-open').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('import-open')).toBeInViewport();
+    // The heading of the result takes the focus at the top of the page; the lists of the result push the act below the
+    // first screen, so it is reached by a scroll. "In reach" is that it can then be tapped: a phone-size target that no
+    // fixed bar covers (a trial click fails when another element receives the tap).
+    await expectTarget(page.getByTestId('import-open'));
+    await page.getByTestId('import-open').click({ trial: true });
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'import result (phone)');
   });
@@ -720,6 +722,39 @@ test.describe('at 390 px', () => {
     expect(named).not.toBe('none');
     expect(named).not.toBe('""');
   }
+  /**
+   * A grid table of targets stacked on the phone: its column heads leave the layout as `sr-only` does (they stay in the
+   * accessibility tree, so `toBeHidden` is no test of them), the cells of the row stand under each other, not beside
+   * each other (whatever `display` each cell has: a cell may be a grid of its label and its control), and every cell
+   * names its column for the eye.
+   */
+  async function expectStackedRow(table, practice) {
+    const head = table.locator('thead').first();
+    await expect(head).toHaveCount(1);
+    expect(await head.evaluate((element) => getComputedStyle(element).position)).toBe('absolute');
+    const cells = table.locator(`[data-practice="${practice}"] td[data-label]`);
+    expect(await cells.count()).toBeGreaterThan(1);
+    for (const cell of await cells.all()) {
+      await expectNamedCell(cell);
+    }
+    // One read of all boxes, so that no scroll lies between the first and the last.
+    const boxes = await cells.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { left, top, bottom } = element.getBoundingClientRect();
+        return { left, top, bottom };
+      }),
+    );
+    for (let index = 1; index < boxes.length; index += 1) {
+      expect(
+        boxes[index].top,
+        `cell ${index} of the row stands below cell ${index - 1}, not beside it`,
+      ).toBeGreaterThanOrEqual(boxes[index - 1].bottom - 1);
+      expect(
+        Math.abs(boxes[index].left - boxes[0].left),
+        `cell ${index} of the row starts where the first cell starts`,
+      ).toBeLessThanOrEqual(1);
+    }
+  }
 
   test('the form of a new scope fits, its controls are targets of the phone size and its targets are a list', async ({
     page,
@@ -735,10 +770,7 @@ test.describe('at 390 px', () => {
     // The targets collapse to a list: the column heads are gone, each control names what it sets.
     const row = page.getByTestId('new-scope-targets-editor').locator('[data-practice="sm"]');
     await row.scrollIntoViewIfNeeded();
-    await expect(
-      page.getByTestId('new-scope-targets-editor').locator('.head').first(),
-    ).toBeHidden();
-    await expectNamedCell(row.locator('td[data-label]').first());
+    await expectStackedRow(page.getByTestId('new-scope-targets-editor'), 'sm');
     await expectTarget(page.getByTestId('new-scope-targets-editor-sm-target'));
     await choose(page, 'new-scope-targets-editor-sm-target', '2');
     await expectTarget(page.getByTestId('new-scope-targets-editor-sm-due'));
@@ -803,10 +835,7 @@ test.describe('at 390 px', () => {
     await useScenario(request, 'workshop');
     await loginToSamm(page, '/samm/payments');
     await expect(page.getByTestId('targets-ta-target')).toBeVisible();
-    await expect(page.getByTestId('targets').locator('.head').first()).toBeHidden();
-    await expectNamedCell(
-      page.getByTestId('targets').locator('[data-practice="ta"] td[data-label]').first(),
-    );
+    await expectStackedRow(page.getByTestId('targets'), 'ta');
     await expectTarget(page.getByTestId('targets-ta-target'));
     await expectTarget(page.getByTestId('targets-ta-due'));
     await expectNoSideways(page);
@@ -948,10 +977,12 @@ test.describe('at 390 px', () => {
   });
 
   /**
-   * Fails when a table is not a list of stacked rows: its column heads are gone (a `GridTable` takes them out entirely,
-   * UA-096) or taken out of the flow (a 1 px clip).
+   * Fails when a table is not a list of stacked rows: its column heads are there and taken out of the flow (a 1 px clip,
+   * as `sr-only` does), or hidden. A table without a head fails: it is no proof that a head was hidden.
    */
   async function expectStacked(table) {
+    // A table that has lost its head altogether is no stacked table: the head must be there to be hidden.
+    await expect(table.locator('thead')).toHaveCount(1);
     const box = await table.locator('thead').boundingBox();
     if (box === null) {
       await expect(table.locator('thead')).toBeHidden();
@@ -1837,7 +1868,9 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'incident released (phone)');
     await page.goto(incidentAddress(OUTAGE, { at: 'v1' }));
     await expect(page.getByTestId('revision-notice')).toBeVisible();
-    await expectTarget(page.getByTestId('revision-back'));
+    await expectTarget(
+      page.getByTestId('revision-notice').getByRole('link', { name: 'Back to the current state' }),
+    );
     await expectNoSideways(page);
     await useScenario(request, 'read-only');
     await page.goto(incidentAddress(CARD_DATA));

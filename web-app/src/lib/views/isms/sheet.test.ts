@@ -230,10 +230,10 @@ describe('the earlier states', () => {
       'href',
       `/isms/documents/${POLICY}`,
     );
-    expect(await screen.findByTestId('revision-back')).toHaveAttribute(
-      'href',
-      `/isms/documents/${POLICY}`,
-    );
+    // The way back is said once on the screen, in the notice (UA-069): the picker beside it draws no second link.
+    await screen.findByTestId('revision-select');
+    expect(screen.getAllByRole('link', { name: 'Back to the current state' })).toHaveLength(1);
+    expect(screen.queryByTestId('revision-back')).toBeNull();
   });
 });
 

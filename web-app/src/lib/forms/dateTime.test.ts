@@ -27,6 +27,29 @@ describe('an entry of a date and time', () => {
     expect(localInputToInstant('2027-03-28T02:30')).toBeNull();
   });
 
+  it('names the earlier of the two instants of a local time the clocks show twice', () => {
+    // On 31 October 2027 the clocks go back from 03:00 to 02:00: 02:30 is 00:30Z, and an hour later 01:30Z.
+    expect(localInputStatus('2027-10-31T02:30')).toEqual({
+      kind: 'instant',
+      instant: '2027-10-31T00:30:00Z',
+    });
+    expect(localInputStatus('2027-10-31T02:30', '2027-10-31T00:30:00Z')).toEqual({
+      kind: 'instant',
+      instant: '2027-10-31T00:30:00Z',
+    });
+  });
+
+  it('keeps the later instant of the hour shown twice when the entry still names its wall time', () => {
+    const held = '2027-10-31T01:30:00Z';
+    expect(localInputToInstant('2027-10-31T02:30:00', held)).toBe(held);
+    expect(localInputToInstant('2027-10-31T02:30', '2027-10-31T02:30:00+01:00')).toBe(held);
+    // Retyped away and back: the entry names the held wall time again, and the held instant stays.
+    expect(localInputToInstant('2027-10-31T04:00', held)).toBe('2027-10-31T03:00:00Z');
+    expect(localInputToInstant('2027-10-31T02:30', held)).toBe(held);
+    // Another wall time is no reason to keep the held instant.
+    expect(localInputToInstant('2027-10-31T02:31', held)).toBe('2027-10-31T00:31:00Z');
+  });
+
   it('names a half-typed or impossible entry as incomplete', () => {
     expect(localInputStatus('')).toEqual({ kind: 'incomplete' });
     expect(localInputStatus('2027-03-28')).toEqual({ kind: 'incomplete' });

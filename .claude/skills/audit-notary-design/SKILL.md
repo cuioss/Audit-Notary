@@ -334,7 +334,8 @@ it here)
   error before a transition (`showMissing` says it once a transition was refused). A format error is advice ("You can
   still save"); the server's verdict replaces the browser's errors. A browser error shows once the person has left the
   field (and at once after a refused transition or "Apply changes" in a row dialog), and from then on follows every
-  input.
+  input. A left field also shows the browser error of a place above it, up to the form's root (an error about the whole
+  list, row or value). A date-time that names a local time the clocks skip says so at once, as it is typed.
 - Marks are the tag grammar: a dot (`StatusLabel`) for information (*retired*, *not yet bound*, *former member*), a box
   (`ReasonBadge`) for what needs the person (*not found*, *unknown person*, a row with an error). A person is shown by
   the name, or for a former member by team and role, never by the pseudonym, except as the `Chip` of an unknown one.

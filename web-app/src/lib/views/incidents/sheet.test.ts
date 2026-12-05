@@ -98,7 +98,7 @@ function tab(stage: string): HTMLElement {
 
 /**
  * Chooses a tab the way the person does and lets the address follow, as the view does after the navigation. The address
- * takes no new place in the history, and the focus stays on the tab that was chosen (UA-003).
+ * takes no new place in the history, and the focus stays on the tab that was chosen (UA-001).
  */
 async function goTo(stage: string, kit: { onnavigate: ReturnType<typeof vi.fn> }) {
   await fireEvent.click(tab(stage));
@@ -159,7 +159,7 @@ describe('the head and the tabs', () => {
     });
   });
 
-  it('asks the address to follow a tab with the focus kept on the tab, so it does not fall to the page (UA-003)', async () => {
+  it('asks the address to follow a tab with the focus kept on the tab, so it does not fall to the page (UA-001)', async () => {
     const kit = await open('workshop', CARD);
     await fireEvent.click(tab('notifications'));
     expect(kit.onnavigate).toHaveBeenCalledTimes(1);
@@ -196,6 +196,21 @@ describe('the head and the tabs', () => {
 
   it('makes Save primary only while it waits, with a step of the workflow and without one (UA-059)', async () => {
     await open('workshop', CARD);
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--secondary');
+    // A change waits to be saved: Save is the one primary act of the screen, until the save is made.
+    await fireEvent.input(screen.getByLabelText(/Records affected, approximate/), {
+      target: { value: '1800' },
+    });
+    expect(screen.getByTestId('save-everyone')).toHaveClass('btn--primary');
+    // The step of the stage and of the workflow stand back meanwhile (the closed confirmation dialog is not on screen).
+    const primaries = [
+      ...screen.getByTestId('incident-sheet').querySelectorAll('.btn--primary'),
+    ].filter((element) => !element.closest('dialog'));
+    expect(primaries).toEqual([screen.getByTestId('save-everyone')]);
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveTextContent(/Saved for everyone at/),
+    );
     expect(screen.getByTestId('save-everyone')).toHaveClass('btn--secondary');
     resetKit();
     document.body.innerHTML = '';
@@ -1026,9 +1041,18 @@ describe('an earlier state', () => {
     expect(screen.queryByTestId('stage-bar')).toBeNull();
     expect(screen.queryByTestId('released-notice')).toBeNull();
     expect(screen.getByTestId('clock-stopped')).toBeInTheDocument();
+    // The way back keeps the tab the sheet opened on (UA-069): the notice is the only link back.
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      `/incidents/2026/${OUTAGE}`,
+      `/incidents/2026/${OUTAGE}?stage=triage`,
+    );
+  });
+
+  it('leads back to the current state on the stage the address named', async () => {
+    await open('workshop', OUTAGE, { at: 'v1', stage: 'review' });
+    expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
+      'href',
+      `/incidents/2026/${OUTAGE}?stage=review`,
     );
   });
 

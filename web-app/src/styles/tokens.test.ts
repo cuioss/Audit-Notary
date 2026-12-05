@@ -131,9 +131,10 @@ describe('tokens.css', () => {
 
   it('declares the shell geometry once: the bar height, the target minimum and the phone inset', () => {
     expect(rootBlock['--bar-height']).toBe('56px');
-    // Until the shell publishes the height each bar really has (shell/barHeight.ts), the least height stands in.
+    // Until the shell publishes the height each bar really has (shell/barHeight.ts), the least height stands in for the
+    // top bar; the bottom bar is not drawn beside the rail, so the page reserves nothing for it until the drawn one says.
     expect(rootBlock['--top-bar-height']).toBe('var(--bar-height)');
-    expect(rootBlock['--bottom-bar-height']).toBe('var(--bar-height)');
+    expect(rootBlock['--bottom-bar-height']).toBe('0px');
     expect(rootBlock['--target-min']).toBe('24px');
     expect(rootBlock['--inset-phone']).toBe('var(--space-4)');
   });

@@ -59,12 +59,25 @@
 
   /** The number of the latest read: an answer to an earlier one (another address, a retry meanwhile) is dropped. */
   let latest = 0;
+  /** The address whose flow is drawn: `scope/assessment`, `null` before the first read. */
+  let loadedFor: string | null = null;
 
   async function load() {
     const read = ++latest;
     const scopeId = params.scope;
     const assessmentId = params.assessment;
-    failure = null;
+    const address = `${scopeId}/${assessmentId}`;
+    if (loadedFor !== address) {
+      // Another address: the flow of the last one goes at once, so it is never drawn under the new address.
+      loadedFor = address;
+      scope = null;
+      assessment = null;
+      model = null;
+      diff = null;
+      failure = null;
+    }
+    // A read of the same address again (a retry, a refusal) keeps a failure's notice and its busy retry standing until it
+    // answers, so the act that was pressed stays where the focus is (UA-007).
     // The comparison of an earlier read belongs to that release: it is never drawn under the labels of the next one.
     comparison = null;
     // Only the scope's own read can say the address leads nowhere: a model, an assessment or a diff the server does not
@@ -90,6 +103,7 @@
       assessment = doc;
       model = loadedModel;
       diff = loadedDiff;
+      failure = null;
       const before = previousRelease(loadedScope.assessments, entry.id);
       const loadedComparison = before
         ? await apiClient.compareSamm(loadedScope.id, before.id, entry.id).catch(() => null)

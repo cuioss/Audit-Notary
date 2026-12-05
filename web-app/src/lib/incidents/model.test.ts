@@ -246,6 +246,16 @@ describe('a row of the deadline clock', () => {
     expect(row.detail).toBe('Due in 47 hours');
   });
 
+  it('says in words that under a minute is left, never "0 minutes"', () => {
+    const row = clockRow(deadline({ due: '2026-11-26T10:00:30Z' }), at, english, when);
+    expect(row).toMatchObject({ status: 'OPEN', needsYou: false });
+    expect(row.detail).toBe('Due in less than a minute');
+    use('de');
+    expect(clockRow(deadline({ due: '2026-11-26T10:00:30Z' }), at, german, when).detail).toBe(
+      'Noch weniger als eine Minute bis zur Fälligkeit',
+    );
+  });
+
   it('tells a deadline that was missed and never sent as one that needs the person', () => {
     const row = clockRow(deadline({ status: 'MISSED' }), at, english, when);
     expect(row).toMatchObject({ status: 'MISSED', needsYou: true, detail: 'Overdue by 4 days' });

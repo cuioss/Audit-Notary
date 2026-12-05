@@ -190,17 +190,44 @@ export async function patchRead(page, pattern, patch, { times = Infinity } = {})
   await page.route(pattern, async (route) => {
     if (route.request().method() !== 'GET' || left <= 0) return route.continue();
     left -= 1;
+    let response;
+    let body;
     try {
-      const response = await route.fetch();
-      const body = await response.json();
-      return await route.fulfill({ response, json: patch(body) });
+      response = await route.fetch();
+      body = await response.json();
     } catch (error) {
-      // The test may end while a read the page started is on its way (a read after a refusal): the answer is no one's then.
-      // The page may not be marked closed yet while its answer is already disposed: those errors say the same.
-      if (page.isClosed() || /disposed|Test ended|has been closed/i.test(String(error?.message))) {
-        return undefined;
-      }
+      if (endedWithTheTest(page, error)) return undefined;
+      throw error;
+    }
+    // A fault of the test's own patch is never taken for the end of the test.
+    const json = patch(body);
+    try {
+      return await route.fulfill({ response, json });
+    } catch (error) {
+      if (endedWithTheTest(page, error)) return undefined;
       throw error;
     }
   });
 }
+
+/**
+ * The test may end while a read the page started is on its way (a read after a refusal): the answer of this route is no
+ * one's then. The page may not be marked closed yet while the answer of this route is already disposed, so Playwright's
+ * own words for the end of this route's request count as well; any other failure is the test's to see.
+ *
+ * @param page the page of the route
+ * @param error what the fetch or the fulfil of the route threw
+ * @returns whether the failure is only the end of the test under the route's own request
+ */
+function endedWithTheTest(page, error) {
+  if (page.isClosed()) return true;
+  const message = String(error?.message);
+  return ENDED_WITH_THE_TEST.some((words) => message.includes(words));
+}
+
+/** Playwright's words for a route whose request ended with the test, each the whole of what it says. */
+const ENDED_WITH_THE_TEST = [
+  'Response has been disposed',
+  'Test ended',
+  'Target page, context or browser has been closed',
+];

@@ -93,6 +93,7 @@
 
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import Icon from '../../components/Icon.svelte';
@@ -238,13 +239,7 @@
         // The act is gone with the release: the way on to the released document takes the focus, else the done title.
         void focusAfter(
           () => acts?.querySelector<HTMLElement>('[data-testid="release-open"]'),
-          () => {
-            const title = globalThis.document.querySelector<HTMLElement>(
-              '[data-testid="release-view"] h1',
-            );
-            if (title) title.tabIndex = -1;
-            return title;
-          },
+          pageTitle,
         );
       } else if (result.status === 'refused') {
         await refuse(result.error);
@@ -252,6 +247,49 @@
     } finally {
       releasing = false;
     }
+  }
+
+  /** The title of the page, made able to take the focus. */
+  function pageTitle(): HTMLElement | null {
+    const title = globalThis.document.querySelector<HTMLElement>('[data-testid="release-view"] h1');
+    if (title) title.tabIndex = -1;
+    return title;
+  }
+
+  /**
+   * The addresses of the documents whose read the person asked for again after a failure, each while its read is under
+   * way. The view keeps one flow across an address change, so a retry belongs to the address it started for: a read of
+   * another address that still waits neither holds the retry of the address shown busy nor blocks it, and the retry of an
+   * address stays under way until its own read answers, whatever the retries of other addresses do meanwhile.
+   */
+  const retryingFor = new SvelteSet<string>();
+  /** Whether the retry of the address shown now is under way. */
+  let retrying = $derived(retryingFor.has(backHref));
+  /** Whether the flow still stands: a retry that answers after it went asks for nothing. */
+  let mounted = true;
+
+  onDestroy(() => {
+    mounted = false;
+  });
+
+  /**
+   * Reads the document again after a failed read. The view keeps the notice and its retry, which is busy, standing until
+   * the read answers (UA-007): a failure again leaves the focus on the retry; a read that succeeded replaced the notice,
+   * and the title of the page takes the focus that went with it. A retry whose address is no longer the one shown when
+   * its read answers, or once the page is drawn again, asks for no focus: the person has moved on.
+   */
+  async function retry() {
+    const address = backHref;
+    if (retryingFor.has(address)) return;
+    retryingFor.add(address);
+    try {
+      await onreload();
+    } finally {
+      retryingFor.delete(address);
+    }
+    const owned = () => mounted && backHref === address;
+    if (!owned() || failure) return;
+    void focusAfter(() => (owned() ? pageTitle() : null));
   }
 
   /** Tells a refusal of the release: what the person must do, and what the flow reads again. */
@@ -323,7 +361,7 @@
       live
     >
       {#snippet actions()}
-        <Button onclick={() => void onreload()} data-testid="release-read-retry">
+        <Button busy={retrying} onclick={() => void retry()} data-testid="release-read-retry">
           {$t('common.retry')}
         </Button>
       {/snippet}

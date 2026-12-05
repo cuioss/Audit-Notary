@@ -158,8 +158,7 @@
   .trend__tick,
   .trend__axis {
     fill: var(--color-text-muted);
-    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the chart's viewBox */
-    font-size: 11px;
+    font-size: var(--text-2xs);
     font-feature-settings: 'tnum' 1;
   }
 
@@ -191,8 +190,7 @@
   .trend__value {
     fill: var(--color-text-primary);
     font-family: var(--font-serif);
-    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- SVG user units, scaled by the chart's viewBox */
-    font-size: 15px;
+    font-size: var(--text-base);
     font-weight: var(--weight-semibold);
   }
 

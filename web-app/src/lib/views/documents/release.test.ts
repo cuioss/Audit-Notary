@@ -568,4 +568,158 @@ describe('addresses that are no release', () => {
     expect(await screen.findByTestId('release-record')).toBeInTheDocument();
     expect(getCategories).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps the failure and its busy retry, with the focus, while the record is read again, then focuses the title', async () => {
+    await useProfile('workshop');
+    const real = apiClient.getDiff.bind(apiClient);
+    let answer: () => void = () => {};
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(
+        (...args) => new Promise((resolve) => (answer = () => resolve(real(...args)))),
+      );
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
+    const retry = screen.getByTestId('release-read-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    // The read runs: the notice and the pressed act stand, busy, and keep the focus (UA-007).
+    await vi.waitFor(() => expect(retry).toHaveAttribute('data-busy', 'true'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    expect(retry.isConnected).toBe(true);
+    expect(document.activeElement).toBe(retry);
+    answer();
+    expect(await screen.findByTestId('release-record')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+    );
+  });
+
+  it('leaves the focus on the retry when the record cannot be read again', async () => {
+    await useProfile('workshop');
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await findAlert();
+    const retry = screen.getByTestId('release-read-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(retry).not.toHaveAttribute('data-busy', 'true'));
+    expect(screen.getByTestId('release-read-retry')).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it('starts the retry of the next address while the retry of an earlier one is pending, and no second one for the same', async () => {
+    await useProfile('workshop');
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await findAlert();
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    // The retry of N4 waits for an answer that has not come yet.
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(3));
+    expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
+    const retry = screen.getByTestId('release-read-retry');
+    // The retry of N5 is not held busy by the one of N4.
+    expect(retry).not.toHaveAttribute('data-busy', 'true');
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(4));
+    expect(diff).toHaveBeenLastCalledWith(expect.anything(), N5);
+    await vi.waitFor(() => expect(retry).toHaveAttribute('data-busy', 'true'));
+    // A second press for the same address starts no second read.
+    await fireEvent.click(retry);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(diff).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps the retry of an address busy until its own read answers, whatever the retry of another address does', async () => {
+    await useProfile('workshop');
+    const unavailable = () => new ApiError('GIT_UNAVAILABLE', 503);
+    let settleN4: () => void = () => {};
+    let settleN5: () => void = () => {};
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValueOnce(unavailable())
+      .mockImplementationOnce(
+        () => new Promise((_, reject) => (settleN4 = () => reject(unavailable()))),
+      )
+      .mockRejectedValueOnce(unavailable())
+      .mockImplementationOnce(
+        () => new Promise((_, reject) => (settleN5 = () => reject(unavailable()))),
+      )
+      .mockRejectedValueOnce(unavailable());
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await findAlert();
+    // The retry of N4 is pending; the person moves on to N5 and starts its retry too.
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(3));
+    await findAlert();
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(4));
+    // Back on N4, whose read fails again: its retry is still under way.
+    await view.rerender({ params: { category: 'test-note', document: N4 } });
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(5));
+    await findAlert();
+    const retry = screen.getByTestId('release-read-retry');
+    await vi.waitFor(() => expect(retry).toHaveAttribute('data-busy', 'true'));
+    await fireEvent.click(retry);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(diff).toHaveBeenCalledTimes(5);
+    // The retry of N5 answers: the one of N4 stays busy and still starts no second read.
+    settleN5();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    await fireEvent.click(retry);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(diff).toHaveBeenCalledTimes(5);
+    // The retry of N4 answers: its control is free again.
+    settleN4();
+    await vi.waitFor(() => expect(retry).not.toHaveAttribute('data-busy', 'true'));
+  });
+
+  it('moves no focus when the retry of an earlier address answers after the next one was read', async () => {
+    await useProfile('workshop');
+    const real = apiClient.getDiff.bind(apiClient);
+    let answer: () => void = () => {};
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockImplementationOnce(
+        (...args) => new Promise((resolve) => (answer = () => resolve(real(...args)))),
+      );
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await findAlert();
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    // The person moves on to N5, which is read, and chooses a control there.
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
+    expect(await screen.findByTestId('release-record')).toBeInTheDocument();
+    const chosen = screen.getByTestId('release-back');
+    chosen.focus();
+    // The read of N4 answers late; its result is dropped, and its retry asks for no focus.
+    answer();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(chosen);
+  });
+
+  it('draws nothing of the release of an earlier document while the next one is read', async () => {
+    await useProfile('workshop');
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    expect(await screen.findByTestId('release-record')).toBeInTheDocument();
+    vi.spyOn(apiClient, 'getDiff').mockImplementationOnce(() => new Promise(() => {}));
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
+    await vi.waitFor(() => expect(screen.queryByTestId('release-record')).toBeNull());
+    expect(screen.queryByTestId('release-act')).toBeNull();
+  });
 });

@@ -993,7 +993,13 @@ test.describe('the earlier states of a model (UC-DOC-2)', () => {
     await expect(page.getByTestId('revision-select')).toHaveValue('v2');
     // Reading an earlier state writes nothing, and the way back is the current state.
     expect(changes(await acts(request))).toEqual([]);
-    await page.getByTestId('revision-back').click();
+    // The way back is said once on the screen, in the notice (UA-069): the picker beside it draws no second link.
+    await expect(page.getByRole('link', { name: 'Back to the current state' })).toHaveCount(1);
+    await expect(page.getByTestId('revision-picker').getByRole('link')).toHaveCount(0);
+    await page
+      .getByTestId('revision-notice')
+      .getByRole('link', { name: 'Back to the current state' })
+      .click();
     await expect(page).toHaveURL(CHECKOUT.address);
     await expect(page.getByTestId('revision-notice')).toHaveCount(0);
     await expect(page.getByTestId('threats-table').locator('tbody tr')).toHaveCount(9);

@@ -444,6 +444,29 @@ describe('going on and back', () => {
     expect(wizard.errors).toBeNull();
     expect(wizard.failure).toBe('error.network');
   });
+
+  it('keeps the save failure when a leave reports a field as it was, and drops it on a real change', async () => {
+    const { wizard } = await opened(
+      {
+        saveThreatRecipeDraft: async () => {
+          throw new ApiError('NETWORK', 0);
+        },
+      },
+      draftOf(1),
+    );
+    expect(await wizard.next()).toBe(false);
+    expect(wizard.failure).toBe('error.network');
+    const values = wizard.values;
+    // The form kit reports a field the person leaves with its value unchanged, which may show its error.
+    wizard.setValue('/project', { name: 'Scheduler overview' });
+    wizard.setValue('/trustZones', undefined);
+    expect(wizard.failure).toBe('error.network');
+    expect(wizard.values).toBe(values);
+    expect(wizard.dirty).toBe(false);
+    wizard.setValue('/project', { name: 'Scheduler' });
+    expect(wizard.failure).toBeNull();
+    expect(wizard.dirty).toBe(true);
+  });
 });
 
 describe('the step-up through the identity provider', () => {

@@ -96,6 +96,41 @@ describe('periodWords', () => {
     expect(periodWords('P4294967296Y', 'de', 'x')).toBe('4.294.967.296 Jahre');
   });
 
+  it('hands Intl.DurationFormat every supplied unit to be written, whatever the runtime carries', () => {
+    const calls: { locale: string; options: object; duration: object }[] = [];
+    vi.stubGlobal(
+      'Intl',
+      Object.create(Object.getPrototypeOf(Intl), {
+        ...Object.getOwnPropertyDescriptors(Intl),
+        DurationFormat: {
+          value: class {
+            constructor(
+              private readonly locale: string,
+              private readonly options: object,
+            ) {}
+            format(duration: object): string {
+              calls.push({ locale: this.locale, options: this.options, duration });
+              return 'formatted';
+            }
+          },
+        },
+      }),
+    );
+    expect(periodWords('P1Y0MT5S', 'de', 'x')).toBe('formatted');
+    expect(calls).toEqual([
+      {
+        locale: 'de',
+        options: {
+          style: 'long',
+          yearsDisplay: 'always',
+          monthsDisplay: 'always',
+          secondsDisplay: 'always',
+        },
+        duration: { years: 1, months: 0, seconds: 5 },
+      },
+    ]);
+  });
+
   it('does not hide an error of Intl.DurationFormat that is no refused amount', () => {
     const others = Object.getOwnPropertyDescriptors(Intl);
     vi.stubGlobal(

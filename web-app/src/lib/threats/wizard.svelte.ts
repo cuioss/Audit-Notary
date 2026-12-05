@@ -284,12 +284,14 @@ export class RecipeWizard {
 
   /**
    * Sets what a step fills. A change clears nothing of the refusal here: the form kit drops the error of a field that
-   * changes, and the next request replaces the rest.
+   * changes, and the next request replaces the rest. A report of the value as it was (the form kit reports a field the
+   * person leaves, which may show its error) changes nothing, so a standing save failure stays.
    *
    * @param fills the pointer the step fills
    * @param value the new value of that member of the file
    */
   setValue(fills: string, value: JsonValue | undefined): void {
+    if (jsonEqual(this.values[fills], value)) return;
     if (value === undefined) {
       this.values = Object.fromEntries(
         Object.entries(this.values).filter(([pointer]) => pointer !== fills),

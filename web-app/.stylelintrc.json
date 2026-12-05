@@ -1,5 +1,6 @@
 {
   "customSyntax": "postcss-html",
+  "reportDescriptionlessDisables": true,
   "rules": {
     "color-no-hex": true,
     "color-named": "never",
@@ -18,6 +19,10 @@
         "src/lib/shell/**",
         "src/lib/templates/**",
         "src/lib/brand/**",
+        "src/lib/views/**",
+        "src/lib/documents/**",
+        "src/lib/stepup/**",
+        "src/routes/**",
         "src/styles/**"
       ],
       "rules": {
@@ -34,8 +39,12 @@
           "color-mix"
         ],
         "declaration-property-value-disallowed-list": {
-          "outline": ["/(^|\\s)none(\\s|$)/i", "/(^|\\s)0(px|rem|em)?(\\s|$)/"],
-          "outline-style": ["/^none$/i"],
+          "outline": [
+            "/(^|\\s)none(\\s|$)/i",
+            "/(^|\\s)0(px|rem|em)?(\\s|$)/",
+            "/^(initial|unset)$/i"
+          ],
+          "outline-style": ["/^none$/i", "/^hidden$/i"],
           "outline-width": ["/^0(px|rem|em)?$/"],
           "transition": ["/(^|[\\s,])all([\\s,]|$)/i"],
           "transition-property": ["/(^|[\\s,])all([\\s,]|$)/i"],

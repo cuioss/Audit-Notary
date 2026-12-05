@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
 import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import AnswerScale from './AnswerScale.svelte';
@@ -509,6 +510,35 @@ describe('the fields of the form kit (AUN-WEB-4)', () => {
     expect(toggle).toHaveAttribute('aria-describedby', 'x');
     expect(toggle).toHaveAttribute('aria-invalid', 'true');
     expect(within(container).queryByRole('switch')).toBeNull();
+  });
+
+  it('says an error that comes to show politely, once, and not the one it is drawn with or one that goes', async () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      const children = createRawSnippet(() => ({ render: () => '<span>control</span>' }));
+      const { rerender } = render(FieldFrame, { error: 'Drawn with.', children });
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual([]);
+
+      await rerender({ error: 'Choose one.' });
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Choose one.']);
+      expect(announcements.assertive).toEqual([]);
+
+      clearAnnouncements();
+      await rerender({ error: 'Choose one.' });
+      await rerender({ error: null });
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual([]);
+
+      await rerender({ error: 'Choose one.' });
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Choose one.']);
+    } finally {
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
   });
 
   it('draws no help and no error when it has none', () => {

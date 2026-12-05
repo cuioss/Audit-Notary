@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import { THEME_STORAGE_KEY } from '../../theme';
 import { resetKit, useProfile } from '../documents/testkit';
 import SettingsView from '../SettingsView.svelte';
 
@@ -35,5 +37,23 @@ describe('the settings', () => {
     await useProfile('config-admin', 'de');
     render(SettingsView);
     expect(screen.getByTestId('settings-configuration')).toHaveTextContent('Konfiguration öffnen');
+  });
+});
+
+describe('the theme control of the settings', () => {
+  afterEach(() => localStorage.removeItem(THEME_STORAGE_KEY));
+
+  it('moves with a theme chosen in another tab', async () => {
+    await useProfile('workshop');
+    render(SettingsView);
+    expect(screen.getByTestId('theme-system')).toBeChecked();
+
+    // Another tab stores its choice; this tab hears of it only through the storage event.
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: 'dark' }));
+    await tick();
+
+    expect(screen.getByTestId('theme-dark')).toBeChecked();
+    expect(screen.getByTestId('theme-system')).not.toBeChecked();
   });
 });

@@ -344,11 +344,21 @@ test.describe('the dashboard', () => {
       await page.goBack();
       await expect(page.getByTestId('reports-view')).toBeVisible();
     }
-    // One link per report: the heading of a section names it and links nowhere.
-    for (const section of ['reports-samm', 'reports-threats', 'reports-risks']) {
+    // One link per report: the heading of a section names it and links nowhere, and the destination the heading led to
+    // before is the section's own act, which stands in that section.
+    for (const [section, link, address] of [
+      ['reports-samm', 'reports-open-trend', TREND_ADDRESS],
+      ['reports-threats', 'reports-open-threats', THREATS_ADDRESS],
+      ['reports-risks', 'reports-open-risks', RISKS_ADDRESS],
+    ]) {
       const heading = page.getByTestId(section).getByRole('heading', { level: 2 });
       await expect(heading).toBeVisible();
       await expect(heading.getByRole('link')).toHaveCount(0);
+      const act = page.getByTestId(section).getByTestId(link);
+      await expect(act).toHaveCount(1);
+      expect(new URL(await act.getAttribute('href'), page.url()).pathname).toBe(
+        new URL(address, page.url()).pathname,
+      );
     }
     await page
       .getByTestId('reports-latest-payments')

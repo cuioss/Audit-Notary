@@ -188,9 +188,9 @@ inside it ask (`SheetHead`, `DeadlineClock`, `StageTabs`). A full height is `100
 bars of a phone's browser do not cover the bottom of the page.
 
 The kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/` and `src/styles/`) keeps its rules by stylelint
-(`web-app/.stylelintrc.json`): no named colour anywhere; outside `tokens.css` no hex colour, none of the colour functions
-`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, and no `color-mix()` either (the
-`color()` function is not on the list: a colour written with it is a new colour all the same and goes into `tokens.css`); no
+(`web-app/.stylelintrc.json`, which alone holds the lists the lint checks): no named colour anywhere; outside `tokens.css`
+no hex colour and none of the colour functions that the configuration bans, `color-mix()` among them (a colour written with
+a function the configuration does not name is a new colour all the same and goes into `tokens.css`); no
 `outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values, no `outline-style: none` and no
 `outline-width` of one of these zeros, so that none of these values takes away the outline that forced colours paint on a
 focus; no `transition: all`, with `all` at any position of the list of `transition` or `transition-property`

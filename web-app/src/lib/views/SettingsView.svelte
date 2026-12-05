@@ -8,6 +8,7 @@
     applyTheme,
     isThemeChoice,
     readThemeChoice,
+    watchStoredTheme,
     writeThemeChoice,
     type ThemeChoice,
   } from '../theme';
@@ -17,8 +18,15 @@
   /**
    * Settings of this browser: theme and language, and the way to the own directory entry (AUN-DIR-3), which has its own
    * page, `/settings/profile`. A person who administers the configuration also finds the way to it, `/settings/configuration`.
+   * The theme control shows the stored choice: a theme chosen in another tab moves it as well.
    */
   let theme: ThemeChoice = $state(readThemeChoice());
+
+  $effect(() =>
+    watchStoredTheme((choice) => {
+      theme = choice;
+    }),
+  );
 
   function chooseTheme(value: string) {
     if (!isThemeChoice(value)) return;

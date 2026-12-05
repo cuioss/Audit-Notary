@@ -14,14 +14,15 @@
    * re-keys the sheet, so the picker that was chosen in is gone when the revision is shown. The choice belongs to its
    * document: the next picker drawn takes it up only when it is a picker of that document, and drops it otherwise, so a
    * choice whose navigation never came to its sheet (a read that failed, a navigation that was cancelled) is never
-   * taken for a choice made in another document.
+   * taken for a choice made in another document. A navigation that fails or is cancelled (the person stays on a sheet with
+   * changes) leaves the picker that was chosen in standing: the choice is dropped then, so that a later picker of the same
+   * document and revision, drawn for another reason, does not take it up.
    */
   let chosen: Choice | undefined = undefined;
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import Link from '../../components/Link.svelte';
+  import { onDestroy, onMount } from 'svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import type { Revision, RevisionAt } from '../../api/types';
   import { revisionKind } from '../../documents/history';
@@ -33,7 +34,9 @@
 
   /**
    * The earlier states of a document (UC-DOC-2): a choice among the releases and the saves, which reads the document as it
-   * was then at `?at=`. The current state is the empty choice; an earlier one comes with a link back.
+   * was then at `?at=`. The current state is the empty choice. The link back from an earlier state is the one of the
+   * sheet's notice "You are reading an earlier state" (UA-069): a sentence is said once on a screen, so the picker draws
+   * no second one.
    *
    * A choice only changes what the page shows: once the sheet of the chosen revision is drawn its heading takes the
    * focus and the announcer says which revision is shown.
@@ -51,8 +54,14 @@
     failed?: boolean;
     /** What the open read says about its revision; `null` for the current state. */
     reading: RevisionAt | null;
-    /** Opens an address inside the app; `keepFocus` leaves the focus where the picker put it. */
-    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
+    /**
+     * Opens an address inside the app; `keepFocus` leaves the focus where the picker put it. A navigation that answers with
+     * a promise tells the picker when it has ended, so that a choice it did not carry out is dropped.
+     */
+    onnavigate: (
+      href: string,
+      options?: { replace?: boolean; keepFocus?: boolean },
+    ) => void | Promise<unknown>;
     /**
      * Whether a choice asks the navigation to keep the focus, for a lens whose choice re-keys the sheet: the heading of the
      * new sheet keeps the focus it takes. Without it a choice opens the address only.
@@ -120,9 +129,25 @@
   function choose(ref: string) {
     const choice: Choice = { category, document: id, ref: ref || null };
     chosen = choice;
-    if (keepFocus) onnavigate(addressOf(choice.ref), { keepFocus: true });
-    else onnavigate(addressOf(choice.ref));
+    const going = keepFocus
+      ? onnavigate(addressOf(choice.ref), { keepFocus: true })
+      : onnavigate(addressOf(choice.ref));
+    if (going instanceof Promise) {
+      // A navigation that ended with this picker still standing did not re-key the sheet: it was cancelled or failed.
+      const drop = () => {
+        if (chosen === choice && mounted) chosen = undefined;
+      };
+      going.then(drop, () => {
+        if (chosen === choice) chosen = undefined;
+      });
+    }
   }
+
+  /** Whether this picker still stands; it goes with the sheet that a navigation re-keys. */
+  let mounted = true;
+  onDestroy(() => {
+    mounted = false;
+  });
 
   // The sheet of the chosen revision is drawn: its heading takes the focus, and the announcer says what is shown. A choice
   // made in another document is dropped here, unanswered: it is not this picker's to answer.
@@ -162,11 +187,6 @@
     />
     {#if truncated}
       <p class="revisions__note">{$t('documents.revision.truncated')}</p>
-    {/if}
-    {#if reading}
-      <Link href={addressOf(null)} touchTarget data-testid="revision-back">
-        {$t('documents.revision.back')}
-      </Link>
     {/if}
   {/if}
 </div>

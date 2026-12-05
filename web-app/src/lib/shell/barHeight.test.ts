@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BAR_HEIGHT_PROPERTIES, publishBarHeight } from './barHeight';
 
@@ -53,7 +55,7 @@ describe('publishBarHeight', () => {
     expect(rootValue('--bottom-bar-height')).toBe('');
   });
 
-  it('takes the height back while the bar is not drawn, so the least height of tokens.css holds', () => {
+  it('takes the height back while the top bar is not drawn, so the least height of tokens.css holds', () => {
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     const bar = document.createElement('header');
     const box = vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ height: 75 } as DOMRect);
@@ -65,6 +67,20 @@ describe('publishBarHeight', () => {
     box.mockReturnValue({ height: 60 } as DOMRect);
     observers[0].callback([{}]);
     expect(rootValue('--top-bar-height')).toBe('60px');
+  });
+
+  it('publishes nothing for a bottom bar that is not drawn, so the fallback of 0 holds and no padding is reserved', () => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    // Beside the rail the bottom bar is `display: none`: its box has no height.
+    const bar = document.createElement('nav');
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ height: 0 } as DOMRect);
+    publishBarHeight('bottom')(bar);
+    expect(rootValue('--bottom-bar-height')).toBe('');
+    const tokens = fs.readFileSync(path.resolve(__dirname, '../../styles/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--bottom-bar-height:\s*0px;/);
+    // The phone draws it: then it says its height.
+    observers[0].callback([{ borderBoxSize: [{ blockSize: 58 }] }]);
+    expect(rootValue('--bottom-bar-height')).toBe('58px');
   });
 
   it('publishes the height once without a resize observer, and takes it back on cleanup', () => {

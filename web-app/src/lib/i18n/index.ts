@@ -175,25 +175,42 @@ export async function initI18n(version: string | null): Promise<void> {
   }
 }
 
-/** The number of the latest language request; only that request may show its language. */
+/** The number given to the latest language request, of either kind. */
 let latestLocaleRequest = 0;
+
+/** The number of the latest local request that showed its language. */
+let shownLocaleRequest = 0;
+
+/** The number of the latest notification of another tab's choice. */
+let latestNotification = 0;
 
 /**
  * Loads and shows a language, unless a later request overtook this one while its texts were loading.
  *
- * Two requests can overlap, and their answers can arrive in either order. The latest request wins: an overtaken
- * request applies nothing, so the language shown and stored is always the one chosen last.
+ * Two requests can overlap, and their answers can arrive in either order. A request is overtaken only by a later local
+ * request that showed its language: a request whose texts did not load overtakes nothing, so an earlier one still
+ * shows. A notification of another tab's choice never overtakes a local request, which shows, stores and reports its
+ * language whenever its texts arrive; it is overtaken by a later notification and by a local request that shows its
+ * language meanwhile (also when that request could not store its choice), and it shows its language only while that is
+ * still the stored one. A notification that starts after a local request showed is a new choice and shows.
  *
  * @param locale the language
- * @param remember whether to store the language as this browser's choice
+ * @param notification whether the request comes from another tab's choice: shown, never stored again
  * @returns whether the texts of that language were loaded and shown
  */
-async function showLocale(locale: Locale, remember: boolean): Promise<boolean> {
+async function showLocale(locale: Locale, notification: boolean): Promise<boolean> {
   latestLocaleRequest += 1;
   const request = latestLocaleRequest;
+  if (notification) latestNotification = request;
   const loaded = await catalogueFor(locale);
-  if (request !== latestLocaleRequest || !loaded) return false;
-  if (remember) {
+  if (!loaded || request < shownLocaleRequest) return false;
+  if (notification) {
+    if (request !== latestNotification || storedLocale() !== locale) return false;
+  } else {
+    shownLocaleRequest = request;
+    // A notification still pending tells of a choice made before this one: it no longer shows, also when the write below
+    // is refused and the stored language stays the other tab's. A notification that starts later numbers itself anew.
+    latestNotification = 0;
     try {
       storage()?.setItem(LOCALE_STORAGE_KEY, locale);
     } catch {
@@ -208,14 +225,16 @@ async function showLocale(locale: Locale, remember: boolean): Promise<boolean> {
 /**
  * Switches the language and remembers the choice in this browser.
  *
- * Of two quick switches the last one chosen is shown and stored, whichever answer arrives first.
+ * Of two quick switches the last one chosen is shown and stored, whichever answer arrives first; a later switch whose
+ * texts do not load leaves the earlier one standing, and a choice made in another tab meanwhile does not overtake it,
+ * also when this browser refuses to store the switch.
  *
  * @param locale the chosen language
  * @returns whether the texts of that language were loaded and shown; `false` also when a later switch overtook
  * this one
  */
 export function setLocale(locale: Locale): Promise<boolean> {
-  return showLocale(locale, true);
+  return showLocale(locale, false);
 }
 
 /**
@@ -239,7 +258,7 @@ export function watchStoredLocale(): () => void {
   const listener = (event: StorageEvent): void => {
     if (event.key !== LOCALE_STORAGE_KEY) return;
     const stored = storedLocale();
-    if (stored) void showLocale(stored, false);
+    if (stored) void showLocale(stored, true);
   };
   window.addEventListener('storage', listener);
   return () => window.removeEventListener('storage', listener);

@@ -62,9 +62,19 @@
   let compareFailure = $state<string | null>(null);
   let model = $state<SammModel | null>(null);
 
-  // The pickers follow the address: a pair chosen by a link shows in them; the person's choice holds until it changes.
-  let fromPick = $derived(query.from ?? '');
-  let toPick = $derived(query.to ?? '');
+  // The pickers follow the address as a whole: whenever it names another scope or another pair (a link, the back button),
+  // both pickers show its pair, even where only one side changed, so they never show a pair other than the one compared
+  // under them. The person's choice in a picker holds until the address changes.
+  let fromPick = $derived.by(() => {
+    void query.scope;
+    void query.to;
+    return query.from ?? '';
+  });
+  let toPick = $derived.by(() => {
+    void query.scope;
+    void query.from;
+    return query.to ?? '';
+  });
 
   $effect(() => {
     let current = true;
@@ -223,9 +233,11 @@
   });
 
   let functions = $derived(
-    (comparison?.functions ?? []).map((fn, index) => ({
+    (comparison?.functions ?? []).map((fn) => ({
       fn,
-      slot: slotOf(index) ?? undefined,
+      // The colour belongs to the business function, by its place in the model, as in the scope's "since" list: a
+      // comparison that holds fewer functions shifts no colour onto another function.
+      slot: slotOf(model?.functions.findIndex((entry) => entry.id === fn.id) ?? -1) ?? undefined,
       name: model?.functions.find((entry) => entry.id === fn.id)?.name ?? fn.id,
     })),
   );

@@ -1,11 +1,13 @@
 /**
  * A value of a document as one plain line, for the places that name a value without a form around it: the two sides of a
  * conflict. A section or a list is told by its size and then spelled out, so that two lists of the same size still read
- * differently and the person can tell which side to keep.
+ * differently and the person can tell which side to keep. The entries of a list and the members of a section are joined
+ * as the language joins a list (`formatList`), never by hand; an entry of a list that holds the words of that join itself
+ * is set off in the quotes of the language, so that the boundaries between the entries stay visible.
  */
 import { fieldLabel } from './categories';
 import { optionOf } from '../forms/texts';
-import { formatDate, formatDateTime } from '../format';
+import { formatDate, formatDateTime, formatList } from '../format';
 import { currentLocale } from '../i18n';
 import { get } from 'svelte/store';
 import { pointerTokens } from '../forms/schema';
@@ -22,6 +24,29 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]{5,18}Z$/;
 
 /** A day as the documents store it. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Marks that stand in for the entries of a list while its words are read off: three characters of Unicode's private use
+ * area (U+E000 to U+E002), which no text of a document holds.
+ */
+const MARKS = [0xe000, 0xe001, 0xe002].map((code) => String.fromCodePoint(code));
+
+/**
+ * @param locale the language
+ * @returns the words the language joins a list with, as `formatList` writes them between two entries and between three
+ *     (`" and "`, `", "`, `", and "` in English)
+ */
+function listWords(locale: string): string[] {
+  const words = new Set<string>();
+  for (const marks of [MARKS.slice(0, 2), MARKS]) {
+    let text = formatList(marks, locale);
+    for (const mark of MARKS) text = text.replaceAll(mark, '\n');
+    for (const word of text.split('\n')) {
+      if (word !== '') words.add(word);
+    }
+  }
+  return [...words];
+}
 
 /**
  * @param messages the catalogue
@@ -58,24 +83,34 @@ function line(
   if (Array.isArray(value)) {
     const size = t('documents.value.entries', { count: value.length });
     if (value.length === 0 || depth >= SPELLED_DEPTH) return size;
-    const content = value
-      .map((item, index) =>
-        line(messages, category, kind, `${pointer}/${index}`, item, t, depth + 1),
-      )
-      .join('; ');
+    const locale = get(currentLocale);
+    const words = listWords(locale);
+    const content = formatList(
+      value.map((item, index) => {
+        const entry = line(messages, category, kind, `${pointer}/${index}`, item, t, depth + 1);
+        // An entry that holds the words the list is joined with is set off in quotes, so that its own words are not read
+        // as the boundary between two entries: ['a and b', 'c'] and ['a', 'b and c'] read differently.
+        return words.some((word) => entry.includes(word))
+          ? t('documents.value.quoted', { value: entry })
+          : entry;
+      }),
+      locale,
+    );
     return t('documents.value.with-content', { size, content });
   }
   if (typeof value === 'object') {
     const entries = Object.entries(value);
     const size = t('documents.value.group', { count: entries.length });
     if (entries.length === 0 || depth >= SPELLED_DEPTH) return size;
-    const content = entries
-      .map(([key, member]) => {
+    const content = formatList(
+      entries.map(([key, member]) => {
         const at = `${pointer}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
         const label = fieldLabel(messages, category, kind, at);
         return `${label}: ${line(messages, category, kind, at, member, t, depth + 1)}`;
-      })
-      .join(', ');
+      }),
+      get(currentLocale),
+      'unit',
+    );
     return t('documents.value.with-content', { size, content });
   }
   if (typeof value === 'string') {

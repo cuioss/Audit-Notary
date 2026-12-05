@@ -72,14 +72,11 @@ function unitWords(present: readonly Amount[], locale: string): string {
 }
 
 /**
- * @param value the text of a period field
- * @param locale the language: its words for the units, its number format and how it joins the amounts
- * @param unlimited the word for a retention without an end
- * @returns the period in words, through `Intl.DurationFormat` where the browser has it and otherwise each amount with its
- * unit joined as a list of units; `null` when the text is none (a text that is no period stays as it is)
+ * @param value the text of a period field, without `unlimited`
+ * @returns the amounts of the period, each with its unit, in the order of {@link UNITS}; `null` when the text is no period
+ * of the schema's shape or names no amount
  */
-export function periodWords(value: string, locale: string, unlimited: string): string | null {
-  if (value === 'unlimited') return unlimited;
+function parsePeriod(value: string): Amount[] | null {
   if (!value.startsWith('P')) return null;
   const [date, time, ...rest] = value.slice(1).split('T');
   if (rest.length > 0) return null;
@@ -95,25 +92,44 @@ export function periodWords(value: string, locale: string, unlimited: string): s
     const amount = amounts[index];
     return amount === undefined ? [] : [{ unit, amount: Number(amount) }];
   });
-  if (present.length === 0) return null;
-  if ('DurationFormat' in Intl) {
-    const duration: Partial<Record<Intl.DurationFormatUnit, number>> = {};
-    // The automatic display leaves a zero out, so `P0D` would read as nothing: a unit the period supplies is always written.
-    const display: Partial<Record<`${Intl.DurationFormatUnit}Display`, 'always'>> = {};
-    for (const { unit, amount } of present) {
-      duration[`${unit}s` as const] = amount;
-      display[`${unit}sDisplay` as const] = 'always';
-    }
-    const formatter = new Intl.DurationFormat(locale, { style: 'long', ...display });
-    try {
-      return formatter.format(duration);
-    } catch (error) {
-      // The pattern takes any number of digits, but the formatter refuses an amount it cannot hold (years, months or weeks
-      // at or above 2^32) with a RangeError: such a period is still said, through the units one by one.
-      if (!(error instanceof RangeError)) throw error;
-      return unitWords(present, locale);
-    }
+  return present.length === 0 ? null : present;
+}
+
+/**
+ * @param present the amounts of a period, each with its unit
+ * @param locale the language: its words for the units, its number format and how it joins the amounts
+ * @returns the period through `Intl.DurationFormat`, or each amount with its unit where the formatter refuses an amount
+ */
+function durationWords(present: readonly Amount[], locale: string): string {
+  const duration: Partial<Record<Intl.DurationFormatUnit, number>> = {};
+  // The automatic display leaves a zero out, so `P0D` would read as nothing: a unit the period supplies is always written.
+  const display: Partial<Record<`${Intl.DurationFormatUnit}Display`, 'always'>> = {};
+  for (const { unit, amount } of present) {
+    duration[`${unit}s` as const] = amount;
+    display[`${unit}sDisplay` as const] = 'always';
   }
+  const formatter = new Intl.DurationFormat(locale, { style: 'long', ...display });
+  try {
+    return formatter.format(duration);
+  } catch (error) {
+    // The pattern takes any number of digits, but the formatter refuses an amount it cannot hold (years, months or weeks
+    // at or above 2^32) with a RangeError: such a period is still said, through the units one by one.
+    if (!(error instanceof RangeError)) throw error;
+    return unitWords(present, locale);
+  }
+}
+
+/**
+ * @param value the text of a period field
+ * @param locale the language: its words for the units, its number format and how it joins the amounts
+ * @param unlimited the word for a retention without an end
+ * @returns the period in words, through `Intl.DurationFormat` where the browser has it and otherwise each amount with its
+ * unit joined as a list of units; `null` when the text is none (a text that is no period stays as it is)
+ */
+export function periodWords(value: string, locale: string, unlimited: string): string | null {
+  if (value === 'unlimited') return unlimited;
+  const present = parsePeriod(value);
+  if (!present) return null;
   // A browser without `Intl.DurationFormat`: each amount with its unit, joined as the language joins a list of units.
-  return unitWords(present, locale);
+  return 'DurationFormat' in Intl ? durationWords(present, locale) : unitWords(present, locale);
 }

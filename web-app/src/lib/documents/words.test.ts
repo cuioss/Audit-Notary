@@ -219,18 +219,19 @@ describe('a value as one line', () => {
     expect(show('/pinned', true)).toBe('Yes');
     expect(show('/pinned', false)).toBe('No');
     expect(show('/actions', [])).toBe('0 entries');
-    expect(show('/actions', [{}, {}])).toBe('2 entries: 0 fields; 0 fields');
+    expect(show('/actions', [{}, {}])).toBe('2 entries: 0 fields and 0 fields');
     expect(show('/section', { a: 1 })).toBe('one field: a: 1');
   });
 
-  it('spells a list out, so that two lists of the same size read differently', () => {
+  it('spells a list out as the language joins it, so that two lists of the same size read differently', () => {
     const own = [{ what: 'Rotate keys' }, { what: 'Review logs' }];
     const other = [{ what: 'Rotate keys' }, { what: 'Archive logs' }];
     expect(show('/actions', own)).toBe(
-      '2 entries: one field: What: Rotate keys; one field: What: Review logs',
+      '2 entries: one field: What: Rotate keys and one field: What: Review logs',
     );
     expect(show('/actions', other)).not.toBe(show('/actions', own));
-    expect(show('/tags', ['a', 'b'])).toBe('2 entries: a; b');
+    expect(show('/tags', ['a', 'b'])).toBe('2 entries: a and b');
+    expect(show('/tags', ['a', 'b', 'c'])).toBe('3 entries: a, b, and c');
   });
 
   it('shows an option by its text and any other text or number as it is', () => {

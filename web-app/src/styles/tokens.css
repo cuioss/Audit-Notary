@@ -99,15 +99,16 @@
   --state-slot-width: 8.5rem;
 
   /*
-   * The shell's bars: the least height of the top bar and of the phone's bottom bar. A bar grows with what it holds (the
-   * controls at a larger default font size, a label that wraps on a narrow phone), and the shell publishes the height
-   * each bar really has on the root (`shell/barHeight.ts`), which replaces the two values below. A sticky band stands
-   * clear of the top bar's height, and the page scrolls a focused element out from under both (`scroll-padding-block`,
-   * base.css).
+   * The shell's bars. The top bar is at least `--bar-height` high and grows with what it holds (the controls at a larger
+   * default font size); the shell publishes the height it really has on the root (`shell/barHeight.ts`), which replaces
+   * the value below. The phone's bottom bar is not drawn beside the rail, so its fallback is 0: only the drawn bottom bar
+   * publishes its height, also when a label wraps on a narrow phone. A sticky band stands clear of the top bar's height,
+   * and the page scrolls a focused element out from under both (`scroll-padding-block`, base.css), with no padding for
+   * a bottom bar that is not there.
    */
   --bar-height: 56px;
   --top-bar-height: var(--bar-height);
-  --bottom-bar-height: var(--bar-height);
+  --bottom-bar-height: 0px;
 
   /*
    * The smallest target of a control or of a link that stands on its own: 24 by 24 CSS pixels (WCAG 2.2, 2.5.8 Target
