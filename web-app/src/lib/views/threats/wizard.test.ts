@@ -450,6 +450,7 @@ describe('the steps', () => {
     await type(/^Name/, 'x'.repeat(201));
     expect(screen.queryByText('This text is too long.')).toBeNull();
     expect(field(/^Name/)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('step-next')).not.toHaveAttribute('aria-disabled', 'true');
     // Left, the field says what is wrong.
     await fireEvent.focusOut(field(/^Name/));
     await waitFor(() => expect(screen.getByText('This text is too long.')).toBeInTheDocument());

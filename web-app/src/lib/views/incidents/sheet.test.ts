@@ -1041,9 +1041,18 @@ describe('an earlier state', () => {
     expect(screen.queryByTestId('stage-bar')).toBeNull();
     expect(screen.queryByTestId('released-notice')).toBeNull();
     expect(screen.getByTestId('clock-stopped')).toBeInTheDocument();
+    // The way back keeps the tab the sheet opened on (UA-069): the notice is the only link back.
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      `/incidents/2026/${OUTAGE}`,
+      `/incidents/2026/${OUTAGE}?stage=triage`,
+    );
+  });
+
+  it('leads back to the current state on the stage the address named', async () => {
+    await open('workshop', OUTAGE, { at: 'v1', stage: 'review' });
+    expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
+      'href',
+      `/incidents/2026/${OUTAGE}?stage=review`,
     );
   });
 

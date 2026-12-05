@@ -520,7 +520,9 @@
         })}
       >
         {#snippet actions()}
-          <Link href={address}>{$t('documents.revision.back')}</Link>
+          <Link href={incidentAddress(incident.year, incident.id, { stage: selectedId || undefined })}
+            >{$t('documents.revision.back')}</Link
+          >
         {/snippet}
       </Notice>
     </div>
