@@ -180,6 +180,27 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
   and use it; (h) not shown by reading, needs a browser: `GridTable` stacked heads clipped but kept for every consumer (Firefox and Safari column-head exposure), and the
   `inert` form during a create in `NewDocumentSheet.svelte:243`. Not collected: the ISMS `DocumentSheet`'s stale draw and focus reset beside UA-069 (out of scope of
   both plans, name it in the UA-069 decision).
+- From PLAN-04 (#96 and #98, `landings/PLAN-04.md`, 2026-12-05), each with a test or an explicit decline:
+  (a) the `:global` residue after PLAN-04 is 27 rules in 10 views (59 in 19 views with PLAN-03's): the 8 `.btn__reason { text-align: start }` rules (`IncidentSheet:816`, `NewIncidentSheet:258`,
+  `NewAssessmentSheet:501`, `NewScopeSheet:389`, `PracticeSheet:854`, `ScopeSheet:638`, `ThreatModelSheet:950`, `RecipeWizardSheet:557`) are what `Button`'s existing `reasonAlign="start"` does: pass it, then check that the kit rule
+  beats the reach-in `align-items: stretch` (equal specificity, order); the 16 other status rules need the full-width capability of point (a) from PLAN-03; the 3 `ThreatTable` rules need wrapping at full width and a `Link`
+  minimum inline size; `StageActBar:206` (`:global(.notice__actions .btn)`) needs a `Notice` capability: one capability per rule, not one list; (b) vacuous assertions: `web-e2e/tests/mobile.spec.js:739` and `:806` assert
+  `.locator('.head').first()` `toBeHidden()` on an element `TargetsEditor` no longer has (an absent element is hidden, so both always pass; `expectNamedCell` checks only that `::before` is not `none`), and
+  `web-app/src/lib/views/samm/sheets.test.ts:233` asserts `.row__cap` `toBeNull()` for a removed class: assert the thing the test was written for, and with `mobile.spec.js:560-562` (PLAN-03) make one pass over the weakened e2e
+  assertions; (c) `reports.spec.js:347` lost the click-through of the three heading destinations (UA-071 removed the links; the bottom links remain): confirm the destinations are still pinned; `helpers/samm.js:199` swallows any error
+  matching `/disposed|Test ended|has been closed/i` in `patchRead` and can hide a real `route.fetch` failure: narrow it; (d) test strength: UA-004 evidence conflict and "Take theirs" untested (`sheets.test.ts:800`), the ScopeSheet focus on the
+  next of several conflicts untested (`completion.test.ts:675`), UA-059 asserts only the secondary Save (`sheet.test.ts:197`), UA-037 untested; the UA tags are crossed (`sheet.test.ts:101,162` says UA-003 for UA-001; two tests tagged UA-004);
+  (e) layer-3 defects of the late review fixes: `ScopeSheet.svelte:134,136` (`trendRetrying`/`modelRetrying` read untracked, inherited by an effect run started for another reason; `if (!retrying) trendFailure = null` unmounts the notice and
+  its retry button), `TargetsEditor.svelte:172` (the due field redrawn drops the focus without an announcement), `SammReleaseView.svelte:63` (`load()` does not clear scope, assessment, model or diff: the previous flow stays under the new
+  address) and the retry focus of `ReleaseFlow.svelte:326`, `SammReleaseView:67`, `DocumentReleaseView:140` (`failure = null` at once replaces the pressed button; the same class as UA-007), each with a test that fails without the fix;
+  (f) `ThreatTable.svelte:246,342`: `chooseKinds` keeps kinds the six do not offer and its comment says it neither shows nor drops them, but `apply()` drops them and the new test asserts the drop: decide (keep them or say so) and
+  remove the dead "other" bookkeeping; (g) `DocumentCompareView.svelte:94` and `SammCompareView.svelte:66-67`: the writable `$derived` pickers no longer reset the other picker when only one query field changes, and `SinceList.svelte:26`
+  shifts the colour slot for a comparison that omits a function: decide both on purpose and test them; (h) `RecipeWizardSheet.svelte:366,407,204,210`: no test of the blur-then-live timing in the wizard and no per-consumer statement; whether
+  Next stays enabled for an untouched invalid field is not shown (needs a run); (i) 13 `join(', ')` sites remain in the plan views (`IncidentSheet:393`, `StageActBar:86`, `IncidentReleaseView:256`, `SammTrendView:144,146,337`,
+  `AssessmentSheet:253`, `PracticeSheet:192`, `ThreatModelSheet:436`, `ThreatTable:256,394`, `CountermeasureEditor:253`, `ThreatDiffValue:40`): `formatList` of `format.ts:147` is the replacement; the 599/767 px rules at
+  `PracticeSheet:899`, `EvidenceEditor:355`, `RecipeWizardSheet:567`, `RiskListColumn:71` are to be confirmed as layout against UA-032; (j) the scope pickers of `SammCompareView:266`, `SammTrendView:193` and `RiskRegisterView:132`
+  navigate on change without `keepFocus` (not in any spec); (k) not shown by reading, needs a browser: the visual equivalence of the `Link touchTarget` and `--link-min-block-size` replacement in about 15 files and of the `GridTable`,
+  `Dumbbell` and `CheckboxGroup` swaps, which the design skill's screenshot critique (owed for PLAN-01, 05, 03 and 04) settles.
 - From PLAN-10, one decision, not a fix: the form kit's open and save, 46 % of the rights test (`SchemaForm`, about 75 to 80 % of a warm
   open), is the part PLAN-10 could not remove. Declined here unless the operator stages a plan for `forms/`; PLAN-05's Done-when reads
   the rights-test figure back after its own form-kit change.
@@ -253,6 +274,11 @@ Appended by the orchestrator at each landing while this spec is staged; none bey
 - OBSERVED: `.claude/skills/audit-notary-design/SKILL.md`
 - OBSERVED: `doc/specification/rest-api.adoc`
 - OBSERVED: `web-app/src/lib/components/Button.svelte`
+- OBSERVED: `web-app/src/lib/components/Notice.svelte`
+- OBSERVED: `web-app/src/lib/components/Link.svelte`
+- OBSERVED: `web-e2e/tests/reports.spec.js`
+- OBSERVED: `web-e2e/tests/incidents.spec.js`
+- OBSERVED: `web-e2e/tests/helpers/samm.js`
 - OBSERVED: `web-app/src/lib/components/EmptyState.svelte`
 - OBSERVED: `web-app/src/lib/components/GridTable.svelte`
 - OBSERVED: `web-app/src/lib/views/`
