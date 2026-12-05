@@ -300,9 +300,6 @@ describe('the source rules of the kit', () => {
   /** @returns the source without its script and style blocks: the markup alone */
   const markupOf = (source: string) =>
     source.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
-  /** @returns the text of the script blocks */
-  const scriptOf = (source: string) =>
-    [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]).join('\n');
 
   const holdsModalPage = (source: string) =>
     /\.dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/.test(source);
@@ -323,19 +320,60 @@ describe('the source rules of the kit', () => {
   const usesClassDirective = (source: string) =>
     holdsClassDirective(parse(source, { modern: true }).fragment);
 
+  /** @returns whether the expression is a call of `$state` or of `$state.raw` */
+  const callsState = (expression: unknown): boolean => {
+    const call = expression as {
+      type?: unknown;
+      callee?: { type?: unknown; name?: unknown; object?: { name?: unknown }; property?: { name?: unknown } };
+    } | null;
+    if (call?.type !== 'CallExpression' || !call.callee) return false;
+    const { callee } = call;
+    if (callee.type === 'Identifier') return callee.name === '$state';
+    return (
+      callee.type === 'MemberExpression' &&
+      callee.object?.name === '$state' &&
+      callee.property?.name === 'raw'
+    );
+  };
+
   /**
-   * @returns the names `bind:this` fills that the script declares as state. A name may end with `$`, where `\b` finds
-   *   no boundary before the `:` or the space that follows, so the end of the name is the end of the identifier
-   *   characters.
+   * @param node a node of the tree the Svelte parser builds, or a list of them
+   * @param names the names found so far
+   * @param seen the nodes already looked at, so that a reference back up the tree ends the walk
+   * @returns the names a `let` declares with `$state` or `$state.raw` as the initializer of their own declarator: in
+   *   `let a = $state(0), b;` that is `a` and not `b`
    */
-  const stateRefs = (source: string) =>
-    [...markupOf(source).matchAll(/bind:this=\{\s*([A-Za-z_$][\w$]*)\s*\}/g)]
+  const stateLets = (node: unknown, names = new Set<string>(), seen = new WeakSet<object>()) => {
+    if (node === null || typeof node !== 'object' || seen.has(node)) return names;
+    seen.add(node);
+    const declaration = node as {
+      type?: unknown;
+      kind?: unknown;
+      declarations?: { id: { type?: unknown; name?: unknown }; init: unknown }[];
+    };
+    if (declaration.type === 'VariableDeclaration' && declaration.kind === 'let') {
+      for (const { id, init } of declaration.declarations ?? []) {
+        if (id.type === 'Identifier' && typeof id.name === 'string' && callsState(init)) {
+          names.add(id.name);
+        }
+      }
+    }
+    for (const child of Object.values(node)) stateLets(child, names, seen);
+    return names;
+  };
+
+  /**
+   * @returns the names `bind:this` fills that the script declares as state. The parser reads the declarations, so a
+   *   name that ends with `$` is a name like any other, and a sibling declared in the same `let` lends the bound name
+   *   none of its initializer.
+   */
+  const stateRefs = (source: string) => {
+    const tree = parse(source, { modern: true });
+    const state = stateLets([tree.module, tree.instance]);
+    return [...markupOf(source).matchAll(/bind:this=\{\s*([A-Za-z_$][\w$]*)\s*\}/g)]
       .map((match) => match[1])
-      .filter((name) =>
-        new RegExp(`\\blet\\s+${name.replaceAll('$', '\\$')}(?![\\w$])[^;]*=\\s*\\$state`).test(
-          scriptOf(source),
-        ),
-      );
+      .filter((name) => state.has(name));
+  };
 
   it('knows a modal dialog that lets the page behind it scroll', () => {
     expect(holdsModalPage('.dialog:modal {\n  overscroll-behavior: contain;\n}')).toBe(true);
@@ -378,6 +416,20 @@ describe('the source rules of the kit', () => {
       stateRefs(planted('let element$: HTMLElement | undefined = $state();', 'element$')),
     ).toEqual(['element$']);
     expect(stateRefs(planted('let element$: HTMLElement | undefined;', 'element$'))).toEqual([]);
+    // One `let` may declare several names: only the initializer of the bound name's own declarator counts.
+    expect(
+      stateRefs(
+        planted(
+          'let element$: HTMLElement | undefined = undefined, count = $state(0);',
+          'element$',
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      stateRefs(
+        planted('let count = 0, element$: HTMLElement | undefined = $state();', 'element$'),
+      ),
+    ).toEqual(['element$']);
   });
 
   /**
