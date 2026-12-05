@@ -93,6 +93,7 @@
 
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import Icon from '../../components/Icon.svelte';
@@ -256,13 +257,14 @@
   }
 
   /**
-   * The address of the document whose read the person asked for again after a failure, while that read is under way;
-   * `null` for none. The view keeps one flow across an address change, so the retry belongs to the address it started
-   * for: a read of an earlier address that still waits neither holds the retry of the next one busy nor blocks it.
+   * The addresses of the documents whose read the person asked for again after a failure, each while its read is under
+   * way. The view keeps one flow across an address change, so a retry belongs to the address it started for: a read of
+   * another address that still waits neither holds the retry of the address shown busy nor blocks it, and the retry of an
+   * address stays under way until its own read answers, whatever the retries of other addresses do meanwhile.
    */
-  let retryingFor = $state<string | null>(null);
+  const retryingFor = new SvelteSet<string>();
   /** Whether the retry of the address shown now is under way. */
-  let retrying = $derived(retryingFor === backHref);
+  let retrying = $derived(retryingFor.has(backHref));
   /** Whether the flow still stands: a retry that answers after it went asks for nothing. */
   let mounted = true;
 
@@ -278,12 +280,12 @@
    */
   async function retry() {
     const address = backHref;
-    if (retryingFor === address) return;
-    retryingFor = address;
+    if (retryingFor.has(address)) return;
+    retryingFor.add(address);
     try {
       await onreload();
     } finally {
-      if (retryingFor === address) retryingFor = null;
+      retryingFor.delete(address);
     }
     const owned = () => mounted && backHref === address;
     if (!owned() || failure) return;

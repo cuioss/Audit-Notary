@@ -641,6 +641,53 @@ describe('addresses that are no release', () => {
     expect(diff).toHaveBeenCalledTimes(4);
   });
 
+  it('keeps the retry of an address busy until its own read answers, whatever the retry of another address does', async () => {
+    await useProfile('workshop');
+    const unavailable = () => new ApiError('GIT_UNAVAILABLE', 503);
+    let settleN4: () => void = () => {};
+    let settleN5: () => void = () => {};
+    const diff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValueOnce(unavailable())
+      .mockImplementationOnce(
+        () => new Promise((_, reject) => (settleN4 = () => reject(unavailable()))),
+      )
+      .mockRejectedValueOnce(unavailable())
+      .mockImplementationOnce(
+        () => new Promise((_, reject) => (settleN5 = () => reject(unavailable()))),
+      )
+      .mockRejectedValueOnce(unavailable());
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
+    await findAlert();
+    // The retry of N4 is pending; the person moves on to N5 and starts its retry too.
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(3));
+    await findAlert();
+    await fireEvent.click(screen.getByTestId('release-read-retry'));
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(4));
+    // Back on N4, whose read fails again: its retry is still under way.
+    await view.rerender({ params: { category: 'test-note', document: N4 } });
+    await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(5));
+    await findAlert();
+    const retry = screen.getByTestId('release-read-retry');
+    await vi.waitFor(() => expect(retry).toHaveAttribute('data-busy', 'true'));
+    await fireEvent.click(retry);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(diff).toHaveBeenCalledTimes(5);
+    // The retry of N5 answers: the one of N4 stays busy and still starts no second read.
+    settleN5();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(retry).toHaveAttribute('data-busy', 'true');
+    await fireEvent.click(retry);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(diff).toHaveBeenCalledTimes(5);
+    // The retry of N4 answers: its control is free again.
+    settleN4();
+    await vi.waitFor(() => expect(retry).not.toHaveAttribute('data-busy', 'true'));
+  });
+
   it('moves no focus when the retry of an earlier address answers after the next one was read', async () => {
     await useProfile('workshop');
     const real = apiClient.getDiff.bind(apiClient);
