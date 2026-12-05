@@ -32,11 +32,21 @@ export type LocalInputStatus =
   | { kind: 'nonexistent' }
   | { kind: 'instant'; instant: string };
 
+/** @returns the instant in UTC to the second, as a `date-time` is stored */
+function utcToTheSecond(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
 /**
+ * A wall time that the clocks show twice, in the hour they are put back, names two instants. The earlier one is taken,
+ * unless the held value is the later one and the entry still names its wall time: then the held instant is kept, so that
+ * retyping the field does not move a stored time an hour earlier.
+ *
  * @param local the value of an `<input type="datetime-local">`, read in the browser's time zone
+ * @param held the value the field holds, if any: kept when the entry names its wall time
  * @returns what the entry names
  */
-export function localInputStatus(local: string): LocalInputStatus {
+export function localInputStatus(local: string, held?: string): LocalInputStatus {
   const incomplete: LocalInputStatus = { kind: 'incomplete' };
   const [day, clock, ...extra] = local.split('T');
   if (clock === undefined || extra.length > 0 || !/^\d{4}-\d{2}-\d{2}$/.test(day))
@@ -65,17 +75,21 @@ export function localInputStatus(local: string): LocalInputStatus {
     moment.getHours() === hour &&
     moment.getMinutes() === minute &&
     moment.getSeconds() === second;
-  return same
-    ? { kind: 'instant', instant: moment.toISOString().replace(/\.\d{3}Z$/, 'Z') }
-    : { kind: 'nonexistent' };
+  if (!same) return { kind: 'nonexistent' };
+  const named = `${pad(year, 4)}-${pad(month)}-${pad(date)}T${pad(hour)}:${pad(minute)}:${pad(second)}`;
+  if (held !== undefined && instantToLocalInput(held) === named) {
+    return { kind: 'instant', instant: utcToTheSecond(new Date(held)) };
+  }
+  return { kind: 'instant', instant: utcToTheSecond(moment) };
 }
 
 /**
  * @param local the value of an `<input type="datetime-local">`, read in the browser's time zone
+ * @param held the value the field holds, if any: kept when the entry names its wall time ({@link localInputStatus})
  * @returns the instant in UTC to the second, or `null` for an incomplete, impossible or non-existent entry
  */
-export function localInputToInstant(local: string): string | null {
-  const status = localInputStatus(local);
+export function localInputToInstant(local: string, held?: string): string | null {
+  const status = localInputStatus(local, held);
   return status.kind === 'instant' ? status.instant : null;
 }
 

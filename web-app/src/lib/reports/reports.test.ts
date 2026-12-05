@@ -29,6 +29,10 @@ function model(service: string, name: string, open: number, untreated: number) {
   } as ThreatEvaluationModel;
 }
 
+/*
+ * These pin the contract (UA-121): the helpers sort into a new list. The code before the fix sorted a copy already, so no
+ * input can make these tests fail against it; that the finding is closed is argued, not shown by a failing test.
+ */
 describe('the helpers leave their input as it is', () => {
   it('orders the threat evaluation into a new list, in every order', () => {
     const served = Object.freeze([

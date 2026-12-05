@@ -75,6 +75,29 @@ describe('the editor of a category', () => {
     editor.dispose();
   });
 
+  it('holds the definition it was given itself, and a refresh puts a new one in its place', () => {
+    const editor = new DefinitionEditor(
+      'test-note',
+      clientWith(() => KEPT()),
+    );
+    const read = structuredClone(DEFINITION);
+    editor.load(read);
+    // Raw state: the editor holds the answer the client returned, no proxy that wraps it.
+    expect(editor.definition).toBe(read);
+
+    const moved = {
+      commit: '7a2f9c4',
+      at: '2026-11-26T09:00:00Z',
+      by: { pseudonym: 'p', name: 'Alex Example' },
+    };
+    editor.refresh({ ...DEFINITION, active: moved });
+    // The held answer is replaced whole, never changed in place: the one read first still says what it said.
+    expect(editor.definition).not.toBe(read);
+    expect(editor.definition?.active).toEqual(moved);
+    expect(read.active).toEqual(DEFINITION.active);
+    editor.dispose();
+  });
+
   it('starts from the draft the server holds, kept and not checked in this visit', () => {
     const editor = new DefinitionEditor(
       'test-note',

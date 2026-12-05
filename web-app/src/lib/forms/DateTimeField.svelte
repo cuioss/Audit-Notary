@@ -13,7 +13,8 @@
   /**
    * A date and a time, or a date alone (AUN-WEB-4, Values). A `date-time` is stored as an RFC 3339 instant in UTC to
    * the second (`2026-11-24T09:30:00Z`), and shown and entered in the time zone of the browser, which the hint names;
-   * a value the person did not touch is stored back unchanged, whatever its offset. A local time the zone's clocks skip
+   * a value the person did not touch is stored back unchanged, whatever its offset, and an entry that still names the
+   * held value's wall time keeps its instant, also in the hour the clocks show twice. A local time the zone's clocks skip
    * when they are put forward is refused: the value stays as it was and the field says why, unless the form has an
    * error of its own for the field. A `date` is stored as `YYYY-MM-DD` and is not converted. A held value that is no
    * date shows empty, with the text as it is stored beside it.
@@ -89,11 +90,12 @@
       onchange(typed);
     } else {
       // The input drops zero seconds (`09:30` for `09:30:00`): compare the instants, not the texts. A value that
-      // stays as it was is not rewritten, so its offset stays the document's.
-      const status = localInputStatus(typed);
+      // stays as it was is not rewritten, so its offset stays the document's. An entry that names the wall time of the
+      // held value keeps that instant, also the later of the two the clocks show twice when they are put back.
+      const status = localInputStatus(typed, held);
       skipped = status.kind === 'nonexistent';
       refused = skipped ? input : null;
-      if (status.kind === 'instant' && status.instant !== localInputToInstant(shown)) {
+      if (status.kind === 'instant' && status.instant !== localInputToInstant(shown, held)) {
         onchange(status.instant);
       }
     }

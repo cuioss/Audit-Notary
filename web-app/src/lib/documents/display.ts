@@ -1,11 +1,12 @@
 /**
  * A value of a document as one plain line, for the places that name a value without a form around it: the two sides of a
  * conflict. A section or a list is told by its size and then spelled out, so that two lists of the same size still read
- * differently and the person can tell which side to keep.
+ * differently and the person can tell which side to keep. The entries of a list and the members of a section are joined
+ * as the language joins a list (`formatList`), never by hand.
  */
 import { fieldLabel } from './categories';
 import { optionOf } from '../forms/texts';
-import { formatDate, formatDateTime } from '../format';
+import { formatDate, formatDateTime, formatList } from '../format';
 import { currentLocale } from '../i18n';
 import { get } from 'svelte/store';
 import { pointerTokens } from '../forms/schema';
@@ -58,24 +59,27 @@ function line(
   if (Array.isArray(value)) {
     const size = t('documents.value.entries', { count: value.length });
     if (value.length === 0 || depth >= SPELLED_DEPTH) return size;
-    const content = value
-      .map((item, index) =>
+    const content = formatList(
+      value.map((item, index) =>
         line(messages, category, kind, `${pointer}/${index}`, item, t, depth + 1),
-      )
-      .join('; ');
+      ),
+      get(currentLocale),
+    );
     return t('documents.value.with-content', { size, content });
   }
   if (typeof value === 'object') {
     const entries = Object.entries(value);
     const size = t('documents.value.group', { count: entries.length });
     if (entries.length === 0 || depth >= SPELLED_DEPTH) return size;
-    const content = entries
-      .map(([key, member]) => {
+    const content = formatList(
+      entries.map(([key, member]) => {
         const at = `${pointer}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
         const label = fieldLabel(messages, category, kind, at);
         return `${label}: ${line(messages, category, kind, at, member, t, depth + 1)}`;
-      })
-      .join(', ');
+      }),
+      get(currentLocale),
+      'unit',
+    );
     return t('documents.value.with-content', { size, content });
   }
   if (typeof value === 'string') {

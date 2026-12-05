@@ -136,7 +136,7 @@ export function dayParts(
 }
 
 /**
- * A list in the words and punctuation of the language: "Read, Edit and Approve", "Lesen, Bearbeiten und Freigeben". A
+ * A list in the words and punctuation of the language: "Read, Edit, and Approve", "Lesen, Bearbeiten und Freigeben". A
  * view never joins a list by hand, so that a language orders and punctuates it its own way.
  *
  * @param items the entries, each already in words

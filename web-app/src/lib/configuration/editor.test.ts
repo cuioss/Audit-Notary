@@ -88,6 +88,42 @@ describe('the editor of the configuration', () => {
     expect(saves).toEqual(['h0', 'h1']);
   });
 
+  it('holds the answer of the server itself, not a deep copy of it', async () => {
+    const answer = readAt('h0', { n: 0 });
+    const saved: ConfigurationSaved = {
+      outcome: 'SAVED',
+      commit: 'h1',
+      at: '2026-11-25T10:00:00Z',
+      applicationVersion: '1.0.0',
+    };
+    const editor = new ConfigurationEditor(word, {
+      getConfiguration: vi.fn().mockResolvedValue(answer),
+      saveConfiguration: vi.fn().mockResolvedValue(saved),
+    } as unknown as ApiClient);
+    await editor.open();
+    // A whole answer is raw state: the editor holds the object the client returned, no proxy that wraps it.
+    expect(editor.read).toBe(answer);
+
+    editor.value = { n: 1 };
+    expect(await editor.save(sends())).toBe(true);
+    expect(editor.saved).toBe(saved);
+  });
+
+  it('does not follow an in-place change of the held baseline, which is replaced whole', async () => {
+    const editor = new ConfigurationEditor(word, {
+      getConfiguration: vi.fn().mockResolvedValue(readAt('h0', { n: 0 })),
+    } as unknown as ApiClient);
+    await editor.open();
+    editor.value.n = 1;
+    expect(editor.dirty).toBe(true);
+
+    // Nobody changes an answer in place; a change made so anyway is not seen, only a replacement is.
+    editor.baseline.n = 1;
+    expect(editor.dirty).toBe(true);
+    editor.baseline = { n: 1 };
+    expect(editor.dirty).toBe(false);
+  });
+
   it('tells it is dirty from an edit in place and from an answer that replaces the baseline', async () => {
     const getConfiguration = vi.fn().mockResolvedValue(readAt('h0', { n: 0 }));
     const editor = new ConfigurationEditor(word, { getConfiguration } as unknown as ApiClient);

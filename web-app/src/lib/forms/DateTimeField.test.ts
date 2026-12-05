@@ -140,6 +140,38 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
     });
   });
 
+  describe('a value in the hour the clocks show twice', () => {
+    // On 31 October 2027 the clocks go back from 03:00 to 02:00: 01:30Z is the later 02:30 in Berlin.
+    const LATER = '2027-10-31T01:30:00Z';
+
+    function renderLater() {
+      const onchange = vi.fn();
+      render(DateTimeField, { label: 'Aware at', format: 'date-time', value: LATER, onchange });
+      return { onchange, input: screen.getByLabelText('Aware at') as HTMLInputElement };
+    }
+
+    it('keeps its instant when the entry is retyped away and back to its wall time', async () => {
+      const { onchange, input } = renderLater();
+      expect(input.value).toBe('2027-10-31T02:30');
+
+      // Half-typed away (the input reads as empty and says it holds no value), then typed back.
+      Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
+      await fireEvent.input(input, { target: { value: '' } });
+      Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: false } });
+      await fireEvent.input(input, { target: { value: '2027-10-31T02:30' } });
+      await fireEvent.input(input, { target: { value: '2027-10-31T02:30:00' } });
+
+      expect(onchange).not.toHaveBeenCalled();
+      expect(screen.queryByText(/does not exist/)).toBeNull();
+    });
+
+    it('takes the earlier instant for another wall time of that hour', async () => {
+      const { onchange, input } = renderLater();
+      await fireEvent.input(input, { target: { value: '2027-10-31T02:45' } });
+      expect(onchange).toHaveBeenCalledWith('2027-10-31T00:45:00Z');
+    });
+  });
+
   it('shows the error of the form in place of its own', async () => {
     const { input } = renderField('This time is not in the year of the incident.');
     await fireEvent.input(input, { target: { value: '2027-03-28T02:30' } });

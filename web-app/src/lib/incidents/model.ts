@@ -286,7 +286,12 @@ export function clockRow(
     needsYou = true;
     detail = t('incidents.clock.over', { span: span(at.getTime() - due.getTime(), 'over') });
   } else {
-    detail = t('incidents.clock.left', { span: span(due.getTime() - at.getTime(), 'left') });
+    const left = due.getTime() - at.getTime();
+    // The time left is floored, so under a minute left is no whole minute: said in words, never as "0 minutes".
+    detail =
+      spanOf(left, 'left').count === 0
+        ? t('incidents.clock.left-under-minute')
+        : t('incidents.clock.left', { span: span(left, 'left') });
   }
   // A deadline never sent that the clock of the page has overtaken before the server says so is already a duty; one with a
   // notice keeps the status the server gave it.
