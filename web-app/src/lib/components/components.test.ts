@@ -320,9 +320,29 @@ describe('the source rules of the kit', () => {
   const usesClassDirective = (source: string) =>
     holdsClassDirective(parse(source, { modern: true }).fragment);
 
-  /** @returns whether the expression is a call of `$state` or of `$state.raw` */
+  /**
+   * The wrappers TypeScript sets around an expression without changing its value: `x as T`, `x satisfies T`, `x!` and
+   * `<T>x`. The parser keeps them in the tree, as only `compile` strips the TypeScript of a script.
+   */
+  const TS_WRAPPERS = new Set([
+    'TSAsExpression',
+    'TSSatisfiesExpression',
+    'TSNonNullExpression',
+    'TSTypeAssertion',
+  ]);
+
+  /** @returns the expression inside every TypeScript wrapper around it */
+  const unwrapped = (expression: unknown): unknown => {
+    let node = expression as { type?: unknown; expression?: unknown } | null;
+    while (node && typeof node.type === 'string' && TS_WRAPPERS.has(node.type)) {
+      node = node.expression as typeof node;
+    }
+    return node;
+  };
+
+  /** @returns whether the expression, inside any TypeScript wrapper, is a call of `$state` or of `$state.raw` */
   const callsState = (expression: unknown): boolean => {
-    const call = expression as {
+    const call = unwrapped(expression) as {
       type?: unknown;
       callee?: { type?: unknown; name?: unknown; object?: { name?: unknown }; property?: { name?: unknown } };
     } | null;
@@ -340,8 +360,8 @@ describe('the source rules of the kit', () => {
    * @param node a node of the tree the Svelte parser builds, or a list of them
    * @param names the names found so far
    * @param seen the nodes already looked at, so that a reference back up the tree ends the walk
-   * @returns the names a `let` declares with `$state` or `$state.raw` as the initializer of their own declarator: in
-   *   `let a = $state(0), b;` that is `a` and not `b`
+   * @returns the names a `let` declares with `$state` or `$state.raw` as the initializer of their own declarator, also
+   *   inside a TypeScript assertion: in `let a = $state(0), b;` that is `a` and not `b`
    */
   const stateLets = (node: unknown, names = new Set<string>(), seen = new WeakSet<object>()) => {
     if (node === null || typeof node !== 'object' || seen.has(node)) return names;
@@ -430,6 +450,22 @@ describe('the source rules of the kit', () => {
         planted('let count = 0, element$: HTMLElement | undefined = $state();', 'element$'),
       ),
     ).toEqual(['element$']);
+    // The parser keeps the TypeScript of the script: a call wrapped in an assertion is still a call of `$state`.
+    expect(stateRefs(planted('let element = $state() as HTMLElement | undefined;'))).toEqual([
+      'element',
+    ]);
+    expect(
+      stateRefs(planted('let element = $state.raw(null) satisfies HTMLElement | null;')),
+    ).toEqual(['element']);
+    expect(stateRefs(planted('let element = $state<HTMLElement>()!;'))).toEqual(['element']);
+    expect(stateRefs(planted('let element = <HTMLElement | undefined>$state();'))).toEqual([
+      'element',
+    ]);
+    expect(
+      stateRefs(planted('let element = ($state() as unknown) as HTMLElement | undefined;')),
+    ).toEqual(['element']);
+    expect(stateRefs(planted('let element = undefined as HTMLElement | undefined;'))).toEqual([]);
+    expect(stateRefs(planted('let element = document.body!;'))).toEqual([]);
   });
 
   /**
