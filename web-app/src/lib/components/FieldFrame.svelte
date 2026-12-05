@@ -1,10 +1,13 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
+  import { announce } from '../shell/announcer.svelte';
   import { uniqueId } from './uniqueId';
 
   /**
    * The help and the error of a field whose control has no label of its own: a switch, a table. The control stands
-   * first, the help under it, the error last; the control gets the ids it must name in `aria-describedby`.
+   * first, the help under it, the error last; the control gets the ids it must name in `aria-describedby`. An error that
+   * comes to show while the focus has already moved on (the person left the field) is read nowhere by itself, so a newly
+   * shown or changed error is said politely through the announcer, once; an error that goes is not.
    */
   interface Props {
     /** One or more lines of help. */
@@ -28,6 +31,16 @@
       .filter(Boolean)
       .join(' ') || undefined,
   );
+
+  /**
+   * The error said last: the same error drawn again is not said twice, and one the field is drawn with is part of the
+   * page as it comes, not a change.
+   */
+  let said: string | null = untrack(() => error);
+  $effect(() => {
+    if (error && error !== said) announce(error);
+    said = error;
+  });
 </script>
 
 <div class="frame" data-testid={testId}>
