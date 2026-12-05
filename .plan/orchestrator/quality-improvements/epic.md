@@ -340,6 +340,54 @@ design question is answered. Later quality sources (further audits, review findi
   Residue folded into PLAN-11 (eight forms-kit points: live region, lost first click, toggle focus, the wizard's cleared failure banner, test strength, two doc sentences, one e2e flake, one decline) and
   PLAN-04 (three Standing Constraints: `toHaveLength`, the observed red run, the consumers of shown errors). 17 candidate messages → 10 new lessons (`2026-12-04-07-001..010`, one of them the
   orchestrator's own) and five recurrence notes. The same four failing invocations as PLAN-02 came back: the quoted-invocation fix is still not in the workflow text.
+- 2026-12-05 — PLAN-11 `residue-collector` ANALYZED and landed in the ledger (the operator's word 'Plan 11 landed … Analyze and land'): #101 `b8ab9f1`, 82 files, merged through the merge queue; `landings/PLAN-11.md`. Three-layer read (one level-3 leaf): layer 1 three major (the spec contradicts itself on the wizard state; the lint Done-when and the `:global` sequencing premise cannot hold), layer 2 five deliverables traced and four collected entries not met (PLAN-05 c and g, PLAN-04 d, the date-time away-and-back), layer 3 no blocker or major, six minors. Provider re-read: 0 threads, 0 body findings, Sonar 0 on #101, both Sonar issues of this epic CLOSED on `main`; #82, #87 and #98 are still open at the provider (the operator's). Incomplete landing again (ninth): recurrence on lesson `2026-12-05-22-001`. 16 inbox messages: 11 promoted to lessons, 4 folded as recurrences, 1 folded into PLAN-12 (changed lines, not files, bind the PR size). Six Watches retired on positive accounts, one Watch added ('PLAN-11 residue'). Nothing emitted: PLAN-12 waits for `/e2e-sweep-findings` (the operator's session) and the default-target CI dispatch. The wizard-state question is handle-open item 8.
+- 2026-12-05 — Handle-open item 7 decided on the operator's word ('1', my confidence 70, put to the operator). By the orchestrator before the question, above the threshold and re-read: two stale 'PLAN-11 has not started' markers corrected to 'running', and the missing keep marker added to the Weakened-assertions Watch; the other 12 marked entries wait on something outside this session and stay open. On the operator's word: the Open Defect 'Incomplete landing' (eight landings, producer fix is plan-marshall's) is RETIRED to `history.md` and filed as local lesson `2026-12-05-22-001` for the `lessons` verb.
+- 2026-12-05 — Handle-open item 6 decided on the operator's word ('1', my confidence 65, put to the operator): the mock masking question is ANSWERED NO and its Watch is RETIRED to `history.md`. The rule in `web-mock/README.adoc:500-503` stands as the contract; `MockEngine.java:774` masks `password` and `j_password`; no request of the web app sends another credential. Reopen trigger: a request that sends a credential under another member name or in a query string. No repository edit.
+- 2026-12-05 — Handle-open item 5 decided on the operator's word ('1 and use skip-bot-review for the pr', my confidence 70, put to the operator): the architecture-data Watch gets its repository fix as PR #102 (docs only, label `skip-bot-review`, one new file `doc/developer/test-impl-mapping.adoc` with one row for `web-app/src/lib/`). The orchestrator wrote that file only because the operator asked for the PR; it is not a plan and the file is not in any staged spec. Open until #102 merges and PLAN-12's outline shows the validator silent for a `web-app/src/lib/` pair. Before PLAN-12 is emitted: check that #102 is merged.
+- 2026-12-05 — Handle-open item 4g decided on the operator's word ('1', proposal 1, my confidence 75, below the threshold, so it was put to the operator): the Watch 'PLAN-06 `-T 1C` and the 15 s timeout' is RETIRED and relocated to `history.md`. The question it waited on (a read of the suite at a load of 40 or more) was NOT answered and the history entry says so. The last readings: rights tests 437 and 1,354 ms, slowest test 1,809 ms at a load of 12.7 to 17.5 (PLAN-05); the load today is about 15. Trigger, unchanged from item 3a: a Vitest test that times out or runs above 7.5 s in a CI run or at a load of 40 or more stages the `forms/` plan; the default-target CI dispatch (item 4a) adds a read on CI's own load.
+- 2026-12-05 — Handle-open item 4f decided BY THE ORCHESTRATOR (confidence 91, above 90): the Watch 'PR #78 merged without a bot review' is RETIRED on a positive account and relocated to `history.md`: the later PRs larger than #78 (#94 and #98)
+  got CodeRabbit's review and needed no override; Sourcery's size refusal on #94 did not stop the merge.
+- 2026-12-05 — Handle-open item 4e decided BY THE ORCHESTRATOR (confidence 92, above the threshold of 90; claims re-read this run): the Watch 'Local e2e runs' is RETIRED on a positive account and relocated to `history.md`. Its three asks are
+  answered: PLAN-09 decided load or race (`landings/PLAN-09.md:21,44-46`), PLAN-01 recorded its run (1018 of 1020, `landings/PLAN-01.md:46,75`), PLAN-02 recorded its run (1005 passed; the counts are the lane's, not re-run). The stability of the
+  default e2e target moves to the CI baseline run (item 4a).
+- 2026-12-05 — Handle-open item 4d decided BY THE ORCHESTRATOR on the operator's delegation ("you decide both now and record"; confidence 60, below the threshold of 90, so the decision rests on the delegation, not on the orchestrator's
+  own confidence): owner points 169 and 170 get no plan; the long-address break and the add button's wording become owed points of PLAN-13 (findings with captures); "no up/down moving for a set" stays an accepted limit. If PLAN-13 names
+  a defect, a small plan follows. Not re-read: the add label's wording.
+- 2026-12-05 — Handle-open item 4c decided (operator answered "1"): owner point 168 (fold the configuration page) is added to PLAN-13's owed points (measured height at 1440 and 390 px, which sections to fold with the `Disclosure` heading variant,
+  `components/Disclosure.svelte:10-22`, on `main` and unused by `ConfigurationView`); no fold plan staged. A fold plan would follow PLAN-11, PLAN-12 and PLAN-13 (all edit or look at that view).
+- 2026-12-05 — Handle-open item 4b decided (operator answered "1"): owner point 165, the sweep coverage, stays as it is; the premise that the sweep slows the default run is out of date (own target since PLAN-08). Nothing staged; the phone pass
+  in the `phone` project is revisited after the sweep is green.
+- 2026-12-05 — Handle-open item 4a decided (operator answered "1"): the default e2e target is dispatched ONCE in CI by the operator after PLAN-11 merges and the sweep fix is in; the cadence (merge queue, nightly, or on demand only) is decided
+  from that run. The Watch 'Playwright in CI' had a stale premise (it said no CI job runs the default target; `e2e-sweeps.yml` takes it on `workflow_dispatch`, never dispatched) and is corrected; 'Full end-to-end baseline' is re-scoped to the same run.
+  Nothing staged. Owner point 165 (the sweep coverage) is next.
+- 2026-12-05 — Handle-open item 3b decided (operator: "add it to #12"): the local e2e port isolation is DELIVERABLE 5 of PLAN-12 (`corpus append-deliverable`; PLAN-12 has 5 deliverables, under the guard of about 6). A derived
+  per-worktree offset for the default ports (explicit settings, CI and the main checkout unchanged), in `web-e2e/tests/helpers/ports.js`, `playwright.config.js`, `README.adoc` and `scripts/guard-ports.js`: 4 files that no live plan holds
+  (the cross-check lists them against archived plans only), so no new overlap with PLAN-11. Rationale for proceeding unsplit: a different theme from the kit sweep, but small, and in a pull request of its own as the spec says. Done-when lint
+  0 findings. Read for this: `ports.js`, `playwright.config.js`; NOT read: `guard-ports.js`, `run-shards.js`, `stop.sh` (a hypothesis in the spec). The Watch 'Local e2e ports' is marked in place and stays open until it lands.
+- 2026-12-05 — Handle-open item 3a decided (operator answered "1"): the form kit's cost in the rights test gets NO plan now. The Watch carries a trigger: a `forms/` plan is staged only when the rights test, or any test, times out or
+  runs above 7.5 s in a CI run or in a run at a load of 40 or more. Nothing staged, nothing emitted; the "not shown at a load of 40 or more" remains as recorded in `landings/PLAN-10.md`. The local e2e port isolation (3b) is next.
+- 2026-12-05 — Handle-open item 2 decided (operator answered "1"): ONE critique plan after PLAN-12. STAGED, not emitted: PLAN-13 `screenshot-critique` (`plans/PLAN-13-screenshot-critique.md`, 3 deliverables, `Depends on: PLAN-12`):
+  the design skill's § 6 loop (1440, 1024, 390 px, light and dark, en and de) over the canonical views of `sweep-views.js`, the owed points (UA-110 at 390 and 1024, the margin column, the `DateTimeField` zone hint, the blur-then-live
+  layout shift, PLAN-12's "not seen" list) answered seen-fine, seen-defect or not-seen, a finding per defect through the inbox, and a record under `doc/development/`. It REPORTS and changes no source. Reason for after PLAN-12:
+  PLAN-12 changes the kit and about 30 views. Read at staging: the design skill names Claude in Chrome or a Playwright script as the capture, so a plan run has a way to capture; whether the browsers are installed in the plan's
+  environment is a verify-at-outline claim, not read. Done-when lint 0 findings, surface `declarative` (2 paths, both hypotheses). The orchestrator took no screenshot.
+- 2026-12-05 — Handle-open item 1 decided (operator answered "1"): the red `E2E Sweeps` on `main` are handled by `/e2e-sweep-findings`, run after PLAN-11 merges and before PLAN-12 is emitted (PLAN-11's surface holds the two
+  sweep files, so one writer at a time). No plan is staged for it and PLAN-11 is not widened; the Open Defect is marked in place and stays open until a sweep on `main` is green. The orchestrator does not run the skill.
+- 2026-12-05 — Inbox drained (operator: "drain"): one mid-flight `finding` from the running PLAN-11 (`plan-11-residue-collector-001`), read against `main` `743346d`, then archived. PLAN-11 reports ONE pull request of 77 files and
+  the operator's answers inside it (split, option A; the red sweep test, option A). STAGED, not emitted: PLAN-12 `kit-api-sweep` (`plans/PLAN-12-kit-api-sweep.md`, 4 deliverables, 39 declared paths, `Depends on: PLAN-11` because
+  43 of its paths overlap PLAN-11's live plan): the `Button`/`Link`/`Notice` capabilities and the 58 `:global(.btn|.chip|.link)` reach-ins of 18 views (UA-052), the `join(', ')` sites through `formatList`, four breakpoint rules
+  confirmed as layout, and the three scope pickers' focus (with `reset: false`, not the dead `data-sveltekit-keepfocus`). Read, not parroted: the 32 rules in PLAN-03's 9 views match; PLAN-04's views carry 26 in 9 views by my grep
+  against the message's 27 in 10 (reconcile at outline); the `join` sites of the 13 named hold, and FIVE MORE sit in PLAN-03's views plus four logic modules (the spec says the outline decides each); `reasonAlign` and `formatList`
+  exist on `main`. Declined by the plan, kept: PLAN-05 (h) (the left set only shows more errors), the form kit's 46 % of the rights test (a plan for `forms/` only if staged), the browser-only items (to the critique). The sweep stays
+  with `/e2e-sweep-findings`. ONE POINT DOES NOT HOLD AS WRITTEN: the plan declined the wizard's `values` and `data` as deep `$state` because they are "edited in place", but `threats/wizard.svelte.ts` only ever reassigns them whole
+  (`:244,245,294,298,311,315,325`); consumers (`RecipeWizardSheet`) were not read, so the question stays OPEN, not decided, and it is item 8 of the deferred handle-open list. [Re-read in the handle-open run of the same day, `main` `743346d`:
+  every non-test use of `values` and `data` in `wizard.svelte.ts` and `RecipeWizardSheet.svelte` is a read or a whole replacement; the only in-place writes (`RecipeWizardSheet.svelte:234,235`) are on a fresh local object that
+  `wizard.setData` then takes whole. So "edited in place" is not borne out in those two files. Not read: whether a kit component mutates a value it is handed (`:401` passes one to the form). The choice what to do with it is the
+  operator's: PLAN-11 is running and its spec is not edited.] PLAN-11's spec also carries both statements (the cleanup
+  block (a) and the "Not collected, on purpose" entry), which contradict each other; PLAN-11 is running and its spec is not edited. Nothing else changed: PLAN-11 stays `running`, the other items stay open.
+- 2026-12-05 — Handle-open paused by the operator: "so we start it now, and do the follow-ups later". PLAN-11 starts now, before the remaining handle-open items; nothing was decided about them and every one stays OPEN
+  as recorded (the red sweeps on `main`, the screenshot critique with UA-110, the forms-kit and local-e2e port plans, the e2e coverage choices, the architecture data, the mock masking question, the Watches with keep markers). The red sweep
+  is therefore not fixed before PLAN-11 and the release stays blocked on it; PLAN-11 is not widened for it. Presented again after PLAN-11 lands. `launched` and `running` are recorded when the operator confirms the start.
 - 2026-12-05 — Cleanup and handle-open before PLAN-11 starts (operator's request: "does the plan contain all open issues"). Cleanup: corpus 1 row, 1 spec (PLAN-11, staged); 13 claims re-grounded at `87e129d`, 12 verdicts persisted (11 corroborated, 1 unverifiable: the 56 px
   bottom-bar reservation on desktop needs a browser; claim 11 corrected: `state.conflict` is an icon name, the sentence key is `save.conflict`), the 13th is the verify-first clause; surfaces 50 paths, 0 unresolved; Done-when lint 0; skills `emit_allowed`; compaction run. Handle-open (threshold 90, knob): inventory 1 defect,
   27 watches, the anchor's operator questions and the landings' follow-ups. DECIDED by the orchestrator (re-read this run): retired the PR-size watch, the CodeRabbit watch, PLAN-06 Done-when 3 (merge-queue run 47512150433) and the first-sweep entry; marked carried by PLAN-11 the two Sonar entries, the unanswered
@@ -359,28 +407,14 @@ design question is answered. Later quality sources (further audits, review findi
 
 ## Open Defects
 
-- Incomplete landing `plan-06-build-pipeline-duration-011.md` (`landing-check`: `complete: false`): the required keys
-  `unresolved_review_threads`, `review_body_findings_total` and `review_body_findings_handled` were `unknown` — no
-  finalize step records them as facts (the lane says so itself). The landing was reconciled as far as it goes; the
-  analysis re-read the three numbers from the provider (0 threads, 4 body findings, `handled` not re-verified — see
-  `landings/PLAN-06.md`, Routing). The producer fix is a plan-marshall matter (finalize steps recording the review
-  counts), not this epic's. Recurred in `quality-improvements-plan-08-e2e-duration-014.md` (2026-12-01, same three keys
-  `unknown`; merged without a bot review, so there was nothing to count): folded here, not a second entry. Recurred a
-  third time in `plan-02-logic-modules-020.md` (2026-12-03: `unresolved_review_threads`, `review_body_findings_total`,
-  `review_body_findings_handled`, `sonar_open_new_issues` and `effort` all `unknown`; the manifest carried no
-  `review-gate` and no Sonar step). The orchestrator re-read the numbers from the provider: 0 threads, 0 body findings,
-  Sonar one open CRITICAL (see Watches). Folded here, not a fourth entry. Recurred a fourth time in
-  `quality-improvements-plan-01-shared-kit-010.md` (2026-12-03: `effort`, `review_body_findings_total`,
-  `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; the counts describe PR #87 only): folded here too.
-  An eighth time in `plan-04-views-samm-incidents-threats-011.md` (2026-12-05: `effort`, `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues` `unknown`; no `review-gate` and no Sonar step in the manifest; the provider read 0 threads, ONE undisposed review-body finding and 0 Sonar issues on #98): folded here too. A seventh time in `plan-03-views-documents-directory-004.md` (2026-12-04: `effort`, `review_body_findings_total`, `review_body_findings_handled` `unknown`, `sonar_open_new_issues` `n/a`; no `review-gate` and no Sonar step in the manifest; the provider read 0 threads, 0 body findings, Sonar 0 on #94): folded here too. A sixth time in `plan-05-validation-timing-018.md` (2026-12-04: the same three keys `unknown`; `sonar_open_new_issues=0` was read through the SonarQube MCP by the plan, not by a finalize step; the provider read 0 threads, 0 body findings, Sonar 0 on #93): folded here too. A fifth time in `plan-10-rights-test-under-load-010.md` (2026-12-03: the same four keys `unknown`, the manifest had no Sonar
-  step; the provider read 0 threads, 0 body findings and 0 Sonar issues on #88): folded here too. Eight landings in this epic
-  carried the gap; the producer fix (finalize recording the review and Sonar counts) is a plan-marshall matter, not this epic's.
-  [keep: open_item — the producer fix (finalize recording the review and Sonar counts) is plan-marshall's and not made; eight landings carried the gap]
+> ↪ Archived to history.md § "Incomplete landings — the landing-check keys left unknown (retired 2026-12-05)" — the producer fix is plan-marshall's; filed as local lesson `2026-12-05-22-001` for the `lessons` verb
 - Red `E2E Sweeps` on `main` (read 2026-12-05, `gh run list --workflow e2e-sweeps.yml --branch main`): every completed run since `bb31b9f` (2026-12-03) is `failure` — `bb31b9f`, `2a8f132`, `fe6a168`, `81909e5`, `dde328c`, `0edcd5f`; the run on `df79aec` was still running. In the four runs read (`fe6a168` to `0edcd5f`) the same two tests
   fail each time (`web-e2e/tests/a11y-sweep.spec.js:146`, "the keyboard": `categories at /categories (workshop)` and `catalogs at /catalogs (workshop)`; `helpers/a11y.js:312` "controls the Tab key does not reach", 14 stops, the shell controls from "Skip to content" to "Sign out" missed),
   1,232 pass. It predates PLAN-05, 03 and 04 (red at `fe6a168` already, and the tests of `bb31b9f` and `2a8f132` were not read), so the cause lies in PLAN-09, PLAN-01, PLAN-02 or PLAN-10, which landed after the last green run (`5c35a99`, 2026-12-01); not bisected. The release runbook
   requires a clean sweep result, so no release can be made. The handler is the project skill `/e2e-sweep-findings`; the orchestrator runs no builds and fixes nothing. [open 2026-12-05: the operator decides who takes it — Decisions 2026-12-05]
-  [keep: open_item — open and in no plan: the operator chooses who takes it]
+  [Decided 2026-12-05 (operator, handle-open item 1): run `/e2e-sweep-findings` AFTER PLAN-11 merges and BEFORE PLAN-12 is emitted; PLAN-11's surface holds `a11y-sweep.spec.js` and `helpers/a11y.js`, so one writer at a time.]
+  [carried 2026-12-05: PLAN-11 merged as #101 and left `helpers/a11y.js` and `a11y-sweep.spec.js` unchanged (re-read); the operator started `/e2e-sweep-findings` in a separate session]
+  [keep: open_item — owner: the operator, who runs `/e2e-sweep-findings` once PLAN-11 has merged; the latest sweep on `main` after PLAN-11 shows what is left]
 
 The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the finding-to-plan map is in each spec.
 
@@ -391,14 +425,16 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   Decisions, handle-open watches] [2026-12-03: PLAN-01 landed; neither its landing message nor the three-layer read
   records the 390/1024 check, so the question is OPEN — not shown; the owner sees it in the screenshot critique, which
   was not run]
-  [keep: open_item — not shown by reading; the owner sees it in the screenshot critique, which was not run]
+  [Decided 2026-12-05 (operator, handle-open item 2): PLAN-13 `screenshot-critique` is staged and takes UA-110 (at 390 and 1024), the margin column and the owed critique of PLAN-01 to PLAN-05 and PLAN-12.]
+  [keep: open_item — not shown until PLAN-13 runs, after PLAN-12; PLAN-13 is staged, not emitted]
 > ↪ Archived to history.md § "PLAN-01 and PLAN-04 — the PR-size watch (retired 2026-12-05)" — every PR of PLAN-01 (78, 72, 39, 18 files) and PLAN-04 (4 and 63) re-read; the cap stands as a PLAN-11 constraint
 - Full end-to-end baseline (from the bootstrap report, 2026-11-30): the full e2e suite was never run end to end on
   #62's final head (2 of 2123 failed — a load timeout and a browser crash that left 111 phone tests unrun). `main`
   carries that code unchanged, so one full run on `main` before PLAN-01 or PLAN-02 lands is the baseline their
   landings compare against. The operator's run (the orchestrator runs no builds): the `e2e` canonical command of
   `CLAUDE.md`. Closes when the run is recorded here.
-  [keep: open_item — the operator's run was never recorded; presented 2026-12-05]
+  [Re-scoped 2026-12-05 (handle-open item 4a): the comparison it was for (before PLAN-01 and PLAN-02 land) is gone, both landed. The baseline is now the CI run of the default target dispatched after PLAN-11 and the sweep fix (see 'Playwright in CI'); it closes when that run is recorded here.]
+  [keep: open_item — closes when the dispatched default-target run is recorded]
 > ↪ Archived to history.md § "PLAN-01 to PLAN-05, PLAN-10 — the CodeRabbit rate-limit watch (retired 2026-12-05)" — no quota stop after PLAN-10; reviews listed on #93, #94 and #98
 - Unanswered review items (2026-12-03, PLAN-01): #82 merged with one unresolved CodeRabbit thread
   (`web-app/src/lib/components/Dialog.svelte:80`, "accepted announcements can be lost when a dialog closes during the
@@ -406,67 +442,39 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   (`coderabbit/additional-1`). The orchestrator does not post to a pull request: the reply and the resolution are the
   operator's. The leaf reads the thread's mechanism as real but deliberate and tested (`shell.test.ts:388-425`, not
   re-read). [carried 2026-12-05: re-read at the provider, #82 has 1 unresolved thread and #87 and #98 read `body_findings_undisposed` (`coderabbit/additional-1`); the replies are the operator's (the orchestrator posts nothing) and PLAN-11's Done-when asks for all three — Decisions 2026-12-05 (cleanup and handle-open)]
+  [carried 2026-12-05 after PLAN-11 (#101): re-read at the provider, #82 has 1 unresolved thread, #87 and #98 read `body_findings_undisposed`; PLAN-11 could not post, the replies stay the operator's]
   [keep: open_item — the replies at the provider are owed by the operator]
-- Sonar (2026-12-03, PLAN-01): #82 merged with one open MINOR, `AaI7Bt_H4ZwFvnaUeQS1` (`typescript:S7755`,
-  `web-app/src/lib/shell/announcer.svelte.ts:46`, `scopes[scopes.length - 1]`; `.at(-1)` needs a fallback to type-check);
-  #84, #86 and #87 read 0. With the PLAN-02 CRITICAL (`period.ts:81`) two open issues sit on `main` from this epic. [carried 2026-12-05: `AaI7ExQsKlemeWcGpcLH` (S7755, `announcer.svelte.ts:46`) is OPEN on `main` in the SonarQube MCP; PLAN-11 deliverable 1 — Decisions 2026-12-05 (cleanup and handle-open)]
-  [keep: open_item — OPEN on main until PLAN-11 deliverable 1 lands]
-- PLAN-01 and PLAN-02 residue (2026-12-03): announcer drops text written into a closing dialog and `announce('')` leaves
-  pending text; `SaveState` never speaks `conflict`; `focusAfter` and `RowEditor.firstField` can pick an unfocusable element;
-  UA-026, UA-119, UA-120 have no test; most stylelint bans have no self-test and the disable-reason rule is convention; a
-  stale `TrendLine` disable reason; the PLAN-02 list in `landings/PLAN-02.md`. [2026-12-03: `firstField` is PLAN-05
-  deliverable 2; everything else is collected in PLAN-11 (staged), which also takes the open findings of the next landings.] [carried 2026-12-05: PLAN-11 deliverables 1 to 5 and the Collected Issues; one miss found and folded (the wizard's deep `$state`, `threats/wizard.svelte.ts:66,69`) — Decisions 2026-12-05 (cleanup and handle-open)]
-  [keep: open_item — carried by PLAN-11, which has not started]
-- PLAN-06 landing (2026-11-30): `integration-tests/README.adoc:8-9` still says CI runs the lane "on pull requests", and
-  the Targets table of `doc/development/README.adoc:156-170` has no head column and one stale sentence (`:167-169`).
-  Both are repository doc edits — by the next plan that touches `integration-tests/` or `doc/development/`, or by hand. [carried 2026-12-05: still stale at `main` (`integration-tests/README.adoc:9`, `doc/development/README.adoc:200-202`; the workflow triggers `merge_group`, `push` and `workflow_dispatch`); folded into PLAN-11 — Decisions 2026-12-05 (cleanup and handle-open)]
+> ↪ Archived to history.md § "Sonar — PLAN-01's S7755 on the announcer (retired 2026-12-05)" — S7755 `AaI7ExQsKlemeWcGpcLH` (`announcer.svelte.ts:46`) reads CLOSED on `main` in the SonarQube MCP, re-read 2026-12-05 after PLAN-11 (#101)
+> ↪ Archived to history.md § "PLAN-01 and PLAN-02 residue (retired 2026-12-05)" — PLAN-11 (#101) landed: the leaf traced every listed point to code and a test (announcer, `SaveState` `conflict`, `focusAfter`, UA-026/119/120 guards, stylelint bans, `Tre
+> ↪ Archived to history.md § "PLAN-06 — the stale lane statements in two READMEs (retired 2026-12-05)" — PLAN-11 (#101) fixed both: `integration-tests/README.adoc:8-9` now says the lane runs in the merge queue, on a push to `main` and on a manual dispatch, not on pull reques
 > ↪ Archived to history.md § "PLAN-06 — Done-when 3, the integration lane runs no upstream tests (retired 2026-12-05)" — shown by the merge-queue run 47512150433 of #98
-- PLAN-06 landing (2026-11-30): `-T 1C` (`.mvn/maven.config`) applies to every build, the quality gate included, and
-  `testTimeout: 15_000` has a 1.76× margin over the slowest test, which the README measures at a 1.7× slowdown under
-  load. Not shown by reading; watch for a flaky Vitest timeout (`editors.test.ts`, 200 rows) or a race in a parallel
-  `-Ppre-commit` run at the next landings of PLAN-01 and PLAN-02; retire after both are clean. [2026-12-01: the timeout
-  OBSERVED — six runs of PLAN-08, 13 files, 16 to 44 s against 15 s; 2026-12-02: PLAN-09 landed (#79), failures under
-  load 12 → 1 (the rights test of `configuration.test.ts`, a residual); 2026-12-03: PLAN-02's pre-push gate saw 4
-  configuration-view tests time out at 15 s at a load of about 81 (1.4 to 2.2 s alone), the re-run was green and CI was
-  green on #81; 2026-12-03, PLAN-10 landed (#88): five full runs at a load of 12.6 to 17.6, none timed out, the slowest test at most
-  2,260 ms, the rights test at most 1,646 ms; NOT shown at a load of 40 or more (the base's own run at 85 to 97 had met the 5 s
-  line at 4,848 ms, so the Done-when did not separate base from head); retire after PLAN-05 changes the form kit and the suite is
-  read at a load of 40 or more once. 2026-12-04, PLAN-05 changed the form kit (#93): the rights tests 437 and 1,354 ms and the slowest test 1,809 ms at a load of 12.7 to 17.5;
-  still not read at 40 or more]
-  [keep: open_item — not read at a load of 40 or more]
+> ↪ Archived to history.md § "PLAN-06 — `-T 1C` and the 15 s timeout (retired 2026-12-05)" — the read at a load of 40 or more was never taken; the trigger lives in item 3a's `forms/` plan, not here
 - Owner point 165 (bootstrap report): the accessibility sweep adds about 20 minutes to the full e2e run, and its phone
   pass runs at 390 px in the desktop project, not the touch-emulated phone project. The speed-up
   is PLAN-08 (staged 2026-11-30, no test dropped); the coverage choice is still the owner's: drop the German-light
   pass, run the phone pass in the phone project, or both — a small plan after PLAN-08 once the owner chooses.
-  [keep: open_item — the owner's coverage choice]
+  [Decided 2026-12-05 (operator, handle-open item 4b: "1"): keep the sweep coverage as it is (the German-light pass stays, the phone pass stays in the `sweeps` project at 390 px). The speed premise is out of date: since PLAN-08 the sweeps are a target of
+  their own (`playwright.config.js:12-14`), run after a merge and non-gating, 38 to 42 minutes in CI, not part of the default run. Revisit the phone pass in the `phone` project (Pixel 7) after the sweep is green.]
+  [keep: open_item — only the phone-pass question, revisited after the sweep is green]
 - Playwright in CI (2026-11-30): the full end-to-end suite runs nowhere in CI (`skipPlaywrightTests` is `true` unless
   `-Pe2e`; no workflow names it), so the 4:59 pull-request path and the Web E2E rows of the Build duration section say
   nothing about its ~2,240 tests, and nothing gates them but the local runs of the plans. Where it should run (merge
   queue, nightly, on demand) adds a lane and cost: the owner's decision, not PLAN-08's. Closes when decided. [2026-12-01: part answered by the operator in PLAN-08 — the sweeps
   run in `E2E Sweeps` on `main` after a merge, non-gating; the default target (about 18 min floor in CI) still runs in no
   CI job — still the owner's decision]
-  [keep: open_item — the owner's decision where the default e2e target runs in CI]
+  [Corrected 2026-12-05 (handle-open item 4, re-read on `main` `743346d`): "runs in no CI job" is out of date. `e2e-sweeps.yml` takes a manual `workflow_dispatch` with `target` default (`-Pe2e`), sweeps or both, each in its own job; a push runs the
+  sweeps only (`:63-65`). `gh run list --workflow e2e-sweeps.yml --event workflow_dispatch` lists NO run: the default target has never run in CI. The sweep runs take 38 to 42 minutes (11:05 to 11:46 on 2026-12-05).]
+  [Decided 2026-12-05 (operator, handle-open item 4a: "1"): dispatch the default target ONCE in CI (`gh workflow run e2e-sweeps.yml -f target=default`, the operator's) after PLAN-11 merges and the sweep fix is in, then decide a merge-queue or nightly lane from that run's duration and flake rate. No workflow change is staged.]
+  [keep: open_item — the cadence is decided after the dispatched run is recorded]
 > ↪ Archived to history.md § "PLAN-08 — the first E2E Sweeps run on main (retired 2026-12-05)" — run 46702737918 completed/success; the later red runs are an Open Defect
-- PR #78 merged without a bot review (2,281 changed lines; Sourcery's cap is 150,000 characters, CodeRabbit was off by the
-  operator's label). The operator's ruling stands; for later large e2e or infrastructure PRs of this epic, split below
-  the cap or state the `skip-bot-review` exception in the spec so the barrier needs no override. Re-check at the next
-  landing.
-- Local e2e runs (2026-11-30): two runs had 4 and 9 failures at 55 % and 75 % progress and took 5 to 14 s for tests that
-  take 3 s, while both daemon slots and the machine were shared. PLAN-08 took no idle baseline (the operator
-  dropped the serial run); in its 4-shard local run 3 non-sweep tests failed and sweep tests took 6 to 33 s each;
-  PLAN-09 deliverable 3 decides load or race; PLAN-01 and PLAN-02 re-run the suite after PLAN-08 and record their failures.
-  [2026-12-02: decided by PLAN-09 — `samm.spec.js:98` and `incidents.spec.js:1355` were races, fixed; `documents.spec.js:762`
-  passed 5 of 5 alone, load. Two of five sharded e2e runs were made and neither finished cleanly at a load of about 40:
-  PLAN-01 and PLAN-02 record theirs. 2026-12-03, PLAN-02 (#81): the final sharded run passed 1005; earlier local runs used
-  a deviating command and ports 5373/7620; four sweep tests (three a11y, one theme) failed once under load and passed
-  alone (13/13); PLAN-01 still records its own.]
-  [keep: open_item — presented 2026-12-05, no decision]
+> ↪ Archived to history.md § "PR #78 — merged without a bot review (retired 2026-12-05)" — later larger PRs (#94, #98) got CodeRabbit's review; no override was needed
 - Residual (2026-12-02, PLAN-09): the rights test of `views/configuration/configuration.test.ts` can still time out at a
   load of about 40 (19 to 26 s; 15.5 s alone). Its time is the two row-editor dialogs and the save of the whole form;
   a fix is a component-side or concurrency change, outside PLAN-09. Staged as PLAN-10 (2026-12-02). CI is green. [2026-12-03: PLAN-10
   landed a test-side fix; the form kit's open and save, 46 % of the test, is the part left, and a change of `forms/` is its only
   remedy (`landings/PLAN-10.md`).]
-  [keep: open_item — the form kit's open and save, 46 percent of the rights test, is the operator's call (forms/ plan or none)]
+  [Decided 2026-12-05 (operator, handle-open item 3a): no `forms/` plan now. TRIGGER: stage one only when the rights test, or any test, times out or runs above 7.5 s in a CI run or in a run at a load of 40 or more. Last figures read: rights test 437 and 1,354 ms, slowest 1,809 ms (PLAN-05, load 12.7 to 17.5).]
+  [keep: open_item — no plan staged; the trigger above stages the `forms/` plan (the form kit's open and save, 46 percent of the rights test at load 27.5, SchemaForm 75 to 80 percent of a warm open)]
 - Architecture data (2026-12-02, PLAN-09 messages 003 and 004): the `documentation` module has no `module_testing`
   profile, and a web-app test (module `audit-notary-web-app-maven`) paired with a web-app component
   (`audit-notary-web-app-npm`) is flagged by the test/impl validator because there is no row in
@@ -475,38 +483,31 @@ The accepted findings of the UI audit are owned by PLAN-01 to PLAN-04; the findi
   edit by the next plan that touches the architecture data, or by hand. [2026-12-03: recurred in PLAN-02 (message 004):
   the outline cannot name test files that pin changed wording, because `.svelte` and test content is outside the
   architecture content search; 14 such tests were scope creep. Folded here and in lesson `2026-12-03-07-001`. 2026-12-04: a third time in PLAN-05 (message 016): every dispatched leaf reported the same gap, a missed third `FormContext` provider and a missed wizard consumer both sit in `.svelte` files; lesson `2026-12-04-07-009` names the producer fix (index `.svelte`, settle which of three modules owns the `.ts` tests).]
-  [keep: open_item — doc/developer/test-impl-mapping.adoc is still absent; the owner or a repository edit]
-- Sonar (2026-12-03, PLAN-02): PR #81 merged with the quality gate `OK` and one OPEN issue, `AaI5EYImvFTT2OaWfPwv`
-  (`typescript:S3776`, CRITICAL code smell, `web-app/src/lib/configuration/period.ts:81`, cognitive complexity 16 against
-  15), which the plan's Done-when 3 did not allow without the operator's selection; the lane had dropped the Sonar step
-  (lesson `2026-12-03-07-008`). Decision for the operator: a small fix-plan or fold into a later plan that touches
-  `configuration/period.ts`. The staged PLAN-03, 04 and 05 now require a numeric Sonar read at the head. PLAN-01 (parked,
-  already launched) and PLAN-10 (running) are checked by the orchestrator at their landing. [2026-12-03: PLAN-10's #88 reads 0 open
-  issues and gate OK; the lane had no Sonar step. 2026-12-04: PLAN-05's #93 reads 0 open (its two S5906 issues are CLOSED; `sonar_rest search` lists closed
-  issues too, lesson `2026-12-04-07-010`). The two issues of this epic on `main` are OPEN in the SonarQube MCP under the branch keys `AaI6pP6BE5yn-6K6l1GE` (S3776, `period.ts:81`,
-  CRITICAL) and `AaI7ExQsKlemeWcGpcLH` (S7755, `announcer.svelte.ts:46`, MINOR); both are PLAN-11's. `main` also carries about fifty older open issues from before the epic (Java
-  test-class assertion counts, nested ternaries, S6551, S5906 in `views/categories/editor.test.ts:507`): not this epic's.] [carried 2026-12-05: `AaI6pP6BE5yn-6K6l1GE` (S3776, `period.ts:81`) is OPEN on `main` in the SonarQube MCP; PLAN-11 deliverable 3 — Decisions 2026-12-05 (cleanup and handle-open)]
-  [keep: open_item — OPEN on main until PLAN-11 deliverable 3 lands]
+  [Decided 2026-12-05 (operator, handle-open item 5, proposal 1): the one-row mapping file is added by a small docs PR with `skip-bot-review`, opened on the operator's word: PR #102 (branch `chore/test-impl-mapping`, `doc/developer/test-impl-mapping.adoc`, one row `web-app/src/lib/` to `web-app/src/lib/`). Re-read today: `which-module` resolves `web-app/src/lib/access/access.test.ts` to `audit-notary-web-app-maven` and `web-app/src/lib/brand/BrandMark.svelte` to `audit-notary-web-app-npm`. The `documentation` module's missing `module_testing` profile is not covered by it.]
+  [keep: open_item — PR #102 is not merged yet; retire when it is on `main` and PLAN-12's outline passes the validator for a `web-app/src/lib/` pair]
+> ↪ Archived to history.md § "Sonar — PLAN-02's S3776 on `periodWords` (retired 2026-12-05)" — S3776 `AaI6pP6BE5yn-6K6l1GE` (`period.ts:81`) reads CLOSED on `main` in the SonarQube MCP, re-read 2026-12-05 after PLAN-11 (#101)
 - Local e2e ports (2026-12-03, PLAN-02 message 015): the mock and dev servers of a local e2e run use fixed ports, so a
   plan's e2e could not run beside the operator's dev server or another plan's worktree (5-execute wall 72 h 29 min against
   30 min worked). Until a plan gives every local run free ports (lesson `2026-12-03-07-010`), `next` does not pair two
   plans that both run the e2e target. Staging the port isolation is the operator's call.
-  [keep: open_item — the operator's call to stage the port isolation]
-- Weakened assertions (2026-12-02, PLAN-09): a plan that makes tests cheaper replaced role queries by text or raw
-  counts and lost the accessible-name and visibility checks; only the review bot caught it (lesson `2026-12-02-16-002`).
-  For PLAN-03 and PLAN-04, which rewrite view tests, the spec of each should carry "keep visibility and accessible name"
-  as a check. Re-check at their landings. [carried 2026-12-05: hit by PLAN-03 and PLAN-04; PLAN-11 makes one pass (PLAN-03 point d, PLAN-04 point b) — Decisions 2026-12-05 (cleanup and handle-open)]
+  [Corrected 2026-12-05 (handle-open item 3b, re-read on `main` `743346d`): "fixed ports" is out of date since the sharded runner (#78). The base ports are set per run through `-Daudit-notary.e2e.webPort` and
+  `-Daudit-notary.e2e.mockPort` or the env vars `AUDIT_NOTARY_WEB_PORT` and `AUDIT_NOTARY_MOCK_PORT` (`web-e2e/pom.xml:27,28,61,62,199-214`, `playwright.config.js:74,75`, `tests/helpers/ports.js:25,28`), each shard takes
+  the base plus its index, and `web-e2e/README.adoc:548-549` says to give every concurrent run its own bases. What is NOT there: an automatic choice of free ports or a per-worktree offset, so a run that sets nothing uses 5173 and 7420.]
+  [Decided 2026-12-05 (operator, handle-open item 3b: "add it to #12"): the automatic per-worktree port choice is deliverable 5 of PLAN-12 (staged, not emitted).]
+  [keep: open_item — carried by PLAN-12 deliverable 5; open until it lands]
+> ↪ Archived to history.md § "Weakened assertions (retired 2026-12-05)" — PLAN-11 (#101) made the one pass over the weakened e2e assertions: `mobile.spec.js:558-566` is now `expectTarget` plus `click({ trial: true })` (re-read
 - Owner point 168: the configuration page is about 7,300 px high at 1440 px. PLAN-01's Disclosure heading variant
   (design question 18) is the building block for folded sections; if the owner chooses folding, a small plan after
   PLAN-01.
-  [keep: open_item — the owner's choice whether to fold the configuration page]
+  [Decided 2026-12-05 (operator, handle-open item 4c: "1"): no fold plan yet. PLAN-13 (staged, the screenshot critique) measures the page at 1440 and 390 px and names the sections a person would fold with the `Disclosure` heading variant; the choice follows its finding.]
+  [keep: open_item — the owner's choice whether to fold the configuration page, after PLAN-13's finding]
 - Owner points 169 and 170 (and the matching accepted limits): a break point after the slashes of a web address in a
   table cell; an add label per table, and no up/down moving for a set. One small plan once the owner decides either.
-- The mock's recorded requests: whether query values and other credential members should be masked is an owner
-  question recorded in no file (the current behaviour is, at `web-mock/README.adoc:501`). Needs one line among the
-  open questions — a repository doc edit, so by the next plan that touches `web-mock/` or by hand, not by the
-  orchestrator.
-- PLAN-04 (2026-12-05): the PR-size watch is met (63 and 4 files; PLAN-01 was 156 in four PRs, PLAN-03 60) and is retired. The weakened-assertions watch hit a second time (PLAN-03 `mobile.spec.js:560-562`, PLAN-04
-  `mobile.spec.js:739,806` and `sheets.test.ts:233`, assertions on elements that no longer exist): PLAN-11 makes one pass. CodeRabbit left one review-body finding undisposed on #98 although the lane reported it answered (as #87):
-  the provider and the lane count it differently. The squash message carries the PR body and the bot summary (second landing).
-  [keep: open_item — its weakened-assertions point is carried by PLAN-11, which has not started]
+  [Decided 2026-12-05 (the orchestrator, on the operator's word "you decide both now and record", handle-open item 4d; confidence 60, below the threshold of 90, decided on the delegation): no plan. The long-address break in a table
+  cell at 390 px (169) and the add button's wording in a page with several tables (170) are owed points of PLAN-13, as findings with a capture. "No up/down moving for a set" stays an accepted limit, not looked at. Re-read: `Chip.svelte:34`
+  has `<wbr>` after slashes, `GridTable.svelte:60` is `overflow-wrap: break-word`; not re-read: the add label's wording and what "a set" is.]
+  [keep: open_item — only what PLAN-13 finds; a small plan follows if it names a defect]
+> ↪ Archived to history.md § "The mock's recorded requests — masking beyond `password` (retired 2026-12-05)" — answered no: the README rule is the contract; reopen only if a request sends a credential under another member name or in a query
+> ↪ Archived to history.md § "PLAN-04 landing note — PR size met, weakened assertions, the undisposed finding on #98 (retired 2026-12-05)" — The PR-size point was retired earlier
+- PLAN-11 residue (2026-12-05, the three-layer read of #101, `landings/PLAN-11.md`): minors and unfinished collected entries that earn no plan yet. (a) the date-time overlap hour is met for a held value but not for 'edited away and back' through a committed edit (`dateTime.ts:79`, `DateTimeField.svelte:95`: 02:30 later, then 02:45, then 02:30 stores the earlier occurrence one hour early, no hint; re-read); (b) PLAN-05 c: a `Toggle` that never gets a `focusout` in Safari is neither checked nor named as a limit in `web-app.adoc` (`SchemaField.svelte` unchanged); PLAN-05 g: the reports e2e 'Response has been disposed' was not investigated; (c) PLAN-04 d: UA-059 asserts only the secondary Save; PLAN-04 h: whether Next stays enabled for an untouched invalid field needs a run; (d) latent minors: `ReleaseFlow.svelte:285` `retry()` has no `catch` (an `onreload` that rejects escapes as an unhandled rejection), `TargetsEditor.svelte:115` puts the practice id unescaped into an attribute selector, `display.ts:105` section members containing ', ' still read as two, `samm.js:224` still swallows a real failure that contains 'Test ended'; (e) UA-120 keeps nine known `bind:this` state refs (`components.test.ts:476-491`); (f) the quoting sentence `documents.value.quoted` and the 15 px to 14 px `TrendLine` value were not in the spec: owed to PLAN-13's critique. The wizard's `$state` question (cleanup a) is handle-open item 8.
+  [keep: open_item — a small plan only if the operator picks one; PLAN-13 sees (f); (a) to (e) wait for a trigger or a choice]
