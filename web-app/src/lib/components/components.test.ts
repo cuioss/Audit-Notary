@@ -275,6 +275,103 @@ describe('the styling API of the kit', () => {
 });
 
 /**
+ * Rules of the kit's source that no render shows: a modal dialog keeps the page behind it still (UA-026), a class is
+ * set through the `class` attribute and never through a `class:` directive (UA-119), and an element reference that
+ * `bind:this` fills is a plain `let`, not state (UA-120). Each scan is first shown a planted counter-example, so that a
+ * scan that finds nothing is known to look.
+ */
+describe('the source rules of the kit', () => {
+  const lib = path.resolve(__dirname, '..');
+  const KIT = ['components', 'forms', 'shell', 'templates'];
+  const read = (file: string) => fs.readFileSync(path.join(lib, file), 'utf8');
+  const kitFiles = KIT.flatMap((dir) =>
+    fs
+      .readdirSync(path.join(lib, dir))
+      .filter((name) => name.endsWith('.svelte'))
+      .map((name) => `${dir}/${name}`),
+  );
+  /** @returns the source without its script and style blocks: the markup alone */
+  const markupOf = (source: string) =>
+    source.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+  /** @returns the text of the script blocks */
+  const scriptOf = (source: string) =>
+    [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]).join('\n');
+
+  const holdsModalPage = (source: string) =>
+    /\.dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/.test(source);
+
+  const CLASS_DIRECTIVE = /<[^>]*\sclass:[A-Za-z_$][\w$-]*/;
+  const usesClassDirective = (source: string) => CLASS_DIRECTIVE.test(markupOf(source));
+
+  /** @returns the names `bind:this` fills that the script declares as state */
+  const stateRefs = (source: string) =>
+    [...markupOf(source).matchAll(/bind:this=\{\s*([A-Za-z_$][\w$]*)\s*\}/g)]
+      .map((match) => match[1])
+      .filter((name) =>
+        new RegExp(`\\blet\\s+${name.replace('$', '\\$')}\\b[^;]*=\\s*\\$state`).test(
+          scriptOf(source),
+        ),
+      );
+
+  it('knows a modal dialog that lets the page behind it scroll', () => {
+    expect(holdsModalPage('.dialog:modal {\n  overscroll-behavior: contain;\n}')).toBe(true);
+    expect(holdsModalPage('.dialog:modal {\n  margin: 0;\n}')).toBe(false);
+    expect(holdsModalPage('.dialog::backdrop {\n  overscroll-behavior: contain;\n}')).toBe(false);
+  });
+
+  it('keeps the page behind an open Dialog still (UA-026)', () => {
+    expect(holdsModalPage(read('components/Dialog.svelte'))).toBe(true);
+  });
+
+  it('knows a class: directive in the markup, and not the class attribute or a style', () => {
+    expect(usesClassDirective('<span class:active={on}>x</span>')).toBe(true);
+    expect(usesClassDirective('<li\n  class="item"\n  class:item--open={open}\n>')).toBe(true);
+    expect(usesClassDirective("<span class={['item', on && 'item--on']}>x</span>")).toBe(false);
+    expect(usesClassDirective('<style>\n  a { content: "class:x"; }\n</style>')).toBe(false);
+  });
+
+  it('sets no class through a class: directive in the kit (UA-119)', () => {
+    expect(kitFiles.length).toBeGreaterThan(0);
+    expect(kitFiles.filter((file) => usesClassDirective(read(file)))).toEqual([]);
+  });
+
+  it('knows an element reference held as state, and leaves a plain let alone', () => {
+    const planted = (declaration: string) =>
+      `<script lang="ts">\n  ${declaration}\n</script>\n<div bind:this={element}></div>`;
+    expect(stateRefs(planted('let element: HTMLElement | undefined = $state();'))).toEqual([
+      'element',
+    ]);
+    expect(stateRefs(planted('let element = $state<HTMLElement | null>(null);'))).toEqual([
+      'element',
+    ]);
+    expect(stateRefs(planted('let element: HTMLElement | undefined;'))).toEqual([]);
+  });
+
+  /**
+   * The references the kit still holds as state although each is read only in a handler, a function or an effect that
+   * runs after the element is bound. They are known and kept for a later change; when one goes, it goes from this list
+   * too, and a new one fails the scan.
+   */
+  const KNOWN_STATE_REFS = [
+    'components/Dialog.svelte: element',
+    'forms/DataTable.svelte: grid',
+    'forms/RowEditor.svelte: fieldsElement',
+    'forms/SchemaForm.svelte: root',
+    'forms/TableField.svelte: table',
+    'forms/TableField.svelte: rowEditor',
+    'shell/CommandPalette.svelte: input',
+    'shell/CommandPalette.svelte: list',
+    'templates/TriagePage.svelte: root',
+  ];
+
+  it('holds every other element reference bind:this fills in a plain let (UA-120)', () => {
+    expect(
+      kitFiles.flatMap((file) => stateRefs(read(file)).map((name) => `${file}: ${name}`)),
+    ).toEqual(KNOWN_STATE_REFS);
+  });
+});
+
+/**
  * The phone trigger is one rule in tokens.css that raises `--target-min`; a kit component that sizes a target asks
  * that token and asks no breakpoint of its own, and what stands inside a sheet asks the sheet's width.
  */
