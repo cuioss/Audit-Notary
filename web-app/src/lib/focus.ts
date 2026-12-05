@@ -45,11 +45,15 @@ export function openingByPage(address: string): void {
 }
 
 /**
- * Whether the page opened `address` by itself; the answer is given once, the mark is gone after it.
+ * Whether the page opened `address` by itself. The first object that is shown after the mark either is that address or has
+ * replaced it (the person went elsewhere before the page's own navigation ended), so the answer is given once and every
+ * mark is gone after it: a later visit of the person to the same address takes the focus.
  *
  * @param address the address of the object that is now shown
  * @returns `true` when `openingByPage(address)` was called and has not been taken yet
  */
 export function takeOpeningByPage(address: string): boolean {
-  return openedByPage.delete(address);
+  const byPage = openedByPage.has(address);
+  openedByPage.clear();
+  return byPage;
 }

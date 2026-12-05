@@ -151,6 +151,19 @@ describe('TriagePage', () => {
     );
   });
 
+  it('forgets the mark of a navigation the person overtook: a later visit takes the focus', async () => {
+    const { rerender } = render(TriagePage, props(chain('a')));
+    openingByPage('/b');
+    await rerender({ levels: chain('a', 'c') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title c' })),
+    );
+    await rerender({ levels: chain('a', 'b') });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title b' })),
+    );
+  });
+
   it('announces a new object that has no heading to take the focus', async () => {
     clearAnnouncements();
     const plain = createRawSnippet((current: () => Level) => ({
