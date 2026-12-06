@@ -17,6 +17,10 @@ This directory documents the application, not the libraries. It was written in t
 https://github.com/cuioss/git-document-repository[`git-document-repository`] repository (as `doc/app/`) and moved here
 in one go on 2026-11-20. It is self-contained: its diagrams are in `resources/diagrams/`, its decisions in `adr/`, and it
 links into the library documentation, by absolute address, only to the library concepts and specifications.
+
+Documentation work loads the plan-marshall documentation skills first (`pm-documents:ref-documentation`,
+`pm-documents:ref-asciidoc`, `pm-documents:ref-narrative-styles`): functional pages say what the application does, and
+the technology goes to xref:concepts/application-architecture.adoc#_technology_at_a_glance[Technology at a Glance].
 ====
 
 New readers start with the xref:concepts/audit-notary-overview.adoc[Overview]; operators with

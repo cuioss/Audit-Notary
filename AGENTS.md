@@ -65,6 +65,12 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
   "to be replaced by Token Sheriff `<module>` / `<requirement>`", and is shaped like the planned API.
 - Documentation is AsciiDoc, except the root `README.md`, which is Markdown so that the mascot sits beside the badges on
   GitHub (owner's decision); Javadoc on every public type and method.
+- **Documentation work loads the documentation skills first.** A change to `README.md`, to `doc/` or to a module
+  `README.adoc` loads the plan-marshall skills `pm-documents:ref-documentation` (content quality, tone, organisation),
+  `pm-documents:ref-asciidoc` (format, validation, link check) and `pm-documents:ref-narrative-styles` (the voice for
+  the kind of page). Functional pages say what the application does; the technology goes to
+  [`doc/concepts/application-architecture.adoc`](doc/concepts/application-architecture.adoc), section _Technology at a
+  Glance_.
 - The license is FSL-1.1-ALv2 (`LICENSE.md`, owner's decision); the Maven Wrapper and the mascot illustrations keep
   their own Apache-2.0 terms. Every source file carries the license header of `src/license/header.txt`;
   `-Ppre-commit` maintains it for Java sources (the root pom overrides the Apache-2.0 header of the parent pom), and
