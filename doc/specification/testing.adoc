@@ -39,7 +39,7 @@ project `sweeps`, meant for CI and run locally on demand); both run sharded, see
 `web-e2e/package.json`, which also runs the port guard `scripts/guard-ports.js` as a step of its own
 |The Node test runner (`node:test`, `node:assert/strict`) over the helper modules of the suite; today the port
 derivation of `tests/helpers/ports.js` (explicit bases, CI and the main checkout, linked worktrees whose shards do not
-overlap, the shard count). The guard fails when one of the two default ports stands as a literal outside that file
+overlap, the shard count). The guard fails when one of the two default ports stands as a literal in a `.js` file of `web-e2e` outside that file
 
 |Integration
 |Profile `integration-tests` (failsafe `*IT`)
@@ -79,7 +79,7 @@ Four rules for the tests and the guards of the web app. Each one was learnt from
 what the plan's own verification had not.
 
 . A task that replaces an assertion for speed lists the properties the old assertion asserted, and checks each
-replacement against the list, over the whole change. A role query asserts visibility and an accessible name; a query
+replacement against the list, over the whole change. A role query with a `name` option asserts visibility and an accessible name; a query
 by text or DOM does not, so three assertions were weakened in this way.
 
 . For UI state derived from a parent value plus a local marker, the test matrix comes first (replace the value, replace
