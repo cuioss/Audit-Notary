@@ -30,15 +30,15 @@ place:
 
 All four are one kind of document: versioned, reviewed and approved before they count as evidence, with deadlines and
 links to each other. A gap in an assessment and a threat of a model can become a risk of the register, and an incident
-points to the services it affected.
+points to the services it affected. This is the design; _Project state_ below says what is built so far.
 
 ## Who uses it, and how
 
-People work in the **web app**: forms, dashboards, and review and approval of a document. **AI agents** act for a user
-through an **MCP server**: they fill in a threat model from a recipe, draft an incident report from notes the user hands
-over, or answer which services lack a current threat model. Both ways in follow one rule set: what a user may do,
-whether a release asks the person to confirm their identity again, and which deadline is due is decided once, in the
-server. The users need no account on the Git server.
+People work in the **web app** (built): forms, dashboards, and review and approval of a document. **AI agents** are to
+act for a user through an **MCP server** (planned): they fill in a threat model from a recipe, draft an incident report
+from notes the user hands over, or answer which services lack a current threat model. By design both ways in follow one
+rule set: what a user may do, whether a release asks the person to confirm their identity again, and which deadline is
+due is decided once, in the server. The users need no account on the Git server.
 
 The reasoning is in the [Overview](doc/concepts/audit-notary-overview.adoc), the
 [SAMM concept](doc/concepts/category-samm.adoc) and
@@ -49,7 +49,8 @@ The reasoning is in the [Overview](doc/concepts/audit-notary-overview.adoc), the
 The documents live as versioned documents on the Git server the organisation already runs. There is no second database
 to operate and no client holds a clone: Git is the persistence, not a tool the users touch. Every change is a commit, so
 the history of an assessment or a report, with who changed what and when, is the history of the Git server, and the
-backup of the Git server covers every saved state. How Audit Notary is built is in
+saved documents are as safe as the backup of that server. Only the drafts, the work not yet saved, live on the
+application's own volume and need a backup of that volume. How Audit Notary is built is in
 [Application Architecture](doc/concepts/application-architecture.adoc).
 
 ## Project state
