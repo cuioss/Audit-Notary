@@ -83,7 +83,7 @@ sees and fixes nothing: each defect goes to the orchestrator as a finding with i
   owed points are those of the landings and of `inbox/plan-11-residue-collector-001.md`.
 - HYPOTHESIS: a plan run can drive a browser with Claude in Chrome or the Playwright fallback of § 6; the earlier plans did not
   say why they did not (verify-at-outline: `web-e2e/node_modules` holds the browsers, and which engines are installed).
-- HYPOTHESIS: the UA-110 site is still `templates/TriagePage.svelte:201` — confirm/refute by reading the file at outline.
+- HYPOTHESIS: the UA-110 site is still `templates/TriagePage.svelte:201` — confirm/refute by reading the file at outline. PR #104 (`713ba5a`) added a net 5 lines above the style block of that file, so the site is about five lines further down; read the rule, not the number.
 - HYPOTHESIS: the record is an AsciiDoc page under `doc/development/` (verify-at-outline against the design skill and
   `doc/development/README.adoc` for where a critique record belongs).
 
