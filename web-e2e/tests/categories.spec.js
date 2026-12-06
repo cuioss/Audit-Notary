@@ -964,7 +964,7 @@ test.describe('the review of an activation (UC-KND-4)', () => {
       'Status › Offered values',
     );
     await expect(page.getByTestId('record-note/schema.json')).toContainText(
-      'Open, Decided, Dropped',
+      'Open, Decided, and Dropped',
     );
     await expect(record).not.toContainText('category.test-note');
     await expect(record).not.toContainText('properties');

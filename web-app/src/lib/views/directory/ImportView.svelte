@@ -13,6 +13,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import { focusAfter } from '../../focus';
+  import { formatList } from '../../format';
   import type { ImportDocument, ImportResult } from '../../api/types';
   import { canAdminister, catalogKind, entryAddress } from '../../catalogs/catalogs';
   import {
@@ -432,9 +433,10 @@
                 </th>
                 <td data-label={$t('import.col.kind')}>{kindOf(item.catalog)}</td>
                 <td data-label={$t('import.col.changed')}>
-                  {item.changed
-                    .map((path) => changedFieldLabel($messagesStore, item.catalog, path))
-                    .join(', ')}
+                  {formatList(
+                    item.changed.map((path) => changedFieldLabel($messagesStore, item.catalog, path)),
+                    $currentLocale,
+                  )}
                 </td>
               </tr>
             {/each}
@@ -582,16 +584,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* An entity reference is read whole, not broken at its hyphen: the table gives the column the width it needs. */
-  .left-out__entity :global(.chip) {
-    white-space: nowrap;
-    overflow-wrap: normal;
+  /*
+   * An entity reference is read whole, not broken at its hyphen: the table gives the column the width it needs. Once the
+   * table stands as blocks, it may break anywhere (the custom properties of `Chip`).
+   */
+  .left-out__entity {
+    --chip-white-space: nowrap;
   }
 
   @container (max-width: 40rem) {
-    .left-out__entity :global(.chip) {
-      white-space: normal;
-      overflow-wrap: anywhere;
+    .left-out__entity {
+      --chip-white-space: normal;
+      --chip-overflow-wrap: anywhere;
     }
   }
 

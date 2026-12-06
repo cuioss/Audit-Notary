@@ -455,6 +455,51 @@ describe('ThreatTable', () => {
     expect(note).not.toHaveTextContent('Impact');
     expect(onchange).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['en', 'Someone else changed Name and Impact while you edited it'],
+    ['de', 'Jemand anderes hat Name und Auswirkung geändert, während Sie daran gearbeitet haben'],
+  ] as const)(
+    'names the fields both changed as a list of the language, in %s',
+    async (locale, text) => {
+      const onchange = vi.fn();
+      const { rerender } = render(ThreatTable, {
+        threats: [threat('T-01')],
+        mitigations: [],
+        onchange,
+      });
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+      await change('threats-field-name', 'Mine');
+      await change('threats-field-impact', '70');
+      await rerender({
+        threats: [threat('T-01', { name: 'Theirs', risk: { likelihood: 10, impact: 90 } })],
+        mitigations: [],
+        onchange,
+      });
+      // The note is written in the language the app shows when the dialog is applied.
+      currentLocale.set(locale);
+      messagesStore.set(mockMessages(locale));
+      await fireEvent.click(screen.getByTestId('threats-apply'));
+      expect(screen.getByTestId('threats-dialog-note')).toHaveTextContent(text);
+      expect(onchange).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['en', 'Spoofing, Tampering, and Information disclosure'],
+    ['de', 'Identitätsvortäuschung, Manipulation und Informationspreisgabe'],
+  ] as const)('names the kinds of a threat as a list of the language, in %s', (locale, text) => {
+    currentLocale.set(locale);
+    messagesStore.set(mockMessages(locale));
+    render(ThreatTable, {
+      threats: [
+        threat('T-01', { categories: ['Spoofing', 'Tampering', 'Information Disclosure'] }),
+      ],
+      mitigations: [],
+      readonly: true,
+    });
+    expect(screen.getByTestId('threats-table')).toHaveTextContent(text);
+  });
 });
 
 describe('CountermeasureEditor', () => {
@@ -644,6 +689,35 @@ describe('CountermeasureEditor', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['en', 'Someone else changed Name and Description while you edited it'],
+    ['de', 'Jemand anderes hat Name und Beschreibung geändert, während Sie daran gearbeitet haben'],
+  ] as const)(
+    'names the fields both changed as a list of the language, in %s',
+    async (locale, text) => {
+      const onchange = vi.fn();
+      const { rerender } = render(CountermeasureEditor, {
+        mitigations: [mitigation('M-01', 'T-01')],
+        threats: [threat('T-01')],
+        onchange,
+      });
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit M-01' }));
+      await change('mitigations-field-name', 'Mine');
+      await change('mitigations-field-description', 'My details');
+      await rerender({
+        mitigations: [mitigation('M-01', 'T-01', { name: 'Theirs', description: 'Their details' })],
+        threats: [threat('T-01')],
+        onchange,
+      });
+      // The note is written in the language the app shows when the dialog is applied.
+      currentLocale.set(locale);
+      messagesStore.set(mockMessages(locale));
+      await fireEvent.click(screen.getByTestId('mitigations-apply'));
+      expect(screen.getByTestId('mitigations-dialog-note')).toHaveTextContent(text);
+      expect(onchange).not.toHaveBeenCalled();
+    },
+  );
+
   it('does not apply a dialog to, or remove, a different countermeasure that got the id', async () => {
     const onchange = vi.fn();
     const { rerender } = render(CountermeasureEditor, {
@@ -755,8 +829,18 @@ describe('ThreatDiffValue', () => {
     expect(entry).toHaveTextContent('Threat T-07');
     expect(entry).toHaveTextContent('Accepted');
     expect(entry).toHaveTextContent('Likelihood: 10, Impact: 20');
-    expect(entry).toHaveTextContent('Spoofing, Information disclosure');
+    expect(entry).toHaveTextContent('Spoofing and Information disclosure');
     expect(entry).toHaveTextContent('Transferred to risk R-009');
+  });
+
+  it('reads the kinds of a threat as a list of German', () => {
+    currentLocale.set('de');
+    messagesStore.set(mockMessages('de'));
+    render(ThreatDiffValue, {
+      list: 'threats',
+      entry: threat('T-07', { categories: ['Spoofing', 'Information Disclosure'] }),
+    });
+    expect(screen.getByTestId('diff-entry')).toHaveTextContent('Identitätsvortäuschung und Informationspreisgabe');
   });
 
   it('reads a countermeasure with its threat, its status and its issues', () => {

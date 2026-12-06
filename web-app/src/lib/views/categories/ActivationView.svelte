@@ -32,7 +32,7 @@
   import { parseProperties } from '../../categories/properties';
   import { categoryName, fieldLabel, kindName } from '../../documents/categories';
   import { focusAfter } from '../../focus';
-  import { formatDateTime } from '../../format';
+  import { formatDateTime, formatList } from '../../format';
   import { currentLocale, hasMessage, messagesStore, t } from '../../i18n';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -361,7 +361,10 @@
           {#if done.excludedKinds.length > 0}
             <p class="done__off" data-testid="activation-excluded">
               {$t('activation.done.excluded', {
-                kinds: done.excludedKinds.map((kind) => kindName(words, id, kind)).join(', '),
+                kinds: formatList(
+                  done.excludedKinds.map((kind) => kindName(words, id, kind)),
+                  $currentLocale,
+                ),
               })}
             </p>
           {/if}
@@ -480,12 +483,15 @@
           {#snippet status()}
             <div class="acts">
               {#if done}
-                <Link href={editAddress(id)} look="primary" data-testid="activation-open">
+                <Link href={editAddress(id)} look="primary" fill wrap data-testid="activation-open">
                   {$t('activation.open')}
                 </Link>
               {:else}
                 <Button
                   variant="primary"
+                  fill
+                  wrap
+                  reasonAlign="start"
                   busy={$stepUpState.working || working}
                   disabledReason={unavailable}
                   onclick={() => void activate(acknowledged)}
@@ -493,7 +499,13 @@
                 >
                   {$t('activation.act')}
                 </Button>
-                <Link href={editAddress(id)} look="secondary" data-testid="activation-back">
+                <Link
+                  href={editAddress(id)}
+                  look="secondary"
+                  fill
+                  wrap
+                  data-testid="activation-back"
+                >
                   {$t('activation.back')}
                 </Link>
               {/if}
@@ -587,20 +599,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .acts :global(.btn),
-  .acts :global(.link--button),
-  .acts :global(.btn-with-reason) {
-    inline-size: 100%;
-    max-inline-size: none;
-    align-items: stretch;
-    white-space: normal;
-    text-align: center;
-  }
-
-  .acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin {

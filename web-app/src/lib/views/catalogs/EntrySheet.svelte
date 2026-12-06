@@ -26,7 +26,7 @@
   import { focusAfter } from '../../focus';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
-  import { formatDateTime, formatTime } from '../../format';
+  import { formatDateTime, formatList, formatTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { parseAddress } from '../../routes';
   import { announce } from '../../shell/announcer.svelte';
@@ -284,7 +284,12 @@
       : [],
   );
   let cycle = $derived(
-    effective?.cycle?.map((ref) => nameOfRef(ref, own, effective)).join(', ') ?? null,
+    effective?.cycle
+      ? formatList(
+          effective.cycle.map((ref) => nameOfRef(ref, own, effective)),
+          $currentLocale,
+        )
+      : null,
   );
   // The stored needs come from the entry that supplies the effective ones, never from the form or its baseline.
   let stored = $derived(
@@ -367,6 +372,8 @@
           <Button
             variant="primary"
             icon="act.save"
+            fill
+            reasonAlign="start"
             busy={saving}
             onclick={() => void save()}
             disabledReason={dirty
@@ -464,19 +471,6 @@
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     align-items: center;
     gap: var(--space-3);
-  }
-
-  .status :global(.btn-with-reason) {
-    max-inline-size: none;
-    align-items: stretch;
-  }
-
-  .status :global(.btn) {
-    inline-size: 100%;
-  }
-
-  .status :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin {

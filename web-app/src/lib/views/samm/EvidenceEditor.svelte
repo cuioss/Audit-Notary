@@ -326,6 +326,7 @@
 
 <style>
   .evidence {
+    container: evidence / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -351,8 +352,8 @@
     gap: var(--space-4);
   }
 
-  /* A narrow column: an address breaks anywhere rather than leaving its row. */
-  @media (max-width: 599px) {
+  /* A narrow list of evidence, whatever the window: an address breaks anywhere rather than leaving its row. */
+  @container evidence (max-width: 37.4375rem) {
     .url {
       overflow-wrap: anywhere;
     }

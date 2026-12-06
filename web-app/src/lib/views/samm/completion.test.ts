@@ -21,7 +21,8 @@ import { clearModels, loadModel } from '../../samm/store';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { findAlert } from '../../test/notices';
-import { scenarioFetch } from '../../test/scenarioFetch';
+import { currentLocale, messagesStore } from '../../i18n';
+import { mockMessages, scenarioFetch } from '../../test/scenarioFetch';
 import NewAssessmentSheet from './NewAssessmentSheet.svelte';
 import NewScopeSheet from './NewScopeSheet.svelte';
 import PracticeSheet from './PracticeSheet.svelte';
@@ -1166,7 +1167,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
     await fireEvent.click(screen.getByTestId('save-everyone'));
     const conflict = await screen.findByTestId('conflict-evidence');
     expect(conflict).toHaveTextContent(
-      'Jordan Weber saved Their link. Yours are Pipeline of the payment service, Dependency policy.',
+      'Jordan Weber saved Their link. Yours are Pipeline of the payment service and Dependency policy.',
     );
     await fireEvent.click(
       within(conflict).getByRole('button', { name: 'Take the links of Jordan Weber' }),
@@ -1175,6 +1176,61 @@ describe('PracticeSheet, the evidence and the comment', () => {
     const table = screen.getByTestId('evidence-editor-table');
     expect(within(table).getByText('Their link')).toBeInTheDocument();
   });
+
+  it.each([
+    [
+      'en',
+      'Jordan Weber saved Their link, Second link, and Third link. Yours are Pipeline of the payment service and Dependency policy.',
+    ],
+    [
+      'de',
+      'Jordan Weber hat Their link, Second link und Third link gespeichert. Ihre sind Pipeline of the payment service und Dependency policy.',
+    ],
+  ] as const)(
+    'names the links of both sides of a conflict as lists of the language, in %s',
+    async (lang, text) => {
+      await useProfile('workshop');
+      const { scope, assessment, model } = await read('payments', '2026-q4');
+      const theirs = [
+        { question: null, title: 'Their link', url: 'https://wiki.example/theirs' },
+        { question: null, title: 'Second link', url: 'https://wiki.example/second' },
+        { question: null, title: 'Third link', url: 'https://wiki.example/third' },
+      ];
+      vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
+        new ApiError('CONFLICT', 409, [], {
+          outcome: 'CONFLICT',
+          conflicts: [
+            {
+              part: 'sb',
+              blob: 'b2',
+              fields: [
+                {
+                  pointer: '/evidence/sb',
+                  own: assessment.evidence.sb,
+                  other: theirs,
+                  by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+      await fireEvent.click(screen.getByTestId('evidence-editor-remove-confirm'));
+      await fireEvent.click(screen.getByTestId('save-everyone'));
+      const conflict = await screen.findByTestId('conflict-evidence');
+      // The sentence follows the language the app shows.
+      currentLocale.set(lang);
+      messagesStore.set(mockMessages(lang));
+      try {
+        await vi.waitFor(() => expect(conflict).toHaveTextContent(text));
+      } finally {
+        currentLocale.set('en');
+        messagesStore.set(mockMessages('en'));
+      }
+    },
+  );
 
   it('keeps own list when the person keeps theirs', async () => {
     await useProfile('workshop');

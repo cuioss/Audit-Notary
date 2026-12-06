@@ -100,9 +100,10 @@ describe('configurationGroups', () => {
     );
     expect(rights.changes).toHaveLength(1);
     expect(rights.changes[0].label).toBe('Access › g in r › Rights');
+    // An entry that holds an "and" of its own reads as a list of three: a known limit of a list of the language.
     expect([rights.changes[0].before, rights.changes[0].after]).toEqual([
       'Read',
-      'Read, Approve and release',
+      'Read and Approve and release',
     ]);
     const [categories] = configurationGroups(
       diff({
@@ -177,15 +178,24 @@ describe('configurationGroups', () => {
     expect(whole.title).toBe('The whole configuration');
     expect(whole.changes[0].after).toEqual(['A: 2']);
     expect(mcp.changes[0].before).toBe('Nothing');
-    expect(mcp.changes[0].after).toBe('https://a, https://b');
+    expect(mcp.changes[0].after).toBe('https://a and https://b');
   });
 
   it('words a side by its kind', () => {
-    expect(sideWords(['a', 'b'], ['x'], words)).toBe('a, b');
+    expect(sideWords(['a', 'b'], ['x'], words)).toBe('a and b');
     expect(
       sideWords([{ from: 'p', to: 'active' }], ['directory', 'backstage', 'lifecycle'], words),
     ).toBe('In the imported catalog: p; Becomes: Active');
     expect(sideWords({ a: { b: true } }, ['x'], words)).toBe('B: Yes');
     expect(sideWords(5, ['x'], words)).toBe('5');
+  });
+
+  it('joins a list of scalars as a list of the language, in English and in German', () => {
+    expect(sideWords(['Read', 'Edit', 'Approve'], ['x'], words)).toBe('Read, Edit, and Approve');
+    const german: DiffWords = { ...words, locale: 'de' };
+    expect(sideWords(['Lesen', 'Bearbeiten', 'Freigeben'], ['x'], german)).toBe(
+      'Lesen, Bearbeiten und Freigeben',
+    );
+    expect(sideWords(['Lesen', 'Freigeben'], ['x'], german)).toBe('Lesen und Freigeben');
   });
 });

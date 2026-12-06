@@ -276,6 +276,24 @@ describe('the sheet of a model', () => {
     expect(region).toContainElement(image);
   });
 
+  it.each([
+    [
+      'en',
+      'Diagram of Payment API, checkout flow with the components Customer browser, Payment API, Payment database, and Payment provider.',
+    ],
+    [
+      'de',
+      'Diagramm von Payment API, checkout flow mit den Komponenten Customer browser, Payment API, Payment database und Payment provider.',
+    ],
+  ] as const)(
+    'names the components of the diagram as a list of the language, in %s',
+    async (lang, text) => {
+      await open('workshop', 'threat-models.model', CHECKOUT, {}, lang);
+      await screen.findByTestId('threat-model-sheet');
+      expect(screen.getByTestId('diagram-image').getAttribute('alt')).toBe(text);
+    },
+  );
+
   it('shows a threat that was carried into the risk register as a link, written by no one here', async () => {
     await openSheet();
     const note = screen.getByTestId('threat-transferred-T-07');

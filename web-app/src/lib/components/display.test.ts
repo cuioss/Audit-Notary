@@ -3,7 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
-import { declarationsOf } from '../test/styles';
+import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import Avatar from './Avatar.svelte';
 import Chip from './Chip.svelte';
 import ColumnHead from './ColumnHead.svelte';
@@ -102,6 +102,27 @@ describe('Chip', () => {
     expect(chip.querySelector('wbr')?.parentElement).toBe(chip);
     render(Chip, { value: 'p-4c1a9e', testId: 'single' });
     expect(screen.getByTestId('single').querySelectorAll('wbr')).toHaveLength(0);
+  });
+
+  /*
+   * A container that keeps an identifier on one line, or lets it break once the container is narrow, sets the two custom
+   * properties on itself instead of reaching into the chip's classes; without them the chip wraps as before.
+   */
+  it('takes the wrapping a container sets through its custom properties, each with the default normal', () => {
+    expect(declarationsOf('components/Chip.svelte', '.chip')).toMatchObject({
+      'white-space': 'var(--chip-white-space, normal)',
+      'overflow-wrap': 'var(--chip-overflow-wrap, normal)',
+    });
+  });
+
+  it('keeps the breakable variant breaking anywhere whatever a container sets', () => {
+    const rules = rulesOf(styleOf('components/Chip.svelte'));
+    const at = (selector: string) => rules.findIndex((rule) => rule.selector === selector);
+    // The same weight as `.chip`, standing after it: `chip--breakable` wins the `overflow-wrap` a container set.
+    expect(at('.chip--breakable')).toBeGreaterThan(at('.chip'));
+    expect(declarationsOf('components/Chip.svelte', '.chip--breakable')).toEqual({
+      'overflow-wrap': 'anywhere',
+    });
   });
 });
 

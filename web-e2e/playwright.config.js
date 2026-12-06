@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
-import { BASE_URL, PORTS_ASSIGNED, SHARD, WEB_PORT, MOCK_PORT } from './tests/helpers/ports.js';
+import {
+  BASE_URL,
+  MOCK_PORT,
+  PORTS_ASSIGNED,
+  SHARD,
+  WEB_PORT,
+  WORKTREE_OFFSET,
+} from './tests/helpers/ports.js';
 
 /**
  * The end-to-end suite (doc/specification/testing.adoc): the Vite dev server of web-app, whose `/api` and
@@ -43,6 +50,17 @@ function maxFailures() {
     );
   }
   return Number(raw);
+}
+
+// The ports this run took, said once: by the main Playwright process, not by every worker that loads the configuration.
+if (process.env.TEST_WORKER_INDEX === undefined) {
+  const origin =
+    WORKTREE_OFFSET > 0
+      ? `the offset ${WORKTREE_OFFSET} of this worktree added to a default base`
+      : 'no worktree offset';
+  console.info(
+    `web-e2e: shard ${SHARD} on web port ${WEB_PORT}, mock port ${MOCK_PORT} (${origin})`,
+  );
 }
 
 export default defineConfig({

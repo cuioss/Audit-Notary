@@ -30,10 +30,25 @@
      * trigger), for a link that stands on its own in a table, a record or a notice rather than inside a sentence.
      * `always`: a target of 44 px at every width, its icon and words a small gap apart (the way up of a page).
      * `flush`: a target of 44 px under the phone trigger that keeps the height of its line (padding with a negative
-     * margin), for a title that is a link. Not named `target`, which stays the anchor's own attribute
-     * (`target="_blank"`).
+     * margin), for a title that is a link. `square`: the target of `true`, and at least as wide as it is high with its
+     * text centred, for a short id that stands alone in a cell. Not named `target`, which stays the anchor's own
+     * attribute (`target="_blank"`).
      */
-    touchTarget?: boolean | 'always' | 'flush';
+    touchTarget?: boolean | 'always' | 'flush' | 'square';
+    /**
+     * Fills the width of the column, like a `Button` with `fill` beside it. Only for `look` `primary` or `secondary`.
+     */
+    fill?: boolean;
+    /**
+     * Lets a long label take further lines inside its room instead of leaving it, like a `Button` with `wrap`: the words
+     * read from the start, or centred together with `fill`. Only for `look` `primary` or `secondary`.
+     */
+    wrap?: boolean;
+    /**
+     * Sets a link that is the title of an entry in the ink of the text with a faint underline, and in the ink of links
+     * under the pointer.
+     */
+    titleInk?: boolean;
     /** Underlines a quiet link under the pointer, where it stands among words that are not links. */
     hoverUnderline?: boolean;
     /** Cuts a long text at the end of the room with an ellipsis instead of wrapping it (a step of a breadcrumb). */
@@ -49,9 +64,15 @@
     touchTarget = false,
     hoverUnderline = false,
     truncate = false,
+    fill = false,
+    wrap = false,
+    titleInk = false,
     children,
     ...rest
   }: Props = $props();
+
+  /** Whether the link is shown as a button, the only look that `fill` and `wrap` apply to. */
+  let asButton = $derived(look === 'primary' || look === 'secondary');
 </script>
 
 <a
@@ -62,11 +83,15 @@
     look === 'row' && 'link--row',
     look && look !== 'row' && ['link--button', `link--${look}`],
     quiet && 'link--quiet',
-    touchTarget === true && 'link--target',
+    (touchTarget === true || touchTarget === 'square') && 'link--target',
+    touchTarget === 'square' && 'link--target-square',
     touchTarget === 'always' && 'link--target-always',
     touchTarget === 'flush' && 'link--target-flush',
     hoverUnderline && 'link--hover-underline',
     truncate && 'link--truncate',
+    asButton && fill && 'link--fill',
+    asButton && wrap && 'link--wrap',
+    titleInk && 'link--title-ink',
   ]}>{@render children()}</a
 >
 
@@ -177,5 +202,37 @@
 
   .link--secondary:hover {
     background-color: var(--color-bg-subtle);
+  }
+
+  /* A link shown as a button that fills its column (`fill`) or wraps inside its room (`wrap`), like a `Button`. */
+  .link--button.link--fill {
+    inline-size: 100%;
+  }
+
+  .link--button.link--wrap {
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .link--button.link--wrap.link--fill {
+    text-align: center;
+  }
+
+  /* A short id alone in a cell: a target as wide as it is high, its text centred (`touchTarget="square"`). */
+  .link--target.link--target-square {
+    justify-content: center;
+    min-inline-size: var(--target-min);
+  }
+
+  /* The title of an entry (`titleInk`): the ink of the text, a faint underline; the ink of links under the pointer. */
+  .link--title-ink {
+    color: var(--color-text-primary);
+    text-decoration-color: var(--color-border-strong);
+  }
+
+  .link--title-ink:hover {
+    color: var(--color-brand);
+    text-decoration-color: currentcolor;
   }
 </style>

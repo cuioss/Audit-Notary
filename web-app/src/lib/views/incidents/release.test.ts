@@ -173,6 +173,23 @@ describe('the review', () => {
     expect(screen.queryByTestId('release-deadlines')).toBeNull();
   });
 
+  it.each([
+    ['en', '2 stages are not completed: Response and Review'],
+    ['de', '2 Phasen sind nicht abgeschlossen: Reaktion und Auswertung'],
+  ] as const)(
+    'names the stages that are not completed as a list of the language, in %s',
+    async (lang, text) => {
+      const incident = inReviewWith([]);
+      const stages = (incident.stages as { id: string; status: string }[]).map((stage) =>
+        stage.id === 'response' || stage.id === 'review'
+          ? { ...stage, status: 'open', completion: null }
+          : stage,
+      );
+      await open('workshop#incident-submitted', lang, PARAMS, { [READ]: { ...incident, stages } });
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
   it('offers the way back to the incident, which writes nothing', async () => {
     const kit = await open('workshop#incident-submitted');
     expect(screen.getByTestId('release-back')).toHaveAttribute(

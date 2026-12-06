@@ -302,6 +302,17 @@ describe('filling in', () => {
     expect(wizard.dirty).toBe(true);
   });
 
+  it('holds the data and the values it is given themselves, not a deep copy of them', async () => {
+    const { wizard } = await opened({}, draftOf(3));
+    const data = { owner: 'role:service-owner', 'last-review': '2026-11-20' };
+    wizard.setData(data);
+    // Both are raw state, replaced whole: the wizard holds the object it was given, no proxy that wraps it.
+    expect(wizard.data).toBe(data);
+    const value = { name: 'Scheduler', description: 'Runs the reports.' };
+    wizard.setValue('/project', value);
+    expect(wizard.values['/project']).toBe(value);
+  });
+
   it('removes the countermeasures of a threat in the same change, and adds none where there were none', async () => {
     const { wizard } = await opened();
     wizard.setThreats([{ id: 'T-01' } as never], []);

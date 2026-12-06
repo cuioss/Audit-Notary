@@ -28,9 +28,22 @@
     actions?: Snippet;
     /** Whether the act stands under the text at every width: for a row of acts rather than one. */
     stacked?: boolean;
+    /**
+     * Lets the acts shrink to the room of the notice instead of keeping their own width: for an act whose label may be
+     * wider than a phone (it names a stage), together with a `Button` that has `wrap`.
+     */
+    actionsShrink?: boolean;
   }
 
-  let { tone = 'info', title, body, live = false, actions, stacked = false }: Props = $props();
+  let {
+    tone = 'info',
+    title,
+    body,
+    live = false,
+    actions,
+    stacked = false,
+    actionsShrink = false,
+  }: Props = $props();
 
   const ICONS: Record<NoticeTone, string> = {
     attention: 'state.alert',
@@ -55,7 +68,9 @@
         {/if}
       </div>
       {#if actions}
-        <div class="notice__actions">{@render actions()}</div>
+        <div class={['notice__actions', actionsShrink && 'notice__actions--shrink']}>
+          {@render actions()}
+        </div>
       {/if}
     </div>
   </div>
@@ -122,6 +137,13 @@
     /* A link as the act of a notice is a target like a button (the custom properties of `Link`). */
     --link-display: inline-flex;
     --link-min-block-size: 44px;
+  }
+
+  /* Acts that shrink to the room of the notice (`actionsShrink`). */
+  .notice__actions.notice__actions--shrink {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   @container (min-width: 30rem) {

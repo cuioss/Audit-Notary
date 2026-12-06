@@ -26,6 +26,7 @@
   import AsciiDocView from '../../forms/AsciiDocView.svelte';
   import { saveLabel } from '../../documents/saveLabel';
   import { focusAfter } from '../../focus';
+  import { formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { evidenceErrorsOf } from '../../samm/evidence';
   import { historyEntries } from '../../samm/history';
@@ -189,7 +190,10 @@
   /** @param links a list of evidence links @returns the titles of its links, for the sentence of a conflict */
   function titlesOf(links: unknown): string {
     return Array.isArray(links)
-      ? (links as SammEvidenceLink[]).map((link) => link.title).join(', ')
+      ? formatList(
+          (links as SammEvidenceLink[]).map((link) => link.title),
+          $currentLocale,
+        )
       : '';
   }
 
@@ -589,6 +593,8 @@
           <Button
             variant="primary"
             icon="act.save"
+            fill
+            reasonAlign="start"
             busy={controller.saveState === 'saving'}
             onclick={() => void controller.save()}
             disabledReason={open > 0
@@ -707,6 +713,7 @@
   }
 
   .questions {
+    container: questions / inline-size;
     list-style: none;
   }
 
@@ -841,20 +848,6 @@
     gap: var(--space-3);
   }
 
-  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
-  .status :global(.btn-with-reason) {
-    max-inline-size: none;
-    align-items: stretch;
-  }
-
-  .status :global(.btn) {
-    inline-size: 100%;
-  }
-
-  .status :global(.btn__reason) {
-    text-align: start;
-  }
-
   .margin {
     display: flex;
     flex-direction: column;
@@ -896,7 +889,8 @@
     color: var(--color-text-muted);
   }
 
-  @media (max-width: 599px) {
+  /* A narrow column of questions, whatever the window: the level leaves its gutter and the question takes the width. */
+  @container questions (max-width: 37.4375rem) {
     .question {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-2);

@@ -13,7 +13,8 @@
   import DataTable from '../../forms/DataTable.svelte';
   import { errorKey } from '../../forms/fieldErrors';
   import { jsonEqual } from '../../forms/schema';
-  import { t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, t } from '../../i18n';
   import {
     issuesProblem,
     issuesText,
@@ -250,7 +251,10 @@
     const fields = held && openedFields ? mergeEdit(openedFields, mine, fieldsOf(held)) : null;
     if (fields && fields.conflicts.length > 0) {
       dialogNote = $t('threats.mitigation.conflict', {
-        fields: fields.conflicts.map((key) => $t(FIELD_LABELS[key])).join(', '),
+        fields: formatList(
+          fields.conflicts.map((key) => $t(FIELD_LABELS[key])),
+          $currentLocale,
+        ),
       });
       return;
     }

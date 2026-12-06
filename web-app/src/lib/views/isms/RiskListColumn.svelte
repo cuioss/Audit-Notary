@@ -68,6 +68,8 @@
   }: Props = $props();
 
   /** On a phone the risks come first: the filters stand folded, one tap away. */
+  // A media query of the window, not a container query, on purpose: it decides the first state of the disclosure once,
+  // in script, before the column is laid out, so there is no container width to ask yet; the person folds it after.
   const NARROW = '(max-width: 599px)';
   const roomForFilters =
     typeof window === 'undefined' || typeof window.matchMedia !== 'function'

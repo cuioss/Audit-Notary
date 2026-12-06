@@ -12,7 +12,7 @@ import {
 import LiveRegions from '../shell/LiveRegions.svelte';
 import { dialogName } from '../test/dialogs';
 import { textSnippet } from '../test/snippets';
-import { declarationsOf } from '../test/styles';
+import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
 import Dialog from './Dialog.svelte';
@@ -106,6 +106,118 @@ describe('Button', () => {
     // Without a reason the frame is no box of its own, wherever the reason would stand.
     const plain = render(Button, { reasonAlign: 'start', children: textSnippet('Keep') });
     expect(plain.container.querySelector('.btn-frame')).not.toHaveClass('btn-with-reason--start');
+  });
+
+  it('fills the width of its column only on request, the frame of its reason stretched under it', () => {
+    const filled = render(Button, {
+      fill: true,
+      disabledReason: 'Nothing changed.',
+      children: textSnippet('Save for everyone'),
+    });
+    expect(screen.getByRole('button', { name: 'Save for everyone' })).toHaveClass('btn--fill');
+    expect(filled.container.querySelector('.btn-frame')).toHaveClass('btn-with-reason--fill');
+    expect(declarationsOf('components/Button.svelte', '.btn.btn--fill')).toEqual({
+      'inline-size': '100%',
+    });
+    expect(declarationsOf('components/Button.svelte', '.btn-frame.btn-with-reason--fill')).toEqual({
+      'max-inline-size': 'none',
+      'align-items': 'stretch',
+    });
+    const plain = render(Button, {
+      disabledReason: 'Nothing changed.',
+      children: textSnippet('Release'),
+    });
+    expect(screen.getByRole('button', { name: 'Release' })).not.toHaveClass('btn--fill');
+    expect(plain.container.querySelector('.btn-frame')).not.toHaveClass('btn-with-reason--fill');
+  });
+
+  it('keeps the reason of a filling act at the start: the stretched frame decides no alignment of the text', () => {
+    const { container } = render(Button, {
+      fill: true,
+      reasonAlign: 'start',
+      disabledReason: 'Answer every question first.',
+      children: textSnippet('Submit'),
+    });
+    expect(container.querySelector('.btn-frame')).toHaveClass(
+      'btn-with-reason--start',
+      'btn-with-reason--fill',
+    );
+    const rules = rulesOf(styleOf('components/Button.svelte'));
+    const at = (selector: string) => rules.findIndex((rule) => rule.selector === selector);
+    expect(at('.btn-frame.btn-with-reason--fill')).toBeGreaterThan(
+      at('.btn-frame.btn-with-reason--start'),
+    );
+    expect(
+      declarationsOf('components/Button.svelte', '.btn-with-reason--start .btn__reason'),
+    ).toEqual({ 'text-align': 'start' });
+    expect(
+      declarationsOf('components/Button.svelte', '.btn-frame.btn-with-reason--fill')?.[
+        'text-align'
+      ],
+    ).toBeUndefined();
+  });
+
+  it('lets a long label wrap inside its room only on request, from the start or centred when it fills', () => {
+    render(Button, { wrap: true, children: textSnippet('Complete the stage Containment') });
+    expect(screen.getByRole('button', { name: 'Complete the stage Containment' })).toHaveClass(
+      'btn--wrap',
+    );
+    render(Button, { children: textSnippet('Keep') });
+    expect(screen.getByRole('button', { name: 'Keep' })).not.toHaveClass('btn--wrap');
+    expect(declarationsOf('components/Button.svelte', '.btn.btn--wrap')).toEqual({
+      'max-inline-size': '100%',
+      'white-space': 'normal',
+      'text-align': 'start',
+    });
+    expect(declarationsOf('components/Button.svelte', '.btn.btn--wrap.btn--fill')).toEqual({
+      'text-align': 'center',
+    });
+  });
+
+  it('sets the reason as large as the text beside it only on request', () => {
+    const large = render(Button, {
+      reasonSize: 'sm',
+      disabledReason: 'The configuration is in force.',
+      children: textSnippet('Save for everyone'),
+    });
+    expect(large.container.querySelector('.btn__reason')).toHaveClass('btn__reason--sm');
+    const small = render(Button, {
+      disabledReason: 'Nothing changed.',
+      children: textSnippet('Release'),
+    });
+    expect(small.container.querySelector('.btn__reason')).not.toHaveClass('btn__reason--sm');
+    expect(declarationsOf('components/Button.svelte', '.btn__reason.btn__reason--sm')).toEqual({
+      'font-size': 'var(--text-sm)',
+      'line-height': 'var(--line-height-sm)',
+    });
+  });
+
+  it('sets an act as a row of a list of places only on request, in the ink of text or of links', () => {
+    render(Button, { variant: 'ghost', row: 'text', children: textSnippet('Retention period') });
+    const text = screen.getByRole('button', { name: 'Retention period' });
+    expect(text).toHaveClass('btn--row');
+    expect(text).not.toHaveClass('btn--row-link');
+    render(Button, { variant: 'ghost', row: 'link', children: textSnippet('Categories') });
+    expect(screen.getByRole('button', { name: 'Categories' })).toHaveClass(
+      'btn--row',
+      'btn--row-link',
+    );
+    render(Button, { variant: 'ghost', children: textSnippet('Plain') });
+    const plain = screen.getByRole('button', { name: 'Plain' });
+    expect(plain).not.toHaveClass('btn--row');
+    expect(plain).not.toHaveClass('btn--row-link');
+    expect(declarationsOf('components/Button.svelte', '.btn.btn--row')).toEqual({
+      'justify-content': 'flex-start',
+      'inline-size': '100%',
+      'line-height': 'var(--line-height-sm)',
+      color: 'var(--color-text-primary)',
+      'white-space': 'normal',
+      'text-align': 'start',
+    });
+    expect(declarationsOf('components/Button.svelte', '.btn.btn--row-link')).toEqual({
+      color: 'var(--color-brand)',
+      'text-decoration': 'underline',
+    });
   });
 });
 
@@ -222,6 +334,90 @@ describe('Link', () => {
       });
     },
   );
+
+  it('shown as a button, fills its column only on request', () => {
+    render(Link, { href: '/release', look: 'primary', fill: true, children: textSnippet('Open') });
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveClass('link--fill');
+    render(Link, { href: '/release', look: 'primary', children: textSnippet('Plain') });
+    expect(screen.getByRole('link', { name: 'Plain' })).not.toHaveClass('link--fill');
+    // A link that is not shown as a button keeps its own width.
+    render(Link, { href: '/release', fill: true, children: textSnippet('Text') });
+    expect(screen.getByRole('link', { name: 'Text' })).not.toHaveClass('link--fill');
+    expect(declarationsOf('components/Link.svelte', '.link--button.link--fill')).toEqual({
+      'inline-size': '100%',
+    });
+  });
+
+  it('shown as a button, lets a long label wrap only on request, from the start or centred when it fills', () => {
+    render(Link, {
+      href: '/release',
+      look: 'secondary',
+      wrap: true,
+      children: textSnippet('Review the changes'),
+    });
+    expect(screen.getByRole('link', { name: 'Review the changes' })).toHaveClass('link--wrap');
+    render(Link, { href: '/release', look: 'secondary', children: textSnippet('Plain') });
+    expect(screen.getByRole('link', { name: 'Plain' })).not.toHaveClass('link--wrap');
+    render(Link, { href: '/release', look: 'row', wrap: true, children: textSnippet('Row') });
+    expect(screen.getByRole('link', { name: 'Row' })).not.toHaveClass('link--wrap');
+    expect(declarationsOf('components/Link.svelte', '.link--button.link--wrap')).toEqual({
+      'max-inline-size': '100%',
+      'white-space': 'normal',
+      'text-align': 'start',
+    });
+    expect(declarationsOf('components/Link.svelte', '.link--button.link--wrap.link--fill')).toEqual(
+      { 'text-align': 'center' },
+    );
+  });
+
+  it('gives a short id alone in a cell a square target only on request', () => {
+    render(Link, { href: '/risks/R-7', touchTarget: 'square', children: textSnippet('R-7') });
+    expect(screen.getByRole('link', { name: 'R-7' })).toHaveClass(
+      'link--target',
+      'link--target-square',
+    );
+    render(Link, { href: '/risks/R-8', touchTarget: true, children: textSnippet('R-8') });
+    expect(screen.getByRole('link', { name: 'R-8' })).not.toHaveClass('link--target-square');
+    expect(declarationsOf('components/Link.svelte', '.link--target.link--target-square')).toEqual({
+      'justify-content': 'center',
+      'min-inline-size': 'var(--target-min)',
+    });
+  });
+
+  it('sets the title of an entry in the ink of the text only on request, in the ink of links under the pointer', () => {
+    render(Link, { href: '/samm/payments', titleInk: true, children: textSnippet('Payments') });
+    expect(screen.getByRole('link', { name: 'Payments' })).toHaveClass('link--title-ink');
+    render(Link, { href: '/samm/orders', children: textSnippet('Orders') });
+    expect(screen.getByRole('link', { name: 'Orders' })).not.toHaveClass('link--title-ink');
+    expect(declarationsOf('components/Link.svelte', '.link--title-ink')).toEqual({
+      color: 'var(--color-text-primary)',
+      'text-decoration-color': 'var(--color-border-strong)',
+    });
+    expect(declarationsOf('components/Link.svelte', '.link--title-ink:hover')).toEqual({
+      color: 'var(--color-brand)',
+      'text-decoration-color': 'currentcolor',
+    });
+  });
+});
+
+describe('Notice with acts that shrink', () => {
+  it('lets its acts shrink to its room only on request', () => {
+    const shrinking = render(Notice, {
+      title: 'The stage Containment is open.',
+      actionsShrink: true,
+      actions: textSnippet('Complete'),
+    });
+    expect(shrinking.container.querySelector('.notice__actions')).toHaveClass(
+      'notice__actions--shrink',
+    );
+    const plain = render(Notice, { title: 'Saved.', actions: textSnippet('Open') });
+    expect(plain.container.querySelector('.notice__actions')).not.toHaveClass(
+      'notice__actions--shrink',
+    );
+    expect(
+      declarationsOf('components/Notice.svelte', '.notice__actions.notice__actions--shrink'),
+    ).toEqual({ flex: '0 1 auto', 'min-inline-size': '0', 'max-inline-size': '100%' });
+  });
 });
 
 describe('Stepper', () => {
@@ -344,7 +540,12 @@ describe('the source rules of the kit', () => {
   const callsState = (expression: unknown): boolean => {
     const call = unwrapped(expression) as {
       type?: unknown;
-      callee?: { type?: unknown; name?: unknown; object?: { name?: unknown }; property?: { name?: unknown } };
+      callee?: {
+        type?: unknown;
+        name?: unknown;
+        object?: { name?: unknown };
+        property?: { name?: unknown };
+      };
     } | null;
     if (call?.type !== 'CallExpression' || !call.callee) return false;
     const { callee } = call;

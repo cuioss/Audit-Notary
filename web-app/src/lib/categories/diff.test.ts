@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DefinitionDiff } from '../api/types';
 import { loadMessages } from '../../test/catalogue-fixture';
+import { currentLocale } from '../i18n';
 import { formatString } from '../i18n/format';
 import { definitionGroups, placeOf, valueText } from './diff';
 
@@ -156,8 +157,8 @@ describe('the diff of the files', () => {
       'Priority › x-unknown',
     ]);
     expect(groups[1].changes.map((change) => [change.before, change.after])).toEqual([
-      ['Title', 'Title, Priority'],
-      ['Open', 'Open, Decided'],
+      ['Title', 'Title and Priority'],
+      ['Open', 'Open and Decided'],
       ['Nothing', 'What'],
       [10, 20],
       [null, { type: 'string' }],
@@ -166,6 +167,66 @@ describe('the diff of the files', () => {
     // A file the words do not know keeps the steps of its pointer, a list of names is words all the same.
     expect(groups[2].changes[0].label).toBe('note › requires');
     expect(groups[2].changes[0].after).toBe('a, b');
+  });
+
+  it('joins the required fields and the offered values as a list of the language, in English and in German', () => {
+    const words = (messages: Record<string, string>) => ({
+      category: 'test-note',
+      messages,
+      fileOf: () => ({ type: 'schema', kind: 'note' }),
+      kindName: () => 'Note',
+    });
+    const diff: DefinitionDiff = {
+      category: 'test-note',
+      from: null,
+      to: 'draft',
+      sections: [
+        {
+          part: 'note/schema.json',
+          status: 'changed',
+          changes: [
+            { pointer: '/required', before: [], after: ['title', 'priority', 'status'] },
+            {
+              pointer: '/properties/status/enum',
+              before: [],
+              after: ['open', 'decided', 'dropped'],
+            },
+          ],
+        },
+      ],
+    };
+    const english = {
+      ...en,
+      'category.test-note.note.field.title': 'Title',
+      'category.test-note.note.field.priority': 'Priority',
+      'category.test-note.note.field.status': 'Status',
+      'category.test-note.note.field.status.option.open': 'Open',
+      'category.test-note.note.field.status.option.decided': 'Decided',
+      'category.test-note.note.field.status.option.dropped': 'Dropped',
+    };
+    const afterOf = () =>
+      definitionGroups(diff, (path) => path, t, words(english))[0].changes.map(
+        (change) => change.after,
+      );
+    expect(afterOf()).toEqual(['Title, Priority, and Status', 'Open, Decided, and Dropped']);
+    const german = {
+      ...english,
+      'category.test-note.note.field.title': 'Titel',
+      'category.test-note.note.field.priority': 'Priorität',
+      'category.test-note.note.field.status.option.open': 'Offen',
+      'category.test-note.note.field.status.option.decided': 'Entschieden',
+      'category.test-note.note.field.status.option.dropped': 'Verworfen',
+    };
+    currentLocale.set('de');
+    try {
+      expect(
+        definitionGroups(diff, (path) => path, t, words(german))[0].changes.map(
+          (change) => change.after,
+        ),
+      ).toEqual(['Titel, Priorität und Status', 'Offen, Entschieden und Verworfen']);
+    } finally {
+      currentLocale.set('en');
+    }
   });
 
   it('reads a place of the pointer decoded, and a whole file as empty', () => {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { OtmMitigation, OtmThreat } from '../../api/types';
-  import { t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, t } from '../../i18n';
   import { categorySlug, issuesText, riskOf, treatmentOf } from '../../threats/model';
 
   /**
@@ -37,7 +38,10 @@
     {/if}
     {#if threat.categories && threat.categories.length > 0}
       <span class="entry__line">
-        {threat.categories.map((name) => $t(`threats.category.${categorySlug(name)}`)).join(', ')}
+        {formatList(
+          threat.categories.map((name) => $t(`threats.category.${categorySlug(name)}`)),
+          $currentLocale,
+        )}
       </span>
     {/if}
     {#if risk}

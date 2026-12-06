@@ -8,7 +8,9 @@ import { clearModels } from '../../samm/store';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
-import { scenarioFetch } from '../../test/scenarioFetch';
+import { currentLocale, messagesStore } from '../../i18n';
+import { mockMessages, scenarioFetch } from '../../test/scenarioFetch';
+import AppRouter from '../AppRouter.svelte';
 import ReportsView from './ReportsView.svelte';
 import RiskRegisterView from './RiskRegisterView.svelte';
 import SammCompareView from './SammCompareView.svelte';
@@ -219,14 +221,36 @@ describe('SammTrendView', () => {
     expect(screen.getByTestId('trend-chart')).toBeInTheDocument();
   });
 
-  it('opens a scope by business function from the picker, and every scope again', async () => {
+  it('opens a scope by business function from the picker, and every scope again, keeping the focus', async () => {
     await useProfile('workshop');
     render(SammTrendView, { onnavigate: navigate });
     const select = (await screen.findByTestId('trend-scope')) as HTMLSelectElement;
     await fireEvent.change(select, { target: { value: 'payments' } });
-    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-trend?scope=payments');
+    // The choice only changes what the page shows: the navigation leaves the focus on the picker.
+    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-trend?scope=payments', {
+      keepFocus: true,
+    });
     await fireEvent.change(select, { target: { value: '' } });
-    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-trend');
+    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-trend', { keepFocus: true });
+  });
+
+  it('keeps its picker in the page when the router opens another scope, so the focus stays on it', async () => {
+    await useProfile('workshop');
+    const view = render(AppRouter, {
+      pathname: '/reports/samm-trend',
+      search: '',
+      onnavigate: navigate,
+    });
+    const select = (await screen.findByTestId('trend-scope')) as HTMLSelectElement;
+    select.focus();
+    await view.rerender({
+      pathname: '/reports/samm-trend',
+      search: '?scope=payments',
+      onnavigate: navigate,
+    });
+    expect(await screen.findByTestId('trend-functions-chart')).toBeInTheDocument();
+    expect(screen.getByTestId('trend-scope')).toBe(select);
+    expect(document.activeElement).toBe(select);
   });
 
   it('leaves the sixth scope to the table and says so', async () => {
@@ -258,6 +282,55 @@ describe('SammTrendView', () => {
     expect(screen.getByTestId('trend-row-s6-a5')).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'en',
+      'v2.2.0: Scope 1, Scope 2, and Scope 3; v2.1.0: Scope 4 and Scope 5.',
+      'Scope 6 and Scope 7 are in the table only: the chart draws the first five scopes.',
+    ],
+    [
+      'de',
+      'v2.2.0: Scope 1, Scope 2 und Scope 3; v2.1.0: Scope 4 und Scope 5.',
+      'Scope 6 und Scope 7 stehen nur in der Tabelle: Das Diagramm zeichnet die ersten fünf Bereiche.',
+    ],
+  ] as const)(
+    'names the scopes of a version and the scopes beyond the chart as lists of the language, in %s',
+    async (lang, versions, beyondText) => {
+      await useProfile('workshop');
+      currentLocale.set(lang);
+      messagesStore.set(mockMessages(lang));
+      try {
+        const report: SammTrendReport = {
+          scopes: Array.from({ length: 7 }, (_, index) => ({
+            scope: `s${index + 1}`,
+            title: `Scope ${index + 1}`,
+            subject: { kind: 'organisation' as const, name: 'Org' },
+            modelVersion: index < 3 ? 'v2.2.0' : 'v2.1.0',
+            omitted: 0,
+            points: [
+              {
+                assessment: `a${index}`,
+                document: `d-a${index}`,
+                title: `Assessment a${index}`,
+                date: `2026-0${index + 1}-10`,
+                overall: 1,
+                functions: { governance: 1 },
+              },
+            ],
+          })),
+        };
+        vi.spyOn(apiClient, 'getSammTrendReport').mockResolvedValue(report);
+        render(SammTrendView, { onnavigate: navigate });
+        const beyond = await screen.findByTestId('trend-beyond');
+        expect(screen.getByTestId('trend-versions')).toHaveTextContent(versions);
+        expect(beyond).toHaveTextContent(beyondText);
+      } finally {
+        currentLocale.set('en');
+        messagesStore.set(mockMessages('en'));
+      }
+    },
+  );
+
   it('says so when there is no scope at all', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammTrendReport').mockResolvedValue({ scopes: [] });
@@ -281,7 +354,29 @@ describe('SammCompareView', () => {
     render(SammCompareView, { onnavigate: navigate });
     const select = (await screen.findByTestId('compare-scope')) as HTMLSelectElement;
     await fireEvent.change(select, { target: { value: 'payments' } });
-    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-compare?scope=payments');
+    // The choice only changes what the page shows: the navigation leaves the focus on the picker.
+    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-compare?scope=payments', {
+      keepFocus: true,
+    });
+  });
+
+  it('keeps its scope picker in the page when the router opens the scope, so the focus stays on it', async () => {
+    await useProfile('workshop');
+    const view = render(AppRouter, {
+      pathname: '/reports/samm-compare',
+      search: '',
+      onnavigate: navigate,
+    });
+    const select = (await screen.findByTestId('compare-scope')) as HTMLSelectElement;
+    select.focus();
+    await view.rerender({
+      pathname: '/reports/samm-compare',
+      search: '?scope=payments',
+      onnavigate: navigate,
+    });
+    expect(await screen.findByTestId('compare-pairs')).toBeInTheDocument();
+    expect(screen.getByTestId('compare-scope')).toBe(select);
+    expect(document.activeElement).toBe(select);
   });
 
   it('offers the pairs of released assessments of a scope and two pickers', async () => {
@@ -793,7 +888,21 @@ describe('RiskRegisterView', () => {
     await screen.findByTestId('risk-table');
     await fireEvent.input(screen.getByTestId('risk-asof'), { target: { value: ' 2026-06-30 ' } });
     await fireEvent.click(screen.getByTestId('risk-show'));
-    expect(navigate).toHaveBeenCalledWith('/reports/risk-register?as-of=2026-06-30');
+    // Another value only changes what the page shows: the navigation leaves the focus on the act.
+    expect(navigate).toHaveBeenCalledWith('/reports/risk-register?as-of=2026-06-30', {
+      keepFocus: true,
+    });
+  });
+
+  it('opens the register as of the typed day on Enter in the field, keeping the focus', async () => {
+    await useProfile('workshop');
+    render(RiskRegisterView, { onnavigate: navigate });
+    await screen.findByTestId('risk-table');
+    await fireEvent.input(screen.getByTestId('risk-asof'), { target: { value: '2026-06-30' } });
+    await fireEvent.submit(screen.getByTestId('risk-asof-form'));
+    expect(navigate).toHaveBeenCalledWith('/reports/risk-register?as-of=2026-06-30', {
+      keepFocus: true,
+    });
   });
 
   it('opens the register as it is now for an empty field', async () => {
@@ -802,7 +911,7 @@ describe('RiskRegisterView', () => {
     await screen.findByTestId('risk-table');
     await fireEvent.input(screen.getByTestId('risk-asof'), { target: { value: '' } });
     await fireEvent.click(screen.getByTestId('risk-show'));
-    expect(navigate).toHaveBeenCalledWith('/reports/risk-register');
+    expect(navigate).toHaveBeenCalledWith('/reports/risk-register', { keepFocus: true });
   });
 
   it('refuses a value of no valid form without asking the server', async () => {
@@ -826,6 +935,8 @@ describe('RiskRegisterView', () => {
       within(tag).getByRole('option', { name: 'audit-2026-03, Feb 27, 2026' }),
     ).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('risk-show'));
-    expect(navigate).toHaveBeenCalledWith('/reports/risk-register?as-of=audit-2026-03');
+    expect(navigate).toHaveBeenCalledWith('/reports/risk-register?as-of=audit-2026-03', {
+      keepFocus: true,
+    });
   });
 });

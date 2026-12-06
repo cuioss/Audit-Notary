@@ -14,7 +14,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import type { SammAssessment, SammComparison, SammModel, SammScope } from '../../api/types';
-  import { formatDate } from '../../format';
+  import { formatDate, formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { historyEntries } from '../../samm/history';
   import { canEditSamm } from '../../samm/rights';
@@ -250,7 +250,7 @@
           tone="danger"
           title={$t(failure)}
           body={missing.length > 0
-            ? missingPractices(missing).map(practiceName).join(', ')
+            ? formatList(missingPractices(missing).map(practiceName), $currentLocale)
             : undefined}
           live
         />

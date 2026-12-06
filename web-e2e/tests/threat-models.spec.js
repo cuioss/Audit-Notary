@@ -502,7 +502,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
       })
       .toBe(760);
     await expect(image).toHaveAccessibleName(
-      'Diagram of Payment API, checkout flow with the components Customer browser, Payment API, Payment database, Payment provider.',
+      'Diagram of Payment API, checkout flow with the components Customer browser, Payment API, Payment database, and Payment provider.',
     );
     // The threats in order, each with its status; the ones nothing treats carry the box.
     await expect(page.getByTestId('threat-counts')).toHaveText(

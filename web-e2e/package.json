@@ -16,7 +16,8 @@
     "sweep-report": "node scripts/sweep-report.js",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
-    "lint": "eslint . && prettier --check \"**/*.js\" && node scripts/guard-ports.js",
+    "test:unit": "node --test \"unit/**/*.test.js\"",
+    "lint": "eslint . && prettier --check \"**/*.js\" && node scripts/guard-ports.js && npm run test:unit",
     "format": "prettier --write \"**/*.js\""
   },
   "devDependencies": {

@@ -180,7 +180,7 @@ describe('the check', () => {
     // Nothing exists yet that could be opened.
     expect(within(created).queryByRole('link')).toBeNull();
     const updated = screen.getByTestId('updated-service-payment-api');
-    expect(updated).toHaveTextContent('Lifecycle, Team, Depends on');
+    expect(updated).toHaveTextContent('Lifecycle, Team, and Depends on');
     expect(within(updated).getByRole('link', { name: 'Payment API' })).toHaveAttribute(
       'href',
       '/catalogs/service/payment-api',
@@ -497,6 +497,9 @@ describe('in German', () => {
     await screen.findByTestId('import-result');
     expect(screen.getByTestId('import-counts')).toHaveTextContent('Ausgelassen');
     expect(screen.getByTestId('left-out-2')).toHaveTextContent('Nur der Standard-Namensraum');
-    expect(screen.getByTestId('updated-service-payment-api')).toHaveTextContent('Lebenszyklus');
+    // The changed fields are a list of German: the last one joined with "und", no comma before it.
+    expect(screen.getByTestId('updated-service-payment-api')).toHaveTextContent(
+      'Lebenszyklus, Team und Hängt ab von',
+    );
   });
 });

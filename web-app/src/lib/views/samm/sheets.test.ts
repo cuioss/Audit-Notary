@@ -8,7 +8,8 @@ import { clearModels, loadModel } from '../../samm/store';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session, status } from '../../stores/app';
 import { getAlert } from '../../test/notices';
-import { scenarioFetch } from '../../test/scenarioFetch';
+import { currentLocale, messagesStore } from '../../i18n';
+import { mockMessages, scenarioFetch } from '../../test/scenarioFetch';
 import { declarationsOf, rulesOf, styleOf } from '../../test/styles';
 import AssessmentListColumn from './AssessmentListColumn.svelte';
 import AssessmentSheet from './AssessmentSheet.svelte';
@@ -575,6 +576,33 @@ describe('AssessmentSheet', () => {
     await fireEvent.click(screen.getByTestId('assessment-submit'));
     await vi.waitFor(() => expect(onchanged).toHaveBeenCalled());
   });
+
+  it.each([
+    [
+      'en',
+      'Some mandatory fields are empty. Architecture Assessment, Requirements-driven Testing, Security Testing, Incident Management, Environment Management, and Operational Management',
+    ],
+    [
+      'de',
+      'Einige Pflichtfelder sind leer. Architecture Assessment, Requirements-driven Testing, Security Testing, Incident Management, Environment Management und Operational Management',
+    ],
+  ] as const)(
+    'names the practices a refused submit misses as a list of the language, in %s',
+    async (lang, text) => {
+      const { scope, assessment, model } = await fixture('workshop');
+      currentLocale.set(lang);
+      messagesStore.set(mockMessages(lang));
+      try {
+        render(AssessmentSheet, { scope, assessment: answeredFully(model, assessment), model });
+        await fireEvent.click(screen.getByTestId('assessment-submit'));
+        const notice = await vi.waitFor(() => getAlert());
+        expect(notice).toHaveTextContent(text);
+      } finally {
+        currentLocale.set('en');
+        messagesStore.set(mockMessages('en'));
+      }
+    },
+  );
 
   it('switches between the seal and the table', async () => {
     const { scope, assessment, model } = await fixture('workshop');

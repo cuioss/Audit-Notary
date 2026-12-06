@@ -4,7 +4,8 @@
   import type { DefinitionRow, JsonObject } from '../../api/types';
   import { categoryName, kindName } from '../../documents/categories';
   import { isObject } from '../../forms/schema';
-  import { messagesStore, t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, messagesStore, t } from '../../i18n';
 
   /**
    * The categories at a glance (UC-KND-5; rest-api.adoc, decided provisionally, point 119): which categories the value being
@@ -51,7 +52,10 @@
     const base =
       needs.length === 0
         ? name
-        : $t('configuration.categories.needs', { kind: name, needs: needs.join(', ') });
+        : $t('configuration.categories.needs', {
+            kind: name,
+            needs: formatList(needs, $currentLocale),
+          });
     return left?.has(kind.id) ? $t('configuration.categories.left-out', { kind: base }) : base;
   }
 </script>
