@@ -415,6 +415,12 @@ machine and for coverage. Vitest's default of 5 s would fail the tests above. Th
 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
+A test that runs longer than 7.5 s, half of that limit of 15 s, is named in the log of the Vitest step in CI: the
+default reporter prints it under its file as a line with the test's name and its duration (`✓ <name> 8003ms`, as
+observed with Vitest 5.1.1), because `web-app/vite.config.ts` sets `slowTestThreshold` to 7,500 ms, which Vitest describes as "the number of milliseconds after which a test or suite is considered slow and
+reported as such in the results" (https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for
+Vitest 5.1.2); a log without such a line has no test above 7.5 s.
+
 ==== Baseline at `5c35a99`, read from CI
 
 The baseline of the work on the slow tests under load is commit `5c35a99`. No figure of it is a local idle figure: the
