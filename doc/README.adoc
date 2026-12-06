@@ -6,10 +6,10 @@
 :source-highlighter: highlight.js
 
 *Audit Notary* is the server application in which a development organisation maintains its
-OWASP SAMM assessments, threat models, incident response reports and ISMS documents as versioned documents, on the Git
-server it already runs. It is built on the libraries of `git-document-repository` and the Token Sheriff libraries, runs as a Quarkus
-native application on Java 25, and has two user interfaces: a web app for people and an MCP server for AI agents
-acting for a user.
+OWASP SAMM assessments, threat models, incident response reports and ISMS documents as versioned, reviewed and approved
+documents, on the Git server it already runs. People use it in a web app, and AI agents acting for a user through an MCP
+server; both follow the same rules. The technology it is built on is listed in
+xref:concepts/application-architecture.adoc#_technology_at_a_glance[Technology at a Glance].
 
 [NOTE]
 ====
@@ -42,8 +42,8 @@ In reading order:
   first login, rights, the Git credential, step-up
 . xref:concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout] -- repository cut,
   personal data per category, person directory, erasure, what is agreed with the DPO
-. xref:concepts/application-architecture.adoc[Application Architecture] -- shape, modules, configuration, run-time
-  state, native image, testing
+. xref:concepts/application-architecture.adoc[Application Architecture] -- shape, technology at a glance, modules,
+  configuration, run-time state, native image, testing
 . xref:concepts/web-app.adoc[Web App] -- what is taken from `pm-web-app`, structure, what differs, page security
 . xref:concepts/visual-design.adoc[Visual Design: The Register] -- the sheet and its margin, the seal, the daybook,
   tokens, type, accessibility
