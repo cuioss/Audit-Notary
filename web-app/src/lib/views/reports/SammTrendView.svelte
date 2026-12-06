@@ -28,8 +28,8 @@
   interface Props {
     /** The admitted query of the address: `scope` shows the business functions of that scope. */
     query?: Record<string, string>;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where it is. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { query = {}, onnavigate }: Props = $props();
@@ -193,9 +193,12 @@
     (report?.scopes ?? []).map((scope) => ({ value: scope.scope, label: scope.title })),
   );
 
-  /** Opens another scope by business function, or every scope again. */
+  /**
+   * Opens another scope by business function, or every scope again. The choice only changes what the page shows: the
+   * focus stays on the picker.
+   */
   function pick(scope: string) {
-    onnavigate(trendAddress(scope === '' ? undefined : scope));
+    onnavigate(trendAddress(scope === '' ? undefined : scope), { keepFocus: true });
   }
 </script>
 

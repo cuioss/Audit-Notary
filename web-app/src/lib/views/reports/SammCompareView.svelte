@@ -38,8 +38,8 @@
   interface Props {
     /** The admitted query of the address: `scope`, `from` and `to`. */
     query?: Record<string, string>;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where it is. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { query = {}, onnavigate }: Props = $props();
@@ -274,8 +274,9 @@
   let fromEntry = $derived(assessments.find((entry) => entry.id === query.from));
   let toEntry = $derived(assessments.find((entry) => entry.id === query.to));
 
+  // A choice of the scope only changes what the page shows: the focus stays on the picker.
   function scopeChosen(id: string) {
-    onnavigate(compareAddress(id === '' ? undefined : id));
+    onnavigate(compareAddress(id === '' ? undefined : id), { keepFocus: true });
   }
 </script>
 
