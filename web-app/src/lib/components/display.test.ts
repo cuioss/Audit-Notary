@@ -77,7 +77,7 @@ describe('Chip', () => {
     ).toEqual(['p-4c1a9e']);
     expect(screen.getByTestId('breakable')).toHaveClass('chip', 'chip--breakable');
     expect(declarationsOf('components/Chip.svelte', '.chip__part')).toEqual({
-      'white-space': 'nowrap',
+      'white-space': 'var(--chip-white-space, nowrap)',
     });
     expect(declarationsOf('components/Chip.svelte', '.chip--breakable')).toEqual({
       'overflow-wrap': 'anywhere',
@@ -113,6 +113,32 @@ describe('Chip', () => {
       'white-space': 'var(--chip-white-space, normal)',
       'overflow-wrap': 'var(--chip-overflow-wrap, normal)',
     });
+  });
+
+  /*
+   * jsdom resolves no custom property, so the value a part takes is resolved here from the declarations as written: a
+   * `var(--name, fallback)` takes what the container set, or the fallback.
+   */
+  it('lets the parts of an identifier break where a container lets it, and keeps them whole by default', () => {
+    const resolve = (value: string, container: Record<string, string>) =>
+      value.replace(
+        /var\((--[\w-]+),\s*([^)]+)\)/g,
+        (_, name: string, fallback: string) => container[name] ?? fallback.trim(),
+      );
+    const part = declarationsOf('components/Chip.svelte', '.chip__part') ?? {};
+    const chip = declarationsOf('components/Chip.svelte', '.chip') ?? {};
+    const narrow = { '--chip-white-space': 'normal', '--chip-overflow-wrap': 'anywhere' };
+    const wide = { '--chip-white-space': 'nowrap' };
+
+    render(Chip, { value: 'policies/p-4c1a9e/v3', testId: 'tag' });
+    expect(screen.getByTestId('tag').querySelectorAll('.chip__part')).toHaveLength(3);
+    // Inside a narrow container a part wraps, so `overflow-wrap: anywhere`, which it inherits from the chip, acts on it.
+    expect(resolve(part['white-space'], narrow)).toBe('normal');
+    expect(resolve(chip['overflow-wrap'], narrow)).toBe('anywhere');
+    // Without a setting, or with `nowrap`, a part stays whole, as before.
+    expect(resolve(part['white-space'], {})).toBe('nowrap');
+    expect(resolve(part['white-space'], wide)).toBe('nowrap');
+    expect(resolve(chip['white-space'], {})).toBe('normal');
   });
 
   it('keeps the breakable variant breaking anywhere whatever a container sets', () => {

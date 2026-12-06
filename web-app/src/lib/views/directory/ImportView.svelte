@@ -586,7 +586,8 @@
 
   /*
    * An entity reference is read whole, not broken at its hyphen: the table gives the column the width it needs. Once the
-   * table stands as blocks, it may break anywhere (the custom properties of `Chip`).
+   * table stands as blocks, it may break anywhere, inside a part too (the custom properties of `Chip`: `normal` lets a
+   * line end inside a part, `anywhere` lets it end at any character there).
    */
   .left-out__entity {
     --chip-white-space: nowrap;
