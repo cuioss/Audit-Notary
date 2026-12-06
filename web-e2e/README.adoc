@@ -156,17 +156,20 @@ Two rules for the waits of a helper, and two for a plan that changes specs. They
 enforces them.
 
 * Only the first wait after a full load takes `FULL_LOAD_TIMEOUT` (`tests/helpers/login.js`, 15 s). A sign-in helper's
-  first wait after a navigation took the 5 s default and failed under four parallel shards, because a full load has the
-  dev server answer every module again; a navigation inside the app loads no modules and keeps the default.
+first wait after a navigation took the 5 s default and failed under four parallel shards, because a full load has the
+dev server answer every module again; a navigation inside the app loads no modules and keeps the default.
+
 * The worst-case sum of the waits of a helper stays below the test timeout (`timeout` of `playwright.config.js`, 30 s). A
-  helper with two long waits (`loginToRelease` once took 15 s and 15 s) could exceed the timeout before the test itself
-  starts.
+helper with two long waits (`loginToRelease` once took 15 s and 15 s) could exceed the timeout before the test itself
+starts.
+
 * An outline that changes e2e specs declares the spec subset it runs, the changed specs and their helpers, and leaves the
-  full run to CI. The full run takes about 70 minutes locally and fits no plan's build timeout; the reference on CI is the
-  default-target run of 2026-12-06 (run 47640014364, 19 min 10 s).
+full run to CI. The full run takes about 70 minutes locally and fits no plan's build timeout; the reference on CI is the
+default-target run of 2026-12-06 (run 47640014364, 19 min 10 s).
+
 * The Playwright browser build that the version pinned in `package-lock.json` needs (`npx playwright install chromium`,
-  which the profile `e2e` runs) is checked before the plan executes, not at its gate. A missing build otherwise shows
-  as a failing gate.
+which the profile `e2e` runs) is checked before the plan executes, not at its gate. A missing build otherwise shows as
+a failing gate.
 
 == Layout
 

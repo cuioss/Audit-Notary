@@ -79,18 +79,21 @@ Four rules for the tests and the guards of the web app. Each one was learnt from
 what the plan's own verification had not.
 
 . A task that replaces an assertion for speed lists the properties the old assertion asserted, and checks each
-  replacement against the list, over the whole change. A role query asserts visibility and an accessible name; a query
-  by text or DOM does not, so three assertions were weakened in this way.
+replacement against the list, over the whole change. A role query asserts visibility and an accessible name; a query
+by text or DOM does not, so three assertions were weakened in this way.
+
 . For UI state derived from a parent value plus a local marker, the test matrix comes first (replace the value, replace
-  it with an equal-looking value, A-B-A, incomplete input), and a test of a transformation uses inputs that differ before
-  and after. A test that uses the same input before and after passes as a no-op.
+it with an equal-looking value, A-B-A, incomplete input), and a test of a transformation uses inputs that differ before
+and after. A test that uses the same input before and after passes as a no-op.
+
 . A document that names a mechanism (a lint rule, a check) is checked claim by claim against the configuration before
-  the pull request. A document once said that the lint enforces a rule that `web-app/.stylelintrc.json` does not, which
-  took three review rounds to find.
+the pull request. A document once said that the lint enforces a rule that `web-app/.stylelintrc.json` does not, which
+took three review rounds to find.
+
 . A guard that scans component source parses it with the Svelte parser, takes its file population from the one kit
-  inventory (`KIT_DIRS` in `web-app/src/lib/components/components.test.ts` today) and ships planted counter-examples
-  beside the positive control. A regex over `.svelte` files missed a tag with a `>` in an attribute value, `$`-suffixed
-  names and multi-declarator `let`.
+inventory (`KIT_DIRS` in `web-app/src/lib/components/components.test.ts` today) and ships planted counter-examples
+beside the positive control. A regex over `.svelte` files missed a tag with a `>` in an attribute value, `$`-suffixed
+names and multi-declarator `let`.
 
 [#AUN-TEST-1]
 == AUN-TEST-1: Mock Server for the Web App
