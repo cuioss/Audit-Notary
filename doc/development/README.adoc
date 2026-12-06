@@ -525,7 +525,8 @@ build server's limit of 300 s after 30 of the 132 files. It is not a full loaded
 Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log.
 
 Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
-run in each job's log.
+run in each job's log. A log of a run after `slowTestThreshold` was set to 7,500 ms (see above) names a test only above
+7.5 s; the times of the tests below it come from the JSON reporter command above.
 
 ==== What was changed, and the runs after it
 
@@ -617,7 +618,8 @@ gives it back on the return" of `configuration.test.ts`); `configuration.test.ts
 |-
 |===
 
-The parts of the rights test cannot come from CI: Vitest prints one time per test. They were measured locally with
+The parts of the rights test cannot come from CI: Vitest prints one time per test, and in CI only for a test above
+`slowTestThreshold`. They were measured locally with
 `performance.now()` marks in a scratch copy of the test, run three times in one file through the build server (load
 average 27.5 at the start); the scratch file was removed afterwards. Sums of the three runs, *local, loaded 27.5, not from
 CI*:
