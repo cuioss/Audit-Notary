@@ -82,8 +82,7 @@ xref:authentication-and-identity.adoc[Authentication and Identity]).
 |Interface |Purpose
 
 |*Web app*
-|A Svelte single-page application for people: forms generated from the category schemas, dashboards from the
-in-memory index, review and approval with step-up. Visuals and UI structure follow `pm-web-app`. See
+|The interface for people: forms generated from the category schemas, dashboards, review and approval with step-up. See
 xref:web-app.adoc[Web App].
 
 |*MCP server*
@@ -109,9 +108,9 @@ a transition needs step-up and which deadline is due is decided once, in the ser
 |Authentication and the OAuth flows, as libraries inside the application
 (xref:authentication-and-identity.adoc[Authentication and Identity]).
 
-|Quarkus, native
-|The runtime: Java 25, a native image in a distroless container
-(xref:application-architecture.adoc[Application Architecture]).
+|xref:application-architecture.adoc#_technology_at_a_glance[Quarkus, native]
+|The one server process in which both interfaces and the application services run; the technology is listed in
+xref:application-architecture.adoc#_technology_at_a_glance[Technology at a Glance].
 
 |The organisation's systems
 |Git server (truth and backup), identity provider, KMS or Vault, SIEM, and an RFC 3161 timestamp authority where one
