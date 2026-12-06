@@ -424,7 +424,7 @@
             <Button
               variant="primary"
               icon="act.save"
-              fill
+              fill="reason"
               reasonAlign="start"
               busy={wizard.busy === 'creating'}
               onclick={() => void create()}
@@ -436,7 +436,7 @@
           {:else}
             <Button
               variant="primary"
-              fill
+              fill="reason"
               reasonAlign="start"
               busy={wizard.busy === 'keeping'}
               onclick={() => void next()}

@@ -20,7 +20,7 @@
    * What a caller may change is a prop, never a reach into the button's classes: `inline` sets the act like the plain
    * text beside it (a step already reached in a `Stepper`), `reasonAlign` places the button and its reason at the start
    * of their line (the act under a list in a `DataTable`), `fill` lets the act fill the width of its column (the act in
-   * the status of a sheet), `wrap` lets a long label take further lines inside its room, `reasonSize` sets the reason
+   * the status of a sheet; `fill="reason"` only while it says why it cannot be taken), `wrap` lets a long label take further lines inside its room, `reasonSize` sets the reason
    * as large as the text beside it, and `row` sets the act as a row of a list of places to jump to.
    */
   interface Props extends Omit<HTMLButtonAttributes, 'children'> {
@@ -48,9 +48,11 @@
     /**
      * Fills the width of the column: the button takes the whole width, and with a reason the frame stretches so that the
      * reason stands under the whole button (an act in the status of a sheet). The reason keeps the alignment of
-     * `reasonAlign`.
+     * `reasonAlign`. `reason` fills only while a reason is shown: the frame stretches the button and its reason over the
+     * room the reason needs, and the act that can be taken keeps its own width, so an act beside it stays on its line
+     * (the acts of a wizard).
      */
-    fill?: boolean;
+    fill?: boolean | 'reason';
     /**
      * Lets a long label take further lines inside the room of the button instead of leaving it: the words read from
      * the start, or centred together with `fill`.
@@ -125,7 +127,7 @@
       `btn--${variant}`,
       disabledReason && 'btn--unavailable',
       inline && 'btn--inline',
-      fill && 'btn--fill',
+      fill === true && 'btn--fill',
       wrap && 'btn--wrap',
       row && 'btn--row',
       row === 'link' && 'btn--row-link',
@@ -212,8 +214,9 @@
   }
 
   /*
-   * An act that fills its column (`fill`). The frame stretches the reason under the whole button; it comes after the
-   * `--start` frame so that it wins its `align-items`, while the reason keeps the `text-align` of `reasonAlign`.
+   * An act that fills its column (`fill`, and `fill="reason"` while a reason is shown). The frame stretches the button
+   * and the reason under it to one width; it comes after the `--start` frame so that it wins its `align-items`, while the
+   * reason keeps the `text-align` of `reasonAlign`. Only `fill` sets the button to the whole width of the column.
    */
   .btn-frame.btn-with-reason--fill {
     max-inline-size: none;

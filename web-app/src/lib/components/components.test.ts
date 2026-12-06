@@ -157,6 +157,35 @@ describe('Button', () => {
     ).toBeUndefined();
   });
 
+  /*
+   * The acts of a wizard: with a reason, the reason stands under the whole button as with `fill`; the act that can be
+   * taken keeps its own width, so the act beside it (Back) stays on its line.
+   */
+  it('fills only while it says why it cannot be taken, with fill="reason"', async () => {
+    const { container, rerender } = render(Button, {
+      fill: 'reason',
+      reasonAlign: 'start',
+      disabledReason: 'Fill in the required fields first.',
+      children: textSnippet('Next'),
+    });
+    const button = screen.getByRole('button', { name: 'Next' });
+    expect(container.querySelector('.btn-frame')).toHaveClass(
+      'btn-with-reason--fill',
+      'btn-with-reason--start',
+    );
+    expect(button).not.toHaveClass('btn--fill');
+
+    await rerender({
+      fill: 'reason',
+      reasonAlign: 'start',
+      disabledReason: null,
+      children: textSnippet('Next'),
+    });
+    expect(screen.getByRole('button', { name: 'Next' })).toBe(button);
+    expect(button).not.toHaveClass('btn--fill');
+    expect(container.querySelector('.btn-frame')).not.toHaveClass('btn-with-reason--fill');
+  });
+
   it('lets a long label wrap inside its room only on request, from the start or centred when it fills', () => {
     render(Button, { wrap: true, children: textSnippet('Complete the stage Containment') });
     expect(screen.getByRole('button', { name: 'Complete the stage Containment' })).toHaveClass(
