@@ -1,6 +1,11 @@
 <script lang="ts">
   /**
    * An identifier a person compares or copies: a pseudonym, a release tag, a blob id. Monospace, quiet.
+   *
+   * What a caller may change is a prop or a custom property, never a reach into the chip's classes. A container sets two
+   * custom properties on itself, which every chip inside it takes (also inside a container query of its own):
+   * `--chip-white-space` (`normal` by default; `nowrap` keeps an identifier on one line) and `--chip-overflow-wrap`
+   * (`normal` by default; `anywhere` lets it break once its container is narrow). `breakable` wins over the second.
    */
   interface Props {
     /** The identifier. */
@@ -37,6 +42,12 @@
 >
 
 <style>
+  /*
+   * The custom properties a container sets for the chips inside it (see the doc comment), for example:
+   *   --chip-white-space: nowrap;
+   *   --chip-overflow-wrap: anywhere;
+   * `chip--breakable` wins over the second.
+   */
   .chip {
     display: inline-block;
     max-inline-size: 100%;
@@ -47,7 +58,8 @@
     color: var(--color-text-secondary);
     font-size: var(--text-xs);
     line-height: 1.5rem;
-    overflow-wrap: normal;
+    white-space: var(--chip-white-space, normal);
+    overflow-wrap: var(--chip-overflow-wrap, normal);
     vertical-align: middle;
   }
 

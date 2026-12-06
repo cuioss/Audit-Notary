@@ -357,9 +357,11 @@ it here)
   coarse pointer, so a touch tablet gets 44 px targets and a desktop window with a mouse stays compact. A link that stands
   in a table, a record or a notice takes `Link touchTarget` (`true`, `always`, `flush`); a view does not reach into
   `.link` for it.
-- A component's look is changed by its props and custom properties (`Button inline`, `reasonAlign`; `Link look`,
-  `touchTarget`, `hoverUnderline`, `truncate`; `--link-display`, `--link-min-block-size`, `--link-quiet-hover-color`;
-  `Chip breakable`), never by a `:global` reach into its classes.
+- A component's look is changed by its props and custom properties (`Button inline`, `reasonAlign`, `fill`, `wrap`,
+  `reasonSize`, `row`; `Link look`, `touchTarget` (`true`, `always`, `flush`, `square`), `hoverUnderline`, `truncate`,
+  `fill`, `wrap`, `titleInk`; `--link-display`, `--link-min-block-size`, `--link-quiet-hover-color`; `Notice stacked`,
+  `actionsShrink`; `Chip breakable`; `--chip-white-space`, `--chip-overflow-wrap`), never by a `:global` reach into its
+  classes.
 - Every sheet that edits asks before it is left while it holds changes that are kept nowhere: the generic `DocumentSheet`
   as well as the sheet of a new object. It uses the guard of `lib/documents/`: `LeaveGuard`, or `guardLeaving`
   (`leave.ts`) where the sheet asks in a dialog of its own (`NewDocumentSheet`, `EntrySheet`, `ProfileView`); no view
