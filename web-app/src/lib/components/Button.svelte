@@ -20,8 +20,9 @@
    * What a caller may change is a prop, never a reach into the button's classes: `inline` sets the act like the plain
    * text beside it (a step already reached in a `Stepper`), `reasonAlign` places the button and its reason at the start
    * of their line (the act under a list in a `DataTable`), `fill` lets the act fill the width of its column (the act in
-   * the status of a sheet; `fill="reason"` only while it says why it cannot be taken), `wrap` lets a long label take further lines inside its room, `reasonSize` sets the reason
-   * as large as the text beside it, and `row` sets the act as a row of a list of places to jump to.
+   * the status of a sheet; `fill="reason"` only while it says why it cannot be taken), `wrap` lets a long label take
+   * further lines inside its room, `reasonSize` sets the reason as large as the text beside it, and `row` sets the act
+   * as a row of a list of places to jump to.
    */
   interface Props extends Omit<HTMLButtonAttributes, 'children'> {
     /** The variant. */
