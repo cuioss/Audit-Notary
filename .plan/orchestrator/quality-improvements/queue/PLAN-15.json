@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-13",
-  "slug": "screenshot-critique",
+  "id": "PLAN-15",
+  "slug": "docs-consolidation",
   "workstream": "WS-01",
   "status": "staged",
-  "lane": "plan-marshall",
+  "lane": "runbook",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 13
+  "seq": 15
 }
