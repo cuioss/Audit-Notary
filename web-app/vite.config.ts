@@ -131,7 +131,8 @@ export default defineConfig({
     // query or a drawing to make cheap, not a limit to raise.
     testTimeout: 15_000,
     // A test that needs more than half of `testTimeout` is a query or a drawing to make cheap, not a limit to raise:
-    // Vitest names such a test, with its duration, in the log of the run, so that it shows in CI and not only locally.
+    // The default reporter names such a test, with its duration, in the log of the run; with Vitest's default of 300 ms it
+    // named every test above that, so that a test above 7.5 s was one line among many.
     slowTestThreshold: 7_500,
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],

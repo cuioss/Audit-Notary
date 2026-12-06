@@ -522,7 +522,8 @@ of other projects loaded the machine (load average about 44), not beside a shard
 build server's limit of 300 s after 30 of the 132 files. It is not a full loaded run. Under that load single tests of
 `forms/table.test.ts` took 8.49 and 7.57 s, above the 7.5 s that make a test slow, and outside the table
 "refuses more documents than one import takes, and says the limit" of `views/directory/import.test.ts` took 8.25 s.
-Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log.
+Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log, which
+now names a test only above 7.5 s.
 
 Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
 run in each job's log. A log of a run after `slowTestThreshold` was set to 7,500 ms (see above) names a test only above
@@ -618,8 +619,8 @@ gives it back on the return" of `configuration.test.ts`); `configuration.test.ts
 |-
 |===
 
-The parts of the rights test cannot come from CI: Vitest prints one time per test, and in CI only for a test above
-`slowTestThreshold`. They were measured locally with
+The parts of the rights test cannot come from CI: Vitest prints one time per test, and its default reporter only for a
+test above `slowTestThreshold`. They were measured locally with
 `performance.now()` marks in a scratch copy of the test, run three times in one file through the build server (load
 average 27.5 at the start); the scratch file was removed afterwards. Sums of the three runs, *local, loaded 27.5, not from
 CI*:
