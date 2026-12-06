@@ -44,7 +44,7 @@ that would settle it.
 
 None of the 996 captures showed sideways overflow, a page error or the wrong language.
 
-Rows not captured: none. Every row of the population was captured at every width, theme and language.
+Rows not captured: none.
 
 Engines not run: Firefox and WebKit. Only the Chromium browser of Playwright was installed. To settle every point below
 that is _not seen_ for these engines, install the two browsers (`npx playwright install firefox webkit` in `web-e2e`,
