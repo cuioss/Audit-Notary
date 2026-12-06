@@ -46,9 +46,12 @@ None of the 996 captures showed sideways overflow, a page error or the wrong lan
 
 Rows not captured: none.
 
-Engines not run: Firefox and WebKit. Only the Chromium browser of Playwright was installed. To settle every point below
-that is _not seen_ for these engines, install the two browsers (`npx playwright install firefox webkit` in `web-e2e`,
-https://playwright.dev/docs/browsers[Playwright: Browsers]) and run the same capture script against them.
+Engines not run: Firefox and WebKit. Only the Chromium browser of Playwright was installed. To install the two browsers:
+`npx playwright install firefox webkit` in `web-e2e`
+(https://playwright.dev/docs/browsers[Playwright: Browsers]). Repeating the capture in them, over the population of the
+table above, settles one point: the stacked heads of a `GridTable` (point 2). The `focusout` of a `Toggle` (_Further
+Points_) needs a test in WebKit, not a capture. The other points marked _not seen_ do not depend on the engine: points 4
+and 6 and the screen-reader point name their own check in their rows.
 
 == How It Was Read
 
