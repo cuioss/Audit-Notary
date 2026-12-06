@@ -42,12 +42,6 @@
 >
 
 <style>
-  /*
-   * The custom properties a container sets for the chips inside it (see the doc comment), for example:
-   *   --chip-white-space: nowrap;
-   *   --chip-overflow-wrap: anywhere;
-   * `chip--breakable` wins over the second.
-   */
   .chip {
     display: inline-block;
     max-inline-size: 100%;
