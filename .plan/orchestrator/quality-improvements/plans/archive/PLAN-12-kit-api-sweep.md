@@ -121,14 +121,18 @@ Done when: a test of `ports.js` (or of the helper it calls) shows the three case
 - OBSERVED: PLAN-04's views carry 26 matching lines in 9 views (`IncidentSheet` 3, `NewIncidentSheet` 3, `NewAssessmentSheet` 3,
   `NewScopeSheet` 3, `PracticeSheet` 3, `ScopeSheet` 3, `RecipeWizardSheet` 2, `ThreatModelSheet` 3, `ThreatTable` 3), 58 with
   PLAN-03's 32 in 18 views; PLAN-04's landing and PLAN-11's message count 27 in 10 views (59 in 19) — the same grep at `743346d`.
+  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/analyze | rescoped: n/a | evidence: git grep -c over web-app/src/lib/views at 8c9e8d2^: btn|chip|link lists 18 views and 58 lines; with .notice 19 views and 60 lines, which explains the 27/59 of PLAN-04's landing (the pattern, not a miscount); re-read at the landing of #112
 - Verify-first clause: reconcile the 26 against the 27 (a rule split over lines, or a view whose rules use another selector)
   before the capability list is fixed; the count is `git grep -c` over `web-app/src/lib/views` at the commit the outline starts from.
 - OBSERVED: `reasonAlign?: 'start' | 'end'` exists on `Button` (`components/Button.svelte:40`).
+  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/analyze | rescoped: n/a | evidence: Button.svelte:40 at 8c9e8d2^ declares reasonAlign?: 'start' | 'end'; re-read at the landing of #112
 - OBSERVED: `formatList` exists (`web-app/src/lib/format.ts`, tests in `format.test.ts:64-70`) and takes a locale and a type.
 - HYPOTHESIS: 8 of the rules are `.btn__reason { text-align: start }` and are removed by `reasonAlign="start"` — confirm at the 8
   sites (`rg "btn__reason" web-app/src/lib/views`) that the kit's rule beats the reach-in `align-items: stretch` (verify-at-outline).
+  - verdict: contradicted | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/analyze | rescoped: no | evidence: git grep -c btn__reason over web-app/src/lib/views at 8c9e8d2^ lists 15 views and 15 lines, not 8; re-read by the orchestrator at the landing of #112 (the leaf's finding L1-2)
 - HYPOTHESIS: the 16 other status rules share one full-width capability, and the 3 `ThreatTable` rules and the `StageActBar:206`
   rule need one capability each (PLAN-11's finding; not re-read rule by rule by the orchestrator) (verify-at-outline).
+  - verdict: contradicted | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/analyze | rescoped: no | evidence: the status rules needed five Button capabilities, not one full-width capability: fill (also 'reason'), wrap, reasonSize and row (Button.svelte:49-72 at 8c9e8d2) plus a frame rule (:220-225); re-read at the landing of #112
 - HYPOTHESIS: the logic modules `categories/diff.ts:189,194,197`, `configuration/diff.ts:88`, `documents/display.ts:78` and
   `threats/model.ts:206` join user-visible lists (confirm at each site; some may be keys) (verify-at-outline).
 - OBSERVED: the base ports of a local e2e run are settable per run (`-Daudit-notary.e2e.webPort`, `-Daudit-notary.e2e.mockPort`,
@@ -139,6 +143,7 @@ Done when: a test of `ports.js` (or of the helper it calls) shows the three case
   PID file is per port); none of the three was read for this (verify-at-outline against each file).
 - OBSERVED: `data-sveltekit-keepfocus` is dead in SvelteKit 3.4.0 (`landings/PLAN-03.md`, layer 3, read at
   `runtime/client/utils.js:179-188`); not re-read in this staging.
+  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/analyze | rescoped: n/a | evidence: web-app/node_modules/@sveltejs/kit (3.4.0) runtime/client/utils.js:179-188 only reads keepfocus and noscroll to warn in DEV; only reset is read as a link option (:192); re-read at the landing of #112
 
 ## Expected Surface
 

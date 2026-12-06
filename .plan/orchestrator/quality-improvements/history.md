@@ -177,3 +177,40 @@
   [keep: open_item — owner: the operator, who runs `/e2e-sweep-findings` once PLAN-11 has merged; the latest sweep on `main` after PLAN-11 shows what is left]
 
 [RETIRED 2026-12-06, confidence 95, claims re-read this run at the provider: the run `47580915560` of `E2E Sweeps` on `713ba5a6` (event push, 2026-12-05 23:10 UTC) is `completed`/`success`, and `origin/main` is still `713ba5a`, so no web commit is uncovered; the three runs before it (`b8ab9f1`, `df79aec`, `0edcd5f`) are `failure`. The fix is PR #104 `713ba5a` (6 files: `focus.ts`, `TriagePage.svelte`, `templates.test.ts`, `CatalogsView.svelte`, `DocumentsView.svelte`, `visual-design.adoc`): `TriagePage.svelte` takes a mark (`takeOpeningByPage`) for an object the page opens by itself and then skips the move of focus to the heading, so the Tab key starts at the skip link again on a fresh `/categories` and `/catalogs` (read in the diff). The cause was never bisected here; the operator's session reports it as the lens that opens its first object, and the diff bears that out. NOT read by the orchestrator: `sweep-result.json` (the operator's session reports 1234 tests passed, no failure, flaky or skip) and the two review comments on #104 (the session reports both answered and resolved). The release gate 'a clean sweep result' now holds on `713ba5a`; the default target has still run in no CI dispatch (item 4a), and #102 is still open.]
+
+## Full end-to-end baseline (retired 2026-12-06)
+
+- Full end-to-end baseline (from the bootstrap report, 2026-11-30): the full e2e suite was never run end to end on
+  #62's final head (2 of 2123 failed — a load timeout and a browser crash that left 111 phone tests unrun). `main`
+  carries that code unchanged, so one full run on `main` before PLAN-01 or PLAN-02 lands is the baseline their
+  landings compare against. The operator's run (the orchestrator runs no builds): the `e2e` canonical command of
+  `CLAUDE.md`. Closes when the run is recorded here.
+  [Re-scoped 2026-12-05 (handle-open item 4a): the comparison it was for (before PLAN-01 and PLAN-02 land) is gone, both landed. The baseline is now the CI run of the default target dispatched after PLAN-11 and the sweep fix (see 'Playwright in CI'); it closes when that run is recorded here.]
+  [keep: open_item — closes when the dispatched default-target run is recorded]
+  [Retired 2026-12-06: the run is recorded. `E2E Sweeps` run 47640014364, `workflow_dispatch` with `target=default`, on `fad2563`: job `e2e (default)` success in 19 min 10 s (10:44:04 to 11:03:14 UTC). One run: the flake rate was not read, so it is a baseline of duration and a pass, not of stability. The cadence question stays open under 'Playwright in CI'.]
+
+## Unanswered review items (retired 2026-12-06)
+
+- Unanswered review items (2026-12-03, PLAN-01): #82 merged with one unresolved CodeRabbit thread
+  (`web-app/src/lib/components/Dialog.svelte:80`, "accepted announcements can be lost when a dialog closes during the
+  pause", Functional Correctness) and #87's `review-gate` reads `merge_allowed: false`, `body_findings_undisposed`
+  (`coderabbit/additional-1`). The orchestrator does not post to a pull request: the reply and the resolution are the
+  operator's. The leaf reads the thread's mechanism as real but deliberate and tested (`shell.test.ts:388-425`, not
+  re-read). [carried 2026-12-05: re-read at the provider, #82 has 1 unresolved thread and #87 and #98 read `body_findings_undisposed` (`coderabbit/additional-1`); the replies are the operator's (the orchestrator posts nothing) and PLAN-11's Done-when asks for all three — Decisions 2026-12-05 (cleanup and handle-open)]
+  [carried 2026-12-05 after PLAN-11 (#101): re-read at the provider, #82 has 1 unresolved thread, #87 and #98 read `body_findings_undisposed`; PLAN-11 could not post, the replies stay the operator's]
+  [keep: open_item — the replies at the provider are owed by the operator]
+  [Retired 2026-12-06, on the operator's word to take the replies over: the #82 thread (CodeRabbit comment 4781798987 on `Dialog.svelte:80`, reply 4816352628) was answered and RESOLVED: #101 (`b8ab9f1`) added `written` and `READ_WINDOW_MS`, so `leaveAnnouncementScope` says again, in the scope beneath, what was written into the closing scope within the window, and `shell.test.ts` covers the pending and the already-written case (re-read `announcer.svelte.ts:56-153`). #87 and #98 had 0 unresolved threads; their review-body findings were disposed by one comment each (`#87` issuecomment-7455992586: `visual-design.adoc:191-193` not valid, the paragraph names `.stylelintrc.json` as the sole holder; `#98` issuecomment-7455992822: `ThreatTable.svelte:521` fixed on `main`, `:526-527` filter by `STRIDE_CATEGORIES` before the slugs). Re-read after posting: `runbook_lane review-gate` for #87 and #98 STILL answers `merge_allowed: false`, `body_findings_undisposed` (`coderabbit/additional-1`), because a review-body finding is disposed through the lane's `--disposition` argument, not by a comment at the provider; with `--disposition "coderabbit additional additional-1 — {reason}"` both answer `merge_allowed: true`, `all_handled`. Both PRs are merged, so the gate decides nothing for them; the comments are the provider-side record.]
+
+## Local e2e ports (retired 2026-12-06)
+
+- Local e2e ports (2026-12-03, PLAN-02 message 015): the mock and dev servers of a local e2e run use fixed ports, so a
+  plan's e2e could not run beside the operator's dev server or another plan's worktree (5-execute wall 72 h 29 min against
+  30 min worked). Until a plan gives every local run free ports (lesson `2026-12-03-07-010`), `next` does not pair two
+  plans that both run the e2e target. Staging the port isolation is the operator's call.
+  [Corrected 2026-12-05 (handle-open item 3b, re-read on `main` `743346d`): "fixed ports" is out of date since the sharded runner (#78). The base ports are set per run through `-Daudit-notary.e2e.webPort` and
+  `-Daudit-notary.e2e.mockPort` or the env vars `AUDIT_NOTARY_WEB_PORT` and `AUDIT_NOTARY_MOCK_PORT` (`web-e2e/pom.xml:27,28,61,62,199-214`, `playwright.config.js:74,75`, `tests/helpers/ports.js:25,28`), each shard takes
+  the base plus its index, and `web-e2e/README.adoc:548-549` says to give every concurrent run its own bases. What is NOT there: an automatic choice of free ports or a per-worktree offset, so a run that sets nothing uses 5173 and 7420.]
+  [Decided 2026-12-05 (operator, handle-open item 3b: "add it to #12"): the automatic per-worktree port choice is deliverable 5 of PLAN-12 (staged, not emitted).]
+  [keep: open_item — carried by PLAN-12 deliverable 5; open until it lands]
+
+[Retired 2026-12-06 by the landing of PLAN-12 (#112, `8c9e8d2`, `landings/PLAN-12.md`): deliverable 5 is shipped as specified with a 10-shard ceiling the spec had not named. `web-e2e/tests/helpers/ports.js` derives an offset 10 x (1 + FNV-1a-32(path) mod 100) on both default bases in a linked worktree (not in CI, not in the main checkout), an explicit base always wins for its own base, a port above 65535 is refused with its name, and `PORTS_ASSIGNED` is true for a derived offset; `web-e2e/unit/ports.test.js` pins the cases; the README states the rule, the 10-shard limit and the 1-in-100 slot collision (documented, not silent). The statement of this Watch that `next` does not pair two plans that both run the e2e target is lifted for plans that run in linked worktrees. Not run by the orchestrator: a real two-worktree run.]

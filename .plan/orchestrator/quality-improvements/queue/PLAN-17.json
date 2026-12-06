@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-12",
-  "slug": "kit-api-sweep",
+  "id": "PLAN-17",
+  "slug": "sweep-phone-touch",
   "workstream": "WS-01",
   "status": "staged",
-  "lane": "plan-marshall",
+  "lane": "runbook",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 12
+  "seq": 17
 }

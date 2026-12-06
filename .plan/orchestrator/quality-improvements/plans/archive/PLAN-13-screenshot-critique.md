@@ -44,7 +44,15 @@ sees and fixes nothing: each defect goes to the orchestrator as a finding with i
      `DateTimeField` zone hint that repeats on every date-time field; the blur-then-live timing (a layout shift when an
      error appears below a field, which PLAN-05's body argues can lose the first click); PLAN-12's list: the `Link touchTarget`
      / `--link-min-block-size` replacement in about 15 files, the `GridTable`, `Dumbbell` and `CheckboxGroup` swaps, the
-     stacked heads of `GridTable` (Firefox and Safari), and the `inert` form of `NewDocumentSheet` during a create; and the
+     stacked heads of `GridTable` (Firefox and Safari), and the `inert` form of `NewDocumentSheet` during a create; and what
+     PLAN-12 (#112, `8c9e8d2`, landed 2026-12-06) left unseen: its own critique (TASK-17, 48 captures of 12 screens in English
+     and German at 1440 and 390 px, light theme, no finding) did NOT cover the dark theme, the wizard's reason frame under a
+     disabled Next or Create (the mock enables Next on both captured steps; only a kit unit test covers it), the three
+     converted container-query layouts at the widths between 1440 and 390 px (`samm/PracticeSheet.svelte` questions,
+     `samm/EvidenceEditor.svelte` evidence, `threats/RecipeWizardSheet.svelte` summary: `container-type: inline-size` can
+     collapse an element that took its width from its content, shown by no test; the import references at 390 px were seen
+     whole per part), and the filled `Button` frame in a block parent (`components/Button.svelte` `.btn-frame.btn-with-reason--fill` sets no
+     `inline-size`; no current view is a block parent); and the
      configuration page (owner point 168): its measured height at 1440 and at 390 px (the bootstrap report says about
      7,300 px at 1440, not re-measured) and which sections a person would fold with the `Disclosure` heading variant
      (`components/Disclosure.svelte:10-22`), as a finding for the owner's choice, not as a change; and the owner points 169
@@ -78,14 +86,20 @@ sees and fixes nothing: each defect goes to the orchestrator as a finding with i
 
 - OBSERVED: the critique loop, its widths (1440, 1024, 390), themes, languages and the Claude-in-Chrome-or-Playwright capture
   are in `.claude/skills/audit-notary-design/SKILL.md` § 6 (read 2026-12-05).
+  - verdict: corroborated | checked_at: fad25635a76706ef752853f5d9cd027eed439def | by: quality-improvements/cleanup | rescoped: n/a | evidence: audit-notary-design SKILL.md carries '## 6. The screenshot-critique loop' (line 438); widths, themes and capture path read there 2026-12-06
 - OBSERVED: `web-e2e/tests/helpers/sweep-views.js` and `web-mock/README.adoc` exist on `main` (`743346d`).
+  - verdict: corroborated | checked_at: fad25635a76706ef752853f5d9cd027eed439def | by: quality-improvements/cleanup | rescoped: n/a | evidence: web-e2e/tests/helpers/sweep-views.js and web-mock/README.adoc exist at fad2563
 - OBSERVED: every landing of PLAN-01 to PLAN-05 reports the critique "not run" (`landings/PLAN-01.md` to `PLAN-05.md`); the
   owed points are those of the landings and of `inbox/plan-11-residue-collector-001.md`.
+  - verdict: corroborated | checked_at: fad25635a76706ef752853f5d9cd027eed439def | by: quality-improvements/cleanup | rescoped: n/a | evidence: landings PLAN-01 (:76), PLAN-02 (:85), PLAN-03 (:78), PLAN-04 (:82) and PLAN-05 (:81) each record the design checklist and screenshot critique as not done or not run
 - HYPOTHESIS: a plan run can drive a browser with Claude in Chrome or the Playwright fallback of § 6; the earlier plans did not
   say why they did not (verify-at-outline: `web-e2e/node_modules` holds the browsers, and which engines are installed).
-- HYPOTHESIS: the UA-110 site is still `templates/TriagePage.svelte:201` — confirm/refute by reading the file at outline. PR #104 (`713ba5a`) added a net 5 lines above the style block of that file, so the site is about five lines further down; read the rule, not the number.
+  - verdict: corroborated | checked_at: fad25635a76706ef752853f5d9cd027eed439def | by: quality-improvements/cleanup | rescoped: n/a | evidence: Playwright chromium builds 1234, 1248 and 1255 are in the user cache (the pinned 1.65.1 needs 1255); no Firefox or WebKit build is cached, so those engines are not seen, as the spec says; Claude in Chrome was not probed
+- HYPOTHESIS: the UA-110 site is still `templates/TriagePage.svelte:201` — confirm/refute by reading the file at outline. PR #104 (`713ba5a`) added lines above the style block of that file: the rule (`.triage__column--list`, `overflow-y: auto`) sits at line 213 on `fad2563` (re-read 2026-12-06); read the rule, not the number.
+  - verdict: corroborated | checked_at: fad25635a76706ef752853f5d9cd027eed439def | by: quality-improvements/cleanup | rescoped: n/a | evidence: web-app/src/lib/templates/TriagePage.svelte: .triage__column--list has overflow-y: auto (line 213) and only the second list column has padding-inline-start, so the first column's left edge can clip a focus ring; the line is 213, not 201 plus five; the clipping itself is not shown by reading
 - HYPOTHESIS: the record is an AsciiDoc page under `doc/development/` (verify-at-outline against the design skill and
   `doc/development/README.adoc` for where a critique record belongs).
+  - verdict: unverifiable | checked_at: fad25635a76706ef752853f5d9cd027eed439def | by: quality-improvements/cleanup | rescoped: n/a | evidence: doc/development/README.adoc exists and screenshot-critique.adoc does not; the home of the record is an authoring choice for the outline, not a fact HEAD can settle
 
 ## Expected Surface
 
