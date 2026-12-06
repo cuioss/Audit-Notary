@@ -75,10 +75,15 @@ are named only in `tests/helpers/ports.js` (`scripts/guard-ports.js`), whose `ba
 . In a linked Git worktree, a base that is not set is the default plus the offset of the worktree, `WORKTREE_OFFSET`:
   10 × (1 + (the 32-bit FNV-1a hash of the absolute path of the worktree root mod 100)), so between 10 and 1000. The
   worktree is found without a git process: the first `.git` entry above `web-e2e` is a file naming the `gitdir` in a
-  linked worktree and a directory in the main checkout.
+  linked worktree and a directory in the main checkout (checked against
+  https://git-scm.com/docs/gitrepository-layout[gitrepository-layout], the note on the `.git` file, and
+  https://git-scm.com/docs/git-worktree#_details[git-worktree, _Details_]).
 
 So runs in two worktrees, or in a worktree and the main checkout, take different pairs without any setting, and the
-shards of one worktree (4 by default, 10 apart at the least) stay apart from those of another. A run whose ports were
+shards of one worktree (4 by default, `SHARD_CEILING`) stay apart from those of another. The offsets are 10 apart, so
+this separation holds for at most 10 shards: with `AUDIT_NOTARY_E2E_SHARDS=11` the eleventh shard would take the ports
+of the next offset, and a run on a derived offset with more than 10 shards is refused with that cause named. A larger
+run needs both base ports set explicitly, to ranges that do not overlap those of another run. A run whose ports were
 set, sharded or offset never reuses a server that already answers on its port: it stops with an error instead. Two
 worktrees can still land on the same offset (100 slots), and a port of the pair can be taken by another program; then
 set both variables for one of the runs, for example `-Daudit-notary.e2e.webPort=5600 -Daudit-notary.e2e.mockPort=7900`,
@@ -571,9 +576,10 @@ tests of the shard one after another, so no other process switches that mock; `w
 the mock of that port (PID file `web-mock/target/web-mock-<port>.pid`). Two runs on the same base ports would still
 share their mocks: the checks then show up as a named mismatch or a refused connection, but they are checkpoints and not
 isolation (a check that names only the profile passes while another run has switched the mock to another state of that
-profile). A run in a linked worktree takes base ports of its own (see _Ports_); two concurrent runs in the same
-checkout, or in two worktrees whose offsets collide, need their own base ports set (`-Daudit-notary.e2e.webPort` and
-`-Daudit-notary.e2e.mockPort`, apart by more than the shard count).
+profile). A run in a linked worktree takes base ports of its own (see _Ports_), apart from those of another worktree
+for at most 10 shards (`AUDIT_NOTARY_E2E_SHARDS=11` would overlap the next offset and is refused there); two concurrent
+runs in the same checkout, in two worktrees whose offsets collide, or with more than 10 shards, need their own base
+ports set (`-Daudit-notary.e2e.webPort` and `-Daudit-notary.e2e.mockPort`, ranges apart by more than the shard count).
 
 Every test sets the state it reads. `useScenario` switches the profile and the state and clears the recorded acts (the
 sessions are kept), and the mock stores nothing else, so a test can inherit only what the test before it in the same

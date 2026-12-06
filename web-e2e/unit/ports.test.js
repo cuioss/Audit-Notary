@@ -10,7 +10,10 @@ import { describe, test } from 'node:test';
 import {
   DEFAULT_MOCK_PORT,
   DEFAULT_WEB_PORT,
+  SHARD_CEILING,
+  WORKTREE_OFFSET_STEP,
   basePorts,
+  checkShardCount,
   linkedWorktreeRoot,
   portsFor,
   worktreeOffset,
@@ -19,12 +22,12 @@ import {
 const WORKTREE_A = '/home/dev/Audit-Notary/.plan/local/worktrees/plan-a';
 const WORKTREE_B = '/home/dev/Audit-Notary/.plan/local/worktrees/plan-b';
 
-/** The default shard ceiling of scripts/run-shards.js. */
-const SHARDS = [1, 2, 3, 4];
+/** The shards 1 to the default shard ceiling of scripts/run-shards.js. */
+const SHARDS = Array.from({ length: SHARD_CEILING }, (_, i) => i + 1);
 
 /**
  * @param {{webBase: number, mockBase: number}} bases the base ports
- * @returns {number[]} every port the shards 1 to 4 of the bases take
+ * @returns {number[]} every port the shards of SHARDS take on the bases
  */
 function portsOfShards(bases) {
   return SHARDS.flatMap((shard) => Object.values(portsFor(shard, bases)));
@@ -104,6 +107,43 @@ describe('basePorts', () => {
       assert.throws(() => portsFor(2, highest), /65536/);
     } finally {
       fs.rmSync(worktree, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('checkShardCount', () => {
+  test('a derived worktree offset refuses more shards than the offsets are apart', () => {
+    const derived = basePorts({ env: {}, ci: false, worktreeRoot: WORKTREE_A });
+    const tooMany = WORKTREE_OFFSET_STEP + 1;
+
+    assert.ok(derived.offset > 0);
+    assert.doesNotThrow(() => checkShardCount(WORKTREE_OFFSET_STEP, derived));
+    assert.throws(
+      () => checkShardCount(tooMany, derived),
+      /AUDIT_NOTARY_WEB_PORT and AUDIT_NOTARY_MOCK_PORT/,
+    );
+    assert.throws(() => portsFor(tooMany, derived), /overlap the ports of the next offset/);
+  });
+
+  test('explicit bases, CI and the main checkout accept any shard count', () => {
+    const tooMany = WORKTREE_OFFSET_STEP + 1;
+    const explicit = basePorts({
+      env: {
+        AUDIT_NOTARY_WEB_PORT: String(DEFAULT_WEB_PORT),
+        AUDIT_NOTARY_MOCK_PORT: String(DEFAULT_MOCK_PORT),
+      },
+      ci: false,
+      worktreeRoot: WORKTREE_A,
+    });
+    const ci = basePorts({ env: {}, ci: true, worktreeRoot: WORKTREE_A });
+    const main = basePorts({ env: {}, ci: false, worktreeRoot: null });
+
+    for (const bases of [explicit, ci, main]) {
+      assert.doesNotThrow(() => checkShardCount(tooMany, bases));
+      assert.deepEqual(portsFor(tooMany, bases), {
+        webPort: bases.webBase + tooMany - 1,
+        mockPort: bases.mockBase + tooMany - 1,
+      });
     }
   });
 });

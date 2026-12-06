@@ -26,14 +26,11 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { portsFor } from '../tests/helpers/ports.js';
+import { SHARD_CEILING, checkShardCount, portsFor } from '../tests/helpers/ports.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAYWRIGHT_CLI = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const STOP_MOCK = path.resolve(ROOT, '..', 'web-mock', 'stop.sh');
-
-/** The most shards the default chooses, whatever the machine. */
-const SHARD_CEILING = 4;
 
 /** How long the other shards wait for the ready marker of shard 1. */
 const READY_TIMEOUT_MS = 10 * 60 * 1000;
@@ -52,7 +49,8 @@ const REPORTER_ARGS = process.env.AUDIT_NOTARY_E2E_JSON === '1' ? [] : ['--repor
 const SUMMARY_COUNT = /^\s*(\d+) (passed|failed|flaky|skipped|did not run|interrupted)\b/;
 
 /**
- * The shard count: the environment variable, or the default derived from the machine.
+ * The shard count: the environment variable, or the default derived from the machine. A count above what the
+ * worktree offset of this run allows is refused (checkShardCount of tests/helpers/ports.js).
  *
  * @returns {number} a positive integer
  */
@@ -64,7 +62,9 @@ function shardCount() {
   if (!/^\d+$/.test(raw) || Number(raw) < 1) {
     throw new Error(`Invalid AUDIT_NOTARY_E2E_SHARDS: "${raw}". Expected a positive integer.`);
   }
-  return Number(raw);
+  const count = Number(raw);
+  checkShardCount(count);
+  return count;
 }
 
 /**

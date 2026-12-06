@@ -20,10 +20,14 @@ export const DEFAULT_WEB_PORT = 5173;
 /** The default port of the mock server, the base of the shards' mock ports. */
 export const DEFAULT_MOCK_PORT = 7420;
 
+/** The most shards the default of scripts/run-shards.js chooses, whatever the machine. */
+export const SHARD_CEILING = 4;
+
 /**
  * The step of the offset of a worktree: the offset is this step times (1 + the hash of the worktree root modulo
- * WORKTREE_SLOTS), so it lies between 10 and 1000, and the shards of one worktree (at most 4 by default) stay below the
- * ports of the next offset.
+ * WORKTREE_SLOTS), so it lies between 10 and 1000. The shards of one worktree (at most SHARD_CEILING by default) stay
+ * below the ports of the next offset as long as there are at most this many of them; a run with more shards on a
+ * derived offset is refused (checkShardCount).
  */
 export const WORKTREE_OFFSET_STEP = 10;
 
@@ -76,7 +80,10 @@ export function worktreeOffset(worktreeRoot) {
 
 /**
  * The root of the linked Git worktree a directory lies in. Walks up to the first `.git` entry, without a git process: in
- * a linked worktree it is a file that names the `gitdir`, in the main checkout a directory.
+ * a linked worktree it is a file that names the `gitdir` (a "gitfile", `gitdir: <path>`), in the main checkout a
+ * directory. Checked against https://git-scm.com/docs/gitrepository-layout (the note on the `.git` file) and
+ * https://git-scm.com/docs/git-worktree (DETAILS: the `.git` file of a linked worktree points to
+ * `$GIT_DIR/worktrees/<id>`).
  *
  * @param {string} start the directory to start from
  * @returns {string | null} the root of the linked worktree, or `null` in the main checkout or outside any repository
@@ -142,13 +149,34 @@ export const WORKTREE_OFFSET = BASES.offset;
 export const SHARD = parsePositive(process.env, 'AUDIT_NOTARY_E2E_SHARD') ?? 1;
 
 /**
+ * Refuses a shard count whose ports would reach those of the next worktree offset. The derived offsets are
+ * WORKTREE_OFFSET_STEP apart, so with a derived offset at most that many shards stay apart from another worktree; an
+ * explicit pair of bases, CI and the main checkout accept any count.
+ *
+ * @param {number} count the shard count, or the 1-based index of a shard (a run with shard i has at least i shards)
+ * @param {{offset?: number}} [bases] the base ports, those of this run by default; no `offset` counts as 0
+ * @throws {Error} when the ports come from a derived worktree offset and the count is above WORKTREE_OFFSET_STEP
+ */
+export function checkShardCount(count, bases = BASES) {
+  if ((bases.offset ?? 0) > 0 && count > WORKTREE_OFFSET_STEP) {
+    throw new Error(
+      `${count} shards on the worktree offset ${bases.offset} overlap the ports of the next offset: the offsets are ` +
+        `${WORKTREE_OFFSET_STEP} apart, so at most ${WORKTREE_OFFSET_STEP} shards stay apart. Set ` +
+        'AUDIT_NOTARY_WEB_PORT and AUDIT_NOTARY_MOCK_PORT explicitly, to ranges that do not overlap those of another run.',
+    );
+  }
+}
+
+/**
  * The ports of a shard.
  *
  * @param {number} shard the 1-based index of the shard
- * @param {{webBase: number, mockBase: number}} [bases] the base ports, those of this run by default
+ * @param {{webBase: number, mockBase: number, offset?: number}} [bases] the base ports, those of this run by default
  * @returns {{webPort: number, mockPort: number}} the port of the dev server and the port of the mock
+ * @throws {Error} when the shard lies beyond what a derived worktree offset allows (checkShardCount) or above 65535
  */
 export function portsFor(shard, bases = BASES) {
+  checkShardCount(shard, bases);
   const webPort = bases.webBase + shard - 1;
   const mockPort = bases.mockBase + shard - 1;
   for (const port of [webPort, mockPort]) {

@@ -67,7 +67,8 @@ export class RecipeWizard {
   recipe = $state.raw<ThreatRecipe | null>(null);
   /**
    * The fields of the file of the model filled in so far, by the pointer a step fills. Replaced whole on every change,
-   * never changed in place, so the values a step reported are held as they are.
+   * never changed in place, so the values a step reported are held as they are: `$state.raw` does not make its value
+   * deeply reactive and is only reassigned (https://svelte.dev/docs/svelte/$state#$state.raw).
    */
   values = $state.raw<ModelValues>({});
   /** The fields of the part `data` the last page holds. Replaced whole on every change, never changed in place. */
