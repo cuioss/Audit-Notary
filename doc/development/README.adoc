@@ -416,11 +416,12 @@ machine and for coverage. Vitest's default of 5 s would fail the tests above. Th
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
 A test that runs longer than 7.5 s, half of that limit of 15 s, is named in the log of the Vitest step in CI: the
-default reporter prints it under its file as a line with the test's name and its duration (`✓ <name> 8003ms`, as
-observed with Vitest 5.1.1), because `web-app/vite.config.ts` sets `slowTestThreshold` to 7,500 ms, which Vitest
-describes as "the number of milliseconds after which a test or suite is considered slow and reported as such in the
-results" (https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for Vitest 5.1.2); a log
-without such a line has no test above 7.5 s.
+default reporter prints it under its file as an indented line with the test's name and its duration (`✓ <name> 8003ms`,
+as observed with Vitest 5.1.1; a file's own line carries `(N tests)` and no indent), because `web-app/vite.config.ts`
+sets `slowTestThreshold` to 7,500 ms, which Vitest describes as "the number of milliseconds after which a test or suite
+is considered slow and reported as such in the results"
+(https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for Vitest 5.1.2); a log without such a
+line has no test above 7.5 s.
 
 ==== Baseline at `5c35a99`, read from CI
 
@@ -431,11 +432,11 @@ whole Vitest suite once, on `ubuntu-latest`: `build (25)` and `build (27)` throu
 coverage (v8). Every run passed 2962 tests in 132 files; Vitest's `Duration` was 102.4 s, 99.3 s and 123.6 s. One run per
 job is no median: the three columns are three runs, two without and one with coverage.
 
-The figure per test comes from the same logs. Vitest's default reporter prints the time of each test that took longer
-than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest: slowTestThreshold]),
-and `web-app/vite.config.ts` does not set it; the shortest time printed in the three logs is 300 ms. A test without a
-printed time therefore took less than 0.3 s, and the slowest test of a file is the largest time printed under it. The
-time of a file is Vitest's own line per file.
+The figure per test comes from the same logs. At `5c35a99` Vitest's default reporter printed the time of each test that
+took longer than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest:
+slowTestThreshold]), because `web-app/vite.config.ts` did not set it (it has set 7,500 ms since, see above); the
+shortest time printed in the three logs is 300 ms. A test without a printed time therefore took less than 0.3 s, and the
+slowest test of a file is the largest time printed under it. The time of a file is Vitest's own line per file.
 
 [cols="3,2,2,2"]
 |===
