@@ -71,8 +71,9 @@ resource JAR.
 |xref:web-app.adoc[Web App]
 
 |Libraries
-|The libraries of `git-document-repository` carry all persistence; Token Sheriff carries the web login, step-up and the
-validation of bearer tokens.
+|The libraries of https://github.com/cuioss/git-document-repository[`git-document-repository`] carry all persistence;
+https://github.com/cuioss/TokenSheriff[Token Sheriff] carries the web login, step-up and the validation of bearer
+tokens.
 |<<_libraries>>
 
 |Test lanes
@@ -201,7 +202,8 @@ a local Git server.
 
 Unit tests with the libraries listed above, ArchUnit for the layering, the adversarial generators of
 `cui-http-testing` against the REST API and the MCP endpoint, Vitest for the web components, Playwright with axe-core
-for the flows, and the native container in a compose stack with Keycloak and Gitea for integration. The lanes are
+for the flows, and the native container in a compose stack with Keycloak (and Gitea once the Git round trip is built)
+for integration. The lanes are
 specified in xref:../specification/testing.adoc[Testing].
 
 == Open Questions
