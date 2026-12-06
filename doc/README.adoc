@@ -7,8 +7,8 @@
 
 *Audit Notary* is the server application in which a development organisation maintains its
 OWASP SAMM assessments, threat models, incident response reports and ISMS documents as versioned, reviewed and approved
-documents, on the Git server it already runs. People use it in a web app, and AI agents acting for a user through an MCP
-server; both follow the same rules. The technology it is built on is listed in
+documents, on the Git server it already runs. People use it in a web app, and AI agents will act for a user through an MCP
+server, which is not built yet; both follow the same rules. The technology it is built on is listed in
 xref:concepts/application-architecture.adoc#_technology_at_a_glance[Technology at a Glance].
 
 [NOTE]

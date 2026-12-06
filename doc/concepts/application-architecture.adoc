@@ -49,8 +49,9 @@ system: tickets and issues are referenced by the ids users or agents enter.
                                       └─────────────────────────────────────┘
 ----
 
-The layering is planned to be enforced by ArchUnit rules in the test suite: no surface package reaches a library
-directly, and no service package knows JGit.
+The layering is enforced by ArchUnit rules in the test suite (`ArchitectureTest` of the module `audit-notary`): no
+application package imports JGit, only the `service` package uses the libraries, `web` and `mcp` do not depend on each
+other, and `security`, `service` and `config` do not depend on the layers above them.
 
 [#_technology_at_a_glance]
 == Technology at a Glance
@@ -72,10 +73,13 @@ resource JAR.
 |xref:web-app.adoc[Web App]
 
 |Libraries
-|The libraries of https://github.com/cuioss/git-document-repository[`git-document-repository`] carry all persistence;
-https://github.com/cuioss/TokenSheriff[Token Sheriff] carries the web login; step-up and the session follow its planned
-session layer (xref:../adr/0004-Login_and_session_are_designed_against_Token_Sheriffs_planned_session_layer.adoc[ADR-0004]),
-and the validation of bearer tokens serves the MCP endpoint, which is not built yet.
+|The libraries of `git-document-repository`
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/module-structure.adoc[Module Structure])
+carry all persistence; Token Sheriff
+(link:https://github.com/cuioss/TokenSheriff/tree/main/doc/client[client documentation]) carries the web login and its
+step-up (RFC 9470); the session and the step-up into the session follow its planned session layer
+(xref:../adr/0004-Login_and_session_are_designed_against_Token_Sheriffs_planned_session_layer.adoc[ADR-0004]), and the
+validation of bearer tokens serves the MCP endpoint, which is not built yet.
 |<<_libraries>>
 
 |Test lanes

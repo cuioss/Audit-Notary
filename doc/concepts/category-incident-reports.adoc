@@ -158,7 +158,7 @@ incidents/<ulid>/
   report.adoc          ← generated: a template joins the YAML and the fragments
 ----
 
-The committed `report.adoc` has to equal a fresh generation, which a check enforces
+The committed `report.adoc` has to equal a fresh generation, which a CI check enforces
 (xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]); PDF for authorities or customers is
 generated from it as well. This category supplies the schema, the template and the workflow.
 
