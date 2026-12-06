@@ -76,19 +76,36 @@
     return query.to ?? '';
   });
 
+  /** Whether the view is still shown: an answer that comes after it is gone is dropped. */
+  let shown = true;
+  /** Whether a read of the list of the scopes is under way, so a change of the query does not send a second one. */
+  let readingScopes = false;
+
+  // The view is not drawn again for a new query (AppRouter): the list of the scopes is read once, and a read that failed
+  // is tried again with every change of the query, while the page shows the failure. A list that was read is kept.
   $effect(() => {
-    let current = true;
-    apiClient.getSammScopes().then(
-      (loaded) => {
-        if (current) scopes = loaded;
-      },
-      (error: unknown) => {
-        if (current) failure = errorMessageKey(error);
-      },
-    );
-    return () => {
-      current = false;
-    };
+    void query.scope;
+    void query.from;
+    void query.to;
+    untrack(() => {
+      if (scopes !== null || readingScopes) return;
+      readingScopes = true;
+      failure = null;
+      apiClient.getSammScopes().then(
+        (loaded) => {
+          readingScopes = false;
+          if (shown) scopes = loaded;
+        },
+        (error: unknown) => {
+          readingScopes = false;
+          if (shown) failure = errorMessageKey(error);
+        },
+      );
+    });
+  });
+
+  $effect(() => () => {
+    shown = false;
   });
 
   $effect(() => {

@@ -253,6 +253,26 @@ describe('SammTrendView', () => {
     expect(document.activeElement).toBe(select);
   });
 
+  // The view is not drawn again for a new query, so a failed first read is tried again when the query changes.
+  it('reads the report again after a failed first read once the query changes, and a read report only once', async () => {
+    await useProfile('workshop');
+    const read = vi
+      .spyOn(apiClient, 'getSammTrendReport')
+      .mockRejectedValueOnce(new Error('the network is down'));
+    const view = render(SammTrendView, { onnavigate: navigate });
+    await findAlert();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await view.rerender({ query: { scope: 'payments' }, onnavigate: navigate });
+    expect(await screen.findByTestId('trend-functions-chart')).toBeInTheDocument();
+    expect(queryAlert()).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+
+    await view.rerender({ query: {}, onnavigate: navigate });
+    expect(await screen.findByTestId('trend-chart')).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves the sixth scope to the table and says so', async () => {
     await useProfile('workshop');
     const point = (assessment: string, date: string, overall: number) => ({
@@ -377,6 +397,26 @@ describe('SammCompareView', () => {
     expect(await screen.findByTestId('compare-pairs')).toBeInTheDocument();
     expect(screen.getByTestId('compare-scope')).toBe(select);
     expect(document.activeElement).toBe(select);
+  });
+
+  // The view is not drawn again for a new query, so a failed first read is tried again when the query changes.
+  it('reads the scopes again after a failed first read once the query changes, and a read list only once', async () => {
+    await useProfile('workshop');
+    const read = vi
+      .spyOn(apiClient, 'getSammScopes')
+      .mockRejectedValueOnce(new Error('the network is down'));
+    const view = render(SammCompareView, { onnavigate: navigate });
+    await findAlert();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await view.rerender({ query: { scope: 'payments' }, onnavigate: navigate });
+    expect(await screen.findByTestId('compare-pairs')).toBeInTheDocument();
+    expect(queryAlert()).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+
+    await view.rerender({ query: {}, onnavigate: navigate });
+    expect(await screen.findByTestId('compare-scope')).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('offers the pairs of released assessments of a scope and two pickers', async () => {

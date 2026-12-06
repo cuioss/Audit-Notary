@@ -45,19 +45,34 @@
   let failure = $state<string | null>(null);
   let model = $state<SammModel | null>(null);
 
+  /** Whether the view is still shown: an answer that comes after it is gone is dropped. */
+  let shown = true;
+  /** Whether a read of the report is under way, so a change of the query does not send a second one. */
+  let reading = false;
+
+  // The view is not drawn again for a new query (AppRouter): the report is read once, and a read that failed is tried
+  // again with every change of the query, while the page shows the failure. A report that was read is kept.
   $effect(() => {
-    let current = true;
-    apiClient.getSammTrendReport().then(
-      (loaded) => {
-        if (current) report = loaded;
-      },
-      (error: unknown) => {
-        if (current) failure = errorMessageKey(error);
-      },
-    );
-    return () => {
-      current = false;
-    };
+    void query.scope;
+    untrack(() => {
+      if (report !== null || reading) return;
+      reading = true;
+      failure = null;
+      apiClient.getSammTrendReport().then(
+        (loaded) => {
+          reading = false;
+          if (shown) report = loaded;
+        },
+        (error: unknown) => {
+          reading = false;
+          if (shown) failure = errorMessageKey(error);
+        },
+      );
+    });
+  });
+
+  $effect(() => () => {
+    shown = false;
   });
 
   let chosen = $derived(
