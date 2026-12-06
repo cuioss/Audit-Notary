@@ -104,6 +104,7 @@ The mock signs in by itself; switch the profile while the app runs with
 `curl -X POST http://127.0.0.1:7420/mock/scenario -d '{"scenario":"first-login"}'`. The thirteen profiles and the states of each
 area are in the mock's `README.adoc`; the mock reads the message catalogue when it starts, so restart it after a change of a text.
 Every change of the look or the interaction of the web app goes through the project skill `/audit-notary-design`.
+The record of the last critique of every view by its screenshot loop is xref:screenshot-critique.adoc[Screenshot critique].
 
 == Modern Web Guidance
 
