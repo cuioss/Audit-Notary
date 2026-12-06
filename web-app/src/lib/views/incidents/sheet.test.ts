@@ -12,9 +12,12 @@ import {
   clearAnnouncements,
 } from '../../shell/announcer.svelte';
 import { status } from '../../stores/app';
-import { SCENARIO_DIR } from '../../test/scenarioFetch';
+import type { IncidentStage } from '../../api/types';
+import { currentLocale, messagesStore } from '../../i18n';
+import { mockMessages, SCENARIO_DIR } from '../../test/scenarioFetch';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
+import StageActBar from './StageActBar.svelte';
 
 /**
  * Working on an incident against the states of the profile `workshop` (AUN-TEST-1): the head, the clock, the tabs of the
@@ -711,6 +714,49 @@ describe('completing a stage', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'en',
+      { triage: 'Triage', privacy: 'Privacy assessment' },
+      'Complete Triage and Privacy assessment first.',
+    ],
+    [
+      'de',
+      { triage: 'Triage', privacy: 'Datenschutzbewertung' },
+      'Schließen Sie zuerst Triage und Datenschutzbewertung ab.',
+    ],
+  ] as const)(
+    'names the stages that must be completed first as a list of the language, in %s',
+    (locale, names, text) => {
+      currentLocale.set(locale);
+      messagesStore.set(mockMessages(locale));
+      render(StageActBar, {
+        stage: {
+          id: 'response',
+          status: 'open',
+          blockedBy: ['triage', 'privacy'],
+        } as unknown as IncidentStage,
+        names,
+        year: 2026,
+        incident: SUSPICIOUS,
+        mayAct: true,
+        unsaved: false,
+        undecided: false,
+        busy: false,
+        waiting: false,
+        askSave: false,
+        refusal: null,
+        stepUpLine: null,
+        primary: true,
+        onact: () => {},
+        onsavefirst: () => {},
+        ongo: () => {},
+        onback: () => {},
+      });
+      expect(screen.getByTestId('stage-bar')).toHaveTextContent(text);
+    },
+  );
+
   it('tells the stages that are still open before a stage, from the refusal of the server', async () => {
     // The act is disabled for a stage that waits; a refusal for open predecessors alone still comes from the server.
     const kit = await open('workshop', PHISHING, { stage: 'response' });
@@ -897,7 +943,7 @@ describe('submitting the incident', () => {
     const submit = screen.getByTestId('transition-incident.submit');
     expect(submit).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByTestId('transition-bar')).toHaveTextContent(
-      'Complete these stages first: Privacy assessment, Response, Notifications, Review.',
+      'Complete these stages first: Privacy assessment, Response, Notifications, and Review.',
     );
   });
 
@@ -1230,7 +1276,7 @@ describe('the sheet in German', () => {
   it('words the submit reason and the report in German', async () => {
     await open('workshop', CARD, {}, 'de');
     expect(screen.getByTestId('transition-bar')).toHaveTextContent(
-      'Schließen Sie zuerst diese Phasen ab: Datenschutzbewertung, Reaktion, Meldungen, Auswertung.',
+      'Schließen Sie zuerst diese Phasen ab: Datenschutzbewertung, Reaktion, Meldungen und Auswertung.',
     );
   });
 });

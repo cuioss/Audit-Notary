@@ -9,7 +9,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey } from '../../api/errors';
   import type { SammModel, SammTrendReport } from '../../api/types';
-  import { formatDate } from '../../format';
+  import { formatDate, formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { dayNumber, slotOf, type AxisTick } from '../../reports/chart';
   import { compareAddress, SAMM_TREND_ADDRESS, trendAddress } from '../../reports/reports';
@@ -138,10 +138,15 @@
     }
     return byVersion;
   });
+  // The groups are joined with '; ' and not through formatList: each group already holds a list in the words of the
+  // language, so a second list of the language around it would read as one list of all scopes.
   let versionsText = $derived(
     [...versions]
       .map(([version, scopes]) =>
-        $t('reports.trend.versions.item', { version, scopes: scopes.join(', ') }),
+        $t('reports.trend.versions.item', {
+          version,
+          scopes: formatList(scopes, $currentLocale),
+        }),
       )
       .join('; '),
   );
@@ -334,7 +339,10 @@
         <p class="note" data-testid="trend-beyond">
           {$t('reports.trend.beyond', {
             count: beyond.length,
-            names: beyond.map((scope) => scope.title).join(', '),
+            names: formatList(
+              beyond.map((scope) => scope.title),
+              $currentLocale,
+            ),
           })}
         </p>
       {/if}

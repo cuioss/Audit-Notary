@@ -518,6 +518,10 @@
     line-height: var(--line-height-lg);
   }
 
+  .summary {
+    container: summary / inline-size;
+  }
+
   .summary__row {
     display: grid;
     grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr) auto;
@@ -558,7 +562,8 @@
     color: var(--color-text-muted);
   }
 
-  @media (max-width: 767px) {
+  /* A narrow summary, whatever the window: the title of a step stands above its value and its act. */
+  @container summary (max-width: 47.9375rem) {
     .summary__row {
       grid-template-columns: minmax(0, 1fr) auto;
     }

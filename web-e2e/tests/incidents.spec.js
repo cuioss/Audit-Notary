@@ -1455,7 +1455,7 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
     expect(changes(await acts(request))).toEqual([]);
     await page.goto(incidentAddress(CARD_DATA));
     await expect(page.getByTestId('transition-bar')).toContainText(
-      'Complete these stages first: Privacy assessment, Response, Notifications, Review.',
+      'Complete these stages first: Privacy assessment, Response, Notifications, and Review.',
     );
     // A stage that does not apply never keeps the incident from being submitted.
     await page.goto(incidentAddress(CREDENTIAL_STUFFING));
@@ -2085,7 +2085,7 @@ test.describe('the lens is written in German', () => {
     );
     await expect(page.getByTestId('stage-form-section')).toContainText('Meldung erfassen');
     await expect(page.getByTestId('transition-bar')).toContainText(
-      'Schließen Sie zuerst diese Phasen ab: Datenschutzbewertung, Reaktion, Meldungen, Auswertung.',
+      'Schließen Sie zuerst diese Phasen ab: Datenschutzbewertung, Reaktion, Meldungen und Auswertung.',
     );
     await expectNoSeriousViolations(page, 'incident: the notices in German');
   });

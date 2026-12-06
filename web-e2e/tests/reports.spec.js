@@ -599,7 +599,7 @@ test.describe('the trend of every scope', () => {
     await expect(versions).toContainText(
       'The scopes were assessed with different versions of the model',
     );
-    await expect(versions).toContainText('v2.2.0: Payments, Organisation');
+    await expect(versions).toContainText('v2.2.0: Payments and Organisation');
     await expect(versions).toContainText('v2.1.0: Web shop');
     // Payments has one assessment of another version: counted, never drawn.
     const omitted = page.getByTestId('trend-omitted');

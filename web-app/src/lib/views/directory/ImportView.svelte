@@ -13,6 +13,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import { focusAfter } from '../../focus';
+  import { formatList } from '../../format';
   import type { ImportDocument, ImportResult } from '../../api/types';
   import { canAdminister, catalogKind, entryAddress } from '../../catalogs/catalogs';
   import {
@@ -432,9 +433,10 @@
                 </th>
                 <td data-label={$t('import.col.kind')}>{kindOf(item.catalog)}</td>
                 <td data-label={$t('import.col.changed')}>
-                  {item.changed
-                    .map((path) => changedFieldLabel($messagesStore, item.catalog, path))
-                    .join(', ')}
+                  {formatList(
+                    item.changed.map((path) => changedFieldLabel($messagesStore, item.catalog, path)),
+                    $currentLocale,
+                  )}
                 </td>
               </tr>
             {/each}

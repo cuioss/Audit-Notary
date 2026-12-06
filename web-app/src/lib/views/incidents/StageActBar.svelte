@@ -11,7 +11,8 @@
     splitPointer,
   } from '../../incidents/model';
   import type { StageRefusal } from '../../incidents/stageActs.svelte';
-  import { messagesStore, t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, messagesStore, t } from '../../i18n';
 
   /**
    * The act of one stage (UC-IR-1, UC-IR-3): *Complete stage* signs off a stage that is open, *Reopen stage* takes the sign-off
@@ -83,7 +84,10 @@
     if (completed) return waiting ? $t('incidents.stage.reason.running') : null;
     if (stage.blockedBy.length > 0) {
       return $t('incidents.stage.reason.blocked', {
-        stages: stage.blockedBy.map((id) => names[id] ?? id).join(', '),
+        stages: formatList(
+          stage.blockedBy.map((id) => names[id] ?? id),
+          $currentLocale,
+        ),
       });
     }
     if (undecided) return $t('incidents.stage.reason.conflict');

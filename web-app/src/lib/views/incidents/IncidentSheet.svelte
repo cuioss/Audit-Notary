@@ -18,7 +18,7 @@
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { versionOfTag } from '../../documents/history';
   import { saveLabel } from '../../documents/saveLabel';
-  import { formatDate, formatDateTime, formatStamp } from '../../format';
+  import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { incidentHistory } from '../../incidents/history';
   import {
@@ -390,7 +390,10 @@
     return allStagesDone(stages) || waiting.length === 0
       ? null
       : $t('incidents.submit.stages-open', {
-          stages: waiting.map((entry) => names[entry.id] ?? entry.id).join(', '),
+          stages: formatList(
+            waiting.map((entry) => names[entry.id] ?? entry.id),
+            $currentLocale,
+          ),
         });
   }
 

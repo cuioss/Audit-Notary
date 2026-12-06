@@ -250,7 +250,7 @@ describe('the sheet of a service', () => {
     await openEntry('service', 'reporting');
     const notice = screen.getByTestId('cycle-notice');
     expect(notice).toHaveTextContent('Services depend on each other in a circle');
-    expect(notice).toHaveTextContent('Reporting Service, Report scheduler');
+    expect(notice).toHaveTextContent('in a circle Reporting Service and Report scheduler.');
     expect(
       within(screen.getByTestId('depends-service:ledger')).getByText('Retired, does not count'),
     ).toBeInTheDocument();
@@ -752,5 +752,18 @@ describe('the German texts', () => {
     expect(screen.getByTestId('save-entry')).toHaveTextContent('Speichern');
     expect(screen.getByTestId('needs-confidentiality')).toHaveTextContent('Vertraulichkeit');
     expect(screen.getByTestId('needs-confidentiality')).toHaveTextContent('Sehr hoch');
+  });
+
+  it('names the services on a cycle as a list of German', async () => {
+    await useProfile('catalog-admin', 'de');
+    render(CatalogsView, {
+      route: 'catalogs.entry',
+      params: { catalog: 'service', id: 'reporting' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('entry-form');
+    expect(screen.getByTestId('cycle-notice')).toHaveTextContent(
+      'Reporting Service und Report scheduler',
+    );
   });
 });

@@ -32,7 +32,7 @@
   import { parseProperties } from '../../categories/properties';
   import { categoryName, fieldLabel, kindName } from '../../documents/categories';
   import { focusAfter } from '../../focus';
-  import { formatDateTime } from '../../format';
+  import { formatDateTime, formatList } from '../../format';
   import { currentLocale, hasMessage, messagesStore, t } from '../../i18n';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -361,7 +361,10 @@
           {#if done.excludedKinds.length > 0}
             <p class="done__off" data-testid="activation-excluded">
               {$t('activation.done.excluded', {
-                kinds: done.excludedKinds.map((kind) => kindName(words, id, kind)).join(', '),
+                kinds: formatList(
+                  done.excludedKinds.map((kind) => kindName(words, id, kind)),
+                  $currentLocale,
+                ),
               })}
             </p>
           {/if}

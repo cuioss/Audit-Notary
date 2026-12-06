@@ -25,7 +25,7 @@
   import { saveLabel } from '../../documents/saveLabel';
   import { isWithin } from '../../forms/fieldErrors';
   import SchemaForm from '../../forms/SchemaForm.svelte';
-  import { formatDate, formatDateTime, formatStamp } from '../../format';
+  import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
@@ -433,7 +433,7 @@
   let diagramAlt = $derived(
     $t('threats.diagram.alt', {
       title: model.title,
-      components: componentNames(value).join(', '),
+      components: formatList(componentNames(value), $currentLocale),
       count: componentNames(value).length,
     }),
   );

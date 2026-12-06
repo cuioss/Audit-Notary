@@ -34,7 +34,7 @@
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { createFormServices, provideFormServices } from '../../forms/services';
-  import { formatDateTime } from '../../format';
+  import { formatDateTime, formatList } from '../../format';
   import { currentLocale, hasMessage, messagesStore, t } from '../../i18n';
   import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
@@ -305,7 +305,10 @@
                 <td data-label={$t('definition.kinds.requires')}>
                   {kind.requires.length === 0
                     ? $t('definition.kinds.none')
-                    : kind.requires.map((required) => kindName(words, id, required)).join(', ')}
+                    : formatList(
+                        kind.requires.map((required) => kindName(words, id, required)),
+                        $currentLocale,
+                      )}
                 </td>
                 <td data-label={$t('definition.kinds.documents')}>{kind.documents}</td>
               </tr>

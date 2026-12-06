@@ -15,7 +15,8 @@
   import DataTable from '../../forms/DataTable.svelte';
   import { errorKey } from '../../forms/fieldErrors';
   import { jsonEqual } from '../../forms/schema';
-  import { t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, t } from '../../i18n';
   import {
     categorySlug,
     isTransferable,
@@ -253,7 +254,10 @@
     const fields = held && openedFields ? mergeEdit(openedFields, mine, fieldsOf(held)) : null;
     if (fields && fields.conflicts.length > 0) {
       dialogNote = $t('threats.table.conflict', {
-        fields: fields.conflicts.map((key) => $t(FIELD_LABELS[key])).join(', '),
+        fields: formatList(
+          fields.conflicts.map((key) => $t(FIELD_LABELS[key])),
+          $currentLocale,
+        ),
       });
       return;
     }
@@ -394,9 +398,10 @@
           {/if}
           {#if threat.categories && threat.categories.length > 0}
             <span class="meta">
-              {threat.categories
-                .map((name) => $t(`threats.category.${categorySlug(name)}`))
-                .join(', ')}
+              {formatList(
+                threat.categories.map((name) => $t(`threats.category.${categorySlug(name)}`)),
+                $currentLocale,
+              )}
             </span>
           {/if}
         </span>

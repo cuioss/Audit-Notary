@@ -8,7 +8,8 @@ import { clearModels } from '../../samm/store';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
-import { scenarioFetch } from '../../test/scenarioFetch';
+import { currentLocale, messagesStore } from '../../i18n';
+import { mockMessages, scenarioFetch } from '../../test/scenarioFetch';
 import ReportsView from './ReportsView.svelte';
 import RiskRegisterView from './RiskRegisterView.svelte';
 import SammCompareView from './SammCompareView.svelte';
@@ -257,6 +258,55 @@ describe('SammTrendView', () => {
     expect(screen.getByRole('list', { name: 'Scopes' }).querySelectorAll('li')).toHaveLength(5);
     expect(screen.getByTestId('trend-row-s6-a5')).toBeInTheDocument();
   });
+
+  it.each([
+    [
+      'en',
+      'v2.2.0: Scope 1, Scope 2, and Scope 3; v2.1.0: Scope 4 and Scope 5.',
+      'Scope 6 and Scope 7 are in the table only: the chart draws the first five scopes.',
+    ],
+    [
+      'de',
+      'v2.2.0: Scope 1, Scope 2 und Scope 3; v2.1.0: Scope 4 und Scope 5.',
+      'Scope 6 und Scope 7 stehen nur in der Tabelle: Das Diagramm zeichnet die ersten fünf Bereiche.',
+    ],
+  ] as const)(
+    'names the scopes of a version and the scopes beyond the chart as lists of the language, in %s',
+    async (lang, versions, beyondText) => {
+      await useProfile('workshop');
+      currentLocale.set(lang);
+      messagesStore.set(mockMessages(lang));
+      try {
+        const report: SammTrendReport = {
+          scopes: Array.from({ length: 7 }, (_, index) => ({
+            scope: `s${index + 1}`,
+            title: `Scope ${index + 1}`,
+            subject: { kind: 'organisation' as const, name: 'Org' },
+            modelVersion: index < 3 ? 'v2.2.0' : 'v2.1.0',
+            omitted: 0,
+            points: [
+              {
+                assessment: `a${index}`,
+                document: `d-a${index}`,
+                title: `Assessment a${index}`,
+                date: `2026-0${index + 1}-10`,
+                overall: 1,
+                functions: { governance: 1 },
+              },
+            ],
+          })),
+        };
+        vi.spyOn(apiClient, 'getSammTrendReport').mockResolvedValue(report);
+        render(SammTrendView, { onnavigate: navigate });
+        const beyond = await screen.findByTestId('trend-beyond');
+        expect(screen.getByTestId('trend-versions')).toHaveTextContent(versions);
+        expect(beyond).toHaveTextContent(beyondText);
+      } finally {
+        currentLocale.set('en');
+        messagesStore.set(mockMessages('en'));
+      }
+    },
+  );
 
   it('says so when there is no scope at all', async () => {
     await useProfile('workshop');

@@ -2,10 +2,12 @@
  * The diff of a category's files as the person who activates it reads it (UC-KND-4, rest-api.adoc, The Review: the Diff of
  * the Files): one section per file, every change of it as the page of a release draws a change of a document.
  */
+import { get } from 'svelte/store';
 import type { DefinitionDiff } from '../api/types';
+import { formatList } from '../format';
 import { pointerTokens } from '../forms/schema';
 import { labelOf, optionOf } from '../forms/texts';
-import { humanizeKey } from '../i18n';
+import { currentLocale, humanizeKey } from '../i18n';
 import type { ReleaseChange, ReleaseGroup } from '../views/documents/ReleaseFlow.svelte';
 import type { Translate } from '../documents/saveLabel';
 
@@ -182,18 +184,21 @@ function sideIn(
     }
     if (last === 'required') {
       // The fields a row or the form requires are named by the labels they have.
-      return value
-        .map((name) =>
+      return formatList(
+        value.map((name) =>
           labelOf(words.messages, words.category, kind, [...owner, name], humanizeKey(name)),
-        )
-        .join(', ');
+        ),
+        get(currentLocale),
+      );
     }
     if (last === 'enum') {
-      return value
-        .map((member) => optionOf(words.messages, words.category, kind, owner, member))
-        .join(', ');
+      return formatList(
+        value.map((member) => optionOf(words.messages, words.category, kind, owner, member)),
+        get(currentLocale),
+      );
     }
   }
+  // Raw values of a file, not words: joined by hand, so that a value is never read as part of a sentence of the language.
   return value.join(', ');
 }
 
