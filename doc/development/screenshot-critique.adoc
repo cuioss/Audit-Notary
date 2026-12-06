@@ -1,0 +1,196 @@
+= Audit Notary -- Screenshot Critique
+:toc: left
+:toclevels: 2
+:toc-title: Table of Contents
+:source-highlighter: highlight.js
+
+xref:README.adoc[Development] » Screenshot critique
+
+The record of the last screenshot critique of the web app: what was captured, how it was read, the answer to each point
+the previous work left open, and the findings it handed on. The critique changed no source file. A point is answered in
+one of three ways: _seen, fine_; _seen, defect_ with the file and the lines; _not seen_ with the reason and the check
+that would settle it.
+
+== What Was Looked At
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Date of the run
+|2026-12-06
+
+|Commit
+|`8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c`, `main` at the start of the work
+
+|Population
+|Every row of `web-e2e/tests/helpers/sweep-views.js`: 83 rows, 79 views inside the shell and 4 outside it
+
+|Widths
+|1440, 1024 and 390 px
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium only
+
+|Captures
+|996 of 996 taken (83 rows × 3 widths × 2 themes × 2 languages)
+|===
+
+None of the 996 captures showed sideways overflow, a page error or the wrong language.
+
+Rows not captured: none.
+
+Engines not run: Firefox and WebKit. Only the Chromium browser of Playwright was installed. To install the two browsers:
+`npx playwright install firefox webkit` in `web-e2e`
+(https://playwright.dev/docs/browsers[Playwright: Browsers]). Repeating the capture in them, over the population of the
+table above, settles one point: the stacked heads of a `GridTable` (point 2). The `focusout` of a `Toggle` (_Further
+Points_) needs a test in WebKit, not a capture. The other points marked _not seen_ do not depend on the engine: points 4
+and 6 and the screen-reader point name their own check in their rows.
+
+== How It Was Read
+
+The critique followed the screenshot-critique loop of the project skill `/audit-notary-design`
+(`.claude/skills/audit-notary-design/SKILL.md`, section 6):
+
+* The app ran in the Vite dev server against the scenario mock. Both were stopped after the run.
+* Claude in Chrome was not used. The captures came from a short Playwright script (`capture.mjs`) kept in
+  `.plan/temp/screenshot-critique/` with the captures and the probe data. Neither the script nor any capture is
+  committed.
+
+Every capture was read against the five questions of the loop:
+
+. Is the record the most important thing on the screen, and does anything compete with it?
+. Is the seal or the primary act the only bold thing?
+. Does every state have its word, and would the screen still work in greyscale?
+. Does anything read like a template default rather than like this subject?
+. Is the copy plain, and does the button say what happens?
+
+The screens were then read with the tells of a template default of the `frontend-design` skill and its questions on
+structure, motion and copy, measured against The Register. Its advice on a new palette or new type does not apply
+(section 1 of the skill).
+
+The quality gate (`verify -Ppre-commit`) passed after the run: 1167 tests in 203 s.
+
+== The Points Owed by the Previous Work
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What was found
+
+|1. The first list column of `TriagePage` (UA-110)
+|Seen, defect
+|`web-app/src/lib/templates/TriagePage.svelte`, lines 209-216. At 1440 and 1024 px, in both themes, the row controls
+start at the left edge of the column, and the left side of their 4 px focus ring is clipped: the column sets
+`overflow-y: auto`, so `overflow-x` computes to `auto` as well
+(https://www.w3.org/TR/css-overflow-3/#overflow-properties[CSS Overflow Module Level 3: overflow-x, overflow-y]). The
+right side is not clipped. Affected: `incidents.year`, `incidents.incident`, `isms.risks`, `isms.risk`, `isms.documents`,
+`categories.document`, `catalogs.catalog`, `catalogs.entry`, `samm.scope`. `threat-models.service` is fine. At 390 px
+there is no list column.
+
+|2. The screens changed by PLAN-12
+|Seen
+|Every changed screen was captured, with no overflow and no page error. The only defects are those of points 1 and 9
+and the time-zone hint below. The swaps of `Link touchTarget`, `GridTable`, `Dumbbell` and `CheckboxGroup` were seen in
+the captures, with no overflow, but not measured one by one. Not seen: the stacked heads of a `GridTable` in Firefox and
+Safari (the engines were not run), and the inert form of `NewDocumentSheet` during a create (a passing state, which a
+still capture cannot show).
+
+|3. The dark theme
+|Seen, fine
+|Every row was captured in dark. On `threat-models.model` the diagram keeps a white background in dark; whether that is
+intended was not checked.
+
+|4. The frame of the reason of a disabled _Next step_ in the wizard
+|Not seen
+|In `threat-models.new` with a recipe, the first step holds one optional text field with no pattern, so no form error
+can be made and _Next step_ is never disabled. The reason of _Create threat model_ ("The model needs a name...") was
+seen at full width at 390 px. To settle: a mock recipe whose step has a required or patterned field, or an end-to-end
+test that leaves a field invalid.
+
+|5. The layouts by container width
+|Seen, fine
+|Swept from 1440 down to 380 px in steps of 10 px, with no overflow at any width. `.questions` and `.evidence`
+(`PracticeSheet` and `EvidenceEditor`, breakpoint 599 px) switch more than once: narrow at 1440 because of the margin
+column, wide around 1240 to 1360, narrow at 1210; both forms read well. `.summary` (`RecipeWizardSheet`, breakpoint
+767 px) never reaches its wide form between 380 and 1440 px, because its container is at most 622 px wide; the narrow
+form reads well.
+
+|6. The frame of a filled `Button` in a block parent
+|Not seen
+|All 30 fill frames on the sweep screens stand in grid or flex parents and fill them (208 px at 1440, 316 to 324 px at
+390). No sweep screen puts one in a block parent. To settle: a component test of `Button fill="reason"` inside a plain
+`div`.
+
+|7. The configuration page
+|Seen, for the owner's choice
+|About 15 sections, all open, none of which can be folded. Page height in px:
+1440: 7227 (en) / 7570 (de); 1024: 10597 / 11017; 390: 13443 / 13702. Which sections a person would fold with the
+heading variant of `Disclosure`, or whether the page is split or kept, is the owner's choice; this record holds the
+measurement, not a change. Also seen, cause not examined: under _Defaults for imported services_, _Owner role_ shows
+"The list could not be loaded."
+
+|8. A long web address in a table cell at 390 px
+|Seen, fine
+|The repositories of the configuration and `catalogs.entry` wrap at "/" with no overflow. At 1440 px the column of the
+configuration breaks inside "audi/t"; it stays legible. Caveat: the probe of the web address on `catalogs.entry` at
+390 px timed out, and the crop of the configuration repositories (`crop-config-repositories-390.png`) is the capture on
+file for this point.
+
+|9. The add act of a table on a page with several tables
+|Seen, defect
+|`web-app/src/lib/forms/TableField.svelte`, lines 133-155, pass neither `addLabel` nor `rowName` to `DataTable`, so every
+schema table reads "Add row" ("Zeile hinzufügen" in German) and "Edit row N" / "Remove row N". Affected:
+`threat-models.model`, `settings.configuration` (8 tables), `catalogs.new`, the sheets of an ISMS risk and an ISMS
+document, and the stage of `incidents.incident`.
+|===
+
+== Further Points
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What was found
+
+|Overflow of the margin column
+|Seen, fine
+|None of the 996 captures shows sideways overflow.
+
+|The time-zone hint of a date-time field
+|Seen, defect
+|`web-app/src/lib/forms/DateTimeField.svelte`, line 72, adds the hint of the zone to every date-time field, so the form
+_Record a notice_ says it six times.
+
+|The timing of blur-then-live and its layout shift
+|Not seen
+|A still capture cannot show it.
+
+|Silence of a screen reader after a blur
+|Not seen
+|Needs a manual test with a screen reader.
+
+|`focusout` of a `Toggle` in Safari
+|Not seen
+|Needs a test in WebKit, which was not run.
+
+|No moving up or down within a set
+|Not looked at
+|An accepted limit.
+|===
+
+== Findings Handed On
+
+Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's
+choice:
+
+* Focus ring cut off at the left edge of the first list column (UA-110) -- point 1.
+* Several "Add row" buttons on one page: schema tables pass no `addLabel` or `rowName` -- point 9.
+* Configuration page: height and no foldable sections (for the owner's choice) -- point 7.
+* The time-zone hint repeats under every date-time field -- _Further Points_.
+
+Not handed on: the white background of the diagram in dark (point 3), the wide form of `.summary` that is never reached
+(point 5) and the break inside "audi/t" at 1440 px (point 8).
