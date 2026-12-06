@@ -1,0 +1,28 @@
+= Audit Notary -- Test to Implementation Mapping
+:toc: left
+:toclevels: 2
+:toc-title: Table of Contents
+:source-highlighter: highlight.js
+
+xref:../README.adoc[Audit Notary documentation] » Test to Implementation Mapping
+
+The pairs of a test and an implementation that the architecture data places in different modules on purpose. The
+plan-marshall module-mapping validator (Q-Gate § 2.11, "module_testing task and implementation task in different
+modules") reads this file at the path `doc/developer/test-impl-mapping.adoc`; a missing file means a strict module match is
+required. The repository's own development documentation is in xref:../development/README.adoc[Development], which is
+a different directory with a near-identical name: the validator fixes this path, so the file lives here.
+
+A row covers a pair when the test lies under a path of the row's test cell and the implementation lies under a path of
+the same row's implementation cell. The rule is path-based; it does not depend on the module the architecture data
+resolves for either path.
+
+[cols="2,2,3",options="header"]
+|===
+|Test path |Implementation path |Reason
+
+|`web-app/src/lib/`
+|`web-app/src/lib/`
+|The web app is registered as two modules, `audit-notary-web-app-maven` (the resource JAR) and `audit-notary-web-app-npm`
+(the SvelteKit source). The architecture data resolves some paths of this one tree to the first module and some to the
+second, so a test and the component it covers can land in different modules.
+|===
