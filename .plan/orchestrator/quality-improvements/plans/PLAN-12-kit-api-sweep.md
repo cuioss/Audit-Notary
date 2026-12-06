@@ -176,8 +176,9 @@ Done when: a test of `ports.js` (or of the helper it calls) shows the three case
 
 - Depends on: PLAN-11
 - Overlaps with: PLAN-11 (about 20 of the views above; PLAN-11 edits `views/` widely), hence the dependency
-- Adjacent to: the red `E2E Sweeps` on `main` (a11y keyboard tests on `/categories` and `/catalogs`) — not part of this plan; it
-  goes through `/e2e-sweep-findings`
+- Adjacent to: the `E2E Sweeps` on `main`, red from 2026-12-03 on the a11y keyboard tests of `/categories` and `/catalogs` and
+  green again on `713ba5a` (PR #104, run 47580915560, read 2026-12-06) — not part of this plan; a new red run goes through
+  `/e2e-sweep-findings`
 
 ## Hand-Off Command
 
