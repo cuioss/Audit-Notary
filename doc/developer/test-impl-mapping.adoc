@@ -36,6 +36,6 @@ lie in different modules by design.
 |`web-e2e/`
 |The unit test of a helper of the end-to-end suite (the port derivation of `web-e2e/tests/helpers/ports.js`) and the
 helper itself. The suite is registered as two modules, `audit-notary-web-e2e-maven` (the `pom.xml`) and
-`audit-notary-web-e2e-npm` (the sources), and the architecture data can resolve the unit test and the helper to
-different ones.
+`audit-notary-web-e2e-npm` (the sources); the rule is path-based, so the pair stays covered whichever module the
+architecture data resolves for either path.
 |===

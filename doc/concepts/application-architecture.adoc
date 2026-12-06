@@ -50,8 +50,9 @@ system: tickets and issues are referenced by the ids users or agents enter.
 ----
 
 The layering is enforced by ArchUnit rules in the test suite (`ArchitectureTest` of the module `audit-notary`): no
-application package imports JGit, only the `service` package uses the libraries, `web` and `mcp` do not depend on each
-other, and `security`, `service` and `config` do not depend on the layers above them.
+application package imports JGit, only the `service` package uses the libraries of `git-document-repository`, `web` and
+`mcp` do not depend on each other, `security` and `service` depend on `config` only, and `config` on no other application
+package.
 
 [#_technology_at_a_glance]
 == Technology at a Glance

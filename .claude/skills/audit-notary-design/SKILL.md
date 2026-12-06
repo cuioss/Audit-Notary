@@ -481,9 +481,9 @@ Fix what you find and capture again. Full-page captures show the sticky rail and
 viewport; that is the capture, not the page.
 
 A plan whose footprint touches the components or views of `web-app/src` schedules this critique as a task before the pull
-request is created, not as a fix after a review asks for it. It covers both languages and both widths (1440 and 390 px),
-and the pull request names what it did not see: the dark theme, the frame of a disabled act with its reason, the widths
-in between.
+request is created, not as a fix after a review asks for it. It covers both languages and both widths, and the pull
+request names what it did not capture of the list above, for example the dark theme, the frame of a disabled act with its
+reason, or a width in between.
 
 ## 7. Verify
 

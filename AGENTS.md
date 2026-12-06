@@ -21,8 +21,8 @@ describes the full design: a check or CI job it names may not exist yet.
 Every statement about an external product, standard or law cites the source it was checked against; do not add
 unverified statements. The rule holds for code comments as well: a comment that explains why code works around or relies
 on the behavior of an external product cites the documentation it was checked against (URL or section) or drops the
-claim. The documentation links into the library documentation only to its concepts and specifications,
-by absolute address.
+claim. The documentation links into the library documentation only to its concepts and specifications, by absolute
+address.
 
 ## Naming
 
@@ -104,9 +104,8 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
    the merge queue once the checks pass and the required reviewer (`coderabbit`) has reviewed. The plan hands the pull
    request over only when `coderabbit` has reviewed the head that is merged, read at the provider; when it has not (its
    rate limit, for example), the plan stops and reports, and the operator merges or waits. An earlier reviewed head is no
-   exemption. A pull request that
-   changes `release.current-version` in `.github/project.yml` is a Maven Central release (see _Releases_) and goes
-   through the runbook only, never through this exception.
+   exemption. A pull request that changes `release.current-version` in `.github/project.yml` is a Maven Central release
+   (see _Releases_) and goes through the runbook only, never through this exception.
 7. Afterwards: `git checkout main && git pull`.
 
 ## Releases

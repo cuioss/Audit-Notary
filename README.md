@@ -36,7 +36,7 @@ points to the services it affected. This is the design; _Project state_ below sa
 
 People work in the **web app**: forms, dashboards, and review and approval of a document. Its screens are built; the
 application behind them does not serve the document operations yet. **AI agents** are to act for a user through an
-**MCP server** (planned; a Model Context Protocol server offers the same operations as the web app to AI agents as
+**MCP server** (planned; a Model Context Protocol server through which AI agents call the application's operations as
 tools): they fill in a threat model from a **recipe** (an ordered list of steps that guides the filling-in), draft an
 incident report from notes the user hands over, or answer which services lack a current threat model. By design both
 ways in follow one rule set: what a user may do, whether a release asks the person to confirm their identity again, and
