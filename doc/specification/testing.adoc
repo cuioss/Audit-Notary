@@ -34,6 +34,13 @@ profile `e2e-sweeps` (the sweep target: the accessibility sweep and the readabil
 project `sweeps`, meant for CI and run locally on demand); both run sharded, see below
 |Playwright, axe-core against the Vite dev server of `web-app` and the mock server `web-mock` (<<AUN-TEST-1>>)
 
+|End-to-end helper unit
+|`npm run test:unit` in `web-e2e` (`node --test "unit/**/*.test.js"`), run as a part of `npm run lint` of
+`web-e2e/package.json`, which also runs the port guard `scripts/guard-ports.js` as a step of its own
+|The Node test runner (`node:test`, `node:assert/strict`) over the helper modules of the suite; today the port
+derivation of `tests/helpers/ports.js` (explicit bases, CI and the main checkout, linked worktrees whose shards do not
+overlap, the shard count). The guard fails when a port literal of the suite stands outside that file
+
 |Integration
 |Profile `integration-tests` (failsafe `*IT`)
 |Native image, distroless container, compose stack with Keycloak and Gitea; until the Git round trip
