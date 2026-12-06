@@ -480,6 +480,11 @@ motion and copy, measured against The Register. Its advice on a new palette or n
 Fix what you find and capture again. Full-page captures show the sticky rail and bottom bar cut off at the first
 viewport; that is the capture, not the page.
 
+A plan whose footprint touches the components or views of `web-app/src` schedules this critique as a task before the pull
+request is created, not as a fix after a review asks for it. It covers both languages and both widths (1440 and 390 px),
+and the pull request names what it did not see: the dark theme, the frame of a disabled act with its reason, the widths
+in between.
+
 ## 7. Verify
 
 ```bash
@@ -503,3 +508,8 @@ A new view also gets:
   `web-e2e/tests/helpers/sweep-views.js` (the accessibility sweep fails when a canonical address has no row);
 - its flows in a spec of its own;
 - its data in a `web-mock` profile, with large or shared answers as `body_file` under `scenarios/data/`.
+
+A capability that replaces a reach-in or a remount keeps every behavior the old form had, in every state. Before the new
+form is documented as API, list what the old form did implicitly (re-running an `onMount` load, resetting an error
+state, the layout of the other states), keep each behavior explicitly, check every state of the component in its real
+container, and test the property.
