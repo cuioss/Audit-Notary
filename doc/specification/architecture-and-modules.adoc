@@ -7,7 +7,9 @@
 xref:../README.adoc[Audit Notary documentation] » Specification
 
 The module layout, the layers inside the application, the run-time state and the cross-cutting technical rules.
-Reasoning: xref:../concepts/application-architecture.adoc[Application Architecture].
+Reasoning: xref:../concepts/application-architecture.adoc[Application Architecture]. Together they are the central
+architecture document; the technology the application is built on is listed in
+xref:../concepts/application-architecture.adoc#_technology_at_a_glance[Technology at a Glance].
 
 == Owned by the Libraries
 

@@ -14,6 +14,11 @@ application knows at run time is either derived from Git or lost on restart. The
 the first property and limits the second. Its build, runtime and test structure follow API Sheriff, so a contributor
 who knows one knows the other.
 
+This page and xref:../specification/architecture-and-modules.adoc[Architecture and Modules] are the central
+architecture document: the reasoning is here, the requirements are there, and <<_technology_at_a_glance>> lists the
+technology the application is built on. The functional pages (the README and the category concepts) say what the
+application does and link here for the technology.
+
 == Shape
 
 One Quarkus application, compiled to a native image on Java 25, serves three surfaces from one process:
@@ -46,6 +51,44 @@ system: tickets and issues are referenced by the ids users or agents enter.
 
 The layering is planned to be enforced by ArchUnit rules in the test suite: no surface package reaches a library
 directly, and no service package knows JGit.
+
+[#_technology_at_a_glance]
+== Technology at a Glance
+
+A summary of the parts the application is built on; the section named in the last column owns the reasoning and the
+details.
+
+[cols="1,3,1"]
+|===
+|Part |Technology |Owned by
+
+|Runtime
+|One Quarkus application on Java 25, compiled to a native image and run in a distroless container.
+|<<_native_image>>
+
+|Web app
+|A Svelte 5 single-page application built with SvelteKit and Vite, served same-origin by the application from a
+resource JAR.
+|xref:web-app.adoc[Web App]
+
+|Libraries
+|The libraries of https://github.com/cuioss/git-document-repository[`git-document-repository`] carry all persistence;
+https://github.com/cuioss/TokenSheriff[Token Sheriff] carries the web login; step-up and the session follow its planned
+session layer (xref:../adr/0004-Login_and_session_are_designed_against_Token_Sheriffs_planned_session_layer.adoc[ADR-0004]),
+and the validation of bearer tokens serves the MCP endpoint, which is not built yet.
+|<<_libraries>>
+
+|Test lanes
+|Unit tests with JUnit 5 and ArchUnit, Vitest for the web components, a scenario mock server and Playwright with axe-core
+for the web app, and the native container in a compose stack with Keycloak for integration (Gitea joins when the Git
+round trip is built). The integration lane runs in the merge queue and on `main`, not on pull requests.
+|<<_testing>>
+
+|Build
+|A Maven reactor. The commands, the CI workflows and the release are in
+xref:../development/README.adoc[Development].
+|<<_maven_modules>>
+|===
 
 == Maven Modules
 
@@ -161,7 +204,8 @@ a local Git server.
 
 Unit tests with the libraries listed above, ArchUnit for the layering, the adversarial generators of
 `cui-http-testing` against the REST API and the MCP endpoint, Vitest for the web components, Playwright with axe-core
-for the flows, and the native container in a compose stack with Keycloak and Gitea for integration. The lanes are
+for the flows, and the native container in a compose stack with Keycloak (and Gitea once the Git round trip is built)
+for integration. The lanes are
 specified in xref:../specification/testing.adoc[Testing].
 
 == Open Questions

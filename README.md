@@ -11,9 +11,8 @@
 [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=cuioss_Audit-Notary&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=cuioss_Audit-Notary)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=cuioss_Audit-Notary&metric=coverage)](https://sonarcloud.io/summary/new_code?id=cuioss_Audit-Notary)
 
-**Bootstrap.** The concepts, specifications and decisions are written; the web app, its mock server, its end-to-end
-suite and the application with its login, configuration and repository handling are built. The document operations
-follow.
+**Bootstrap.** The concepts, specifications and decisions are written; the web app and the application's login,
+configuration and repository handling are built. The document operations follow.
 
 ## What is it?
 
@@ -21,32 +20,45 @@ Security documentation tends to live in four places at once: a spreadsheet for t
 per threat model, a Confluence space for incident reports and an ISMS tool. Each has its own history, its own rights and
 its own backup, and none of them knows the others.
 
-**Audit Notary** is the server application in which a development organisation keeps its
-**OWASP SAMM assessments, threat models, incident response reports and ISMS documents** as versioned documents on the
-**Git server it already runs**. No client holds a clone and no additional database is needed.
+**Audit Notary** is the application in which a development organisation keeps four kinds of security document in one
+place:
 
-It is designed with two interfaces: a **web app** for people (built) and an **MCP server** for AI agents acting for a
-user (planned). It is built on
-the libraries of [`git-document-repository`](https://github.com/cuioss/git-document-repository) and on
-[Token Sheriff](https://github.com/cuioss/TokenSheriff), and runs as a Quarkus native application on Java 25.
+- **OWASP SAMM assessments**, compared over time and released as audit evidence;
+- **threat models**, filled in with guidance and reviewed when the protection need of the service says so;
+- **incident response reports**, as a form that enforces the mandatory fields and shows the notification deadlines;
+- **ISMS documents**, the policies and the risk register, as an extension of the same foundation.
 
-## How it works
+All four are one kind of document: versioned, reviewed and approved before they count as evidence, with deadlines and
+links to each other. A gap in an assessment and a threat of a model can become a risk of the register, and an incident
+points to the services it affected. This is the design; _Project state_ below says what is built so far.
 
-Git is the record. Every change to a document is a commit, so the history of an assessment or a report, with who
-changed what and when, is the history of the Git server and not a table in a database of its own. The categories share one shape: a schema per kind of document, YAML data with AsciiDoc free text, generated
-output, review and approval, deadlines and typed links. By design both interfaces call the same application services,
-so what a user may do is decided once, in the server.
+## Who uses it, and how
+
+People work in the **web app**: forms, dashboards, and review and approval of a document. Its screens are built; the
+application behind them does not serve the document operations yet. **AI agents** are to act for a user through an
+**MCP server** (planned): they fill in a threat model from a recipe, draft an incident report
+from notes the user hands over, or answer which services lack a current threat model. By design both ways in follow one
+rule set: what a user may do, whether a release asks the person to confirm their identity again, and which deadline is
+due is decided once, in the server. The users need no account on the Git server.
 
 The reasoning is in the [Overview](doc/concepts/audit-notary-overview.adoc), the
 [SAMM concept](doc/concepts/category-samm.adoc) and
 [Authentication and Identity](doc/concepts/authentication-and-identity.adoc).
 
+## Why Git
+
+The documents live as versioned documents on the Git server the organisation already runs. There is no second database
+to operate and no client holds a clone: Git is the persistence, not a tool the users touch. Every change is a commit, so
+the history of an assessment or a report, with who changed what and when, is the history of the Git server, and the
+saved documents are as safe as the backup of that server. Only the drafts, the work not yet saved, live on the
+application's own volume and need a backup of that volume. How Audit Notary is built is in
+[Application Architecture](doc/concepts/application-architecture.adoc).
+
 ## Project state
 
-Audit Notary is in its bootstrap. The web app, its mock server, the end-to-end suite and the Quarkus application with the
-web login, the configuration and the repository handling exist, and the native image runs against Keycloak in CI. The
-document operations of the four categories, the MCP server and the directory follow, in the order of
-[Architecture and Modules](doc/specification/architecture-and-modules.adoc).
+Audit Notary is in its bootstrap. The web app and the application's login, configuration and repository handling exist.
+The document operations of the four categories, the MCP server and the directory of persons, teams and services follow,
+in the order of [Architecture and Modules](doc/specification/architecture-and-modules.adoc).
 
 ## Documentation
 
