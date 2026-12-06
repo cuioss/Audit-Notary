@@ -397,6 +397,10 @@
               {#if reviewBlocked}
                 <Button
                   variant="primary"
+                  fill
+                  wrap
+                  reasonAlign="start"
+                  reasonSize="sm"
                   disabledReason={reviewBlocked}
                   data-testid="definition-review"
                 >
@@ -405,6 +409,10 @@
               {:else if editor.unkept}
                 <Button
                   variant="primary"
+                  fill
+                  wrap
+                  reasonAlign="start"
+                  reasonSize="sm"
                   busy={editor.working}
                   onclick={() => void keepAndReview()}
                   data-testid="definition-review"
@@ -412,11 +420,21 @@
                   {$t('definition.act.review')}
                 </Button>
               {:else}
-                <Link href={activateAddress(id)} look="primary" data-testid="definition-review">
+                <Link
+                  href={activateAddress(id)}
+                  look="primary"
+                  fill
+                  wrap
+                  data-testid="definition-review"
+                >
                   {$t('definition.act.review')}
                 </Link>
               {/if}
               <Button
+                fill
+                wrap
+                reasonAlign="start"
+                reasonSize="sm"
                 busy={editor.working}
                 onclick={() => void editor.keep(true)}
                 data-testid="definition-keep"
@@ -425,6 +443,10 @@
               </Button>
               <Button
                 variant="ghost"
+                fill
+                wrap
+                reasonAlign="start"
+                reasonSize="sm"
                 onclick={() => (copying = true)}
                 data-testid="definition-copy"
               >
@@ -433,6 +455,10 @@
             {:else}
               <Button
                 variant="primary"
+                fill
+                wrap
+                reasonAlign="start"
+                reasonSize="sm"
                 onclick={() => (copying = true)}
                 data-testid="definition-copy"
               >
@@ -560,26 +586,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .acts :global(.btn),
-  .acts :global(.link--button),
-  .acts :global(.btn-with-reason) {
-    inline-size: 100%;
-    max-inline-size: none;
-    white-space: normal;
-    text-align: center;
-  }
-
-  /* The reason an act is not offered is read in the narrow column: as large as the text beside it, flush with its edge. */
-  .acts :global(.btn-with-reason) {
-    align-items: stretch;
-  }
-
-  .acts :global(.btn__reason) {
-    font-size: var(--text-sm);
-    line-height: var(--line-height-sm);
-    text-align: start;
   }
 
   .margin {

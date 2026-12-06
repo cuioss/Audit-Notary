@@ -440,11 +440,16 @@
       {#snippet status()}
         <div class="margin__block margin__block--acts" bind:this={acts}>
           {#if released}
-            <Link href={openHref} look="primary" data-testid="release-open">{texts.open}</Link>
+            <Link href={openHref} look="primary" fill wrap data-testid="release-open"
+              >{texts.open}</Link
+            >
           {:else}
             <Button
               variant="primary"
               icon="act.stamp"
+              fill
+              wrap
+              reasonAlign="start"
               busy={$stepUpState.working || releasing}
               onclick={release}
               disabledReason={unavailable}
@@ -452,7 +457,9 @@
             >
               {$t('release.act')}
             </Button>
-            <Link href={backHref} look="secondary" data-testid="release-back">{texts.back}</Link>
+            <Link href={backHref} look="secondary" fill wrap data-testid="release-back"
+              >{texts.back}</Link
+            >
           {/if}
         </div>
       {/snippet}
@@ -573,20 +580,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .margin__block--acts :global(.btn),
-  .margin__block--acts :global(.link--button),
-  .margin__block--acts :global(.btn-with-reason) {
-    inline-size: 100%;
-    max-inline-size: none;
-    align-items: stretch;
-    white-space: normal;
-    text-align: center;
-  }
-
-  .margin__block--acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin__title {

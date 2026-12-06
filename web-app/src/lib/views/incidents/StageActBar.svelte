@@ -115,11 +115,14 @@
         title={$t('documents.transition.save-first.title')}
         body={$t('documents.transition.save-first.body')}
         live
+        actionsShrink
       >
         {#snippet actions()}
+          <!-- The act names the stage, so in a long language it can be wider than a phone: it wraps and keeps the notice. -->
           <Button
             variant="primary"
             icon="act.save"
+            wrap
             onclick={onsavefirst}
             data-testid="stage-save-first"
           >
@@ -135,6 +138,7 @@
         body={$t('incidents.stage.refused.body')}
         live
         stacked
+        actionsShrink
       >
         {#snippet actions()}
           <div class="refusal" data-testid="stage-refusal">
@@ -153,7 +157,7 @@
               <ul class="refusal__list" data-testid="missing-fields">
                 {#each refusal.missing as pointer (pointer)}
                   <li>
-                    <Button onclick={() => ongo(pointer)}>
+                    <Button wrap onclick={() => ongo(pointer)}>
                       {$t('documents.missing.go', {
                         field: fieldLabel(
                           $messagesStore,
@@ -167,7 +171,7 @@
                 {/each}
               </ul>
             {/if}
-            <Button onclick={onback} data-testid="back-to-editing">
+            <Button wrap onclick={onback} data-testid="back-to-editing">
               {$t('documents.missing.back')}
             </Button>
           </div>
@@ -193,22 +197,6 @@
     gap: var(--space-2);
   }
 
-  /*
-   * The act of a notice names the stage, so in a long language it can be wider than a phone: it wraps and keeps the notice.
-   * Kept as reach-ins until Notice and Button offer an option for acts that wrap at the full width with the text at the start.
-   */
-  .bar :global(.notice__actions) {
-    flex: 0 1 auto;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
-  .bar :global(.notice__actions .btn) {
-    max-inline-size: 100%;
-    white-space: normal;
-    text-align: start;
-  }
-
   .bar__note {
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
@@ -228,5 +216,4 @@
     gap: var(--space-2);
     list-style: none;
   }
-
 </style>

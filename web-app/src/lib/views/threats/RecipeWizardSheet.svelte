@@ -424,6 +424,8 @@
             <Button
               variant="primary"
               icon="act.save"
+              fill
+              reasonAlign="start"
               busy={wizard.busy === 'creating'}
               onclick={() => void create()}
               disabledReason={createReason}
@@ -434,6 +436,8 @@
           {:else}
             <Button
               variant="primary"
+              fill
+              reasonAlign="start"
               busy={wizard.busy === 'keeping'}
               onclick={() => void next()}
               disabledReason={nextReason}
@@ -546,16 +550,6 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-3);
-  }
-
-  .status__acts :global(.btn-with-reason) {
-    align-items: stretch;
-    max-inline-size: none;
-  }
-
-  /* The column is read from its start: the reason an act cannot be taken stands under the act, not at its far end. */
-  .status__acts :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin__note {

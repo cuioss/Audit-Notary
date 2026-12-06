@@ -582,16 +582,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* An entity reference is read whole, not broken at its hyphen: the table gives the column the width it needs. */
-  .left-out__entity :global(.chip) {
-    white-space: nowrap;
-    overflow-wrap: normal;
+  /*
+   * An entity reference is read whole, not broken at its hyphen: the table gives the column the width it needs. Once the
+   * table stands as blocks, it may break anywhere (the custom properties of `Chip`).
+   */
+  .left-out__entity {
+    --chip-white-space: nowrap;
   }
 
   @container (max-width: 40rem) {
-    .left-out__entity :global(.chip) {
-      white-space: normal;
-      overflow-wrap: anywhere;
+    .left-out__entity {
+      --chip-white-space: normal;
+      --chip-overflow-wrap: anywhere;
     }
   }
 
