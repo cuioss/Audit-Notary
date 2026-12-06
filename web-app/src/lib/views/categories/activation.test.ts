@@ -68,8 +68,8 @@ describe('the review', () => {
     expect(fields).toHaveTextContent('3 changes');
     // A place and a list are in the words of the draft: no key of a text, no name of a schema keyword, no data.
     expect(fields).toHaveTextContent('Status › Offered values');
-    expect(fields).toHaveTextContent('Open, Agreed, Dropped');
-    expect(fields).toHaveTextContent('Open, Decided, Dropped');
+    expect(fields).toHaveTextContent('Before: Open, Agreed, and Dropped');
+    expect(fields).toHaveTextContent('After: Open, Decided, and Dropped');
     expect(fields).not.toHaveTextContent('properties');
     expect(record).not.toHaveTextContent('category.test-note');
     expect(record).toHaveTextContent('Note › Priority');
@@ -137,6 +137,14 @@ describe('the review', () => {
     );
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/\b(schema|YAML|JSON|MFA|step-up)\b/i);
+    // The required fields and the offered values are lists of German.
+    const fields = screen.getByTestId('record-note/schema.json');
+    expect(fields).toHaveTextContent(
+      'Vorher: Titel, Festgehalten am und Stand Nachher: Titel, Festgehalten am, Stand und Priorität',
+    );
+    expect(fields).toHaveTextContent(
+      'Vorher: Offen, Vereinbart und Verworfen Nachher: Offen, Entschieden und Verworfen',
+    );
   });
 
   it('has nothing to activate for a category whose draft equals the version in use', async () => {
@@ -380,6 +388,34 @@ describe('the activation', () => {
     );
     expect(screen.getByTestId('activation-excluded')).toHaveTextContent('Note');
   });
+
+  it.each([
+    [
+      'en',
+      'These document types stay off until a configuration administrator switches them on: Note, Memo, and Minutes.',
+    ],
+    [
+      'de',
+      'Diese Dokumenttypen bleiben aus, bis die Konfigurationsadministration sie einschaltet: Notiz, Memo und Minutes.',
+    ],
+  ] as const)(
+    'names the document types that stay off as a list of the language, in %s',
+    async (lang, text) => {
+      await open('category-admin', 'test-note', lang, {
+        'POST /api/v1/admin/categories/test-note/activation': {
+          outcome: 'ACTIVATED',
+          commit: 'abc1234',
+          at: '2026-11-26T10:25:00Z',
+          enabled: true,
+          excludedKinds: ['note', 'memo', 'minutes'],
+        },
+      });
+      await reviewed();
+      await fireEvent.click(screen.getByTestId('activation-act'));
+      await screen.findByTestId('activation-done');
+      expect(screen.getByTestId('activation-excluded')).toHaveTextContent(text);
+    },
+  );
 });
 
 describe('the refusals of the activation', () => {

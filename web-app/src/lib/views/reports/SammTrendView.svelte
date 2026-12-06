@@ -9,7 +9,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey } from '../../api/errors';
   import type { SammModel, SammTrendReport } from '../../api/types';
-  import { formatDate } from '../../format';
+  import { formatDate, formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { dayNumber, slotOf, type AxisTick } from '../../reports/chart';
   import { compareAddress, SAMM_TREND_ADDRESS, trendAddress } from '../../reports/reports';
@@ -28,8 +28,8 @@
   interface Props {
     /** The admitted query of the address: `scope` shows the business functions of that scope. */
     query?: Record<string, string>;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where it is. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   let { query = {}, onnavigate }: Props = $props();
@@ -45,19 +45,34 @@
   let failure = $state<string | null>(null);
   let model = $state<SammModel | null>(null);
 
+  /** Whether the view is still shown: an answer that comes after it is gone is dropped. */
+  let shown = true;
+  /** Whether a read of the report is under way, so a change of the query does not send a second one. */
+  let reading = false;
+
+  // The view is not drawn again for a new query (AppRouter): the report is read once, and a read that failed is tried
+  // again with every change of the query, while the page shows the failure. A report that was read is kept.
   $effect(() => {
-    let current = true;
-    apiClient.getSammTrendReport().then(
-      (loaded) => {
-        if (current) report = loaded;
-      },
-      (error: unknown) => {
-        if (current) failure = errorMessageKey(error);
-      },
-    );
-    return () => {
-      current = false;
-    };
+    void query.scope;
+    untrack(() => {
+      if (report !== null || reading) return;
+      reading = true;
+      failure = null;
+      apiClient.getSammTrendReport().then(
+        (loaded) => {
+          reading = false;
+          if (shown) report = loaded;
+        },
+        (error: unknown) => {
+          reading = false;
+          if (shown) failure = errorMessageKey(error);
+        },
+      );
+    });
+  });
+
+  $effect(() => () => {
+    shown = false;
   });
 
   let chosen = $derived(
@@ -138,10 +153,15 @@
     }
     return byVersion;
   });
+  // The groups are joined with '; ' and not through formatList: each group already holds a list in the words of the
+  // language, so a second list of the language around it would read as one list of all scopes.
   let versionsText = $derived(
     [...versions]
       .map(([version, scopes]) =>
-        $t('reports.trend.versions.item', { version, scopes: scopes.join(', ') }),
+        $t('reports.trend.versions.item', {
+          version,
+          scopes: formatList(scopes, $currentLocale),
+        }),
       )
       .join('; '),
   );
@@ -188,9 +208,12 @@
     (report?.scopes ?? []).map((scope) => ({ value: scope.scope, label: scope.title })),
   );
 
-  /** Opens another scope by business function, or every scope again. */
+  /**
+   * Opens another scope by business function, or every scope again. The choice only changes what the page shows: the
+   * focus stays on the picker.
+   */
   function pick(scope: string) {
-    onnavigate(trendAddress(scope === '' ? undefined : scope));
+    onnavigate(trendAddress(scope === '' ? undefined : scope), { keepFocus: true });
   }
 </script>
 
@@ -334,7 +357,10 @@
         <p class="note" data-testid="trend-beyond">
           {$t('reports.trend.beyond', {
             count: beyond.length,
-            names: beyond.map((scope) => scope.title).join(', '),
+            names: formatList(
+              beyond.map((scope) => scope.title),
+              $currentLocale,
+            ),
           })}
         </p>
       {/if}

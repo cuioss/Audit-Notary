@@ -3,7 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
-import { declarationsOf } from '../test/styles';
+import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import Avatar from './Avatar.svelte';
 import Chip from './Chip.svelte';
 import ColumnHead from './ColumnHead.svelte';
@@ -77,7 +77,7 @@ describe('Chip', () => {
     ).toEqual(['p-4c1a9e']);
     expect(screen.getByTestId('breakable')).toHaveClass('chip', 'chip--breakable');
     expect(declarationsOf('components/Chip.svelte', '.chip__part')).toEqual({
-      'white-space': 'nowrap',
+      'white-space': 'var(--chip-white-space, nowrap)',
     });
     expect(declarationsOf('components/Chip.svelte', '.chip--breakable')).toEqual({
       'overflow-wrap': 'anywhere',
@@ -102,6 +102,53 @@ describe('Chip', () => {
     expect(chip.querySelector('wbr')?.parentElement).toBe(chip);
     render(Chip, { value: 'p-4c1a9e', testId: 'single' });
     expect(screen.getByTestId('single').querySelectorAll('wbr')).toHaveLength(0);
+  });
+
+  /*
+   * A container that keeps an identifier on one line, or lets it break once the container is narrow, sets the two custom
+   * properties on itself instead of reaching into the chip's classes; without them the chip wraps as before.
+   */
+  it('takes the wrapping a container sets through its custom properties, each with the default normal', () => {
+    expect(declarationsOf('components/Chip.svelte', '.chip')).toMatchObject({
+      'white-space': 'var(--chip-white-space, normal)',
+      'overflow-wrap': 'var(--chip-overflow-wrap, normal)',
+    });
+  });
+
+  /*
+   * jsdom resolves no custom property, so the value a part takes is resolved here from the declarations as written: a
+   * `var(--name, fallback)` takes what the container set, or the fallback.
+   */
+  it('lets the parts of an identifier break where a container lets it, and keeps them whole by default', () => {
+    const resolve = (value: string, container: Record<string, string>) =>
+      value.replace(
+        /var\((--[\w-]+),\s*([^)]+)\)/g,
+        (_, name: string, fallback: string) => container[name] ?? fallback.trim(),
+      );
+    const part = declarationsOf('components/Chip.svelte', '.chip__part') ?? {};
+    const chip = declarationsOf('components/Chip.svelte', '.chip') ?? {};
+    const narrow = { '--chip-white-space': 'normal', '--chip-overflow-wrap': 'anywhere' };
+    const wide = { '--chip-white-space': 'nowrap' };
+
+    render(Chip, { value: 'policies/p-4c1a9e/v3', testId: 'tag' });
+    expect(screen.getByTestId('tag').querySelectorAll('.chip__part')).toHaveLength(3);
+    // Inside a narrow container a part wraps, so `overflow-wrap: anywhere`, which it inherits from the chip, acts on it.
+    expect(resolve(part['white-space'], narrow)).toBe('normal');
+    expect(resolve(chip['overflow-wrap'], narrow)).toBe('anywhere');
+    // Without a setting, or with `nowrap`, a part stays whole, as before.
+    expect(resolve(part['white-space'], {})).toBe('nowrap');
+    expect(resolve(part['white-space'], wide)).toBe('nowrap');
+    expect(resolve(chip['white-space'], {})).toBe('normal');
+  });
+
+  it('keeps the breakable variant breaking anywhere whatever a container sets', () => {
+    const rules = rulesOf(styleOf('components/Chip.svelte'));
+    const at = (selector: string) => rules.findIndex((rule) => rule.selector === selector);
+    // The same weight as `.chip`, standing after it: `chip--breakable` wins the `overflow-wrap` a container set.
+    expect(at('.chip--breakable')).toBeGreaterThan(at('.chip'));
+    expect(declarationsOf('components/Chip.svelte', '.chip--breakable')).toEqual({
+      'overflow-wrap': 'anywhere',
+    });
   });
 });
 

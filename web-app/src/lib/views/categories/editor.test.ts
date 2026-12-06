@@ -74,6 +74,39 @@ describe('the definition of a custom category', () => {
     expect(get(breadcrumb)).toEqual([{ label: 'Test notes', href: '/categories/test-note/edit' }]);
   });
 
+  it.each([
+    ['en', 'Memo and Minutes'],
+    ['de', 'Memo und Minutes'],
+  ] as const)(
+    'names the document types a type needs as a list of the language, in %s',
+    async (lang, text) => {
+      await useProfile('category-admin', lang);
+      // The definition the mock answers, with a document type that needs two others.
+      const real = (globalThis as { fetch: typeof fetch }).fetch;
+      vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+        const answer = await real(input, init);
+        const read = !init?.method || init.method === 'GET';
+        if (!read || !String(input).endsWith('/admin/categories/test-note')) return answer;
+        const body = (await answer.json()) as { kinds: { id: string; requires: string[] }[] };
+        body.kinds = body.kinds.map((kind) =>
+          kind.id === 'note' ? { ...kind, requires: ['memo', 'minutes'] } : kind,
+        );
+        return new Response(JSON.stringify(body), { status: answer.status });
+      });
+      try {
+        render(CategoryEditorView, {
+          params: { category: 'test-note' },
+          query: {},
+          onnavigate: vi.fn(),
+        });
+        await loaded();
+        expect(screen.getByTestId('definition-kind-note')).toHaveTextContent(text);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it('shows the file the address names, as a link of the list that survives a reload', async () => {
     await open('category-admin', 'test-note', { file: 'note/schema.json' });
     await loaded();

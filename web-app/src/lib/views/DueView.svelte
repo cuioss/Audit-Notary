@@ -275,6 +275,7 @@
                               <Link
                                 href={item.address}
                                 touchTarget="flush"
+                                titleInk
                                 aria-label={$t('due.open', { title: titleOf(item) })}
                               >
                                 {titleOf(item)}
@@ -449,16 +450,6 @@
     font-size: var(--text-lg);
     line-height: var(--line-height-lg);
     font-weight: var(--weight-semibold);
-  }
-
-  .entry__title :global(.link) {
-    color: var(--color-text-primary);
-    text-decoration-color: var(--color-border-strong);
-  }
-
-  .entry__title :global(.link:hover) {
-    color: var(--color-brand);
-    text-decoration-color: currentcolor;
   }
 
   .entry__meta,

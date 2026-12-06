@@ -259,7 +259,7 @@
                 <ul class="jumps jumps--names">
                   {#each refusal.replaced as name (name)}
                     <li>
-                      <Button variant="ghost" onclick={() => jump(`/${name}`)}>
+                      <Button variant="ghost" row="link" onclick={() => jump(`/${name}`)}>
                         {sectionName(name)}
                       </Button>
                     </li>
@@ -298,7 +298,7 @@
               {#each violations as line, index (index)}
                 <li>
                   {#if line.pointer !== ''}
-                    <Button variant="ghost" onclick={() => jump(line.pointer)}>
+                    <Button variant="ghost" row="text" onclick={() => jump(line.pointer)}>
                       {#if line.place !== ''}<span class="violations__place">{line.place}</span
                         >{/if}
                       {line.text}
@@ -363,6 +363,10 @@
             <Button
               variant="primary"
               icon="act.save"
+              fill
+              wrap
+              reasonAlign="start"
+              reasonSize="sm"
               busy={editor.working || $stepUpState.working}
               disabledReason={saveBlocked}
               onclick={() => void editor.save(stepUp)}
@@ -444,7 +448,11 @@
     font-size: var(--text-sm);
   }
 
-  /* A line that leads to the place it is about: a quiet act whose words wrap like a sentence. */
+  /*
+   * A line that leads to the place it is about: a quiet act whose words wrap like a sentence (`Button row`). What leads to
+   * a place reads as a link: the name of a section (`row="link"`) and the place of a violation, in the ink of links and
+   * underlined.
+   */
   .jumps {
     display: flex;
     flex-direction: column;
@@ -452,27 +460,9 @@
     list-style: none;
   }
 
-  .jumps :global(.btn) {
-    justify-content: flex-start;
-    inline-size: 100%;
-    white-space: normal;
-    text-align: start;
-    line-height: var(--line-height-sm);
-    color: var(--color-text-primary);
-  }
-
-  /* What leads to a place reads as a link: the place of a violation, the name of a section, in the ink of links and underlined. */
-  .jumps :global(.btn:hover) {
-    background-color: var(--color-bg-subtle);
-  }
-
-  .violations__place,
-  .jumps--names :global(.btn) {
+  .violations__place {
     color: var(--color-brand);
     text-decoration: underline;
-  }
-
-  .violations__place {
     margin-inline-end: var(--space-2);
     font-weight: var(--weight-medium);
   }
@@ -510,21 +500,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .status :global(.btn),
-  .status :global(.btn-with-reason) {
-    inline-size: 100%;
-    max-inline-size: none;
-    align-items: stretch;
-    white-space: normal;
-    text-align: center;
-  }
-
-  .status :global(.btn__reason) {
-    font-size: var(--text-sm);
-    line-height: var(--line-height-sm);
-    text-align: start;
   }
 
   .status__note {

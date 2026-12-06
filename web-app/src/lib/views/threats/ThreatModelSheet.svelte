@@ -25,7 +25,7 @@
   import { saveLabel } from '../../documents/saveLabel';
   import { isWithin } from '../../forms/fieldErrors';
   import SchemaForm from '../../forms/SchemaForm.svelte';
-  import { formatDate, formatDateTime, formatStamp } from '../../format';
+  import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { intervalMonths, statusTone } from '../../reports/reports';
@@ -433,7 +433,7 @@
   let diagramAlt = $derived(
     $t('threats.diagram.alt', {
       title: model.title,
-      components: componentNames(value).join(', '),
+      components: formatList(componentNames(value), $currentLocale),
       count: componentNames(value).length,
     }),
   );
@@ -768,6 +768,8 @@
         <Button
           variant={saveWaits || model.transitions.length === 0 ? 'primary' : 'secondary'}
           icon="act.save"
+          fill
+          reasonAlign="start"
           busy={lead.saveState === 'saving'}
           onclick={() => void save()}
           disabledReason={open > 0
@@ -935,20 +937,6 @@
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     align-items: center;
     gap: var(--space-3);
-  }
-
-  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
-  .status :global(.btn-with-reason) {
-    max-inline-size: none;
-    align-items: stretch;
-  }
-
-  .status :global(.btn) {
-    inline-size: 100%;
-  }
-
-  .status :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin {

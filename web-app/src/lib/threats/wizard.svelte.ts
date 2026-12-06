@@ -65,10 +65,14 @@ export class RecipeWizard {
   loadFailure = $state<string | null>(null);
   /** The recipe in the language of the interface. The answer is replaced whole, never changed in place. */
   recipe = $state.raw<ThreatRecipe | null>(null);
-  /** The fields of the file of the model filled in so far, by the pointer a step fills. */
-  values = $state<ModelValues>({});
-  /** The fields of the part `data` the last page holds. */
-  data = $state<DataValues>({});
+  /**
+   * The fields of the file of the model filled in so far, by the pointer a step fills. Replaced whole on every change,
+   * never changed in place, so the values a step reported are held as they are: `$state.raw` does not make its value
+   * deeply reactive and is only reassigned (https://svelte.dev/docs/svelte/$state#$state.raw).
+   */
+  values = $state.raw<ModelValues>({});
+  /** The fields of the part `data` the last page holds. Replaced whole on every change, never changed in place. */
+  data = $state.raw<DataValues>({});
   /** The position of the step the person is on; the number of steps for the last page. */
   current = $state(0);
   /** The furthest position the person has reached: the steps up to it can be gone back to. */

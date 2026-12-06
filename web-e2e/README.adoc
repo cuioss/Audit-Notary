@@ -51,8 +51,8 @@ at its limit, the runner interrupts the other shards, so a red run ends early.
 What the runner does:
 
 * Every shard is one Playwright process with one worker and its own ports, the base port plus the shard index minus one
-  (shard 1 uses 5173 and 7420, shard 2 5174 and 7421, and so on; the base is `AUDIT_NOTARY_WEB_PORT` and
-  `AUDIT_NOTARY_MOCK_PORT`, set by `-Daudit-notary.e2e.webPort` and `-Daudit-notary.e2e.mockPort`).
+  (in the main checkout shard 1 uses 5173 and 7420, shard 2 5174 and 7421, and so on; the bases are those of
+  _Ports_ below).
 * Every shard has its own mock (its global setup starts `web-mock/start.sh` on the shard's mock port and stops it with
   `web-mock/stop.sh -p <port>`), its own Vite dev server with its own dependency cache
   (`node_modules/.vite-e2e-<shard>` of `web-app`, `AUDIT_NOTARY_VITE_CACHE_DIR`), and its own output:
@@ -63,8 +63,35 @@ What the runner does:
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
   teardown, so the runner stops that shard's mock itself (`web-mock/stop.sh -p <port>`).
 
-Ports: `AUDIT_NOTARY_WEB_PORT` (5173) and `AUDIT_NOTARY_MOCK_PORT` (7420) are the base ports, named only in
-`tests/helpers/ports.js` (`scripts/guard-ports.js`), which also gives every shard its pair (`AUDIT_NOTARY_E2E_SHARD`).
+=== Ports
+
+The base ports are the ports of shard 1: the web port of the Vite dev server (`AUDIT_NOTARY_WEB_PORT`, set by
+`-Daudit-notary.e2e.webPort`) and the mock port (`AUDIT_NOTARY_MOCK_PORT`, set by `-Daudit-notary.e2e.mockPort`). They
+are named only in `tests/helpers/ports.js` (`scripts/guard-ports.js`), whose `basePorts` derives them and whose
+`portsFor(shard)` gives every shard its pair (`AUDIT_NOTARY_E2E_SHARD`). The rule, in this order:
+
+. An explicit `AUDIT_NOTARY_WEB_PORT` or `AUDIT_NOTARY_MOCK_PORT` always wins for its own base.
+. In CI (`CI` set) and in the main checkout, a base that is not set is the default: 5173 and 7420.
+. In a linked Git worktree, a base that is not set is the default plus the offset of the worktree, `WORKTREE_OFFSET`:
+  10 × (1 + (the 32-bit FNV-1a hash of the absolute path of the worktree root mod 100)), so between 10 and 1000. The
+  worktree is found without a git process: the first `.git` entry above `web-e2e` is a file naming the `gitdir` in a
+  linked worktree and a directory in the main checkout (checked against
+  https://git-scm.com/docs/gitrepository-layout[gitrepository-layout], the note on the `.git` file, and
+  https://git-scm.com/docs/git-worktree#_details[git-worktree, _Details_]).
+
+So runs in two worktrees, or in a worktree and the main checkout, take different pairs without any setting, and the
+shards of one worktree (4 by default, `SHARD_CEILING`) stay apart from those of another. The offsets are 10 apart, so
+this separation holds for at most 10 shards: with `AUDIT_NOTARY_E2E_SHARDS=11` the eleventh shard would take the ports
+of the next offset, and a run on a derived offset with more than 10 shards is refused with that cause named. A larger
+run needs both base ports set explicitly, to ranges that do not overlap those of another run. A run whose ports were
+set, sharded or offset never reuses a server that already answers on its port: it stops with an error instead. Two
+worktrees can still land on the same offset (100 slots), and a port of the pair can be taken by another program; then
+set both variables for one of the runs, for example `-Daudit-notary.e2e.webPort=5600 -Daudit-notary.e2e.mockPort=7900`,
+apart from the other run by more than the shard count. A base above 65535 is refused with the port named.
+
+The main Playwright process of every run, and of every shard, prints the ports it took and whether they came from a
+worktree offset, when it loads `playwright.config.js` (the workers, which load it too, print nothing): `web-e2e: shard 1 on web port …, mock port … (the offset … of this worktree added
+to a default base)` or `(no worktree offset)`.
 
 === The sweeps in CI
 
@@ -143,8 +170,12 @@ waits for, and after the suite it stops the mock with `web-mock/stop.sh -p <port
 |`npm run sweep-report`: merges the JSON reports of a run into `target/sweep-result.json` (see _The sweeps in CI_)
 
 |`tests/helpers/ports.js`
-|The ports, the only place that names them (`scripts/guard-ports.js`; see _Running_); `portsFor(shard)` gives the pair
-of any shard
+|The ports, the only place that names them (`scripts/guard-ports.js`; see _Ports_): `basePorts` derives the two base
+ports, the offset of a linked worktree included, and `portsFor(shard)` gives the pair of any shard
+
+|`unit/`
+|Tests of the scripts of the suite on `node:test` (`npm run test:unit`, run by `npm run lint`), outside `tests/` so that
+Playwright does not collect them: `ports.test.js` covers the derivation of the ports
 
 |`tests/helpers/mock.js`
 |The control routes: `useScenario` (profile, optionally `name#state`; it checks that the answer of the mock names the
@@ -545,8 +576,10 @@ tests of the shard one after another, so no other process switches that mock; `w
 the mock of that port (PID file `web-mock/target/web-mock-<port>.pid`). Two runs on the same base ports would still
 share their mocks: the checks then show up as a named mismatch or a refused connection, but they are checkpoints and not
 isolation (a check that names only the profile passes while another run has switched the mock to another state of that
-profile). Give every concurrent run its own base ports (`-Daudit-notary.e2e.webPort` and
-`-Daudit-notary.e2e.mockPort`, apart by more than the shard count).
+profile). A run in a linked worktree takes base ports of its own (see _Ports_), apart from those of another worktree
+for at most 10 shards (`AUDIT_NOTARY_E2E_SHARDS=11` would overlap the next offset and is refused there); two concurrent
+runs in the same checkout, in two worktrees whose offsets collide, or with more than 10 shards, need their own base
+ports set (`-Daudit-notary.e2e.webPort` and `-Daudit-notary.e2e.mockPort`, ranges apart by more than the shard count).
 
 Every test sets the state it reads. `useScenario` switches the profile and the state and clears the recorded acts (the
 sessions are kept), and the mock stores nothing else, so a test can inherit only what the test before it in the same

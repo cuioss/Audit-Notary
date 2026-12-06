@@ -424,6 +424,8 @@
             <Button
               variant="primary"
               icon="act.save"
+              fill="reason"
+              reasonAlign="start"
               busy={wizard.busy === 'creating'}
               onclick={() => void create()}
               disabledReason={createReason}
@@ -434,6 +436,8 @@
           {:else}
             <Button
               variant="primary"
+              fill="reason"
+              reasonAlign="start"
               busy={wizard.busy === 'keeping'}
               onclick={() => void next()}
               disabledReason={nextReason}
@@ -514,6 +518,10 @@
     line-height: var(--line-height-lg);
   }
 
+  .summary {
+    container: summary / inline-size;
+  }
+
   .summary__row {
     display: grid;
     grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr) auto;
@@ -548,23 +556,14 @@
     gap: var(--space-3);
   }
 
-  .status__acts :global(.btn-with-reason) {
-    align-items: stretch;
-    max-inline-size: none;
-  }
-
-  /* The column is read from its start: the reason an act cannot be taken stands under the act, not at its far end. */
-  .status__acts :global(.btn__reason) {
-    text-align: start;
-  }
-
   .margin__note {
     font-size: var(--text-xs);
     line-height: var(--line-height-xs);
     color: var(--color-text-muted);
   }
 
-  @media (max-width: 767px) {
+  /* A narrow summary, whatever the window: the title of a step stands above its value and its act. */
+  @container summary (max-width: 47.9375rem) {
     .summary__row {
       grid-template-columns: minmax(0, 1fr) auto;
     }

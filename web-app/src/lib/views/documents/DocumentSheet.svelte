@@ -515,6 +515,8 @@
             ? 'primary'
             : 'secondary'}
           icon="act.save"
+          fill
+          reasonAlign="start"
           busy={controller.saveState === 'saving'}
           onclick={() => void save()}
           disabledReason={open > 0
@@ -601,19 +603,6 @@
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     align-items: center;
     gap: var(--space-3);
-  }
-
-  .status :global(.btn-with-reason) {
-    max-inline-size: none;
-    align-items: stretch;
-  }
-
-  .status :global(.btn) {
-    inline-size: 100%;
-  }
-
-  .status :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin {

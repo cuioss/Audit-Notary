@@ -15,7 +15,8 @@
   import DataTable from '../../forms/DataTable.svelte';
   import { errorKey } from '../../forms/fieldErrors';
   import { jsonEqual } from '../../forms/schema';
-  import { t } from '../../i18n';
+  import { formatList } from '../../format';
+  import { currentLocale, t } from '../../i18n';
   import {
     categorySlug,
     isTransferable,
@@ -253,7 +254,10 @@
     const fields = held && openedFields ? mergeEdit(openedFields, mine, fieldsOf(held)) : null;
     if (fields && fields.conflicts.length > 0) {
       dialogNote = $t('threats.table.conflict', {
-        fields: fields.conflicts.map((key) => $t(FIELD_LABELS[key])).join(', '),
+        fields: formatList(
+          fields.conflicts.map((key) => $t(FIELD_LABELS[key])),
+          $currentLocale,
+        ),
       });
       return;
     }
@@ -394,9 +398,10 @@
           {/if}
           {#if threat.categories && threat.categories.length > 0}
             <span class="meta">
-              {threat.categories
-                .map((name) => $t(`threats.category.${categorySlug(name)}`))
-                .join(', ')}
+              {formatList(
+                threat.categories.map((name) => $t(`threats.category.${categorySlug(name)}`)),
+                $currentLocale,
+              )}
             </span>
           {/if}
         </span>
@@ -437,7 +442,9 @@
             <span class="meta" data-testid="threat-transferred-{threat.id}">
               {#if risk && risk.href}
                 {$t('threats.transferred')}
-                <span class="risk"><Link href={risk.href} touchTarget>{risk.id}</Link></span>
+                <span class="risk"
+                  ><Link href={risk.href} touchTarget="square">{risk.id}</Link></span
+                >
               {:else if risk}
                 {$t('threats.transferred')} {risk.id}
               {:else}
@@ -458,7 +465,9 @@
           {#if transfer && isTransferable(threat, mitigations)}
             {@const address = tryNewRiskAddress(threatOrigin(transfer.document, threat.id))}
             {#if transfer.reason || !address}
+              <!-- The act reads in the longer German words too: it may take a second line and never leaves the cell. -->
               <Button
+                wrap
                 disabledReason={transfer.reason ?? $t('threats.transfer.unavailable')}
                 aria-label={$t('threats.transfer.for', { id: threat.id })}
                 data-testid="threat-transfer-{threat.id}"
@@ -469,6 +478,7 @@
               <Link
                 href={address}
                 look="secondary"
+                wrap
                 aria-label={$t('threats.transfer.for', { id: threat.id })}
                 data-testid="threat-transfer-{threat.id}"
               >
@@ -643,29 +653,9 @@
     font-feature-settings: 'lnum' 1;
   }
 
-  /*
-   * The act of the transfer reads in the longer German words too: it may take a second line and never leaves the cell.
-   * Kept as a reach-in until Button and Link offer an option to wrap at the full width with the text at the start.
-   */
-  .cell :global(.link--button),
-  .cell :global(.btn) {
-    max-inline-size: 100%;
-    white-space: normal;
-    text-align: start;
-  }
-
-  /* The id of the risk is never broken in the middle. */
+  /* The id of the risk is never broken in the middle; a short id is as wide as the target too (`touchTarget="square"`). */
   .risk {
     white-space: nowrap;
-  }
-
-  /*
-   * A short id is as wide as the target too (AUN-WEB-2): `Link touchTarget` sets the height only. Kept as a reach-in
-   * until Link guarantees the width of a short text as well.
-   */
-  .risk :global(.link) {
-    min-inline-size: var(--target-min);
-    justify-content: center;
   }
 
   .errors {

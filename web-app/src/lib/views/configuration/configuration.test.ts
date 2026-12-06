@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error -- the file is plain JavaScript that SvelteKit ships without a declaration of its own
 import { get_router_options } from '../../../../node_modules/@sveltejs/kit/src/runtime/client/utils.js';
 import { apiClient } from '../../api/client';
-import type { ConfigurationSaved } from '../../api/types';
+import type { ConfigurationSaved, DefinitionRow } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { openDialogsNamed } from '../../test/dialogs';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import CategoryOverview from './CategoryOverview.svelte';
 import ConfigurationView from './ConfigurationView.svelte';
 
 /** The person of the profiles of this file (`user.pseudonym` of the scenarios). */
@@ -309,6 +310,29 @@ describe('reading the configuration', () => {
     expect(screen.getByTestId('category-overview-supplier-assessment')).toHaveTextContent('Off');
     expect(screen.getByTestId('category-overview-supplier-assessment')).toHaveTextContent('needs');
   });
+
+  it.each([
+    ['en', 'Assessment, needs Scope and Model'],
+    ['de', 'Assessment, braucht Scope und Model'],
+  ] as const)(
+    'names what a document type needs as a list of the language, in %s',
+    async (lang, text) => {
+      await useProfile('config-admin', lang);
+      // A document type that needs two others; the mock's needs only one each.
+      const definitions = [
+        {
+          id: 'samm',
+          kinds: [
+            { id: 'scope', requires: [] },
+            { id: 'model', requires: [] },
+            { id: 'assessment', requires: ['scope', 'model'] },
+          ],
+        },
+      ] as unknown as DefinitionRow[];
+      render(CategoryOverview, { definitions, value: { categories: [{ id: 'samm' }] } });
+      expect(screen.getByTestId('category-overview-samm')).toHaveTextContent(text);
+    },
+  );
 
   it('is read in German, with the words of the domain and no name of a right', async () => {
     await open('config-admin', undefined, 'de');

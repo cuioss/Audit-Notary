@@ -144,13 +144,10 @@
 {:else if route === 'reports'}
   <ReportsView />
 {:else if route === 'reports.samm-trend'}
-  {#key address?.query?.scope ?? ''}
-    <SammTrendView query={address?.query} {onnavigate} />
-  {/key}
+  <!-- The two reports follow their query and are not drawn again for it: the scope picker keeps the focus. -->
+  <SammTrendView query={address?.query} {onnavigate} />
 {:else if route === 'reports.samm-compare'}
-  {#key `${address?.query?.scope ?? ''}/${address?.query?.from ?? ''}/${address?.query?.to ?? ''}`}
-    <SammCompareView query={address?.query} {onnavigate} />
-  {/key}
+  <SammCompareView query={address?.query} {onnavigate} />
 {:else if route === 'reports.threat-evaluation'}
   <ThreatEvaluationView />
 {:else if route === 'reports.risk-register'}

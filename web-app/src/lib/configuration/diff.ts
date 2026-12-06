@@ -6,6 +6,7 @@
  */
 import type { ConfigurationDiff } from '../api/types';
 import type { Translate } from '../documents/saveLabel';
+import { formatList } from '../format';
 import { isObject, pointerTokens } from '../forms/schema';
 import { labelOf, optionOf } from '../forms/texts';
 import { humanizeKey } from '../i18n';
@@ -81,11 +82,12 @@ function lines(value: Record<string, unknown>, path: string[], words: DiffWords)
 export function sideWords(value: unknown, path: string[], words: DiffWords): string {
   if (Array.isArray(value)) {
     if (value.length === 0) return words.t('configuration.diff.empty');
-    return value
-      .map((member) =>
+    return formatList(
+      value.map((member) =>
         isObject(member) ? lines(member, path, words).join('; ') : scalarWords(member, path, words),
-      )
-      .join(', ');
+      ),
+      words.locale,
+    );
   }
   if (isObject(value)) return lines(value, path, words).join('; ');
   return scalarWords(value, path, words);

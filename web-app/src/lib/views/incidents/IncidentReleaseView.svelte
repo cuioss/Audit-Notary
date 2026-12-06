@@ -10,7 +10,7 @@
   import { actionsOn, fieldLabel } from '../../documents/categories';
   import { versionOfTag } from '../../documents/history';
   import { createFormServices, provideFormServices } from '../../forms/services';
-  import { formatDateTime } from '../../format';
+  import { formatDateTime, formatList } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import {
     clockRow,
@@ -253,7 +253,10 @@
           key: 'stages',
           text: $t('incidents.release.check.stages-open', {
             count: stagesWaiting.length,
-            stages: stagesWaiting.map((entry) => names[entry.id] ?? entry.id).join(', '),
+            stages: formatList(
+              stagesWaiting.map((entry) => names[entry.id] ?? entry.id),
+              $currentLocale,
+            ),
           }),
           icon: 'state.open',
           open: true,

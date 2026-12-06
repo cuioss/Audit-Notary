@@ -19,7 +19,10 @@
    *
    * What a caller may change is a prop, never a reach into the button's classes: `inline` sets the act like the plain
    * text beside it (a step already reached in a `Stepper`), `reasonAlign` places the button and its reason at the start
-   * of their line (the act under a list in a `DataTable`).
+   * of their line (the act under a list in a `DataTable`), `fill` lets the act fill the width of its column (the act in
+   * the status of a sheet; `fill="reason"` only while it says why it cannot be taken), `wrap` lets a long label take
+   * further lines inside its room, `reasonSize` sets the reason as large as the text beside it, and `row` sets the act
+   * as a row of a list of places to jump to.
    */
   interface Props extends Omit<HTMLButtonAttributes, 'children'> {
     /** The variant. */
@@ -43,6 +46,30 @@
      * height of 36 px, for an act among words of the same kind (a reached step of a `Stepper`). Meant for `ghost`.
      */
     inline?: boolean;
+    /**
+     * Fills the width of the column: the button takes the whole width, and with a reason the frame stretches so that the
+     * reason stands under the whole button (an act in the status of a sheet). The reason keeps the alignment of
+     * `reasonAlign`. `reason` fills only while a reason is shown: the frame stretches the button and its reason over the
+     * room the reason needs, and the act that can be taken keeps its own width, so an act beside it stays on its line
+     * (the acts of a wizard).
+     */
+    fill?: boolean | 'reason';
+    /**
+     * Lets a long label take further lines inside the room of the button instead of leaving it: the words read from
+     * the start, or centred together with `fill`.
+     */
+    wrap?: boolean;
+    /**
+     * The size of the reason beneath the button: `xs` (the default, a quiet note) or `sm` (as large as the text beside
+     * it, where the reason is the sentence of the status).
+     */
+    reasonSize?: 'xs' | 'sm';
+    /**
+     * Sets the act as a row of a list of places to jump to: the whole width, the words from the start and wrapping like
+     * a sentence. `text` in the ink of the text; `link` in the ink of links, underlined, for a row that names a place
+     * (a section). Meant for `ghost`, which gives the row its quiet ground under the pointer.
+     */
+    row?: false | 'text' | 'link';
     /** The label. */
     children: Snippet;
   }
@@ -54,6 +81,10 @@
     disabledReason = null,
     reasonAlign = 'end',
     inline = false,
+    fill = false,
+    wrap = false,
+    reasonSize = 'xs',
+    row = false,
     type = 'button',
     disabled = false,
     onclick,
@@ -86,6 +117,7 @@
     'btn-frame',
     disabledReason && 'btn-with-reason',
     disabledReason && reasonAlign === 'start' && 'btn-with-reason--start',
+    disabledReason && fill && 'btn-with-reason--fill',
   ]}
 >
   <button
@@ -96,6 +128,10 @@
       `btn--${variant}`,
       disabledReason && 'btn--unavailable',
       inline && 'btn--inline',
+      fill === true && 'btn--fill',
+      wrap && 'btn--wrap',
+      row && 'btn--row',
+      row === 'link' && 'btn--row-link',
     ]}
     disabled={disabled || undefined}
     aria-disabled={busy || disabledReason ? 'true' : undefined}
@@ -111,7 +147,9 @@
     <span>{@render children()}</span>
   </button>
   {#if disabledReason}
-    <span class="btn__reason" id={reasonId}>{disabledReason}</span>
+    <span class={['btn__reason', reasonSize === 'sm' && 'btn__reason--sm']} id={reasonId}
+      >{disabledReason}</span
+    >
   {/if}
 </span>
 
@@ -174,6 +212,52 @@
 
   .btn-with-reason--start .btn__reason {
     text-align: start;
+  }
+
+  /*
+   * An act that fills its column (`fill`, and `fill="reason"` while a reason is shown). The frame stretches the button
+   * and the reason under it to one width; it comes after the `--start` frame so that it wins its `align-items`, while the
+   * reason keeps the `text-align` of `reasonAlign`. Only `fill` sets the button to the whole width of the column.
+   */
+  .btn-frame.btn-with-reason--fill {
+    max-inline-size: none;
+    align-items: stretch;
+  }
+
+  .btn.btn--fill {
+    inline-size: 100%;
+  }
+
+  /* A reason as large as the text beside it (`reasonSize="sm"`). */
+  .btn__reason.btn__reason--sm {
+    font-size: var(--text-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  /* A long label that wraps inside the room of the button (`wrap`): from the start, centred when it fills. */
+  .btn.btn--wrap {
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .btn.btn--wrap.btn--fill {
+    text-align: center;
+  }
+
+  /* An act set as a row of a list of places (`row`); the quiet ground under the pointer is that of `ghost`. */
+  .btn.btn--row {
+    justify-content: flex-start;
+    inline-size: 100%;
+    line-height: var(--line-height-sm);
+    color: var(--color-text-primary);
+    white-space: normal;
+    text-align: start;
+  }
+
+  .btn.btn--row-link {
+    color: var(--color-brand);
+    text-decoration: underline;
   }
 
   /* An act set like the plain text beside it (`inline`). */

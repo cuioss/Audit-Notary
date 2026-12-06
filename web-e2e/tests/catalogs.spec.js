@@ -979,7 +979,7 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     const notice = page.getByTestId('cycle-notice');
     await expect(notice).toContainText('Services depend on each other in a circle');
     await expect(notice).toContainText(
-      /Report scheduler, Reporting Service|Reporting Service, Report scheduler/,
+      /Report scheduler and Reporting Service|Reporting Service and Report scheduler/,
     );
     await expect(notice).toContainText('Remove one dependency to end the circle.');
     // A retired service is listed and does not count; the one on the circle counts once.
@@ -991,7 +991,7 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     // The sheet of the other service on the circle names the same two.
     await page.goto(entryAddress('service', 'report-scheduler'));
     await expect(page.getByTestId('cycle-notice')).toContainText(
-      /Report scheduler, Reporting Service|Reporting Service, Report scheduler/,
+      /Report scheduler and Reporting Service|Reporting Service and Report scheduler/,
     );
     await expect(page.getByTestId('service-needs')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Report scheduler');

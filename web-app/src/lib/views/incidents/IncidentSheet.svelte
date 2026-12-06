@@ -18,7 +18,7 @@
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { versionOfTag } from '../../documents/history';
   import { saveLabel } from '../../documents/saveLabel';
-  import { formatDate, formatDateTime, formatStamp } from '../../format';
+  import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { incidentHistory } from '../../incidents/history';
   import {
@@ -390,7 +390,10 @@
     return allStagesDone(stages) || waiting.length === 0
       ? null
       : $t('incidents.submit.stages-open', {
-          stages: waiting.map((entry) => names[entry.id] ?? entry.id).join(', '),
+          stages: formatList(
+            waiting.map((entry) => names[entry.id] ?? entry.id),
+            $currentLocale,
+          ),
         });
   }
 
@@ -520,7 +523,8 @@
         })}
       >
         {#snippet actions()}
-          <Link href={incidentAddress(incident.year, incident.id, { stage: selectedId || undefined })}
+          <Link
+            href={incidentAddress(incident.year, incident.id, { stage: selectedId || undefined })}
             >{$t('documents.revision.back')}</Link
           >
         {/snippet}
@@ -683,6 +687,8 @@
         <Button
           variant={saveWaits ? 'primary' : 'secondary'}
           icon="act.save"
+          fill
+          reasonAlign="start"
           busy={lead.saveState === 'saving'}
           onclick={() => void save()}
           disabledReason={open > 0
@@ -803,20 +809,6 @@
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     align-items: center;
     gap: var(--space-3);
-  }
-
-  /* Kept as reach-ins until Button offers a full-width option with its reason at the start. */
-  .status :global(.btn-with-reason) {
-    max-inline-size: none;
-    align-items: stretch;
-  }
-
-  .status :global(.btn) {
-    inline-size: 100%;
-  }
-
-  .status :global(.btn__reason) {
-    text-align: start;
   }
 
   .margin {

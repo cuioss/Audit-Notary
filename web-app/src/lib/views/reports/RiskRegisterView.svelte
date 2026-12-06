@@ -37,8 +37,8 @@
   interface Props {
     /** The admitted query of the address: `as-of`. */
     query?: Record<string, string>;
-    /** Opens an address inside the app. */
-    onnavigate: (href: string, options?: { replace?: boolean }) => void;
+    /** Opens an address inside the app; `keepFocus` leaves the focus where it is. */
+    onnavigate: (href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void;
   }
 
   /** Days ahead within which a review counts as due soon (rest-api.adoc, Reports Requests). */
@@ -127,9 +127,10 @@
       return;
     }
     typedError = null;
-    // The address of the value the register shows does not change: the register is read again instead.
+    // The address of the value the register shows does not change: the register is read again instead. Another value
+    // only changes what the page shows: the focus stays on the act that asked for it (the Show button, or the field).
     if ((text === '' ? undefined : text) === asOf) reloads += 1;
-    else onnavigate(riskRegisterAddress(text === '' ? undefined : text));
+    else onnavigate(riskRegisterAddress(text === '' ? undefined : text), { keepFocus: true });
   }
 
   /** What the page says it read: now, a day or a tag. */

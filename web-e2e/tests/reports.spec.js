@@ -599,7 +599,7 @@ test.describe('the trend of every scope', () => {
     await expect(versions).toContainText(
       'The scopes were assessed with different versions of the model',
     );
-    await expect(versions).toContainText('v2.2.0: Payments, Organisation');
+    await expect(versions).toContainText('v2.2.0: Payments and Organisation');
     await expect(versions).toContainText('v2.1.0: Web shop');
     // Payments has one assessment of another version: counted, never drawn.
     const omitted = page.getByTestId('trend-omitted');
@@ -1570,6 +1570,51 @@ function concreteReportAddresses() {
       return [entry.pattern, view];
     });
 }
+
+test.describe('the focus after a choice', () => {
+  // A choice of what a report shows changes its address, and the focus stays on the control that was used: the person
+  // chooses again from where they are. Each check polls, as the navigation ends after the choice.
+
+  test('the scope picker of the trend keeps the focus', async ({ page, request }) => {
+    await useScenario(request, 'workshop');
+    await loginToReports(page, TREND_ADDRESS, 'samm-trend-view');
+    const picker = page.getByTestId('trend-scope');
+    await picker.focus();
+    await picker.selectOption({ label: 'Payments' });
+    await expect(page).toHaveURL(trendAddress('payments'));
+    await expect(page.getByTestId('trend-functions-chart')).toBeVisible();
+    await expect(picker).toBeFocused();
+  });
+
+  test('the scope picker of the comparison keeps the focus', async ({ page, request }) => {
+    await useScenario(request, 'workshop');
+    await loginToReports(page, COMPARE_ADDRESS, 'samm-compare-view');
+    const picker = page.getByTestId('compare-scope');
+    await picker.focus();
+    await picker.selectOption({ label: 'Payments' });
+    await expect(page).toHaveURL(compareAddress('payments'));
+    await expect(page.getByTestId('compare-pairs')).toBeVisible();
+    await expect(picker).toBeFocused();
+  });
+
+  test('the as-of form keeps the focus on Show, and on the field after Enter', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToReports(page, RISKS_ADDRESS, 'risk-register-view');
+    const field = page.getByTestId('risk-asof');
+    const show = page.getByTestId('risk-show');
+    await field.fill('2026-03-01');
+    await show.click();
+    await expect(page.getByTestId('risk-result')).toContainText('Mar 1, 2026');
+    await expect(show).toBeFocused();
+    await field.fill('audit-2026-03');
+    await field.press('Enter');
+    await expect(page.getByTestId('risk-result')).toContainText('audit-2026-03');
+    await expect(field).toBeFocused();
+  });
+});
 
 test.describe('the reports are read-only', () => {
   test('no page of the lens sends a request that changes anything', async ({ page, request }) => {
