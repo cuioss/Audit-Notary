@@ -227,6 +227,34 @@ menu_run false <<<"$STOP_NUMBER" >"$TEST_DIR/out"
 assert_equal "$(calls)" "stop,"
 assert_equal "$(requests)" ""
 
+CURRENT_CASE='the stop entry stops the mock, and the dev server of the web port when its PID file exists'
+STOP_TREE="$TEST_DIR/stop-tree"
+mkdir -p "$STOP_TREE/mock" "$STOP_TREE/app/target"
+for kind in mock app; do
+    printf '#!/usr/bin/env bash\necho "%s $*" >>"%s"\nexit "${STOP_EXIT:-0}"\n' "$kind" "$STOP_TREE/log" >"$STOP_TREE/$kind/stop.sh"
+    chmod +x "$STOP_TREE/$kind/stop.sh"
+done
+: >"$STOP_TREE/log"
+(unset AUDIT_NOTARY_WEB_PORT; menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,"
+echo 4242 >"$STOP_TREE/app/target/web-app-5173.pid"
+: >"$STOP_TREE/log"
+(unset AUDIT_NOTARY_WEB_PORT; menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
+: >"$STOP_TREE/log"
+(AUDIT_NOTARY_WEB_PORT=05173 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
+: >"$STOP_TREE/log"
+(AUDIT_NOTARY_WEB_PORT=5199 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,"
+STATUS=0
+(STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
+assert_equal "$STATUS" "1"
+: >"$STOP_TREE/log"
+STATUS=0
+(STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
+
 CURRENT_CASE='a stop that fails is not reported as a success'
 reset_recorders
 menu_stop_all() {

@@ -19,7 +19,7 @@
 #
 # The functions the caller supplies, because they depend on its paths and are replaced by recorders in the test:
 #   menu_start_mock <scenario>   starts the mock with that scenario, returns when it listens
-#   menu_stop_all                stops the mock, and the dev server of this checkout when one runs
+#   menu_stop_all                stops the mock, and the dev server of this checkout when one runs (menu_stop_servers does the work)
 # The variable the caller sets: MENU_MOCK_PORT (the port of the mock) and, for menu_load_scenarios, the directory it is
 # given. The test replaces mock_request and menu_stdin_is_terminal.
 
@@ -199,6 +199,28 @@ menu_switch_scenario() {
     fi
     active="$(printf '%s' "$body" | sed -n 's/.*"scenario":"\([^"]*\)".*/\1/p')"
     echo "The mock now runs the scenario '${active:-$name}' (sessions kept, acts cleared)."
+}
+
+# menu_stop_servers <mock dir> <mock port> <web-app dir>: stops the mock of that port (<mock dir>/stop.sh) and, when the
+# web-app directory holds a PID file for the dev server on its web port (AUDIT_NOTARY_WEB_PORT, default 5173, written
+# without leading zeros as web-app/start.sh writes it), that dev server too (<web-app dir>/stop.sh); nothing is printed about
+# a dev server that does not run. Both stops are tried; returns 1 when either refused or failed.
+menu_stop_servers() {
+    local mock_dir="$1" mock_port="$2" app_dir="$3" result=0
+    local web_port="${AUDIT_NOTARY_WEB_PORT:-5173}"
+    case "$web_port" in
+        '' | *[!0-9]*) ;;
+        *)
+            while [ "${#web_port}" -gt 1 ] && [ "${web_port#0}" != "$web_port" ]; do
+                web_port="${web_port#0}"
+            done
+            ;;
+    esac
+    "$mock_dir/stop.sh" -p "$mock_port" || result=1
+    if [ -f "$app_dir/target/web-app-$web_port.pid" ]; then
+        "$app_dir/stop.sh" -p "$web_port" || result=1
+    fi
+    return "$result"
 }
 
 # menu_run <true|false>: the menu of a background start. The argument says whether a mock already runs. The first choice
