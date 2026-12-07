@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-17",
+  "slug": "sweep-phone-touch",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-17-sweep-phone-touch",
+  "pr": "118",
+  "landing": "landings/PLAN-17.md",
+  "seq": 17
+}

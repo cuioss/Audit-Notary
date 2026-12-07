@@ -87,36 +87,36 @@ accumulates without anyone dispatching. The run gates nothing, and it must not c
 
 - OBSERVED: on a push the matrix is `["sweeps"]` and a manual run follows its `target` input (`.github/workflows/e2e-sweeps.yml`,
   the `strategy.matrix.target` expression; read 2026-12-06 at `8c9e8d2`).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: e2e-sweeps.yml matrix expression: push gives ["sweeps"], a manual run follows inputs.target; read at 8c9e8d2
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat 8c9e8d2 adc70ff over .github, .claude/skills/e2e-sweep-findings, .claude/skills/release, web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte reads empty; the workflow's matrix is unchanged
 - OBSERVED: `-Daudit-notary.e2e.maxFailures=0` is added only when `E2E_TARGET` is `sweeps`; the artifact is
   `e2e-sweeps-${{ matrix.target }}`; the last step ends the job red when `sweep-result.json` says `failed` or
   `infrastructure_error` or is missing (same file, read 2026-12-06).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: e2e-sweeps.yml: maxFailures=0 only when E2E_TARGET is sweeps; artifact name e2e-sweeps-${{ matrix.target }}; last step fails the job on failed, infrastructure_error or a missing result
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat 8c9e8d2 adc70ff over .github, .claude/skills/e2e-sweep-findings, .claude/skills/release, web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte reads empty; maxFailures, artifact name and last step unchanged
 - OBSERVED: the header of the workflow says it does not run on `pull_request`, `merge_group` or `schedule`, and
   `web-e2e/README.adoc` § _The sweeps in CI_ (line 96) and `doc/specification/testing.adoc` (around lines 62-64) repeat that
   (read 2026-12-06).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: workflow header lines 4-5, web-e2e/README.adoc 'The sweeps in CI' (line 96-101) and testing.adoc:62-64 state no pull_request, merge_group or schedule trigger and no gating
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: workflow header unchanged (git diff --stat 8c9e8d2 adc70ff over .github, .claude/skills/e2e-sweep-findings, .claude/skills/release, web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte reads empty); web-e2e/README.adoc:101 and doc/specification/testing.adoc:70 at adc70ff still say it runs on no pull request and in no merge queue (line numbers moved from 96)
 - OBSERVED: both project skills read the artifact `e2e-sweeps-sweeps` (`.claude/skills/e2e-sweep-findings/SKILL.md:58`,
   `.claude/skills/release/SKILL.md:92`) and the run list by `conclusion` (`SKILL.md:39-40`); neither reads the default target
   (read 2026-12-06).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: e2e-sweep-findings SKILL.md:39-40 (run list by conclusion) and :58 (artifact e2e-sweeps-sweeps); release SKILL.md:92 (same artifact); neither reads the default target
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat 8c9e8d2 adc70ff over .github, .claude/skills/e2e-sweep-findings, .claude/skills/release, web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte reads empty; both skills unchanged
 - OBSERVED: the one dispatched default run is `47640014364`, job `e2e (default)`, success in 19 min 10 s, on `fad2563`
   (recorded in the epic Watch 'Playwright in CI', 2026-12-06).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: epic Watch 'Playwright in CI' records run 47640014364, e2e (default), success in 19 min 10 s, fad2563 (carried from the ledger, not re-read at the provider in this step)
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: carried from the ledger Watch; run 47640014364 not re-read
 - HYPOTHESIS: a job-level `continue-on-error` whose expression is `github.event_name == 'push' && matrix.target == 'default'`
   keeps the workflow run's conclusion green when only that job fails, and the `matrix` context is available in that
   expression — confirm/refute against the GitHub Docs page on `jobs.<job_id>.continue-on-error` and "Running variations of
   jobs in a workflow", § Handling failures (verify-at-outline; cite the page in the workflow comment). A refutation changes
   the mechanism (a separate job or workflow file), not the line: the badge stays the sweeps'.
-  - verdict: unverifiable | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: the GitHub Docs page on continue-on-error and matrix expressions was not read in this step; the plan reads it at outline
+  - verdict: unverifiable | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: the GitHub Docs page on continue-on-error with a matrix expression was not checked in this step; the plan settles it at outline
 - HYPOTHESIS: `sweep-report.js --target=default` writes a `sweep-result.json` with `counts.flaky` for the default target as
   it does for the sweeps — confirm/refute at `web-e2e/scripts/sweep-report.js` and the dispatched run's artifact
   `e2e-sweeps-default` of run `47640014364` (verify-at-outline).
-  - verdict: unverifiable | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: sweep-report.js was grepped, not read in full; the plan reads it and the artifact of run 47640014364 at outline
+  - verdict: corroborated | checked_at: 05b3bd127cff3f4a6b1665ef6c6ccbcd5c2352ea | by: quality-improvements/analyze | rescoped: n/a | evidence: web-e2e/scripts/sweep-report.js:196-200 counts status flaky into counts.flaky for every test, with no use of the target (the target is a label of the result, header :12); web-e2e/playwright.config.js:73 sets retries 1 when CI is set, so a flaky status can occur; read at 05b3bd1 by the orchestrator and the three-layer leaf
 - HYPOTHESIS: the `concurrency` group (`cancel-in-progress: true`) cancels a default job that a newer merge replaces, so a
   burst of merges yields fewer default runs than merges — confirm/refute at the workflow's `concurrency` block; state the
   consequence in the README sentence if it holds (verify-at-outline).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: e2e-sweeps.yml concurrency: group workflow plus ref, cancel-in-progress: true; a newer push replaces an older run of the same ref
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat 8c9e8d2 adc70ff over .github, .claude/skills/e2e-sweep-findings, .claude/skills/release, web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte reads empty; the concurrency block is unchanged
 
 ## Expected Surface
 
