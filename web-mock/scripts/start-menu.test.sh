@@ -20,7 +20,10 @@ SCENARIOS_DIR="$MOCK_DIR/src/main/resources/scenarios"
 # shellcheck source=start-menu.sh
 . "$SCRIPT_DIR/start-menu.sh"
 
-TEST_DIR="$(mktemp -d "${TMPDIR:-/tmp}/start-menu-test.XXXXXX")"
+# Temporary files belong under .plan/temp/ (AGENTS.md); TMPDIR overrides it.
+TEMP_ROOT="${TMPDIR:-$MOCK_DIR/../.plan/temp}"
+mkdir -p "$TEMP_ROOT"
+TEST_DIR="$(mktemp -d "$TEMP_ROOT/start-menu-test.XXXXXX")"
 trap 'rm -rf "$TEST_DIR"' EXIT
 
 FAILURES=0

@@ -15,7 +15,9 @@
 # The PID file holds the PID that `nohup npm run dev` got. What the script relies on is the tree below it, read with
 # `pgrep -P` whatever its depth, and the command line of the Vite process: `node <checkout>/web-app/node_modules/.bin/vite`
 # (the executable `node`, then the path of the checkout's own Vite as a complete argument), observed with Vite 8.3.8 and
-# npm 11.20 on macOS.
+# npm 11.20 on macOS. `pgrep -P <pid>` lists the processes whose parent is that PID (https://man7.org/linux/man-pages/man1/pgrep.1.html:
+# "Only match processes whose parent process ID is listed"), and `ps -p <pid> -o command=` prints the command line without
+# a header (`command` is an alias of `args`, https://man7.org/linux/man-pages/man1/ps.1.html; the macOS ps(1) has the same keyword).
 
 # The PIDs below the given PID, children before their own children, one per line.
 dev_server_descendants() {

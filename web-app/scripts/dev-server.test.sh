@@ -18,7 +18,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-TEST_DIR="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dev-server-test.XXXXXX")" && pwd -P)"
+# Temporary files belong under .plan/temp/ (AGENTS.md); TMPDIR overrides it.
+TEMP_ROOT="${TMPDIR:-$APP_DIR/../.plan/temp}"
+mkdir -p "$TEMP_ROOT"
+TEST_DIR="$(cd "$(mktemp -d "$TEMP_ROOT/dev-server-test.XXXXXX")" && pwd -P)"
 SPAWNED=()
 
 # Kills a process and everything below it: a stand-in leaves a child of its own that would outlive it.
