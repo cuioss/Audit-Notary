@@ -31,7 +31,8 @@ xref:../concepts/application-architecture.adoc#_testing[Application Architecture
 |End-to-end
 |Profile `e2e` (the default target: every test outside the two sweeps, Playwright projects `desktop` and `phone`) and
 profile `e2e-sweeps` (the sweep target: the accessibility sweep and the readability of both themes over every view,
-project `sweeps`, meant for CI and run locally on demand); both run sharded, see below
+project `sweeps`, meant for CI and run locally on demand); both run sharded and both run in CI after a merge on `main`,
+without gating, see below
 |Playwright, axe-core against the Vite dev server of `web-app` and the mock server `web-mock` (<<AUN-TEST-1>>)
 
 |End-to-end helper unit
@@ -66,12 +67,19 @@ xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] deci
 in `web-e2e/README.adoc`. The budgets of the waits and of the run of a plan that changes specs are there too
 (_Budgets_).
 
-CI runs the sweep target after every merge on `main` that changes the web code, in the workflow
-`.github/workflows/e2e-sweeps.yml`, never on a pull request and never as a required check: it does not gate, but a
-finding turns the run red. Each run leaves the result file `sweep-result.json` (schema 1: status, commit, counts and the
-failing tests) in the artifact `e2e-sweeps-<target>`; its contract is in `web-e2e/README.adoc`, _The sweeps in CI_. The
-project skill `/e2e-sweep-findings` checks and fixes the findings of the latest run, and the release runbook releases
-only on a clean result.
+CI runs the sweep target and the default target after every merge on `main` that changes the web code, each in its own
+job of the workflow `.github/workflows/e2e-sweeps.yml`, never on a pull request and never as a required check: nothing
+gates on either. A finding of the sweep target turns the run red. The default target of a merge does not: its job
+carries `continue-on-error`, which lets the workflow run pass when the job fails
+(https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax[GitHub Docs: workflow syntax,
+`jobs.<job_id>.continue-on-error`]), so the run's conclusion stays that of the sweep job, and with it the badge, which
+shows whether the workflow is passing or failing on the default branch
+(https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge[GitHub Docs: adding a workflow status
+badge]). The run of the default target collects its flake rate (`counts.flaky` of its result), from which a merge-queue
+or nightly lane can be decided. Each job leaves the result file `sweep-result.json` (schema 1: status, commit, counts
+and the failing tests) in the artifact `e2e-sweeps-<target>`; its contract and how to read a run are in
+`web-e2e/README.adoc`, _The sweeps in CI_. The project skill `/e2e-sweep-findings` checks and fixes the findings of the
+latest sweep run, and the release runbook releases only on a clean sweep result; neither reads the default target.
 
 == Rules for Tests and Guards
 

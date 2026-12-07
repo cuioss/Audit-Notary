@@ -1,21 +1,27 @@
-# The two sweeps over every view (the accessibility sweep and the readability of both themes, -Pe2e-sweeps) after every
-# merge on main that touches the web code, so their findings are visible on main without slowing a pull request down.
+# The two sweeps over every view (the accessibility sweep and the readability of both themes, -Pe2e-sweeps) and the
+# default end-to-end target (-Pe2e, every test outside the two sweeps) after every merge on main that touches the web
+# code, so their findings are visible on main without slowing a pull request down. On a push each target runs in its
+# own job: the sweeps job, and the default job, which collects the flake rate of the default target (counts.flaky of its
+# sweep-result.json) merge by merge.
 #
 # It does NOT gate anything: it must never be a required check, it does not run on pull_request, merge_group or
-# schedule, and no merge and no release reads its status. But a finding turns the run red: the last step fails the job
-# when the result says failed or infrastructure_error, so the latest commit status of main and the badge in README.md
-# stay red until the finding is fixed. The sweep step itself continues on error, so the summary (with one row per
-# failing test), one warning annotation per failing test (at most 50), the result file and the artifact are written in
-# every case. infrastructure_error means a failure of the workflow's own machinery (checkout, Java, the library
-# install, no Playwright report at all), not a sweep finding.
+# schedule, and no merge and no release reads its status. A sweeps finding turns the run red: the last step fails the
+# job when the result says failed or infrastructure_error, so the latest commit status of main and the badge in
+# README.md stay red until the finding is fixed. The default job on a push ends its last step the same way, but it
+# carries continue-on-error (see the job), so it never changes the conclusion of the run, the latest commit status of
+# main or the badge: those stay those of the sweeps job. The sweep step itself continues on error, so the summary (with
+# one row per failing test), one warning annotation per failing test (at most 50), the result file and the artifact are
+# written in every case. infrastructure_error means a failure of the workflow's own machinery (checkout, Java, the
+# library install, no Playwright report at all), not a sweep finding.
 #
 # CONTRACT, read by the project skills e2e-sweep-findings (.claude/skills/e2e-sweep-findings) and release
-# (.claude/skills/release): every job uploads the artifact `e2e-sweeps-<target>` (on a push: `e2e-sweeps-sweeps`),
-# which holds `sweep-result.json` (written by web-e2e/scripts/sweep-report.js; its fields are documented there) at its
-# root next to the Playwright output. Rename neither without changing both skills.
+# (.claude/skills/release): every job uploads the artifact `e2e-sweeps-<target>` (on a push: `e2e-sweeps-sweeps` and
+# `e2e-sweeps-default`; the two skills read `e2e-sweeps-sweeps` only), which holds `sweep-result.json` (written by
+# web-e2e/scripts/sweep-report.js; its fields are documented there) at its root next to the Playwright output. Rename
+# neither without changing both skills.
 #
 # A manual run (workflow_dispatch) chooses the target (default -Pe2e, sweeps -Pe2e-sweeps, or both, each in its own job)
-# and the shard count; it reports and ends the same way.
+# and the shard count; it reports and ends the same way, and a manual default job fails the run like a sweeps job.
 #
 # The action pins are those of cuioss-organization's reusable-maven-integration-tests.yml at v0.46.0, which
 # integration-tests.yml calls. The Playwright browser is installed by the playwright-install execution of
@@ -56,13 +62,20 @@ jobs:
     name: e2e (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # The default job of a push must not turn the run red: continue-on-error lets the workflow run pass when this job
+    # fails, and the matrix context is available in this expression. Checked against
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax (jobs.<job_id>.continue-on-error),
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts (context availability) and
+    # https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs (Handling failures).
+    # The sweeps job, and every manual run, keep failing the run.
+    continue-on-error: ${{ github.event_name == 'push' && matrix.target == 'default' }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        # A push runs the sweeps target only; a manual run follows its target input.
-        target: ${{ fromJSON(github.event_name == 'push' && '["sweeps"]' || (inputs.target == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target))) }}
+        # A push runs both targets, each in its own job; a manual run follows its target input.
+        target: ${{ fromJSON(github.event_name == 'push' && '["default","sweeps"]' || (inputs.target == 'both' && '["default","sweeps"]' || format('["{0}"]', inputs.target))) }}
     env:
       E2E_TARGET: ${{ matrix.target }}
       E2E_PROFILE: ${{ matrix.target == 'sweeps' && 'e2e-sweeps' || 'e2e' }}
@@ -114,9 +127,10 @@ jobs:
         shell: bash
         run: |
           args=(-B --no-transfer-progress verify "-P${E2E_PROFILE}" -pl web-e2e -am -Dskip.npm.test=true)
-          # The sweeps target runs without a failure limit on every trigger: the result must list every finding, and
-          # an early stop saves nothing here. The default target of a manual run keeps the limit of run-shards.js.
-          if [ "$E2E_TARGET" = "sweeps" ]; then
+          # The sweeps target runs without a failure limit on every trigger, and so does the default target on a push:
+          # the result must list every failing test (counts.flaky is complete only then), and an early stop saves
+          # nothing here. The default target of a manual run keeps the limit of run-shards.js.
+          if [ "$E2E_TARGET" = "sweeps" ] || [ "$GITHUB_EVENT_NAME" = "push" ]; then
             args+=("-Daudit-notary.e2e.maxFailures=0")
           fi
           if [ -n "$E2E_SHARDS" ]; then
