@@ -107,8 +107,9 @@ finding is fixed. The default job of a push does not turn the run red: it carrie
 of the target `default`, which lets the workflow run pass when the job fails
 (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax[GitHub Docs: workflow syntax,
 `jobs.<job_id>.continue-on-error`]). Its purpose is to build up the flake rate of the default target, merge by merge,
-so that a merge-queue or nightly lane can be decided from data. A newer push on `main` replaces a run that is still
-going (the `concurrency` group of the workflow, with `cancel-in-progress: true`; https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency[GitHub
+so that a merge-queue or nightly lane can be decided from data. A newer run of the workflow on `main`, a push or a manual
+start, replaces a run that is still going (the `concurrency` group of the workflow is its name and the ref, with
+`cancel-in-progress: true`; https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency[GitHub
 Docs: control the concurrency of workflows and jobs]), so a burst of merges yields fewer default runs than merges.
 
 The job sets `AUDIT_NOTARY_E2E_JSON=1`. Then `playwright.config.js` adds Playwright's `json` reporter, which writes
@@ -162,8 +163,11 @@ run on `main`, and `/release`, which checks the latest result before a release, 
 `e2e-sweeps-sweeps` and nothing of the default target.
 
 The flake rate of the default target is read from the job `e2e (default)` of a push run: `counts.flaky` of the
-`sweep-result.json` in its artifact `e2e-sweeps-default` (tests that passed on their retry), beside `counts.failed`, with
-the tests themselves in `failures[]` and in the table of its job summary. The last step of that job ends red on the same
+`sweep-result.json` in its artifact `e2e-sweeps-default` (tests that passed on their retry), beside `counts.failed`.
+`counts.flaky` is a number only: `failures[]` and the table of the job summary list the failed tests, not the flaky
+ones, and a run with flaky tests and no failed test has neither. The flaky tests themselves are the tests with the status
+`flaky` in the `results.json` of each shard in the same artifact (`target/shard-<i>/results.json`, or
+`target/results.json` for a single process). The last step of that job ends red on the same
 results as above, but the job does not change the run's conclusion (`continue-on-error`, see above), and the badge shows
 whether the workflow is passing or failing on the default branch
 (https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge[GitHub Docs: adding a workflow status
