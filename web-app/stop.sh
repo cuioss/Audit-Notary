@@ -50,8 +50,9 @@ runs_vite_of_this_checkout() {
     local pid command
     for pid in "$@"; do
         command="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+        # The path ends the command line (`node <path>`) or is followed by arguments; `vitest` next to it does not match.
         case "$command" in
-            *"$VITE_COMMAND"*) return 0 ;;
+            *"$VITE_COMMAND" | *"$VITE_COMMAND "*) return 0 ;;
         esac
     done
     return 1

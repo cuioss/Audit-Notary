@@ -188,6 +188,20 @@ assert_contains "$RUN_OUTPUT" "not the web-app dev server of this checkout"
 assert_alive "$FOREIGN_PID"
 rm -f "$PID_FILE"
 
+CURRENT_CASE='vitest of this checkout is no Vite and is refused'
+printf '#!/usr/bin/env bash\nsleep 300 &\nwait\n' >"$CHECKOUT/web-app/node_modules/.bin/vitest"
+bash "$CHECKOUT/web-app/node_modules/.bin/vitest" >/dev/null 2>&1 &
+LOOKALIKE_PID=$!
+SPAWNED+=("$LOOKALIKE_PID")
+disown "$LOOKALIKE_PID"
+wait_for_child "$LOOKALIKE_PID"
+echo "$LOOKALIKE_PID" >"$PID_FILE"
+run "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "1"
+assert_contains "$RUN_OUTPUT" "not the web-app dev server of this checkout"
+assert_alive "$LOOKALIKE_PID"
+rm -f "$PID_FILE"
+
 CURRENT_CASE='the dev server of this checkout is stopped as a tree, and nothing else is'
 start_dev_server_stand_in "$CHECKOUT"
 CHILD_PID="$(pgrep -P "$WRAPPER_PID" | head -n1)"

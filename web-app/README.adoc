@@ -351,8 +351,8 @@ web-app/stop.sh -p 5200            # stops the dev server on port 5200 only
   port, so dev servers on two ports run side by side.
 
 * *`start.sh`* refuses a port that is already in use, reports a dev server that already runs on its port, waits until Vite
-  prints its `Local:` address, prints the address, the PID, the log and the stop command, and ends with the tail of the log
-  when the server exits. It does not install: when `node_modules` holds no Vite it says to run `npm ci` in `web-app` first.
+  prints its `Local:` address (or the port answers; it gives up after 30 s), prints the address, the PID, the log and the
+  stop command, and ends with the tail of the log when the server exits. It does not install: when `node_modules` holds no Vite it says to run `npm ci` in `web-app` first.
 
 * *`stop.sh`* reads the process tree below the recorded PID with `pgrep -P` (npm, then Node running
   `web-app/node_modules/.bin/vite`), sends TERM to the whole tree, and sends KILL to what is left after 5 s. It refuses a PID

@@ -150,11 +150,15 @@ start_background() {
 
 # The callbacks of the menu (scripts/start-menu.sh).
 menu_start_mock() {
-    local listening
     SCENARIO="$1"
     start_background
-    # With -p 0 the mock takes a free port; the switch calls need the one it listens on.
-    listening="$(sed -n 's/^.*Web mock listening on http:\/\/[^:]*:\([0-9][0-9]*\).*$/\1/p' "$LOG_FILE" | head -n1 || true)"
+    read_mock_port
+}
+
+# With -p 0 the mock takes a free port; the switch calls need the one it listens on, which its log line names.
+read_mock_port() {
+    local listening
+    listening="$(sed -n 's/^.*Web mock listening on http:\/\/[^:]*:\([0-9][0-9]*\).*$/\1/p' "$LOG_FILE" 2>/dev/null | head -n1 || true)"
     MENU_MOCK_PORT="${listening:-$PORT}"
 }
 
@@ -171,6 +175,9 @@ menu_stop_all() {
 if menu_applies "$SCENARIO_GIVEN"; then
     menu_load_scenarios "$SCENARIOS_DIR" || exit 1
     MENU_MOCK_PORT="$PORT"
+    if [ "$MOCK_RUNNING" = true ]; then
+        read_mock_port
+    fi
     if [ "$FOREGROUND" = true ]; then
         status=0
         menu_pick false || status=$?

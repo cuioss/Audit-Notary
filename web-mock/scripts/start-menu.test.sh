@@ -256,7 +256,8 @@ CURRENT_CASE='no terminal on standard input: no menu, so the default scenario st
 # The real check, with standard input from /dev/null and from a pipe: neither is a terminal.
 menu_applies false </dev/null && ANSWER=yes || ANSWER=no
 assert_equal "$ANSWER" "no"
-echo piped | { menu_applies false && ANSWER=yes || ANSWER=no; assert_equal "$ANSWER" "no"; }
+menu_applies false <<<"piped" && ANSWER=yes || ANSWER=no
+assert_equal "$ANSWER" "no"
 menu_applies true </dev/null && ANSWER=yes || ANSWER=no
 assert_equal "$ANSWER" "no"
 assert_equal "$MENU_DEFAULT_SCENARIO" "workshop"
