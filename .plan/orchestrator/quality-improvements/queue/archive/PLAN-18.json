@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-18",
+  "slug": "vitest-slow-tests",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-18-vitest-slow-tests",
+  "pr": "116",
+  "landing": "landings/PLAN-18.md",
+  "seq": 18
+}

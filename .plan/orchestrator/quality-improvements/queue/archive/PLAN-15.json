@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-15",
+  "slug": "docs-consolidation",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-15-docs-consolidation",
+  "pr": "115",
+  "landing": "landings/PLAN-15.md",
+  "seq": 15
+}

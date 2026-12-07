@@ -86,7 +86,7 @@ the Vitest run, with its file and duration, so that the trigger can be read with
   duration in a non-TTY log — confirm/refute against the Vitest documentation (config `slowTestThreshold`, reporters) and by the
   throwaway run (verify-at-outline; the installed version is the one in `web-app/package-lock.json`, `vitest` ^5.0.4 in
   `package.json`).
-  - verdict: unverifiable | checked_at: fd0e7593710632429a4b5571fd0a5abf07a85a2f | by: quality-improvements/analyze | rescoped: n/a | evidence: Vitest documentation and non-TTY reporter output still not checked; settled by the plan's throwaway run
+  - verdict: corroborated | checked_at: adc70ff3c0fde4f6f327747a7e9b478874dac48f | by: quality-improvements/analyze | rescoped: n/a | evidence: doc/development/README.adoc at 013b5e7:422-429 already states that the default reporter printed the time of each test above the 300 ms default in the CI logs of run 46702738076; web-app/package.json:17-19 test and test:ci are 'vitest run'; the plan's throwaway run (8003 ms line) is its own observation, not re-run
 
 ## Expected Surface
 

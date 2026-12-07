@@ -78,26 +78,26 @@ a touch context, over the same rows, with no new test and no more run time.
 - OBSERVED: `a11y-sweep.spec.js:232-233` has `test.describe('the phone, 390 px', …)` with `test.use({ viewport: PHONE_VIEWPORT })`
   and no `hasTouch` or `isMobile`; `PHONE_VIEWPORT` is `{ width: 390, height: 844 }` (`web-e2e/tests/helpers/a11y.js:49`) (read
   2026-12-06 at `8c9e8d2`).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: a11y-sweep.spec.js:232-233 describe 'the phone, 390 px' with test.use({ viewport: PHONE_VIEWPORT }) only; helpers/a11y.js:49 PHONE_VIEWPORT 390x844
+  - verdict: corroborated | checked_at: 05b3bd127cff3f4a6b1665ef6c6ccbcd5c2352ea | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat adc70ff 05b3bd1 over web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte, .claude reads empty (the merge changed only e2e-sweeps.yml, web-e2e/README.adoc and doc/specification/testing.adoc); a11y-sweep.spec.js:232-233, helpers/a11y.js:49, playwright.config.js:103-107, tokens.css:416 and AnswerScale.svelte:211 re-read at 05b3bd1
 - OBSERVED: the `sweeps` project uses `devices['Desktop Chrome']` and the `phone` project `devices['Pixel 7']` with
   `testMatch: MOBILE` (`mobile.spec.js` only) (`web-e2e/playwright.config.js:101-107`, read 2026-12-06).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: playwright.config.js projects: desktop, phone (devices Pixel 7, testMatch MOBILE), sweeps (devices Desktop Chrome, testMatch SWEEPS)
+  - verdict: corroborated | checked_at: 05b3bd127cff3f4a6b1665ef6c6ccbcd5c2352ea | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat adc70ff 05b3bd1 over web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte, .claude reads empty (the merge changed only e2e-sweeps.yml, web-e2e/README.adoc and doc/specification/testing.adoc); a11y-sweep.spec.js:232-233, helpers/a11y.js:49, playwright.config.js:103-107, tokens.css:416 and AnswerScale.svelte:211 re-read at 05b3bd1
 - OBSERVED: `tokens.css:416` opens `@media (max-width: 767px), (pointer: coarse)` and `AnswerScale.svelte:211` opens
   `@media (hover: none) and (pointer: coarse)` (grep 2026-12-06); `mobile.spec.js:2873` already runs a coarse pointer at
   1024 px for the shell (read 2026-12-06).
-  - verdict: corroborated | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: tokens.css:416, AnswerScale.svelte:211 (grep) and mobile.spec.js:2873 (coarse pointer at 1024 px) read 2026-12-06
+  - verdict: corroborated | checked_at: 05b3bd127cff3f4a6b1665ef6c6ccbcd5c2352ea | by: quality-improvements/analyze | rescoped: n/a | evidence: git diff --stat adc70ff 05b3bd1 over web-e2e/tests, web-e2e/playwright.config.js, web-e2e/scripts, tokens.css, AnswerScale.svelte, .claude reads empty (the merge changed only e2e-sweeps.yml, web-e2e/README.adoc and doc/specification/testing.adoc); a11y-sweep.spec.js:232-233, helpers/a11y.js:49, playwright.config.js:103-107, tokens.css:416 and AnswerScale.svelte:211 re-read at 05b3bd1
 - HYPOTHESIS: `hasTouch: true` and `isMobile: true` together make Chromium match `(pointer: coarse)` and `(hover: none)` under
   `Desktop Chrome` — confirm/refute by the Playwright documentation (`class-testoptions`) and by one probe inside the sweep
   describe that reads `matchMedia('(pointer: coarse)').matches` (verify-at-outline; the probe is a throwaway kept in
   `.plan/temp/`, not committed).
-  - verdict: unverifiable | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: the Playwright documentation and a matchMedia probe were not run in this step; the plan settles it at outline
+  - verdict: unverifiable | checked_at: 05b3bd127cff3f4a6b1665ef6c6ccbcd5c2352ea | by: quality-improvements/analyze | rescoped: n/a | evidence: not checked in this step; the plan settles it at outline (web-e2e/README.adoc changed by #117 as well as #115, the claim concerns the spec and the run; the spec's README line numbers moved: the 390 px sentence is now at web-e2e/README.adoc:572 and :605)
 - HYPOTHESIS: no helper of the phone pass moves the mouse in a way a touch context rejects (`openRow`, `settle`,
   `smallTargets`, `expectNoSidewaysScroll`, `expectNoSeriousViolations`) — confirm/refute at `web-e2e/tests/helpers/` and
   by the local run (verify-at-outline).
-  - verdict: unverifiable | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: the helpers of the phone pass were not read in this step; the plan reads them and the local run settles it
+  - verdict: corroborated | checked_at: 3850bb3560d658e1839a397cdccb1c3ff68f48a9 | by: quality-improvements/analyze | rescoped: n/a | evidence: read at 3850bb3: helpers/a11y.js (grep for hover, mouse, matchMedia finds nothing), openRow a11y-sweep.spec.js:76-88 uses goto/expect/settle only, the phone loop :238-250 calls only expectNoSidewaysScroll, smallTargets, expectNoSeriousViolations; the 83 passing rows are the plan's own run, not re-run
 - HYPOTHESIS: the number of rows of the phone describe is unchanged by the options (`ROWS`, `a11y-sweep.spec.js`) — confirm
   by the run's test count before and after (verify-at-outline).
-  - verdict: unverifiable | checked_at: 8c9e8d27363bc5ea1593080d1e5a8d61004b4a1c | by: quality-improvements/handle-open | rescoped: n/a | evidence: the test count before and after was not measured in this step; the plan measures it
+  - verdict: corroborated | checked_at: 3850bb3560d658e1839a397cdccb1c3ff68f48a9 | by: quality-improvements/analyze | rescoped: n/a | evidence: read at 3850bb3: the diff 05b3bd1..3850bb3 adds no test and leaves the for (const entry of ROWS) loop at a11y-sweep.spec.js:238-250 untouched, so the row count cannot change; the run count (83 rows, 85 with two probes) is the plan's own and was not re-run
 
 ## Expected Surface
 
