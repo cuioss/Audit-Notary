@@ -25,4 +25,17 @@ resolves for either path.
 |The web app is registered as two modules, `audit-notary-web-app-maven` (the resource JAR) and `audit-notary-web-app-npm`
 (the SvelteKit source). The architecture data resolves some paths of this one tree to the first module and some to the
 second, so a test and the component it covers can land in different modules.
+
+|`web-e2e/tests/`
+|`web-app/src/lib/views/`
+|An end-to-end spec drives a view of the web app. The suite and the web app are different modules
+(`audit-notary-web-e2e-npm` and the two modules of the web app), so a spec and the view it drives, changed in one task,
+lie in different modules by design.
+
+|`web-e2e/unit/`
+|`web-e2e/`
+|The unit test of a helper of the end-to-end suite (the port derivation of `web-e2e/tests/helpers/ports.js`) and the
+helper itself. The suite is registered as two modules, `audit-notary-web-e2e-maven` (the `pom.xml`) and
+`audit-notary-web-e2e-npm` (the sources); the rule is path-based, so the pair stays covered whichever module the
+architecture data resolves for either path.
 |===
