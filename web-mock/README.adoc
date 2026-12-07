@@ -15,12 +15,61 @@ and the canonical addresses come from the `audit-notary-web-app` JAR (`META-INF/
 
 [source,bash]
 ----
+web-mock/start.sh                        # from a terminal: the scenario menu; otherwise workshop (see below)
 web-mock/start.sh -s workshop            # background, port 7420; PID and log in web-mock/target/
 web-mock/start.sh -s first-login -p 7421 -t ordered
-web-mock/start.sh -f                     # foreground
+web-mock/start.sh -f                     # foreground; from a terminal the menu is shown once before the start
 web-mock/stop.sh                         # stops the mock on $AUDIT_NOTARY_MOCK_PORT or 7420
 web-mock/stop.sh -p 7421                 # stops the mock on port 7421 only
 ----
+
+=== Scenario Menu
+
+`start.sh` without `-s`, run from a terminal, lists the six primary scenarios, starts the mock with the one chosen,
+and shows the list again, so that the scenario can be changed as often as wanted without a restart:
+
+----
+Scenarios:
+  1) workshop (default)
+     Default profile: an assessor in a populated installation; every lens has data.
+  2) first-login
+     A user without a directory entry: every view except the first-login form is refused.
+  ...
+  7) stop
+     Stops the mock and, when this checkout runs one, the dev server of the web app.
+  q) quit the menu and leave the mock running
+Select [1-7, q to quit] (default 1):
+----
+
+* *When it appears:* only when `-s` is absent and standard input is a terminal. A script, a CI step, a pipe or a
+  redirect gets no menu and starts `workshop`, as before; `-p`, `-t`, `-f` and `-s` work as they did, and the
+  end-to-end suite (`-s workshop`, `-t ordered`) is not affected.
+
+* *The entries:* the lines of `src/main/resources/scenarios/primary.txt`, read when the script runs, so the menu cannot
+  differ from the file the Java catalogue reads (`GET /mock/scenarios`); each carries the `"description"` of its scenario
+  file. The other profiles stay reachable by `-s <name>` only. An empty line chooses `workshop`.
+
+* *The first choice* starts the mock in the background, as `-s <name>` does. *Every later choice* switches the running
+  mock with `POST /mock/scenario` (see _Control Routes_): the sessions stay, the recorded acts are cleared, and an open
+  browser tab keeps working. The script prints the scenario the mock answers with, or the mock's own answer when it
+  refuses the switch, and shows the list again. A mock that already runs on the port is switched by the first choice.
+
+* *An invalid entry* (a word, `0`, a number past the last entry) is reported and the list is shown again; it never
+  chooses a scenario.
+
+* *The last entry, `stop`,* stops the mock of the port (`stop.sh -p <port>`) and, when `web-app/stop.sh` finds a dev
+  server of this checkout on `$AUDIT_NOTARY_WEB_PORT` or `5173`, stops that too and prints what it stopped; it prints
+  nothing about a dev server that does not run. The script then ends.
+
+* *`q` and `Ctrl-D`* end the menu and leave a running mock as it is, like a start in the background.
+
+* *With `-f`* the menu is shown once, before the mock starts, because a foreground mock cannot show a menu afterwards;
+  it has no stop entry, and `q` starts nothing.
+
+The menu needs `curl` for the switch, besides `lsof`, which `start.sh` already needs. Its functions are in
+`web-mock/scripts/start-menu.sh`, which `start.sh` sources. The test `bash web-mock/scripts/start-menu.test.sh` drives
+them from a pipe, without a terminal, a mock or a Maven build, and records the switch request instead of sending it;
+no CI job runs it.
 
 The PID and log files are named by the port: `web-mock/target/web-mock-<port>.pid` and
 `web-mock/target/web-mock-<port>.log`. Two mocks on two ports therefore run side by side, and `stop.sh -p <port>` stops
@@ -39,8 +88,10 @@ WEB_MOCK-1: Web mock listening on http://127.0.0.1:7420 with scenario workshop#r
 |Option |Default |Meaning
 
 |`-s`, `--scenario`
-|`workshop`
-|A profile name, `name#state`, or the path of a scenario file (optionally with `#state`)
+|the menu from a terminal, otherwise `workshop`
+|A profile name, `name#state`, or the path of a scenario file (optionally with `#state`). Without `-s`, `start.sh` shows
+the scenario menu when standard input is a terminal (_Scenario Menu_) and starts `workshop` when it is not; the Java
+command line (`WebMockCli`) has no menu
 
 |`-p`, `--port`
 |`$AUDIT_NOTARY_MOCK_PORT` or `7420`
@@ -462,7 +513,9 @@ No login; the Vite dev server forwards `/mock` for loopback clients only.
 |`{"primary": [...]}`
 
 |`POST /mock/scenario`
-|Body `{"scenario": "name[#state]"}` (or `?name=`): switches the profile; keeps the sessions, clears the acts
+|Body `{"scenario": "name[#state]"}` (or `?name=`): switches the profile; keeps the sessions, clears the acts. Answers `200` with
+the body of `GET /mock/state`, `404` `MOCK_UNKNOWN_SCENARIO` for a name that is not a profile, `422` `MOCK_INVALID_SCENARIO` for a
+file that does not validate
 
 |`POST /mock/goto/{state}`
 |Moves to a state of the active profile and plays its events
@@ -2684,5 +2737,8 @@ Example; they have the `lens` `categories`, the generic documents lens of the we
 * *Web unit tests:* read the scenario files directly as fixtures.
 * *End-to-end suite:* starts the mock in its global setup on a fixed port with `--timing ordered`, switches profiles
   with `POST /mock/scenario` and asserts the sent requests with `GET /mock/acts`.
+
+* *Scenario menu of `start.sh`:* switches the running mock with `POST /mock/scenario` after the first choice
+  (_Scenario Menu_), so a person changes the profile of an open browser tab without a restart.
 
 Log records: link:doc/LogMessages.adoc[LogMessages].
