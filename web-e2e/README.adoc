@@ -603,7 +603,10 @@ is at another route). Each row goes through five passes: axe in both themes and 
 control is reached by Tab, in the order of the document, with a visible focus ring; a control that a group reaches with
 the arrow keys, such as the tabs, is out of the walk); reduced motion (`reducedMotion: 'reduce'`: no animation or
 transition with a duration, no smooth scrolling, no running animation, also after the first keys); the phone at 390 px
-(nothing scrolls sideways, every control is a target of 44 px, axe) and, for the dialogs (the search, *More*, the question
+(nothing scrolls sideways, every control is a target of 44 px, axe; the pass runs in the `sweeps` project, `Desktop Chrome`,
+at 390 × 844 with `hasTouch` and `isMobile`, so the page has a touch screen and takes the meta viewport into account, as in
+https://playwright.dev/docs/api/class-testoptions[Playwright: TestOptions]; it is not the `phone` project, `Pixel 7`, 412 px
+wide, which runs `mobile.spec.js` only) and, for the dialogs (the search, *More*, the question
 before a retirement, the dialog of a repository), that Escape closes them, the focus stays in them and goes back to what
 opened them. A native radio button or checkbox counts with its label, a link inside a running text is no target of its
 own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
