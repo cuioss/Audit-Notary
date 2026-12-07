@@ -415,6 +415,16 @@ machine and for coverage. Vitest's default of 5 s would fail the tests above. Th
 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
+A test that runs longer than 7.5 s, half of that limit of 15 s, is named in the log of the Vitest step in CI: the
+default reporter prints it under its file as an indented line with the test's name and its duration (`✓ <name> 8003ms`,
+as observed with Vitest 5.1.1; a file's own line carries `(N tests)` and no indent), because `web-app/vite.config.ts`
+sets `slowTestThreshold` to 7,500 ms, which Vitest describes as "the number of milliseconds after which a test or suite
+is considered slow and reported as such in the results"
+(https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for Vitest 5.1.2). A file with a failed
+test lists all its tests, the passing ones with their time whatever it is (observed with Vitest 5.1.1: a passing test of
+502 ms under the failed one), so a line is a slow test only when its time is above 7,500 ms. A log without a time above
+7.5 s has no test above 7.5 s.
+
 ==== Baseline at `5c35a99`, read from CI
 
 The baseline of the work on the slow tests under load is commit `5c35a99`. No figure of it is a local idle figure: the
@@ -424,11 +434,11 @@ whole Vitest suite once, on `ubuntu-latest`: `build (25)` and `build (27)` throu
 coverage (v8). Every run passed 2962 tests in 132 files; Vitest's `Duration` was 102.4 s, 99.3 s and 123.6 s. One run per
 job is no median: the three columns are three runs, two without and one with coverage.
 
-The figure per test comes from the same logs. Vitest's default reporter prints the time of each test that took longer
-than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest: slowTestThreshold]),
-and `web-app/vite.config.ts` does not set it; the shortest time printed in the three logs is 300 ms. A test without a
-printed time therefore took less than 0.3 s, and the slowest test of a file is the largest time printed under it. The
-time of a file is Vitest's own line per file.
+The figure per test comes from the same logs. At `5c35a99` Vitest's default reporter printed the time of each test that
+took longer than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest:
+slowTestThreshold]), because `web-app/vite.config.ts` did not set it (it has set 7,500 ms since, see above); the
+shortest time printed in the three logs is 300 ms. A test without a printed time therefore took less than 0.3 s, and the
+slowest test of a file is the largest time printed under it. The time of a file is Vitest's own line per file.
 
 [cols="3,2,2,2"]
 |===
@@ -514,10 +524,14 @@ of other projects loaded the machine (load average about 44), not beside a shard
 build server's limit of 300 s after 30 of the 132 files. It is not a full loaded run. Under that load single tests of
 `forms/table.test.ts` took 8.49 and 7.57 s, above the 7.5 s that make a test slow, and outside the table
 "refuses more documents than one import takes, and says the limit" of `views/directory/import.test.ts` took 8.25 s.
-Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log.
+Re-measure the local figures with the JSON reporter command above: the log of the canonical `module-tests` command of
+`CLAUDE.md` now names a test only above 7.5 s, so it does not carry the times below it.
 
 Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
-run in each job's log.
+run in each job's log. A log of a run after `slowTestThreshold` was set to 7,500 ms (see above) names a test only above
+7.5 s (apart from the tests of a file with a failed test, see above). The JSON reporter command above starts a new local
+run, so it measures that machine and not the CI run: the times of the tests below 7.5 s in a CI run are not available
+unless the run recorded a JSON report.
 
 ==== What was changed, and the runs after it
 
@@ -609,7 +623,8 @@ gives it back on the return" of `configuration.test.ts`); `configuration.test.ts
 |-
 |===
 
-The parts of the rights test cannot come from CI: Vitest prints one time per test. They were measured locally with
+The parts of the rights test cannot come from CI: Vitest prints one time per test, and its default reporter only for a
+test above `slowTestThreshold`. They were measured locally with
 `performance.now()` marks in a scratch copy of the test, run three times in one file through the build server (load
 average 27.5 at the start); the scratch file was removed afterwards. Sums of the three runs, *local, loaded 27.5, not from
 CI*:

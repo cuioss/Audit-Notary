@@ -130,6 +130,12 @@ export default defineConfig({
     // 5,360 ms at a load of 85 to 97 (doc/development/README.adoc, The slowest Vitest files). A test that needs more is a
     // query or a drawing to make cheap, not a limit to raise.
     testTimeout: 15_000,
+    // A test that needs more than half of `testTimeout` is a query or a drawing to make cheap, not a limit to raise.
+    // Vitest reports a test above `slowTestThreshold` as slow in the results (default 300 ms,
+    // https://vitest.dev/config/slowtestthreshold, read for Vitest 5.1.2); its default reporter prints such a test with
+    // its duration in a log that is no terminal (observed with Vitest 5.1.1), so with the default of 300 ms a test above
+    // 7.5 s was one line among many.
+    slowTestThreshold: 7_500,
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     // Measured by `npm run test:coverage` (Maven profiles `coverage` and `sonar`).
