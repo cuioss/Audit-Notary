@@ -231,9 +231,8 @@ test.describe('the keyboard walk', () => {
 
 test.describe('the phone, 390 px', () => {
   // A phone has a touch screen: `hasTouch` makes the viewport support touch events, and `isMobile` takes the meta viewport
-  // into account and enables touch events (https://playwright.dev/docs/api/class-testoptions). That page does not name the
-  // media features; with both options the page was observed to match `(pointer: coarse)` and `(hover: none)` in this project
-  // (a probe of the PR, not kept), so the rules for a coarse pointer apply to this pass.
+  // into account and enables touch events (https://playwright.dev/docs/api/class-testoptions,
+  // https://playwright.dev/docs/emulation#ismobile), so the pass runs as a phone does, not as a desktop window made narrow.
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
   for (const entry of ROWS) {
