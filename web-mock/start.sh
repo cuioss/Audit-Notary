@@ -108,9 +108,13 @@ prepare_launch() {
         (cd "$REPO_ROOT" && ./mvnw -q compile dependency:build-classpath -pl web-mock -am \
             -Dmdep.outputFile="$TMP_CP" -Dmdep.includeScope=runtime \
             -Dskip.npm -Dskip.installnodenpm -Dskip.npm.build=true -Dskip.lint=true -Dskip.typecheck=true \
-            -Dskip.spa.check=true)
-        mv "$TMP_CP" "$CP_FILE"
-        touch "$BUILD_STAMP"
+            -Dskip.spa.check=true) || {
+            echo "Error: the build of web-mock failed; the mock was not started." >&2
+            exit 1
+        }
+        # Explicit checks: the menu runs this function on the left of `||`, where bash ignores `set -e`.
+        mv "$TMP_CP" "$CP_FILE" || exit 1
+        touch "$BUILD_STAMP" || exit 1
         trap - EXIT
     fi
 

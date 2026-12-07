@@ -248,11 +248,11 @@ assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
 (AUDIT_NOTARY_WEB_PORT=5199 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
 assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,"
 STATUS=0
-(STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
+(unset AUDIT_NOTARY_WEB_PORT; STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
 assert_equal "$STATUS" "1"
 : >"$STOP_TREE/log"
 STATUS=0
-(STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
+(unset AUDIT_NOTARY_WEB_PORT; STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
 assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
 
 CURRENT_CASE='a stop that fails is not reported as a success'
