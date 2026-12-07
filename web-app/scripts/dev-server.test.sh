@@ -10,8 +10,9 @@
 # https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
 #
 # The guards of web-app/stop.sh and of web-app/start.sh, against real processes and without Vite or npm: the scripts are
-# copied into a throwaway checkout whose node_modules/.bin/vite is a stand-in, so the PID pattern of the script (the
-# Vite of THIS checkout) is the one the stand-in carries. Run by hand (no CI job runs it): bash web-app/scripts/dev-server.test.sh
+# copied into a throwaway checkout whose node_modules/.bin/vite is a stand-in script, run by a stand-in `node` (a link to
+# bash) so that its command line has the shape of the real one (`node <checkout>/web-app/node_modules/.bin/vite`), and
+# `npm` is a stand-in that starts it. Run by hand (no CI job runs it): bash web-app/scripts/dev-server.test.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,9 +31,15 @@ kill_tree() {
 }
 
 cleanup() {
-    local pid
+    local pid file
     for pid in ${SPAWNED[@]+"${SPAWNED[@]}"}; do
         kill_tree "$pid"
+    done
+    # A dev server that a start.sh of this test left running is recorded in a PID file.
+    for file in "$TEST_DIR"/*/web-app/target/*.pid; do
+        if [ -f "$file" ]; then
+            kill_tree "$(cat "$file")"
+        fi
     done
     rm -rf "$TEST_DIR"
 }
@@ -90,42 +97,69 @@ assert_no_file() {
     fi
 }
 
-# A throwaway checkout: web-app/{start.sh,stop.sh,node_modules/.bin/vite,target}. The stand-in for Vite keeps a child
-# of its own alive, as the real one does below npm, and ends on TERM, unless the first argument is "stubborn", when it
-# ignores TERM and only KILL ends it.
+# The stand-ins for `node` (bash under that name, so that ps shows `<path>/node <script>`) and for `npm` (starts the
+# stand-in for Vite of the current directory under the name node; `exec` makes its PID the PID of the node stand-in).
+mkdir -p "$TEST_DIR/bin"
+ln -s "$(command -v bash)" "$TEST_DIR/bin/node"
+NODE_STANDIN="$TEST_DIR/bin/node"
+printf '#!/usr/bin/env bash\nexec "%s" "$PWD/node_modules/.bin/vite"\n' "$NODE_STANDIN" >"$TEST_DIR/bin/npm"
+chmod +x "$TEST_DIR/bin/npm"
+
+# A throwaway checkout: web-app/{start.sh,stop.sh,scripts/dev-server.sh,node_modules/.bin/vite,target}. The stand-in for
+# Vite prints its address line like the real one, keeps a child of its own alive, marks itself ready (node_modules/.bin/.ready)
+# once both are in place, and ends on TERM, unless the second argument is "stubborn", when it ignores TERM and only KILL
+# ends it.
 make_checkout() {
     local root="$1" mode="${2:-obedient}"
-    mkdir -p "$root/web-app/node_modules/.bin" "$root/web-app/target"
+    mkdir -p "$root/web-app/node_modules/.bin" "$root/web-app/scripts" "$root/web-app/target"
     cp "$APP_DIR/start.sh" "$APP_DIR/stop.sh" "$root/web-app/"
+    cp "$APP_DIR/scripts/dev-server.sh" "$root/web-app/scripts/"
     if [ "$mode" = "stubborn" ]; then
-        printf '#!/usr/bin/env bash\ntrap "" TERM\nwhile :; do sleep 1; done\n' >"$root/web-app/node_modules/.bin/vite"
+        printf '#!/usr/bin/env bash\ntrap "" TERM\necho "  ➜  Local:   http://127.0.0.1:${AUDIT_NOTARY_WEB_PORT:-0}/"\ntouch "$(dirname "$0")/.ready"\nwhile :; do sleep 1; done\n' \
+            >"$root/web-app/node_modules/.bin/vite"
     else
-        printf '#!/usr/bin/env bash\nsleep 300 &\nwait\n' >"$root/web-app/node_modules/.bin/vite"
+        printf '#!/usr/bin/env bash\necho "  ➜  Local:   http://127.0.0.1:${AUDIT_NOTARY_WEB_PORT:-0}/"\nsleep 300 &\ntouch "$(dirname "$0")/.ready"\nwait\n' \
+            >"$root/web-app/node_modules/.bin/vite"
     fi
-    chmod +x "$root/web-app/start.sh" "$root/web-app/stop.sh" "$root/web-app/node_modules/.bin/vite"
+    cp "$root/web-app/node_modules/.bin/vite" "$root/web-app/node_modules/.bin/vitest"
+    chmod +x "$root/web-app/start.sh" "$root/web-app/stop.sh" "$root/web-app/node_modules/.bin/vite" \
+        "$root/web-app/node_modules/.bin/vitest"
 }
 
-# Waits until the given PID has a child (at most 5 s).
-wait_for_child() {
+# Waits until the stand-in of that checkout has marked itself ready, that is has its child and its TERM trap in place.
+wait_until_ready() {
     local _
-    for _ in $(seq 1 50); do
-        if [ -n "$(pgrep -P "$1" 2>/dev/null || true)" ]; then
+    for _ in $(seq 1 100); do
+        if [ -e "$1/web-app/node_modules/.bin/.ready" ]; then
             return 0
         fi
         sleep 0.1
     done
-    fail "PID $1 never got a child"
+    fail "the stand-in of $1 never got ready"
 }
 
-# Starts a stand-in for `npm run dev` of the checkout: a wrapper whose child runs the stand-in for Vite. The wrapper is
-# the PID of the PID file; sets WRAPPER_PID.
+# Starts a stand-in for `npm run dev` of the checkout: a wrapper whose child runs the stand-in for Vite under the name
+# node. The wrapper is the PID of the PID file; sets WRAPPER_PID.
 start_dev_server_stand_in() {
     local root="$1"
-    bash -c 'bash "$1" & wait' wrapper "$root/web-app/node_modules/.bin/vite" >/dev/null 2>&1 &
+    rm -f "$root/web-app/node_modules/.bin/.ready"
+    bash -c '"$2" "$1" & wait' wrapper "$root/web-app/node_modules/.bin/vite" "$NODE_STANDIN" >/dev/null 2>&1 &
     WRAPPER_PID=$!
     SPAWNED+=("$WRAPPER_PID")
     disown "$WRAPPER_PID"
-    wait_for_child "$WRAPPER_PID"
+    wait_until_ready "$root"
+}
+
+# Starts one stand-in process directly (not below a wrapper) from the given command; sets STARTED_PID.
+start_directly() {
+    local root="$1"
+    shift
+    rm -f "$root/web-app/node_modules/.bin/.ready"
+    "$@" >/dev/null 2>&1 &
+    STARTED_PID=$!
+    SPAWNED+=("$STARTED_PID")
+    disown "$STARTED_PID"
+    wait_until_ready "$root"
 }
 
 run() {
@@ -138,6 +172,7 @@ make_checkout "$CHECKOUT"
 STOP="$CHECKOUT/web-app/stop.sh"
 START="$CHECKOUT/web-app/start.sh"
 PID_FILE="$CHECKOUT/web-app/target/web-app-5190.pid"
+VITE="$CHECKOUT/web-app/node_modules/.bin/vite"
 
 CURRENT_CASE='no PID file: nothing to stop'
 run "$STOP" -p 5190
@@ -176,11 +211,8 @@ assert_file "$PID_FILE"
 CURRENT_CASE='the Vite of another checkout is refused too'
 OTHER="$TEST_DIR/other"
 make_checkout "$OTHER"
-bash "$OTHER/web-app/node_modules/.bin/vite" >/dev/null 2>&1 &
-FOREIGN_PID=$!
-SPAWNED+=("$FOREIGN_PID")
-disown "$FOREIGN_PID"
-wait_for_child "$FOREIGN_PID"
+start_directly "$OTHER" "$NODE_STANDIN" "$OTHER/web-app/node_modules/.bin/vite"
+FOREIGN_PID="$STARTED_PID"
 echo "$FOREIGN_PID" >"$PID_FILE"
 run "$STOP" -p 5190
 assert_equal "$RUN_STATUS" "1"
@@ -188,18 +220,33 @@ assert_contains "$RUN_OUTPUT" "not the web-app dev server of this checkout"
 assert_alive "$FOREIGN_PID"
 rm -f "$PID_FILE"
 
+CURRENT_CASE='a path that only ends in the path of this checkout is refused'
+BACKUP="$TEST_DIR/backup$CHECKOUT"
+make_checkout "$BACKUP"
+start_directly "$BACKUP" "$NODE_STANDIN" "$BACKUP/web-app/node_modules/.bin/vite"
+BACKUP_PID="$STARTED_PID"
+echo "$BACKUP_PID" >"$PID_FILE"
+run "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "1"
+assert_alive "$BACKUP_PID"
+rm -f "$PID_FILE"
+
 CURRENT_CASE='vitest of this checkout is no Vite and is refused'
-printf '#!/usr/bin/env bash\nsleep 300 &\nwait\n' >"$CHECKOUT/web-app/node_modules/.bin/vitest"
-bash "$CHECKOUT/web-app/node_modules/.bin/vitest" >/dev/null 2>&1 &
-LOOKALIKE_PID=$!
-SPAWNED+=("$LOOKALIKE_PID")
-disown "$LOOKALIKE_PID"
-wait_for_child "$LOOKALIKE_PID"
+start_directly "$CHECKOUT" "$NODE_STANDIN" "$CHECKOUT/web-app/node_modules/.bin/vitest"
+LOOKALIKE_PID="$STARTED_PID"
 echo "$LOOKALIKE_PID" >"$PID_FILE"
 run "$STOP" -p 5190
 assert_equal "$RUN_STATUS" "1"
-assert_contains "$RUN_OUTPUT" "not the web-app dev server of this checkout"
 assert_alive "$LOOKALIKE_PID"
+rm -f "$PID_FILE"
+
+CURRENT_CASE='a process that only has the path of this checkout among its arguments is refused'
+start_directly "$CHECKOUT" bash "$CHECKOUT/web-app/node_modules/.bin/vite"
+NOT_NODE_PID="$STARTED_PID"
+echo "$NOT_NODE_PID" >"$PID_FILE"
+run "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "1"
+assert_alive "$NOT_NODE_PID"
 rm -f "$PID_FILE"
 
 CURRENT_CASE='the dev server of this checkout is stopped as a tree, and nothing else is'
@@ -215,8 +262,9 @@ assert_dead "$WRAPPER_PID"
 assert_dead "$CHILD_PID"
 assert_dead "$GRANDCHILD_PID"
 assert_no_file "$PID_FILE"
-assert_alive "$PLAIN_PID"
-assert_alive "$FOREIGN_PID"
+for survivor in "$PLAIN_PID" "$FOREIGN_PID" "$BACKUP_PID" "$LOOKALIKE_PID" "$NOT_NODE_PID"; do
+    assert_alive "$survivor"
+done
 
 CURRENT_CASE='a dev server that ignores TERM is killed after the wait'
 STUBBORN="$TEST_DIR/stubborn"
@@ -252,7 +300,7 @@ assert_contains "$RUN_OUTPUT" "run 'npm ci' in"
 assert_no_file "$NO_MODULES/web-app/target/web-app-5190.pid"
 
 CURRENT_CASE='start.sh refuses what is no port'
-for bad in abc 0 70000 ""; do
+for bad in abc 0 00000 70000 999999999999999999999999 ""; do
     run "$START" -p "$bad"
     assert_equal "$RUN_STATUS" "2"
     assert_contains "$RUN_OUTPUT" "is not a port"
@@ -268,6 +316,44 @@ assert_equal "$RUN_STATUS" "0"
 assert_contains "$RUN_OUTPUT" "already running on port 5190 (PID $WRAPPER_PID)"
 run "$STOP" -p 5190
 assert_equal "$RUN_STATUS" "0"
+assert_dead "$WRAPPER_PID"
+
+CURRENT_CASE='start.sh starts the dev server, prints its address, and stop.sh stops it'
+run env PATH="$TEST_DIR/bin:$PATH" "$START" -p 5190 -m 7499
+assert_equal "$RUN_STATUS" "0"
+assert_contains "$RUN_OUTPUT" "listening on http://127.0.0.1:5190/"
+assert_contains "$RUN_OUTPUT" "mock on port 7499"
+assert_file "$PID_FILE"
+STARTED="$(cat "$PID_FILE")"
+assert_alive "$STARTED"
+run "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "0"
+assert_dead "$STARTED"
+assert_no_file "$PID_FILE"
+
+CURRENT_CASE='a recorded PID of another process does not block the start, and is left running'
+echo "$PLAIN_PID" >"$PID_FILE"
+run env PATH="$TEST_DIR/bin:$PATH" "$START" -p 5190
+assert_equal "$RUN_STATUS" "0"
+assert_contains "$RUN_OUTPUT" "PID $PLAIN_PID of $PID_FILE is not the dev server of this checkout"
+assert_contains "$RUN_OUTPUT" "listening on http://127.0.0.1:5190/"
+assert_alive "$PLAIN_PID"
+STARTED="$(cat "$PID_FILE")"
+assert_equal "$([ "$STARTED" != "$PLAIN_PID" ] && echo different)" "different"
+run "$STOP" -p 5190
+assert_dead "$STARTED"
+assert_alive "$PLAIN_PID"
+
+CURRENT_CASE='a port with leading zeros keys the same PID file as its decimal form'
+run env PATH="$TEST_DIR/bin:$PATH" "$START" -p 05190
+assert_equal "$RUN_STATUS" "0"
+assert_contains "$RUN_OUTPUT" "listening on http://127.0.0.1:5190/"
+assert_file "$PID_FILE"
+assert_no_file "$CHECKOUT/web-app/target/web-app-05190.pid"
+STARTED="$(cat "$PID_FILE")"
+run "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "0"
+assert_dead "$STARTED"
 
 CURRENT_CASE='the usage of both scripts names their flags'
 run "$START" -h
@@ -275,8 +361,9 @@ assert_contains "$RUN_OUTPUT" "[-p port] [-m mock port] [-f]"
 run "$STOP" -h
 assert_contains "$RUN_OUTPUT" "[-p port]"
 
-assert_alive "$PLAIN_PID"
-assert_alive "$FOREIGN_PID"
+for survivor in "$PLAIN_PID" "$FOREIGN_PID" "$BACKUP_PID" "$LOOKALIKE_PID" "$NOT_NODE_PID"; do
+    assert_alive "$survivor"
+done
 
 if [ "$FAILURES" -ne 0 ]; then
     printf '%s of %s checks failed\n' "$FAILURES" "$CHECKS" >&2

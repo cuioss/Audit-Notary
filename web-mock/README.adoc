@@ -47,19 +47,23 @@ Select [1-7, q to quit] (default 1):
 
 * *The entries:* the lines of `src/main/resources/scenarios/primary.txt`, read when the script runs, so the menu cannot
   differ from the file the Java catalogue reads (`GET /mock/scenarios`); each carries the `"description"` of its scenario
-  file. The other profiles stay reachable by `-s <name>` only. An empty line chooses `workshop`.
+  file. Like the Java reader, the menu strips the whitespace around a line. The other profiles stay reachable by
+  `-s <name>` only. An empty line chooses `workshop`.
 
 * *The first choice* starts the mock in the background, as `-s <name>` does. *Every later choice* switches the running
   mock with `POST /mock/scenario` (see _Control Routes_): the sessions stay, the recorded acts are cleared, and an open
   browser tab keeps working. The script prints the scenario the mock answers with, or the mock's own answer when it
-  refuses the switch, and shows the list again. A mock that already runs on the port is switched by the first choice.
+  refuses the switch, and shows the list again. When the mock gives no answer at all, the script says that whether the
+  switch happened is unknown (`GET /mock/state` tells). A mock that already runs on the port is switched by the first
+  choice.
 
 * *An invalid entry* (a word, `0`, a number past the last entry) is reported and the list is shown again; it never
   chooses a scenario.
 
 * *The last entry, `stop`,* stops the mock of the port (`stop.sh -p <port>`) and, when `web-app/stop.sh` finds a dev
   server of this checkout on `$AUDIT_NOTARY_WEB_PORT` or `5173`, stops that too and prints what it stopped; it prints
-  nothing about a dev server that does not run. The script then ends.
+  nothing about a dev server that does not run. Both stops are tried; the script then ends with status 1 when either
+  refused or failed, otherwise 0.
 
 * *`q` and `Ctrl-D`* end the menu and leave a running mock as it is, like a start in the background.
 

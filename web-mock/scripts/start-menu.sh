@@ -64,6 +64,10 @@ menu_load_scenarios() {
         return 1
     fi
     while IFS= read -r line || [ -n "$line" ]; do
+        # The Java reader strips the surrounding whitespace of a line (ScenarioRegistry.primaryNames); so does this one.
+        line="${line%$'\r'}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
         case "$line" in
             '' | '#'*) continue ;;
             *[!A-Za-z0-9_-]*)
@@ -184,7 +188,7 @@ mock_request() {
 menu_switch_scenario() {
     local name="$1" answer status body active
     if ! answer="$(mock_request POST /mock/scenario "{\"scenario\":\"$name\"}")"; then
-        echo "Error: the mock on port $MENU_MOCK_PORT did not answer; it stays as it was." >&2
+        echo "Error: the mock on port $MENU_MOCK_PORT did not answer; whether the switch to '$name' happened is unknown (GET /mock/state tells)." >&2
         return 1
     fi
     status="${answer##*$'\n'}"
@@ -200,9 +204,9 @@ menu_switch_scenario() {
 # menu_run <true|false>: the menu of a background start. The argument says whether a mock already runs. The first choice
 # starts the mock (menu_start_mock), every later one switches it; the list is shown again after each, and ends on the
 # stop entry (menu_stop_all), on q or on the end of the input, which leave a running mock as it is. A switch that fails
-# is reported and the menu goes on.
+# is reported and the menu goes on. Returns the status of menu_stop_all after the stop entry, otherwise 0.
 menu_run() {
-    local started="$1" status
+    local started="$1" status stop_status
     while true; do
         status=0
         menu_pick true || status=$?
@@ -216,8 +220,9 @@ menu_run() {
                 fi
                 ;;
             1)
-                menu_stop_all
-                return 0
+                stop_status=0
+                menu_stop_all || stop_status=$?
+                return "$stop_status"
                 ;;
             *)
                 return 0

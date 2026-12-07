@@ -163,13 +163,15 @@ read_mock_port() {
 }
 
 # Stops the mock of this port and, when this checkout runs a dev server on the web port (AUDIT_NOTARY_WEB_PORT, default
-# 5173), that dev server too; nothing is printed about a dev server that does not run.
+# 5173), that dev server too; nothing is printed about a dev server that does not run. Both stops are tried; the status is
+# 1 when either script refused or failed, so that the caller of the menu can tell an incomplete stop.
 menu_stop_all() {
-    local web_port="${AUDIT_NOTARY_WEB_PORT:-5173}"
-    "$SCRIPT_DIR/stop.sh" -p "$PORT" || true
+    local web_port="${AUDIT_NOTARY_WEB_PORT:-5173}" result=0
+    "$SCRIPT_DIR/stop.sh" -p "$PORT" || result=1
     if [ -f "$REPO_ROOT/web-app/target/web-app-$web_port.pid" ]; then
-        "$REPO_ROOT/web-app/stop.sh" -p "$web_port" || true
+        "$REPO_ROOT/web-app/stop.sh" -p "$web_port" || result=1
     fi
+    return "$result"
 }
 
 if menu_applies "$SCENARIO_GIVEN"; then
@@ -187,8 +189,9 @@ if menu_applies "$SCENARIO_GIVEN"; then
         fi
         SCENARIO="$MENU_CHOICE"
     else
-        menu_run "$MOCK_RUNNING"
-        exit 0
+        status=0
+        menu_run "$MOCK_RUNNING" || status=$?
+        exit "$status"
     fi
 fi
 

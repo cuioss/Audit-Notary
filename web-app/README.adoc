@@ -348,23 +348,33 @@ web-app/stop.sh -p 5200            # stops the dev server on port 5200 only
   holds the port it was given instead of moving to the next free one (`holdsAssignedPort`).
 
 * *Files:* the PID of `npm run dev` and the log are `web-app/target/web-app-<port>.pid` and `.log`, keyed by the web
-  port, so dev servers on two ports run side by side.
+  port, so dev servers on two ports run side by side. A port is an integer from 1 to 65535 and is written without leading
+  zeros (`-p 05173` is `5173`), so that one port has one PID file; anything else ends the script with status 2.
 
-* *`start.sh`* refuses a port that is already in use, reports a dev server that already runs on its port, waits until Vite
-  prints its `Local:` address (or the port answers; it gives up after 30 s), prints the address, the PID, the log and the
-  stop command, and ends with the tail of the log when the server exits. It does not install: when `node_modules` holds no Vite it says to run `npm ci` in `web-app` first.
+* *The dev server of this checkout* is the process that runs `node <checkout>/web-app/node_modules/.bin/vite`: the
+  executable is `node`, and the path of the checkout's own Vite is a complete argument of its command line. Both scripts
+  recognise it by that, in the tree below the recorded PID; the tree is read with `pgrep -P` whatever its depth. The
+  functions are in `web-app/scripts/dev-server.sh`, which both scripts source.
 
-* *`stop.sh`* reads the process tree below the recorded PID with `pgrep -P` (npm, then Node running
-  `web-app/node_modules/.bin/vite`), sends TERM to the whole tree, and sends KILL to what is left after 5 s. It refuses a PID
-  whose tree holds no Vite of this checkout, and leaves that process running. Without a PID file it reports that no dev
-  server runs; a PID file with a stale PID (or none) is reported and removed.
+* *`start.sh`* refuses a port that is already in use, and reports a dev server that already runs on its port. A recorded
+  PID that is alive but is not the dev server of this checkout is a stale record: `start.sh` says so, removes the record
+  and starts; it never touches that process. It waits until Vite prints its `Local:` address, or until a process of the
+  tree it started listens on the port (a listener of another process does not count), for 30 s at most; then it prints the
+  address, the PID, the log and the stop command. When the server exits it ends with the tail of the log and removes the
+  record; when the 30 s pass with the server still running, it says so and names the stop command, and keeps the record. It
+  does not install: when `node_modules` holds no Vite it says to run `npm ci` in `web-app` first.
+
+* *`stop.sh`* sends TERM to the whole tree, and sends KILL to what is left after 5 s. It refuses a PID whose tree holds no
+  dev server of this checkout, and leaves that process running. Without a PID file it reports that no dev server runs; a
+  PID file with a stale PID (or none) is reported and removed.
 
 * *The stop entry of the mock's menu* (`web-mock/README.adoc`, _Scenario Menu_) calls `stop.sh` for the dev server of this
   checkout on `$AUDIT_NOTARY_WEB_PORT` or `5173`.
 
-The test `bash web-app/scripts/dev-server.test.sh` covers the guards of both scripts with stand-in processes (no PID file, a
-stale PID, a PID that is not the dev server, the dev server of another checkout, the stop of a whole tree, the escalation
-to KILL, a missing `node_modules`, an invalid port). It needs no Vite and no npm, and no CI job runs it.
+The test `bash web-app/scripts/dev-server.test.sh` covers both scripts with stand-in processes (no PID file, a stale PID, a
+PID that is not the dev server, the Vite of another checkout, a path that only ends in the path of this checkout, `vitest`,
+a process that is not `node`, the stop of a whole tree, the escalation to KILL, another port, a missing `node_modules`, an
+invalid port, the start with a recorded foreign PID and with leading zeros). It needs no Vite and no npm, and no CI job runs it.
 
 Maven runs the build, the tests (`npm run test:ci`), the lint and the type check (`frontend-maven-plugin`) and packages `build/` under
 `META-INF/resources`; the profiles `coverage` and `sonar` run `test:coverage`. A single test file: `npx vitest run <path>`. Before a

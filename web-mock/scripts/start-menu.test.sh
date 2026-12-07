@@ -126,6 +126,10 @@ assert_equal "$(menu_default_index)" "1"
 LISTING="$(menu_show true)"
 assert_contains "$LISTING" "1) workshop (default)"
 assert_equal "$(count_of "$LISTING" "(default)")" "1"
+for index in "${!MENU_NAMES[@]}"; do
+    assert_contains "$LISTING" "${MENU_NAMES[$index]}"
+    assert_contains "$LISTING" "${MENU_DESCRIPTIONS[$index]}"
+done
 
 CURRENT_CASE='the stop entry is the last entry of the listing, and q is offered'
 assert_contains "$LISTING" "$STOP_NUMBER) stop"
@@ -220,6 +224,22 @@ menu_run false <<<"$STOP_NUMBER" >"$TEST_DIR/out"
 assert_equal "$(calls)" "stop,"
 assert_equal "$(requests)" ""
 
+CURRENT_CASE='a stop that fails is not reported as a success'
+reset_recorders
+menu_stop_all() {
+    echo "stop" >>"$CALLS_FILE"
+    return 1
+}
+STATUS=0
+menu_run false <<<"$STOP_NUMBER" >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "1"
+menu_stop_all() {
+    echo "stop" >>"$CALLS_FILE"
+}
+STATUS=0
+menu_run false <<<"$STOP_NUMBER" >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "0"
+
 CURRENT_CASE='the mock refuses a switch: its answer is reported and the menu goes on'
 reset_recorders
 STUB_STATUS=404
@@ -238,6 +258,8 @@ STUB_STATUS=000
 STUB_BODY=''
 menu_run true <<<$'2\nq\n' >"$TEST_DIR/out" 2>"$TEST_DIR/err"
 assert_contains "$(cat "$TEST_DIR/err")" "did not answer"
+assert_contains "$(cat "$TEST_DIR/err")" "unknown"
+assert_not_contains "$(cat "$TEST_DIR/err")" "stays as it was"
 
 CURRENT_CASE='the switch call is a POST of the scenario name to /mock/scenario'
 reset_recorders
@@ -282,6 +304,18 @@ STATUS=0
 menu_load_scenarios "$EMPTY_DIR" 2>"$TEST_DIR/err" || STATUS=$?
 assert_equal "$STATUS" "1"
 assert_contains "$(cat "$TEST_DIR/err")" "is not a scenario name"
+
+CURRENT_CASE='surrounding whitespace and a carriage return of a line are stripped, as the Java reader does'
+printf '  workshop  \r\n\t# not a scenario\n  first-login\t\n' >"$EMPTY_DIR/primary.txt"
+STATUS=0
+cp "$EMPTY_DIR/primary.txt" "$TEST_DIR/primary.txt"
+for name in workshop first-login; do
+    cp "$SCENARIOS_DIR/$name.json" "$TEST_DIR/$name.json"
+done
+menu_load_scenarios "$TEST_DIR" || STATUS=$?
+assert_equal "$STATUS" "0"
+assert_equal "${MENU_NAMES[*]}" "workshop first-login"
+assert_contains "${MENU_DESCRIPTIONS[1]}" "directory entry"
 
 CURRENT_CASE='a scenario without a file is listed without a description'
 printf 'ghost\n' >"$EMPTY_DIR/primary.txt"
