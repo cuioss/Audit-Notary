@@ -139,6 +139,9 @@ wait_until_ready() {
         sleep 0.1
     done
     fail "the stand-in of $1 never got ready"
+    # Nothing below this point can be trusted without the stand-in: report what failed and stop.
+    printf '%s of %s checks failed\n' "$FAILURES" "$CHECKS" >&2
+    exit 1
 }
 
 # Starts a stand-in for `npm run dev` of the checkout: a wrapper whose child runs the stand-in for Vite under the name
@@ -357,6 +360,22 @@ STARTED="$(cat "$PID_FILE")"
 run "$STOP" -p 5190
 assert_equal "$RUN_STATUS" "0"
 assert_dead "$STARTED"
+
+CURRENT_CASE='stop.sh normalises the port of -p and of AUDIT_NOTARY_WEB_PORT as start.sh does'
+start_dev_server_stand_in "$CHECKOUT"
+echo "$WRAPPER_PID" >"$PID_FILE"
+run "$STOP" -p 05190
+assert_equal "$RUN_STATUS" "0"
+assert_contains "$RUN_OUTPUT" "stopped on port 5190"
+assert_dead "$WRAPPER_PID"
+start_dev_server_stand_in "$CHECKOUT"
+echo "$WRAPPER_PID" >"$PID_FILE"
+run env AUDIT_NOTARY_WEB_PORT=05190 "$STOP"
+assert_equal "$RUN_STATUS" "0"
+assert_dead "$WRAPPER_PID"
+run "$STOP" -p 70000
+assert_equal "$RUN_STATUS" "2"
+assert_contains "$RUN_OUTPUT" "is not a port"
 
 CURRENT_CASE='the usage of both scripts names their flags'
 run "$START" -h

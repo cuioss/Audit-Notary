@@ -19,6 +19,27 @@
 # "Only match processes whose parent process ID is listed"), and `ps -p <pid> -o command=` prints the command line without
 # a header (`command` is an alias of `args`, https://man7.org/linux/man-pages/man1/ps.1.html; the macOS ps(1) has the same keyword).
 
+# dev_server_normalize_port <value>: prints the port in its canonical decimal form (no leading zeros), which keys the PID
+# file and is what src/lib/ports.ts reads, and returns 0; anything that is not an integer from 1 to 65535 is reported on
+# standard error and returns 1.
+dev_server_normalize_port() {
+    local value="$1"
+    case "$value" in
+        '' | *[!0-9]*)
+            echo "Error: '$1' is not a port (an integer from 1 to 65535)." >&2
+            return 1
+            ;;
+    esac
+    while [ "${value#0}" != "$value" ]; do
+        value="${value#0}"
+    done
+    if [ -z "$value" ] || [ "${#value}" -gt 5 ] || [ "$value" -gt 65535 ]; then
+        echo "Error: '$1' is not a port (an integer from 1 to 65535)." >&2
+        return 1
+    fi
+    echo "$value"
+}
+
 # The PIDs below the given PID, children before their own children, one per line.
 dev_server_descendants() {
     local child

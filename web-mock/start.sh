@@ -167,6 +167,11 @@ read_mock_port() {
 # 1 when either script refused or failed, so that the caller of the menu can tell an incomplete stop.
 menu_stop_all() {
     local web_port="${AUDIT_NOTARY_WEB_PORT:-5173}" result=0
+    # web-app/start.sh keys its PID file by the port without leading zeros.
+    case "$web_port" in
+        '' | *[!0-9]* | ?????*) ;;
+        *) web_port=$((10#$web_port)) ;;
+    esac
     "$SCRIPT_DIR/stop.sh" -p "$PORT" || result=1
     if [ -f "$REPO_ROOT/web-app/target/web-app-$web_port.pid" ]; then
         "$REPO_ROOT/web-app/stop.sh" -p "$web_port" || result=1

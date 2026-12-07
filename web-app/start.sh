@@ -49,28 +49,8 @@ while getopts "p:m:fh" option; do
     esac
 done
 
-# normalize_port <value>: the port in its canonical decimal form (no leading zeros), which keys the PID file and is what
-# src/lib/ports.ts reads; anything that is not an integer from 1 to 65535 ends the script with status 2.
-normalize_port() {
-    local value="$1"
-    case "$value" in
-        '' | *[!0-9]*)
-            echo "Error: '$1' is not a port (an integer from 1 to 65535)." >&2
-            exit 2
-            ;;
-    esac
-    while [ "${value#0}" != "$value" ]; do
-        value="${value#0}"
-    done
-    if [ -z "$value" ] || [ "${#value}" -gt 5 ] || [ "$value" -gt 65535 ]; then
-        echo "Error: '$1' is not a port (an integer from 1 to 65535)." >&2
-        exit 2
-    fi
-    echo "$value"
-}
-
-PORT="$(normalize_port "$PORT")"
-MOCK_PORT="$(normalize_port "$MOCK_PORT")"
+PORT="$(dev_server_normalize_port "$PORT")" || exit 2
+MOCK_PORT="$(dev_server_normalize_port "$MOCK_PORT")" || exit 2
 
 PID_FILE="$TARGET_DIR/web-app-$PORT.pid"
 LOG_FILE="$TARGET_DIR/web-app-$PORT.log"

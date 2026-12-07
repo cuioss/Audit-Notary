@@ -349,7 +349,8 @@ web-app/stop.sh -p 5200            # stops the dev server on port 5200 only
 
 * *Files:* the PID of `npm run dev` and the log are `web-app/target/web-app-<port>.pid` and `.log`, keyed by the web
   port, so dev servers on two ports run side by side. A port is an integer from 1 to 65535 and is written without leading
-  zeros (`-p 05173` is `5173`), so that one port has one PID file; anything else ends the script with status 2.
+  zeros (`-p 05173` and `AUDIT_NOTARY_WEB_PORT=05173` are `5173`, for `start.sh` and for `stop.sh`), so that one port has one PID
+  file; anything else ends the script with status 2.
 
 * *The dev server of this checkout* is the process that runs `node <checkout>/web-app/node_modules/.bin/vite`: the
   executable is `node`, and the path of the checkout's own Vite is a complete argument of its command line. Both scripts

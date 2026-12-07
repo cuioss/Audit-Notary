@@ -10,7 +10,7 @@
 # https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
 #
 # Stops the dev server that start.sh started on a port (README.adoc).
-#   stop.sh [-p <port>]
+#   stop.sh [-p <port>]   (the port is written as start.sh writes it: no leading zeros; AUDIT_NOTARY_WEB_PORT=05173 is 5173)
 # Only the dev server of target/web-app-<port>.pid is stopped; one on another port keeps running.
 # The PID file holds the PID of `npm run dev`. The script reads the tree below that PID with `pgrep -P` (scripts/dev-server.sh)
 # and refuses a PID whose tree holds no Vite of THIS checkout: a process that took over a stale PID is none of its business.
@@ -35,6 +35,7 @@ while getopts "p:h" option; do
     esac
 done
 
+PORT="$(dev_server_normalize_port "$PORT")" || exit 2
 PID_FILE="$SCRIPT_DIR/target/web-app-$PORT.pid"
 
 if [ ! -f "$PID_FILE" ]; then
