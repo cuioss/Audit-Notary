@@ -164,7 +164,10 @@ run on `main`, and `/release`, which checks the latest result before a release, 
 The flake rate of the default target is read from the job `e2e (default)` of a push run: `counts.flaky` of the
 `sweep-result.json` in its artifact `e2e-sweeps-default` (tests that passed on their retry), beside `counts.failed`, with
 the tests themselves in `failures[]` and in the table of its job summary. The last step of that job ends red on the same
-results as above, but the run's conclusion, the latest status of `main` and the badge follow the sweeps job only, so read
+results as above, but the job does not change the run's conclusion (`continue-on-error`, see above), and the badge shows
+whether the workflow is passing or failing on the default branch
+(https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge[GitHub Docs: adding a workflow status
+badge]). The run's conclusion, the latest status of `main` and the badge therefore follow the sweeps job only, so read
 the default job from its summary and its artifact, not from the colour of the run.
 
 == Budgets

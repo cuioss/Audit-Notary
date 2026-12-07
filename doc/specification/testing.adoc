@@ -31,8 +31,8 @@ xref:../concepts/application-architecture.adoc#_testing[Application Architecture
 |End-to-end
 |Profile `e2e` (the default target: every test outside the two sweeps, Playwright projects `desktop` and `phone`) and
 profile `e2e-sweeps` (the sweep target: the accessibility sweep and the readability of both themes over every view,
-project `sweeps`, meant for CI and run locally on demand); both run sharded, see below, and both run in CI after a
-merge on `main`, without gating (see below)
+project `sweeps`, meant for CI and run locally on demand); both run sharded and both run in CI after a merge on `main`,
+without gating, see below
 |Playwright, axe-core against the Vite dev server of `web-app` and the mock server `web-mock` (<<AUN-TEST-1>>)
 
 |End-to-end helper unit
@@ -72,8 +72,10 @@ job of the workflow `.github/workflows/e2e-sweeps.yml`, never on a pull request 
 gates on either. A finding of the sweep target turns the run red. The default target of a merge does not: its job
 carries `continue-on-error`, which lets the workflow run pass when the job fails
 (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax[GitHub Docs: workflow syntax,
-`jobs.<job_id>.continue-on-error`]), so the run's conclusion, the latest status of `main` and the badge stay those of the
-sweep job. The run of the default target collects its flake rate (`counts.flaky` of its result), from which a merge-queue
+`jobs.<job_id>.continue-on-error`]), so the run's conclusion stays that of the sweep job, and with it the badge, which
+shows whether the workflow is passing or failing on the default branch
+(https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge[GitHub Docs: adding a workflow status
+badge]). The run of the default target collects its flake rate (`counts.flaky` of its result), from which a merge-queue
 or nightly lane can be decided. Each job leaves the result file `sweep-result.json` (schema 1: status, commit, counts
 and the failing tests) in the artifact `e2e-sweeps-<target>`; its contract and how to read a run are in
 `web-e2e/README.adoc`, _The sweeps in CI_. The project skill `/e2e-sweep-findings` checks and fixes the findings of the
