@@ -420,8 +420,10 @@ default reporter prints it under its file as an indented line with the test's na
 as observed with Vitest 5.1.1; a file's own line carries `(N tests)` and no indent), because `web-app/vite.config.ts`
 sets `slowTestThreshold` to 7,500 ms, which Vitest describes as "the number of milliseconds after which a test or suite
 is considered slow and reported as such in the results"
-(https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for Vitest 5.1.2); a log without such a
-line has no test above 7.5 s.
+(https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for Vitest 5.1.2). A file with a failed
+test lists all its tests, the passing ones with their time whatever it is (observed with Vitest 5.1.1: a passing test of
+502 ms under the failed one), so a line is a slow test only when its time is above 7,500 ms. A log without a time above
+7.5 s has no test above 7.5 s.
 
 ==== Baseline at `5c35a99`, read from CI
 
@@ -522,12 +524,14 @@ of other projects loaded the machine (load average about 44), not beside a shard
 build server's limit of 300 s after 30 of the 132 files. It is not a full loaded run. Under that load single tests of
 `forms/table.test.ts` took 8.49 and 7.57 s, above the 7.5 s that make a test slow, and outside the table
 "refuses more documents than one import takes, and says the limit" of `views/directory/import.test.ts` took 8.25 s.
-Re-measure the local figures with the canonical `module-tests` command of `CLAUDE.md` and the lines of its log, which
-now names a test only above 7.5 s.
+Re-measure the local figures with the JSON reporter command above: the log of the canonical `module-tests` command of
+`CLAUDE.md` now names a test only above 7.5 s, so it does not carry the times below it.
 
 Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
 run in each job's log. A log of a run after `slowTestThreshold` was set to 7,500 ms (see above) names a test only above
-7.5 s; the times of the tests below it come from the JSON reporter command above.
+7.5 s (apart from the tests of a file with a failed test, see above). The JSON reporter command above starts a new local
+run, so it measures that machine and not the CI run: the times of the tests below 7.5 s in a CI run are not available
+unless the run recorded a JSON report.
 
 ==== What was changed, and the runs after it
 
