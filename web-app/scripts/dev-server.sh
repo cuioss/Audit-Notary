@@ -101,8 +101,8 @@ dev_server_pid_exists() {
     [ -n "$(ps -p "$1" -o pid= 2>/dev/null || true)" ]
 }
 
-# dev_server_may_signal <pid>: whether this user may signal the process (kill -0 sends no signal). False for a process that
-# does not exist as well, so ask dev_server_pid_exists first.
+# dev_server_may_signal <pid>: whether `kill -0 <pid>` succeeds, which it did not for PID 1 as a normal user on macOS. It
+# fails for a process that does not exist as well, so ask dev_server_pid_exists first.
 dev_server_may_signal() {
     kill -0 "$1" 2>/dev/null
 }

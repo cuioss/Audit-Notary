@@ -143,8 +143,9 @@ menu_pick() {
         menu_show "$with_stop"
         printf 'Select [1-%s, q to quit] (default %s): ' "$last" "$(menu_default_index)"
         # read returns non-zero at the end of the input (bash `help read`: "The return code is zero, unless end-of-file is
-        # encountered, ..."), also for a last line that has no newline; a choice typed before Ctrl-D is that choice, the
-        # end of the input on an empty line ends the menu. The loader of primary.txt makes the same distinction.
+        # encountered, ..."); observed, and pinned by start-menu.test.sh: it does so for a last line without a newline too,
+        # with the text in the variable. Such a choice is taken; the end of the input on an empty line ends the menu.
+        # The loader of primary.txt makes the same distinction.
         if ! IFS= read -r choice; then
             echo ""
             if [ -z "$choice" ]; then
@@ -227,6 +228,10 @@ menu_stop_servers() {
         case "$web_port" in
             '' | 0* | *[!0-9]*) continue ;;
         esac
+        # stop.sh refuses what is no port (1 to 65535) with status 2; a file of that name is no record of a dev server.
+        if [ "${#web_port}" -gt 5 ] || [ "$web_port" -gt 65535 ]; then
+            continue
+        fi
         "$app_dir/stop.sh" -p "$web_port" || result=1
     done
     return "$result"

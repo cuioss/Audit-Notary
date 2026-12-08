@@ -300,11 +300,13 @@ STATUS=0
 (unset AUDIT_NOTARY_WEB_PORT; STOP_FAIL_PORT=7420 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
 assert_equal "$STATUS" "1"
 assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,app -p 5180,"
-# What is no PID file of a dev server port is left alone: another name, a port with a leading zero, a log file.
+# What is no PID file of a dev server port is left alone: another name, a port with a leading zero or past 65535, a log file.
 : >"$STOP_TREE/log"
 rm -f "$STOP_TREE/app/target/web-app-5173.pid" "$STOP_TREE/app/target/web-app-5180.pid"
 echo 1 >"$STOP_TREE/app/target/web-app-abc.pid"
 echo 1 >"$STOP_TREE/app/target/web-app-05173.pid"
+echo 1 >"$STOP_TREE/app/target/web-app-99999.pid"
+echo 1 >"$STOP_TREE/app/target/web-app-999999999999999999999.pid"
 echo 1 >"$STOP_TREE/app/target/web-app-5173.log"
 echo 1 >"$STOP_TREE/app/target/other-5173.pid"
 (unset AUDIT_NOTARY_WEB_PORT; menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")

@@ -67,8 +67,8 @@ Select [1-7, q to quit] (default 1):
   stopped; it prints nothing when no dev server has a record. Every stop is tried; the script then ends with status 1 when
   one refused or failed, otherwise 0.
 
-* *`q` and `Ctrl-D`* end the menu and leave a running mock as it is, like a start in the background. A choice typed
-  before `Ctrl-D` (the last line has no newline) is taken as that choice; `Ctrl-D` on an empty line ends the menu.
+* *`q` and `Ctrl-D`* end the menu and leave a running mock as it is, like a start in the background. A choice that the
+  end of the input follows without a newline is taken as that choice; the end of the input on an empty line ends the menu.
 
 * *With `-f`* the menu is shown once, before the mock starts, because a foreground mock cannot show a menu afterwards;
   it has no stop entry, and `q` starts nothing.
