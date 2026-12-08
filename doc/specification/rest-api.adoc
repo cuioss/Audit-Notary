@@ -7888,9 +7888,9 @@ limit (`testTimeout`, `vite.config.ts`) came down to 15 s. Neither a higher limi
 sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code, and
 took 39 min 10 s at two shards on CI (`doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). `a11y-sweep.spec.js` goes
 through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs
-(341 tests). Its phone pass sets a viewport of 390 px in the desktop project; the touch-emulated phone project (Pixel 7) runs
-`mobile.spec.js` only. Decided provisionally; the owner may want the German-light pass dropped from the sweep target (about a quarter
-of its time) or its phone pass run in the phone project.
+(341 tests). Its phone pass runs in the `sweeps` project with a viewport of 390 px and touch emulation (`hasTouch` and `isMobile`,
+`web-e2e/tests/a11y-sweep.spec.js`); the touch-emulated phone project (Pixel 7) runs `mobile.spec.js` only, and the phone pass stays in
+`sweeps`. Decided provisionally; the owner may want the German-light pass dropped from the sweep target (about a quarter of its time).
 . *The password is named where the person types it.* The label of the field of the local login and of the identity dialog is *Password*
 (*Passwort*), and the help and error text that go with it name it (*Enter your password to release …*, *The password is not right.
 Nothing was changed.*), because the person types exactly that and a text that avoided the word would be less clear. No control that
@@ -7921,7 +7921,7 @@ and `audit_notary_activation_ack` keep an edit or a note across the redirect of 
 by Token Sheriff SESSION-8" (ADR-0004).
 
 For the owner, besides the questions of the earlier points: whether the sweep target (`-Pe2e-sweeps`), which no longer runs in the
-default end-to-end run, may drop the German-light pass or run its phone pass in the phone project (165);
+default end-to-end run, may drop the German-light pass (165);
 whether the rule that a mechanism is never a label covers a field label and the texts of a dialog (166); whether *Berechtigung* and
 *Überprüfung* are wanted (167); whether the configuration page should become tabs or folded sections (168); whether a web address in
 a cell should break after the slashes (169); whether a table should have an add label of its own and no moving for a set (170); and

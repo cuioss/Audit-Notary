@@ -657,8 +657,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 . The field label *Password* names the mechanism where the person types it (166); the German *Recht* and *Prüfung* are used as the
   catalogue has them (167).
 
-For the owner: the questions of the points named above, and whether the accessibility sweep may drop the German-light pass or run its
-phone pass in the touch-emulated phone project (165).
+For the owner: the questions of the points named above, and whether the accessibility sweep may drop the German-light pass (165).
 
 == Related
 
