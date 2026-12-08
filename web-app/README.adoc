@@ -299,7 +299,7 @@ view or in the form kit.
 
 [source,bash]
 ----
-npm run dev          # Vite dev server against web-mock (see the root README and doc/development/README.adoc)
+npm run dev          # Vite dev server in a terminal that blocks, against web-mock (see the root README and doc/development/README.adoc)
 npm run test:ci      # Vitest
 npm run test:coverage # Vitest with the V8 coverage and its 80 % thresholds
 npm run lint         # ESLint, stylelint, the text-literal lint
@@ -307,6 +307,75 @@ npm run check        # svelte-check
 npm run format:check # Prettier
 npm run build        # build and check-build-output.mjs
 ----
+
+=== Dev Server in the Background
+
+`npm run dev` stays the way to run the dev server in a terminal. Two scripts run it in the background and stop it again,
+modelled on `web-mock/start.sh` and `web-mock/stop.sh`:
+
+[source,bash]
+----
+web-app/start.sh                   # background, http://127.0.0.1:5173, proxies /api and /mock to the mock on port 7420
+web-app/start.sh -p 5200 -m 7421   # dev server on port 5200, proxying to the mock on port 7421
+web-app/start.sh -f                # foreground, as `npm run dev` with the same ports
+web-app/stop.sh                    # stops the dev server on $AUDIT_NOTARY_WEB_PORT or 5173
+web-app/stop.sh -p 5200            # stops the dev server on port 5200 only
+----
+
+[cols="1,1,3"]
+|===
+|Option |Default |Meaning
+
+|`-p`
+|`$AUDIT_NOTARY_WEB_PORT` or `5173`
+|`start.sh`, `stop.sh`: the port of the dev server
+
+|`-m`
+|`$AUDIT_NOTARY_MOCK_PORT` or `7420`
+|`start.sh`: the port of the mock that the dev server proxies to
+
+|`-f`
+|
+|`start.sh`: run in the foreground
+
+|`-h`
+|
+|Prints the usage
+|===
+
+* *Variables:* `start.sh` exports `AUDIT_NOTARY_WEB_PORT` and `AUDIT_NOTARY_MOCK_PORT` before it starts Vite, the two
+  names `src/lib/ports.ts` reads. With `AUDIT_NOTARY_WEB_PORT` set, `vite.config.ts` sets `strictPort`, so the dev server
+  holds the port it was given instead of moving to the next free one (`holdsAssignedPort`).
+
+* *Files:* the PID of `npm run dev` and the log are `web-app/target/web-app-<port>.pid` and `.log`, keyed by the web
+  port, so dev servers on two ports run side by side. A port is an integer from 1 to 65535 and is written without leading
+  zeros (`-p 05173` and `AUDIT_NOTARY_WEB_PORT=05173` are `5173`, for `start.sh` and for `stop.sh`), so that one port has one PID
+  file; anything else ends the script with status 2.
+
+* *The dev server of this checkout* is the process that runs `node <checkout>/web-app/node_modules/.bin/vite`: the
+  executable is `node`, and the path of the checkout's own Vite is a complete argument of its command line. Both scripts
+  recognise it by that, in the tree below the recorded PID; the tree is read with `pgrep -P` whatever its depth. The
+  functions are in `web-app/scripts/dev-server.sh`, which both scripts source.
+
+* *`start.sh`* refuses a port that is already in use, and reports a dev server that already runs on its port. A recorded
+  PID that is alive but is not the dev server of this checkout is a stale record: `start.sh` says so, removes the record
+  and starts; it never touches that process. It waits until Vite prints its `Local:` address, or until a process of the
+  tree it started listens on the port (a listener of another process does not count), for 30 s at most; then it prints the
+  address, the PID, the log and the stop command. When the server exits it ends with the tail of the log and removes the
+  record; when the 30 s pass with the server still running, it says so and names the stop command, and keeps the record. It
+  does not install: when `node_modules` holds no Vite it says to run `npm ci` in `web-app` first.
+
+* *`stop.sh`* sends TERM to the whole tree, and sends KILL to what is left after 5 s. It refuses a PID whose tree holds no
+  dev server of this checkout, and leaves that process running. Without a PID file it reports that no dev server runs; a
+  PID file with a stale PID (or none) is reported and removed.
+
+* *The stop entry of the mock's menu* (`web-mock/README.adoc`, _Scenario Menu_) calls `stop.sh` for the dev server of this
+  checkout on `$AUDIT_NOTARY_WEB_PORT` or `5173`.
+
+The test `bash web-app/scripts/dev-server.test.sh` covers both scripts with stand-in processes (no PID file, a stale PID, a
+PID that is not the dev server, the Vite of another checkout, a path that only ends in the path of this checkout, `vitest`,
+a process that is not `node`, the stop of a whole tree, the escalation to KILL, another port, a missing `node_modules`, an
+invalid port, the start with a recorded foreign PID and with leading zeros). It needs no Vite and no npm, and no CI job runs it.
 
 Maven runs the build, the tests (`npm run test:ci`), the lint and the type check (`frontend-maven-plugin`) and packages `build/` under
 `META-INF/resources`; the profiles `coverage` and `sonar` run `test:coverage`. A single test file: `npx vitest run <path>`. Before a
