@@ -26,7 +26,8 @@
     headingId?: string;
     /**
      * The state of a disclosure with `heading` that its holder keeps (`bind:expanded`): the holder can open it, for an error
-     * that must not stay hidden, and reads what the person chose. Absent, the disclosure keeps its own state.
+     * that must not stay hidden, and reads what the person chose. Absent, the disclosure keeps its own state, which starts at
+     * `open`.
      */
     expanded?: boolean;
     /** The folded content. */
@@ -39,34 +40,32 @@
     heading,
     testId,
     headingId,
-    expanded = $bindable(),
+    // The fallback is the state of a holder that passes none (https://svelte.dev/docs/svelte/$bindable, "a fallback value for
+    // when no prop is passed at all"): the disclosure then starts at `open` and keeps what the person chose.
+    expanded = $bindable(open),
     children,
   }: Props = $props();
 
   const bodyId = uniqueId('disclosure');
-  /** The state the person chose; until then the disclosure follows `open`. */
-  let toggled: boolean | null = $state(null);
-  let shown = $derived(expanded ?? toggled ?? open);
 
   /** @param next whether the folded content is shown from now on */
   function show(next: boolean): void {
-    toggled = next;
-    if (expanded !== undefined) expanded = next;
+    expanded = next;
   }
 </script>
 
 {#if heading}
   <div
-    class={['disclosure', 'disclosure--heading', shown && 'disclosure--open']}
+    class={['disclosure', 'disclosure--heading', expanded && 'disclosure--open']}
     data-testid={testId}
   >
     <svelte:element this={`h${heading}`} class="disclosure__heading" id={headingId}>
       <button
         type="button"
         class="disclosure__summary disclosure__toggle"
-        aria-expanded={shown}
+        aria-expanded={expanded}
         aria-controls={bodyId}
-        onclick={() => show(!shown)}
+        onclick={() => show(!expanded)}
       >
         <span class="disclosure__chevron"><Icon name="act.next" size={16} /></span>
         <span class="disclosure__label">{@render summary()}</span>
@@ -75,7 +74,7 @@
     <div
       class="disclosure__body"
       id={bodyId}
-      hidden={shown ? undefined : 'until-found'}
+      hidden={expanded ? undefined : 'until-found'}
       onbeforematch={() => show(true)}
     >
       {@render children()}
