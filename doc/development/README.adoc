@@ -100,8 +100,8 @@ web-mock/start.sh                    # the menu of the primary scenarios (from a
 ----
 
 The menu starts the mock with the scenario chosen, shows the list again so that the scenario can be changed without a
-restart, and ends on a `stop` entry that stops the mock and the dev server of this checkout on `AUDIT_NOTARY_WEB_PORT` (a
-dev server on another port is stopped with `web-app/stop.sh -p <port>`). Without a terminal, or with
+restart, and ends on a `stop` entry that stops the mock and the dev server of this checkout on any port it finds a
+record for. Without a terminal, or with
 `-s <name>`, `web-mock/start.sh` starts that scenario (`workshop` by default) and shows no menu. The two ports are
 `AUDIT_NOTARY_WEB_PORT` (`5173`) and `AUDIT_NOTARY_MOCK_PORT` (`7420`); `-p` of either script takes another one. Stopped
 by hand, the two are:
