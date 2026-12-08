@@ -304,7 +304,8 @@ ids of the rows (`listedDefinitions`), the question about the documents that wou
 for the dialog to be open: its content is in the page from the start), the text of a file (`typeIntoFile`, `fileSelection`)
 
 |`tests/helpers/configuration.js`
-|The addresses and paths of the configuration editor (`/settings/configuration` with its `at`, the administration paths, the deletion
+|The one way a spec opens a folded section of the form (`openSection`, `openAllSections`, `FOLDED_SECTIONS`: the eight settings
+sections start folded, and a role query or a fill does not reach a folded field), and the addresses and paths of the configuration editor (`/settings/configuration` with its `at`, the administration paths, the deletion
 of a repository), the static fixtures (the thirteen repositories and the twelve rights of the mock, the six commits of its history
 with the words of each row, the seven categories at a glance, the two expired repositories with what the entry and the question
 say of them, the day a deletion is recorded) and the shared steps: the sign-in at the editor, at the sentence of a person without
@@ -612,6 +613,9 @@ before a retirement, the dialog of a repository), that Escape closes them, the f
 opened them. A native radio button or checkbox counts with its label, a link inside a running text is no target of its
 own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 |===
+
+A row of the table may end in a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
+reload of a pass): an audit does not read what is `hidden`, so the configuration is listed twice, as it stands and with every section open.
 
 A new view gets its address in `navigation.spec.js`, its audit in `theme-readability.spec.js` and its row in `helpers/sweep-views.js`; the
 audit and the row run in the sweep target (`./mvnw verify -Pe2e-sweeps -pl web-e2e -am`), not in the default one. A new profile of
