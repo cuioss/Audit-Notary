@@ -63,7 +63,12 @@ if [ -f "$PID_FILE" ]; then
     case "$EXISTING_PID" in
         '' | *[!0-9]*) EXISTING_PID="" ;;
     esac
-    if [ -n "$EXISTING_PID" ] && kill -0 "$EXISTING_PID" 2>/dev/null; then
+    if [ -n "$EXISTING_PID" ] && dev_server_is_foreign "$EXISTING_PID"; then
+        # The record is not ours to remove or to overwrite: no second server is started over it.
+        echo "Error: $(dev_server_foreign_message "$EXISTING_PID" "$PID_FILE") Remove the file by hand if that process is not the dev server, or choose another port with -p." >&2
+        exit 1
+    fi
+    if [ -n "$EXISTING_PID" ] && dev_server_may_signal "$EXISTING_PID"; then
         dev_server_tree "$EXISTING_PID"
         if dev_server_runs_vite "$VITE_COMMAND" "${DEV_SERVER_TREE[@]}"; then
             echo "web-app dev server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"

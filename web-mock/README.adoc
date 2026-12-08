@@ -47,8 +47,10 @@ Select [1-7, q to quit] (default 1):
 
 * *The entries:* the lines of `src/main/resources/scenarios/primary.txt`, read when the script runs, so the menu cannot
   differ from the file the Java catalogue reads (`GET /mock/scenarios`); each carries the `"description"` of its scenario
-  file. Like the Java reader, the menu strips the whitespace around a line. The other profiles stay reachable by
-  `-s <name>` only. An empty line chooses `workshop`.
+  file. Like the Java reader, the menu strips the whitespace around a line, and it takes the name rule of the Java
+  catalogue (lower-case letters, digits and `-`, not starting with `-`): a line of `primary.txt` that is not a name ends
+  `start.sh` with an error instead of being listed and answered 404. The other profiles stay reachable by `-s <name>`
+  only. An empty line chooses `workshop`.
 
 * *The first choice* starts the mock in the background, as `-s <name>` does. *Every later choice* switches the running
   mock with `POST /mock/scenario` (see _Control Routes_): the sessions stay, the recorded acts are cleared, and an open
@@ -60,12 +62,13 @@ Select [1-7, q to quit] (default 1):
 * *An invalid entry* (a word, `0`, a number past the last entry) is reported and the list is shown again; it never
   chooses a scenario.
 
-* *The last entry, `stop`,* stops the mock of the port (`stop.sh -p <port>`) and, when `web-app/stop.sh` finds a dev
-  server of this checkout on `$AUDIT_NOTARY_WEB_PORT` or `5173`, stops that too and prints what it stopped; it prints
-  nothing about a dev server that does not run. Both stops are tried; the script then ends with status 1 when either
-  refused or failed, otherwise 0.
+* *The last entry, `stop`,* stops the mock of the port (`stop.sh -p <port>`) and the dev server of this checkout on
+  every port that `web-app/target/` holds a PID file for (`web-app/stop.sh -p <port>` for each), and prints what it
+  stopped; it prints nothing when no dev server has a record. Every stop is tried; the script then ends with status 1 when
+  one refused or failed, otherwise 0.
 
-* *`q` and `Ctrl-D`* end the menu and leave a running mock as it is, like a start in the background.
+* *`q` and `Ctrl-D`* end the menu and leave a running mock as it is, like a start in the background. A choice that the
+  end of the input follows without a newline is taken as that choice; the end of the input on an empty line ends the menu.
 
 * *With `-f`* the menu is shown once, before the mock starts, because a foreground mock cannot show a menu afterwards;
   it has no stop entry, and `q` starts nothing.
@@ -75,10 +78,14 @@ The menu needs `curl` for the switch, besides `lsof`, which `start.sh` already n
 them from a pipe, without a terminal, a mock or a Maven build, and records the switch request instead of sending it;
 no CI job runs it.
 
+=== PID and Log Files
+
 The PID and log files are named by the port: `web-mock/target/web-mock-<port>.pid` and
 `web-mock/target/web-mock-<port>.log`. Two mocks on two ports therefore run side by side, and `stop.sh -p <port>` stops
 the one of that port and leaves the others running; `stop.sh` refuses a PID whose command line is not the web mock. The
 sharded end-to-end run starts one mock per shard this way (`web-e2e/README.adoc`, _Running_).
+
+=== Build and Readiness
 
 `start.sh` compiles when a source is newer than the last build; the build of `web-app` then contributes its resources
 only (no Node build). On start the mock logs one line, which `start.sh` waits for:
@@ -86,6 +93,8 @@ only (no Node build). On start the mock logs one line, which `start.sh` waits fo
 ----
 WEB_MOCK-1: Web mock listening on http://127.0.0.1:7420 with scenario workshop#ready, timing REALISTIC
 ----
+
+=== Options
 
 [cols="1,1,3"]
 |===
@@ -110,8 +119,10 @@ command line (`WebMockCli`) has no menu
 |Prints the usage
 |===
 
-Without the scripts: `java -cp … de.cuioss.notary.audit.mock.cli.WebMockCli --scenario workshop`, or
-`./mvnw -pl web-mock exec:java -Dexec.args="--scenario workshop"`. From a JUnit test:
+=== Without the Scripts
+
+The mock starts without the scripts with `java -cp … de.cuioss.notary.audit.mock.cli.WebMockCli --scenario workshop`, or
+with `./mvnw -pl web-mock exec:java -Dexec.args="--scenario workshop"`. From a JUnit test:
 `try (var mock = WebMock.start("workshop", 0, Timing.ORDERED)) { … }`.
 
 == Profiles

@@ -42,7 +42,8 @@ menu_applies() {
 }
 
 # The "description" of a scenario file, read with sed (no jq). The first match is the one of the scenario itself, which
-# stands near the top of the file; q ends sed there, so a pipe to head cannot make it fail under pipefail.
+# stands near the top of the file; q ends sed there ("Branch to the end of the script and quit without starting a new
+# cycle", POSIX sed, https://pubs.opengroup.org/onlinepubs/9799919799/utilities/sed.html, Editing Commands in sed).
 menu_description() {
     sed -n \
         -e '/^[[:space:]]*"description"[[:space:]]*:/{' \
@@ -70,8 +71,11 @@ menu_load_scenarios() {
         line="${line%"${line##*[![:space:]]}"}"
         case "$line" in
             '' | '#'*) continue ;;
-            *[!A-Za-z0-9_-]*)
-                echo "Error: '$line' in $primary is not a scenario name (letters, digits, - and _)." >&2
+            # The rule of the Java catalogue (ScenarioRegistry.NAME): a lower-case letter or a digit, then those or -. The
+            # letters are spelled out: the range a-z accepted an upper-case W in this shell (observed with the test case
+            # "a name the Java catalogue does not read is refused", start-menu.test.sh).
+            -* | *[!abcdefghijklmnopqrstuvwxyz0-9-]*)
+                echo "Error: '$line' in $primary is not a scenario name (lower-case letters, digits and -, not starting with -)." >&2
                 return 1
                 ;;
         esac
@@ -138,9 +142,15 @@ menu_pick() {
     while true; do
         menu_show "$with_stop"
         printf 'Select [1-%s, q to quit] (default %s): ' "$last" "$(menu_default_index)"
+        # read returns non-zero at the end of the input (bash `help read`: "The return code is zero, unless end-of-file is
+        # encountered, ..."); observed, and pinned by start-menu.test.sh: it does so for a last line without a newline too,
+        # with the text in the variable. Such a choice is taken; the end of the input on an empty line ends the menu.
+        # The loader of primary.txt makes the same distinction.
         if ! IFS= read -r choice; then
             echo ""
-            return 2
+            if [ -z "$choice" ]; then
+                return 2
+            fi
         fi
         choice="${choice//[[:space:]]/}"
         case "$choice" in
@@ -201,25 +211,29 @@ menu_switch_scenario() {
     echo "The mock now runs the scenario '${active:-$name}' (sessions kept, acts cleared)."
 }
 
-# menu_stop_servers <mock dir> <mock port> <web-app dir>: stops the mock of that port (<mock dir>/stop.sh) and, when the
-# web-app directory holds a PID file for the dev server on its web port (AUDIT_NOTARY_WEB_PORT, default 5173, written
-# without leading zeros as web-app/start.sh writes it), that dev server too (<web-app dir>/stop.sh); nothing is printed about
-# a dev server that does not run. Both stops are tried; returns 1 when either refused or failed.
+# menu_stop_servers <mock dir> <mock port> <web-app dir>: stops the mock of that port (<mock dir>/stop.sh) and the dev
+# server of every port the web-app directory holds a PID file for (target/web-app-<port>.pid, the name web-app/start.sh
+# gives it: a port from 1 to 65535 without leading zeros), each with <web-app dir>/stop.sh -p <port>; nothing is printed about a dev
+# server that has no PID file. Every stop is tried; returns 1 when one refused or failed.
 menu_stop_servers() {
     local mock_dir="$1" mock_port="$2" app_dir="$3" result=0
-    local web_port="${AUDIT_NOTARY_WEB_PORT:-5173}"
-    case "$web_port" in
-        '' | *[!0-9]*) ;;
-        *)
-            while [ "${#web_port}" -gt 1 ] && [ "${web_port#0}" != "$web_port" ]; do
-                web_port="${web_port#0}"
-            done
-            ;;
-    esac
+    local file web_port
     "$mock_dir/stop.sh" -p "$mock_port" || result=1
-    if [ -f "$app_dir/target/web-app-$web_port.pid" ]; then
+    for file in "$app_dir"/target/web-app-*.pid; do
+        if [ ! -f "$file" ]; then
+            continue
+        fi
+        web_port="${file##*/web-app-}"
+        web_port="${web_port%.pid}"
+        case "$web_port" in
+            '' | 0* | *[!0-9]*) continue ;;
+        esac
+        # stop.sh refuses what is no port (1 to 65535) with status 2; a file of that name is no record of a dev server.
+        if [ "${#web_port}" -gt 5 ] || [ "$web_port" -gt 65535 ]; then
+            continue
+        fi
         "$app_dir/stop.sh" -p "$web_port" || result=1
-    fi
+    done
     return "$result"
 }
 

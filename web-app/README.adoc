@@ -359,7 +359,9 @@ web-app/stop.sh -p 5200            # stops the dev server on port 5200 only
 
 * *`start.sh`* refuses a port that is already in use, and reports a dev server that already runs on its port. A recorded
   PID that is alive but is not the dev server of this checkout is a stale record: `start.sh` says so, removes the record
-  and starts; it never touches that process. It waits until Vite prints its `Local:` address, or until a process of the
+  and starts; it never touches that process. A recorded PID of a live process that this user may not signal (a process
+  of another user) is none of its business either: `start.sh` says so, leaves the record alone, starts nothing and ends
+  with status 1. It waits until Vite prints its `Local:` address, or until a process of the
   tree it started listens on the port (a listener of another process does not count), for 30 s at most; then it prints the
   address, the PID, the log and the stop command. When the server exits it ends with the tail of the log and removes the
   record; when the 30 s pass with the server still running, it says so and names the stop command, and keeps the record. It
@@ -367,15 +369,21 @@ web-app/stop.sh -p 5200            # stops the dev server on port 5200 only
 
 * *`stop.sh`* sends TERM to the whole tree, and sends KILL to what is left after 5 s. It refuses a PID whose tree holds no
   dev server of this checkout, and leaves that process running. Without a PID file it reports that no dev server runs; a
-  PID file with a stale PID (or none) is reported and removed.
+  PID file with a stale PID (a process that does not exist) or none is reported and removed. A PID of a live process that
+  this user may not signal (a process of another user) is reported as such, is never signalled, and its record stays; the
+  script ends with status 1.
 
-* *The stop entry of the mock's menu* (`web-mock/README.adoc`, _Scenario Menu_) calls `stop.sh` for the dev server of this
-  checkout on `$AUDIT_NOTARY_WEB_PORT` or `5173`.
+* *The stop entry of the mock's menu* (`web-mock/README.adoc`, _Scenario Menu_) calls `stop.sh -p <port>` for the dev
+  server of this checkout on every port that `web-app/target/` holds a PID file for.
 
 The test `bash web-app/scripts/dev-server.test.sh` covers both scripts with stand-in processes (no PID file, a stale PID, a
-PID that is not the dev server, the Vite of another checkout, a path that only ends in the path of this checkout, `vitest`,
-a process that is not `node`, the stop of a whole tree, the escalation to KILL, another port, a missing `node_modules`, an
-invalid port, the start with a recorded foreign PID and with leading zeros). It needs no Vite and no npm, and no CI job runs it.
+PID that is not the dev server, a live process of another user (PID 1, which the test user may not signal; skipped when it
+may), the Vite of another checkout, a path that only ends in the path of this checkout, `vitest`, a process that is not
+`node`, the stop of a whole tree, the escalation to KILL, another port, a missing `node_modules`, an invalid port, the start
+with a recorded foreign PID and with leading zeros). It needs no Vite and no npm, and no CI job runs it. Its temporary
+directory is below `.plan/temp/` of the repository.
+
+== Build and Test with Maven
 
 Maven runs the build, the tests (`npm run test:ci`), the lint and the type check (`frontend-maven-plugin`) and packages `build/` under
 `META-INF/resources`; the profiles `coverage` and `sonar` run `test:coverage`. A single test file: `npx vitest run <path>`. Before a
