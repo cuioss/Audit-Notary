@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-23",
+  "slug": "residue-fixes",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-23-residue-fixes",
+  "pr": "125",
+  "landing": "landings/PLAN-23.md",
+  "seq": 23
+}
