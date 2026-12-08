@@ -53,14 +53,14 @@ case "$PID" in
         exit 0
         ;;
 esac
-if ! dev_server_pid_exists "$PID"; then
+if dev_server_is_foreign "$PID"; then
+    echo "Error: $(dev_server_foreign_message "$PID" "$PID_FILE") Remove the file by hand if that process is not the dev server." >&2
+    exit 1
+fi
+if ! dev_server_may_signal "$PID"; then
     echo "web-app dev server is not running on port $PORT (stale PID $PID)."
     rm -f "$PID_FILE"
     exit 0
-fi
-if ! dev_server_may_signal "$PID"; then
-    echo "Error: $(dev_server_foreign_message "$PID" "$PID_FILE") Remove the file by hand if that process is not the dev server." >&2
-    exit 1
 fi
 
 dev_server_tree "$PID"

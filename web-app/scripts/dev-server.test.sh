@@ -18,8 +18,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Temporary files belong under .plan/temp/ of the repository (AGENTS.md, Temporary Files); TMPDIR is not consulted, which
-# on macOS always names the system temp directory.
+# Temporary files belong under .plan/temp/ of the repository (AGENTS.md, Temporary Files); TMPDIR is not consulted.
 TEMP_ROOT="$APP_DIR/../.plan/temp"
 mkdir -p "$TEMP_ROOT"
 TEST_DIR="$(cd "$(mktemp -d "$TEMP_ROOT/dev-server-test.XXXXXX")" && pwd -P)"
@@ -81,7 +80,8 @@ assert_alive() {
     fi
 }
 
-# For a process that this user may not signal, kill -0 cannot tell alive from gone; ps -p lists it when it exists.
+# ps -p lists a process that exists, whoever owns it (see the header of scripts/dev-server.sh); kill -0 is no witness for a
+# process that this user may not signal.
 assert_alive_by_ps() {
     CHECKS=$((CHECKS + 1))
     if [ -z "$(ps -p "$1" -o pid= 2>/dev/null)" ]; then
@@ -262,6 +262,19 @@ if [ "$FOREIGN_LIVE_REAL" = true ]; then
     assert_alive_by_ps "$FOREIGN_LIVE_PID"
     rm -f "$PID_FILE"
 fi
+
+CURRENT_CASE='a ps that cannot answer is not read as the absence of the process: the record stays'
+FAILING_PS="$TEST_DIR/failing-ps"
+mkdir -p "$FAILING_PS"
+printf '#!/usr/bin/env bash\nexit 2\n' >"$FAILING_PS/ps"
+chmod +x "$FAILING_PS/ps"
+echo "$PLAIN_PID" >"$PID_FILE"
+run env PATH="$FAILING_PS:$PATH" "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "1"
+assert_not_contains "$RUN_OUTPUT" "stale"
+assert_file "$PID_FILE"
+assert_alive "$PLAIN_PID"
+rm -f "$PID_FILE"
 
 CURRENT_CASE='the Vite of another checkout is refused too'
 OTHER="$TEST_DIR/other"

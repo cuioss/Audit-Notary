@@ -23,9 +23,14 @@
 # (`command=`) suppresses the header line ("If all keywords have empty header texts, no header line is written." in the
 # macOS ps(1); "If all column headers are empty (ps -o pid= -o comm=) then the header line will not be output." in the Linux
 # one; POSIX says the same, https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ps.html, STDOUT).
-# `ps -p <pid> -o pid=` prints a line for a process that exists, whoever owns it, and nothing for one that does not (observed on
-# macOS, PID 1 as a normal user and an unused PID); `kill -0 <pid>` fails for both a process that does not exist and a live
-# process of another user (observed on macOS: "operation not permitted" for PID 1), so the two are told apart by the output of ps.
+# `kill -0 <pid>` is the null signal: "If sig is 0 (the null signal), error checking is performed but no signal is actually
+# sent" (POSIX kill(), https://pubs.opengroup.org/onlinepubs/9799919799/functions/kill.html, DESCRIPTION; the kill utility
+# performs actions equivalent to kill(), https://pubs.opengroup.org/onlinepubs/9799919799/utilities/kill.html, DESCRIPTION).
+# It fails for a PID with no process ([ESRCH]: "No process or process group can be found corresponding to that specified by
+# pid") and for a process the caller may not signal ([EPERM]: "The process does not have permission to send the signal to any
+# receiving process", section ERRORS), and the shell reports one failure status for both. The two are told apart by
+# `ps -p <pid> -o pid=`, which lists a process that exists (-p selects by process ID, as above; observed on macOS for PID 1
+# as a normal user, and nothing for an unused PID, with status 1).
 
 # dev_server_normalize_port <value>: prints the port in its canonical decimal form (no leading zeros), which keys the PID
 # file and is what src/lib/ports.ts reads, and returns 0; anything that is not an integer from 1 to 65535 is reported on
@@ -96,15 +101,28 @@ dev_server_runs_vite() {
     return 1
 }
 
-# dev_server_pid_exists <pid>: whether a process with that ID exists, owned by this user or not (ps lists it).
+# dev_server_pid_exists <pid>: whether a process with that ID exists, owned by this user or not: ps lists it, or ps could
+# not answer (it did not run, or ended with a status above 1: status 1 with no output is "no such process" on macOS, where
+# it was observed), so that a failed inspection is never read as the absence of the process.
 dev_server_pid_exists() {
-    [ -n "$(ps -p "$1" -o pid= 2>/dev/null || true)" ]
+    local listed status=0
+    listed="$(ps -p "$1" -o pid= 2>/dev/null)" || status=$?
+    [ -n "$listed" ] || [ "$status" -gt 1 ]
 }
 
-# dev_server_may_signal <pid>: whether `kill -0 <pid>` succeeds, which it did not for PID 1 as a normal user on macOS. It
-# fails for a process that does not exist as well, so ask dev_server_pid_exists first.
+# dev_server_may_signal <pid>: whether `kill -0 <pid>` succeeds. It fails for a process that does not exist as well.
 dev_server_may_signal() {
     kill -0 "$1" 2>/dev/null
+}
+
+# dev_server_is_foreign <pid>: whether the process exists and this user may not signal it. The existence is asked again
+# after the signal check failed, so that a process that ended in between is no foreign one.
+dev_server_is_foreign() {
+    dev_server_pid_exists "$1" || return 1
+    if dev_server_may_signal "$1"; then
+        return 1
+    fi
+    dev_server_pid_exists "$1"
 }
 
 # dev_server_foreign_message <pid> <pid file>: the sentence for a recorded PID of a live process that this user may not signal.

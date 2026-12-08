@@ -20,8 +20,7 @@ SCENARIOS_DIR="$MOCK_DIR/src/main/resources/scenarios"
 # shellcheck source=start-menu.sh
 . "$SCRIPT_DIR/start-menu.sh"
 
-# Temporary files belong under .plan/temp/ of the repository (AGENTS.md, Temporary Files); TMPDIR is not consulted, which
-# on macOS always names the system temp directory.
+# Temporary files belong under .plan/temp/ of the repository (AGENTS.md, Temporary Files); TMPDIR is not consulted.
 TEMP_ROOT="$MOCK_DIR/../.plan/temp"
 mkdir -p "$TEMP_ROOT"
 TEST_DIR="$(mktemp -d "$TEMP_ROOT/start-menu-test.XXXXXX")"
