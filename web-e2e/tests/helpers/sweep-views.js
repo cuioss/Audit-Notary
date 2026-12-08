@@ -14,8 +14,8 @@
  * - `ready` is optional: the test id of a part that the view draws only after its own request is answered (the view test id
  *   is there before). The passes wait for it before they audit, so that the part is not left out.
  * - `reveal` is optional: a step `(page) => Promise` that every pass runs once the page is drawn, to show what the page folds
- *   away (the sections of the configuration form). An audit does not read what is `hidden`, so a row that folds is listed
- *   twice: as it stands and with everything revealed.
+ *   away (the sections of the configuration form). A row that folds is listed twice, as it stands and with everything
+ *   revealed, so that the passes look at the folded page and at the page with every part shown.
  */
 import { openAllSections } from './configuration.js';
 

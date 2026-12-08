@@ -87,7 +87,9 @@
     /**
      * Whether the titled sections at the top of the form fold behind their heading and start folded (the configuration page:
      * eight settings sections behind their headings). A section that shows an error opens itself; a table, an untitled
-     * section and a nested section are not folded. Off by default: every other form shows its sections open.
+     * section and a nested section are not folded. Off by default: every other form shows its sections open. A section folds
+     * as a heading of its level, so the form needs a `headingLevel` of 2 or more (a heading of level 1 is the page's own); with
+     * a lower one the sections are drawn open.
      */
     foldSections?: boolean;
     /** The reading services, replaced in tests. */
@@ -200,8 +202,15 @@
         if (folds.get(place) === open) folds.delete(place);
       };
     },
-    hasMissingWithin: (pointer) =>
-      showMissing && missing.some((place) => isWithin(pointer, place)),
+    problemsWithin: (pointer) =>
+      [
+        ...placed
+          .filter((error) => error.place !== null && isWithin(pointer, error.place))
+          .map((error) => `${error.place} ${error.code}`),
+        ...(showMissing
+          ? missing.filter((place) => isWithin(pointer, place)).map((place) => `${place} missing`)
+          : []),
+      ].join('\n'),
     get showMissing() {
       return showMissing;
     },

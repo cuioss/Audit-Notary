@@ -293,6 +293,25 @@ describe('SchemaForm: the titled sections at the top fold when asked (foldSectio
     expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('opens a folded section again when a later verdict adds or changes an error while another one stays', async () => {
+    const { rerender } = renderFolding();
+    await rerender({ errors: [{ pointer: '/beta/other', code: 'MAX_LENGTH' }] });
+    await fireEvent.click(toggle('beta'));
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+    // The first error stands and a second one comes with the next verdict: the section shows it.
+    await rerender({
+      errors: [
+        { pointer: '/beta/other', code: 'MAX_LENGTH' },
+        { pointer: '/beta/other', code: 'PATTERN' },
+      ],
+    });
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.click(toggle('beta'));
+    // An error that changes its code is a new error as well.
+    await rerender({ errors: [{ pointer: '/beta/other', code: 'REQUIRED' }] });
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('opens the sections around a field before it takes the focus, and the focus is the field, not the toggle', () => {
     const { component } = renderFolding();
     expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');

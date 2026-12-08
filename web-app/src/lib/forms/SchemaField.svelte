@@ -92,15 +92,20 @@
    * pointers), so that a save, a reload of the value and a change in another section leave it as the person left it.
    */
   let opened = $state(false);
-  /** Whether something the person must see stands in the section: an error at a field or below it, or a mandatory field empty. */
-  let showsProblem = $derived(
-    form.hasErrorWithin(node.pointer) || form.hasMissingWithin?.(node.pointer) === true,
-  );
+  /** What the person must see in the section: its errors and its mandatory fields that are empty, as one text (empty: nothing). */
+  let problems = $derived(form.problemsWithin?.(node.pointer) ?? '');
 
-  // A folded section opens itself when an error appears in it and stays as it is when the error goes. A section the person
-  // folded again is opened by nothing but a new error.
+  /** The problems of the section the last time they were read (not reactive: only the effect below reads it). */
+  let knownProblems = new Set<string>();
+
+  // A folded section opens itself when a problem appears in it that it did not show a moment before (a new error, an error
+  // that changed its code), and stays as it is when problems go: a correction of one field of several does not open a section
+  // the person folded again. The same problems read again are the same text and run nothing.
   $effect(() => {
-    if (folded && showsProblem) opened = true;
+    const now = problems === '' ? [] : problems.split('\n');
+    const appeared = now.some((line) => !knownProblems.has(line));
+    knownProblems = new Set(now);
+    if (folded && appeared) opened = true;
   });
 
   // The form opens this section to take the focus to a field in it.

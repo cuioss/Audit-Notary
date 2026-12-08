@@ -42,8 +42,12 @@ export interface FormContext {
    * @returns the call that tells that the section is gone
    */
   registerFold?(place: string, open: () => void): () => void;
-  /** @returns whether the mandatory field at the pointer, or one below it, is empty and the form has been asked to say so */
-  hasMissingWithin?(pointer: string): boolean;
+  /**
+   * @returns what a folded section has to show at a pointer: its errors (place and code of each) and the mandatory fields
+   * below it that are empty while the form says so, as one text that is empty when there is nothing and is the same text
+   * for the same problems, so that a section opens itself when the text changes and not when the same problem is read again
+   */
+  problemsWithin?(pointer: string): string;
   /** @returns the value of the field at a pointer into this context's value */
   valueAt(pointer: string): unknown;
   /**

@@ -194,7 +194,8 @@ export function setting(page, pointer) {
 
 /**
  * The eight settings sections of the form, which start folded behind their headings (the tables of the form are no section).
- * A field of one of them cannot be acted on, and an axe pass does not read it, while its section is folded.
+ * A spec of this suite finds no field of a section by a role query and cannot fill it while its section is folded (the first
+ * desktop run of the fold failed on exactly that), so a spec opens the section first.
  */
 export const FOLDED_SECTIONS = [
   '/step-up',
@@ -213,8 +214,9 @@ export const FOLDED_SECTIONS = [
  *
  * @param page the page
  * @param pointer the JSON Pointer of the section (`/drafts`) or of a field below it (`/drafts/expiry`)
- * @param options `quietly` opens it with a click event that moves no focus: a keyboard pass that follows starts its Tab walk
- * where a pointer click left the focus start, so it would skip everything before the section
+ * @param options `quietly` opens it with a click event that moves no focus: after a click on the toggle, the Tab walk of the
+ * keyboard sweep (`walkWithTab`) began behind that toggle and reached none of the controls before it (seen in the first run of
+ * the sweep row with every section open)
  */
 export async function openSection(page, pointer, { quietly = false } = {}) {
   const section = `/${pointer.split('/')[1]}`;

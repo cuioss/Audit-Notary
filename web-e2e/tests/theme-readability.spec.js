@@ -3741,8 +3741,8 @@ const CONFIGURATION_STATES = [
     'configuration-sheet',
     async () => {},
   ]),
-  // The eight settings sections start folded and an axe pass skips what is `hidden`: the page is audited with every section
-  // open as well, so that the fields of the sections are read in both themes and both languages.
+  // The eight settings sections start folded: the page is audited with every section open as well, so that the fields of
+  // the sections are audited in both themes and in both languages.
   inGermanToo([
     'the configuration with every section open',
     'config-admin',

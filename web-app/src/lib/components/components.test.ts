@@ -1072,10 +1072,32 @@ describe('Disclosure as a section heading (design question 18)', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true');
     await fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    // A search of the page opens it again, through the same state.
+    // The `beforematch` event of its body opens it again, through the same state.
     const body = document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
     await fireEvent(body, new Event('beforematch', { bubbles: true }));
     expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('tells a holder that binds its state what the person chose, by the toggle and by `beforematch`', async () => {
+    const told: boolean[] = [];
+    // The props of a binding, as the compiler writes them for `bind:expanded`: a getter and a setter.
+    render(Disclosure, {
+      heading: 2,
+      get expanded() {
+        return told.at(-1) ?? false;
+      },
+      set expanded(next: boolean) {
+        told.push(next);
+      },
+      summary: textSnippet('Bound'),
+      children: textSnippet('Shown'),
+    });
+    const button = screen.getByRole('button', { name: 'Bound' });
+    await fireEvent.click(button);
+    expect(told).toEqual([true]);
+    const body = document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
+    await fireEvent(body, new Event('beforematch', { bubbles: true }));
+    expect(told).toEqual([true, true]);
   });
 
   it('starts open on request and stays the native details without a heading', () => {
