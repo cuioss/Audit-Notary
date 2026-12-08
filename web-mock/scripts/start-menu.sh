@@ -213,7 +213,7 @@ menu_switch_scenario() {
 
 # menu_stop_servers <mock dir> <mock port> <web-app dir>: stops the mock of that port (<mock dir>/stop.sh) and the dev
 # server of every port the web-app directory holds a PID file for (target/web-app-<port>.pid, the name web-app/start.sh
-# gives it: the port without leading zeros), each with <web-app dir>/stop.sh -p <port>; nothing is printed about a dev
+# gives it: a port from 1 to 65535 without leading zeros), each with <web-app dir>/stop.sh -p <port>; nothing is printed about a dev
 # server that has no PID file. Every stop is tried; returns 1 when one refused or failed.
 menu_stop_servers() {
     local mock_dir="$1" mock_port="$2" app_dir="$3" result=0

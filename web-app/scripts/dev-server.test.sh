@@ -232,10 +232,10 @@ assert_alive "$PLAIN_PID"
 assert_file "$PID_FILE"
 
 # A live process that this user may not signal. The test cannot create one (no second user, no privilege), so it takes the
-# process that is there on every machine this was run on and that belongs to another user: PID 1, which is root's (observed
-# on macOS, where it is launchd). As root, or where PID 1 is the test user's own (some containers), kill -0 on it succeeds: the test has no
-# process of another user to run against, a signalable process of its own would not exercise the case, so the case is
-# skipped and the test says so on standard error.
+# process of another user that the test can count on: PID 1, which is root's (observed on macOS, where it is launchd).
+# Where this user may signal PID 1 (as root, for one), kill -0 on it succeeds: the test has no process of another user to
+# run against, and a signalable process of its own would not exercise the case, so the case is skipped and the test
+# says so on standard error.
 FOREIGN_LIVE_PID=1
 FOREIGN_LIVE_REAL=true
 if kill -0 "$FOREIGN_LIVE_PID" 2>/dev/null; then

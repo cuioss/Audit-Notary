@@ -66,7 +66,7 @@ if [ -f "$PID_FILE" ]; then
     if [ -n "$EXISTING_PID" ] && dev_server_pid_exists "$EXISTING_PID"; then
         if ! dev_server_may_signal "$EXISTING_PID"; then
             # The record is not ours to remove or to overwrite: no second server is started over it.
-            echo "Error: $(dev_server_foreign_message "$EXISTING_PID" "$PID_FILE") Remove the file by hand once that process is gone, or choose another port with -p." >&2
+            echo "Error: $(dev_server_foreign_message "$EXISTING_PID" "$PID_FILE") Remove the file by hand if that process is not the dev server, or choose another port with -p." >&2
             exit 1
         fi
         dev_server_tree "$EXISTING_PID"
