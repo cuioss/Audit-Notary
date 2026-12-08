@@ -179,7 +179,7 @@ the default job of a manual run does not carry it and fails the run like the swe
 sweep step continues on error (`continue-on-error`: a failed step does not fail the job,
 https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepscontinue-on-error[GitHub
 Docs: workflow syntax]), so the job summary with the failing tests, one warning annotation per failing test and the
-artifact `e2e-sweeps-<target>` with `sweep-result.json` are written whenever the job gets as far as its checkout (a failed
+artifact `e2e-sweeps-<target>` with `sweep-result.json` are written whenever the checkout of the job succeeds (a failed
 checkout leaves no report script and no artifact, and the last step then fails the job for the missing result), one artifact
 for each job (`e2e-sweeps-sweeps` and `e2e-sweeps-default` on a push); the artifact is kept 30 days
 (https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-custom-artifact-retention-period[GitHub
