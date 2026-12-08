@@ -27,7 +27,8 @@
     /**
      * The state of a disclosure with `heading` that its holder keeps (`bind:expanded`): the holder can open it, for an error
      * that must not stay hidden, and reads what the person chose. Absent, the disclosure keeps its own state, which starts at
-     * `open`.
+     * `open`. A holder that binds it passes a value other than `undefined` (https://svelte.dev/docs/svelte/$bindable: with a
+     * fallback value, "the parent must pass a value other than `undefined` if it uses `bind:`").
      */
     expanded?: boolean;
     /** The folded content. */
@@ -41,7 +42,8 @@
     testId,
     headingId,
     // The fallback is the state of a holder that passes none (https://svelte.dev/docs/svelte/$bindable, "a fallback value for
-    // when no prop is passed at all"): the disclosure then starts at `open` and keeps what the person chose.
+    // when no prop is passed at all"): the disclosure then starts at `open`. That the person's choice is kept after it, for a
+    // holder that does not bind, rests on the `Disclosure` tests of `components.test.ts`, not on that page.
     expanded = $bindable(open),
     children,
   }: Props = $props();
