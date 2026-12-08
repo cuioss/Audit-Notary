@@ -180,12 +180,15 @@ scripts (the operator's word: do not forget to update the documentation).
   - verdict: corroborated | checked_at: 0c3798103ba72c9abc5cfd22056aef2aac7a4171 | by: quality-improvements/decompose | rescoped: n/a | evidence: doc/development/README.adoc:93-101 three-command block, web-mock/README.adoc:18-22 usage block, web-app/README.adoc:302 npm run dev, read at 0c37981
 - HYPOTHESIS: `POST /mock/scenario` accepts `{"scenario": "name"}` for the six primary names and answers with a body the
   script can read for success or refusal — confirm/refute at `MockEngine.java` § `switchScenario` and its test (verify-at-outline).
+  - verdict: corroborated | checked_at: ffe10755f00423712e72f5f899dcd2cf34bbce7a | by: quality-improvements/analyze | rescoped: n/a | evidence: MockEngine.java:657-680 switchScenario reads the scenario field, answers 200 with the state body, 404 MOCK_UNKNOWN_SCENARIO, 422 MOCK_INVALID_SCENARIO, 422 REQUIRED for a blank name; re-read by the orchestrator and by the three-layer leaf
 - HYPOTHESIS: the `npm run dev` process tree can be found and stopped from the PID the script records (npm, then node, then
   Vite as children), and the Vite process's command line names `vite` and the checkout — confirm/refute by starting it once and
   reading `ps` (verify-at-outline; the mock's guard pattern `*WebMockCli*` has no counterpart yet).
+  - verdict: unverifiable | checked_at: ffe10755f00423712e72f5f899dcd2cf34bbce7a | by: quality-improvements/analyze | rescoped: n/a | evidence: the real npm to node to Vite process tree and its command line are shown only by a run: the lane's progress file lines 9 and 13 report node <checkout>/web-app/node_modules/.bin/vite under PID 74427 (npm) on macOS, and dev-server.sh:65-76 matches that shape, but no reading settles it and the orchestrator did not start a dev server
 - HYPOTHESIS: no other file in the repository starts the dev server by a script that this plan would shadow
   (`web-e2e/scripts/` start Vite themselves) — confirm/refute by searching `web-e2e/scripts`, `web-e2e/playwright.config.js`
   and `.claude/skills/` for `vite` and `npm run dev` (verify-at-outline).
+  - verdict: corroborated | checked_at: ffe10755f00423712e72f5f899dcd2cf34bbce7a | by: quality-improvements/analyze | rescoped: n/a | evidence: grep over web-e2e/scripts, web-e2e/playwright.config.js and .claude/skills at ffe1075: web-e2e/playwright.config.js:89 and .claude/skills/execute-plan/scripts/e2e.sh:42 start Vite by npm run dev themselves, .claude/skills/audit-notary-design/SKILL.md:455 shows the manual command; no file calls or is shadowed by web-app/start.sh
 - Verify-first clause: before it writes the menu, the plan reads `web-mock/start.sh`, `web-mock/stop.sh`, the reference menu and
   `switchScenario`, and before the web-app scripts it runs `npm run dev` once by hand and reads the process tree and the
   readiness line. A premise that no longer holds is reported, not worked around.

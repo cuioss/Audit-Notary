@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-20",
-  "slug": "dev-start-stop",
+  "id": "PLAN-21",
+  "slug": "dev-scripts-fixes",
   "workstream": "WS-01",
   "status": "staged",
   "lane": "runbook",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 20
+  "seq": 21
 }
