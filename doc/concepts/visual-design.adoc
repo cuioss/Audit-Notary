@@ -253,8 +253,9 @@ with `aria-expanded` and `aria-controls`; the folded content stays in the page a
 knows the value a search of the page or a link into it opens the section (the `beforematch` event), as it opens a native
 `<details>`. A browser that does not know it reads the attribute as plain `hidden` and keeps the section folded until its
 button opens it; MDN's browser-compat-data (`html/global_attributes.json`, `hidden.until-found`) lists Chrome and Edge 102,
-Firefox 148 and Safari 26.2 (partial), so it is a progressive enhancement (_Open Questions_). The configuration form is the one
-user: `SchemaForm` with `foldSections` folds the eight titled settings sections at its top this way and starts them folded; a
+Firefox 148 and Safari 26.2 (partial), so it is a progressive enhancement (_Open Questions_). The category editor folds the
+definition form of a document type behind one such heading (`CategoryEditorView`, `heading={2}`); the configuration form is
+another user: `SchemaForm` with `foldSections` folds the eight titled settings sections at its top this way and starts them folded; a
 section that shows an error opens itself, and an act that leads to a field (a line of the violations) opens the sections around it
 first. A mark beside a field
 (*Retired*, *Not found*, *Unknown person*) is part of the field's description (`aria-describedby`), in `TextField`, `Select` and every picker built on them.

@@ -146,6 +146,7 @@ import {
   saveAnswered,
   setting,
   tableOf,
+  toggleOf,
   typeMaxAge,
 } from './helpers/configuration.js';
 
@@ -2565,7 +2566,7 @@ test.describe('at 390 px', () => {
     }
     // The heading of a folded section is a target of the phone size and stays inside the screen, folded and open.
     for (const section of FOLDED_SECTIONS) {
-      const toggle = page.locator(`section[data-pointer="${section}"] .disclosure__toggle`);
+      const toggle = toggleOf(page, section);
       await toggle.scrollIntoViewIfNeeded();
       await expectTarget(toggle);
       await expectInsideScreen(toggle);

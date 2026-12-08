@@ -269,6 +269,10 @@
         revealed = true;
       }
     }
+    // The opened sections must be in the page before the field is looked up below: `flushSync` draws the pending updates now
+    // ("Synchronously flush any pending updates", https://svelte.dev/docs/svelte/svelte#flushSync, read 2026-12-08). That
+    // page names no place the function may not be called from, so none is claimed here. The only caller that folds anything,
+    // `ConfigurationView.jump`, calls from a button handler, and no other place is tested.
     if (revealed) flushSync();
     let current = pointer;
     while (true) {

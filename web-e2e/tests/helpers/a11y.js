@@ -45,7 +45,11 @@ export async function useTheme(page, theme) {
 /** The target size of a phone control in pixels (AUN-WEB-2), less the rounding of a box. */
 export const PHONE_TARGET = 43.5;
 
-/** The width of the phone the sweep pass uses (the Pixel 7 of the `phone` project). */
+/**
+ * The viewport of the phone pass of the accessibility sweep, which runs in the `sweeps` project at 390 px with touch
+ * emulation (`a11y-sweep.spec.js`, the block `the phone, 390 px`); the Pixel 7 is the device of the `phone` project, which
+ * runs `mobile.spec.js` only.
+ */
 export const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 /**

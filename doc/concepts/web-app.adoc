@@ -471,8 +471,9 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   place of the act, so their slowest tests fell from 22.5 and 19.2 s to 3.1 and 7.5 s and the limit of a test came down from 20 s to
   15 s (`doc/development/README.adoc`, _The slowest Vitest files_). The accessibility sweep is not part of the default end-to-end
   run: it runs in the sweep target of its own (`-Pe2e-sweeps`), on demand and in the workflow E2E Sweeps after a merge on `main`
-  that changes the web code, where the target took 39 min 10 s at two shards on CI (`doc/development/README.adoc`, _End-to-end
-  suite_, _Measured on CI_). Its phone
+  that changes the web code, where the shards of the target took 28 min 46 s of wall time at two shards on CI (push run
+  `48094361024`, read on 2026-12-08; the span of the job was 30 min 29 s, and the earlier push runs took longer:
+  `doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). Its phone
   pass runs at 390 px with touch emulation in the sweep project, not in the phone project (165).
 . The password is named where the person types it: the field label *Password* of the local login and of the identity dialog and the
   help and error text that go with it (166). A right is *Recht* in German and *Prüfung* is both the state in the workflow and the
