@@ -1,4 +1,4 @@
-# PLAN-01: Dialogs save on Cmd+S / Ctrl+S, Return stays free for text areas
+# PLAN-01: Dialogs save on Cmd+S / Ctrl+S, Return stays free for text areas, a changed dialog asks before it closes
 
 epic: ui-extensibility
 workstream: WS-01
@@ -20,6 +20,10 @@ notion of a save act: each host draws its own Cancel and Apply row. After this p
 that act on Cmd+S (macOS) / Ctrl+S (other systems), implemented once in `Dialog`, while Return keeps its native meaning
 (a line break in a text area). Every dialog is analysed, every one with a save act opts in, the documentation says so,
 and tests pin it.
+
+The owner answered on 2026-12-08 (question raised by the orchestrator: "Should a dialog with changes ask before it
+closes?"): **"Yes"**. Today Escape closes a dialog through the native `close` event and a row editor's copy is dropped
+without a word. After this plan a dialog that holds changes asks before it closes, however it is closed.
 
 ## Deliverables
 
@@ -79,6 +83,20 @@ and tests pin it.
    `web-app/README.adoc`, `web-e2e/README.adoc` and `.claude/skills/`).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+5. **A changed dialog asks before it closes** (owner, 2026-12-08). `Dialog` learns whether its host holds changes (a
+   `dirty` flag or a callback the host passes; the shape is the plan's, kept in `Dialog`). While a dialog holds changes,
+   Escape, the close button and Cancel do not close it at once: the dialog asks whether to discard the changes, in the
+   app's own confirmation (the wording and the shape — a second stacked dialog or an inline confirmation inside the
+   dialog — decided in the design skill's critique loop, following the leave guard `documents/LeaveGuard.svelte` and its
+   texts where they fit). Keep editing is the default focus; discarding closes. The native `cancel` event is the hook for
+   Escape (MDN, `HTMLDialogElement: cancel event` — the plan cites what it read, including how browsers treat a second
+   Escape). A dialog without changes closes at once, as today. The hosts that opt into the save key (deliverable 2) pass
+   their change state: the row editor (`touched`, `RowEditor.svelte`), the threat editor, the countermeasure and
+   evidence editors, the new-category dialog. Tests: Escape on a changed dialog asks and keeps it open, "discard" closes,
+   "keep editing" returns the focus to where it was, an unchanged dialog closes at once, the save key on a changed dialog
+   saves without asking; one end-to-end check in the spec of deliverable 3. Documentation in the pages of deliverable 4.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -94,7 +112,7 @@ and tests pin it.
 - Every visible text is a catalogue key in both `messages_en.properties` and `messages_de.properties` (German written,
   not translated); `npm run lint`, `npm run check` and `catalogue.test.ts` pass.
 - No dependency (no hotkey library); the owner's approval is required for any.
-- At most 100 files in the pull request (the plan changes about 25). Builds through the registered build server.
+- At most 100 files in the pull request (the plan changes about 30). Builds through the registered build server.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on. The plan hands the pull request to
   the merge queue only when the checks are green, no thread is open and `coderabbit` has reviewed THE HEAD THAT IS
   MERGED, read at the provider (`coveredCommitId` of CodeRabbit's summary equals the merged head). If it has not, the
@@ -114,7 +132,9 @@ and tests pin it.
 - No danger act runs on the save key (a test per host that has one shows that the key does nothing there).
 - `npm run lint`, `npm run check` and `npx vitest run --coverage` of `web-app` pass with the coverage thresholds; the
   declared end-to-end subset passes; the sweeps are left to CI after the merge and the pull request says so.
-- The four documents of deliverable 4 state the save key, and the agreement read finds no page that says otherwise.
+- The four documents of deliverable 4 state the save key and the question before a changed dialog closes, and the
+  agreement read finds no page that says otherwise.
+- The tests of deliverable 5 fail at `9a4ceb5` (a changed dialog closes on Escape there) and pass at the head.
 - The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
 
 ## Claim Labels
@@ -164,14 +184,14 @@ and tests pin it.
 - OBSERVED: `doc/specification/web-app.adoc`
 - OBSERVED: `web-app/README.adoc`
 - OBSERVED: `.claude/skills/audit-notary-design/SKILL.md`
+- HYPOTHESIS: `web-app/src/lib/documents/LeaveGuard.svelte` (verify-at-outline: only if its texts or shape are shared with the dialog's question)
 
 ## Dependencies and Sequencing
 
 - Depends on: none
 - Overlaps with: PLAN-06 (`ThreatTable.svelte`, `CountermeasureEditor.svelte`); the gate sequences them.
-- Adjacent to: Escape on a dialog holding unsaved edits discards them silently today (the row editor tracks `touched`
-  only for leaving the page, `RowEditor.svelte:52-63`) — NOT changed here; recorded as a Watch of the epic for the
-  owner. Document sheets keep their save in the status act.
+- Adjacent to: PLAN-12 (keyboard shortcuts for the core interactions) builds on the save key and runs after this plan.
+  Document sheets keep their save in the status act.
 
 ## Hand-Off Command
 

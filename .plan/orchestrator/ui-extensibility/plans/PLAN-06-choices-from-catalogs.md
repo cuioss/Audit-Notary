@@ -10,25 +10,27 @@ workstream: WS-02
 
 ## Objective
 
-The owner (2026-12-08): "It must be not plain text in the application but either a state or a catalog." Owner
-decision of the same day: value sets fixed by a method or a format become catalogs the category delivers, read-only
-where the method fixes them, stored as `<catalog>:<id>`. PLAN-02's concept holds the rule and the inventory (read it
-first, as merged); PLAN-05 made catalogs declared. This plan applies the rule to every row of the inventory: the
+The owner (2026-12-08): "It must be not plain text in the application but either a state or a catalog." And later
+the same day: "If it is a fixed set that is usually the same it can stay an enum, especially for numbers and such." So a
+choice is a workflow state, a catalog reference, or an `enum` of the category's schema with translated labels — never
+a list in the application's code. PLAN-02's concept holds the rule and the inventory (read it
+first, as merged); PLAN-05 made catalogs declared. This plan applies the rule to every row of the inventory as PLAN-02 decided it: the
 constants `THREAT_TREATMENTS`, `STRIDE_CATEGORIES`, `MITIGATION_STATUSES` and `WORKFLOW_STATES` of
-`web-app/src/lib/api/types.ts` disappear, every string `enum` of a category schema that names a choice becomes a
-catalog reference (`gdr-link` with `x-catalog`), the generic documents lens filters by the states of the document type
-it shows, and a guard keeps literal option lists from coming back.
+`web-app/src/lib/api/types.ts` disappear (the views read the options from the schema's `enum` or from the catalog, never
+from code); every `enum` PLAN-02 turned into a catalog becomes a catalog reference (`gdr-link` with `x-catalog`); every
+`enum` that stays gets its labels in both languages from the category's message files; the generic documents lens
+filters by the states of the document type it shows; and a guard keeps literal option lists from coming back.
 
 ## Deliverables
 
-1. **Delivered catalogs and the schemas, in the mock.** One delivered catalog per value set of PLAN-02's inventory —
-   at `9a4ceb5`: threat treatment, mitigation status, STRIDE kinds and component type (threat models); triage
+1. **Delivered catalogs and the schemas, in the mock.** One delivered catalog per value set PLAN-02's inventory makes a
+   catalog, and translated labels for every `enum` it keeps — the candidates at `9a4ceb5`: threat treatment, mitigation status, STRIDE kinds and component type (threat models); triage
    categories, severity, privacy risk, response action kind, notification channel and root-cause category (incident
    reports); finding severity, risk rating and risk treatment (ISMS); service lifecycle and the protection-need level
    (service catalog); the SAMM scope subject kinds — each with the descriptor PLAN-02 defines (names and descriptions
    in en and de) and read-only where PLAN-02's concept says the method fixes it. The category schemas
    (`web-mock/src/main/resources/scenarios/data/categories-*-schema.json`, `catalog-schema-service.json`) replace each
-   such `enum` by a reference field, and every fixture document carries references instead of literals. The REST rows
+   `enum` that became a catalog by a reference field, and every fixture document carries references there. The REST rows
    PLAN-02 wrote are implemented; a row it left out is added as `PROVISIONAL` before the mock uses it.
    - Skills: pm-dev-java:java-core, pm-dev-java:junit-core
    - Persona: implementer
@@ -84,8 +86,8 @@ it shows, and a guard keeps literal option lists from coming back.
 ## Done when
 
 - `THREAT_TREATMENTS`, `STRIDE_CATEGORIES`, `MITIGATION_STATUSES` and `WORKFLOW_STATES` no longer exist in
-  `web-app/src`; no category schema of the mock holds a string `enum` that names a choice (a JSON walk of the schemas
-  lists none, the exemptions PLAN-02 kept named).
+  `web-app/src`; a JSON walk of the mock's schemas finds no string `enum` that PLAN-02 made a catalog, and every `enum`
+  that stays has a label in both message files (a test over the schemas and the catalogues).
 - The guard of deliverable 4 fails at the plan's base and passes at the head; every figure test that held at the base
   holds at the head.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared

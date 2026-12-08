@@ -1,4 +1,4 @@
-# Epic: UI extensibility — dialog keys, configurable content, catalog-backed choices, tags, person combobox
+# Epic: UI extensibility — dialog keys, configurable content, catalog-backed choices, tags, person combobox, guidance, defects
 
 slug: ui-extensibility
 
@@ -33,6 +33,19 @@ The owner's UI findings of 2026-12-08 on the Audit Notary web app, in five stran
    lists.
 5. **Selecting a person** through a combobox grouped by team (teams first), replacing the select with a narrowing field.
 
+Six more findings of the owner, the same day (second message of the session):
+
+6. **"Add risk" ends in a 404** (`/samm/organisation` → `/isms/risks/new?origin=…organisation-2026-h1%23sm`); a TDD fix
+   with the missing test (owner: "There seems to be a missing integration test at least").
+7. **Mixed German and English content**, at least in SAMM: use both language variants completely, verified with the
+   browser MCP; no integration test ("this is a data issue").
+8. **More tooltips for guidance**: the maturity seal has none, although the table view holds the information ("so you
+   have to use it").
+9. **Keyboard shortcuts for the core interactions**, as a follow-up to the save key: a full assessment, "but do not
+   overdo it, make sensible selections".
+10. **The incident report preview shows AsciiDoc source** (tables): analyse, fix, find similar issues.
+11. **The user's name in the top bar** links to the user's information instead of being plain text.
+
 Too large for one plan: it touches the dialog kit, the shell, the form kit, the catalogs lens, the directory views, the
 mock and five specification documents, and the configurable structure needs a design the owner reviews before code.
 Done when every staged plan has landed, the configurable-content implementation plans staged after PLAN-03's concept
@@ -50,6 +63,11 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - **PLAN-04** combobox and person picker — independent of the concepts; PLAN-07 and PLAN-08 reuse its combobox.
 - **PLAN-05 to PLAN-08** — the implementation chain of WS-02 and WS-05, against the mock (mock first, then UI, per the
   owner's rule of 2026-11-25: at most 100 files per pull request).
+- **PLAN-09, PLAN-10** (WS-06 defects) — test first; independent of everything else, may start at once.
+- **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
+- **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key).
+- **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
+- **PLAN-14** SAMM model in German — independent; an own translation (owner, 2026-12-08), verified with the browser.
 - **Library side.** The tags, the catalog listing and the person search come from `libraries-iteration-2` PLAN-18 to
   PLAN-20 (not landed on 2026-12-08). The UI plans build against the mock with the shapes those specs decided; the
   gaps found here went to that epic's inbox (Decisions, 2026-12-08).
@@ -80,7 +98,23 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   names are the library epic's): a link field restricted to named catalogs and checked by the library on save
   (`x-catalog` is an application keyword the library ignores today, `GDR-FORMS-8` checks existence only); catalog
   entries with a name and description per language; a declared display order of a catalog's entries; a text
-  criterion in `PersonQuery` and `CatalogQuery` for a combobox; whether `anyMembership` covers sub-teams.
+  criterion in `PersonQuery` and `CatalogQuery` for a combobox; whether `anyMembership` covers sub-teams. Landed in
+  that epic's inbox as `audit-notary-ui-extensibility-001.md` (git-document-repository PR #126, merge `0f7c7f8`).
+- 2026-12-08 — **Owner answers to the three open questions** (second message of the session):
+  (e) **enum or catalog**: "If it is a fixed set that is usually the same it can stay an enum, especially for numbers and
+  such." A choice is a workflow state, a catalog reference, or an `enum` of the category's schema with translated
+  labels — never a list in the application's code. This narrows (c): a method-fixed set that nobody tailors may stay an
+  `enum`; PLAN-02 decides per value set by the criterion, PLAN-06 implements it.
+  (f) **catalog colours** map onto the app's existing colour tokens: "Yes" (PLAN-02).
+  (g) **a changed dialog asks before it closes**: "Yes" — added to PLAN-01 as deliverable 5; the Watch is closed.
+- 2026-12-08 — **Six new findings staged** as PLAN-09 to PLAN-14 in three new workstreams: WS-06 defects (PLAN-09 risk
+  draft for every origin, PLAN-10 AsciiDoc preview tables), WS-07 guidance (PLAN-11 tooltips, PLAN-12 shortcuts, PLAN-13
+  user link), WS-08 content language (PLAN-14). Causes read at `9a4ceb5`: the mock answers the risk-draft request from a
+  fixed table of 12 origins while its gap answers offer about 85; the mock's AsciiDoc renderer has no tables while the
+  app's allow-list keeps them; the kit has no tooltip; the SAMM model fixture is English only.
+- 2026-12-08 — **SAMM in German: own translation** (owner's answer). No official German OWASP SAMM model exists (the
+  `owaspsamm` organisation's `i18n-*` repositories, read through the GitHub API on 2026-12-08, hold no German one). The
+  translation is a separate file, marked unofficial, CC BY-SA 4.0 like the original.
 
 ## Open Defects
 
@@ -95,8 +129,6 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   Notary's `doc/specification/directory.adoc` (AUN-DIR-4) places its catalogs in `directory`. PLAN-02 names the
   difference; the alignment itself belongs to the plan that adopts the library's two-repository topology. — at
   PLAN-02's landing.
-- **Escape discards a changed dialog without asking** — `Dialog.svelte` closes on Escape through the native `close`
-  event (`web-app/src/lib/components/Dialog.svelte:14-16`, `:86`); a row editor's changes live in a copy that a close
-  drops (`web-app/src/lib/forms/RowEditor.svelte:23`). With a save key coming (PLAN-01), a person who types into a
-  textarea and presses Escape loses the text silently. Not in PLAN-01's scope; an owner question (ask before closing a
-  changed dialog, or not) — raise at PLAN-01's outline or landing.
+- **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
+  request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
+  outline and landing.

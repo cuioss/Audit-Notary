@@ -60,8 +60,7 @@ are cut from the concept and staged by the orchestrator after this pull request 
      a bookmark when an entry is removed or disabled.
    - **The rail, the phone bar and the search.** `NavRail`, `BottomBar` (first four, the rest behind *More*) and the
      command palette (it lists every rail item) read the configured entries; the rail's tooltip becomes the descriptor's
-     description through an accessible tooltip of the kit (reachable by keyboard and touch, never hover only — a new
-     kit component, the design skill's rule for a new component applies; no dependency).
+     description through the kit's tooltip (PLAN-11 builds it; this concept uses it, it does not define a second one).
    - **Rights.** An entry is shown only to a user who may read its category's repository (the rule today's lenses
      follow — the concept cites where it is stated).
    - **Icons.** The closed icon set of `web-app/src/lib/icons/uiIcons.ts`; an unknown name is a validation error;
@@ -157,6 +156,8 @@ are cut from the concept and staged by the orchestrator after this pull request 
 
 - Depends on: PLAN-02
 - Overlaps with: PLAN-02 (shared pages; it runs after it).
+- Adjacent to: PLAN-11 (the kit's tooltip, which the rail uses) — cited, not waited for; the implementation plans cut
+  from this concept run after PLAN-11.
 - Adjacent to: the shell code (`web-app/src/lib/shell/`, `routes.ts`, `AppRouter.svelte`) — NOT touched here; the
   implementation plans staged after this one touch it.
 

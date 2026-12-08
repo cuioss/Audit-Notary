@@ -21,7 +21,7 @@ Return stays free for multi-line fields; the behaviour is documented and tested.
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-01-dialog-save-shortcut | staged | Cmd/Ctrl+S saves a dialog; Return free for text areas; docs and tests |
+| PLAN-01-dialog-save-shortcut | staged | Cmd/Ctrl+S saves a dialog; Return free for text areas; docs and tests; a changed dialog asks before it closes (owner, 2026-12-08) |
 
 ## Sequencing and Surface Notes
 

@@ -27,6 +27,21 @@
       "id": "WS-05",
       "slug": "tags",
       "status": "active"
+    },
+    {
+      "id": "WS-06",
+      "slug": "defects",
+      "status": "active"
+    },
+    {
+      "id": "WS-07",
+      "slug": "guidance",
+      "status": "active"
+    },
+    {
+      "id": "WS-08",
+      "slug": "content-language",
+      "status": "active"
     }
   ],
   "metadata": {

@@ -26,11 +26,15 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 1. **The concept.** A concept page (a new `doc/concepts/choices-and-catalogs.adoc`, or a section of an existing
    concept if the plan finds one that owns catalogs — `doc/concepts/service-catalog.adoc` is the candidate; the plan
    decides and says why), with:
-   - **The rule.** A field that offers a choice stores either a workflow state (only the document's own state, through
-     its transitions) or a catalog reference `<catalog>:<id>`; never a value from a constant in code, never free text
-     where a choice is meant. The treatment of a JSON-schema `enum` under the rule: the plan proposes that `enum`
-     stays only for values whose meaning is the value itself (a number on a scale, a boolean) and that a named choice
-     is a catalog, and asks the owner through the question tool before writing it.
+   - **The rule.** A field that offers a choice stores a workflow state (only the document's own state, through its
+     transitions), a catalog reference `<catalog>:<id>`, or a value of a JSON-schema `enum` declared in the category's
+     schema; never a value from a constant in the application's code, never free text where a choice is meant.
+     **When an `enum`, when a catalog** (owner, 2026-12-08: "If it is a fixed set that is usually the same it can stay
+     an enum, especially for numbers and such"): a set that is fixed and the same in every installation (a scale, a
+     level, a number, a set a method or a law fixes) stays an `enum` of the schema, its labels coming per language from
+     the category's message files; a set an organisation tailors or extends (its notification channels, its root-cause
+     categories, its teams) is a catalog. The concept applies the criterion to every row of the inventory and gives the
+     reason per row; a row it cannot decide by the criterion goes to the owner through the question tool.
    - **The inventory** — one row per choice the app offers at the plan's base, with its source today and its target:
      at `9a4ceb5` (read by the orchestrator's leaf) the constants `THREAT_TREATMENTS`, `STRIDE_CATEGORIES`,
      `MITIGATION_STATUSES`, `WORKFLOW_STATES` and `CATALOGS` in `web-app/src/lib/api/types.ts`; the literal scope
@@ -41,10 +45,11 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      directory (`forms/PersonPicker.svelte`, `x-person`) and by the API (model versions, scopes, categories to copy).
      The plan re-reads the code at its base for the complete list (a search for `Select`, `ChoiceGroup`,
      `CheckboxGroup`, `SegmentedControl`, `enum` and literal option arrays); the leaf's list is a lower bound.
-   - **Delivered catalogs** (owner, 2026-12-08: value sets fixed by a method or a format become catalogs the category
-     delivers): a category definition may ship catalogs beside its kinds (STRIDE kinds, threat treatment, mitigation
-     status, scope subject kinds); a catalog fixed by a method is read-only in the Catalogs lens; stored as
-     `<catalog>:<id>`. What the change means for the stored threat-model file (OTM, `models/<ulid>/model.yaml`,
+   - **Delivered catalogs** (owner, 2026-12-08): a category definition may ship catalogs beside its kinds, for the sets
+     the criterion above makes catalogs; a delivered catalog the category fixes is read-only in the Catalogs lens;
+     stored as `<catalog>:<id>`. The owner's later answer of the same day (a fixed set that is the same everywhere may
+     stay an `enum`) narrows the earlier decision: a set the method fixes and nobody tailors (STRIDE, for example) may
+     stay an `enum` with translated labels — the concept decides per row by the criterion and says so. What the change means for the stored threat-model file (OTM, `models/<ulid>/model.yaml`,
      AUN-TM-2/AUN-TM-4 in `doc/specification/category-threat-models.adoc`): the plan states whether OTM carries the
      reference or the catalog id, with the OTM page it read.
    - **Declared catalogs.** The catalog list comes from the server (the library's application catalogs,
@@ -53,9 +58,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
    - **The display descriptor** of a catalog entry, and of the catalog itself: `name` and `description` per language
      (en, de; `description` is the tooltip), `icon` (a name from the app's closed icon set, `lib/icons/uiIcons.ts`;
      the library's `icon` attribute is "a name the application maps to its icon set", libraries-iteration-2 PLAN-18
-     D9), `color` (`#rrggbb`; the concept decides how a data colour stays readable in both themes — the
-     recommendation is a mapping onto a closed set of colour tokens rather than a raw colour, since the design rules
-     allow colours only through tokens), and the declared order of the entries. Retired entries are not offered and
+     D9), `color` (decided by the owner on 2026-12-08: a colour maps onto the app's existing colour
+     tokens, so it stays readable in both themes; the concept names the closed set of colour names a catalog may use
+     and the token each maps to, and what happens to a library `#rrggbb` value that maps to none), and the declared order of the entries. Retired entries are not offered and
      are shown when held (as today). What the library offers and what it does not yet (localised names, declared
      order) is named with the requirement sent to `libraries-iteration-2` on 2026-12-08; the concept marks those parts
      as depending on it.
@@ -122,8 +127,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 
 ## Done when
 
-- The concept states the rule, the full inventory (every row with its source and target), delivered and declared
-  catalogs, the descriptor, tags and the vocabulary; every owner question it raised is answered in it.
+- The concept states the rule with the enum-or-catalog criterion, the full inventory (every row with its source, its
+  target and the reason by the criterion), delivered and declared catalogs, the descriptor with the colour mapping,
+  tags and the vocabulary; every owner question it raised is answered in it.
 - The requirements and use cases carry new or amended ids; every REST row the implementation plans need exists and is
   marked `PROVISIONAL`.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
