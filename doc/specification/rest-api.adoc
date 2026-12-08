@@ -7886,7 +7886,8 @@ limit (`testTimeout`, `vite.config.ts`) came down to 15 s. Neither a higher limi
 `doc/development/README.adoc`, _The slowest Vitest files_.
 . *The accessibility sweep is one table of views and runs in a target of its own.* It is not part of the default end-to-end run: the
 sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code, and
-took 39 min 10 s at two shards on CI (`doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). `a11y-sweep.spec.js` goes
+took 28 min 46 s of shard wall time at two shards on CI (push run `48094361024`, read on 2026-12-08; the span of the job was
+30 min 29 s, and the earlier push runs took longer: `doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). `a11y-sweep.spec.js` goes
 through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs
 (341 tests). Its phone pass runs in the `sweeps` project with a viewport of 390 px and touch emulation (`hasTouch` and `isMobile`,
 `web-e2e/tests/a11y-sweep.spec.js`); the touch-emulated phone project (Pixel 7) runs `mobile.spec.js` only, and the phone pass stays in

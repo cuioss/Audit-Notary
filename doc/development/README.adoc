@@ -168,9 +168,14 @@ job the default target (`-Pe2e`); both run with `-Daudit-notary.e2e.maxFailures=
 complete. The workflow can also be started by hand with the target `default`, `sweeps` or both and an optional shard
 count (`workflow_dispatch`, which GitHub offers only for a workflow on the default branch:
 https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow[GitHub Docs: manually running a
-workflow]). It runs on no pull request, in no merge queue and on no schedule, and is never a required check: runs of about
-41 to 45 minutes (the sweeps job) and about 21 to 26 minutes (the default job, in the span of its log), as read from the
-push runs `47956734685` and `48026453758`, must not hold up the pull-request cycle. Neither job gates, and only the sweeps
+workflow]). It runs on no pull request, in no merge queue and on no schedule, and is never a required check: runs of 30 to
+45 minutes (the sweeps job) and 21 to 26 minutes (the default job), each the span of the job's log from its first line to its
+last, must not hold up the pull-request cycle. The three push runs read on 2026-12-08, `47956734685`, `48026453758` and
+`48094361024` (the last at `9f5eabe`), show 41 min 21 s, 44 min 42 s and 30 min 29 s for the sweeps job and 20 min 51 s,
+26 min 28 s and 22 min 34 s for the default job. The wall time of the shards (the `run-shards: total … wall time` line, which
+leaves out the set-up of the job) was 39 min 4 s, 42 min 11 s and 28 min 46 s for the sweeps and 18 min 55 s, 24 min 7 s and
+17 min 11 s for the default job; the table of the measurement (_Measured on CI_) reads the same line at 39 min 10 s for
+the sweeps, from run `46628688161` on the branch of that measurement. Neither job gates, and only the sweeps
 job turns the run red on a finding: the default job of a push carries `continue-on-error` (a failed job does not fail the
 workflow run,
 https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax[GitHub Docs: workflow syntax,
@@ -447,8 +452,9 @@ sets `slowTestThreshold` to 7,500 ms, which Vitest describes as "the number of m
 is considered slow and reported as such in the results"
 (https://vitest.dev/config/slowtestthreshold[Vitest, `slowTestThreshold`], read for Vitest 5.1.2). A file with a failed
 test lists all its tests, the passing ones with their time whatever it is (observed with Vitest 5.1.1: a passing test of
-502 ms under the failed one), so a line is a slow test only when its time is above 7,500 ms. A log without a time above
-7.5 s has no test above 7.5 s.
+502 ms under the failed one), so a line is a slow test only when its time is above 7,500 ms. Among the indented lines
+of single tests, a log without a time above 7.5 s has no test above 7.5 s; the line of a file carries a time of its own
+and is no test, so a file line above 7.5 s says nothing about a single test.
 
 ==== Baseline at `5c35a99`, read from CI
 
@@ -856,7 +862,8 @@ What the runs show:
 * The floor measured on 4 CPUs is about 18 minutes for the default target. The target of under 10 minutes (aim under 5)
   is not reached on 4 CPUs; it needs about twice the CPU or less work per test.
 * Against the serial figures: the whole suite took about 66 minutes serially; the default target now takes 18 minutes
-  and the sweeps 39 minutes in a run of their own. The cited figures come from a loaded developer machine and these from
+  and the sweeps 39 minutes in a run of their own (run `46628688161`, the one of this table; the push runs since took 28 min 46 s
+  to 42 min 11 s of shard wall time, see _Continuous Integration_ above). The cited figures come from a loaded developer machine and these from
   a CI runner, so the factor compares two machines. By the cited figures the tests of the default target took about 23
   minutes of the serial run (66 minus the 43 of the sweeps), against 18 minutes at 2 shards, about 1.3 times; the
   default run against the whole serial suite (66 against 18 minutes) is about 3.7 times faster, most of it from moving
