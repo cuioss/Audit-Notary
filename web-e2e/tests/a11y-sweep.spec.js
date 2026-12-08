@@ -73,7 +73,11 @@ const LANGUAGES = ['en', 'de'];
  * Opens a row: the profile of the mock, the clock pinned (the deadlines of the pages read it), the sign-in at the mock and
  * the page at its address, drawn.
  */
-async function openRow(page, request, { row: [, , scenario, address, view, ready], outside }) {
+async function openRow(
+  page,
+  request,
+  { row: [, , scenario, address, view, ready, reveal], outside },
+) {
   await useScenario(request, scenario);
   await pinClock(page);
   if (outside) {
@@ -85,10 +89,11 @@ async function openRow(page, request, { row: [, , scenario, address, view, ready
     if (returnTo !== address) await page.goto(address);
   }
   await settle(page, view, ready);
+  await reveal?.(page);
 }
 
 /** Chooses the theme and the language of the browser and draws the page again. */
-async function choose(page, view, ready, theme, language) {
+async function choose(page, view, ready, theme, language, reveal) {
   await page.evaluate(
     ([chosenTheme, chosenLanguage]) => {
       window.localStorage.setItem('audit_notary_theme', chosenTheme);
@@ -100,6 +105,7 @@ async function choose(page, view, ready, theme, language) {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(page.locator('html')).toHaveAttribute('lang', language);
   await settle(page, view, ready);
+  await reveal?.(page);
 }
 
 test.describe('the table', () => {
@@ -130,7 +136,7 @@ test.describe('axe, in both themes and both languages', () => {
       await openRow(page, request, entry);
       for (const language of LANGUAGES) {
         for (const theme of THEMES) {
-          await choose(page, entry.row[4], entry.row[5], theme, language);
+          await choose(page, entry.row[4], entry.row[5], theme, language, entry.row[6]);
           await expectNoSeriousViolations(
             page,
             `${entry.row[0]} (${entry.row[2]}, ${theme}, ${language})`,

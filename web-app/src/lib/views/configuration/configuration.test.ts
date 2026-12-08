@@ -141,6 +141,107 @@ async function save(): Promise<void> {
   await fireEvent.click(screen.getByTestId('configuration-save'));
 }
 
+/** The eight sections of the page that fold, by their titles in English and the pointer of each. */
+const FOLDED_SECTIONS: Array<[string, string]> = [
+  ['Confirming identity again', '/step-up'],
+  ['Saving', '/save'],
+  ['Drafts', '/drafts'],
+  ['Updates from the Git server', '/fetch'],
+  ['Proof of the history', '/anchor'],
+  ['Access for agents', '/mcp'],
+  ['Web app', '/web'],
+  ['Directory', '/directory'],
+];
+
+/**
+ * @param title the title of a section of the page
+ * @returns the toggle of its fold, found among the toggles of the form (a role query over the form costs seconds in jsdom)
+ */
+function foldOf(title: string): HTMLElement {
+  const toggle = [
+    ...screen.getByTestId('configuration-form').querySelectorAll<HTMLElement>('.disclosure__toggle'),
+  ].find((candidate) => candidate.textContent?.trim() === title);
+  if (!toggle) throw new Error(`The form folds no section titled ${title}.`);
+  return toggle;
+}
+
+describe('the folded sections of the form', () => {
+  it('folds the eight settings sections behind their headings and leaves the three tables open', async () => {
+    await open();
+    const form = screen.getByTestId('configuration-form');
+    const folds = [...form.querySelectorAll<HTMLElement>('.disclosure__toggle')];
+    expect(folds.map((toggle) => toggle.textContent?.trim())).toEqual(
+      FOLDED_SECTIONS.map(([title]) => title),
+    );
+    for (const [title, pointer] of FOLDED_SECTIONS) {
+      const toggle = foldOf(title);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      // Each is still a section named by its heading, which holds the toggle, and the fields stay in the document.
+      const section = form.querySelector<HTMLElement>(`section[data-pointer="${pointer}"]`);
+      const heading = document.getElementById(section?.getAttribute('aria-labelledby') ?? '');
+      expect(heading, `the heading of ${title}`).toBe(toggle.closest('h3'));
+      expect(toggle.closest('h3')).toHaveAccessibleName(title);
+      expect(section?.querySelector('.disclosure__body')).toHaveAttribute('hidden', 'until-found');
+    }
+    // A table is no section: it stands open, outside every fold.
+    for (const list of ['repositories', 'rights', 'categories']) {
+      const table = form.querySelector<HTMLElement>(`[data-testid="table--${list}"]`);
+      expect(table, `the table ${list}`).toBeVisible();
+      expect(table?.closest('.disclosure__body')).toBeNull();
+    }
+  });
+
+  it('opens a section on its toggle and keeps it as the person left it through a save', async () => {
+    await open();
+    await fireEvent.click(foldOf('Confirming identity again'));
+    expect(foldOf('Confirming identity again')).toHaveAttribute('aria-expanded', 'true');
+    await editAge();
+    await save();
+    await screen.findByTestId('saved-notice');
+    await waitFor(() =>
+      expect(screen.getByTestId('configuration-save-state')).toHaveTextContent(
+        'Saved for everyone at 11:20 AM.',
+      ),
+    );
+    expect(foldOf('Confirming identity again')).toHaveAttribute('aria-expanded', 'true');
+    expect(foldOf('Drafts')).toHaveAttribute('aria-expanded', 'false');
+    // A change of a field in another section leaves the open one open.
+    await fireEvent.input(field(DRAFTS), { target: { value: 'P7D' } });
+    expect(foldOf('Confirming identity again')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens by itself the sections a refused save names, leaves the others folded and opens none again once folded', async () => {
+    await open('config-admin#configuration-invalid');
+    expect(foldOf('Web app')).toHaveAttribute('aria-expanded', 'false');
+    await editAge('P0D');
+    await save();
+    await screen.findByTestId('violations');
+    // The violation at "Web app › Sessions › Sign out after being idle for" shows its section.
+    expect(foldOf('Web app')).toHaveAttribute('aria-expanded', 'true');
+    expect(field(IDLE).closest('.field')).toBeVisible();
+    expect(foldOf('Proof of the history')).toHaveAttribute('aria-expanded', 'false');
+    // Folded again after reading, a correction of the field does not open it.
+    await fireEvent.click(foldOf('Web app'));
+    await fireEvent.input(field(IDLE), { target: { value: 'PT10M' } });
+    expect(foldOf('Web app')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens the section of a violation when the line that names it is chosen, although the person folded it again', async () => {
+    await open('config-admin#configuration-invalid');
+    await editAge('P0D');
+    await save();
+    const violations = await screen.findByTestId('violations');
+    await fireEvent.click(foldOf('Web app'));
+    expect(foldOf('Web app')).toHaveAttribute('aria-expanded', 'false');
+    const idle = within(violations)
+      .getAllByRole('button')
+      .find((entry) => entry.textContent?.includes('Sign out after being idle for'));
+    await fireEvent.click(idle!);
+    expect(foldOf('Web app')).toHaveAttribute('aria-expanded', 'true');
+    expect(field(IDLE)).toHaveFocus();
+  });
+});
+
 describe('reading the configuration', () => {
   it('shows the form in the words of the domain, the facts in the margin and no notice for a head in force', async () => {
     await open();

@@ -16,15 +16,16 @@ Follow the steps in order; do not improvise. Always pass `--repo cuioss/Audit-No
 `.plan/temp/`.
 
 **The contract it reads** (written by `.github/workflows/e2e-sweeps.yml` and `web-e2e/scripts/sweep-report.js`): every job
-uploads the artifact `e2e-sweeps-<target>`, on a push `e2e-sweeps-sweeps`, kept 30 days. Its root holds
-`sweep-result.json`, schema 1:
+whose checkout succeeds uploads the artifact `e2e-sweeps-<target>`, kept 30 days. A push leaves two: `e2e-sweeps-sweeps` and
+`e2e-sweeps-default` (the default end-to-end target, which does not gate). This skill reads `e2e-sweeps-sweeps` only. The
+root of each holds `sweep-result.json`, schema 1:
 
 | Field | Meaning |
 |---|---|
 | `schema` | `1` |
 | `status` | `passed`, `failed` or `infrastructure_error` |
 | `commit`, `run_id` | the commit the run tested and the workflow run |
-| `target`, `shards` | `sweeps` (or `default` on a manual run) and the number of shard reports |
+| `target`, `shards` | `sweeps` or `default` (the artifact `e2e-sweeps-default` carries `default`) and the number of shard reports |
 | `wall_seconds` | the wall time of the tests, `null` when unknown |
 | `counts` | `total`, `passed`, `failed`, `flaky` (passed on a retry), `skipped` |
 | `failures[]` | `project`, `file` (relative to `web-e2e/tests`), `line`, `title`, `error` (the first 20 lines), `duration_ms`, `attachments` (screenshots and traces, relative to the artifact root) |

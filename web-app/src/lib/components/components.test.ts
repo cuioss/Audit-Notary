@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { parse } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -1039,6 +1039,65 @@ describe('Disclosure as a section heading (design question 18)', () => {
     await fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(body).toHaveAttribute('hidden', 'until-found');
+  });
+
+  it('names its heading by the given id, and has no id of its own without one', () => {
+    render(Disclosure, {
+      heading: 3,
+      headingId: 'fold-title',
+      summary: textSnippet('Named part'),
+      children: textSnippet('Inside'),
+    });
+    expect(screen.getByRole('heading', { level: 3, name: 'Named part' })).toHaveAttribute(
+      'id',
+      'fold-title',
+    );
+    cleanup();
+    render(Disclosure, {
+      heading: 3,
+      summary: textSnippet('Plain part'),
+      children: textSnippet('Inside'),
+    });
+    expect(screen.getByRole('heading', { name: 'Plain part' })).not.toHaveAttribute('id');
+  });
+
+  it('follows the state its holder gives it, and the toggle changes it', async () => {
+    render(Disclosure, {
+      heading: 2,
+      expanded: true,
+      summary: textSnippet('Held open'),
+      children: textSnippet('Shown'),
+    });
+    const button = screen.getByRole('button', { name: 'Held open' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    // The `beforematch` event of its body opens it again, through the same state.
+    const body = document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
+    await fireEvent(body, new Event('beforematch', { bubbles: true }));
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('tells a holder that binds its state what the person chose, by the toggle and by `beforematch`', async () => {
+    const told: boolean[] = [];
+    // The props of a binding, as the compiler writes them for `bind:expanded`: a getter and a setter.
+    render(Disclosure, {
+      heading: 2,
+      get expanded() {
+        return told.at(-1) ?? false;
+      },
+      set expanded(next: boolean) {
+        told.push(next);
+      },
+      summary: textSnippet('Bound'),
+      children: textSnippet('Shown'),
+    });
+    const button = screen.getByRole('button', { name: 'Bound' });
+    await fireEvent.click(button);
+    expect(told).toEqual([true]);
+    const body = document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
+    await fireEvent(body, new Event('beforematch', { bubbles: true }));
+    expect(told).toEqual([true, true]);
   });
 
   it('starts open on request and stays the native details without a heading', () => {

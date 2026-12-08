@@ -139,6 +139,9 @@ import {
   loginToConfiguration,
   loginToNoRight,
   loginToStart,
+  FOLDED_SECTIONS,
+  openAllSections,
+  openSection,
   reviewDeletion,
   saveAnswered,
   setting,
@@ -2560,6 +2563,15 @@ test.describe('at 390 px', () => {
       }
       await expectTarget(table.getByRole('button', { name: 'Add row' }));
     }
+    // The heading of a folded section is a target of the phone size and stays inside the screen, folded and open.
+    for (const section of FOLDED_SECTIONS) {
+      const toggle = page.locator(`section[data-pointer="${section}"] .disclosure__toggle`);
+      await toggle.scrollIntoViewIfNeeded();
+      await expectTarget(toggle);
+      await expectInsideScreen(toggle);
+    }
+    await openAllSections(page);
+    await expectNoSideways(page);
     await expectTarget(setting(page, '/step-up/max-age').getByRole('textbox'));
     await expectTarget(setting(page, '/step-up/enabled').getByRole('switch'));
     await expectInsideScreen(page.getByTestId('category-overview'));
@@ -2648,6 +2660,7 @@ test.describe('at 390 px', () => {
     await useScenario(request, 'config-admin#configuration-overtaken');
     await page.reload();
     await expect(page.getByTestId('configuration-sheet')).toBeVisible();
+    await openSection(page, '/drafts');
     await page.locator('[data-pointer="/drafts/expiry"] input').fill('P3D');
     await saveAnswered(page, 409);
     await expectInsideScreen(page.getByTestId('refusal'));

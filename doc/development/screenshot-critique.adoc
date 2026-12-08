@@ -59,9 +59,9 @@ The critique followed the screenshot-critique loop of the project skill `/audit-
 (`.claude/skills/audit-notary-design/SKILL.md`, section 6):
 
 * The app ran in the Vite dev server against the scenario mock. Both were stopped after the run.
-* Claude in Chrome was not used. The captures came from a short Playwright script (`capture.mjs`) kept in
-  `.plan/temp/screenshot-critique/` with the captures and the probe data. Neither the script nor any capture is
-  committed.
+* Claude in Chrome was not used. The captures came from a short Playwright script (`capture.mjs`). Neither the script
+  nor any capture is committed; they were written under `.plan/temp/screenshot-critique/` of the plan's worktree, which
+  was removed with the directory.
 
 Every capture was read against the five questions of the loop:
 
@@ -139,8 +139,8 @@ measurement, not a change. Also seen, cause not examined: under _Defaults for im
 |Seen, fine
 |The repositories of the configuration and `catalogs.entry` wrap at "/" with no overflow. At 1440 px the column of the
 configuration breaks inside "audi/t"; it stays legible. Caveat: the probe of the web address on `catalogs.entry` at
-390 px timed out, and the crop of the configuration repositories (`crop-config-repositories-390.png`) is the capture on
-file for this point.
+390 px timed out, and the crop of the configuration repositories (`crop-config-repositories-390.png`) was the capture
+for this point; that file is not in the repository.
 
 |9. The add act of a table on a page with several tables
 |Seen, defect

@@ -28,6 +28,26 @@ export interface FormContext {
   readonly untitled?: boolean;
   /** Whether a table has the whole width of the form and not only the measure of a line of text (the lists of a configuration). */
   readonly wide?: boolean;
+  /**
+   * Whether the titled sections at the top of the form fold behind their heading, each starting folded (the configuration).
+   * Absent or `false`, every section is open.
+   */
+  readonly foldSections?: boolean;
+  /**
+   * Tells the form that a folded section stands at this place, so that the form can open it to show a field it takes the
+   * focus to. Absent, nothing is told.
+   *
+   * @param place the pointer of the section
+   * @param open the call that opens it
+   * @returns the call that tells that the section is gone
+   */
+  registerFold?(place: string, open: () => void): () => void;
+  /**
+   * @returns what a folded section has to show at a pointer: its errors (place and code of each) and the mandatory fields
+   * below it that are empty while the form says so, as one text that is empty when there is nothing and is the same text
+   * for the same problems, so that a section opens itself when the text changes and not when the same problem is read again
+   */
+  problemsWithin?(pointer: string): string;
   /** @returns the value of the field at a pointer into this context's value */
   valueAt(pointer: string): unknown;
   /**

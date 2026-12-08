@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
   import type { FieldError } from '../api/errors';
   import { provideForm, type FormContext } from './context';
   import {
@@ -84,6 +84,14 @@
      * not as blocks of labelled lines (a form of lists, the configuration); a field of text keeps the measure.
      */
     wide?: boolean;
+    /**
+     * Whether the titled sections at the top of the form fold behind their heading and start folded (the configuration page:
+     * eight settings sections behind their headings). A section that shows an error opens itself; a table, an untitled
+     * section and a nested section are not folded. Off by default: every other form shows its sections open. A section folds
+     * as a heading of its level, so the form needs a `headingLevel` of 2 or more (a heading of level 1 is the page's own); with
+     * a lower one the sections are drawn open.
+     */
+    foldSections?: boolean;
     /** The reading services, replaced in tests. */
     services?: FormServices;
     /**
@@ -108,6 +116,7 @@
     headingLevel = 2,
     untitled = false,
     wide = false,
+    foldSections = false,
     services,
     onchange,
     testId,
@@ -145,6 +154,9 @@
   /** The number of the row editors that hold changes not applied yet. */
   let drafts = $state(0);
 
+  /** The folded sections now in the form, by their pointers, each with the call that opens it. */
+  const folds = new Map<string, () => void>();
+
   /** @returns whether a row editor of the form holds changes that are not applied yet: a page that is left would lose them */
   export function holdsDraft(): boolean {
     return drafts > 0;
@@ -181,6 +193,24 @@
     get wide() {
       return wide;
     },
+    get foldSections() {
+      return foldSections;
+    },
+    registerFold(place, open) {
+      folds.set(place, open);
+      return () => {
+        if (folds.get(place) === open) folds.delete(place);
+      };
+    },
+    problemsWithin: (pointer) =>
+      [
+        ...placed
+          .filter((error) => error.place !== null && isWithin(pointer, error.place))
+          .map((error) => `${error.place} ${error.code}`),
+        ...(showMissing
+          ? missing.filter((place) => isWithin(pointer, place)).map((place) => `${place} missing`)
+          : []),
+      ].join('\n'),
     get showMissing() {
       return showMissing;
     },
@@ -231,6 +261,15 @@
    * @returns whether a field of the form was found
    */
   export function focusField(pointer: string): boolean {
+    // A folded section holds no control the focus can reach: the sections around the field open first.
+    let revealed = false;
+    for (const [place, open] of folds) {
+      if (isWithin(place, pointer)) {
+        open();
+        revealed = true;
+      }
+    }
+    if (revealed) flushSync();
     let current = pointer;
     while (true) {
       const holder = [...(root?.querySelectorAll<HTMLElement>('[data-pointer]') ?? [])].find(
@@ -238,9 +277,14 @@
       );
       if (holder) {
         const row = /^\/(\d+)(?:\/|$)/.exec(pointer.slice(current.length));
+        // The toggle of a folded section is no field of it: the first control below the heading is, and the toggle only
+        // where the section holds none.
         const control =
           (row ? holder.querySelector<HTMLElement>(`tr[data-row="${row[1]}"] button`) : null) ??
-          holder.querySelector<HTMLElement>('input, select, textarea, button');
+          holder.querySelector<HTMLElement>(
+            'input, select, textarea, button:not(.disclosure__toggle)',
+          ) ??
+          holder.querySelector<HTMLElement>('.disclosure__toggle');
         const target = control ?? holder;
         target.focus();
         target.scrollIntoView?.({ block: 'center' });

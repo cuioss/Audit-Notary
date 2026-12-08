@@ -13,7 +13,11 @@
  * - `view` is the test id the page shows when it is drawn (the same ids as `router-coverage.test.ts`).
  * - `ready` is optional: the test id of a part that the view draws only after its own request is answered (the view test id
  *   is there before). The passes wait for it before they audit, so that the part is not left out.
+ * - `reveal` is optional: a step `(page) => Promise` that every pass runs once the page is drawn, to show what the page folds
+ *   away (the sections of the configuration form). A row that folds is listed twice, as it stands and with everything
+ *   revealed, so that the passes look at the folded page and at the page with every part shown.
  */
+import { openAllSections } from './configuration.js';
 
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
 const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
@@ -353,6 +357,15 @@ export const SHELL_VIEWS = [
     'config-admin',
     '/settings/configuration',
     'configuration-view',
+  ],
+  [
+    'settings.configuration with every section open',
+    'settings.configuration',
+    'config-admin',
+    '/settings/configuration',
+    'configuration-view',
+    'configuration-sheet',
+    openAllSections,
   ],
   [
     'settings.configuration of a commit',

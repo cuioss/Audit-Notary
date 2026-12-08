@@ -192,13 +192,82 @@ export function setting(page, pointer) {
   return page.locator(`[data-testid="configuration-form"] [data-pointer="${pointer}"]`);
 }
 
+/** The folded sections of the rendered form (the tables of the form are no section). */
+const FOLDED = '[data-testid="configuration-form"] section.section--folded[data-pointer]';
+
+/**
+ * The eight settings sections that the form folds today, as the specs expect them: a spec that asserts the state of every
+ * section (`configuration.spec.js`, `mobile.spec.js`) names them here. The helpers below do not read this list: they find the
+ * folded sections in the rendered form, so a ninth section is opened by them without an edit.
+ *
+ * A spec of this suite finds no field of a section by a role query and cannot fill it while its section is folded (the first
+ * desktop run of the fold failed on exactly that), so a spec opens the section first.
+ */
+export const FOLDED_SECTIONS = [
+  '/step-up',
+  '/save',
+  '/drafts',
+  '/fetch',
+  '/anchor',
+  '/mcp',
+  '/web',
+  '/directory',
+];
+
+/**
+ * The one way a spec opens a folded section of the form: it presses the toggle of the heading and waits until the section
+ * says it is open. A section that is open already, or a part of the form that does not fold, is left as it is.
+ *
+ * @param page the page
+ * @param pointer the JSON Pointer of the section (`/drafts`) or of a field below it (`/drafts/expiry`)
+ * @param options `quietly` opens it with a click event that moves no focus: after a click on the toggle, the Tab walk of the
+ * keyboard sweep (`walkWithTab`) began behind that toggle and reached none of the controls before it (seen in the first run of
+ * the sweep row with every section open)
+ */
+export async function openSection(page, pointer, { quietly = false } = {}) {
+  const section = `/${pointer.split('/')[1]}`;
+  // The form may not be drawn yet (a language, a return from the login draw it again): wait for the place of the section,
+  // then look whether the form folds it. A table of the form is no section and has no toggle.
+  await page
+    .locator(`[data-testid="configuration-form"] [data-pointer="${section}"]`)
+    .first()
+    .waitFor();
+  const folded = page.locator(`${FOLDED}[data-pointer="${section}"]`);
+  if ((await folded.count()) === 0) return;
+  const toggle = folded.locator('.disclosure__toggle').first();
+  await toggle.waitFor();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await (quietly ? toggle.dispatchEvent('click') : toggle.click());
+  }
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+/**
+ * Opens every folded section of the form, for a pass that has to read all of it (an accessibility, contrast or theme pass).
+ * It moves no focus, so a keyboard pass after it still walks the whole page from its start.
+ *
+ * @param page the page
+ */
+export async function openAllSections(page) {
+  // The form is drawn once its first section is: the sections are the ones the rendered form folds.
+  await page.locator(FOLDED).first().waitFor();
+  const sections = await page
+    .locator(FOLDED)
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-pointer')));
+  for (const section of sections) {
+    await openSection(page, section, { quietly: true });
+  }
+}
+
 /**
  * Types a new length of time into "How recent the confirmation must be": the smallest edit that makes the form changed.
+ * Its section is opened first.
  *
  * @param page the page
  * @param period the period, `PT10M` by default
  */
 export async function typeMaxAge(page, period = 'PT10M') {
+  await openSection(page, '/step-up');
   await setting(page, '/step-up/max-age').getByRole('textbox').fill(period);
 }
 

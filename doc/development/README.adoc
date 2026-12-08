@@ -159,24 +159,34 @@ https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organizat
 |Marks the pull requests of Dependabot as eligible for auto-merge; the central sweeper of the organisation merges them
 
 |`e2e-sweeps.yml` (E2E Sweeps)
-|Runs the sweep target (`-Pe2e-sweeps`, with `-Daudit-notary.e2e.maxFailures=0` so that the result is complete) on
-`ubuntu-latest` after every push to `main` that changes `web-app/`,
+|Runs the two end-to-end targets on `ubuntu-latest` after every push to `main` that changes `web-app/`,
 `web-e2e/`, `web-mock/` or the workflow (a `push` trigger with a `branches` and a `paths` filter; the workflow runs only
 when both match:
 https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore[GitHub
-Docs: workflow syntax]). It can also be started by hand with the target `default`, `sweeps` or both and an optional
-shard count (`workflow_dispatch`, which GitHub offers only for a workflow on the default branch:
+Docs: workflow syntax]), each in a job of its own: the sweeps job runs the sweep target (`-Pe2e-sweeps`) and the default
+job the default target (`-Pe2e`); both run with `-Daudit-notary.e2e.maxFailures=0` on a push so that the result is
+complete. The workflow can also be started by hand with the target `default`, `sweeps` or both and an optional shard
+count (`workflow_dispatch`, which GitHub offers only for a workflow on the default branch:
 https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow[GitHub Docs: manually running a
-workflow]). It runs on no pull request, in no merge queue and on no schedule, and is never a required check: a run of
-about 40 minutes must not hold up the pull-request cycle. It does not gate, but a finding turns the run red. The sweep
-step continues on error (`continue-on-error`: a failed step does not fail the job,
+workflow]). It runs on no pull request, in no merge queue and on no schedule, and is never a required check: runs of about
+41 to 45 minutes (the sweeps job) and about 21 to 26 minutes (the default job, in the span of its log), as read from the
+push runs `47956734685` and `48026453758`, must not hold up the pull-request cycle. Neither job gates, and only the sweeps
+job turns the run red on a finding: the default job of a push carries `continue-on-error` (a failed job does not fail the
+workflow run,
+https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax[GitHub Docs: workflow syntax,
+`jobs.<job_id>.continue-on-error`]), because its purpose is to collect the flake rate of the default target, merge by merge;
+the default job of a manual run does not carry it and fails the run like the sweeps job. The
+sweep step continues on error (`continue-on-error`: a failed step does not fail the job,
 https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepscontinue-on-error[GitHub
 Docs: workflow syntax]), so the job summary with the failing tests, one warning annotation per failing test and the
-artifact `e2e-sweeps-<target>` with `sweep-result.json` are written in every case; the artifact is kept 30 days
+artifact `e2e-sweeps-<target>` with `sweep-result.json` are written whenever the checkout of the job succeeds (a failed
+checkout leaves no report script and no artifact, and the last step then fails the job for the missing result), one artifact
+for each job (`e2e-sweeps-sweeps` and `e2e-sweeps-default` on a push); the artifact is kept 30 days
 (https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-custom-artifact-retention-period[GitHub
-Docs: artifact retention]). The last step fails the job when `sweep-result.json` says `failed` or
+Docs: artifact retention]). The last step of a job fails it when `sweep-result.json` says `failed` or
 `infrastructure_error`, or is missing. The result contract is in `web-e2e/README.adoc`, _The sweeps in CI_; the findings
-are handled by the project skill `/e2e-sweep-findings`, and the release runbook checks the latest result
+are handled by the project skill `/e2e-sweep-findings`, which reads the sweeps artifact, and the release runbook checks
+the latest result
 |===
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,
@@ -859,7 +869,9 @@ The end-to-end suite runs in no build of a pull request or of the merge queue: t
 `skipPlaywrightTests` set, which only the profiles `e2e` and `e2e-sweeps` lift, and none of `maven.yml`,
 `integration-tests.yml`, `release.yml`, `scorecards.yml`, `dependency-review.yml` and `dependabot-auto-merge.yml` nor
 `.github/project.yml` names either profile. The sweep target runs in CI after a merge on `main` only, in `e2e-sweeps.yml`
-(_Continuous Integration_); the default target runs there only when that workflow is started by hand.
+(_Continuous Integration_); the default target runs there too, in a job of its own: after every merge on `main` that
+changes the web code, without gating (the default job of a push has `continue-on-error`), and when that workflow is
+started by hand (`.github/workflows/e2e-sweeps.yml`; _The sweeps in CI_ of `web-e2e/README.adoc`).
 
 === Continuous integration
 
