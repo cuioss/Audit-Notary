@@ -193,12 +193,67 @@ export function setting(page, pointer) {
 }
 
 /**
+ * The eight settings sections of the form, which start folded behind their headings (the tables of the form are no section).
+ * A field of one of them cannot be acted on, and an axe pass does not read it, while its section is folded.
+ */
+export const FOLDED_SECTIONS = [
+  '/step-up',
+  '/save',
+  '/drafts',
+  '/fetch',
+  '/anchor',
+  '/mcp',
+  '/web',
+  '/directory',
+];
+
+/**
+ * The one way a spec opens a folded section of the form: it presses the toggle of the heading and waits until the section
+ * says it is open. A section that is open already, or a part of the form that does not fold, is left as it is.
+ *
+ * @param page the page
+ * @param pointer the JSON Pointer of the section (`/drafts`) or of a field below it (`/drafts/expiry`)
+ * @param options `quietly` opens it with a click event that moves no focus: a keyboard pass that follows starts its Tab walk
+ * where a pointer click left the focus start, so it would skip everything before the section
+ */
+export async function openSection(page, pointer, { quietly = false } = {}) {
+  const section = `/${pointer.split('/')[1]}`;
+  // A table of the form is no section and has no toggle; a page that is drawn again (a language, a return from the login)
+  // draws the toggles a moment after the form, so a folded section is waited for.
+  if (!FOLDED_SECTIONS.includes(section)) return;
+  const toggle = page
+    .locator(
+      `[data-testid="configuration-form"] section[data-pointer="${section}"] .disclosure__toggle`,
+    )
+    .first();
+  await toggle.waitFor();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await (quietly ? toggle.dispatchEvent('click') : toggle.click());
+  }
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+/**
+ * Opens every folded section of the form, for a pass that has to read all of it (an accessibility, contrast or theme pass).
+ * It moves no focus, so a keyboard pass after it still walks the whole page from its start.
+ *
+ * @param page the page
+ */
+export async function openAllSections(page) {
+  for (const section of FOLDED_SECTIONS) {
+    await openSection(page, section, { quietly: true });
+  }
+}
+
+/**
  * Types a new length of time into "How recent the confirmation must be": the smallest edit that makes the form changed.
+ * Its section is opened first.
  *
  * @param page the page
  * @param period the period, `PT10M` by default
  */
 export async function typeMaxAge(page, period = 'PT10M') {
+  await openSection(page, '/step-up');
   await setting(page, '/step-up/max-age').getByRole('textbox').fill(period);
 }
 

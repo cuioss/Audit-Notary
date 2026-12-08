@@ -134,6 +134,8 @@ import {
   confirmByPassword,
   listAlso,
   openActionsOfSecondRight,
+  openAllSections,
+  openSection,
   reviewDeletion,
   typeMaxAge,
 } from './helpers/configuration.js';
@@ -3739,6 +3741,16 @@ const CONFIGURATION_STATES = [
     'configuration-sheet',
     async () => {},
   ]),
+  // The eight settings sections start folded and an axe pass skips what is `hidden`: the page is audited with every section
+  // open as well, so that the fields of the sections are read in both themes and both languages.
+  inGermanToo([
+    'the configuration with every section open',
+    'config-admin',
+    CONFIGURATION_ADDRESS,
+    'configuration-view',
+    'configuration-sheet',
+    openAllSections,
+  ]),
   inGermanToo([
     'the changes of a commit',
     'config-admin',
@@ -3876,6 +3888,7 @@ const CONFIGURATION_STATES = [
     'overtaken-replaced',
     async (page) => {
       await page.getByTestId('configuration-sheet').waitFor();
+      await openSection(page, '/drafts');
       await page.locator('[data-pointer="/drafts/expiry"] input').fill('P3D');
       await page.getByTestId('configuration-save').click();
     },

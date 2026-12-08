@@ -25,6 +25,7 @@ import {
   allReads,
   deletionPath,
   deletions,
+  FOLDED_SECTIONS,
   reviewDeletion,
   confirmByPassword,
   atAddress,
@@ -33,7 +34,9 @@ import {
   tableOf,
   loginToConfiguration,
   loginToNoRight,
+  openAllSections,
   openDialogWith,
+  openSection,
   saveAnswered,
   saveBodies,
   setting,
@@ -139,6 +142,13 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
       page.getByTestId('configuration-form').getByRole('heading', { name: 'Saving', exact: true }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Repositories', exact: true })).toHaveCount(0);
+    // The eight settings sections start folded behind their headings; the fields are read with every section open.
+    for (const pointer of FOLDED_SECTIONS) {
+      await expect(
+        page.locator(`section[data-pointer="${pointer}"] .disclosure__toggle`),
+      ).toHaveAttribute('aria-expanded', 'false');
+    }
+    await openAllSections(page);
     await expect(setting(page, '/step-up/enabled')).toContainText('Ask for the confirmation');
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT5M');
     // How a length of time is written is said once for the form; each field has a short example of its own, which describes it.
@@ -597,6 +607,7 @@ test.describe('the history of the configuration (UC-OPS-6)', () => {
     await expect(page.getByTestId('configuration-history')).toContainText('Git server');
     await expect(page.getByTestId('history-table')).toHaveCount(0);
     // The form is not held back by it.
+    await openSection(page, '/step-up');
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT5M');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await page.route(`**${HISTORY_PATH}`, async (route) => {
@@ -812,6 +823,8 @@ test.describe('the confirmation of the identity comes last (UC-ACC-3, UC-OPS-6)'
     const waited = page.getByTestId('waited-notice');
     await expect(waited).toContainText('Your changes are back');
     await expect(waited).toContainText('Check what you typed and save again to finish.');
+    // The return draws the page again: the sections are folded, and what was typed is in the field of its section.
+    await openSection(page, '/step-up');
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT10M');
     await expect(page.getByTestId('configuration-save-state')).toHaveText(
       'Changed. Not saved for everyone yet.',
@@ -1093,6 +1106,7 @@ test.describe('another change that came in between (UC-OPS-6, AUN-CONF-5)', () =
     await expect(refusal).toContainText('Nothing was saved.');
     await expect(refusal).toContainText('the parts you changed are kept as you left them');
     // The sections the person left alone are the newer state's, the ones they changed are theirs: no section is replaced here.
+    await openSection(page, '/drafts');
     await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toHaveValue('P14D');
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT10M');
     await expect(page.getByTestId('overtaken-replaced')).toHaveCount(0);
@@ -1118,6 +1132,7 @@ test.describe('another change that came in between (UC-OPS-6, AUN-CONF-5)', () =
   }) => {
     await useScenario(request, 'config-admin#configuration-overtaken');
     await loginToConfiguration(page);
+    await openSection(page, '/drafts');
     await setting(page, '/drafts/expiry').getByRole('textbox').fill('P3D');
     await saveAnswered(page, 409);
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-kind', 'overtaken');
@@ -1147,6 +1162,7 @@ test.describe('another change that came in between (UC-OPS-6, AUN-CONF-5)', () =
     await expect(refusal).toHaveAttribute('data-kind', 'overtaken');
     await expect(refusal).toContainText('Sam Okafor saved a newer configuration');
     await expect(refusal).toContainText('the parts you changed are kept as you left them');
+    await openSection(page, '/drafts');
     await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toHaveValue('P14D');
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT10M');
   });
@@ -1162,6 +1178,7 @@ test.describe('another change that came in between (UC-OPS-6, AUN-CONF-5)', () =
     const refusal = page.getByTestId('refusal');
     await expect(refusal).toHaveAttribute('data-kind', 'overtaken');
     await expect(refusal).toContainText('The form shows it now.');
+    await openSection(page, '/drafts');
     await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toHaveValue('P14D');
     await expect(page.getByTestId('configuration-save')).toBeDisabled();
     await expect(page.getByTestId('configuration-facts')).toContainText('Sam Okafor');

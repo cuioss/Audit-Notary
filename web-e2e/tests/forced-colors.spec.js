@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NOTES, loginToDocuments, noteAddress } from './helpers/documents.js';
+import { loginToConfiguration, setting } from './helpers/configuration.js';
 import { login } from './helpers/login.js';
 import { useScenario } from './helpers/mock.js';
 import { loginToSamm } from './helpers/samm.js';
@@ -197,6 +198,25 @@ test.describe('forced colours on the desktop', () => {
       .poll(async () => (await computed(thumb, ['backgroundColor'])).backgroundColor)
       .toBe(highlightText);
     await expectFocusOutline(toggle);
+  });
+
+  test('the heading of a folded section of the configuration shows the focus, folded and open', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    const toggle = page.locator('section[data-pointer="/drafts"] .disclosure__toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.focus();
+    await expectFocusOutline(toggle);
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(setting(page, '/drafts/expiry').getByRole('textbox')).toBeVisible();
+    await expectFocusOutline(toggle);
+    // The fields of an open section keep the focus outline too.
+    await setting(page, '/drafts/expiry').getByRole('textbox').focus();
+    await expectFocusOutline(setting(page, '/drafts/expiry').getByRole('textbox'));
   });
 });
 
