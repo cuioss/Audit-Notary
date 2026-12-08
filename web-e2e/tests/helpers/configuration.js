@@ -192,8 +192,14 @@ export function setting(page, pointer) {
   return page.locator(`[data-testid="configuration-form"] [data-pointer="${pointer}"]`);
 }
 
+/** The folded sections of the rendered form (the tables of the form are no section). */
+const FOLDED = '[data-testid="configuration-form"] section.section--folded[data-pointer]';
+
 /**
- * The eight settings sections of the form, which start folded behind their headings (the tables of the form are no section).
+ * The eight settings sections that the form folds today, as the specs expect them: a spec that asserts the state of every
+ * section (`configuration.spec.js`, `mobile.spec.js`) names them here. The helpers below do not read this list: they find the
+ * folded sections in the rendered form, so a ninth section is opened by them without an edit.
+ *
  * A spec of this suite finds no field of a section by a role query and cannot fill it while its section is folded (the first
  * desktop run of the fold failed on exactly that), so a spec opens the section first.
  */
@@ -220,14 +226,15 @@ export const FOLDED_SECTIONS = [
  */
 export async function openSection(page, pointer, { quietly = false } = {}) {
   const section = `/${pointer.split('/')[1]}`;
-  // A table of the form is no section and has no toggle; a page that is drawn again (a language, a return from the login)
-  // draws the toggles a moment after the form, so a folded section is waited for.
-  if (!FOLDED_SECTIONS.includes(section)) return;
-  const toggle = page
-    .locator(
-      `[data-testid="configuration-form"] section[data-pointer="${section}"] .disclosure__toggle`,
-    )
-    .first();
+  // The form may not be drawn yet (a language, a return from the login draw it again): wait for the place of the section,
+  // then look whether the form folds it. A table of the form is no section and has no toggle.
+  await page
+    .locator(`[data-testid="configuration-form"] [data-pointer="${section}"]`)
+    .first()
+    .waitFor();
+  const folded = page.locator(`${FOLDED}[data-pointer="${section}"]`);
+  if ((await folded.count()) === 0) return;
+  const toggle = folded.locator('.disclosure__toggle').first();
   await toggle.waitFor();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
     await (quietly ? toggle.dispatchEvent('click') : toggle.click());
@@ -242,7 +249,12 @@ export async function openSection(page, pointer, { quietly = false } = {}) {
  * @param page the page
  */
 export async function openAllSections(page) {
-  for (const section of FOLDED_SECTIONS) {
+  // The form is drawn once its first section is: the sections are the ones the rendered form folds.
+  await page.locator(FOLDED).first().waitFor();
+  const sections = await page
+    .locator(FOLDED)
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-pointer')));
+  for (const section of sections) {
     await openSection(page, section, { quietly: true });
   }
 }

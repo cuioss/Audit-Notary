@@ -16,7 +16,7 @@ Follow the steps in order; do not improvise. Always pass `--repo cuioss/Audit-No
 `.plan/temp/`.
 
 **The contract it reads** (written by `.github/workflows/e2e-sweeps.yml` and `web-e2e/scripts/sweep-report.js`): every job
-uploads the artifact `e2e-sweeps-<target>`, kept 30 days. A push leaves two: `e2e-sweeps-sweeps` and
+that gets as far as its checkout uploads the artifact `e2e-sweeps-<target>`, kept 30 days. A push leaves two: `e2e-sweeps-sweeps` and
 `e2e-sweeps-default` (the default end-to-end target, which does not gate). This skill reads `e2e-sweeps-sweeps` only. The
 root of each holds `sweep-result.json`, schema 1:
 

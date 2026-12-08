@@ -304,8 +304,9 @@ ids of the rows (`listedDefinitions`), the question about the documents that wou
 for the dialog to be open: its content is in the page from the start), the text of a file (`typeIntoFile`, `fileSelection`)
 
 |`tests/helpers/configuration.js`
-|The one way a spec opens a folded section of the form (`openSection`, `openAllSections`, `FOLDED_SECTIONS`: the eight settings
-sections start folded, so a spec opens the section before it fills or queries a field in it), and the addresses and paths of the configuration editor (`/settings/configuration` with its `at`, the administration paths, the deletion
+|The one way a spec opens a folded section of the form (`openSection`, `openAllSections`: the eight settings
+sections start folded, so a spec opens the section before it fills or queries a field in it; the helpers find the folded
+sections in the rendered form, and `FOLDED_SECTIONS` is the list of the eight that the specs expect), and the addresses and paths of the configuration editor (`/settings/configuration` with its `at`, the administration paths, the deletion
 of a repository), the static fixtures (the thirteen repositories and the twelve rights of the mock, the six commits of its history
 with the words of each row, the seven categories at a glance, the two expired repositories with what the entry and the question
 say of them, the day a deletion is recorded) and the shared steps: the sign-in at the editor, at the sentence of a person without
