@@ -18,8 +18,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Temporary files belong under .plan/temp/ (AGENTS.md); TMPDIR overrides it.
-TEMP_ROOT="${TMPDIR:-$APP_DIR/../.plan/temp}"
+# Temporary files belong under .plan/temp/ of the repository (AGENTS.md, Temporary Files); TMPDIR is not consulted, which
+# on macOS always names the system temp directory.
+TEMP_ROOT="$APP_DIR/../.plan/temp"
 mkdir -p "$TEMP_ROOT"
 TEST_DIR="$(cd "$(mktemp -d "$TEMP_ROOT/dev-server-test.XXXXXX")" && pwd -P)"
 SPAWNED=()
@@ -40,7 +41,8 @@ cleanup() {
     done
     # A dev server that a start.sh of this test left running is recorded in a PID file.
     for file in "$TEST_DIR"/*/web-app/target/*.pid; do
-        if [ -f "$file" ]; then
+        # PID 1 is the record of the case "a live process of another user": it is never this test's to kill.
+        if [ -f "$file" ] && [ "$(cat "$file")" != "1" ]; then
             kill_tree "$(cat "$file")"
         fi
     done
@@ -77,6 +79,21 @@ assert_alive() {
     if ! kill -0 "$1" 2>/dev/null; then
         fail "expected PID $1 to be alive"
     fi
+}
+
+# For a process that this user may not signal, kill -0 cannot tell alive from gone; ps -p lists it when it exists.
+assert_alive_by_ps() {
+    CHECKS=$((CHECKS + 1))
+    if [ -z "$(ps -p "$1" -o pid= 2>/dev/null)" ]; then
+        fail "expected PID $1 to be alive"
+    fi
+}
+
+assert_not_contains() {
+    CHECKS=$((CHECKS + 1))
+    case "$1" in
+        *"$2"*) fail "expected no '$2' in: $1" ;;
+    esac
 }
 
 assert_dead() {
@@ -213,6 +230,38 @@ assert_equal "$RUN_STATUS" "1"
 assert_contains "$RUN_OUTPUT" "PID $PLAIN_PID is not the web-app dev server of this checkout"
 assert_alive "$PLAIN_PID"
 assert_file "$PID_FILE"
+
+# A live process that this user may not signal. The test cannot create one (no second user, no privilege), so it takes the
+# process that every Unix has and that belongs to another user: PID 1 (launchd on macOS, init or systemd on Linux), which
+# is root's. As root, or where PID 1 is the test user's own (some containers), kill -0 on it succeeds: the test has no
+# process of another user to run against, a signalable process of its own would not exercise the case, so the case is
+# skipped and the test says so on standard error.
+FOREIGN_LIVE_PID=1
+FOREIGN_LIVE_REAL=true
+if kill -0 "$FOREIGN_LIVE_PID" 2>/dev/null; then
+    FOREIGN_LIVE_REAL=false
+    printf 'NOTE: PID 1 can be signalled by this user; the case "a live process of another user" has no process to run against and is skipped.\n' >&2
+fi
+
+CURRENT_CASE='a live process of another user is reported as not signalled, never signalled, and its record is kept'
+if [ "$FOREIGN_LIVE_REAL" = true ]; then
+    echo "$FOREIGN_LIVE_PID" >"$PID_FILE"
+    run "$STOP" -p 5190
+    assert_equal "$RUN_STATUS" "1"
+    assert_contains "$RUN_OUTPUT" "PID $FOREIGN_LIVE_PID of $PID_FILE is a live process that this user may not signal"
+    assert_not_contains "$RUN_OUTPUT" "stale"
+    assert_file "$PID_FILE"
+    assert_equal "$(cat "$PID_FILE")" "$FOREIGN_LIVE_PID"
+    assert_alive_by_ps "$FOREIGN_LIVE_PID"
+    run env PATH="$TEST_DIR/bin:$PATH" "$START" -p 5190
+    assert_equal "$RUN_STATUS" "1"
+    assert_contains "$RUN_OUTPUT" "PID $FOREIGN_LIVE_PID of $PID_FILE is a live process that this user may not signal"
+    assert_not_contains "$RUN_OUTPUT" "stale"
+    assert_file "$PID_FILE"
+    assert_equal "$(cat "$PID_FILE")" "$FOREIGN_LIVE_PID"
+    assert_alive_by_ps "$FOREIGN_LIVE_PID"
+    rm -f "$PID_FILE"
+fi
 
 CURRENT_CASE='the Vite of another checkout is refused too'
 OTHER="$TEST_DIR/other"

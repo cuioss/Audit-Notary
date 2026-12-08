@@ -20,8 +20,9 @@ SCENARIOS_DIR="$MOCK_DIR/src/main/resources/scenarios"
 # shellcheck source=start-menu.sh
 . "$SCRIPT_DIR/start-menu.sh"
 
-# Temporary files belong under .plan/temp/ (AGENTS.md); TMPDIR overrides it.
-TEMP_ROOT="${TMPDIR:-$MOCK_DIR/../.plan/temp}"
+# Temporary files belong under .plan/temp/ of the repository (AGENTS.md, Temporary Files); TMPDIR is not consulted, which
+# on macOS always names the system temp directory.
+TEMP_ROOT="$MOCK_DIR/../.plan/temp"
 mkdir -p "$TEMP_ROOT"
 TEST_DIR="$(mktemp -d "$TEMP_ROOT/start-menu-test.XXXXXX")"
 trap 'rm -rf "$TEST_DIR"' EXIT
@@ -189,6 +190,31 @@ menu_pick true </dev/null >"$TEST_DIR/out" || STATUS=$?
 assert_equal "$STATUS" "2"
 assert_equal "$MENU_CHOICE" ""
 
+CURRENT_CASE='a choice followed by the end of the input without a newline is taken as that choice'
+# printf, not a here-string: a here-string appends the newline that the case is about.
+STATUS=0
+menu_pick true < <(printf '2') >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "0"
+assert_equal "$MENU_CHOICE" "${EXPECTED_NAMES[1]}"
+STATUS=0
+menu_pick true < <(printf '%s' "$STOP_NUMBER") >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "1"
+STATUS=0
+menu_pick true < <(printf 'q') >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "2"
+STATUS=0
+menu_pick true < <(printf 'nonsense') >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "2"
+assert_equal "$MENU_CHOICE" ""
+assert_contains "$(cat "$TEST_DIR/out")" "Invalid selection 'nonsense'"
+
+CURRENT_CASE='the end of the input on an empty line still ends the menu, with the output of before'
+STATUS=0
+menu_pick true </dev/null >"$TEST_DIR/out" || STATUS=$?
+assert_equal "$STATUS" "2"
+assert_equal "$MENU_CHOICE" ""
+assert_equal "$(count_of "$(cat "$TEST_DIR/out")" "Invalid selection")" "0"
+
 CURRENT_CASE='the stop entry is returned as such, and is no entry when the list has none'
 STATUS=0
 menu_pick true <<<"$STOP_NUMBER" >"$TEST_DIR/out" || STATUS=$?
@@ -227,11 +253,13 @@ menu_run false <<<"$STOP_NUMBER" >"$TEST_DIR/out"
 assert_equal "$(calls)" "stop,"
 assert_equal "$(requests)" ""
 
-CURRENT_CASE='the stop entry stops the mock, and the dev server of the web port when its PID file exists'
+CURRENT_CASE='the stop entry stops the mock, and the dev server of every port the web-app directory has a PID file for'
 STOP_TREE="$TEST_DIR/stop-tree"
 mkdir -p "$STOP_TREE/mock" "$STOP_TREE/app/target"
+# The stand-ins record their call; a stop of the port in STOP_FAIL_PORT, or any stop when STOP_EXIT is set, fails.
 for kind in mock app; do
-    printf '#!/usr/bin/env bash\necho "%s $*" >>"%s"\nexit "${STOP_EXIT:-0}"\n' "$kind" "$STOP_TREE/log" >"$STOP_TREE/$kind/stop.sh"
+    printf '#!/usr/bin/env bash\necho "%s $*" >>"%s"\nif [ "${STOP_FAIL_PORT:-}" = "$2" ]; then exit 1; fi\nexit "${STOP_EXIT:-0}"\n' \
+        "$kind" "$STOP_TREE/log" >"$STOP_TREE/$kind/stop.sh"
     chmod +x "$STOP_TREE/$kind/stop.sh"
 done
 : >"$STOP_TREE/log"
@@ -246,7 +274,7 @@ assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
 assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
 : >"$STOP_TREE/log"
 (AUDIT_NOTARY_WEB_PORT=5199 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
-assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,"
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173," # the variable no longer decides which port
 STATUS=0
 (unset AUDIT_NOTARY_WEB_PORT; STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
 assert_equal "$STATUS" "1"
@@ -254,6 +282,33 @@ assert_equal "$STATUS" "1"
 STATUS=0
 (unset AUDIT_NOTARY_WEB_PORT; STOP_EXIT=1 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
 assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,"
+
+CURRENT_CASE='two PID files with different ports are both stopped, and a failed stop still gives a failure status'
+echo 4343 >"$STOP_TREE/app/target/web-app-5180.pid"
+: >"$STOP_TREE/log"
+STATUS=0
+(unset AUDIT_NOTARY_WEB_PORT; menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") || STATUS=$?
+assert_equal "$STATUS" "0"
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,app -p 5180,"
+: >"$STOP_TREE/log"
+STATUS=0
+(unset AUDIT_NOTARY_WEB_PORT; STOP_FAIL_PORT=5173 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
+assert_equal "$STATUS" "1"
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,app -p 5180," # the second is tried after the first failed
+: >"$STOP_TREE/log"
+STATUS=0
+(unset AUDIT_NOTARY_WEB_PORT; STOP_FAIL_PORT=7420 menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app") >/dev/null 2>&1 || STATUS=$?
+assert_equal "$STATUS" "1"
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,app -p 5173,app -p 5180,"
+# What is no PID file of a dev server port is left alone: another name, a port with a leading zero, a log file.
+: >"$STOP_TREE/log"
+rm -f "$STOP_TREE/app/target/web-app-5173.pid" "$STOP_TREE/app/target/web-app-5180.pid"
+echo 1 >"$STOP_TREE/app/target/web-app-abc.pid"
+echo 1 >"$STOP_TREE/app/target/web-app-05173.pid"
+echo 1 >"$STOP_TREE/app/target/web-app-5173.log"
+echo 1 >"$STOP_TREE/app/target/other-5173.pid"
+(unset AUDIT_NOTARY_WEB_PORT; menu_stop_servers "$STOP_TREE/mock" 7420 "$STOP_TREE/app")
+assert_equal "$(tr '\n' ',' <"$STOP_TREE/log")" "mock -p 7420,"
 
 CURRENT_CASE='a stop that fails is not reported as a success'
 reset_recorders
@@ -335,6 +390,21 @@ STATUS=0
 menu_load_scenarios "$EMPTY_DIR" 2>"$TEST_DIR/err" || STATUS=$?
 assert_equal "$STATUS" "1"
 assert_contains "$(cat "$TEST_DIR/err")" "is not a scenario name"
+
+CURRENT_CASE='a name the Java catalogue does not read is refused: uppercase, underscore, a leading dash'
+# ScenarioRegistry.NAME is [a-z0-9][a-z0-9-]*; any other reference is read as a file path, so it would be listed and answered 404.
+for bad in Workshop first_login -first 'a b'; do
+    printf 'fine\n%s\n' "$bad" >"$EMPTY_DIR/primary.txt"
+    STATUS=0
+    menu_load_scenarios "$EMPTY_DIR" 2>"$TEST_DIR/err" || STATUS=$?
+    assert_equal "$STATUS" "1"
+    assert_contains "$(cat "$TEST_DIR/err")" "'$bad' in $EMPTY_DIR/primary.txt is not a scenario name"
+done
+printf 'a1-b2\n9lives\n' >"$EMPTY_DIR/primary.txt"
+STATUS=0
+menu_load_scenarios "$EMPTY_DIR" || STATUS=$?
+assert_equal "$STATUS" "0"
+assert_equal "${MENU_NAMES[*]}" "a1-b2 9lives"
 
 CURRENT_CASE='surrounding whitespace and a carriage return of a line are stripped, as the Java reader does'
 printf '  workshop  \r\n\t# not a scenario\n  first-login\t\n' >"$EMPTY_DIR/primary.txt"
