@@ -14,6 +14,8 @@
 # Only the dev server of target/web-app-<port>.pid is stopped; one on another port keeps running.
 # The PID file holds the PID of `npm run dev`. The script reads the tree below that PID with `pgrep -P` (scripts/dev-server.sh)
 # and refuses a PID whose tree holds no Vite of THIS checkout: a process that took over a stale PID is none of its business.
+# A recorded PID that does not exist is a stale record and is removed; one that exists but that this user may not signal (a
+# process of another user) is reported, not signalled, and its record stays (exit status 1).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -51,10 +53,14 @@ case "$PID" in
         exit 0
         ;;
 esac
-if ! kill -0 "$PID" 2>/dev/null; then
+if ! dev_server_pid_exists "$PID"; then
     echo "web-app dev server is not running on port $PORT (stale PID $PID)."
     rm -f "$PID_FILE"
     exit 0
+fi
+if ! dev_server_may_signal "$PID"; then
+    echo "Error: $(dev_server_foreign_message "$PID" "$PID_FILE")" >&2
+    exit 1
 fi
 
 dev_server_tree "$PID"

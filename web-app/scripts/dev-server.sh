@@ -15,9 +15,17 @@
 # The PID file holds the PID that `nohup npm run dev` got. What the script relies on is the tree below it, read with
 # `pgrep -P` whatever its depth, and the command line of the Vite process: `node <checkout>/web-app/node_modules/.bin/vite`
 # (the executable `node`, then the path of the checkout's own Vite as a complete argument), observed with Vite 8.3.8 and
-# npm 11.20 on macOS. `pgrep -P <pid>` lists the processes whose parent is that PID (https://man7.org/linux/man-pages/man1/pgrep.1.html:
-# "Only match processes whose parent process ID is listed"), and `ps -p <pid> -o command=` prints the command line without
-# a header (`command` is an alias of `args`, https://man7.org/linux/man-pages/man1/ps.1.html; the macOS ps(1) has the same keyword).
+# npm 11.20 on macOS. `pgrep -P <pid>` lists the processes whose parent is that PID (https://man7.org/linux/man-pages/man1/pgrep.1.html,
+# option -P: "Only match processes whose parent process ID is listed."). `ps -p <pid> -o command=` prints the command line
+# of that process: -p selects the process with that ID, `command` is a keyword of -o ("command and arguments" in the macOS ps(1),
+# https://keith.github.io/xcode-man-pages/ps.1.html; an alias of `args` in the Linux ps(1),
+# https://man7.org/linux/man-pages/man1/ps.1.html, section Standard format specifiers), and a keyword with an empty header
+# (`command=`) suppresses the header line ("If all keywords have empty header texts, no header line is written." in the
+# macOS ps(1); "If all column headers are empty (ps -o pid= -o comm=) then the header line will not be output." in the Linux
+# one; POSIX says the same, https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ps.html, STDOUT).
+# `ps -p <pid> -o pid=` prints a line for a process that exists, whoever owns it, and nothing for one that does not (observed on
+# macOS, PID 1 as a normal user and an unused PID); `kill -0 <pid>` fails for both a process that does not exist and a live
+# process of another user (observed on macOS: "operation not permitted" for PID 1), so the two are told apart by the output of ps.
 
 # dev_server_normalize_port <value>: prints the port in its canonical decimal form (no leading zeros), which keys the PID
 # file and is what src/lib/ports.ts reads, and returns 0; anything that is not an integer from 1 to 65535 is reported on
@@ -86,6 +94,22 @@ dev_server_runs_vite() {
         fi
     done
     return 1
+}
+
+# dev_server_pid_exists <pid>: whether a process with that ID exists, owned by this user or not (ps lists it).
+dev_server_pid_exists() {
+    [ -n "$(ps -p "$1" -o pid= 2>/dev/null || true)" ]
+}
+
+# dev_server_may_signal <pid>: whether this user may signal the process (kill -0 sends no signal). False for a process that
+# does not exist as well, so ask dev_server_pid_exists first.
+dev_server_may_signal() {
+    kill -0 "$1" 2>/dev/null
+}
+
+# dev_server_foreign_message <pid> <pid file>: the sentence for a recorded PID of a live process that this user may not signal.
+dev_server_foreign_message() {
+    echo "PID $1 of $2 is a live process that this user may not signal; it is not touched and the record is left alone."
 }
 
 # dev_server_alive <pid>...: whether one of the PIDs is alive.

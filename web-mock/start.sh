@@ -112,7 +112,9 @@ prepare_launch() {
             echo "Error: the build of web-mock failed; the mock was not started." >&2
             exit 1
         }
-        # Explicit checks: the menu runs this function on the left of `||`, where bash ignores `set -e`.
+        # Explicit checks: the menu runs this function in a context where `set -e` is ignored, and then it is ignored for the
+        # whole function body too (GNU Bash Reference Manual, The Set Builtin, option -e:
+        # https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html).
         mv "$TMP_CP" "$CP_FILE" || exit 1
         touch "$BUILD_STAMP" || exit 1
         trap - EXIT
@@ -167,7 +169,7 @@ read_mock_port() {
 }
 
 # The stop entry of the menu (menu_stop_servers in scripts/start-menu.sh): the mock of this port and the dev server of this
-# checkout on its web port.
+# checkout on every port it has a PID file for.
 menu_stop_all() {
     menu_stop_servers "$SCRIPT_DIR" "$PORT" "$REPO_ROOT/web-app"
 }
