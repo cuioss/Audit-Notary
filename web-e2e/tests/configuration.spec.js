@@ -40,6 +40,7 @@ import {
   saveAnswered,
   saveBodies,
   setting,
+  toggleOf,
   typeMaxAge,
 } from './helpers/configuration.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
@@ -148,9 +149,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
       FOLDED_SECTIONS.length,
     );
     for (const pointer of FOLDED_SECTIONS) {
-      await expect(
-        page.locator(`section[data-pointer="${pointer}"] .disclosure__toggle`),
-      ).toHaveAttribute('aria-expanded', 'false');
+      await expect(toggleOf(page, pointer)).toHaveAttribute('aria-expanded', 'false');
     }
     await openAllSections(page);
     await expect(setting(page, '/step-up/enabled')).toContainText('Ask for the confirmation');

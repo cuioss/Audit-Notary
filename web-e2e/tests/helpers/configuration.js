@@ -196,6 +196,16 @@ export function setting(page, pointer) {
 const FOLDED = '[data-testid="configuration-form"] section.section--folded[data-pointer]';
 
 /**
+ * The toggle of the heading of a folded section: the one place that names how a spec finds it.
+ *
+ * @param page the page
+ * @param pointer the JSON Pointer of the section (`/drafts`)
+ */
+export function toggleOf(page, pointer) {
+  return page.locator(`section[data-pointer="${pointer}"] .disclosure__toggle`);
+}
+
+/**
  * The eight settings sections that the form folds today, as the specs expect them: a spec that asserts the state of every
  * section (`configuration.spec.js`, `mobile.spec.js`) names them here. The helpers below do not read this list: they find the
  * folded sections in the rendered form, so a ninth section is opened by them without an edit.
@@ -234,7 +244,7 @@ export async function openSection(page, pointer, { quietly = false } = {}) {
     .waitFor();
   const folded = page.locator(`${FOLDED}[data-pointer="${section}"]`);
   if ((await folded.count()) === 0) return;
-  const toggle = folded.locator('.disclosure__toggle').first();
+  const toggle = toggleOf(page, section);
   await toggle.waitFor();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
     await (quietly ? toggle.dispatchEvent('click') : toggle.click());

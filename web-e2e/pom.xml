@@ -22,8 +22,9 @@
         <skip.lint>false</skip.lint>
         <!-- Skipped in the default build, which has no browser; -Pe2e runs the suite. -->
         <skipPlaywrightTests>true</skipPlaywrightTests>
-        <!-- Empty: the ports of web-e2e/tests/helpers/ports.js (5173 and 7420) apply. A sharded run uses the port
-             plus the shard index minus one for each shard. -->
+        <!-- Empty: the base ports of web-e2e/tests/helpers/ports.js apply, 5173 and 7420 in CI and in the main checkout
+             and these plus the offset of the worktree in a linked Git worktree (README.adoc, Running). A sharded run
+             uses the base port plus the shard index minus one for each shard. -->
         <audit-notary.e2e.webPort/>
         <audit-notary.e2e.mockPort/>
         <!-- The shard count of scripts/run-shards.js (AUDIT_NOTARY_E2E_SHARDS). Empty: the runner's default,

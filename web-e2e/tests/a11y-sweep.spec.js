@@ -241,6 +241,31 @@ test.describe('the phone, 390 px', () => {
   // https://playwright.dev/docs/emulation#ismobile), so the pass runs as a phone does, not as a desktop window made narrow.
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
+  // The control of the emulation: the pass below is a phone pass only while the page meets a coarse pointer that cannot hover,
+  // which the media queries of the app's phone trigger (`(pointer: coarse)`, tokens.css) read.
+  test('meets a coarse pointer that cannot hover', async ({ page }) => {
+    await page.setContent('<p>a phone</p>');
+    const media = await page.evaluate(() => ({
+      coarse: window.matchMedia('(pointer: coarse)').matches,
+      noHover: window.matchMedia('(hover: none)').matches,
+    }));
+    expect(media).toEqual({ coarse: true, noHover: true });
+  });
+
+  // The control of the pass below: a page with an element wider than the screen is refused as `isMobile` draws it, a page that
+  // fits is not, so a pass that finds nothing means nothing scrolls and not a check that cannot fail.
+  test('refuses a page with an element wider than the screen, and keeps one that fits', async ({
+    page,
+  }) => {
+    const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+    await page.setContent(`${viewport}<p>fits</p>`);
+    await expectNoSidewaysScroll(page, 'a page that fits');
+    await page.setContent(`${viewport}<div style="width: 1200px; height: 20px">too wide</div>`);
+    await expect(expectNoSidewaysScroll(page, 'a page too wide')).rejects.toThrow(
+      /the page scrolls sideways/,
+    );
+  });
+
   for (const entry of ROWS) {
     test(`${entry.row[0]} at ${entry.row[3]} (${entry.row[2]})`, async ({ page, request }) => {
       await openRow(page, request, entry);

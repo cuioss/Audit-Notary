@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NOTES, loginToDocuments, noteAddress } from './helpers/documents.js';
-import { loginToConfiguration, setting } from './helpers/configuration.js';
+import { loginToConfiguration, setting, toggleOf } from './helpers/configuration.js';
 import { login } from './helpers/login.js';
 import { useScenario } from './helpers/mock.js';
 import { loginToSamm } from './helpers/samm.js';
@@ -206,7 +206,7 @@ test.describe('forced colours on the desktop', () => {
   }) => {
     await useScenario(request, 'config-admin');
     await loginToConfiguration(page);
-    const toggle = page.locator('section[data-pointer="/drafts"] .disclosure__toggle');
+    const toggle = toggleOf(page, '/drafts');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.focus();
     await expectFocusOutline(toggle);
