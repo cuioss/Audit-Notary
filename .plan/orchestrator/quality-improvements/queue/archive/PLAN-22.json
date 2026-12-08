@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-22",
+  "slug": "docs-and-config-fold",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-22-docs-and-config-fold",
+  "pr": "124",
+  "landing": "landings/PLAN-22.md",
+  "seq": 22
+}
