@@ -22,30 +22,51 @@
     heading?: 2 | 3 | 4 | 5 | 6;
     /** A test id. */
     testId?: string;
+    /** The `id` of the heading, for a section that names itself by it (`aria-labelledby`); only with `heading`. */
+    headingId?: string;
+    /**
+     * The state of a disclosure with `heading` that its holder keeps (`bind:expanded`): the holder can open it, for an error
+     * that must not stay hidden, and reads what the person chose. Absent, the disclosure keeps its own state.
+     */
+    expanded?: boolean;
     /** The folded content. */
     children: Snippet;
   }
 
-  let { summary, open = false, heading, testId, children }: Props = $props();
+  let {
+    summary,
+    open = false,
+    heading,
+    testId,
+    headingId,
+    expanded = $bindable(),
+    children,
+  }: Props = $props();
 
   const bodyId = uniqueId('disclosure');
   /** The state the person chose; until then the disclosure follows `open`. */
   let toggled: boolean | null = $state(null);
-  let expanded = $derived(toggled ?? open);
+  let shown = $derived(expanded ?? toggled ?? open);
+
+  /** @param next whether the folded content is shown from now on */
+  function show(next: boolean): void {
+    toggled = next;
+    if (expanded !== undefined) expanded = next;
+  }
 </script>
 
 {#if heading}
   <div
-    class={['disclosure', 'disclosure--heading', expanded && 'disclosure--open']}
+    class={['disclosure', 'disclosure--heading', shown && 'disclosure--open']}
     data-testid={testId}
   >
-    <svelte:element this={`h${heading}`} class="disclosure__heading">
+    <svelte:element this={`h${heading}`} class="disclosure__heading" id={headingId}>
       <button
         type="button"
         class="disclosure__summary disclosure__toggle"
-        aria-expanded={expanded}
+        aria-expanded={shown}
         aria-controls={bodyId}
-        onclick={() => (toggled = !expanded)}
+        onclick={() => show(!shown)}
       >
         <span class="disclosure__chevron"><Icon name="act.next" size={16} /></span>
         <span class="disclosure__label">{@render summary()}</span>
@@ -54,8 +75,8 @@
     <div
       class="disclosure__body"
       id={bodyId}
-      hidden={expanded ? undefined : 'until-found'}
-      onbeforematch={() => (toggled = true)}
+      hidden={shown ? undefined : 'until-found'}
+      onbeforematch={() => show(true)}
     >
       {@render children()}
     </div>
@@ -125,7 +146,12 @@
     transform: rotate(90deg);
   }
 
+  /*
+   * A folded body stays in the layout with its padding. A holder that wants no room above and below it sets
+   * `--disclosure-body-padding-block: 0` and gives its own content the room it needs when it is open.
+   */
   .disclosure__body {
-    padding: var(--space-2) 0 var(--space-2) var(--space-6);
+    padding: var(--disclosure-body-padding-block, var(--space-2)) 0
+      var(--disclosure-body-padding-block, var(--space-2)) var(--space-6);
   }
 </style>

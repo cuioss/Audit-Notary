@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Disclosure from '../components/Disclosure.svelte';
   import FieldFrame from '../components/FieldFrame.svelte';
   import Select, { type SelectOption } from '../components/Select.svelte';
   import TextArea from '../components/TextArea.svelte';
@@ -78,6 +79,36 @@
   /** Unique on the page: a row editor over the form holds sections with the same pointers. */
   const sectionId = uniqueId('section');
 
+  /**
+   * Whether this is a titled section at the top of a form that folds its sections: its heading is then the toggle of a
+   * `Disclosure` of the heading variant, at the same level. Nested sections, untitled ones and the row editor of a table
+   * (whose context folds nothing) are drawn as they are.
+   */
+  let folded = $derived(
+    node.kind === 'section' && form.foldSections === true && depth === 0 && !untitled && level >= 2,
+  );
+  /**
+   * Whether the folded section is open. It is kept here, by the instance of the field (the fields are keyed by their
+   * pointers), so that a save, a reload of the value and a change in another section leave it as the person left it.
+   */
+  let opened = $state(false);
+  /** Whether something the person must see stands in the section: an error at a field or below it, or a mandatory field empty. */
+  let showsProblem = $derived(
+    form.hasErrorWithin(node.pointer) || form.hasMissingWithin?.(node.pointer) === true,
+  );
+
+  // A folded section opens itself when an error appears in it and stays as it is when the error goes. A section the person
+  // folded again is opened by nothing but a new error.
+  $effect(() => {
+    if (folded && showsProblem) opened = true;
+  });
+
+  // The form opens this section to take the focus to a field in it.
+  $effect(() => {
+    if (!folded) return;
+    return form.registerFold?.(node.pointer, () => (opened = true));
+  });
+
   /** @returns the options of a select: the members of the enum, and the held value when it is none of them */
   function selectOptions(): SelectOption[] {
     const members = enumMembers(node.schema) ?? [];
@@ -133,8 +164,41 @@
   }
 </script>
 
+{#snippet sectionBody()}
+  {#each hints as line, index (index)}
+    <p class="field__hint">{line}</p>
+  {/each}
+  {#if error}<p class="field__error">{error}</p>{/if}
+  <div class="fields">
+    {#each childNodes(node, form.root) as child (child.pointer)}
+      <SchemaField node={child} depth={depth + 1} inheritedReadOnly={reading} />
+    {/each}
+  </div>
+{/snippet}
+
 {#if absent}
   <!-- nothing to read, nothing to type -->
+{:else if node.kind === 'section' && folded}
+  <!-- The section keeps its place in the outline: a section named by its heading, which is the toggle of the fold. -->
+  <section
+    class="section section--folded"
+    aria-labelledby={sectionId}
+    data-pointer={node.pointer}
+  >
+    <Disclosure
+      heading={level as 2 | 3 | 4 | 5 | 6}
+      headingId={sectionId}
+      bind:expanded={opened}
+      testId="section-fold"
+    >
+      {#snippet summary()}
+        <span class="section__title section__title--fold">{label}</span>
+      {/snippet}
+      <div class="section__body">
+        {@render sectionBody()}
+      </div>
+    </Disclosure>
+  </section>
 {:else if node.kind === 'section'}
   <section
     class={['section', depth > 0 && 'section--nested', untitled && 'section--untitled']}
@@ -146,15 +210,7 @@
       class={['section__title', untitled && 'sr-only']}
       id={sectionId}>{label}</svelte:element
     >
-    {#each hints as line, index (index)}
-      <p class="field__hint">{line}</p>
-    {/each}
-    {#if error}<p class="field__error">{error}</p>{/if}
-    <div class="fields">
-      {#each childNodes(node, form.root) as child (child.pointer)}
-        <SchemaField node={child} depth={depth + 1} inheritedReadOnly={reading} />
-      {/each}
-    </div>
+    {@render sectionBody()}
   </section>
 {:else if node.kind === 'table'}
   <div
@@ -345,6 +401,26 @@
   .section--untitled {
     padding-block-start: 0;
     border-block-start: none;
+  }
+
+  /* A folded section: the heading, which is the toggle, keeps the rule above it; the fold holds the rest. */
+  .section--folded {
+    gap: 0;
+    padding-block-start: var(--space-2);
+    /* The folded body keeps its padding in the layout: the section takes the room where it is open, in `.section__body`. */
+    --disclosure-body-padding-block: 0;
+  }
+
+  .section__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-block: var(--space-2);
+  }
+
+  .section__title--fold {
+    display: block;
+    color: var(--color-text-primary);
   }
 
   .section__title {

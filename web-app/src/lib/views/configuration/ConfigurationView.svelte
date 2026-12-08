@@ -346,6 +346,7 @@
               readonly={editor.working}
               headingLevel={3}
               wide
+              foldSections
               testId="configuration-form"
             />
           </section>

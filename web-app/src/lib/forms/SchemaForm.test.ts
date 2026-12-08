@@ -157,6 +157,176 @@ describe('SchemaForm: a form under a heading that names its only part', () => {
   });
 });
 
+describe('SchemaForm: the titled sections at the top fold when asked (foldSections)', () => {
+  const folding: JsonSchema = {
+    type: 'object',
+    properties: {
+      alpha: {
+        type: 'object',
+        required: ['name'],
+        properties: {
+          name: { type: 'string' },
+          deep: { type: 'object', properties: { inner: { type: 'string' } } },
+        },
+      },
+      beta: { type: 'object', properties: { other: { type: 'string' } } },
+      rows: {
+        type: 'array',
+        items: { type: 'object', properties: { id: { type: 'string' } } },
+      },
+    },
+  };
+
+  /** @returns the toggle of the fold of a section, by the title of the section */
+  function toggle(title: string): HTMLElement {
+    return screen.getByRole('button', { name: title });
+  }
+
+  /** @returns the folded content a toggle controls */
+  function bodyOf(button: HTMLElement): HTMLElement {
+    return document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
+  }
+
+  function renderFolding(props: Record<string, unknown> = {}) {
+    useMessages('en');
+    return render(SchemaForm, {
+      schema: folding,
+      category: 'x',
+      kind: 'y',
+      value: {},
+      foldSections: true,
+      ...props,
+    });
+  }
+
+  it('draws no disclosure by default: every section is a plain heading over its fields', () => {
+    useMessages('en');
+    const { container } = render(SchemaForm, {
+      schema: folding,
+      category: 'x',
+      kind: 'y',
+      value: {},
+    });
+    expect(container.querySelector('.disclosure')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'alpha' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'alpha' })).toBeInTheDocument();
+    expect(field('name')).toBeVisible();
+  });
+
+  it('folds each titled section at the top behind its heading, and leaves tables and nested sections as they are', () => {
+    renderFolding();
+    for (const title of ['alpha', 'beta']) {
+      const heading = screen.getByRole('heading', { level: 2, name: title });
+      expect(heading).toContainElement(toggle(title));
+      expect(toggle(title)).toHaveAttribute('aria-expanded', 'false');
+      expect(bodyOf(toggle(title))).not.toBeVisible();
+    }
+    // The table is no section: it is drawn open, with its own act.
+    expect(screen.queryByRole('button', { name: 'rows' })).toBeNull();
+    expect(screen.getByText('rows')).toBeVisible();
+    // A nested section keeps its plain heading, below the folded one (which holds it folded: hence `hidden`).
+    expect(screen.getByRole('heading', { level: 3, name: 'deep', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'deep', hidden: true })).toBeNull();
+  });
+
+  it('keeps each section a section named by its heading, at the same level and in the same order', () => {
+    renderFolding();
+    const sections = [...document.querySelectorAll('section[data-pointer]')];
+    expect(sections.map((section) => (section as HTMLElement).dataset.pointer)).toEqual([
+      '/alpha',
+      '/alpha/deep',
+      '/beta',
+    ]);
+    for (const section of sections) {
+      const heading = document.getElementById(section.getAttribute('aria-labelledby') ?? '');
+      expect(heading?.tagName).toBe(section.getAttribute('data-pointer') === '/alpha/deep' ? 'H3' : 'H2');
+      expect(section).toContainElement(heading);
+    }
+    expect(screen.getByRole('region', { name: 'alpha' })).toBe(sections[0]);
+  });
+
+  it('opens on the toggle, and keeps its state through a change of the value, also in another section', async () => {
+    const { rerender } = renderFolding();
+    await fireEvent.click(toggle('alpha'));
+    expect(toggle('alpha')).toHaveAttribute('aria-expanded', 'true');
+    expect(field('name')).toBeVisible();
+    await fireEvent.click(toggle('beta'));
+    await fireEvent.input(field('other'), { target: { value: 'x' } });
+    expect(toggle('alpha')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+    // A new value from the holder (a reload of the configuration) is the same form, not a new one.
+    await rerender({ value: { alpha: { name: 'kept' } } });
+    expect(toggle('alpha')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+    expect((field('name') as HTMLInputElement).value).toBe('kept');
+    await fireEvent.click(toggle('alpha'));
+    await rerender({ value: { alpha: { name: 'again' } } });
+    expect(toggle('alpha')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens a section that shows an error by itself, and not the others', () => {
+    renderFolding({ errors: [{ pointer: '/alpha/name', code: 'MAX_LENGTH' }] });
+    expect(toggle('alpha')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('This text is too long.')).toBeVisible();
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens a section whose mandatory field is empty once the form says so', () => {
+    renderFolding({ showMissing: true });
+    expect(toggle('alpha')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens a section when an error appears in it, and does not reopen one the person folded again for the same error', async () => {
+    const { rerender } = renderFolding();
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+    await rerender({ errors: [{ pointer: '/beta/other', code: 'MAX_LENGTH' }] });
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.click(toggle('beta'));
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+    // The same verdict again changes nothing for a section that was folded after it was read ...
+    await rerender({ errors: [{ pointer: '/beta/other', code: 'MAX_LENGTH' }] });
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+    // ... a new error opens it again.
+    await rerender({ errors: null });
+    await rerender({ errors: [{ pointer: '/beta/other', code: 'MAX_LENGTH' }] });
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens the sections around a field before it takes the focus, and the focus is the field, not the toggle', () => {
+    const { component } = renderFolding();
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+    expect(component.focusField('/beta/other')).toBe(true);
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(field('other'));
+    // The section itself leads to its first field, and the section holds no other.
+    expect(component.focusField('/alpha')).toBe(true);
+    expect(document.activeElement).toBe(field('name'));
+  });
+
+  it('folds the read form the same way', () => {
+    renderFolding({ readonly: true, value: { beta: { other: 'seen' } } });
+    expect(toggle('beta')).toHaveAttribute('aria-expanded', 'false');
+    expect(bodyOf(toggle('beta'))).toHaveTextContent('seen');
+  });
+
+  it('does not fold a part that a heading above already names', () => {
+    useMessages('en');
+    const { container } = render(SchemaForm, {
+      schema: {
+        type: 'object',
+        properties: { frame: { type: 'object', properties: { name: { type: 'string' } } } },
+      },
+      category: 'x',
+      kind: 'y',
+      value: {},
+      untitled: true,
+      foldSections: true,
+    });
+    expect(container.querySelector('.disclosure')).toBeNull();
+  });
+});
+
 describe('SchemaForm: editing the kinds', () => {
   it('stores a text, and removes the property when the field is emptied', async () => {
     const { onchange } = await open('test-note');
