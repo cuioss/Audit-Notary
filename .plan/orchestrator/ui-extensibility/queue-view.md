@@ -4,7 +4,7 @@
 
 ## START HERE
 
-**Resume anchor**: Decomposed 2026-12-08: PLAN-01..08 staged (lane plan-marshall, scope 2). Next: the library requirement R1-R5 to libraries-iteration-2's inbox and its land; then, on the operator's word, emit the ready plans — PLAN-01, PLAN-02, PLAN-04 have no dependency (pair by surface: PLAN-01 and PLAN-04 share components.test.ts, the design skill and docs). PLAN-03's implementation plans are staged after PLAN-03 lands. Owner questions open: the enum treatment (PLAN-02), the colour mapping (PLAN-02), Escape on a changed dialog (Watch).
+**Resume anchor**: Decomposed 2026-12-08: PLAN-01..08 staged (lane plan-marshall, scope 2). Library requirements R1-R5 landed in libraries-iteration-2's inbox (git-document-repository PR #126); await its reply. Next, on the operator's word: emit the ready plans — PLAN-01, PLAN-02, PLAN-04 have no dependency (PLAN-01 and PLAN-04 share components.test.ts, the design skill and docs; PLAN-02 is docs only and pairs with either). PLAN-03's implementation plans are staged after PLAN-03 lands. Owner questions open: enum treatment and colour mapping (PLAN-02), Escape on a changed dialog (Watch).
 **Phase**: orchestrating
 **Archived**: 0 rows in queue/archive/, 0 files in plans/archive/ and 0 charters in workstreams/archive/
 **Queue** (staged, in order):
