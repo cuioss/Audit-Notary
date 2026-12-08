@@ -251,7 +251,9 @@ holds an error, every checkbox carries `aria-invalid`, as the group takes no inv
 place in the heading outline is the heading variant of `Disclosure`: a heading of the level the prop names, wrapping a button
 with `aria-expanded` and `aria-controls`; the folded content stays in the page as `hidden="until-found"`, so where the browser
 knows the value a search of the page or a link into it opens the section (the `beforematch` event), as it opens a native
-`<details>`. A browser that does not know it reads the attribute as plain `hidden` and keeps the section folded until its
+`<details>`. The configuration form is the one user: `SchemaForm` with `foldSections` folds the eight titled settings sections
+at its top this way and starts them folded; a section that shows an error opens itself, and an act that leads to a field (a line of
+the violations) opens the sections around it first. A browser that does not know it reads the attribute as plain `hidden` and keeps the section folded until its
 button opens it; MDN's browser-compat-data (`html/global_attributes.json`, `hidden.until-found`) lists Chrome and Edge 102,
 Firefox 148 and Safari 26.2 (partial), so it is a progressive enhancement (_Open Questions_). A mark beside a field
 (*Retired*, *Not found*, *Unknown person*) is part of the field's description (`aria-describedby`), in `TextField`, `Select` and every picker built on them.
@@ -647,8 +649,9 @@ served as WebP with the PNG as the fallback.
 Decided provisionally with the completion of the web app (points 162 to 172 of
 xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:
 
-. The configuration page is about 7,300 px high at 1440 px and has neither tabs nor folded main sections; those are not in the closed
-  vocabulary (168).
+. The eight settings sections of the configuration page fold with the heading variant of `Disclosure` and start folded; the three
+  lists (repositories, rights, categories) stay open. At 1440 px in English the page is about 4,300 px high folded and about 7,250 px
+  with every section open (German: 4,500 and 7,500 px). Tabs and a split page stay out of the closed vocabulary (168).
 . A web address in a table cell breaks wherever the column ends, not after a slash (169); every table has the same *Add row* act and
   can move a row (170).
 . The register column beside an open risk is deliberate and does not fold away at 1440 px (ISMS, 85, 101); a text area set as code has

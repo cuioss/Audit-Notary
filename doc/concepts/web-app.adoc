@@ -477,7 +477,8 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 . The password is named where the person types it: the field label *Password* of the local login and of the identity dialog and the
   help and error text that go with it (166). A right is *Recht* in German and *Prüfung* is both the state in the workflow and the
   periodic review (167).
-. The configuration page is about 7,300 px high at 1440 px and is not folded or split into tabs (168); a web address in a table cell
+. The eight settings sections of the configuration page start folded behind their headings, and the three lists stay open: the page is
+  about 4,300 px high at 1440 px and about 7,250 px with every section open; it is not split into tabs (168); a web address in a table cell
   breaks anywhere, not after a slash (169); every table has the same *Add row* act and can move a row, a set included (170).
 . The application's own shell requests are behind the register: no `loginProvider` and `stepUp` in the status, no
   `directoryConfirmationDue` in the session, an empty Due list (171); the kept edits across the identity provider's redirect are
@@ -485,7 +486,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 
 For the owner (completion, points 162 to 172): dropping the German-light
 pass of the sweep (165); whether the rule that a mechanism is never a label covers the
-field label and the dialog texts (166); *Berechtigung* and *Überprüfung* (167); tabs or folded sections for the configuration (168);
+field label and the dialog texts (166); *Berechtigung* and *Überprüfung* (167); tabs or a split page for the configuration, which the folded sections do not replace (168);
 `<wbr>` after slashes in an address (169); an add label per table and no moving for a set (170).
 
 == Related

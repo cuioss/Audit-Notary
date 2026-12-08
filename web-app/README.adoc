@@ -177,7 +177,8 @@ the release (`ReleaseSeal`). The act reads only *Release* (_Freigeben_)
 
 |`SchemaForm` (`forms/`)
 |The form generated from a schema. `wide` gives its tables the whole width of the form, so that rows read as rows at 1440 px
-(the configuration); `untitled` and `headingLevel` fit it under a step of a wizard
+(the configuration); `foldSections` folds the titled sections at its top behind their headings, starting folded, and opens one that
+shows an error (the configuration); `untitled` and `headingLevel` fit it under a step of a wizard
 
 |`DataTable` and `TableField`, `RowEditor`
 |An array as a table with a dialog over a copy of the row to edit, add, remove and move rows; an array of scalars inside a row

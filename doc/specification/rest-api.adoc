@@ -7901,10 +7901,11 @@ the design skill, that a mechanism is never a label, to cover a field label and 
 state of a document in the workflow (*In Prüfung*, *Zur Prüfung einreichen*) and the periodic review of a released document
 (the Due kind *review*), as the English *review* does for both. Decided provisionally; the owner may want *Berechtigung*,
 or *Überprüfung* for the periodic review.
-. *The configuration page is long on purpose.* At 1440 px the page of the configuration is about 7,300 px high (7,664 px before the tables of
-the form took its whole width, `wide`, 7,290 px after). Making it shorter would need tabs or folded sections of the page, which the
-closed vocabulary does not have; decided provisionally not to add one. The owner may decide for tabs, or for a shorter form for the first
-save only (point 147).
+. *The configuration page folds its settings sections.* The eight settings sections of the form start folded behind their headings (the
+heading variant of `Disclosure`, `foldSections` of `SchemaForm`); a section that shows an error opens itself, and the three lists stay
+open. At 1440 px in English the page is about 4,300 px high folded and about 7,250 px with every section open (7,664 px before the tables of
+the form took their whole width, `wide`). Tabs and a split page are not in the closed vocabulary; decided provisionally not to add
+them. The owner may decide for tabs, or for a shorter form for the first save only (point 147).
 . *A web address in a table cell breaks anywhere.* The cells of a wide table (`overflow-wrap: anywhere`, `SchemaField.svelte`) break a long address
 wherever the column ends, so that a table never outgrows the form; a break after each slash (`<wbr>`) would read better and is not
 built. The first column, which names the row, breaks at its hyphens. The owner may want the breaks after the slashes.
@@ -7923,6 +7924,6 @@ by Token Sheriff SESSION-8" (ADR-0004).
 For the owner, besides the questions of the earlier points: whether the sweep target (`-Pe2e-sweeps`), which no longer runs in the
 default end-to-end run, may drop the German-light pass (165);
 whether the rule that a mechanism is never a label covers a field label and the texts of a dialog (166); whether *Berechtigung* and
-*Überprüfung* are wanted (167); whether the configuration page should become tabs or folded sections (168); whether a web address in
+*Überprüfung* are wanted (167); whether the configuration page should become tabs or a split page, beyond its folded sections (168); whether a web address in
 a cell should break after the slashes (169); whether a table should have an add label of its own and no moving for a set (170); and
 the implementation gap of the application's shell requests (171).
