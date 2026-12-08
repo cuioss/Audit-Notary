@@ -1,0 +1,206 @@
+# PLAN-02: Every choice is a state or a catalog; declared catalogs, their display, and tags — concept and requirements
+
+epic: ui-extensibility
+workstream: WS-02
+
+> Staged plan spec — one shippable unit of work, ready for `/plan-marshall` hand-off.
+> Lives at `plans/PLAN-02-choices-and-tags-concept.md` and is queued as one row file, `queue/PLAN-02.json`.
+> The orchestrator EMITS the command below; it never launches the plan inline.
+> This spec is SELF-SUFFICIENT: the emitted command is a one-line pointer and carries no brief.
+
+## Objective
+
+The owner (2026-12-08): "What are source for the dropdowns? States or Catalogs. It must be not plain text in the
+application but either a state or a catalog. Analyze this thoroughly and model." And, for tags: "Tags are to be
+maintained / maintainable by the UI as well and added / removed / filtered on the components."
+
+This plan writes the model down, DOCUMENTS ONLY: the rule that every choice of the web app is a workflow state of the
+document type or a reference to a catalog entry; the inventory of every choice the app offers today and where each
+goes; declared catalogs instead of the five fixed in code, including catalogs a category delivers; one display
+descriptor for a catalog entry (name and description per language, icon, colour, order) that the configurable content
+of PLAN-03 reuses; and the tags of the libraries in the application (tag catalogs, tags on persons and documents,
+filters). PLAN-05 to PLAN-08 implement it against the mock.
+
+## Deliverables
+
+1. **The concept.** A concept page (a new `doc/concepts/choices-and-catalogs.adoc`, or a section of an existing
+   concept if the plan finds one that owns catalogs — `doc/concepts/service-catalog.adoc` is the candidate; the plan
+   decides and says why), with:
+   - **The rule.** A field that offers a choice stores a workflow state (only the document's own state, through its
+     transitions), a catalog reference `<catalog>:<id>`, or a value of a JSON-schema `enum` declared in the category's
+     schema; never a value from a constant in the application's code, never free text where a choice is meant.
+     **When an `enum`, when a catalog** (owner, 2026-12-08: "If it is a fixed set that is usually the same it can stay
+     an enum, especially for numbers and such"): a set that is fixed and the same in every installation (a scale, a
+     level, a number, a set a method or a law fixes) stays an `enum` of the schema, its labels coming per language from
+     the category's message files; a set an organisation tailors or extends (its notification channels, its root-cause
+     categories, its teams) is a catalog. The concept applies the criterion to every row of the inventory and gives the
+     reason per row; a row it cannot decide by the criterion goes to the owner through the question tool.
+   - **The inventory** — one row per choice the app offers at the plan's base, with its source today and its target:
+     at `9a4ceb5` (read by the orchestrator's leaf) the constants `THREAT_TREATMENTS`, `STRIDE_CATEGORIES`,
+     `MITIGATION_STATUSES`, `WORKFLOW_STATES` and `CATALOGS` in `web-app/src/lib/api/types.ts`; the literal scope
+     subject kinds of `views/samm/NewScopeSheet.svelte`; the computed target steps of `views/samm/TargetsEditor.svelte`;
+     the free-text issue ids of `views/threats/CountermeasureEditor.svelte`; the `lifecycle` enum of the service
+     catalog (`doc/specification/directory.adoc`, AUN-DIR-5) and its protection-need levels; every string `enum` of the
+     category schemas (about 20 fields at `9a4ceb5`, listed under Claim Labels) and of the mock's custom category; the choices already served by catalogs (`forms/CatalogPicker.svelte`, `x-catalog`), by the
+     directory (`forms/PersonPicker.svelte`, `x-person`) and by the API (model versions, scopes, categories to copy).
+     The plan re-reads the code at its base for the complete list (a search for `Select`, `ChoiceGroup`,
+     `CheckboxGroup`, `SegmentedControl`, `enum` and literal option arrays); the leaf's list is a lower bound.
+   - **Delivered catalogs** (owner, 2026-12-08): a category definition may ship catalogs beside its kinds, for the sets
+     the criterion above makes catalogs; a delivered catalog the category fixes is read-only in the Catalogs lens;
+     stored as `<catalog>:<id>`. The owner's later answer of the same day (a fixed set that is the same everywhere may
+     stay an `enum`) narrows the earlier decision: a set the method fixes and nobody tailors (STRIDE, for example) may
+     stay an `enum` with translated labels — the concept decides per row by the criterion and says so. What the change means for the stored threat-model file (OTM, `models/<ulid>/model.yaml`,
+     AUN-TM-2/AUN-TM-4 in `doc/specification/category-threat-models.adoc`): the plan states whether OTM carries the
+     reference or the catalog id, with the OTM page it read.
+   - **Declared catalogs.** The catalog list comes from the server (the library's application catalogs,
+     `directory.catalogs[n]` of git-directory, plus the catalogs categories deliver), not from `CATALOGS`; a catalog
+     carries its descriptor, whether it is read-only, and its `tag` block when it is a tag catalog.
+   - **The display descriptor** of a catalog entry, and of the catalog itself: `name` and `description` per language
+     (en, de; `description` is the tooltip), `icon` (a name from the app's closed icon set, `lib/icons/uiIcons.ts`;
+     the library's `icon` attribute is "a name the application maps to its icon set", libraries-iteration-2 PLAN-18
+     D9), `color` (decided by the owner on 2026-12-08: a colour maps onto the app's existing colour
+     tokens, so it stays readable in both themes; the concept names the closed set of colour names a catalog may use
+     and the token each maps to, and what happens to a library `#rrggbb` value that maps to none), and the declared order of the entries. Retired entries are not offered and
+     are shown when held (as today). What the library offers and what it does not yet (localised names, declared
+     order) is named with the requirement sent to `libraries-iteration-2` on 2026-12-08; the concept marks those parts
+     as depending on it.
+   - **Tags.** A tag is an entry of a tag catalog (a catalog with a `tag` block: `applies-to` persons and/or documents,
+     `cardinality` one or many — libraries-iteration-2 PLAN-18, D1 to D9); tags on persons are set by the user and by
+     administrators like memberships, and dropped by an erasure; tags on documents are schema fields of format
+     `gdr-tag`; lists filter by tags (all of, any of, none of); a tag on a person is personal data and never appears in
+     a log line or an address the server logs. **Vocabulary:** "tag" in the UI means these tags only; where the UI says
+     "tag" for a Git version today (the risk register's as-of field, the `Chip` description in the design skill) the
+     concept names the rename to "version", following the library's naming ADR (libraries-iteration-2 PLAN-18/PLAN-22).
+   - **Where the catalogs live.** The library decided the `content` repository holds the catalogs (its PLAN-18, D11);
+     `doc/specification/directory.adoc` AUN-DIR-4 places Audit Notary's catalogs in `directory`. The concept names the
+     difference and leaves the alignment to the plan that adopts the library's two-repository topology.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
+   - Persona: documenter
+2. **Requirements.** "Must" statements in `doc/specification/web-app.adoc` (AUN-WEB-4: the component rules for a
+   choice by its source; a new requirement for the tag field and the tag filter), `doc/specification/directory.adoc`
+   (AUN-DIR-4 amended: declared catalogs, delivered catalogs, read-only catalogs, the descriptor, tag catalogs; a new
+   AUN-DIR requirement for tags on persons), `doc/specification/data-protection.adoc` (AUN-DP-2: the catalog a
+   reference must belong to is checked on save — by the library once the requirement sent on 2026-12-08 lands, until
+   then by the application — and a person's tags in AUN-DP-5's sense), and the category specifications whose fields
+   change (`category-threat-models.adoc`, `category-samm.adoc`, `category-incident-reports.adoc`,
+   `category-isms.adoc`): each names the catalog a former enum becomes. New ids at the next free number.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+3. **REST rows**, each `PROVISIONAL`, in `doc/specification/rest-api.adoc` (_Directory and Catalog Requests_, _Form Kit
+   Requests_ and the list requests of the lenses): the list of declared catalogs with their descriptors (for example
+   `GET /api/v1/catalogs`); the descriptor and order fields on `GET /api/v1/catalogs/{catalog}`; the `tags` of a person
+   in the person rows, `GET/PUT /api/v1/directory/me` and the persons request with a tag filter; the tag filter of the
+   document lists and of `GET /api/v1/search`; the states of a document type with their display (where the generic
+   documents lens reads them instead of `WORKFLOW_STATES`). Each row names the plan that first uses it (PLAN-05 to
+   PLAN-08) and the library plan it waits for.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+4. **Use cases.** `doc/use-cases/03-catalogs.adoc` (maintain a tag catalog; tag a person) and the documents module
+   (`doc/use-cases/02-documents.adoc`: tag a document; filter by tags), with ids at the next free number and their
+   rows in `doc/UseCases.adoc`.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+
+## Standing Constraints
+
+- **Documents only.** No code, no mock, no test. No test verifies a document.
+- Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
+  `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`): the rule of `AGENTS.md`.
+  Functional pages say what the application does; the technology goes to
+  `doc/concepts/application-architecture.adoc`, _Technology at a Glance_.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions, 2026-12-08): delivered catalogs for fixed
+  sets; the descriptor on the definition. A question no decision settles goes to the owner through the question tool
+  and is recorded in the concept with the owner's answer.
+- Every statement about an external product cites the page it was read at (OTM, the libraries' concepts — linked by
+  absolute address into `cuioss/git-document-repository`'s concepts and specifications, per `AGENTS.md`). The library
+  links that point at `doc/specification/git-forms.adoc` are broken (the file is `doc/requirements/git-forms.adoc`):
+  a link this plan writes or touches uses the right address.
+- Every `/api/v1` request is a row of `rest-api.adoc` marked `SPECIFIED` or `PROVISIONAL` (the rule of `AGENTS.md`).
+- At most 100 files in the pull request (the plan changes about 10). Builds through the registered build server.
+- **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on; the plan hands the pull request to
+  the merge queue only when the checks are green, no thread is open and `coderabbit` has reviewed THE HEAD THAT IS
+  MERGED, read at the provider; otherwise it stops and reports.
+- Sonar: an open finding is fixed in a pushed commit, or DISMISSED ONLY ON THE OPERATOR'S SELECTION (the question tool
+  names each key; the progress record records `operator-selected: {issue-key}: {reason}`; transmitted through
+  `plan-marshall:workflow-integration-sonar:sonar_rest transition --issue-key {key} --transition {falsepositive|wontfix}`);
+  the gate reads the open-finding count at the head, `unknown` for a failed read and never `0`.
+
+## Done when
+
+- The concept states the rule with the enum-or-catalog criterion, the full inventory (every row with its source, its
+  target and the reason by the criterion), delivered and declared catalogs, the descriptor with the colour mapping,
+  tags and the vocabulary; every owner question it raised is answered in it.
+- The requirements and use cases carry new or amended ids; every REST row the implementation plans need exists and is
+  marked `PROVISIONAL`.
+- The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+
+## Claim Labels
+
+- OBSERVED: `CATALOGS = ['team','role','service','system','external']` (`api/types.ts:155`), `WORKFLOW_STATES`
+  (`:434`), `THREAT_TREATMENTS` (`:1189`), `STRIDE_CATEGORIES` (`:1195`), `MITIGATION_STATUSES` (`:1205`) are
+  constants — read at `9a4ceb5`.
+- OBSERVED: AUN-DP-2 says a catalog reference field carries `"x-catalog"` "naming the catalog its target must belong
+  to" (`doc/specification/data-protection.adoc:53-56`); the library's GDR-FORMS-8 checks only that a link target exists
+  (`git-document-repository` `doc/requirements/git-forms.adoc:118-128` at `7a24435`) and knows no `x-catalog`.
+- OBSERVED: the threat status (`open`, `mitigated`, `accepted`) is stated in AUN-TM-4
+  (`doc/specification/category-threat-models.adoc:102`) and stored in the OTM file (`:99`).
+- OBSERVED: the service catalog's `lifecycle` is an enum (`planned`, `active`, `deprecated`) —
+  `doc/specification/directory.adoc:107`.
+- OBSERVED: the library's catalog entry has `id`, `name`, `description`, `retired`; PLAN-19 of libraries-iteration-2
+  adds `color` and `icon` and lists a catalog in id order; no localised name exists
+  (`git-document-repository` `doc/concepts/directory-and-catalogs.adoc:48-93` at `7a24435`).
+- OBSERVED: the category schemas exist only as the mock's data today (no `schema.json` outside
+  `web-mock/src/main/resources/scenarios/data/` at `9a4ceb5`), and they hold string `enum`s beyond the constants:
+  `categories-incident-reports-schema.json` — `triage.categories` (security-incident, personal-data-breach),
+  `triage.severity` (low … critical), `privacy-assessment.risk`, `response.actions[].kind`, the `channel` of every
+  notification (reporting-portal, email, phone, post, other), `review.root-causes[].category`;
+  `categories-isms-schema.json` — `findings[].severity` (major, minor, observation), `rating` (low … critical),
+  `treatment` (mitigate, accept, transfer, avoid); `categories-threat-models-schema.json` — `components[].type`, the
+  STRIDE `categories`, threat `attributes.status`, mitigation `attributes.status`; `catalog-schema-service.json` —
+  `lifecycle` and the three `protection-needs` levels (normal, high, very-high). Read by a JSON walk of those files.
+- HYPOTHESIS: the specifications state the same value sets (`doc/specification/category-*.adoc`,
+  `doc/specification/directory.adoc`); a value set the mock and the specification disagree on is reported, not
+  guessed (verify-at-outline).
+- Verify-first clause: the inventory is re-derived at the plan's base; a row listed here that no longer exists is
+  dropped and named, a new one is added.
+
+## Expected Surface
+
+- HYPOTHESIS: `doc/concepts/choices-and-catalogs.adoc` (verify-at-outline: new page, or a section of `doc/concepts/service-catalog.adoc`)
+- OBSERVED: `doc/concepts/service-catalog.adoc`
+- OBSERVED: `doc/concepts/web-app.adoc` [append]
+- OBSERVED: `doc/specification/web-app.adoc`
+- OBSERVED: `doc/specification/directory.adoc`
+- OBSERVED: `doc/specification/data-protection.adoc`
+- OBSERVED: `doc/specification/rest-api.adoc`
+- OBSERVED: `doc/specification/category-threat-models.adoc`
+- OBSERVED: `doc/specification/category-samm.adoc`
+- OBSERVED: `doc/specification/category-incident-reports.adoc`
+- OBSERVED: `doc/specification/category-isms.adoc`
+- OBSERVED: `doc/use-cases/03-catalogs.adoc`
+- OBSERVED: `doc/use-cases/02-documents.adoc` [append]
+- OBSERVED: `doc/UseCases.adoc` [append]
+- OBSERVED: `doc/README.adoc` [append]
+
+## Dependencies and Sequencing
+
+- Depends on: none
+- Overlaps with: PLAN-03 (shares `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`,
+  `doc/specification/rest-api.adoc`; PLAN-03 runs after this plan).
+- Adjacent to: the library requirements sent to `libraries-iteration-2` on 2026-12-08 (cite them; do not wait for
+  them); the two-repository topology of the libraries (named, not adopted here).
+
+## Hand-Off Command
+
+```text
+/plan-marshall task="implement .plan/orchestrator/ui-extensibility/plans/PLAN-02-choices-and-tags-concept.md"
+```
+
+## Write-Boundary
+
+The plan implementing this spec touches only its own repository source and tests. It creates and edits NO file under
+`.plan/orchestrator/` other than its own `inbox/{sender}-{seq}` message — the orchestrator owns every other ledger
+write — and reports its outcome through its PR and its inbox message. The inbox exception's qualifiers and the sole
+sanctioned write mechanism are stated in `persona-plan-orchestrator/standards/orchestration-model.md` § Ledger
+Write-Boundary.
