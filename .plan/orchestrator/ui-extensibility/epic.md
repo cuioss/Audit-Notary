@@ -15,6 +15,9 @@ slug: ui-extensibility
 > `python3 .plan/execute-script.py plan-marshall:plan-orchestrator:orchestrator regenerate-view --slug ui-extensibility`
 > on the merged tree, and `git add` the result.
 
+> Condensed 2026-12-09: the full narrative up to this point is `history.md` (generation 1, lines 1-427). Vision,
+> queue annotations and decisions are carried over verbatim; open defects and watches are digests citing their range.
+
 ## Vision
 
 The owner's UI findings of 2026-12-08 on the Audit Notary web app, in five strands:
@@ -406,21 +409,23 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 ## Open Defects
 
-- None.
+- None (history.md:407-410).
 
 ## Watches
 
 - **The library's tag, catalog-listing and person-search contract** (libraries-iteration-2 PLAN-18 to PLAN-20 and the
   requirements sent on 2026-12-08): the REST rows of PLAN-02 are `PROVISIONAL` until the library lands them; re-check
-  at each landing of those plans and at PLAN-05's outline.
-- **Catalog repository** — resolved 2026-12-09 by decision (o), refined by (y): the organisation catalogs live where
-  the placement map puts them (by default in the repository beside `persons`); PLAN-18 writes the ADR, PLAN-02 follows
-  it.
+  at each landing of those plans and at PLAN-05's outline. (history.md:413-415)
+  - [keep: open_item — those plan ids are libraries-iteration-2's; armed until the library lands them]
 - **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
   allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
   the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
   **R7 amended** (2026-12-09, owner "yes"): the rollover — an alias mapped to several repositories by date — and the
-  assessment link by ULID, as revision 2 of `audit-notary-ui-extensibility-002.md` in `libraries-iteration-2`'s inbox.
+  assessment link by ULID, as revision 2 of `audit-notary-ui-extensibility-002.md` in `libraries-iteration-2`'s inbox. (history.md:419-423)
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
-  outline and landing.
+  outline and landing. (history.md:424-426)
+- Closed: *Catalog repository* — resolved by decisions (o) and (y): the organisation catalogs live where the placement
+  map puts them; PLAN-18 writes the ADR (history.md:416-418).
+
+<!-- condensed: history.md -->
