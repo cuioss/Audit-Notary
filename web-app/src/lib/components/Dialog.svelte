@@ -202,7 +202,6 @@
   function runSaveAct() {
     const act = currentSaveAct();
     if (!act) return;
-    act.setAttribute('aria-keyshortcuts', SAVE_KEYS);
     const unavailable =
       act.getAttribute('aria-disabled') === 'true' ||
       (act instanceof HTMLButtonElement && act.disabled);
