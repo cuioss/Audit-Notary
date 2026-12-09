@@ -565,7 +565,9 @@
   .combobox__input {
     flex: 1 1 8rem;
     min-inline-size: 0;
-    min-height: calc(var(--control-height) - 2px);
+    /* The input is the target: it fills the field inside its border, and under the phone trigger it is at least the
+       target size itself (--target-min), so the field grows by its border rather than cutting the target short. */
+    min-height: max(calc(var(--control-height) - 2px), var(--target-min));
     padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--control-radius);

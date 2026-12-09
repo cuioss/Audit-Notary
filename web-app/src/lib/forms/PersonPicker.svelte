@@ -255,11 +255,17 @@
   let count = $derived(new Set(rows.map((row) => row.person.pseudonym)).size);
 
   let held = $derived(typeof value === 'string' && value !== '' ? value : '');
-  let heldListed = $derived(listed.find((person) => person.pseudonym === held) ?? null);
+  /**
+   * The person last chosen from the list, as the list answered it. A choice ends the narrowing, and a cut-off list may not
+   * hold the person a narrowed answer offered: the chosen person stays known all the same, without a reading of its own.
+   */
+  let chosen = $state<PersonSummary | null>(null);
+  let heldListed = $derived(
+    listed.find((person) => person.pseudonym === held) ??
+      (chosen !== null && chosen.pseudonym === held ? chosen : null),
+  );
   const holder = useLookup(() =>
-    held !== '' && !listed.some((person) => person.pseudonym === held)
-      ? services.person(held)
-      : null,
+    held !== '' && heldListed === null ? services.person(held) : null,
   );
   /** The held person as far as it is known: from the list, else from its own reading. */
   let heldPerson = $derived(
@@ -346,8 +352,12 @@
   {mark}
   {hint}
   onchange={(next) => {
-    // A person chosen within a team ends the narrowing: the field holds the person, not the search that found them.
-    if (next !== '') narrowing = null;
+    // A person chosen within a team ends the narrowing: the field holds the person, not the search that found them. The
+    // person is kept as the answer offered them, so the held value stays resolved once the list is no longer narrowed.
+    if (next !== '') {
+      chosen = listed.find((person) => person.pseudonym === next) ?? null;
+      narrowing = null;
+    }
     onchange(next === '' ? undefined : next);
   }}
   {testId}
