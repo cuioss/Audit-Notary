@@ -1,6 +1,8 @@
 = Audit Notary Web E2E
 :toc: left
 :toclevels: 2
+:toc-title: Table of Contents
+:source-highlighter: highlight.js
 
 The end-to-end suite of the web app: Playwright and axe-core against the Vite dev server of `web-app`, whose `/api`
 and `/mock` go to `web-mock` (`doc/specification/testing.adoc`, AUN-TEST-1; the reasoning is ADR-0003). The global
@@ -10,8 +12,8 @@ unless one already answers there, and the tests switch profiles through its cont
 == Running
 
 The suite has two targets. The default target holds every test outside the two sweeps (the Playwright projects
-`desktop` and `phone`, 1,005 tests); the sweep target holds the two sweeps over every view, `a11y-sweep.spec.js` and
-`theme-readability.spec.js` (the project `sweeps`, 1,234 tests). The sweep target is meant for CI and is run locally
+`desktop` and `phone`, 1,030 tests); the sweep target holds the two sweeps over every view, `a11y-sweep.spec.js` and
+`theme-readability.spec.js` (the project `sweeps`, 1,248 tests). The sweep target is meant for CI and is run locally
 on demand.
 
 [source,bash]
@@ -53,12 +55,15 @@ What the runner does:
 * Every shard is one Playwright process with one worker and its own ports, the base port plus the shard index minus one
   (in the main checkout shard 1 uses 5173 and 7420, shard 2 5174 and 7421, and so on; the bases are those of
   _Ports_ below).
+
 * Every shard has its own mock (its global setup starts `web-mock/start.sh` on the shard's mock port and stops it with
   `web-mock/stop.sh -p <port>`), its own Vite dev server with its own dependency cache
   (`node_modules/.vite-e2e-<shard>` of `web-app`, `AUDIT_NOTARY_VITE_CACHE_DIR`), and its own output:
   `target/shard-<i>/test-results` and `target/shard-<i>/playwright-report`.
+
 * Shard 1 starts alone; the others follow once its global setup has written its ready marker
   (`target/shard-1/.ready`), so the build of the mock and the first preparation of the dev server run once.
+
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
   teardown, so the runner stops that shard's mock itself (`web-mock/stop.sh -p <port>`).
@@ -237,8 +242,9 @@ profile is named, not drawn), `gotoState`, `broadcast` (an event on the stream)
 |The axe-core audit; it fails on violations of impact `serious` or `critical`
 
 |`tests/helpers/documents.js`
-|The notes of the test category, the paths of their writes at the mock, the choice of the language and the locator of a
-field of the generated form
+|The notes of the test category, the paths of their writes at the mock, the choice of the language, the locator of a
+field of the generated form, and `pickPerson`, which chooses a person in the person picker by the typed text and the
+name of the option
 
 |`tests/helpers/catalogs.js`
 |The five catalogs, the addresses and the paths of the writes of the catalogs lens, and the fill of a new service
@@ -387,8 +393,9 @@ confirms and the question before leaving; the notice of the shell while the conf
 |The SAMM completion (UC-SAMM-1 to UC-SAMM-5): a new scope at `/samm/new` (the targets, the question before leaving,
 every refusal, the first user of `empty`), the targets of a scope (0 to 3 in steps of one half, the due day only with a
 target, `null` removes, the part `targets`, the conflict per practice, no draft), a new assessment at `/samm/{scope}/new`
-(the model version and the date prefilled, the creator as first assessor, further assessors, `ASSESSMENT_OPEN` from the
-page and from the server), the evidence links and the AsciiDoc comment of a practice (https only, add, edit and remove
+(the model version and the date prefilled, the creator as first assessor, further assessors, assessors found by name and
+by team in a directory of more than 100 persons (`workshop#large-directory`), `ASSESSMENT_OPEN` from the page and from
+the server), the evidence links and the AsciiDoc comment of a practice (https only, add, edit and remove
 behind a question, at most 50, refusals at the link), the frozen assessment (`DOCUMENT_RELEASED` to every write, "Start a
 new assessment" only with `edit`, a release found by a save), `MODEL_VERSIONS_DIFFER`, the trend with "other versions
 left out", the read-only and the degraded profile; English and German where the text matters
@@ -611,7 +618,9 @@ https://playwright.dev/docs/api/class-testoptions[Playwright: TestOptions]; it i
 412 px wide unless a `describe` of `mobile.spec.js` sets its own width (390, 320 and 1024 px occur), and which runs
 `mobile.spec.js` only) and, for the dialogs (the search, *More*, the question
 before a retirement, the dialog of a repository), that Escape closes them, the focus stays in them and goes back to what
-opened them. A native radio button or checkbox counts with its label, a link inside a running text is no target of its
+opened them. The person picker with its popup open, in a form and in the row editor dialog of a note, gets axe in both
+themes and both languages and the keyboard (the arrow keys, Home and End move through the options while the focus stays in
+the field; Escape closes the popup first and leaves the dialog open). A native radio button or checkbox counts with its label, a link inside a running text is no target of its
 own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 |===
 
@@ -655,6 +664,7 @@ Three tests named as failing under load were run five times each alone (`--repea
   which opens before the practice is read. A read that answered after the switch to `saved-by-other` was the first version
   the sheet saw, and a first version is no save by someone else, so no notice was shown. The test now also waits for the save
   state of the read practice before the switch.
+
 * `incidents.spec.js`, "with the password of a local user: the question comes before anything is sent …", counted the
   preview render `POST /api/v1/render/asciidoc` in its checks that nothing was sent. The page sends that render at no fixed
   moment after it is drawn, and it writes nothing; the test now leaves it out.
@@ -670,6 +680,7 @@ from other projects), and neither gave a complete result:
 * With the failure limit of 10, shard 1 stopped at its limit after 5 min 36 s (10 failed, 16 passed, 226 not run); the
   failures were early tests of `access`, `catalogs`, `samm-completion`, `isms-risks` and `directory` that took 7 to 18 s and
   missed expectations of 5 s while the four dev servers were cold. The runner interrupted the other shards.
+
 * With the limit lifted (`-Daudit-notary.e2e.maxFailures=0`) the run reached the limit of 2,937 s of the build and was
   stopped without a summary of the shards, with about 300 failed tests across all specs. The three tests above failed in it
   (`samm.spec.js` 9.8 s, `documents.spec.js` 14.2 s, `incidents.spec.js` 8.1 s, against 1.2 to 4.1 s alone): load, since
@@ -688,6 +699,7 @@ says so in a comment, by one of two ways:
   directly and fetches nothing. A write the mock has no state for (a create refused for the year of the awareness, a create that
   asks for a fresh login) is answered the same way with `page.route`, for that request only, and the request never reaches the
   mock.
+
 * For a state the server holds but the page must read differently, the test fetches the real answer and changes it with
   `patchRead` (a stage the page reads as open that the server knows does not apply, a released incident with a deadline that
   was open at the release, an incident in review with deadlines still open, a local user who is asked for the password, a trend that leaves versions out, a scope whose targets

@@ -11,6 +11,7 @@ import {
   smallTargets,
   walkWithTab,
 } from './helpers/a11y.js';
+import { NOTES, field, noteAddress } from './helpers/documents.js';
 import { pinClock } from './helpers/incidents.js';
 import { useScenario } from './helpers/mock.js';
 import { OUTSIDE_VIEWS, SHELL_VIEWS } from './helpers/sweep-views.js';
@@ -24,6 +25,9 @@ import { OUTSIDE_VIEWS, SHELL_VIEWS } from './helpers/sweep-views.js';
  * - reduced motion: nothing runs, nothing is declared with a duration, nothing scrolls smoothly,
  * - the phone, 390 px wide: nothing scrolls sideways, every control is a target of 44 px, and axe passes,
  * - the dialogs: they hold the focus, Escape closes them, and the focus goes back to what opened them.
+ *
+ * The person picker is checked in one state no address shows, its list open, in a form and in the row editor dialog of a
+ * note: axe in both themes and both languages, and the keys of the list, Escape closing the list before the dialog.
  *
  * The passes of the other specs (`theme-readability.spec.js`, `mobile.spec.js`) go deeper into the states of one view; this
  * one makes sure that no view is left out.
@@ -348,6 +352,94 @@ test.describe('the dialogs', () => {
         await trigger.evaluate((element) => element === document.activeElement),
         `${name}: the focus is back at what opened the dialog`,
       ).toBe(true);
+    });
+  }
+});
+
+/**
+ * The person picker with its list open: `[name, address, reach, inDialog]`. `reach` brings the picker on screen and returns
+ * its field (the combobox), by role, so that it is found in both languages.
+ */
+const PERSON_PICKERS = [
+  [
+    'the person picker in a form',
+    noteAddress(NOTES.N3),
+    (page) => field(page, '/owner').getByRole('combobox'),
+    false,
+  ],
+  [
+    'the person picker in the row editor dialog of a note',
+    noteAddress(NOTES.N2),
+    async (page) => {
+      await page
+        .getByTestId('table--actions')
+        .getByRole('button', { name: /^(Add row|Zeile hinzufügen)$/ })
+        .click();
+      return page.getByRole('dialog').getByRole('combobox');
+    },
+    true,
+  ],
+];
+
+/** Opens the list of the picker from the keyboard, the first option in reach, and returns the field. */
+async function openPicker(page, reach) {
+  const input = await reach(page);
+  await input.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator(`#${await input.getAttribute('aria-controls')}`)).toBeVisible();
+  return input;
+}
+
+test.describe('the person picker, its list open', () => {
+  for (const [name, address, reach, inDialog] of PERSON_PICKERS) {
+    const row = [name, '', 'workshop', address, 'document-sheet'];
+
+    test(`${name}: axe in both themes and both languages`, async ({ page, request }) => {
+      const reveal = async (target) => {
+        await openPicker(target, reach);
+      };
+      await openRow(page, request, { row: [...row, undefined, reveal], outside: false });
+      for (const language of LANGUAGES) {
+        for (const theme of THEMES) {
+          await choose(page, row[4], undefined, theme, language, reveal);
+          await expectNoSeriousViolations(page, `${name} (${theme}, ${language})`);
+        }
+      }
+    });
+
+    test(`${name}: the keys move through the list, and Escape closes the list first`, async ({
+      page,
+      request,
+    }) => {
+      await openRow(page, request, { row, outside: false });
+      const input = await openPicker(page, reach);
+      const list = page.locator(`#${await input.getAttribute('aria-controls')}`);
+      const options = list.getByRole('option');
+      const inReach = async (option) =>
+        expect(input).toHaveAttribute('aria-activedescendant', await option.getAttribute('id'));
+      // The focus stays in the field; the option in reach is named by aria-activedescendant.
+      await expect(input).toBeFocused();
+      await inReach(options.first());
+      await page.keyboard.press('ArrowDown');
+      await inReach(options.nth(1));
+      await page.keyboard.press('End');
+      await inReach(options.last());
+      await page.keyboard.press('Home');
+      await inReach(options.first());
+      await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+      await expect(input).toBeFocused();
+      // Escape closes the list and keeps the focus in the field, and in a dialog the dialog stays open.
+      await page.keyboard.press('Escape');
+      await expect(input).toHaveAttribute('aria-expanded', 'false');
+      await expect(list).toBeHidden();
+      await expect(input).toBeFocused();
+      await expect(page.locator('dialog[open]')).toHaveCount(inDialog ? 1 : 0);
+      if (inDialog) {
+        // With the list closed and nothing typed, the next Escape is the dialog's.
+        await page.keyboard.press('Escape');
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+      }
     });
   }
 });

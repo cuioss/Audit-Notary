@@ -6,6 +6,7 @@ import {
   draftPath,
   field,
   noteAddress,
+  pickPerson,
   savePath,
   sentTo,
   submitPath,
@@ -249,9 +250,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await field(page, '/status').getByRole('combobox').selectOption({ label: 'Agreed' });
     await field(page, '/pinned').getByRole('switch').click();
     await field(page, '/service').getByRole('combobox').selectOption({ label: 'Payment API' });
-    await field(page, '/owner')
-      .getByRole('combobox')
-      .selectOption({ label: 'Jordan Weber, Payments' });
+    await pickPerson(field(page, '/owner'), 'Jordan', 'Jordan Weber');
     await field(page, '/related').getByRole('textbox').fill('isms-register:risk/R-042');
     await field(page, '/summary').getByRole('textbox').fill('Restore twice, measure once.');
     await expect
@@ -351,9 +350,16 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     const editor = page.getByRole('dialog');
     await expect(editor).toContainText('Actions: new row');
     await editor.getByRole('textbox', { name: 'What' }).fill('Archive the interview notes');
-    await editor
-      .getByRole('combobox', { name: 'Who' })
-      .selectOption({ label: 'Sam Okafor, Payments' });
+    const who = editor.getByRole('combobox', { name: 'Who' });
+    await who.fill('Sam');
+    await expect(editor.getByRole('listbox')).toBeVisible();
+    // Escape closes the list of the picker first, and the dialog stays open.
+    await who.press('Escape');
+    await expect(who).toHaveAttribute('aria-expanded', 'false');
+    await expect(editor.getByRole('listbox')).toBeHidden();
+    await expect(editor).toBeVisible();
+    await expect(who).toBeFocused();
+    await pickPerson(editor, 'Sam', 'Sam Okafor');
     await editor.getByLabel('Due on').fill('2026-12-31');
     await editor.getByRole('switch', { name: 'Done' }).click();
     await editor.getByRole('button', { name: 'Add to the list' }).click();
