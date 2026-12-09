@@ -18,13 +18,22 @@ first, as merged); PLAN-05 made catalogs declared. This plan applies the rule to
 constants `THREAT_TREATMENTS`, `STRIDE_CATEGORIES`, `MITIGATION_STATUSES` and `WORKFLOW_STATES` of
 `web-app/src/lib/api/types.ts` disappear (the views read the options from the schema's `enum` or from the catalog, never
 from code); every `enum` PLAN-02 turned into a catalog becomes a catalog reference (`gdr-link` with `x-catalog`); every
-`enum` that stays gets its labels in both languages from the category's message files; the generic documents lens
+`enum` that stays gets its labels in both languages from the configuration — the module's complete configuration
+for a module's values, the category's own files for a document category, never a message file of the release
+(decision (i); the spec review's correction of 2026-12-09); the generic documents lens
 filters by the states of the document type it shows; and a guard keeps literal option lists from coming back.
+
+In a module (SAMM, threat models, incident reporting, ISMS; owner, 2026-12-09, decision (h)), the values the module's
+logic turns on keep ids fixed by the module, and the code compares against those ids. Only the sets PLAN-02 marked as
+*tailored by the installation* become editable catalogs. The ids are code; every label is structure (PLAN-15) and is
+served from the configuration data, in the mock from its configuration-repository fixtures, never from a constant or a
+message file of the release.
 
 ## Deliverables
 
 1. **Delivered catalogs and the schemas, in the mock.** One delivered catalog per value set PLAN-02's inventory makes a
-   catalog, and translated labels for every `enum` it keeps — the candidates at `9a4ceb5`: threat treatment, mitigation status, STRIDE kinds and component type (threat models); triage
+   catalog, and translated labels for every `enum` it keeps (in the mock's configuration fixtures, in the format of
+   PLAN-03's configuration-format plan, never in `messages_*.properties`) — the candidates at `9a4ceb5`: threat treatment, mitigation status, STRIDE kinds and component type (threat models); triage
    categories, severity, privacy risk, response action kind, notification channel and root-cause category (incident
    reports); finding severity, risk rating and risk treatment (ISMS); service lifecycle and the protection-need level
    (service catalog); the SAMM scope subject kinds — each with the descriptor PLAN-02 defines (names and descriptions
@@ -87,7 +96,8 @@ filters by the states of the document type it shows; and a guard keeps literal o
 
 - `THREAT_TREATMENTS`, `STRIDE_CATEGORIES`, `MITIGATION_STATUSES` and `WORKFLOW_STATES` no longer exist in
   `web-app/src`; a JSON walk of the mock's schemas finds no string `enum` that PLAN-02 made a catalog, and every `enum`
-  that stays has a label in both message files (a test over the schemas and the catalogues).
+  that stays has a label in both languages in the configuration fixtures (a test over the schemas and the
+  configuration), and no module value label is left in `messages_*.properties`.
 - The guard of deliverable 4 fails at the plan's base and passes at the head; every figure test that held at the base
   holds at the head.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
@@ -137,7 +147,10 @@ filters by the states of the document type it shows; and a guard keeps literal o
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-05
+- Depends on: PLAN-05, PLAN-03
+- Waits as well for the configuration-format plan cut from PLAN-03 (its implementation order's first item, decision
+  (v)); the orchestrator adds that plan's id to the line above when it is staged. A module's catalogs and value labels
+  are part of the module's complete configuration (decision (m)), whose format that plan builds.
 - Overlaps with: PLAN-01 (`ThreatTable.svelte`, `CountermeasureEditor.svelte`, `editors.test.ts`); PLAN-08
   (`DocumentListColumn.svelte`, the mock's category schemas) — PLAN-08 runs after this plan.
 - Adjacent to: the OTM format of the threat-model file (`doc/specification/category-threat-models.adoc`, AUN-TM-2) —
