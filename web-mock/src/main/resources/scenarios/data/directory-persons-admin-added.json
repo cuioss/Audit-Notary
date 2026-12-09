@@ -3,6 +3,7 @@
     {
       "pseudonym": "p-4c1a9e",
       "name": "Alex Example",
+      "initials": "AE",
       "state": "bound",
       "memberships": [
         {
@@ -14,6 +15,7 @@
     {
       "pseudonym": "p-2b7f10",
       "name": "Jordan Weber",
+      "initials": "JW",
       "state": "bound",
       "memberships": [
         {
@@ -25,6 +27,7 @@
     {
       "pseudonym": "p-61c0d4",
       "name": "Lea Brandt",
+      "initials": "LB",
       "state": "bound",
       "memberships": [
         {
@@ -36,6 +39,7 @@
     {
       "pseudonym": "p-7d52e8",
       "name": "Mira Haas",
+      "initials": "MH",
       "state": "unbound",
       "memberships": [
         {
@@ -47,6 +51,7 @@
     {
       "pseudonym": "p-9e33a1",
       "name": "Sam Okafor",
+      "initials": "SO",
       "state": "bound",
       "memberships": [
         {
@@ -58,6 +63,7 @@
     {
       "pseudonym": "p-7d2e58",
       "name": "Noor Haddad",
+      "initials": "NH",
       "state": "bound",
       "memberships": [
         {
@@ -69,6 +75,7 @@
     {
       "pseudonym": "p-b3f1c7",
       "name": "Priya Raman",
+      "initials": "PR",
       "state": "unbound",
       "memberships": [
         {
@@ -80,6 +87,7 @@
     {
       "pseudonym": "p-e08a52",
       "name": "Tomas Ferreira",
+      "initials": "TF",
       "state": "unbound",
       "memberships": [
         {
@@ -91,6 +99,7 @@
     {
       "pseudonym": "p-5c2d19",
       "name": "Nadia Kovac",
+      "initials": "NK",
       "state": "unbound",
       "memberships": [
         {
@@ -102,6 +111,7 @@
     {
       "pseudonym": "p-a7e341",
       "name": "Omar Haddad",
+      "initials": "OH",
       "state": "unbound",
       "memberships": [
         {

@@ -1,6 +1,7 @@
 = Audit Notary Web Mock
 :toc: left
 :toclevels: 2
+:toc-title: Table of Contents
 :source-highlighter: highlight.js
 
 A mock server of the `/api/v1` requests of the Audit Notary web app, driven by scenario files. The web unit tests, the
@@ -139,7 +140,7 @@ are those of the files; a test (`ProfilesTest`) serves every primary profile and
 
 |`workshop`
 |`ready`
-|147
+|148
 |Alex Example: `read`, `edit` on `samm-assessments`, `meeting-minutes`; `read`, `edit`, `approve` on `threat-models`,
 `isms-register`, `isms-core`, `test-notes`, `isms-incidents-2026`; `read` on `isms-incidents-2025`
 |The default: a populated installation, every lens of the rail, the access, document, SAMM, report, threat-model, incident and
@@ -278,8 +279,8 @@ The dense description of each profile follows.
 
 |`workshop` (default)
 |`ready`, `saved-by-other`, `conflict`, `forbidden`, `session-replaced`, `session-ended`, `preview-hostile`,
-`preview-unavailable`, `confirmation-due`, `confirmation-done`, `entry-invalid`, `entry-git-unavailable`, the
-`note-*` and `category-*` states of _Document Lifecycle_ and the SAMM states of _SAMM Completion_ (`scope-created`,
+`preview-unavailable`, `confirmation-due`, `confirmation-done`, `entry-invalid`, `entry-git-unavailable`,
+`large-directory` (_Fixture Categories_), the `note-*` and `category-*` states of _Document Lifecycle_ and the SAMM states of _SAMM Completion_ (`scope-created`,
 `scope-invalid`, `targets-saved`, `targets-invalid`, `targets-conflict`, `targets-conflict-resolved`,
 `shop-assessment-created`, `organisation-assessment-created`, `assessment-invalid`, `assessment-released-meanwhile`,
 `evidence-invalid`, `model-versions-differ`, `models-none`, `samm-git-unavailable`) and the report states of _Reports_
@@ -484,31 +485,40 @@ navigate to the callback, which answers `400 UNKNOWN_TRANSACTION`; a browser nav
   with `oidc`) answers `200` with an empty body and the cookie for a user of `login.users`, `401` with an empty body for
   anyone else, and `403 CSRF_REJECTED` when `Origin` is missing or foreign. No anti-CSRF header is needed there. The
   password is never recorded in `/mock/acts`: the field `j_password` is redacted like `password`.
+
 * *Refused logins:* a route of a scenario or state for `GET /api/v1/auth/login` or `GET /api/v1/auth/callback` is the
   answer of that request (it replaces the built-in login; with a callback route the built-in login does not sign in
   but navigates to the callback). For a browser navigation (`Accept` contains `text/html`) the outcomes
   `IDENTITY_PROVIDER_UNAVAILABLE`, `TOO_MANY_LOGINS` and `UNKNOWN_TRANSACTION` are answered as `303` to
   `/login-problem?reason=idp-unavailable|too-many-logins|unknown-transaction` without body; every other client gets the
   JSON. A `503` with the outcome `TOO_MANY_LOGINS` carries `Retry-After: 60`, whichever request it answers.
+
 * *No rights:* with `"rights": []` and no first login, every `/api/v1` request outside the shell answers
   `403 FORBIDDEN` before the routes are looked at; the shell includes `POST /api/v1/directory/me/confirmation`.
+
 * *Requires:* a route or link with `requires` the user's rights do not hold answers `403 FORBIDDEN` (_Path Templates and
   requires_).
+
 * *Session changes:* a state with `"session_replaced": true` closes every open event stream on entry and replaces the
   anti-CSRF token of every session (the cookie stays valid; a request with the old token answers `403 CSRF_REJECTED`);
   a state with `"session_ended": true` closes the streams and drops every session.
+
 * *Anti-CSRF and Origin:* every state-changing request must carry `X-CSRF-Token` with the token of
   `GET /api/v1/session`; an `Origin` header must be the own origin, which is `X-Forwarded-Proto://X-Forwarded-Host`
   behind the Vite proxy (`xfwd: true`), otherwise `http://<Host>`. Otherwise `403 CSRF_REJECTED`.
+
 * *First login:* while `first_login_required` holds, every request outside the allow-list of AUN-DIR-2 answers
   `403 FIRST_LOGIN_REQUIRED`.
+
 * *Built in:* `GET /api/v1/session`, `POST /api/v1/auth/logout` (answers `{"redirect": "/signed-out"}`, the
   page of the web app, and clears the cookie), `GET /api/v1/messages?lang=en|de` (`400` for another language) and
   `GET /api/v1/events`.
+
 * *Unknown documents:* a request about one document (`/api/v1/documents/<repository>/<id>[/...]`, `/api/v1/drafts/...`,
   `/api/v1/releases/...`) that no route or link answers and whose repository the scenario's rights name answers
   `404 {"outcome": "NOT_FOUND"}`, as the real server does for a document that does not exist; any other unrouted request
   answers `404 MOCK_NO_ROUTE`.
+
 * *Event stream:* `text/event-stream`, frames `id:`, `event:`, `data:`; a `: keepalive` comment every 15 s. Events
   come from entered states and `POST /mock/broadcast`; switching, resetting or jumping first announces the new
   `status`.
@@ -557,6 +567,7 @@ of the ISMS and of the administration, the review dates and the due dates count 
 
 * the web unit tests run with `TZ=Europe/Berlin` (`web-app/vite.config.ts`) and set the system time of a test that tells a date
   (`vi.setSystemTime`);
+
 * the end-to-end suite pins the zone of the browser to `Europe/Berlin` (`web-e2e/playwright.config.js`) and pins the clock of the
   page with `pinClock` to the same instant in every spec that tells a deadline or a review date.
 
@@ -616,22 +627,36 @@ the contribution of `web-app` when its resources are newer than the last build).
 * A request is answered by the first of: a link of the current state with the same method and path (moves to `next`
   and plays that state's events and timed transition), a route of the state, a route of the scenario; otherwise
   `404 MOCK_NO_ROUTE`.
+
 * `login` is optional; the default is `{"provider": "oidc"}`. `users` belongs to `local` only, each user has a
   non-empty `username` and `password`. `session_replaced` and `session_ended` are optional booleans of a state (default
   `false`).
+
 * Route keys are `"METHOD /path"` or, with a query, `"METHOD /path?name=value[&name=value]"` (_Query-Keyed Routes_);
   `status` defaults to `200`, `body` to `{}`, `after_ms` to `0`.
+
 * A route or a link answers either its `body` or the JSON of the data file its `body_file` names, below
   `src/main/resources/scenarios/data/` (`"body_file": "samm-scopes.json"`). Large or shared answers live there once
   instead of inline in every profile. The file name matches `[a-z0-9][a-z0-9.-]*.json`; a name that resolves to no
   file, a file that is no JSON, or `body` and `body_file` together fail the load.
+
 * A route (not a link) may instead name a built-in engine answer, `"handler": "render-asciidoc"`,
-  `"handler": "search-documents"` or `"handler": "catalog-entry"`; it then carries no `body`, `body_file` or `status`, and an unknown handler name fails
-  the load (see _Fixture Categories_, _Document Lifecycle_ and _Directory and Catalogs_). The handlers
-  `search-documents` and `catalog-entry` need a `data_file`, the data file of their index or catalog, read like a
-  `body_file`; no other handler has one.
+  `"handler": "search-documents"`, `"handler": "catalog-entry"` or `"handler": "directory-persons"`; it then carries no
+  `body`, `body_file` or `status`, and an unknown handler name fails the load (see _Fixture Categories_, _Document
+  Lifecycle_ and _Directory and Catalogs_). The handlers `search-documents`, `catalog-entry` and `directory-persons`
+  need a `data_file`, the data file of their index, catalog or person list, read like a `body_file`; no other handler
+  has one.
+
+* The handler `directory-persons` answers `GET /api/v1/directory/persons?q=<text>&team=<id>` as the row of
+  `doc/specification/rest-api.adoc` states it, over a data file `{"teams": [{"id", "parent", "retired"}], "persons": [...]}`:
+  `q` keeps the persons whose name contains the text or whose initials start with it, upper and lower case alike and
+  regardless of diacritics; `team` keeps the persons with a membership in that team or in a team below it (`parent`), and
+  an unknown or retired team answers an empty list; an empty value counts as absent. The answer is ordered by name, holds
+  at most 100 persons and sets `truncated` when more matched.
+
 * `directory_confirmation_due` (a boolean, default `false`) is a member of the scenario and, as an override like
   `first_login_required`, of a state: the answer of `GET /api/v1/session` carries it as `directoryConfirmationDue`.
+
 * A path may hold `{name}` segments (_Path Templates and requires_); a route or link may carry `requires`.
 
 === Data Files
@@ -746,7 +771,13 @@ of the schemas and the samples of the unit tests)
 
 |`catalogs-<catalog>.json`, `catalogs-service-created.json`, `catalogs-service-retired.json`
 |The lists of the five catalogs (_Directory and Catalogs_) and the two lists of the states `service-created` and
-`service-retired`; the list of `service` holds the eight entries of the table without `notification-gateway`
+`service-retired`; the list of `service` holds the eight entries of the table without `notification-gateway`; in the
+list of `team`, `legacy-billing` carries `parent` `team:payments`
+
+|`directory-persons-large.json`, `catalogs-team-large.json`
+|The person list of the state `large-directory` of `workshop` (the data file of the handler `directory-persons`: the
+teams with `parent` and 138 persons with `initials`) and the team list of that state, a hierarchy of three levels with
+`parent` and one retired team
 
 |`catalog-schema-<catalog>.json`, `catalog-<catalog>-entries.json`, `catalog-<catalog>-empty.json`
 |The schema, the entries (the data file of the handler `catalog-entry`, with `value`, `effective` and `history`) and the
@@ -778,6 +809,7 @@ configuration and the files of the states (_Categories and Configuration_)
 
 The answers are generated once from the model and are consistent with each other: the comparison holds the scores the
 answers give (`web-app` checks this in `scores.test.ts`).
+
 * Checked on load (the templates and `requires` as in _Path Templates and requires_): format version `1`; the login provider `oidc` or `local`, users with `local` only; name, user name and start present; every `next` names a state; methods `GET`,
   `POST`, `PUT`, `DELETE`; paths below `/api/v1/`, each optionally with a query of names and values that are not empty, no `#`, no name twice; status 100 to 599; actions `read`, `edit`,
   `approve`, `administer-catalogs`, `administer-categories`, `administer-configuration`; no negative delay. A violation names file, location and rule.
@@ -819,8 +851,13 @@ as one-column tables, a `$ref`, plain data) and `form-validation` (kind `validat
 `legacy-erp` and `old-sms-gateway` are `"retired": true`
 
 |`GET /api/v1/directory/persons`
-|`directory-persons.json`: five persons, `p-7d52e8` is `unbound`, `truncated: false`; the mock ignores `?q=`, the client
-filters (`catalog-admin` lists eight persons)
+|`directory-persons.json`: five persons, each with `initials`, `p-7d52e8` is `unbound`, `truncated: false`; the mock
+ignores `?q=` and `?team=`, the client filters (`catalog-admin` lists eight persons). In the state `large-directory` the
+handler `directory-persons` answers over `directory-persons-large.json` (138 persons over the hierarchy Platform >
+Payments > Checkout and Billing, Identity Platform > Accounts, Mobile Apps > iOS and Android, and the Security Office;
+"Zoë Müller" and "Zara Meyer" share the initials `ZM`, "José Álvarez" carries diacritics), so that `q` and `team` filter
+and the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with
+`parent` and the retired `legacy-billing`
 
 |`GET /api/v1/directory/persons/<pseudonym>`
 |`directory-person-<pseudonym>.json`: `p-4c1a9e`, `p-2b7f10`, `p-61c0d4`, `p-9e33a1` bound, `p-7d52e8` unbound,
@@ -846,6 +883,7 @@ this order:
 
 . `422 VALIDATION` with the pointer `/source` and the code `REQUIRED` when the body is no JSON object with a `source`,
 or `TYPE` when `source` is no string;
+
 . `413 {"outcome": "TOO_LARGE", "limit": 65536}` when `source` is longer than 65,536 bytes of UTF-8;
 . otherwise `200 {"html": …}`, rendered by the rules below. An empty source gives an empty `html`.
 
@@ -1002,10 +1040,13 @@ it answers `403 FORBIDDEN`. In `catalog-admin` and `empty`:
 (`team`), `auditor` (`role`), `mobile-apps` (`system`), `audit-firm` (`external`); the address is
 `/catalogs/<catalog>/<id>`. *Limit of the fixed ids:* only `notification-gateway` is in the data (and, in `catalog-admin`,
 read after the create); a read of the others is `404`, and a second create answers `201` again unless a state says otherwise.
+
 * `PUT /api/v1/catalogs/<catalog>/{id}` and `POST …/{id}/retirement` are the handler `catalog-entry`; in
 `catalog-admin` `ready` the exact link `POST /api/v1/catalogs/service/customer-portal/retirement` moves to `service-retired`.
+
 * `POST /api/v1/catalogs/import/backstage/preview` answers `PREVIEW`, `POST /api/v1/catalogs/import/backstage` answers
 `IMPORTED`: 3 created, 2 updated, 4 unchanged and five items left out with every reason of the register.
+
 * `POST /api/v1/directory/persons` answers `201` with Nadia Kovac (`p-5c2d19`) and Omar Haddad (`p-a7e341`), both unbound;
 `POST /api/v1/directory/erasures` answers `200 ERASED` for `p-2b7f10`. The mock ignores the request body.
 
@@ -1382,17 +1423,21 @@ files of `workshop` after `recovered`.
 
 * *Any other `as-of` value is read as of now.* The keys are those of the table; the keyless route answers every other value
 (also a date that exists), and the date of the answer then reads today.
+
 * *The comparison keys cover one pair.* The keyless route answers the pair `2026-q2` to `2026-q4` whatever is asked, the
 swapped order and the scopes other than `payments` (one assessment each) are not mocked. A state that overrides the keyless
 route wins over the keys of the scenario (a state is looked up first): in `model-versions-differ` every pair, `from=nope`
 included, answers `422 MODEL_VERSIONS_DIFFER`, the pair `2025-q4` to `2026-q2` of the report page and of the assessment sheet
 too.
+
 * *In the state `risk-register-empty` and in `empty` the keys are repeated for the same reason* (the keyless route of the
 state would answer every value), the `422` values included.
+
 * *`trend-mixed-models` contradicts the data:* the assessments of `shop` still say `v2.2.0`.
 * *The evaluation's data are reproduced by the threat models* (the figures above; _Threat Models_); the Due items of
 the threat models name `payment-api` (title *Payment API: checkout flow*, due 2026-12-01) in `workshop`, `degraded`
 and `local`.
+
 * The report routes are static: no request body or `Accept-Language` changes an answer, and nothing in them is derived at
 run time (_Fixtures and Drift Tests_: `ReportsLensTest` reads the data files and fails on drift).
 
@@ -1633,17 +1678,22 @@ revisions, the page of `report-scheduler` lists it, the list holds seven documen
 of a recipe draft changes none (the draft the wizard reads back is the state `recipe-draft-saved`); the create of the
 *Report scheduler* is the only create that moves; creating a model of `notification-gateway` answers `201` and the model is
 not readable.
+
 * *A state replaces the keyless route of the model*, so every state of the lifecycle repeats the keyed revisions
 (`?at=v1` to `?at=v3`, `v4` in `threat-model-released`, `v9`, `zzz`); a state does not carry the mock's other overrides
 (for example the evaluation of `no-threat-models` and a lifecycle state do not combine).
+
 * *The recipe drafts of other services* are `404 MOCK_NO_ROUTE`; `no-threat-models` overrides only the page of the
 *Payment API*; the Due list is not derived: the item of the checkout flow stays after the release.
+
 * *`degraded` and `local` do not walk the lifecycle* (no `approve`, no state); `degraded` names `samm-assessments` and, in
 `unreachable`, `threat-models` `DOWN` in its status, and refuses the threat model writes there. `local` grants `read` only
 on `threat-models`, so its web app offers no edit.
+
 * *A save or a submit after the release is not mocked.* `threat-model-released` reads released as v4; a save or a submit that
 reaches the base route there still answers as in `ready` (the opening of v5 is not mocked, and the contract does not yet
 define the submit of a released model).
+
 * *The diagram is a fixed drawing*, the evaluation must keep reproducing the figures of _Reports_ (`ThreatModelsTest`
 asserts it), and the revision reads exist for the checkout flow (`v1` to `v4`) and the login flow (`v1`) only.
 
@@ -1934,22 +1984,28 @@ draft changes none; the answer of a save carries a fixed `parts` (the part `data
 that moves. A completion answers the new blob id, which the read of its state repeats; the blob of a part is the first seven hex digits
 of the hash of `<id>/<part>/<n>`, `n` being the saves, the completions and the reopenings of the part (the create counts as the first
 save of `data` and `triage`).
+
 * *A state overrides only what it names.* The revisions of the states between the submit and the release, the generic lists, the report of
 the search index are those of the base (the exceptions are the revisions of
 `incident-released`, the reports of the three states named above and the generic list and the search index of `incident-created`); the clock moves only in `incident-clock-advanced`, and there only the
 *Phishing mail* is read at the new instant; `today` of the year lists in that state is 2026-11-27, every other lens keeps 2026-11-26.
+
 * *The row of a list shows the newest write of a part,* or the release, as `updatedAt`: a submit alone changes no row.
+
 * *The diff and `?at` are for one incident each:* `credential-stuffing` has a diff (that of the review; it holds the `completion` of the
 review, so in `ready` it is a little ahead of the read), `notification-outage` the revision read `v1` and, in `incident-released`,
 the *Credential stuffing* too; another incident ignores `at` and answers its working state; another diff is `404 NOT_FOUND`.
+
 * *The Due list is derived once, for the base:* the three items are the open and the missed-and-not-sent deadlines of the incidents that
 are not released, and the lists of `degraded` and `local` carry the same three; `read-only` and `release` keep the lists they had. The
 states `incident-notification-recorded` and `incident-clock-advanced` have a list of their own; every other state keeps the base
 list, so the items of the *Credential stuffing* (it has no deadline) are not affected.
+
 * *`degraded` and `local` do not walk the lifecycle* (no `approve`, no state): `degraded` reads, refuses the saves, the completion of the
 review and the create in `unreachable` (`isms-incidents-2026` `DOWN`) and answers them statically after `recovered`; `local` has no write
 route, so a write answers `404 NOT_FOUND` for the repository of its rights; the create has an explicit route that answers `404 NOT_FOUND` (it has
 no document id, and the unrouted create would answer `404 MOCK_NO_ROUTE`).
+
 * *The status lists `isms-incidents-2025`* next to `isms-incidents-2026` in `workshop`, `read-only`, `degraded` and `local`; `release` and
 `empty` list what they listed before.
 
@@ -2217,22 +2273,30 @@ a save of a risk is never refused with it). The save (`save-r018`, `200 SAVED`, 
 * *The answers are static.* A save changes no state except the saves of `R-012` and `R-042`; a `PUT` of a draft changes none; the answer
 of a save carries a fixed `parts.data` blob; a released entry is not frozen, so its save is `200` (a save reopens it, only the states show it).
 The create is the only create that moves, and one thing in each state (the engine never reads the body).
+
 * *A state overrides only what it names.* The generic list of `isms-register`, the search index (except `risk-created`), the references
 (`R-043` stays *not found*), the revisions of the states between a submit and a release, the Reports summary (it is not recomputed: the
 `threatModels` figures of the transferred state are those of the base) and the Due list are those of the base; the diffs of the base keep
 their text in the states that follow them.
+
 * *The diffs are for the named pairs only:* the three of the information security policy and the one of the scope; the release view of
 `R-018`, `R-042`, `R-043` (in `risk-release-transfer-pending`), the secure development policy and the audit 2026. Another pair of the scope
 or another entry is `404 NOT_FOUND` (the repository is named by the rights; `MOCK_NO_ROUTE` is only for one that is not), another pair of the information security policy `422 REQUIRED` (see the routes), an unknown entry `404 NOT_FOUND`.
+
 * *`?at=` and `from` of an unlisted value are not refused.* A key cannot say "any value but the listed ones", so that `?at=v8` answers the
 current state (_Query-Keyed Routes_); the explicit keys `v9` and `zzz` show the answers of the real server.
+
 * *`origin` of an unlisted value does not answer the current state.* It reaches the keyless `GET /api/v1/isms/risks/draft` route, which answers `422 VALIDATION` with `/origin` `REQUIRED`.
+
 * *The key of a link or a route lists the members it needs, not the ones that must be absent.* In `risk-release-changed-refused` the re-review is the read of `diff?from=released`; the
 same read with a `to` is that re-review too, because no key can require that `to` is missing.
+
 * *`degraded` and `local` do not walk the lifecycle* (no `approve`, no state): `degraded` reads, refuses the save of `R-012` and the
 create of a risk in `unreachable` (`isms-register` and `isms-core` `DOWN`) and answers them statically after `recovered`; `local` has no
 write route, so a write answers `404` for the repository of its rights.
+
 * *The status lists `isms-core`* right after `isms-register` in `workshop`, `read-only`, `degraded` and `local`; `release` and `empty` list what they listed before.
+
 * *The transfer is written only in `risk-created-from-threat`* (and it makes the model a draft there, the submit of the model is not a
 link); the threat model of that state has no way back to the base but `POST /mock/goto/ready`.
 
@@ -2552,15 +2616,20 @@ by `POST /mock/goto/<state>`. A link has the same answer as the route of the bas
 `test-note` rendered with the sample of the register), only the default diff (`from` the active version, `to` the draft) is answered, the
 writes of a category are those of `test-note` and `supplier-assessment` (and `access-review` after the copy), the others answer
 `404 MOCK_NO_ROUTE`; the activation of the copy has no diff.
+
 * A state overrides only the files it names: the Due list, the status, the search and the lists of the documents are not recomputed (the
 list of the documents of `test-note` does not change with an activation, the Due list of `catalog-admin` changes with a deletion only in
 the states above).
+
 * `config-admin` writes no category and `category-admin` reads no configuration; `workshop` and `read-only` answer the reads of the
 administration with `403 FORBIDDEN`. The rights of the session do not change after the first configuration.
+
 * A `from` and `to` pair other than the default one reaches the route without query; `diff?to=<an unknown commit that is valid>` reaches
 the refusal of a missing `to` (a key cannot say "any other value", _Query-Keyed Routes_).
+
 * The Due item of an expired repository has `address` `null` and `lens` `settings` (the contract: it opens a dialog, not a page). The Due view
 of the web app lists it as an entry of its own with the act *Review deletion*, which opens the confirmation of its deletion.
+
 * In `new-installation` every `diff` request without a route of its own answers `404 NOT_FOUND`, a missing `to` included (the contract: `422`
 `REQUIRED`); `first-configuration-saved` and `first-configuration-recovered` answer `404` for the one `from` that the test names
 (`from=0000000`), any other unknown `from` reaches the diff of the commit.
@@ -2801,6 +2870,7 @@ Example; they have the `lens` `categories`, the generic documents lens of the we
 
 * *Vite dev server:* proxies `/api` and `/mock` to `http://127.0.0.1:$AUDIT_NOTARY_MOCK_PORT` with `changeOrigin` and
   `xfwd`; `/mock` only for loopback clients.
+
 * *Web unit tests:* read the scenario files directly as fixtures.
 * *End-to-end suite:* starts the mock in its global setup on a fixed port with `--timing ordered`, switches profiles
   with `POST /mock/scenario` and asserts the sent requests with `GET /mock/acts`.

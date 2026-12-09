@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -730,6 +731,92 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("/persons/1/memberships/0/team", error.path("pointer").asText()),
                         () -> assertEquals("REFERENCE_NOT_FOUND", error.path("code").asText()),
                         () -> assertEquals(8, get(client, DIRECTORY + "persons").path("persons").size()));
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"workshop", "read-only", "catalog-admin", "workshop#large-directory"})
+        @DisplayName("give every listed person the initials of its name: the first letter of the first and of the last word")
+        void shouldCarryTheInitials(String reference) {
+            try (var client = start(reference)) {
+                var persons = get(client, DIRECTORY + "persons").path("persons");
+                assertFalse(persons.isEmpty(), reference);
+                for (var person : persons) {
+                    String[] words = person.path("name").asText().strip().split("\\s+");
+                    String expected = (words[0].substring(0, 1) + words[words.length - 1].substring(0, 1))
+                            .toUpperCase(Locale.ROOT);
+                    assertEquals(expected, person.path("initials").asText(), reference + " " + person.path("name"));
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("large-directory: more than 100 persons match, so the list answers 100 and truncated; the base keeps five")
+        void shouldTruncateTheLargeDirectory() {
+            try (var large = start("workshop#large-directory"); var workshop = start("workshop")) {
+                var all = get(large, DIRECTORY + "persons");
+                var base = get(workshop, DIRECTORY + "persons?q=zzz&team=nope");
+                assertAll(
+                        () -> assertEquals(100, all.path("persons").size()),
+                        () -> assertTrue(all.path("truncated").asBoolean()),
+                        () -> assertEquals(5, base.path("persons").size()),
+                        () -> assertFalse(base.path("truncated").asBoolean(true)));
+            }
+        }
+
+        @Test
+        @DisplayName("large-directory: the team list has three levels, and its parents and retirements agree with the teams of the person list")
+        void shouldKeepTheTeamHierarchyConsistent() throws IOException {
+            try (var client = start("workshop#large-directory")) {
+                Map<String, String> parents = new LinkedHashMap<>();
+                Set<String> retired = new TreeSet<>();
+                for (var entry : get(client, CATALOG + "team").path("entries")) {
+                    parents.put("team:" + entry.path("id").asText(), entry.path("parent").asText(""));
+                    if (entry.path("retired").asBoolean()) {
+                        retired.add("team:" + entry.path("id").asText());
+                    }
+                }
+                Map<String, String> dataParents = new LinkedHashMap<>();
+                Set<String> dataRetired = new TreeSet<>();
+                try (var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
+                    for (var team : MockClient.MAPPER.readTree(in).path("teams")) {
+                        dataParents.put("team:" + team.path("id").asText(), team.path("parent").asText(""));
+                        if (team.path("retired").asBoolean()) {
+                            dataRetired.add("team:" + team.path("id").asText());
+                        }
+                    }
+                }
+                int depth = 0;
+                for (String team : parents.keySet()) {
+                    int level = 1;
+                    for (String parent = parents.get(team); !parent.isEmpty(); parent = parents.getOrDefault(parent, "")) {
+                        level++;
+                    }
+                    depth = Math.max(depth, level);
+                }
+                int levels = depth;
+                // Every person ?team=platform lists is a member of Platform or of a team below it.
+                List<String> outside = new ArrayList<>();
+                for (var person : get(client, DIRECTORY + "persons?team=platform").path("persons")) {
+                    boolean below = false;
+                    for (var membership : person.path("memberships")) {
+                        for (String team = membership.path("team").asText(); !team.isEmpty();
+                             team = parents.getOrDefault(team, "")) {
+                            below |= "team:platform".equals(team);
+                        }
+                    }
+                    if (!below) {
+                        outside.add(person.path("name").asText());
+                    }
+                }
+                assertAll(
+                        () -> assertEquals(3, levels),
+                        () -> assertEquals("team:platform", parents.get("team:payments")),
+                        () -> assertEquals("team:payments", parents.get("team:checkout")),
+                        () -> assertEquals(List.of("team:legacy-billing"), List.copyOf(retired)),
+                        () -> assertEquals(dataParents, parents),
+                        () -> assertEquals(dataRetired, retired),
+                        () -> assertEquals(List.of(), outside));
             }
         }
     }

@@ -33,6 +33,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -136,6 +137,10 @@ public final class MockEngine implements AutoCloseable {
     private static final int SEARCH_MIN = 2;
     private static final int SEARCH_MAX = 200;
     private static final int SEARCH_LIMIT = 20;
+    /** The most persons the person list answers (doc/specification/rest-api.adoc). */
+    private static final int PERSONS_LIMIT = 100;
+    private static final String TEAM_PREFIX = "team:";
+    private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
 
     /** The requests answered during the first login (doc/specification/directory.adoc, AUN-DIR-2). */
     private static final Set<String> FIRST_LOGIN_ALLOWED = Set.of("GET /api/v1/directory/me",
@@ -347,7 +352,109 @@ public final class MockEngine implements AutoCloseable {
             case RENDER_ASCIIDOC -> renderAsciiDoc(request);
             case SEARCH_DOCUMENTS -> searchDocuments(request, route.body());
             case CATALOG_ENTRY -> catalogEntry(request, route.body(), captures.getOrDefault("id", ""));
+            case DIRECTORY_PERSONS -> directoryPersons(request, route.body());
         };
+    }
+
+    /**
+     * {@code GET /api/v1/directory/persons?q=<text>&team=<id>} over its data file
+     * {@code {"teams": [{"id", "parent", "retired"}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of
+     * the request): {@code q} keeps the persons whose name contains the text or whose initials start with it, upper
+     * and lower case alike and regardless of diacritics; {@code team} keeps the persons with a membership in that team
+     * or in a team below it, and an unknown or retired team answers an empty list; both together narrow by both, and
+     * an empty value counts as absent. The answer is ordered by name, holds at most {@value #PERSONS_LIMIT} persons
+     * and says with {@code truncated} whether more matched.
+     */
+    private MockResponse directoryPersons(MockRequest request, JsonNode data) {
+        String text = request.queryParameter("q").map(String::strip).filter(value -> !value.isEmpty())
+                .map(MockEngine::folded).orElse(null);
+        String team = request.queryParameter("team").map(String::strip).filter(value -> !value.isEmpty())
+                .orElse(null);
+        Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
+        List<JsonNode> hits = new ArrayList<>();
+        for (var person : data.path("persons")) {
+            String name = person.path("name").asText();
+            boolean textMatches = text == null || folded(name).contains(text)
+                    || folded(initials(name)).startsWith(text);
+            boolean teamMatches = team == null || memberOf(person, teams);
+            if (textMatches && teamMatches) {
+                hits.add(person);
+            }
+        }
+        hits.sort(Comparator.comparing((JsonNode person) -> folded(person.path("name").asText()))
+                .thenComparing(person -> person.path("name").asText()));
+        ObjectNode body = object();
+        var persons = body.putArray("persons");
+        hits.stream().limit(PERSONS_LIMIT).forEach(persons::add);
+        body.put("truncated", hits.size() > PERSONS_LIMIT);
+        return json(200, body);
+    }
+
+    /**
+     * The catalog references of a team and of every team below it, following {@code parent} of the team list; empty
+     * for an unknown or retired team.
+     */
+    private static Set<String> teamAndBelow(JsonNode teams, String id) {
+        Map<String, String> parents = new LinkedHashMap<>();
+        Set<String> retired = new HashSet<>();
+        for (var entry : teams) {
+            String reference = TEAM_PREFIX + entry.path("id").asText();
+            parents.put(reference, entry.path("parent").asText(""));
+            if (entry.path("retired").asBoolean(false)) {
+                retired.add(reference);
+            }
+        }
+        String root = TEAM_PREFIX + id;
+        if (!parents.containsKey(root) || retired.contains(root)) {
+            return Set.of();
+        }
+        Set<String> found = new HashSet<>();
+        found.add(root);
+        boolean grown = true;
+        while (grown) {
+            grown = false;
+            for (var entry : parents.entrySet()) {
+                if (found.contains(entry.getValue()) && found.add(entry.getKey())) {
+                    grown = true;
+                }
+            }
+        }
+        return found;
+    }
+
+    private static boolean memberOf(JsonNode person, Set<String> teams) {
+        for (var membership : person.path("memberships")) {
+            if (teams.contains(membership.path("team").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The initials of a name as the server derives them: the first letter of the first and of the last word, upper
+     * case; a one-word name gives one letter.
+     *
+     * @param name the name
+     * @return the initials, empty for a blank name
+     */
+    static String initials(String name) {
+        String[] words = name.strip().split("\\s+");
+        if (words.length == 0 || words[0].isEmpty()) {
+            return "";
+        }
+        String first = words[0].substring(0, words[0].offsetByCodePoints(0, 1));
+        if (words.length == 1) {
+            return first.toUpperCase(Locale.ROOT);
+        }
+        String last = words[words.length - 1];
+        return (first + last.substring(0, last.offsetByCodePoints(0, 1))).toUpperCase(Locale.ROOT);
+    }
+
+    /** Text as it is compared: decomposed (NFD), the combining marks removed, lower case. */
+    private static String folded(String text) {
+        return COMBINING_MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("")
+                .toLowerCase(Locale.ROOT);
     }
 
     /**

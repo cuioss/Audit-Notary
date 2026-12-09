@@ -15399,6 +15399,19 @@
           }
         }
       ]
+    },
+    "large-directory": {
+      "description": "A large person directory: about 140 persons over a team hierarchy of three levels (Platform > Payments > Checkout); the person list answers q and team through the handler directory-persons (at most 100, truncated) and the team list carries parent.",
+      "routes": {
+        "GET /api/v1/directory/persons": {
+          "handler": "directory-persons",
+          "data_file": "directory-persons-large.json"
+        },
+        "GET /api/v1/catalogs/team": {
+          "status": 200,
+          "body_file": "catalogs-team-large.json"
+        }
+      }
     }
   }
 }
