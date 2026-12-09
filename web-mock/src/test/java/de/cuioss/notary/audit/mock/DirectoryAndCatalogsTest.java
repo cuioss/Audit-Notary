@@ -766,7 +766,7 @@ class DirectoryAndCatalogsTest {
 
         @Test
         @DisplayName("large-directory: the team list has three levels, and its parents and retirements agree with the teams of the person list")
-        void shouldKeepTheTeamHierarchyConsistent() throws IOException {
+        void shouldKeepTheTeamHierarchyConsistent() throws Exception {
             try (var client = start("workshop#large-directory")) {
                 Map<String, String> parents = new LinkedHashMap<>();
                 Set<String> retired = new TreeSet<>();
