@@ -265,10 +265,13 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
       state: 'bound' as const,
       memberships: [],
     }));
-    const listed = vi.spyOn(kit.client, 'listPersons').mockImplementation(async (query) => ({
-      persons: query ? persons.filter((person) => person.name.endsWith(query)) : persons,
-      truncated: query === undefined,
-    }));
+    const listed = vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter) => {
+      const query = filter?.query;
+      return {
+        persons: query ? persons.filter((person) => person.name.endsWith(query)) : persons,
+        truncated: query === undefined,
+      };
+    });
     render(PickerHarness, {
       services: createFormServices(kit.client),
       label: 'Reviewer',
@@ -277,7 +280,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     const narrow = await screen.findByLabelText('Narrow the list by name');
     expect(narrow).toHaveAccessibleDescription(/More people match/);
     await fireEvent.input(narrow, { target: { value: '7' } });
-    await waitFor(() => expect(listed).toHaveBeenCalledWith('7'));
+    await waitFor(() => expect(listed).toHaveBeenCalledWith({ query: '7' }));
     const select = screen.getByLabelText('Reviewer') as HTMLSelectElement;
     await waitFor(() => expect(options(select)).toEqual(['Choose…', 'Person 7']));
     await fireEvent.input(narrow, { target: { value: '99' } });
@@ -353,8 +356,8 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
       state: 'bound' as const,
       memberships: [],
     }));
-    vi.spyOn(kit.client, 'listPersons').mockImplementation(async (query) => {
-      if (query) throw new ApiError('NETWORK', 0);
+    vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter) => {
+      if (filter?.query) throw new ApiError('NETWORK', 0);
       return { persons, truncated: true };
     });
     render(PickerHarness, {
