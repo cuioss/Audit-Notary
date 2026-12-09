@@ -14,6 +14,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -80,5 +83,79 @@ class AsciiDocPreviewTest {
     void shouldRenderNothing() {
         assertEquals("", AsciiDocPreview.render(""));
         assertEquals("", AsciiDocPreview.render("  \n\n \n"));
+    }
+
+    // ---------------------------------------------------------------------------------------------------- tables
+    // The table syntax: https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/
+    // The header row: https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/
+
+    @Test
+    @DisplayName("renders a table whose first row is not followed by a blank line without a header row")
+    void shouldRenderATableWithoutHeaderRow() {
+        assertEquals("<table><tbody><tr><td>State</td><td>draft</td></tr><tr><td>Severity</td><td>high</td></tr>"
+                + "</tbody></table>",
+                AsciiDocPreview.render("[cols=\"1,3\"]\n|===\n|State |draft\n|Severity |high\n|==="));
+    }
+
+    static Stream<String> tablesWithHeaderRow() {
+        return Stream.of("|===\n|Name |Role\n\n|Alex |owner\n|===",
+                "[options=\"header\"]\n|===\n|Name |Role\n|Alex |owner\n|===",
+                "[%header,cols=\"1,1\"]\n|===\n|Name |Role\n|Alex |owner\n|===");
+    }
+
+    @ParameterizedTest
+    @MethodSource("tablesWithHeaderRow")
+    @DisplayName("renders the first row as the header row when a blank line follows it or the header option is set")
+    void shouldRenderTheHeaderRow(String source) {
+        assertEquals("<table><thead><tr><th>Name</th><th>Role</th></tr></thead>"
+                + "<tbody><tr><td>Alex</td><td>owner</td></tr></tbody></table>",
+                AsciiDocPreview.render(source));
+    }
+
+    @Test
+    @DisplayName("takes the number of columns from cols, so the cells of one row may stand on several lines")
+    void shouldTakeTheColumnsFromCols() {
+        assertEquals("<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+                AsciiDocPreview.render("[cols=\"1,1\"]\n|===\n|a\n|b\n|c |d\n|==="));
+    }
+
+    @Test
+    @DisplayName("renders the inline marks inside the cells of a row in the shape of the deadlines")
+    void shouldRenderInlineMarksInCells() {
+        assertEquals("<table><tbody><tr><td>Deadline</td><td>Due</td><td>Status</td><td>Sent</td></tr>"
+                + "<tr><td>NIS2 incident notification</td><td>2026-11-22T07:40:00Z</td><td><strong>MISSED</strong></td>"
+                + "<td>2026-11-22T10:20:00Z</td></tr></tbody></table>",
+                AsciiDocPreview.render("""
+                        [cols="3,2,1,2"]
+                        |===
+                        |Deadline |Due |Status |Sent
+                        |NIS2 incident notification |2026-11-22T07:40:00Z |*MISSED* |2026-11-22T10:20:00Z
+                        |===\
+                        """));
+    }
+
+    @Test
+    @DisplayName("escapes the text of a cell as everything else")
+    void shouldEscapeCells() {
+        assertEquals("<table><tbody><tr><td>&lt;b&gt;</td><td>a &amp; b</td></tr></tbody></table>",
+                AsciiDocPreview.render("|===\n|<b> |a & b\n|==="));
+    }
+
+    // ----------------------------------------------------------------------------------------- description lists
+    // The description list syntax: https://docs.asciidoctor.org/asciidoc/latest/lists/description/
+
+    @Test
+    @DisplayName("renders lines of a term and a value as a description list")
+    void shouldRenderADescriptionList() {
+        assertEquals("<dl><dt>Severity</dt><dd>high</dd><dt>Tickets</dt><dd>SEC-2210</dd></dl>",
+                AsciiDocPreview.render("Severity:: high\nTickets:: SEC-2210"));
+    }
+
+    @Test
+    @DisplayName("renders the star lines below a term as a list inside its value, in the shape of the response")
+    void shouldRenderAListAttachedToATerm() {
+        assertEquals("<dl><dt>Actions</dt><dd><ul><li>Kind: containment; Done: <em>yes</em></li>"
+                + "<li>Kind: recovery; Done: no</li></ul></dd></dl>",
+                AsciiDocPreview.render("Actions::\n* Kind: containment; Done: _yes_\n* Kind: recovery; Done: no"));
     }
 }
