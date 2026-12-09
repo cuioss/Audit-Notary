@@ -54,8 +54,8 @@ either.
          among them;
        - the rail's groups and order;
        - SAMM's pinned model versions and their language variants;
-       - SAMM's tailoring: the business functions (e.g. Governance), security practices (e.g. Threat Assessment) and
-         questions an installation leaves out (decision (k));
+       - SAMM's tailoring: the business functions (e.g. Governance) and security practices (e.g. Threat Assessment) an
+         installation leaves out (decision (k));
        - the content language (decision (l)).
    - **Structure is always in the repository.** Structure lives only in the `configuration` repository: written by the
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
@@ -67,7 +67,7 @@ either.
      installation uses can be read from it and everything that can be changed is visible.
      - When a module is switched on, the application writes the module's COMPLETE configuration: every module setting
        with its value, every module part, every entry of a list the module offers (for SAMM every business function,
-       security practice and question of the pinned model, each with its readable name beside its id). The same holds
+       security practice of the pinned model, each with its readable name beside its id). The same holds
        for the installation's own settings in `audit-notary.yaml`.
      - Reconfiguring is adapting a value or removing an entry, in the web app's editor or in the file.
      - **Removing** (proposed in (m), for the owner to confirm here): an entry of a list or a set of parts may be
@@ -80,18 +80,18 @@ either.
        a signed commit in the configuration history.
      - The ADR decides the mechanism within these rules. If two mechanisms remain, the choice goes to the owner
        through the question tool.
-   - **Two writers** (decision (m), "technically with access to the repo"; the owner confirms it in this plan's pull
-     request because it changes an accepted record): the web app's editor stays the usual way, and a configuration
+   - **Two writers** (decision (m), "technically with access to the repo"; confirmed by the owner on 2026-12-09
+     although it changes an accepted record): the web app's editor stays the usual way, and a configuration
      administrator may also push commits signed with a key listed in `audit-notary.signing.allowed-signers`.
      AUN-CONF-4 is unchanged: every new commit is verified and validated, and an unsigned or invalid one is not
      applied. The ADR amends ADR-0006's "the application is its only writer" and says so; AUN-CONF-5's interim
-     exception becomes the permanent rule. If the owner declines, the ADR keeps ADR-0006's rule and the complete
-     file is still written, for reading.
+     exception becomes the permanent rule.
    - **Hidden is not computed; left out is declared.** A module setting that only hides a part does not change what the
      module computes. A setting that leaves a part out of use (SAMM's tailoring) changes what is asked, and the module
      states how its computation treats the part. For SAMM the ADR states the rule of decision (k) as the owner confirmed
-     it (proposed: the toolbox formula of AUN-SAMM-5 unchanged; a left-out question counts as not performed and has a
-     target of 0; the maximum achievable is shown beside the score; each assessment records its tailoring), citing the
+     it (settled: two levels, business function and security practice, so a security practice in use keeps exactly the
+     toolbox's score; each assessment records its tailoring. Still proposed: a left-out security practice counts as not
+     performed with a target of 0 in the business function and overall averages, with the maximum achievable shown), citing the
      SAMM blog posts of 2023-02-28 and 2025-01-21 that `epic.md` § (k) names, and leaves the details to PLAN-16. If
      the owner has not confirmed (k)'s rule when this plan runs, the ADR states only the principle and names PLAN-16.
      The other modules are left to PLAN-03's inventory.
@@ -131,7 +131,7 @@ either.
      | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | structure |
      | Display descriptor | Anzeige | Label and description per language (the description is the tooltip), icon, colour | structure |
      | Rail group | Gruppe | A heading of the rail that holds content elements | structure |
-     | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions, security practices, questions) | structure |
+     | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions and security practices; single questions are a later extension) | structure |
      | User language | Benutzersprache | The language of the interface, chosen per user | the user's choice |
      | Content language | Inhaltssprache | The installation's binding language, in which every binding text is shown | structure |
      | Binding text | verbindlicher Text | A text that states what the organisation is measured against or bound by (SAMM's questions, answer options, quality criteria) | the module's reference data |
@@ -170,7 +170,7 @@ either.
    - **A new AUN-GEN requirement** (next free number): structure lives only in the `configuration` repository, with no
      hidden default (deliverable 1).
    - **AUN-CONF-4 and AUN-CONF-5** (`doc/specification/configuration.adoc`): the complete configuration, the removal
-     rule, the migration per release step and, as the owner decides, the second writer (deliverable 1).
+     rule, the migration per release step and the second writer the owner confirmed (deliverable 1).
    - **Every page under `doc/` that uses a retired word** is changed to the new one: at least
      `doc/use-cases/09-categories.adoc`, `doc/specification/configuration.adoc`,
      `doc/specification/architecture-and-modules.adoc` and `doc/concepts/web-app.adoc`. A search for *delivered
@@ -222,7 +222,7 @@ either.
 ## Done when
 
 - The ADR states the four places, the rule for the line with both lists, "structure is always in the repository", the
-  complete configuration with the removal rule and the migration, the second writer as the owner decided it, "hidden is not computed; left out is declared" with SAMM's rule as the owner
+  complete configuration with the removal rule and the migration, the second writer the owner confirmed, "hidden is not computed; left out is declared" with SAMM's rule as the owner
   confirmed it, the two languages with the test for a binding text, and both rejected alternatives.
 - The terms page holds every term of deliverable 2 with the owner's confirmed names, and `doc/README.adoc` and
   `AGENTS.md` § Naming link it.

@@ -32,7 +32,7 @@ cut from it. Closed when those implementation plans have landed.
 |------|--------|-------|
 | PLAN-15-code-structure-and-names | staged | Documents only: the ADR of code and structure, the terms page, AUN-GEN-1, the inventory of structure in code |
 | PLAN-03-content-structure-concept | staged | Documents only: modules and document categories, module parts and settings, ADR, requirements |
-| PLAN-16-samm-tailoring-concept | staged | Documents only: SAMM tailoring (business functions such as Governance, security practices such as Threat Assessment, questions left out), the scoring rule, provisional requests (decision (k)) |
+| PLAN-16-samm-tailoring-concept | staged | Documents only: SAMM tailoring (business functions such as Governance and security practices such as Threat Assessment left out; two levels), the scoring rule, provisional requests (decision (k)) |
 
 ## Sequencing and Surface Notes
 

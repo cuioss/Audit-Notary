@@ -157,7 +157,7 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     adds a setting writes it as a migration.
   - **Shown is not computed:** hiding a part does not change a module's computation unless the module states it; SAMM's
     scores keep the whole model (SAMM core team's advice, cited in `doc/concepts/category-samm.adoc`). [For parts
-    SAMM's tailoring leaves out, see (k): proposed, the formula stays and a left-out question counts as not performed.]
+    SAMM's tailoring leaves out, see (k).]
   - **Consequences:**
     - PLAN-15 is staged (documents only: ADR, terms page, AUN-GEN-1 moved there from PLAN-03, and the inventory of
       structure held in code today) and runs before PLAN-02 and PLAN-03.
@@ -192,23 +192,30 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   (Implementation); Architecture Assessment, Requirements-driven Testing, Security Testing (Verification); Incident
   Management, Environment Management, Operational Management (Operations) — read from
   `web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json` on 2026-12-09.
-  - **Settled by the owner:** an installation can leave out business functions (e.g. Operations), security practices
-    (e.g. Threat Assessment, Architecture Assessment) and single questions of the SAMM model. The tailoring is structure of the SAMM module, in the `configuration` repository (decision (i)); a
-    left-out part is neither shown nor asked.
-  - **Proposed by the orchestrator, for the owner to confirm** (the scoring rule; it replaces the bullet "shown is not
-    computed: SAMM's scores keep the whole model" of (i) for left-out parts):
-    - the toolbox formula stays unchanged (AUN-SAMM-5); a left-out question counts as *not performed* (0.0), the
-      SAMM core team's advice for work an organisation chooses not to do (SAMM blog, 2023-02-28, "The Not Applicable
-      Question"), and its target is 0, the core team's way of marking a stream that does not matter (SAMM blog,
-      2025-01-21, "Percent to Target and Progress to Date");
-    - beside each score the views show the maximum achievable under the tailoring, as the 2023 post recommends;
-    - every assessment records the tailoring it was taken with, as it records its model version, so released
-      assessments stay readable when the tailoring changes;
-    - rejected: averaging only over the parts in use. It changes the formula, and the SAMM core team says changed
-      scores no longer compare with other assessments or the benchmark (2023 post).
+  - **Settled by the owner:** an installation can leave out business functions (e.g. Operations) and security
+    practices (e.g. Threat Assessment, Architecture Assessment) of the SAMM model. The tailoring is structure of the
+    SAMM module, in the `configuration` repository (decision (i)); a left-out part is neither shown nor asked.
+  - **Two levels to start with** (owner, 2026-12-09, answering the scoring question: "We start with enabling /
+    disabling 2 levels: leave out the individual question"): business function and security practice. A single
+    question (and a single stream) is NOT tailorable in this step; it is a later extension, listed as deferred.
+    Every security practice in use is therefore asked in full, and its score stays exactly the toolbox's.
+  - **Still proposed, for the owner to confirm** (the remaining scoring question; it replaces the bullet "shown is not
+    computed: SAMM's scores keep the whole model" of (i) for left-out parts). It concerns only the business function
+    and overall scores, the averages over security practices:
+    - proposed: the toolbox formula stays unchanged (AUN-SAMM-5); a left-out security practice counts as *not
+      performed* (0.0), the SAMM core team's advice for work an organisation chooses not to do (SAMM blog,
+      2023-02-28, "The Not Applicable Question"), with a target of 0 (SAMM blog, 2025-01-21, "Percent to Target and
+      Progress to Date"); beside each business function and overall score the views show the maximum achievable
+      under the tailoring, as the 2023 post recommends;
+    - alternative: business function and overall scores average only the security practices in use. It changes the
+      formula, and the SAMM core team says changed scores no longer compare with other assessments or the benchmark
+      (2023 post);
+    - either way every assessment records the tailoring it was taken with, as it records its model version, so
+      released assessments stay readable when the tailoring changes.
+    - PLAN-16 puts the choice to the owner through the question tool if it is still open when it starts.
   - **Consequences:** PLAN-16 is staged (the SAMM tailoring concept, documents only; it runs after PLAN-03, whose
     module-settings format it uses). PLAN-03 names the tailoring as an owner-given SAMM module setting; PLAN-15 adds
-    the term and replaces "shown is not computed" for SAMM with the rule above, as proposed.
+    the term and states the principle for left-out parts.
 - 2026-12-09 — **(l) User language and content language** (owner): "we need to differentiate (configure) between user
   language and content language. Although a user is English speaking, the actual rules must be presented in the
   judicial language, e.g. German in a German company."
@@ -228,7 +235,7 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   - **Settled by the owner** (it makes (i)'s "no hidden default" concrete, for every module):
     - switching a module on writes its COMPLETE configuration into the `configuration` repository, one file (or
       folder) per module: every module setting with its value, every module part, every entry of a list the module
-      offers (for SAMM every business function, security practice and question of the pinned model, each with its
+      offers (for SAMM every business function and security practice of the pinned model, each with its
       readable name beside its id), so that everything that can be changed is visible in the file;
     - reconfiguring is adapting a value or removing an entry, in the editor of the web app or in the file;
     - a release adapts the files as a migration (new keys and parts with their defaults, renamed or moved keys),
@@ -242,9 +249,9 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     - a migration runs per release step from the `application-version` the configuration records (AUN-CONF-4), adds
       only what that step introduces, and never re-adds what an administrator switched off or removed;
     - an unknown key is refused by validation (a typo does not pass silently).
-  - **Changes an accepted record, so the owner confirms it explicitly:** "technically with access to the repo" ends
-    ADR-0006's rule that the application is the only writer (today hand-written commits are an interim exception
-    until the editor is built, AUN-CONF-5). Proposed: a configuration administrator may also push commits signed with
+  - **Confirmed by the owner (2026-12-09, "Yes"), changing an accepted record:** "technically with access to the
+    repo" ends ADR-0006's rule that the application is the only writer (today hand-written commits are an interim
+    exception until the editor is built, AUN-CONF-5). A configuration administrator may also push commits signed with
     a key listed in `audit-notary.signing.allowed-signers`; AUN-CONF-4 is unchanged — every new commit is verified
     and validated, and an unsigned or invalid one is not applied. PLAN-15's ADR amends ADR-0006 accordingly.
   - **Consequences:** PLAN-15's ADR states the complete configuration, the removal rule, the migration and the second
