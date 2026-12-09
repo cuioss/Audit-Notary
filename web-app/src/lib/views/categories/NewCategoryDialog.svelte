@@ -13,6 +13,7 @@
   import Notice from '../../components/Notice.svelte';
   import Select from '../../components/Select.svelte';
   import TextField from '../../components/TextField.svelte';
+  import { uniqueId } from '../../components/uniqueId';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import { CATEGORY_ID, editAddress } from '../../categories/model';
@@ -24,7 +25,9 @@
    * One request creates the draft; nothing is written to Git and nothing is active until the person activates it
    * (decided provisionally, point 108). The dialog is the one place of the id and the copy, so that the list of the
    * definitions needs no address for "new" (point 102). With `copyOf` the copy is fixed (the *Copy* of a category's page);
-   * with `choices` the person may choose the category to copy or none (*New category*).
+   * with `choices` the person may choose the category to copy or none (*New category*). The save key runs the create act
+   * as its button does, Return keeps the form's own submit, and a typed id or a chosen copy asks before the dialog is
+   * closed.
    */
   interface Props {
     /** Whether the dialog is open, bindable. */
@@ -56,6 +59,12 @@
   let failure = $state<string | null>(null);
 
   let source = $derived(copyOf ?? (chosen === '' ? null : chosen));
+  /** Whether the dialog holds something that closing it would lose: a typed id or a chosen copy. */
+  let changed = $derived(id.trim() !== '' || chosen !== '');
+  /** The dialog, read only by the Cancel act, which asks it to close. */
+  let dialog: Dialog | undefined;
+  /** The id of the create act, which the save key runs. */
+  const submitId = uniqueId('new-category-submit');
 
   function reset() {
     id = '';
@@ -106,9 +115,12 @@
 </script>
 
 <Dialog
+  bind:this={dialog}
   bind:open
   title={copyOf ? $t('definition.copy.title', { name: copyName }) : $t('definition.new.title')}
   closeLabel={$t('common.close')}
+  saveAct={() => document.getElementById(submitId)}
+  {changed}
   onclose={reset}
 >
   <form
@@ -145,10 +157,16 @@
       />
     {/if}
     <div class="new__acts">
-      <Button onclick={() => (open = false)} data-testid="new-category-cancel">
+      <Button onclick={() => dialog?.requestClose()} data-testid="new-category-cancel">
         {$t('common.cancel')}
       </Button>
-      <Button type="submit" variant="primary" {busy} data-testid="new-category-submit">
+      <Button
+        id={submitId}
+        type="submit"
+        variant="primary"
+        {busy}
+        data-testid="new-category-submit"
+      >
         {copyOf || source ? $t('definition.copy.act') : $t('definition.new.act')}
       </Button>
     </div>

@@ -248,6 +248,68 @@ describe('the new category', () => {
     expect(kit.onnavigate).not.toHaveBeenCalled();
   });
 
+  it('creates the category on the save key exactly as its create act does', async () => {
+    const { bodies, onnavigate, form } = await openDialog();
+    const submit = screen.getByTestId('new-category-submit');
+    await waitFor(() => expect(submit).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S'));
+    const field = screen.getByLabelText('Id of the new category');
+    // An id of the wrong form: the key runs the act, and the act refuses it as a click does.
+    await fireEvent.input(field, { target: { value: 'No Good' } });
+    expect(await fireEvent.keyDown(field, { key: 's', ctrlKey: true })).toBe(false);
+    expect(
+      screen.getByText(/Use lower-case letters, digits and hyphens, starting with/),
+    ).toBeInTheDocument();
+    expect(onnavigate).not.toHaveBeenCalled();
+
+    await fireEvent.input(field, { target: { value: 'access-review' } });
+    await fireEvent.keyDown(field, { key: 's', metaKey: true });
+    await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/access-review/edit'));
+    expect(bodies.filter((entry) => entry.request === 'POST /api/v1/admin/categories')).toEqual([
+      expect.objectContaining({ body: { id: 'access-review' } }),
+    ]);
+    // The key saved without asking: the dialog closed and no discard question was drawn.
+    await waitFor(() => expect(form.closest('dialog')).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+  });
+
+  it('keeps the native submit of Return', async () => {
+    const { bodies, onnavigate, form } = await openDialog();
+    const field = screen.getByLabelText('Id of the new category');
+    await fireEvent.input(field, { target: { value: 'access-review' } });
+    // The dialog leaves Return to the browser, whose implicit submission sends the form (HTML, 4.10.21.2 Implicit
+    // submission); jsdom does not perform it, so the submit that follows stands for it.
+    expect(await fireEvent.keyDown(field, { key: 'Enter' })).toBe(true);
+    await fireEvent.submit(form);
+    await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/access-review/edit'));
+    expect(bodies.find((entry) => entry.request === 'POST /api/v1/admin/categories')?.body).toEqual(
+      { id: 'access-review' },
+    );
+  });
+
+  it('asks before Escape closes it with a typed id, while an empty one closes at once', async () => {
+    const { form } = await openDialog();
+    const empty = form.closest('dialog') as HTMLDialogElement;
+    // Empty: Escape stays the browser's own close request, and Cancel closes without asking.
+    expect(
+      await fireEvent.keyDown(screen.getByLabelText('Id of the new category'), { key: 'Escape' }),
+    ).toBe(true);
+    await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    await waitFor(() => expect(empty).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    const field = screen.getByLabelText('Id of the new category');
+    const dialog = field.closest('dialog') as HTMLDialogElement;
+    await fireEvent.input(field, { target: { value: 'access-review' } });
+    expect(await fireEvent.keyDown(field, { key: 'Escape' })).toBe(false);
+    const keep = await within(dialog).findByTestId('dialog-discard-keep');
+    await waitFor(() => expect(keep).toHaveFocus());
+    await fireEvent.click(keep);
+    await waitFor(() => expect(keep.closest('dialog')).not.toHaveAttribute('open'));
+    expect(dialog).toHaveAttribute('open');
+    expect(field).toHaveValue('access-review');
+  });
+
   it('forgets what was typed when it is cancelled, and is read in German', async () => {
     await openDialog('category-admin', 'de');
     expect(screen.getByLabelText('Kennung der neuen Kategorie')).toBeInTheDocument();
@@ -255,6 +317,11 @@ describe('the new category', () => {
       target: { value: 'abc' },
     });
     await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    // A typed id is kept nowhere else, so Cancel asks first; discarding closes the dialog.
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
+    await waitFor(() =>
+      expect(screen.getByTestId('new-category-form').closest('dialog')).not.toHaveAttribute('open'),
+    );
     await fireEvent.click(screen.getByTestId('definition-new'));
     expect(screen.getByLabelText('Kennung der neuen Kategorie')).toHaveValue('');
     expect(screen.getByTestId('new-category-submit')).toHaveTextContent('Kategorie anlegen');
