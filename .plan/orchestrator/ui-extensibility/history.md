@@ -1,0 +1,427 @@
+# History: ui-extensibility — the verbatim record of epic.md's narrative, append-only, cited as history.md:START-END <!-- condense-generation: 1 -->
+
+slug: ui-extensibility
+
+> Hand-written narrative for one epic under `.plan/orchestrator/ui-extensibility/`. The layout and
+> authority contract live in the central standard — see
+> `persona-plan-orchestrator/standards/orchestration-model.md`. The ledger JSON files
+> (`status.json`, the `queue/{PLAN-ID}.json` rows) and `resume_anchor.md` are the machine
+> authority; any statement here that conflicts with them is stale prose.
+>
+> START HERE and the Ordered Queue are not in this file. They live in the generated,
+> git-tracked `queue-view.md` next to it (see the Persist / Stop-Resume Contract in that
+> standard). `queue-view.md` is never hand-edited. A merge conflict in it is never merged by
+> hand: merge the source files, run
+> `python3 .plan/execute-script.py plan-marshall:plan-orchestrator:orchestrator regenerate-view --slug ui-extensibility`
+> on the merged tree, and `git add` the result.
+
+## Vision
+
+The owner's UI findings of 2026-12-08 on the Audit Notary web app, in five strands:
+
+1. **Dialogs save from the keyboard.** Escape closes every dialog; nothing saves. Cmd+S (Mac) / Ctrl+S saves a
+   dialog that has a save act, so Return stays free for text areas (owner: "The second is preferred ... So we can use
+   return in the modals as well, e.g. for textareas").
+2. **Configurable content.** The fixed parts of the shell (Due "Fällig", Catalogs "Kataloge", Reports "Berichte",
+   Settings) stay in code; content elements are configured in the configuration repository with one uniform display
+   (label, tooltip (mouseover), icon) (owner: "the content elements are complete configurable using config files").
+   Refined by the owner on 2026-12-09: simple, customised document categories are declared entirely in configuration,
+   while complete modules (SAMM, threat models, incident reporting, ISMS) ship with their code and "are usually more
+   enabled and configured in some aspects". And the line beneath both: "we need to distinguish between code and
+   data-driven structure. The latter must always be managed in the repository".
+3. **Every choice is a state or a catalog** (owner: "It must be not plain text in the application but either a state
+   or a catalog"): no hard-coded option list, no free text where a choice is meant.
+4. **Tags in the UI**: the tags of `libraries-iteration-2` (WS-07, PLAN-18 to PLAN-20 of
+   `cuioss/git-document-repository`) are maintained in the UI, set and removed on persons and documents, and filter
+   lists.
+5. **Selecting a person** through a combobox grouped by team (teams first), replacing the select with a narrowing field.
+
+Six more findings of the owner, the same day (second message of the session):
+
+6. **"Add risk" ends in a 404** (`/samm/organisation` → `/isms/risks/new?origin=…organisation-2026-h1%23sm`); a TDD fix
+   with the missing test (owner: "There seems to be a missing integration test at least").
+7. **Mixed German and English content**, at least in SAMM: use both language variants completely, verified with the
+   browser MCP; no integration test ("this is a data issue").
+8. **More tooltips for guidance**: the maturity seal has none, although the table view holds the information ("so you
+   have to use it").
+9. **Keyboard shortcuts for the core interactions**, as a follow-up to the save key: a full assessment, "but do not
+   overdo it, make sensible selections".
+10. **The incident report preview shows AsciiDoc source** (tables): analyse, fix, find similar issues.
+11. **The user's name in the top bar** links to the user's information instead of being plain text.
+
+Too large for one plan: it touches the dialog kit, the shell, the form kit, the catalogs lens, the directory views, the
+mock and five specification documents, and the configurable structure needs a design the owner reviews before code.
+Done when every staged plan has landed, the configurable-content implementation plans staged after the concepts of
+PLAN-03, PLAN-16 and PLAN-17 have landed, the topology's implementation epic is staged after PLAN-18 (decision (o)),
+and the library requirements sent to `libraries-iteration-2` are either in its plans or answered.
+
+## Queue annotations
+
+- **Slots** (decision (w), owner 2026-12-09): parallelization scope 3. Slot 1, the documents chain: PLAN-15 → PLAN-18 →
+  PLAN-02 → PLAN-03 → PLAN-16 → PLAN-17. Slot 2, the kit and the keyboard (they share `components.test.ts`, the design
+  skill and `visual-design.adoc`): PLAN-01 → PLAN-04 → PLAN-11 → PLAN-12. Slot 3, defects and data: PLAN-09 → PLAN-10
+  → PLAN-13 → PLAN-14 → PLAN-19. PLAN-05 and PLAN-07 take the first free slot once PLAN-02 has landed; PLAN-06 and
+  PLAN-08 once PLAN-03's configuration-format plan has landed.
+- **PLAN-01** dialog save key — independent of every other plan; the step-up dialog does not take the key (decision
+  (q)).
+- **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
+  catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
+- **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
+  names and its line between code and structure (decisions (i), (j)).
+- **PLAN-18** repository placement (decisions (o), (x), (y), (z)) — documents only, ADR: the placement map (each
+  content element to a repository and a path, two repositories by default, the administrator decides), rights per
+  content element, path-scoped human signers, the REST-style form of links and addresses; right after PLAN-15, before
+  PLAN-02 and PLAN-03. Building it is a later epic.
+- **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 and PLAN-18 (shared descriptor, shared files
+  `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`); the administration
+  views are split off to PLAN-17 (decision (r)). Its
+  implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
+  (the default profile: nothing staged on an undecided design).
+- **PLAN-04** combobox and person picker — independent of the concepts; PLAN-07 and PLAN-08 reuse its combobox.
+- **PLAN-06** waits for PLAN-03 and its configuration-format plan as well (decision (v)): module catalogs and value
+  labels are part of a module's complete configuration; its labels come from the configuration, never a message file.
+- **PLAN-05 to PLAN-08** — the implementation chain of WS-02 and WS-05, against the mock (mock first, then UI, per the
+  owner's rule of 2026-11-25: at most 100 files per pull request).
+- **PLAN-09, PLAN-10** (WS-06 defects) — test first; independent of everything else, may start at once.
+- **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
+- **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key).
+- **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
+- **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
+  (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser; it
+  puts the content-language key into the specification and the mock's fixtures and does not build the migration
+  (decision (u)).
+- **PLAN-16** SAMM tailoring concept (decision (k)) — documents only, after PLAN-03 (the module-settings format); the
+  tailoring is live and per installation (decision (s)); its implementation plans are cut once the owner has reviewed
+  it.
+- **PLAN-17** administration views (decision (n), split off PLAN-03 by (r)) — documents only, after PLAN-16; its
+  implementation plans are cut once the owner has reviewed it.
+- **PLAN-19** incident report in the content language (decision (t)) — after PLAN-14 (its setting).
+- **Library side.** The tags, the catalog listing and the person search come from `libraries-iteration-2` PLAN-18 to
+  PLAN-20 (not landed on 2026-12-08). The UI plans build against the mock with the shapes those specs decided; the
+  gaps found here went to that epic's inbox (Decisions, 2026-12-08).
+
+## Decisions
+
+- 2026-12-08 — **Epic created** from the owner's five UI findings (pasted in the session of 2026-12-08). Answers to
+  the init questions: a NEW epic rather than workstreams in `quality-improvements` (whose `epic.md` is 199 KB and is
+  the UI-audit epic); parallelization scope **2**; plan profile **default**; lane **plan-marshall** for every plan.
+- 2026-12-08 — **Design decisions of the owner** (four questions, every recommendation accepted):
+  (a) a content element's display attributes (label and description per language, icon, colour) are declared in its
+  own definition files (`category.yaml` and the document type's entry in `kinds.yaml`); `audit-notary.yaml` lists only
+  the order and the groups of the rail;
+  (b) [replaced by (h), 2026-12-09] SAMM, Threat models, Incidents and ISMS become configured content entries like any category; an entry names the
+  view it is shown in — the generic documents view or a specialised view the app registers by id (`samm`,
+  `threat-models`, `incidents`, `isms`);
+  (c) value sets fixed by a method or a format (STRIDE kinds, threat status, mitigation status, scope subject kinds)
+  become catalogs that the category delivers, read-only where the method fixes them, stored as `<catalog>:<id>` like
+  every other catalog reference;
+  (d) the dialog save key is Cmd+S / Ctrl+S (the owner's preference, stated in the finding).
+- 2026-12-08 — **Analysis read at `9a4ceb5`** (Audit-Notary) and `7a24435` (git-document-repository), by one
+  read-only leaf (decompose Step 2) plus the orchestrator's own reads: 14 files host a `Dialog`
+  (`grep -rln "<Dialog\b"`), `Dialog.svelte` has no key handler; `CATALOGS`, `WORKFLOW_STATES`, `THREAT_TREATMENTS`,
+  `STRIDE_CATEGORIES`, `MITIGATION_STATUSES` are constants in `web-app/src/lib/api/types.ts`; the rail is
+  `shell/nav.ts` + `routes.ts` `LENSES` + `AppRouter.svelte`; `PersonPicker` is a `Select` with a narrowing field
+  (decided in `.claude/skills/audit-notary-design/SKILL.md:60`, now overruled by the owner's finding 5).
+- 2026-12-08 — **Library requirements sent** to `libraries-iteration-2`'s inbox (see that message; the plan ids it
+  names are the library epic's): a link field restricted to named catalogs and checked by the library on save
+  (`x-catalog` is an application keyword the library ignores today, `GDR-FORMS-8` checks existence only); catalog
+  entries with a name and description per language; a declared display order of a catalog's entries; a text
+  criterion in `PersonQuery` and `CatalogQuery` for a combobox; whether `anyMembership` covers sub-teams. Landed in
+  that epic's inbox as `audit-notary-ui-extensibility-001.md` (git-document-repository PR #126, merge `0f7c7f8`).
+- 2026-12-08 — **Owner answers to the three open questions** (second message of the session):
+  (e) **enum or catalog**: "If it is a fixed set that is usually the same it can stay an enum, especially for numbers and
+  such." A choice is a workflow state, a catalog reference, or an `enum` of the category's schema with translated
+  labels — never a list in the application's code. This narrows (c): a method-fixed set that nobody tailors may stay an
+  `enum`; PLAN-02 decides per value set by the criterion, PLAN-06 implements it.
+  (f) **catalog colours** map onto the app's existing colour tokens: "Yes" (PLAN-02).
+  (g) **a changed dialog asks before it closes**: "Yes" — added to PLAN-01 as deliverable 5; the Watch is closed.
+- 2026-12-08 — **Six new findings staged** as PLAN-09 to PLAN-14 in three new workstreams: WS-06 defects (PLAN-09 risk
+  draft for every origin, PLAN-10 AsciiDoc preview tables), WS-07 guidance (PLAN-11 tooltips, PLAN-12 shortcuts, PLAN-13
+  user link), WS-08 content language (PLAN-14). Causes read at `9a4ceb5`: the mock answers the risk-draft request from a
+  fixed table of 12 origins while its gap answers offer about 85; the mock's AsciiDoc renderer has no tables while the
+  app's allow-list keeps them; the kit has no tooltip; the SAMM model fixture is English only.
+- 2026-12-08 — **SAMM in German: own translation** (owner's answer). No official German OWASP SAMM model exists (the
+  `owaspsamm` organisation's `i18n-*` repositories, read through the GitHub API on 2026-12-08, hold no German one). The
+  translation is a separate file, marked unofficial, CC BY-SA 4.0 like the original.
+
+- 2026-12-09 — **Emit of PLAN-09 and PLAN-10 withdrawn** by the owner before either started: every plan waits for
+  further review rounds of the specs. The emit record stays in the append-only decision log; see the withdrawal entry.
+- 2026-12-09 — **(h) Modules and content types** (owner, replacing (b)): "I think we need to separate simple
+  (customized) from complex / complete module like incident reporting. [...] Complex / complete modules are usually
+  more enabled and configured in some aspects."
+  - **A module** (SAMM, threat models, incident reporting, ISMS) ships with its code (view, evaluations, reports,
+    extension points, requests). An installation switches it on or off and configures it in a closed set of aspects the
+    module declares; it never defines it.
+  - **A content type** (renamed *document category* by (j)) is a custom category made of configuration files only and
+    shown in the generic documents view.
+  - **Consequences:**
+    - PLAN-03 is rewritten around the two kinds: the module registry replaces the free view binding, and AUN-GEN-1
+      ("the only code of a category is a named extension point") is to be rewritten, because the modules' lenses,
+      evaluations and reports are code already.
+    - PLAN-02 marks each module value set as fixed by the module or tailored by the installation.
+    - PLAN-06 keeps module ids fixed in code comparisons.
+    - PLAN-14 is cited as a source of the SAMM module's aspects.
+  - Decision (a) stands for document categories. (The first wording, that a module's descriptor ships with the module
+    and the installation overrides only its display, is replaced by (i): the descriptor is structure.)
+- 2026-12-09 — **(i) Code and structure** (owner): "we need to distinguish between code and data-driven structure. The
+  latter must always be managed in the repository, e.g. SAMM, categories for controlling which of the modules /
+  elements are actually used / displayed. Consider this carefully."
+  - **The line:** what the application's logic relies on is code (the shell, the modules' implementations and
+    contracts, the ids of the values a module's logic turns on, the closed icon and colour sets, the validation). What
+    decides which parts are used and shown, and how they are named, is structure: module switches, module parts,
+    module settings, document categories, catalogs and their entries, every display descriptor and label, the rail's
+    groups and order, SAMM's pinned model versions and their language variants.
+  - **Structure lives only in the `configuration` repository** (it extends ADR-0006): never a code constant, a text
+    file of the release, a mounted file, the browser or a store beside Git.
+  - **No hidden default:** switching a module on writes its structure with defaults into the repository; a release that
+    adds a setting writes it as a migration.
+  - **Shown is not computed:** hiding a part does not change a module's computation unless the module states it; SAMM's
+    scores keep the whole model (SAMM core team's advice, cited in `doc/concepts/category-samm.adoc`). [For parts
+    SAMM's tailoring leaves out, see (k).]
+  - **Consequences:**
+    - PLAN-15 is staged (documents only: ADR, terms page, AUN-GEN-1 moved there from PLAN-03, and the inventory of
+      structure held in code today) and runs before PLAN-02 and PLAN-03.
+    - PLAN-03 makes every switch, part, setting and display structure, adds module parts (used / shown / off) and the
+      files a switched-on module leaves in the repository.
+    - PLAN-02 and PLAN-06 treat labels as structure, ids as code.
+    - PLAN-14 places the SAMM language variants in the configuration repository.
+- 2026-12-09 — **(j) Names** (proposed by the orchestrator at the owner's request "define a clear naming for the
+  different types"; the owner confirms or changes them in PLAN-15's pull request):
+  - Places: *code*, *structure* (Struktur), *content* (Inhalt), *start setting* (Starteinstellung).
+  - Rail and content: *fixed lens*; *module* (Modul); *module part* (Modulteil); *module setting* (Moduleinstellung);
+    *document category* (Dokumentkategorie; already the German title of the generic documents lens); *document type*
+    (Dokumenttyp; the library's *kind*); *category definition* (Kategoriedefinition, the files of `categories/<id>/`);
+    *content element* (Inhaltselement, a module or a document category).
+  - Catalogs and display: *module catalog* (Modulkatalog, fixed or tailorable); *organisation catalog*
+    (Organisationskatalog); *display descriptor* (Anzeige); *rail group* (Gruppe).
+  - Retired: *delivered category* becomes *module*; *custom category* becomes *document category*; this epic's *content
+    type* and *configured aspect* become *document category* and *module setting*. *Bereich* is avoided, because it is
+    SAMM's scope.
+  - Added with (k) and (l): *tailoring* (Zuschnitt), *user language* (Benutzersprache), *content language*
+    (Inhaltssprache), *binding text* (verbindlicher Text). SAMM's own parts keep SAMM's proper names (owner, 2026-12-09:
+    "use the proper names here"): *business function* (Geschäftsfunktion), for example Governance or Design;
+    *security practice* (Praxis, the interface's word), for example Threat Assessment or Architecture
+    Assessment; *stream* (Strang); *activity* and its *question* (Frage). *Module* never names a part of SAMM.
+- 2026-12-09 — **(k) SAMM tailoring** (owner): "SAMM consists of a number of modules and practices. Not every
+  organization needs the full-blown catalogue. So we need a way to disable certain modules and / or practices (the
+  actual questions)." Clarified by the owner the same day: "modules, e.g. Governance, Design, Practices: like Threat
+  Assessment or Architecture Assessment. Use the proper names here." So the owner's "modules" are SAMM's *business
+  functions* and the "practices" its *security practices*. SAMM v2.2.0's five business functions are Governance, Design, Implementation, Verification and Operations; its 15
+  security practices are Strategy and Metrics, Policy and Compliance, Education and Guidance (Governance); Threat
+  Assessment, Security Requirements, Secure Architecture (Design); Secure Build, Secure Deployment, Defect Management
+  (Implementation); Architecture Assessment, Requirements-driven Testing, Security Testing (Verification); Incident
+  Management, Environment Management, Operational Management (Operations) — read from
+  `web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json` on 2026-12-09.
+  - **Settled by the owner:** an installation can leave out business functions (e.g. Operations) and security
+    practices (e.g. Threat Assessment, Architecture Assessment) of the SAMM model. The tailoring is structure of the
+    SAMM module, in the `configuration` repository (decision (i)); a left-out part is neither shown nor asked.
+  - **Two levels to start with** (owner, 2026-12-09, answering the scoring question: "We start with enabling /
+    disabling 2 levels: leave out the individual question"): business function and security practice. A single
+    question (and a single stream) is NOT tailorable in this step; it is a later extension, listed as deferred.
+    Every security practice in use is therefore asked in full, and its score stays exactly the toolbox's.
+  - **The scoring rule, settled by the owner (2026-12-09: "Model as proposed")** (it replaces the bullet "shown is not
+    computed: SAMM's scores keep the whole model" of (i) for left-out parts). It concerns only the business function
+    and overall scores, the averages over security practices:
+    - decided: the toolbox formula stays unchanged (AUN-SAMM-5); a left-out security practice counts as *not
+      performed* (0.0), the SAMM core team's advice for work an organisation chooses not to do (SAMM blog,
+      2023-02-28, "The Not Applicable Question"), with a target of 0 (SAMM blog, 2025-01-21, "Percent to Target and
+      Progress to Date"); beside each business function and overall score the views show the maximum achievable
+      under the tailoring, as the 2023 post recommends;
+    - rejected: business function and overall scores average only the security practices in use. It changes the
+      formula, and the SAMM core team says changed scores no longer compare with other assessments or the benchmark
+      (2023 post);
+    - either way every assessment records the tailoring it was taken with, as it records its model version, so
+      released assessments stay readable when the tailoring changes.
+  - **Consequences:** PLAN-16 is staged (the SAMM tailoring concept, documents only; it runs after PLAN-03, whose
+    module-settings format it uses). PLAN-03 names the tailoring as an owner-given SAMM module setting; PLAN-15 adds
+    the term and states the principle for left-out parts.
+- 2026-12-09 — **(l) User language and content language** (owner): "we need to differentiate (configure) between user
+  language and content language. Although a user is English speaking, the actual rules must be presented in the
+  judicial language, e.g. German in a German company."
+  - **User language:** the language of the interface, per user (`GET /api/v1/messages?lang=`, AUN-WEB-7).
+  - **Content language:** the binding language of the installation, a setting of structure in the `configuration`
+    repository (decision (i)). Every *binding text* is shown in it whatever the user language: the texts that state
+    what the organisation is measured against or bound by — first of all the SAMM model's questions, answer options
+    and quality criteria. The interface around them stays in the user language.
+  - **Consequences:** PLAN-14 serves the SAMM model in the content language, not in the interface's, adds the setting,
+    and marks binding texts with their language for assistive technology; it now runs after PLAN-15, which defines
+    the terms and the rule for what is binding. The incident report's English text (an earlier decision) is listed as
+    a candidate for the content language, not changed.
+- 2026-12-09 — **(m) Complete module configuration** (owner): "It is often difficult to un-configure something where
+  you do not know the keys. What about this (not only for SAMM): every application module like SAMM, Incident, writes
+  a full config into the repository. So a user (optimally using the UI as admin, but technically with access to the
+  repo) can reconfigure it by adapting / removing. On an update these files can be adapted."
+  - **Settled by the owner** (it makes (i)'s "no hidden default" concrete, for every module):
+    - switching a module on writes its COMPLETE configuration into the `configuration` repository, one file (or
+      folder) per module: every module setting with its value, every module part, every entry of a list the module
+      offers (for SAMM every business function and security practice of the pinned model, each with its
+      readable name beside its id), so that everything that can be changed is visible in the file;
+    - reconfiguring is adapting a value or removing an entry, in the editor of the web app or in the file;
+    - a release adapts the files as a migration (new keys and parts with their defaults, renamed or moved keys),
+      written by the application as a signed commit, visible in the configuration history;
+    - the same holds for the installation's own settings in `audit-notary.yaml` (the content language among them).
+  - **Proposed by the orchestrator, confirmed by the owner (2026-12-09, "confirmed"):**
+    - *removing* is accepted for entries of a list or a set of parts and means *off / left out*; the application's
+      next write lists the entry again, marked off, so the file stays complete and an entry can be switched back on
+      without knowing its id. A scalar setting cannot be removed: validation names the missing key, because a removed
+      value would be a hidden default again;
+    - a migration runs per release step from the `application-version` the configuration records (AUN-CONF-4), adds
+      only what that step introduces, and never re-adds what an administrator switched off or removed;
+    - an unknown key is refused by validation (a typo does not pass silently).
+  - **Confirmed by the owner (2026-12-09, "Yes"), changing an accepted record:** "technically with access to the
+    repo" ends ADR-0006's rule that the application is the only writer (today hand-written commits are an interim
+    exception until the editor is built, AUN-CONF-5). A configuration administrator may also push commits signed with
+    a key listed in `audit-notary.signing.allowed-signers`; AUN-CONF-4 is unchanged — every new commit is verified
+    and validated, and an unsigned or invalid one is not applied. PLAN-15's ADR amends ADR-0006 accordingly.
+  - **Consequences:** PLAN-15's ADR states the complete configuration, the removal rule, the migration and the second
+    writer; PLAN-03 shows each module's complete file and its layout; PLAN-16 writes SAMM's tailoring as part of the
+    SAMM module's complete file; PLAN-14's content language is a key of the complete `audit-notary.yaml`.
+- 2026-12-09 — **(n) Administration views** (owner): "Plan the admin views as well. There should be one view for
+  enabling components and one view for each component to configure." The owner's "components" are the content
+  elements: modules and document categories.
+  - **An overview** in the lens *Settings*: every module and document category with its display, state and switch,
+    and the rail's order and groups; the category switches move there from the configuration page.
+  - **One configuration view per content element:** a module's parts, settings, display descriptor and tailorable
+    catalogs (SAMM: pinned model versions and the tailoring); a document category's descriptor and document-type
+    switches, linking its definition files in the category editor. Each view names its file in the `configuration`
+    repository and shows its history, and saves as every configuration change does (AUN-CONF-5).
+  - **The configuration page** keeps the installation's own settings (`audit-notary.yaml`) and the whole history.
+  - **Consequences:** PLAN-03 gains deliverable 4 (the views, with wireframes) and lists them in its implementation
+    order (overview; the frame and one view per module; the document category's view); PLAN-16 describes the
+    tailoring in SAMM's view. The implementation plans are cut after the owner has reviewed PLAN-03, as decided.
+
+- 2026-12-09 — **Spec review by the owner** (the separate review the owner asked for before any landing or emit; the
+  orchestrator's questions, two rounds, each answered "as proposed" unless noted):
+  - **(o) Catalogs and the repository topology** (owner): "The goal (other repo) is to split a usual runtime up to 2
+    repos. One for Persons and organisations (Directory) and the other one for all the other stuff. Reason being DSGVO /
+    Data-Privacy. Therefore all Non Person data must live in the main / content repo. Each other catalog." Every
+    catalog (teams, roles, services, systems, external parties, tag catalogs, module catalogs; declaration and entries)
+    lives in `content`; `persons` holds only personal data (person entries, memberships, a person's tags). Structure or
+    content decides who writes a thing and how it is checked, not its repository: module catalogs are structure, the
+    organisation catalogs' entries are organisation data. This corrects PLAN-15's list ("the catalogs and their
+    entries" were structure) and settles the watch on the catalog repository. **PLAN-18** is staged (documents only,
+    ADR) right after PLAN-15; building the topology is a later epic.
+    Confirmed by the owner after the review (2026-12-09): "Organisation catalogs: confirmed, only DSGVO relvant aspect
+    should land outside. There referencing is done using th epseudonyms / ULIDs" — organisation catalogs (teams,
+    external parties, …) are in `content`; only what the GDPR makes personal data lives in `persons`; `content` refers
+    to a person only by pseudonym (the existing rule of `doc/specification/data-protection.adoc`: "A field that names
+    a person must store a pseudonym") and to a document by its ULID, never by a name.
+  - **(p) A changed default:** a release that changes a default already written merges three ways against the previous
+    release's default — an unchanged value takes the new default, an administrator's value is kept and named in the
+    migration commit (PLAN-15).
+  - **(q) Step-up:** the step-up dialog does not take Cmd+S (Token Sheriff owns step-up, `AGENTS.md`, ADR-0004); only
+    the kit-wide `preventDefault` reaches it (PLAN-01).
+  - **(r) PLAN-03 split:** the administration views (former deliverable 4) become **PLAN-17**, after PLAN-16.
+  - **(s) SAMM tailoring:** one tailoring per installation, none per scope (deferred). The tailoring is **live** for
+    open assessments (owner chose this over the proposed snapshot): answers of a practice left out are kept, hidden
+    and counted 0, and return when it is switched on; a practice switched on shows its questions unanswered, and they
+    count 0 like any unanswered question (AUN-SAMM-5; AUN-SAMM-4 asks no completeness before a release — corrected
+    2026-12-09 after the review, owner: "yes"); the tailoring is recorded at release. Comparison and trend across tailorings compare with a notice naming the
+    differing practices, no refusal (PLAN-15, PLAN-16).
+  - **(t) Incident report language:** the generated report follows the content language (answers the incident
+    concept's open point (25)); **PLAN-19** is staged after PLAN-14.
+  - **(u) PLAN-14** puts the content-language key into the specification, the schema and the mock's fixtures; the
+    migration that writes it is built by PLAN-03's configuration-format plan.
+  - **(v) PLAN-06** depends on PLAN-03 and its configuration-format plan; its value labels come from the configuration,
+    never a message file (a contradiction inside PLAN-06 corrected; decision (i) already said so).
+  - **(w) Parallelization scope 3** (owner changed the proposed 2 to 3), with the slots of the queue annotations.
+  - Corrections without a decision: PLAN-14 — the release carries the SAMM variants only as the default SAMM writes
+    on switching on; the glossary's *Strang* for stream.
+  - Owner (2026-12-09, "write it and commit"): written and committed locally only — no ledger landing and no emit
+    until the owner's word.
+
+- 2026-12-09 — **Third review: the owner's questioning session** (24 questions in five rounds, the orchestrator's
+  recommendation given with each; accepted unless noted). Decisions (x) to (ai):
+  - **(x) The configuration stays in the shared repository; a human signer is limited to its path** (owner chose this
+    over a repository of its own for the configuration). A configuration administrator's key may sign commits only
+    under the configuration path. A commit signed with such a key that touches another path stops the application
+    reading that repository at the last valid commit, with one `ERROR` naming the commit, as AUN-CONF-4 does for an
+    invalid configuration; an administrator repairs it with a revert. Library requirement **R6** (allowed signers
+    scoped by path). This narrows the second writer of (m) (PLAN-15) and replaces the topology half of (o) (PLAN-18).
+  - **(y) The placement map** (owner: "Why not make it a standard design, saying for each type, there is a path
+    defined and a repo, identified by the name. So, simple Use-Cases can even been implemented by one repo and the
+    admin decides how many repos"; and: "It is a user decision: We are not smarter than the user and decide for him").
+    - One entry per content element (module or document category), plus the configuration area, the organisation
+      catalogs and `persons`; a document type may override its element's entry. Each entry names a repository and a
+      path; the path defaults to the element's id, and overlapping paths are refused. The map is structure in
+      `audit-notary.yaml`, written complete (m); the configuration's own location (remote and path) stays a start
+      setting.
+    - **Default:** two repositories, `persons` and one for everything else (the libraries' default). One repository
+      for everything is the administrator's documented choice: then there is no rotation, an erased entry stays in
+      the history, and the configuration and the erasure dialog say so; the validation accepts it.
+    - **Rights per content element** (and for the configuration area and the catalogs), enforced by the application;
+      a repository keeps its confidentiality class and retention period (AUN-CONF-2). Direct Git access to a
+      repository sees everything in it, so a real boundary needs a repository of its own.
+    - **No yearly incident repositories** (owner asked whether they were needed; they were the concept's design, not
+      a requirement: the report holds no personal details): `isms-incidents-<year>` leaves the default layout, and the
+      open question of how one document type addresses a repository per year is closed. Corrected after the review
+      (owner "yes", 2026-12-09): deleting a repository deletes every incident in it (AUN-DP-4) and a move takes the
+      existing documents along, so yearly deletion needs a **rollover**: a map entry may name a further repository
+      from a date on — new documents of the element go there, the earlier ones stay where they are and stay readable,
+      and links are unaffected (z). An organisation that wants yearly deletion rolls incidents over each year and
+      deletes the old repository when its retention period ends.
+    - **A move** (owner: "The movement is done using [Audit Notary] and can therefore ensure consistency"): changing
+      the placement of an element that holds documents is performed by the application as one operation. Links are
+      unaffected (z); the source keeps its history and stays readable; before the move the administrator is told that
+      the old versions stay in the source's history, so a stricter access or retention applies from the move on.
+      Specified in PLAN-18's ADR, built by the later topology epic.
+  - **(z) One REST-style form for links and web addresses** (owner: "if we follow rest principles we can model it like
+    isms/1234/risk/0815, Then it is uniform and expressive"; "isms/risk/R-042 is ok if it is complete").
+    `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where needed. The first segment is the
+    content element, resolved through the map (y); the parser knows no types, and the element answers "not found"
+    for a type it does not have. The web address has the same form, so `canonical-addresses.json` shrinks to the
+    fixed lenses and the generic rule, and the login's return check uses the same parser; a version stays a query
+    (`?at=`). The path is logical, not the file layout. The owner confirmed the examples
+    `isms-register:risk/R-042` → `isms/risk/R-042`, `samm-assessments:assessment/<ulid>#sm` →
+    `samm/scope/<scope>/assessment/<ulid>/practice/sm` (corrected after the review: an assessment's id is its ULID,
+    AUN-SAMM-2; the review's `organisation-2026-h1` / `2026-h1` were the mock's fixture id, an illustration only),
+    `team:platform` → `catalogs/team/platform`, a pseudonym
+    `p-…` → `persons/person/p-…`. A document's id segment is the id the specification gives it (a ULID where it
+    has one). An element's id is fixed once chosen. Library requirement **R7** (this grammar, and
+    logical aliases mapped to a repository and a path, several sharing one repository). The question of unique
+    document-type ids per repository is withdrawn: the element's path separates them.
+  - **(aa) Names confirmed** (the open part of (j)): the table of PLAN-15 as proposed, with *Darstellung* instead of
+    *Anzeige* for the display descriptor (*Anzeige* also means a notice or an advertisement). PLAN-15 writes them as
+    final.
+  - **(ab) SAMM model texts:** the official original is read-only, checked against the release's copy; a translation
+    may be edited and must keep the original's ids and structure (PLAN-14's structural check, run as validation).
+  - **(ac) A tailorable module catalog** is edited only in its module's configuration view (PLAN-17); the Catalogs
+    lens lists it read-only with "tailored in ‹module›'s configuration" and a link there.
+  - **(ad) Cmd+S / Ctrl+S:** the browser's "save page" is prevented app-wide (PLAN-01); PLAN-12's registry takes over
+    the dialog save key; on a document sheet the key saves only when there are changes and never runs a status act
+    (submit, release).
+  - **(ae) Content language:** `en` or `de` for now, held as a language code and checked by the validation against the
+    variants that exist; any language with a variant of every binding text in use is deferred. The reading aid (the
+    original beside the binding text) is deferred.
+  - **(af) Report language:** recorded with the incident when its report is first generated; a released report keeps
+    it (PLAN-19).
+  - **(ag) PLAN-09's tests accepted:** the mock's consistency test and the browser test; the server-side integration
+    test is named in `testing.adoc` for the plan that builds the draft request on the server.
+  - **(ah) Icons:** the application's closed icon set only; own SVG icons from the configuration are deferred.
+  - **(ai) Sequencing:** PLAN-09 fixes the 404 in today's link format and does not wait for (z); PLAN-03's routing plan
+    builds the new web addresses; stored links change with the later topology epic (they need R7).
+  - Consequences: PLAN-18 is rewritten as the placement-map ADR; PLAN-01, 02, 03, 05, 09, 12, 14, 15, 16, 17 and 19
+    are amended; R6 and R7 are sent to `libraries-iteration-2`'s inbox. No landing and no emit until the owner's word,
+    after the owner has read the diff of the specs.
+
+## Open Defects
+
+- None.
+
+## Watches
+
+- **The library's tag, catalog-listing and person-search contract** (libraries-iteration-2 PLAN-18 to PLAN-20 and the
+  requirements sent on 2026-12-08): the REST rows of PLAN-02 are `PROVISIONAL` until the library lands them; re-check
+  at each landing of those plans and at PLAN-05's outline.
+- **Catalog repository** — resolved 2026-12-09 by decision (o), refined by (y): the organisation catalogs live where
+  the placement map puts them (by default in the repository beside `persons`); PLAN-18 writes the ADR, PLAN-02 follows
+  it.
+- **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
+  allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
+  the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
+  **R7 amended** (2026-12-09, owner "yes"): the rollover — an alias mapped to several repositories by date — and the
+  assessment link by ULID, as revision 2 of `audit-notary-ui-extensibility-002.md` in `libraries-iteration-2`'s inbox.
+- **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
+  request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
+  outline and landing.
+<!-- end-condense-generation: 1 -->
