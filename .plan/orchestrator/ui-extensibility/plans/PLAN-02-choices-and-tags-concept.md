@@ -57,7 +57,8 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      PLAN-15's terms, and PLAN-15's line between code and structure):
      - **In a module** (SAMM, threat models, incident reporting, ISMS), the values the module's logic turns on (an
        untreated threat, a risk's rating, an answer's score) are the module's own: an `enum` or a read-only module
-       catalog. Their ids are code, fixed by the release; their labels are structure and live in the `configuration` repository (PLAN-15: no hidden default).
+       catalog. Their ids are code, fixed by the release; their labels are structure and live in the configuration
+       (PLAN-15: no hidden default; a release that changes a label merges it three ways, decision (p)).
      - A set a module offers for an installation to tailor (its notification channels, its root-cause categories, for
        example) is a module catalog the installation edits, and it counts as one of the module's settings (PLAN-15's terms).
      - The inventory marks each module row *fixed by the module* or *tailored by the installation*.
@@ -82,9 +83,14 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      a log line or an address the server logs. **Vocabulary:** "tag" in the UI means these tags only; where the UI says
      "tag" for a Git version today (the risk register's as-of field, the `Chip` description in the design skill) the
      concept names the rename to "version", following the library's naming ADR (libraries-iteration-2 PLAN-18/PLAN-22).
-   - **Where the catalogs live.** The library decided the `content` repository holds the catalogs (its PLAN-18, D11);
-     `doc/specification/directory.adoc` AUN-DIR-4 places Audit Notary's catalogs in `directory`. The concept names the
-     difference and leaves the alignment to the plan that adopts the library's two-repository topology.
+   - **Where the catalogs live** (owner, 2026-12-09, decision (o)): every catalog lives in `content` — teams, roles,
+     services, systems, external parties, tag catalogs and module catalogs, declaration and entries — and `persons`
+     holds only personal data (the person entries with their memberships and the tags set on a person); the libraries'
+     PLAN-18, D11, decided the same. PLAN-18 of this epic (the repository topology ADR, merged before this plan) places
+     the repositories; the concept follows it and rewrites AUN-DIR-4, which still names `directory`. Structure or
+     content decides who writes a catalog and how it is checked: a module catalog is structure (part of the module's
+     complete configuration, PLAN-15); the entries of an organisation catalog are organisation data, edited with
+     *administer catalogs*.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
 2. **Requirements.** "Must" statements in `doc/specification/web-app.adoc` (AUN-WEB-4: the component rules for a
@@ -120,7 +126,8 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
   Functional pages say what the application does; the technology goes to
   `doc/concepts/application-architecture.adoc`, _Technology at a Glance_.
 - **Owner decisions are applied, not re-asked** (`epic.md` § Decisions, 2026-12-08): delivered catalogs for fixed
-  sets; the descriptor on the definition. A question no decision settles goes to the owner through the question tool
+  sets; the descriptor on the definition; and of the spec review of 2026-12-09: (o) every catalog in `content`, (p)
+  a changed default label merged three ways. A question no decision settles goes to the owner through the question tool
   and is recorded in the concept with the owner's answer.
 - Every statement about an external product cites the page it was read at (OTM, the libraries' concepts — linked by
   absolute address into `cuioss/git-document-repository`'s concepts and specifications, per `AGENTS.md`). The library
@@ -141,7 +148,8 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 - The concept states the rule with the enum-or-catalog criterion, the full inventory (every row with its source, its
   target and the reason by the criterion; every module row marked fixed by the module or tailored by the installation),
   delivered and declared catalogs, the descriptor with the colour mapping,
-  tags and the vocabulary; every owner question it raised is answered in it.
+  tags and the vocabulary, and where the catalogs live as decision (o) and PLAN-18 state it (AUN-DIR-4 no longer names
+  `directory`); every owner question it raised is answered in it.
 - The requirements and use cases carry new or amended ids; every REST row the implementation plans need exists and is
   marked `PROVISIONAL`.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
@@ -197,13 +205,13 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-15
+- Depends on: PLAN-15, PLAN-18
 - Overlaps with: PLAN-15 (its names and its line between code and structure; this plan runs after it and uses
-  both).
+  both) and PLAN-18 (the repository topology: where the catalogs live; this plan runs after it).
 - Overlaps with: PLAN-03 (shares `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`,
   `doc/specification/rest-api.adoc`; PLAN-03 runs after this plan).
 - Adjacent to: the library requirements sent to `libraries-iteration-2` on 2026-12-08 (cite them; do not wait for
-  them); the two-repository topology of the libraries (named, not adopted here).
+  them); the two-repository topology of the libraries (decided for Audit Notary by PLAN-18; built by a later epic).
 
 ## Hand-Off Command
 

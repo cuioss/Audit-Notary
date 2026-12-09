@@ -38,7 +38,8 @@ without a word. After this plan a dialog that holds changes asks before it close
      the shortcut never opens a file dialog over a modal.
    - Return is not intercepted by `Dialog`: in a text area it breaks the line; the two dialogs that are a single-line
      `<form>` today (`stepup/StepUpDialog.svelte`, the password; `views/categories/NewCategoryDialog.svelte`, the id)
-     keep their native submit on Return in addition to the save key — they hold no multi-line field (decided by the
+     keep their native submit on Return — the new-category dialog in addition to the save key; they hold no multi-line
+     field (decided by the
      orchestrator 2026-12-08 from the owner's rationale; the plan reverts it only on the owner's word).
    - A dialog stacked over another (the row editor over the configuration form, the step-up dialog over a confirmation)
      handles the key once, in the topmost dialog only; Escape keeps closing only the topmost one, as the native cancel
@@ -53,9 +54,11 @@ without a word. After this plan a dialog that holds changes asks before it close
    not and why. The inventory at `9a4ceb5` (14 hosts) and the expected outcome:
    - Opt in (they edit and apply): the row editor of `forms/TableField.svelte` / `forms/RowEditor.svelte` ("Apply
      changes", "Add row"); the threat editor of `views/threats/ThreatTable.svelte`; `views/threats/CountermeasureEditor.svelte`;
-     `views/samm/EvidenceEditor.svelte`; `views/categories/NewCategoryDialog.svelte`; `stepup/StepUpDialog.svelte`.
+     `views/samm/EvidenceEditor.svelte`; `views/categories/NewCategoryDialog.svelte`.
    - Do NOT opt in (a confirmation, a danger act or no save act; the key is prevented and does nothing):
-     `documents/LeaveGuard.svelte`; the leave and retire dialogs of `views/catalogs/EntrySheet.svelte`; the leave dialog
+     `stepup/StepUpDialog.svelte` (owner, 2026-12-09, decision (q): step-up belongs to Token Sheriff, `AGENTS.md`
+     and ADR-0004, so it gains no capability; it keeps Return, and only the kit-wide `preventDefault` reaches it,
+     with no change to its own file); `documents/LeaveGuard.svelte`; the leave and retire dialogs of `views/catalogs/EntrySheet.svelte`; the leave dialog
      of `views/directory/ProfileView.svelte`; the erase dialog of `views/directory/PersonsView.svelte`;
      `views/configuration/ExpiredRepositoryDialog.svelte`; the activation confirmation of
      `views/categories/ActivationView.svelte`; the remove dialogs of the three threat/SAMM editors;
@@ -170,8 +173,6 @@ without a word. After this plan a dialog that holds changes asks before it close
 - OBSERVED: `web-app/src/lib/views/threats/CountermeasureEditor.svelte`
 - OBSERVED: `web-app/src/lib/views/samm/EvidenceEditor.svelte`
 - OBSERVED: `web-app/src/lib/views/categories/NewCategoryDialog.svelte`
-- OBSERVED: `web-app/src/lib/stepup/StepUpDialog.svelte`
-- OBSERVED: `web-app/src/lib/stepup/StepUpDialog.test.ts`
 - OBSERVED: `web-app/src/lib/forms/table.test.ts`
 - OBSERVED: `web-app/src/lib/views/threats/editors.test.ts`
 - HYPOTHESIS: `web-app/src/lib/views/samm/sheets.test.ts` (verify-at-outline: the file exists; whether the evidence editor's tests are in it)

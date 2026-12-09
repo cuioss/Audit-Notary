@@ -51,21 +51,34 @@ Six more findings of the owner, the same day (second message of the session):
 
 Too large for one plan: it touches the dialog kit, the shell, the form kit, the catalogs lens, the directory views, the
 mock and five specification documents, and the configurable structure needs a design the owner reviews before code.
-Done when every staged plan has landed, the configurable-content implementation plans staged after PLAN-03's concept
-have landed, and the library requirements sent to `libraries-iteration-2` are either in its plans or answered.
+Done when every staged plan has landed, the configurable-content implementation plans staged after the concepts of
+PLAN-03, PLAN-16 and PLAN-17 have landed, the topology's implementation epic is staged after PLAN-18 (decision (o)),
+and the library requirements sent to `libraries-iteration-2` are either in its plans or answered.
 
 ## Queue annotations
 
-- **PLAN-01** dialog save key — independent of every other plan; may run first, beside PLAN-02.
+- **Slots** (decision (w), owner 2026-12-09): parallelization scope 3. Slot 1, the documents chain: PLAN-15 → PLAN-18 →
+  PLAN-02 → PLAN-03 → PLAN-16 → PLAN-17. Slot 2, the kit and the keyboard (they share `components.test.ts`, the design
+  skill and `visual-design.adoc`): PLAN-01 → PLAN-04 → PLAN-11 → PLAN-12. Slot 3, defects and data: PLAN-09 → PLAN-10
+  → PLAN-13 → PLAN-14 → PLAN-19. PLAN-05 and PLAN-07 take the first free slot once PLAN-02 has landed; PLAN-06 and
+  PLAN-08 once PLAN-03's configuration-format plan has landed.
+- **PLAN-01** dialog save key — independent of every other plan; the step-up dialog does not take the key (decision
+  (q)).
 - **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
   catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
 - **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
   names and its line between code and structure (decisions (i), (j)).
-- **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 (shared descriptor, shared files
-  `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`). Its
+- **PLAN-18** repository topology (decision (o)) — documents only, ADR: `persons` for personal data, `content` for the
+  configuration, every catalog and the documents; right after PLAN-15, before PLAN-02 and PLAN-03. Building it is a
+  later epic.
+- **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 and PLAN-18 (shared descriptor, shared files
+  `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`); the administration
+  views are split off to PLAN-17 (decision (r)). Its
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
 - **PLAN-04** combobox and person picker — independent of the concepts; PLAN-07 and PLAN-08 reuse its combobox.
+- **PLAN-06** waits for PLAN-03 and its configuration-format plan as well (decision (v)): module catalogs and value
+  labels are part of a module's complete configuration; its labels come from the configuration, never a message file.
 - **PLAN-05 to PLAN-08** — the implementation chain of WS-02 and WS-05, against the mock (mock first, then UI, per the
   owner's rule of 2026-11-25: at most 100 files per pull request).
 - **PLAN-09, PLAN-10** (WS-06 defects) — test first; independent of everything else, may start at once.
@@ -73,9 +86,15 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key).
 - **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
 - **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
-  (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser.
-- **PLAN-16** SAMM tailoring concept (decision (k)) — documents only, after PLAN-03 (the module-settings format); its
+  (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser; it
+  puts the content-language key into the specification and the mock's fixtures and does not build the migration
+  (decision (u)).
+- **PLAN-16** SAMM tailoring concept (decision (k)) — documents only, after PLAN-03 (the module-settings format); the
+  tailoring is live and per installation (decision (s)); its implementation plans are cut once the owner has reviewed
+  it.
+- **PLAN-17** administration views (decision (n), split off PLAN-03 by (r)) — documents only, after PLAN-16; its
   implementation plans are cut once the owner has reviewed it.
+- **PLAN-19** incident report in the content language (decision (t)) — after PLAN-14 (its setting).
 - **Library side.** The tags, the catalog listing and the person search come from `libraries-iteration-2` PLAN-18 to
   PLAN-20 (not landed on 2026-12-08). The UI plans build against the mock with the shapes those specs decided; the
   gaps found here went to that epic's inbox (Decisions, 2026-12-08).
@@ -270,6 +289,40 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     order (overview; the frame and one view per module; the document category's view); PLAN-16 describes the
     tailoring in SAMM's view. The implementation plans are cut after the owner has reviewed PLAN-03, as decided.
 
+- 2026-12-09 — **Spec review by the owner** (the separate review the owner asked for before any landing or emit; the
+  orchestrator's questions, two rounds, each answered "as proposed" unless noted):
+  - **(o) Catalogs and the repository topology** (owner): "The goal (other repo) is to split a usual runtime up to 2
+    repos. One for Persons and organisations (Directory) and the other one for all the other stuff. Reason being DSGVO /
+    Data-Privacy. Therefore all Non Person data must live in the main / content repo. Each other catalog." Every
+    catalog (teams, roles, services, systems, external parties, tag catalogs, module catalogs; declaration and entries)
+    lives in `content`; `persons` holds only personal data (person entries, memberships, a person's tags). Structure or
+    content decides who writes a thing and how it is checked, not its repository: module catalogs are structure, the
+    organisation catalogs' entries are organisation data. This corrects PLAN-15's list ("the catalogs and their
+    entries" were structure) and settles the watch on the catalog repository. **PLAN-18** is staged (documents only,
+    ADR) right after PLAN-15; building the topology is a later epic.
+  - **(p) A changed default:** a release that changes a default already written merges three ways against the previous
+    release's default — an unchanged value takes the new default, an administrator's value is kept and named in the
+    migration commit (PLAN-15).
+  - **(q) Step-up:** the step-up dialog does not take Cmd+S (Token Sheriff owns step-up, `AGENTS.md`, ADR-0004); only
+    the kit-wide `preventDefault` reaches it (PLAN-01).
+  - **(r) PLAN-03 split:** the administration views (former deliverable 4) become **PLAN-17**, after PLAN-16.
+  - **(s) SAMM tailoring:** one tailoring per installation, none per scope (deferred). The tailoring is **live** for
+    open assessments (owner chose this over the proposed snapshot): answers of a practice left out are kept, hidden
+    and counted 0, and return when it is switched on; a practice switched on must be answered before the release; the
+    tailoring is recorded at release. Comparison and trend across tailorings compare with a notice naming the
+    differing practices, no refusal (PLAN-15, PLAN-16).
+  - **(t) Incident report language:** the generated report follows the content language (answers the incident
+    concept's open point (25)); **PLAN-19** is staged after PLAN-14.
+  - **(u) PLAN-14** puts the content-language key into the specification, the schema and the mock's fixtures; the
+    migration that writes it is built by PLAN-03's configuration-format plan.
+  - **(v) PLAN-06** depends on PLAN-03 and its configuration-format plan; its value labels come from the configuration,
+    never a message file (a contradiction inside PLAN-06 corrected; decision (i) already said so).
+  - **(w) Parallelization scope 3** (owner changed the proposed 2 to 3), with the slots of the queue annotations.
+  - Corrections without a decision: PLAN-14 — the release carries the SAMM variants only as the default SAMM writes
+    on switching on; the glossary's *Strang* for stream.
+  - Owner (2026-12-09, "write it and commit"): written and committed locally only — no ledger landing and no emit
+    until the owner's word.
+
 ## Open Defects
 
 - None.
@@ -279,10 +332,8 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - **The library's tag, catalog-listing and person-search contract** (libraries-iteration-2 PLAN-18 to PLAN-20 and the
   requirements sent on 2026-12-08): the REST rows of PLAN-02 are `PROVISIONAL` until the library lands them; re-check
   at each landing of those plans and at PLAN-05's outline.
-- **Catalog repository** — the library decided catalogs live in the `content` repository (its PLAN-18, D11); Audit
-  Notary's `doc/specification/directory.adoc` (AUN-DIR-4) places its catalogs in `directory`. PLAN-02 names the
-  difference; the alignment itself belongs to the plan that adopts the library's two-repository topology. — at
-  PLAN-02's landing.
+- **Catalog repository** — resolved 2026-12-09 by decision (o): every catalog lives in `content`; PLAN-18 writes the
+  topology ADR, PLAN-02 follows it.
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing.

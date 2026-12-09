@@ -1,0 +1,155 @@
+# PLAN-17: The administration views — one overview to switch content elements on, one configuration view per module and document category — concept section with wireframes, requirements, provisional requests
+
+epic: ui-extensibility
+workstream: WS-03
+
+> Staged plan spec — one shippable unit of work, ready for `/plan-marshall` hand-off.
+> Lives at `plans/PLAN-17-administration-views.md` and is queued as one row file, `queue/PLAN-17.json`.
+> The orchestrator EMITS the command below; it never launches the plan inline.
+> This spec is SELF-SUFFICIENT: the emitted command is a one-line pointer and carries no brief.
+
+## Objective
+
+The owner (2026-12-09, decision (n)): "Plan the admin views as well. There should be one view for enabling components
+and one view for each component to configure." The owner's "components" are the content elements: modules and document
+categories (PLAN-15's terms).
+
+These views were deliverable 4 of PLAN-03 until the owner's spec review of 2026-12-09 split them off (decision (r)): PLAN-03 keeps
+the concept of configurable content (the two kinds, module parts and settings, the complete module configuration, the
+order file, the registry, the addresses), and this plan draws the views on it once everything they show is decided —
+after PLAN-16 has stated the content of SAMM's tailoring. Two reviews of moderate size replace one very large one.
+
+This plan writes the views, DOCUMENTS ONLY: a section of the concept with a wireframe per view, the requirements and
+the `PROVISIONAL` requests. The implementation plans are cut from it by the orchestrator after the owner has reviewed
+its pull request.
+
+## Deliverables
+
+1. **The views** — a section of the concept in `doc/concepts/web-app.adoc` (or the concept page PLAN-03 created; the
+   plan follows PLAN-03's choice), with a wireframe per view (SVG, `pm-documents:ref-svg-diagrams`):
+   - **The overview of content elements**, a page of the lens *Settings* (address and title the plan's):
+     - one row per module the release offers and per document category, with its display (icon, label, description),
+       its kind (module or document category), its state and its switch, and a link to its configuration view;
+     - switching a module on writes its complete configuration (decision (m)); the plan says what switching off does
+       to its file (proposed: the file stays, marked off, so switching on again restores it) and what the users of a
+       switched-off module see of its documents (they stay in Git);
+     - the order and the groups of the rail are edited here, unless the plan finds a reason to place them elsewhere;
+     - the category switches leave today's configuration page for this view (`CategoryOverview` at
+       `/settings/configuration`, UC-KND).
+   - **One configuration view per content element** (address per element, from the overview):
+     - a module's view holds its module parts (used, shown, off), its module settings, its display descriptor and the
+       catalogs it offers for tailoring, from the module's declaration in the registry (PLAN-03). The plan decides how
+       far the form is generated from the declared settings and where a module adds a section of its own in code;
+     - SAMM's view holds the pinned model versions and the tailoring section exactly as PLAN-16 states it (the business
+       functions with their security practices, each with a switch; the maximum achievable; that open assessments
+       follow a change, decision (s));
+     - a document category's view holds its display descriptor and the switch of each document type; its definition
+       files stay in the category editor (`/categories/<category>`), which the view links;
+     - every view names its file in the configuration (administrators may also edit it in Git, decision (m); where the
+       configuration sits is PLAN-18's) and shows that file's history and differences, reusing the configuration
+       page's history.
+   - **The same save for every view** (AUN-CONF-5): the whole resulting configuration validated, a signed commit with
+     the administrator in its trailers, step-up when it is on, an overtaken save refused and offered again on the new
+     state.
+   - **The configuration page** `/settings/configuration` keeps the installation's own settings (repositories, rights,
+     step-up, the content language of PLAN-14 and the rest of `audit-notary.yaml`) and the history of the whole
+     configuration; the plan states the boundary between it and the new views.
+   - **Rights:** the switches and the modules' views need `administer-configuration`; whether `administer-categories`
+     opens a document category's view (it permits changes under `categories/` only, AUN-CONF-5) is the plan's to state,
+     under the rights PLAN-18 decided.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
+   - Persona: documenter
+2. **Requirements and use cases.** AUN-WEB for the administration views (their addresses in AUN-WEB-3's list, their
+   rights) in `doc/specification/web-app.adoc`; **UC-OPS-6** (`doc/use-cases/10-operations.adoc`) and **UC-KND**
+   (`doc/use-cases/09-categories.adoc`) for what moves from the configuration page to the new views; rows in
+   `doc/UseCases.adoc`.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+3. **The provisional requests** (`doc/specification/rest-api.adoc`, each `PROVISIONAL`): the read and the write of the
+   overview and of each content element's configuration view — a field of the configuration requests, or requests of
+   their own; the plan decides and says why.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+4. **The implementation order:** the plans the orchestrator will stage for the views (the overview; the frame and one
+   view per module, grouped by size; the document category's view), each under 100 files, mock and requests first,
+   then the screens (the owner's rule of 2026-11-25). The plan proposes; the orchestrator stages.
+   - Skills: pm-documents:ref-documentation
+   - Persona: documenter
+
+## Standing Constraints
+
+- **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
+- Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
+  `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
+  `/audit-notary-design` and `doc/concepts/visual-design.adoc` before drawing a view: the wireframes use the app's
+  page templates and components.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (i), (m), (n) and the spec review's (o), (r)
+  and (s) of 2026-12-09). The terms are PLAN-15's, the settings and parts PLAN-03's, the tailoring PLAN-16's, the
+  repositories and rights PLAN-18's, all as merged; this plan adds no setting, part or term. A question no decision
+  settles goes to the owner through the question tool, and the concept records the answer.
+- Every `/api/v1` request is a row of `rest-api.adoc` marked `SPECIFIED` or `PROVISIONAL`.
+- At most 100 files in the pull request (the plan changes about 8). Builds through the registered build server.
+- **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on. The plan hands the pull request to
+  the merge queue only when the checks are green, no thread is open and `coderabbit` has reviewed THE HEAD THAT IS
+  MERGED, read at the provider; otherwise it stops and reports.
+- **Sonar:** an open finding is either fixed in a pushed commit or DISMISSED ONLY ON THE OPERATOR'S SELECTION.
+  - The question tool names each key, and the progress record records `operator-selected: {issue-key}: {reason}`.
+  - The dismissal is sent through
+    `plan-marshall:workflow-integration-sonar:sonar_rest transition --issue-key {key} --transition {falsepositive|wontfix}`.
+  - The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+
+## Done when
+
+- The views are described with a wireframe each: the overview, a module's configuration view (SAMM as the example,
+  with PLAN-16's tailoring section), a document category's view, and the boundary to the configuration page.
+- The rights per view, what switching a module off does to its file and to its documents, and where the rail's order
+  and groups are edited are stated.
+- AUN-WEB carries the views' addresses and rights; UC-OPS-6 and UC-KND name what moved; the requests are `PROVISIONAL`
+  rows.
+- The implementation order names the plans to stage.
+- The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+
+## Claim Labels
+
+- OBSERVED: the category switches are edited today in `CategoryOverview` on the configuration page
+  (`/settings/configuration`, UC-KND; `audit-notary.yaml` `categories: [{id, exclude-kinds}]`,
+  `doc/use-cases/09-categories.adoc:95-104`, read at `790da05`).
+- OBSERVED: AUN-CONF-5 permits changes under `categories/` to the action `administer-categories` as well as to the
+  configuration administrators (`doc/specification/configuration.adoc:387-390`, read at `790da05`).
+- OBSERVED: UC-OPS-6 is the use case in which "the administrators write or repair" the configuration
+  (`doc/use-cases/10-operations.adoc:12,46,104`, read at `790da05`).
+- Verify-first clause: the plan re-reads PLAN-03's, PLAN-16's and PLAN-18's merged pages at its base; a setting, part,
+  right or address they changed is followed, and the difference is named in the pull request.
+
+## Expected Surface
+
+- OBSERVED: `doc/concepts/web-app.adoc`
+- OBSERVED: `doc/specification/web-app.adoc`
+- OBSERVED: `doc/specification/rest-api.adoc`
+- OBSERVED: `doc/use-cases/10-operations.adoc`
+- OBSERVED: `doc/use-cases/09-categories.adoc`
+- OBSERVED: `doc/UseCases.adoc` [append]
+- OBSERVED: `doc/resources/diagrams/` [append] (the SVG figures of the documentation, e.g. `repository-cut.svg`)
+
+## Dependencies and Sequencing
+
+- Depends on: PLAN-03, PLAN-16
+- Overlaps with: PLAN-03 (`doc/concepts/web-app.adoc`, `web-app.adoc`, `rest-api.adoc`, `09-categories.adoc`) and
+  PLAN-16 (`rest-api.adoc`); this plan runs after both.
+- Adjacent to: PLAN-14 (the content language on the configuration page) and PLAN-18 (the repositories and the
+  rights) — cited, landed before this plan in the documents chain.
+
+## Hand-Off Command
+
+```text
+/plan-marshall task="implement .plan/orchestrator/ui-extensibility/plans/PLAN-17-administration-views.md"
+```
+
+## Write-Boundary
+
+The plan implementing this spec touches only its own repository source and tests. It creates and edits NO file under
+`.plan/orchestrator/` other than its own `inbox/{sender}-{seq}` message — the orchestrator owns every other ledger
+write — and reports its outcome through its PR and its inbox message. The inbox exception's qualifiers and the sole
+sanctioned write mechanism are stated in `persona-plan-orchestrator/standards/orchestration-model.md` § Ledger
+Write-Boundary.

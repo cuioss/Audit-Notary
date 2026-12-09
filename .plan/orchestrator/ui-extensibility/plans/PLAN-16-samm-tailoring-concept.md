@@ -44,6 +44,18 @@ business function and overall scores, which average security practices:
   team says changed scores no longer compare with other assessments or the benchmark (2023 post);
 - either way every assessment records the tailoring it was taken with, as it records its model version.
 
+**Settled in the owner's spec review** (`epic.md` § Decisions, 2026-12-09, decision (s)):
+
+- one tailoring per installation; a scope does not tailor further (a deferred extension, beside single streams and
+  questions);
+- the tailoring is **live** for an open assessment: it follows the current tailoring. Answers already saved for a
+  security practice that is then left out stay in the file, hidden and counted as not performed (0), and come back
+  when the practice is switched on again; a practice switched on during an open assessment shows its questions
+  unanswered, and the existing completeness rule for a release applies to them;
+- the tailoring an assessment records is the one in force when it is released, and a released assessment keeps it;
+- the comparison and the trend compare two assessments with different tailorings on the same scale and show a notice
+  that names the security practices whose tailoring differs; they do not refuse.
+
 Today the application asks every question: the concept says "the application accepts only the answers of the model's
 answer sets, which contain no not-applicable answer" (`doc/concepts/category-samm.adoc:78-82`), and the use cases
 "No not-applicable answer" (`doc/use-cases/04-samm.adoc:116`). Tailoring is not an answer, so both statements stay; the
@@ -68,10 +80,11 @@ the assessment form, the scores and the reports) are cut from it once the owner 
      of the pinned model, with its readable name beside its id, all in use. An administrator leaves a part
      out by removing it or marking it off, in the editor or in the file (PLAN-15's removal rule); the application's
      next write lists it again, marked off.
-     Whether a scope may tailor further is an open question for the owner.
-   - **The tailoring in SAMM's configuration view** (PLAN-03 deliverable 4, decision (n)): the five business
-     functions with their security practices, each with a switch, and what the view says about the scores
-     (the maximum achievable). Described here, with a wireframe; built by the implementation plans.
+     A scope does not tailor further (decision (s)); per-scope tailoring is listed as a deferred extension.
+   - **The tailoring in SAMM's configuration view** (decision (n); the views are PLAN-17's since the split (r)): the
+     content of the view's tailoring section — the five business functions with their security practices, each with a
+     switch, and what the view says about the scores (the maximum achievable) and about open assessments (they follow
+     the change, decision (s)). Stated here in words; PLAN-17 draws it in SAMM's configuration view.
    - **The tailoring per model version:** a tailoring names the ids of one pinned model version (`samm.yaml`). The
      concept says what happens to it when a model version is added.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc
@@ -80,12 +93,13 @@ the assessment form, the scores and the reports) are cut from it once the owner 
    - AUN-SAMM-5 states the rule of decision (k) with its sources: security practices in use scored exactly as today;
      a left-out security practice counts as not performed (0.0) with a target of 0 in the business function and
      overall averages; the *maximum achievable* under the tailoring beside each business function and overall score.
-   - A new AUN-SAMM requirement (next free number): an assessment records the tailoring it was taken with in its
-     header, and a released assessment keeps it.
-   - The concept decides, each marked provisional for the owner:
-     - what happens to an open assessment when the tailoring changes (answers already saved for a part now left out);
-     - how the comparison and the trend treat two assessments with different tailorings (beside
-       `MODEL_VERSIONS_DIFFER`: refuse, or compare over the common parts with a notice);
+   - A new AUN-SAMM requirement (next free number): an open assessment follows the current tailoring (answers of a
+     practice left out are kept, hidden and counted 0; a practice switched on must be answered before the release); an
+     assessment records the tailoring in force at its release in its header, and a released assessment keeps it
+     (decision (s)).
+   - AUN-SAMM's comparison and trend requirements: two assessments with different tailorings are compared, with a
+     notice naming the security practices whose tailoring differs (decision (s)); `MODEL_VERSIONS_DIFFER` is unchanged.
+   - The concept decides, marked provisional for the owner:
      - how the targets of left-out security practices are written (0, per the 2025 post) and what the gap list and
        the ISMS bridge do with them.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
@@ -112,8 +126,8 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m), (n)); the scoring rule
-  of (k) is settled.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m), (n) and the spec review's
+  (o), (r) and (s)); the scoring rule of (k) and the live tailoring of (s) are settled.
 - **The terms are PLAN-15's**, and the module-settings format is PLAN-03's; this plan adds neither.
 - Every statement about OWASP SAMM cites the page it was read at. The plan re-reads both SAMM blog posts at its start
   and the SAMM toolbox's scoring (the sources of AUN-SAMM-5); a statement the pages do not support is dropped.
@@ -167,6 +181,8 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-03
+- Adjacent to: PLAN-17 (the administration views) runs after this plan and draws the tailoring section this plan
+  states in SAMM's configuration view.
 - Overlaps with: PLAN-14 (`doc/specification/category-samm.adoc`, `rest-api.adoc`); PLAN-14 runs earlier in the
   chain, and this plan does not change how the model's language is chosen.
 - Adjacent to: PLAN-15 (the terms and the principle "hidden is not computed; left out is declared"; cited) and PLAN-03

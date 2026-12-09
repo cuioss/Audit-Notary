@@ -43,10 +43,12 @@ of an English installation the reverse.
 
 1. **The content language and the model request.**
    - **The setting.** `audit-notary.yaml` gains the content language (`en` or `de`; the key's name is the plan's) in
-     `doc/specification/configuration.adoc` (AUN-CONF-1) and its schema. It is structure: written with its default by
-     the migration PLAN-15's ADR decides (no hidden default), shown and edited on the configuration page, and checked
-     by the validation (a language no pinned model version has a variant in is refused). The default the migration
-     writes is the plan's to propose; the pull request names it for the owner.
+     `doc/specification/configuration.adoc` (AUN-CONF-1) and its schema. It is structure (no hidden default): this plan adds the key
+     to the specification, the schema and the mock's configuration fixtures, with its default, and states that the
+     migration PLAN-15's ADR decides writes it; the migration itself is built by the configuration-format plan cut
+     from PLAN-03, not here (owner, 2026-12-09, decision (u)). The key is shown and edited on the configuration page
+     and checked by the validation (a language no pinned model version has a variant in is refused). The default is
+     the plan's to propose; the pull request names it for the owner.
    - **The request.** `GET /api/v1/samm/models/{version}` answers in the content language and names the language of
      its texts in the response; the interface's language does not change it. The row in `rest-api.adoc` is updated
      (`PROVISIONAL`) BEFORE the mock and the app use it. A parameter to read another variant (a reading aid for a user
@@ -57,15 +59,16 @@ of an English installation the reverse.
      the interface's, so that assistive technology reads it in the right language (WCAG 2.2, Success Criterion 3.1.2
      _Language of Parts_; the plan cites the page it read).
    - **Where the variants live.** `doc/specification/category-samm.adoc` states where the language variants of a
-     pinned model version live (AUN-SAMM-1: `samm.yaml` pins the versions): as structure, in the `configuration`
-     repository beside `samm.yaml` (owner, 2026-12-09, decision (i)), never in the release. It also states that a
+     pinned model version live (AUN-SAMM-1: `samm.yaml` pins the versions): as structure, in the configuration
+     beside `samm.yaml` (owner, 2026-12-09, decision (i)); the release carries them only as the default the SAMM
+     module writes when it is switched on (decision (m)), and the installation's copy is the one in use. It also states that a
      variant must carry exactly the ids of the original, and that the model is shown in the content language.
    - Skills: pm-dev-frontend:javascript, pm-dev-java:java-core
    - Persona: implementer
 2. **The German model.** `samm-model-v2.2.0.de.json` (the name is the plan's) beside the English file, with the same
    structure and ids, every text in German: functions, practices, streams, activities, questions, answer options,
    quality criteria, maturity levels. A glossary of the key terms is fixed first and used throughout — the app's own
-   German terms where it has them (Reifegrad, Praxis, Bereich, Bewertung, Strom/Stream — the plan reads
+   German terms where it has them (Reifegrad, Praxis, Bereich, Bewertung, Strang — the plan reads
    `messages_de.properties` and keeps one term per concept), and the glossary is in the pull request for the owner to
    read. Its NOTICE says: an unofficial German translation by the Audit Notary project of the OWASP SAMM core model
    v2.2.0, changed from the original by translation, licensed CC BY-SA 4.0, with the attribution of the original — the
@@ -86,8 +89,8 @@ of an English installation the reverse.
    Each mixed text is then classified: reference data the app ships (the SAMM model, the
    threat recipes, the delivered categories' texts and messages, the mock's catalog and category fixtures) is fixed in
    its data in both languages; a text a user wrote (a title, a note, an incident) stays as written; the incident report
-   stays English (owner's earlier decision, said on the page; the table lists it as a candidate for the content
-   language, for the owner, and does not change it); catalog entry names per language are WS-02's (PLAN-05) and
+   follows the content language by the owner's decision (t) of 2026-12-09, built by PLAN-19, not here (the table
+   lists its texts and leaves them unchanged); catalog entry names per language are WS-02's (PLAN-05) and
    are named, not fixed here. Screenshots of the SAMM practice sheet and assessment in both languages, before and after,
    are in the pull request, with the sweep's table.
    - Skills: pm-documents:ref-documentation
@@ -128,8 +131,9 @@ of an English installation the reverse.
 - With the content language German, the SAMM lens shows the model in German in the German AND the English interface;
   with English, in English in both; the interface around it follows the user language (the browser sweep's screenshots
   of the four combinations and its table in the pull request).
-- The content language is in `audit-notary.yaml`, its schema and `configuration.adoc`, written by the migration with
-  its default, editable on the configuration page, and a language without a model variant is refused.
+- The content language is in `audit-notary.yaml`, its schema, `configuration.adoc` and the mock's configuration
+  fixtures with its default (the migration that writes it is specified, built later), editable on the configuration
+  page, and a language without a model variant is refused.
 - The structural check of deliverable 3 passes; the app's content-language tests fail at the plan's base (the model
   follows no content language) and pass at the head.
 - The sweep table lists every mixed text found with its outcome; none of the reference-data rows is left open.
@@ -194,6 +198,8 @@ of an English installation the reverse.
   repository's data.
 - Adjacent to: PLAN-03 (the module settings). The content language is a setting of the installation, not of a module
   (decision (l)); PLAN-03's concept shows where it sits and does not repeat it. Not waited for.
+- Adjacent to: PLAN-19 (the incident report in the content language, decision (t)) runs after this plan and uses its
+  setting.
 - Adjacent to: PLAN-16 (SAMM tailoring concept): touches `category-samm.adoc` after this plan; it does not change how
   the model's language is chosen.
 

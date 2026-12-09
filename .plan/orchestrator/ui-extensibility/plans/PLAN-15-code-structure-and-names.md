@@ -37,7 +37,10 @@ either.
 1. **The ADR** (`doc/adr/`, the next free number; it extends ADR-0006 and says so): *code and structure*.
    - **Four places a thing can be defined:**
      - *Code*: the release.
-     - *Structure*: the `configuration` repository.
+     - *Structure*: the configuration — the `configuration` repository at the plan's base; where it sits under the
+       libraries' two-repository topology (`persons` and `content`) is PLAN-18's ADR, which runs right after this plan
+       (owner, 2026-12-09, decision (o)). The ADR names the configuration by its role, so PLAN-18 changes its place
+       and not this rule.
      - *Content*: the content repositories.
      - *Start settings*: the container's environment (ADR-0006, unchanged).
    - **The rule for the line:** what the application's logic relies on is code; what decides which parts are used and
@@ -49,7 +52,9 @@ either.
        - which modules and which module parts are switched on, and which are shown;
        - the module settings;
        - the document categories;
-       - the catalogs and their entries;
+       - which catalogs exist and how they are shown: each catalog's declaration, schema, display descriptor and
+         `tag` block;
+       - the module catalogs (the value sets a module offers for an installation to tailor), with their entries;
        - every display descriptor (label and description per language, icon, colour), the labels of a module's values
          among them;
        - the rail's groups and order;
@@ -57,6 +62,14 @@ either.
        - SAMM's tailoring: the business functions (e.g. Governance) and security practices (e.g. Threat Assessment) an
          installation leaves out (decision (k));
        - the content language (decision (l)).
+     - **Not structure: the entries of the organisation catalogs** (teams, roles, services, systems, external parties,
+       the entries of tag catalogs). They are organisation data, maintained in daily work with the right *administer
+       catalogs* (AUN-DIR-4), not configuration. Where every catalog lives is the owner's decision (o) of 2026-12-09:
+       the libraries split an installation into at most two repositories for data protection — `persons` for the
+       person entries (with their memberships and the tags set on a person) and `content` for everything else — so
+       every catalog, its entries and its declaration, lives in `content` (libraries-iteration-2 PLAN-18, D11:
+       "Catalogs live in `content`, not in `persons`"). Structure or content decides who writes a thing and how it is
+       checked, not which repository holds it. The ADR states this distinction; PLAN-18 places the repositories.
    - **Structure is always in the repository.** Structure lives only in the `configuration` repository: written by the
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
      constant of the code, in a text file of the release, in a mounted file, in the browser or in a store beside Git
@@ -78,6 +91,10 @@ either.
        configuration records (ADR-0006, AUN-CONF-4): it adds only what the step introduces (with defaults), renames or
        moves keys, never re-adds what an administrator switched off or removed, and is written by the application as
        a signed commit in the configuration history.
+     - **A changed default** (owner, 2026-12-09, decision (p)): when a release changes a default already written (a
+       corrected label, a new icon, a better description), the migration merges three ways against the previous
+       release's default. A value still equal to that default takes the new one; a value an administrator changed is
+       kept, and the migration commit's message names it ("kept; the release default changed to …").
      - The ADR decides the mechanism within these rules. If two mechanisms remain, the choice goes to the owner
        through the question tool.
    - **Two writers** (decision (m), "technically with access to the repo"; confirmed by the owner on 2026-12-09
@@ -94,7 +111,8 @@ either.
        toolbox's score;
      - a left-out security practice counts as not performed with a target of 0 in the business function and overall
        averages, with the maximum achievable shown ("Model as proposed");
-     - each assessment records its tailoring.
+     - an open assessment follows the current tailoring, and an assessment records the tailoring in force when it is
+       released (owner, 2026-12-09, decision (s)).
 
      It cites the SAMM blog posts of 2023-02-28 and 2025-01-21 that `epic.md` § (k) names and leaves the details to
      PLAN-16. The other modules are left to PLAN-03's inventory.
@@ -131,7 +149,7 @@ either.
      | Category definition | Kategoriedefinition | The files of `categories/<id>/` | module: its contract in code; document category: structure |
      | Content element | Inhaltselement | A module or a document category: what holds documents and has a rail entry | — |
      | Module catalog | Modulkatalog | A catalog a module brings: *fixed* (ids are code) or *tailorable* (the entries are structure) | code / structure |
-     | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | structure |
+     | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | declaration: structure; entries: content (both in `content`, decision (o)) |
      | Display descriptor | Anzeige | Label and description per language (the description is the tooltip), icon, colour | structure |
      | Rail group | Gruppe | A heading of the rail that holds content elements | structure |
      | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions and security practices; single questions are a later extension) | structure |
@@ -204,7 +222,8 @@ either.
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k), (l) and (m) of 2026-12-09).
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k), (l), (m) and the spec review's
+  (o), (p) and (s) of 2026-12-09).
   - The names of (j), with those added by (k) and (l), are a proposal: the owner confirms or changes them in the pull
     request, and the plan applies the answer everywhere it wrote them.
   - A question no decision settles goes to the owner through the question tool.
@@ -223,8 +242,9 @@ either.
 ## Done when
 
 - The ADR states the four places, the rule for the line with both lists, "structure is always in the repository", the
-  complete configuration with the removal rule and the migration, the second writer the owner confirmed, "hidden is not computed; left out is declared" with SAMM's rule as the owner
-  confirmed it, the two languages with the test for a binding text, and both rejected alternatives.
+  complete configuration with the removal rule and the migration (the three-way merge of a changed default among it),
+  the second writer the owner confirmed, "hidden is not computed; left out is declared" with SAMM's rule as the owner
+  confirmed it, structure versus the organisation catalogs' entries, the two languages with the test for a binding text, and both rejected alternatives.
 - The terms page holds every term of deliverable 2 with the owner's confirmed names, and `doc/README.adoc` and
   `AGENTS.md` § Naming link it.
 - AUN-GEN-1 is rewritten, the new AUN-GEN requirement exists, and a search of `doc/` finds *delivered category* and
@@ -276,6 +296,8 @@ either.
 - Depends on: none
 - Overlaps with: PLAN-02 and PLAN-03 (shared pages: `doc/concepts/web-app.adoc`, `architecture-and-modules.adoc`,
   `configuration.adoc`, `09-categories.adoc`); both run after this plan and use its names.
+- Adjacent to: PLAN-18 (the repository topology ADR, decision (o)) runs right after this plan and places the
+  configuration and the catalogs; this plan names the configuration by its role and does not decide its repository.
 - Adjacent to: PLAN-14 (runs after this plan: it uses the content language and the test for a binding text) and
   PLAN-16 (the SAMM tailoring concept, after PLAN-03: it details the rule this ADR states).
 - Adjacent to: PLAN-05, PLAN-06, PLAN-09, PLAN-14: the inventory names them as the plans that move structure out of
