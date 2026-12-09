@@ -300,6 +300,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     organisation catalogs' entries are organisation data. This corrects PLAN-15's list ("the catalogs and their
     entries" were structure) and settles the watch on the catalog repository. **PLAN-18** is staged (documents only,
     ADR) right after PLAN-15; building the topology is a later epic.
+    Confirmed by the owner after the review (2026-12-09): "Organisation catalogs: confirmed, only DSGVO relvant aspect
+    should land outside. There referencing is done using th epseudonyms / ULIDs" — organisation catalogs (teams,
+    external parties, …) are in `content`; only what the GDPR makes personal data lives in `persons`; `content` refers
+    to a person only by pseudonym (the existing rule of `doc/specification/data-protection.adoc`: "A field that names
+    a person must store a pseudonym") and to a document by its ULID, never by a name.
   - **(p) A changed default:** a release that changes a default already written merges three ways against the previous
     release's default — an unchanged value takes the new default, an administrator's value is kept and named in the
     migration commit (PLAN-15).

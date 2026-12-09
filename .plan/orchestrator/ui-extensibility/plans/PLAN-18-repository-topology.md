@@ -36,6 +36,15 @@ has landed and the owner has reviewed it.
      catalog (teams, roles, services, systems, external parties, tag catalogs, module catalogs — declaration and
      entries), and the documents. The reason is data protection: the erasure of a person rotates `persons` and leaves
      `content`'s audit history intact.
+   - **Only personal data outside `content`; references by pseudonym or ULID** (owner, 2026-12-09, after the spec
+     review: "Organisation catalogs: confirmed, only DSGVO relvant aspect should land outside. There referencing is
+     done using th epseudonyms / ULIDs"). The organisation catalogs (teams, roles, external parties, …) are not
+     personal data and live in `content`. Nothing in `content` names a person: it refers to a person by pseudonym
+     (`p-…`, `doc/specification/data-protection.adoc`: "A field that names a person must store a pseudonym") and to a
+     document by its ULID. The ADR states the test for what goes to `persons` (the GDPR's personal data, cited from
+     the page it was read at) and checks each item the plan places against it — the memberships, the tags set on a
+     person, the inbox, and the record of erasures (`erasures.yaml`, which holds a pseudonym and a date, never the
+     person), naming the place of each with its reason.
    - **What follows for Audit Notary**, each stated with what it replaces:
      - the `configuration` repository (ADR-0006) becomes the configuration area of `content` — its path, and that
        AUN-CONF-4's verification and validation and AUN-CONF-5's writers apply to that path only. ADR-0006 is a record
@@ -95,7 +104,8 @@ has landed and the owner has reviewed it.
 
 ## Done when
 
-- The ADR states the split as the owner gave it, what becomes of the `configuration` and `directory` repositories and
+- The ADR states the split as the owner gave it, the test for personal data and the rule that `content` refers to a
+  person only by pseudonym and to a document by ULID, what becomes of the `configuration` and `directory` repositories and
   of the category repositories (with the owner's answer), the rights, both rejected alternatives, the migration as a
   step of the later epic, and the implementation order.
 - `configuration.adoc`, AUN-DIR-4 and the other pages of deliverable 2 name `persons` and `content` as the target, each
