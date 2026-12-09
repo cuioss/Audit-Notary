@@ -141,6 +141,7 @@ describe('leaving the editor', () => {
     expect(asked.cancel).toHaveBeenCalled();
     // Given up: the typed address is gone and nothing is asked.
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await fireEvent.click(await within(dialog).findByTestId('dialog-discard-confirm'));
     await waitFor(() => {
       const after = move('/due');
       navigation.callback!(after);

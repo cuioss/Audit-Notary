@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Button from '../components/Button.svelte';
+  import { uniqueId } from '../components/uniqueId';
   import type { FieldError } from '../api/errors';
   import { t } from '../i18n';
   import { provideForm, useForm, type FormContext } from './context';
@@ -22,7 +23,8 @@
    * The editor of one row of a table: the fields of the row's properties (a scalar item is one field), over a copy of
    * the row. What the person changes stays in the copy until they apply it; cancelling leaves the row as it was. The
    * errors that stand at the row, the server's and the browser's, show at its fields; a browser error shows once its field
-   * is left, and applying the row counts as leaving every field of it.
+   * is left, and applying the row counts as leaving every field of it. The dialog around the editor takes its apply act
+   * as its save act (`applyAct()`) and asks before a changed row is closed (`changed()`).
    */
   interface Props {
     /** The table. */
@@ -33,7 +35,7 @@
     initial?: unknown;
     /** Called with the row as edited. */
     onapply: (row: unknown) => void;
-    /** Called when the person gives up. */
+    /** Called when the person gives up: the host asks the dialog to close, which asks first about a changed row. */
     oncancel: () => void;
   }
 
@@ -145,6 +147,20 @@
 
   let fields = $derived(item.kind === 'section' ? childNodes(item, parent.root) : [item]);
   let fieldsElement: HTMLElement | undefined = $state();
+  /** The id of the apply act, so that the editor finds its own act and not that of a row editor stacked in its fields. */
+  const applyId = uniqueId('row-editor-apply');
+
+  /**
+   * @returns whether the person has changed the row since the editor opened: closing it without applying would lose that
+   */
+  export function changed(): boolean {
+    return touched.length > 0;
+  }
+
+  /** @returns the apply act ("Apply changes", or "Add" for a new row), which the dialog runs on the save key */
+  export function applyAct(): HTMLElement | null {
+    return document.getElementById(applyId);
+  }
 
   /**
    * @param control a candidate control of the row
@@ -188,7 +204,7 @@
   <OtherErrors errors={unplaced} testId="row-other-errors" />
   <div class="editor__acts">
     <Button variant="ghost" onclick={oncancel}>{$t('common.cancel')}</Button>
-    <Button variant="primary" onclick={apply}
+    <Button id={applyId} variant="primary" onclick={apply}
       >{index === null ? $t('form.table.editor.add-act') : $t('form.table.editor.apply')}</Button
     >
   </div>

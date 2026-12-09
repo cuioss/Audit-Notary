@@ -13,7 +13,8 @@
   /**
    * An array as a `DataTable` with a row editor (AUN-WEB-4, Choosing the Component, rule 12): a row can be added, edited,
    * removed and moved up or down, within `minItems` and `maxItems`; the editor is a dialog over a copy of the row, so
-   * that cancelling changes nothing. The table shows the first four scalar properties of a row, or the one column of a
+   * that cancelling changes nothing. The save key applies the row, and a changed row asks before it is closed; the
+   * question before a row is removed takes no save act. The table shows the first four scalar properties of a row, or the one column of a
    * scalar item. Read, it is the table alone.
    */
   interface Props {
@@ -70,6 +71,8 @@
   let removeOpen = $state(false);
   let table: DataTable | undefined = $state();
   let rowEditor: RowEditor | undefined = $state();
+  /** The row editor's dialog, read only by the editor's Cancel, which asks it to close. */
+  let editorDialog: Dialog | undefined;
 
   /** @param next the rows after the act @param touched the place whose errors go stale */
   function commit(next: unknown[], touched: string = node.pointer): void {
@@ -166,12 +169,15 @@
 
 {#if !reading}
   <Dialog
+    bind:this={editorDialog}
     bind:open={editorOpen}
     title={editing?.index === null || editing === undefined
       ? $t('form.table.editor.add', { table: label })
       : $t('form.table.editor.edit', { table: label, number: editing.index + 1 })}
     closeLabel={$t('common.close')}
     initialFocus={() => rowEditor?.firstField()}
+    saveAct={() => rowEditor?.applyAct()}
+    changed={rowEditor?.changed() ?? false}
     onclose={() => (editing = undefined)}
   >
     {#if editing}
@@ -181,7 +187,7 @@
         index={editing.index}
         initial={editing.row}
         onapply={apply}
-        oncancel={() => (editorOpen = false)}
+        oncancel={() => editorDialog?.requestClose()}
       />
     {/if}
   </Dialog>
