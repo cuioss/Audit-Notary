@@ -4,7 +4,7 @@
 
 ## START HERE
 
-**Resume anchor**: 2026-12-08: PLAN-01..14 staged in WS-01..08 (lane plan-marshall, scope 2); owner answers (e)-(g) applied to PLAN-01/02/06; SAMM German = own translation (PLAN-14). Library requirements R1-R5 landed in libraries-iteration-2's inbox (git-document-repository PR #126) — await its reply. Next, on the operator's word: emit ready plans — admitted: PLAN-01, 02, 04, 09, 10, 11, 13, 14. Suggested first pair (scope 2, disjoint surfaces): PLAN-09 (mock, risk drafts) + PLAN-10 (mock renderer) — share at most web-mock/README.adoc and testing.adoc; then PLAN-01 + PLAN-02. PLAN-12 after PLAN-01; PLAN-03 after PLAN-02. The Audit-Notary ledger is committed in the orchestrator worktree, not landed.
+**Resume anchor**: 2026-12-09: PLAN-09 and PLAN-10 EMITTED (not yet confirmed launched; auto_emit=false) — on the operator's confirmation transition them to launched, then running. Operator accepted their shared docs (web-mock/README.adoc, testing.adoc). Ledger on main via PR #128. Remaining admitted after them: PLAN-01, 02, 04, 11, 13, 14; PLAN-12 after PLAN-01; PLAN-03 after PLAN-02. Library requirements R1-R5 in libraries-iteration-2's inbox (git-document-repository PR #126) — await its reply.
 **Phase**: orchestrating
 **Archived**: 0 rows in queue/archive/, 0 files in plans/archive/ and 0 charters in workstreams/archive/
 **Queue** (staged, in order):
