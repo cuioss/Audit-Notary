@@ -819,6 +819,21 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(List.of(), outside));
             }
         }
+
+        @Test
+        @DisplayName("large-directory: creates the assessment of Web shop as ready does, 201 CREATED and then shop-assessment-created")
+        void shouldCreateTheShopAssessmentInTheLargeDirectory() {
+            try (var large = start("workshop#large-directory"); var workshop = start("workshop")) {
+                var response = large.change("POST", "/api/v1/samm/shop/assessments", "{}");
+                var expected = workshop.change("POST", "/api/v1/samm/shop/assessments", "{}");
+                assertAll(
+                        () -> assertEquals(201, response.statusCode()),
+                        () -> assertEquals("CREATED", json(response).path("outcome").asText()),
+                        () -> assertEquals("/samm/shop/2026-q4", json(response).path("address").asText()),
+                        () -> assertEquals(json(expected), json(response)),
+                        () -> assertEquals("shop-assessment-created", stateOf(large)));
+            }
+        }
     }
 
     @Nested
