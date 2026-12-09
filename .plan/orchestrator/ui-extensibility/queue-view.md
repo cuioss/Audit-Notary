@@ -4,7 +4,7 @@
 
 ## START HERE
 
-**Resume anchor**: Round 3 (2026-12-09): decisions (k) SAMM tailoring (scoring rule PROPOSED, awaiting the owner) and (l) user vs content language. PLAN-16 staged (SAMM tailoring concept, after PLAN-03); PLAN-14 now after PLAN-15 and shows the SAMM model in the content language. Owner is doing review rounds: NOTHING is emitted until the owner says so (the PLAN-09/PLAN-10 emit was withdrawn: emit-state still flags them, read it as resolved). Next on the owner's word: next (PLAN-15 first; then PLAN-02, PLAN-14; PLAN-03 after PLAN-02+15; PLAN-16 after PLAN-03; PLAN-12 after PLAN-01; PLAN-01/04/09/10/11/13 admitted). Ledger commits are local; land with the next ledger landing. Await libraries-iteration-2's reply to R1-R5.
+**Resume anchor**: Round 3 (2026-12-09): decisions (k) SAMM tailoring (scoring rule PROPOSED), (l) user vs content language, (m) complete module configuration (removal rule PROPOSED; direct signed commits to the configuration repository = ADR-0006 change, owner to confirm). PLAN-16 staged (SAMM tailoring concept, after PLAN-03); PLAN-14 after PLAN-15. Owner is doing review rounds: NOTHING is emitted until the owner says so (the PLAN-09/PLAN-10 emit was withdrawn: emit-state still flags them, read it as resolved). Next on the owner's word: next (PLAN-15 first; then PLAN-02, PLAN-14; PLAN-03 after PLAN-02+15; PLAN-16 after PLAN-03; PLAN-12 after PLAN-01; PLAN-01/04/09/10/11/13 admitted). Ledger commits are local; land with the next ledger landing. Await libraries-iteration-2's reply to R1-R5.
 **Phase**: orchestrating
 **Archived**: 0 rows in queue/archive/, 0 files in plans/archive/ and 0 charters in workstreams/archive/
 **Queue** (staged, in order):

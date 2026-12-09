@@ -61,12 +61,32 @@ either.
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
      constant of the code, in a text file of the release, in a mounted file, in the browser or in a store beside Git
      (AUN-GEN-3).
-   - **No hidden default.** The repository holds the effective structure, so that what an installation uses can be read
-     from it.
-     - When a module is switched on, the application writes the module's structure with its defaults.
-     - A release that adds a module setting writes it with its default, as a migration tied to the application version
-       each configuration carries (ADR-0006).
-     - The ADR decides the mechanism. If two mechanisms remain, the choice goes to the owner through the question tool.
+   - **No hidden default: the complete configuration** (decision (m), owner 2026-12-09: "every application module
+     like SAMM, Incident, writes a full config into the repository … can reconfigure it by adapting / removing. On an
+     update these files can be adapted"). The repository holds the effective structure, complete, so that what an
+     installation uses can be read from it and everything that can be changed is visible.
+     - When a module is switched on, the application writes the module's COMPLETE configuration: every module setting
+       with its value, every module part, every entry of a list the module offers (for SAMM every business function,
+       security practice and question of the pinned model, each with its readable name beside its id). The same holds
+       for the installation's own settings in `audit-notary.yaml`.
+     - Reconfiguring is adapting a value or removing an entry, in the web app's editor or in the file.
+     - **Removing** (proposed in (m), for the owner to confirm here): an entry of a list or a set of parts may be
+       removed and then means *off / left out*; the application's next write lists it again, marked off, so the file
+       stays complete. A scalar setting cannot be removed: validation names the missing key. An unknown key is
+       refused.
+     - **Update:** a release adapts the files as a migration, per release step from the `application-version` the
+       configuration records (ADR-0006, AUN-CONF-4): it adds only what the step introduces (with defaults), renames or
+       moves keys, never re-adds what an administrator switched off or removed, and is written by the application as
+       a signed commit in the configuration history.
+     - The ADR decides the mechanism within these rules. If two mechanisms remain, the choice goes to the owner
+       through the question tool.
+   - **Two writers** (decision (m), "technically with access to the repo"; the owner confirms it in this plan's pull
+     request because it changes an accepted record): the web app's editor stays the usual way, and a configuration
+     administrator may also push commits signed with a key listed in `audit-notary.signing.allowed-signers`.
+     AUN-CONF-4 is unchanged: every new commit is verified and validated, and an unsigned or invalid one is not
+     applied. The ADR amends ADR-0006's "the application is its only writer" and says so; AUN-CONF-5's interim
+     exception becomes the permanent rule. If the owner declines, the ADR keeps ADR-0006's rule and the complete
+     file is still written, for reading.
    - **Hidden is not computed; left out is declared.** A module setting that only hides a part does not change what the
      module computes. A setting that leaves a part out of use (SAMM's tailoring) changes what is asked, and the module
      states how its computation treats the part. For SAMM the ADR states the rule of decision (k) as the owner confirmed
@@ -149,6 +169,8 @@ either.
      - a module may carry code, and the rewrite names where it may.
    - **A new AUN-GEN requirement** (next free number): structure lives only in the `configuration` repository, with no
      hidden default (deliverable 1).
+   - **AUN-CONF-4 and AUN-CONF-5** (`doc/specification/configuration.adoc`): the complete configuration, the removal
+     rule, the migration per release step and, as the owner decides, the second writer (deliverable 1).
    - **Every page under `doc/` that uses a retired word** is changed to the new one: at least
      `doc/use-cases/09-categories.adoc`, `doc/specification/configuration.adoc`,
      `doc/specification/architecture-and-modules.adoc` and `doc/concepts/web-app.adoc`. A search for *delivered
@@ -179,7 +201,7 @@ either.
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k) and (l) of 2026-12-09).
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k), (l) and (m) of 2026-12-09).
   - The names of (j), with those added by (k) and (l), are a proposal: the owner confirms or changes them in the pull
     request, and the plan applies the answer everywhere it wrote them.
   - (k)'s scoring rule is applied as `epic.md` records it at the plan's start: confirmed, it is stated; still
@@ -199,8 +221,8 @@ either.
 
 ## Done when
 
-- The ADR states the four places, the rule for the line with both lists, "structure is always in the repository", "no
-  hidden default" with its mechanism, "hidden is not computed; left out is declared" with SAMM's rule as the owner
+- The ADR states the four places, the rule for the line with both lists, "structure is always in the repository", the
+  complete configuration with the removal rule and the migration, the second writer as the owner decided it, "hidden is not computed; left out is declared" with SAMM's rule as the owner
   confirmed it, the two languages with the test for a binding text, and both rejected alternatives.
 - The terms page holds every term of deliverable 2 with the owner's confirmed names, and `doc/README.adoc` and
   `AGENTS.md` § Naming link it.

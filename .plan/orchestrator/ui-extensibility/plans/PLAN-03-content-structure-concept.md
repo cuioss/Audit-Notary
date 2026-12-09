@@ -107,9 +107,12 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      - **Hidden is not computed; left out is declared** (PLAN-15): hiding a part changes what is displayed, not what
        the module computes. A part left out of use changes what is asked, and the module states how its computation
        treats it; for SAMM that is PLAN-16's (decision (k)).
-     - **No hidden default** (PLAN-15): switching a module on writes its settings with their defaults into the
-       repository by the mechanism PLAN-15's ADR decides; the concept shows the files a switched-on module leaves in
-       the repository.
+     - **The complete module configuration** (PLAN-15; decision (m)): switching a module on writes its complete
+       configuration into the repository — every setting with its value, every part, every list entry with its
+       readable name — by the mechanism PLAN-15's ADR decides. The concept shows, for each of the four modules, the
+       layout (one file or folder per module; the names are the concept's) and a complete example file, so that an
+       administrator reading the repository sees everything that can be changed; and it shows what removing an entry
+       and what a release's migration do to that file.
    - **The document category's entry.** One per document category (and, where the concept finds it needed, per document type):
      - `id`: the first path segment of its addresses, fixed once chosen, because a rename breaks bookmarks. Reserved:
        every fixed lens's segment, every module's segment, `categories`, `directory`, `login`, `signed-out`,
@@ -201,7 +204,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
   `/audit-notary-design` and `doc/concepts/visual-design.adoc` before writing about the rail, the tooltip or icons.
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k) and (l) of 2026-12-09; (b) is
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k), (l) and (m) of 2026-12-09; (b) is
   replaced by (h); the names are PLAN-15's as merged). A question no decision settles goes to the owner through the question tool, and the concept
   records the answer.
 - **No invented module setting or part.** Every setting and part a module declares is read from its specification or

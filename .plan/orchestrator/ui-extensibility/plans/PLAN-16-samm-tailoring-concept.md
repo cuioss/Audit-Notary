@@ -62,8 +62,11 @@ the assessment form, the scores and the reports) are cut from it once the owner 
    - **What it does not mean:** no answer changes; the answer sets keep no not-applicable answer.
    - **Levels inside a stream:** the 2023 post says marking an earlier activity not applicable while assessing the
      later levels of the stream has no practical use. The concept decides whether the tailoring refuses that or warns.
-   - **One tailoring per installation**, as structure of the SAMM module, written in the format of PLAN-03's module
-     settings, with its default (nothing left out) written when SAMM is switched on (PLAN-15: no hidden default).
+   - **One tailoring per installation**, as part of the SAMM module's complete configuration (decision (m), in the
+     layout PLAN-03 shows): when SAMM is switched on the file lists every business function, security practice and
+     question of the pinned model, with its readable name beside its id, all in use. An administrator leaves a part
+     out by removing it or marking it off, in the editor or in the file (PLAN-15's removal rule); the application's
+     next write lists it again, marked off.
      Whether a scope may tailor further is an open question for the owner.
    - **The tailoring per model version:** a tailoring names the ids of one pinned model version (`samm.yaml`). The
      concept says what happens to it when a model version is added.
@@ -103,7 +106,7 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l)). If (k)'s scoring rule is still
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m)). If (k)'s scoring rule is still
   marked *proposed* in `epic.md` when the plan starts, the plan puts it to the owner through the question tool before
   writing deliverable 2, with the proposal and its rejected alternative as the two options, and records the answer.
 - **The terms are PLAN-15's**, and the module-settings format is PLAN-03's; this plan adds neither.

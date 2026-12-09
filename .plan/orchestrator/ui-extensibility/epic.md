@@ -221,6 +221,35 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     and marks binding texts with their language for assistive technology; it now runs after PLAN-15, which defines
     the terms and the rule for what is binding. The incident report's English text (an earlier decision) is listed as
     a candidate for the content language, not changed.
+- 2026-12-09 — **(m) Complete module configuration** (owner): "It is often difficult to un-configure something where
+  you do not know the keys. What about this (not only for SAMM): every application module like SAMM, Incident, writes
+  a full config into the repository. So a user (optimally using the UI as admin, but technically with access to the
+  repo) can reconfigure it by adapting / removing. On an update these files can be adapted."
+  - **Settled by the owner** (it makes (i)'s "no hidden default" concrete, for every module):
+    - switching a module on writes its COMPLETE configuration into the `configuration` repository, one file (or
+      folder) per module: every module setting with its value, every module part, every entry of a list the module
+      offers (for SAMM every business function, security practice and question of the pinned model, each with its
+      readable name beside its id), so that everything that can be changed is visible in the file;
+    - reconfiguring is adapting a value or removing an entry, in the editor of the web app or in the file;
+    - a release adapts the files as a migration (new keys and parts with their defaults, renamed or moved keys),
+      written by the application as a signed commit, visible in the configuration history;
+    - the same holds for the installation's own settings in `audit-notary.yaml` (the content language among them).
+  - **Proposed by the orchestrator, for the owner to confirm in PLAN-15's pull request:**
+    - *removing* is accepted for entries of a list or a set of parts and means *off / left out*; the application's
+      next write lists the entry again, marked off, so the file stays complete and an entry can be switched back on
+      without knowing its id. A scalar setting cannot be removed: validation names the missing key, because a removed
+      value would be a hidden default again;
+    - a migration runs per release step from the `application-version` the configuration records (AUN-CONF-4), adds
+      only what that step introduces, and never re-adds what an administrator switched off or removed;
+    - an unknown key is refused by validation (a typo does not pass silently).
+  - **Changes an accepted record, so the owner confirms it explicitly:** "technically with access to the repo" ends
+    ADR-0006's rule that the application is the only writer (today hand-written commits are an interim exception
+    until the editor is built, AUN-CONF-5). Proposed: a configuration administrator may also push commits signed with
+    a key listed in `audit-notary.signing.allowed-signers`; AUN-CONF-4 is unchanged — every new commit is verified
+    and validated, and an unsigned or invalid one is not applied. PLAN-15's ADR amends ADR-0006 accordingly.
+  - **Consequences:** PLAN-15's ADR states the complete configuration, the removal rule, the migration and the second
+    writer; PLAN-03 shows each module's complete file and its layout; PLAN-16 writes SAMM's tailoring as part of the
+    SAMM module's complete file; PLAN-14's content language is a key of the complete `audit-notary.yaml`.
 
 ## Open Defects
 
