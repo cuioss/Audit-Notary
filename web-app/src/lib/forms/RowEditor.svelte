@@ -14,6 +14,7 @@
     fieldPointers,
     getAt,
     itemNode,
+    jsonEqual,
     setAt,
     type FieldNode,
   } from './schema';
@@ -51,15 +52,20 @@
       return copy === undefined && item.kind === 'section' ? {} : copy;
     }),
   );
+  /** The row as the editor opened on it (the draft's own starting value), what the draft is compared with. */
+  const opened: unknown = untrack(() => $state.snapshot(draft));
+  /** The places the person has changed: the history the browser errors read, kept even when a value is restored. */
   let touched: string[] = $state([]);
   /** The places of the row the person has left, each kept once: their browser errors show. */
   let left: string[] = $state([]);
   /** Whether the row is applied: every field of it counts as left. */
   let applied = $state(false);
+  /** Whether the draft differs from the row as it opened: a value that was changed and put back is no change. */
+  let dirty = $derived(!jsonEqual($state.snapshot(draft), opened));
 
   // A row that was changed and not applied is content a page that is left would lose: the form is told while it holds it.
   $effect(() => {
-    if (touched.length === 0) return;
+    if (!dirty) return;
     // The count the form keeps is written, not read: the effect depends on the draft alone.
     return untrack(() => parent.holdDraft?.());
   });
@@ -151,10 +157,10 @@
   const applyId = uniqueId('row-editor-apply');
 
   /**
-   * @returns whether the person has changed the row since the editor opened: closing it without applying would lose that
+   * @returns whether the draft differs from the row as the editor opened: closing it without applying would lose that
    */
   export function changed(): boolean {
-    return touched.length > 0;
+    return dirty;
   }
 
   /** @returns the apply act ("Apply changes", or "Add" for a new row), which the dialog runs on the save key */

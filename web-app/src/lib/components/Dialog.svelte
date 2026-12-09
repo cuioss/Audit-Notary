@@ -187,7 +187,9 @@
       // Event: preventDefault(), https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault).
       event.preventDefault();
       runSaveAct();
-    } else if (event.key === 'Escape' && changed) {
+    } else if (event.key === 'Escape' && changed && !(event.target instanceof HTMLSelectElement)) {
+      // An Escape from a select is left to the browser, which may give it to the select's own picker first; when it
+      // goes on as a close request, `handleCancel` asks all the same.
       // Escape is a close request, and the browser processes it only when its keydown is not cancelled (HTML,
       // 6.10.1 Close requests, https://html.spec.whatwg.org/multipage/interaction.html#close-requests). The `cancel`
       // event alone is not enough: a close request is cancelable only after a user activation, and a second one without

@@ -310,6 +310,44 @@ describe('the new category', () => {
     expect(field).toHaveValue('access-review');
   });
 
+  it('ignores the answer of a create that was discarded while it was still pending', async () => {
+    const { onnavigate } = await openDialog();
+    const real = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let answered: () => void = () => {};
+    const sent = new Promise<void>((resolve) => {
+      answered = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== 'POST') return real(input, init);
+      await gate;
+      const response = await real(input, init);
+      answered();
+      return response;
+    });
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'access-review' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    // The request is out: the person gives up and discards what was typed.
+    await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
+    await waitFor(() =>
+      expect(screen.getByTestId('new-category-form').closest('dialog')).not.toHaveAttribute('open'),
+    );
+    release();
+    await sent;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onnavigate).not.toHaveBeenCalled();
+    // The dialog is the person's again: empty, and its create act can be taken.
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    expect(screen.getByLabelText('Id of the new category')).toHaveValue('');
+    expect(screen.getByTestId('new-category-submit')).not.toHaveAttribute('aria-disabled');
+  });
+
   it('forgets what was typed when it is cancelled, and is read in German', async () => {
     await openDialog('category-admin', 'de');
     expect(screen.getByLabelText('Kennung der neuen Kategorie')).toBeInTheDocument();

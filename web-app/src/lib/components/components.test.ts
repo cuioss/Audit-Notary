@@ -1148,6 +1148,20 @@ describe('Dialog', () => {
       expect(onclose).not.toHaveBeenCalled();
     });
 
+    it('leaves an Escape from a select to the browser, and asks when it reaches the dialog as a close request', async () => {
+      const { dialog, onclose } = await openEditor({ changed: true });
+      const select = document.createElement('select');
+      screen.getByTestId('harness-field').after(select);
+      expect(await fireEvent.keyDown(select, { key: 'Escape' })).toBe(true);
+      await settle();
+      expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+      expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false);
+      await openQuestion();
+      expect(dialog).toHaveAttribute('open');
+      expect(onclose).not.toHaveBeenCalled();
+      select.remove();
+    });
+
     it('asks instead of closing when a close request reaches a changed dialog', async () => {
       const { dialog, onclose } = await openEditor({ changed: true });
       expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false);

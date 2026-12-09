@@ -66,7 +66,15 @@
   /** The id of the create act, which the save key runs. */
   const submitId = uniqueId('new-category-submit');
 
+  /**
+   * The number of the request that is waited for. Closing the dialog (discarding included) moves it on, so that the
+   * answer of a request sent before is ignored: it neither navigates nor touches a draft started since.
+   */
+  let attempt = 0;
+
   function reset() {
+    attempt += 1;
+    busy = false;
     id = '';
     chosen = '';
     idError = null;
@@ -87,14 +95,17 @@
       return;
     }
     busy = true;
+    const mine = (attempt += 1);
     try {
       const created = await apiClient.createDefinition(wanted, source ?? undefined);
+      if (mine !== attempt) return;
       open = false;
       reset();
       // The server names the address of the editor; it is followed only when it is an address of the app.
       const named = checkReturn(created.address);
       onnavigate(named === '/' ? editAddress(created.id) : named);
     } catch (error) {
+      if (mine !== attempt) return;
       if (isApiError(error) && error.outcome === 'ID_TAKEN') {
         idError = 'definition.new.id-taken';
       } else if (isApiError(error) && error.outcome === 'VALIDATION') {
@@ -109,7 +120,7 @@
         failure = errorMessageKey(error);
       }
     } finally {
-      busy = false;
+      if (mine === attempt) busy = false;
     }
   }
 </script>

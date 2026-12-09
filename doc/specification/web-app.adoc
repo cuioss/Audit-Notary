@@ -239,8 +239,10 @@ The row editor and the other dialogs that edit keep the rules of `Dialog` for th
   its `keydown` and on the dialog's
   link:https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/cancel_event[`cancel` event]: the browser makes
   a close request cancelable only after a user activation, so a second Escape without input in between could close the
-  dialog without a cancelable `cancel` event. A close request that is not cancelable (the back gesture of a phone without
-  an activation) closes the dialog all the same.
+  dialog without a cancelable `cancel` event. An Escape whose target is a `<select>` is not caught on its `keydown`: the
+  browser may give it to the select's own list first, and when it goes on as a close request, the `cancel` event asks.
+  A close request that is not cancelable (the back gesture of a phone without an activation) closes the dialog all the
+  same.
 
 [#_values]
 === Values

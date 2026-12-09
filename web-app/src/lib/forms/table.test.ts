@@ -499,6 +499,20 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('closes a row at once when a changed value was put back', async () => {
+    const { onchange } = await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Actions: row 1');
+    const what = within(dialog).getByLabelText(/^What/) as HTMLInputElement;
+    const original = what.value;
+    await fireEvent.input(what, { target: { value: 'Changed' } });
+    await fireEvent.input(what, { target: { value: original } });
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it('leaves the save key to the inner row editor when one stands inside another', async () => {
     const rows = [{ label: 'one', attachments: ['a.pdf'] }];
     const { onchange } = await open('form-sections', { rows });
