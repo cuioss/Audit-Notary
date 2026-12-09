@@ -275,6 +275,20 @@ the Page Underneath a Modal Dialog from Scrolling]; a progressive enhancement). 
 in regions of its own (_Focus and Announcements_). A confirmation of a danger act has one layout, in `TableField` as in
 `LeaveGuard`: the way out first, then the danger act.
 
+Two more rules of the contract are kept in `Dialog` for every use, so that a dialog behaves like the editor of a desktop
+application. The save key: while a dialog is open and on top, Meta+S or Ctrl+S (without Alt and Shift) runs the dialog's save
+act exactly as a click does, so the act's own checks run; an act that cannot be taken now takes the focus instead, so its
+reason is read. The act carries the key in `aria-keyshortcuts`. Return keeps its native meaning: a form in a dialog still
+submits on it. Inside every open dialog the browser's own default for the key, saving the page, is cancelled, with or
+without a save act, and outside dialogs the shell cancels it as well. The discard question: a dialog whose host says it holds
+changes asks before Escape, the close button or the host's *Cancel* closes it. *Keep editing* is the default and takes the
+focus; *Discard changes* closes the dialog and gives the changes up. An unchanged dialog closes at once, and the save key on a
+changed one saves without asking. The question has the layout of every danger confirmation, the way out first. Five dialogs
+opt in, each with its save act and its changed state: the row editor of a list (`TableField`), the threat and the
+countermeasure editors, the editor of an evidence link and the dialog that starts a category. A dialog with a danger act
+(remove, retire, erase, delete, leave with changes) and a confirmation (the identity dialog, the activation of a category)
+have no save act: a danger act is never bound to the key.
+
 == The Documents Lens
 
 The documents of the categories without a lens of their own are one more chain of columns: category, documents, document

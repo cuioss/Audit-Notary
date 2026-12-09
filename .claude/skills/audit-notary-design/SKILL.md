@@ -351,6 +351,14 @@ it here)
   and on `::backdrop` with `overflow: hidden`, which makes the backdrop a scroll container); it says what is announced while
   it is open in live regions of its own (§3 Focus). A confirmation of a danger act has one
   layout: the way out first, then the danger act (`TableField`, `LeaveGuard`).
+- The save key and the discard question are kept once in `Dialog` as well. A dialog that edits passes its save act
+  (`saveAct`, an element or a getter: *Apply changes*, *Add to the list*, *Create category*) and its changed state
+  (`changed`, derived from the values it opened on), and its *Cancel* calls `requestClose()` instead of setting `open` to
+  `false`. Meta+S or Ctrl+S (without Alt and Shift) then runs the act of the dialog on top as a click does, a disabled act
+  takes the focus, and the act carries `aria-keyshortcuts`; Return keeps its native meaning. A changed dialog asks before
+  Escape, the close button or *Cancel* closes it (*Keep editing* is the default); an unchanged one closes at once. The
+  browser's save-page default is cancelled in every dialog and, outside dialogs, by the shell. A dialog with a danger act
+  or a confirmation passes no save act: a danger act is never bound to the key.
 - A web address is typed in a `TextField` of the type `url`.
 - A target is sized from `--target-min` (24 px, 44 px under the phone trigger), never from a breakpoint of the component.
   The phone trigger is the one query of `tokens.css`, `@media (max-width: 767px), (pointer: coarse)`: a narrow window or a
@@ -404,6 +412,8 @@ below, which is what this app adds, before you hand a change over.
       telling a colour apart (`doc/concepts/visual-design.adoc`, Tokens).
 - [ ] Every control is reachable and operable by keyboard. Arrow keys stay with radio groups; shortcut keys are an
       addition, never the only way.
+- [ ] The save act of a dialog that edits names its key in `aria-keyshortcuts` (`Meta+S Control+S`, set by `Dialog` on the
+      act it is given), and the act stays a button the person can reach and click.
 - [ ] The accessible name contains the visible label (WCAG 2.5.3). A link whose visible text is an abbreviation gets
       the abbreviation out of the link, or into the start of its name.
 - [ ] A change the person did not cause (a save by someone else, a new object) is announced politely; focus moves to
