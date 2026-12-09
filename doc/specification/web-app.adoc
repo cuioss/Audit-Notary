@@ -49,8 +49,10 @@ the header of `src/styles/tokens.css`, and a change of the token contract is tak
 * The app must use the design-token contract of `pm-web-app` — its token names — with Audit Notary's own values in a
   light and a dark theme (xref:../concepts/visual-design.adoc[Visual Design]); no raw colour literal may appear in a
   view or a component (stylelint).
+
 * Every field boundary must reach 3:1 against the sheet (WCAG 2.1 success criterion 1.4.11), and the accessible name
   of a control must contain its visible label (success criterion 2.5.3).
+
 * Text contrast must meet WCAG 2.1 AA in both themes, verified automatically; the axe-core audit must report no
   violation of impact `serious` or `critical`.
 
@@ -58,9 +60,11 @@ Tokens, fonts and checks:
 
 * `src/styles/tokens.css`: the token contract of `pm-web-app`; `:root` light, dark under `prefers-color-scheme` and
   `[data-theme]`. `src/lib/theme.ts`: light, dark, system; stored in `localStorage` key `audit_notary_theme`.
+
 * Inter (the interface) and Source Serif 4 (the record: sheet titles, section heads, question texts, figures) as
   variable fonts self-hosted in `static/fonts/` with their licence files, both under the SIL Open Font License 1.1;
   own icon set in `src/lib/icons/`.
+
 * Contrast: an automated test computes the relative luminance of WCAG 2.1
   (link:https://www.w3.org/TR/WCAG21/#dfn-relative-luminance[definition]) for every text/background token pair in both
   themes; below 4.5:1 (3:1 for large text) fails, the thresholds of success criterion 1.4.3, level AA
@@ -134,6 +138,7 @@ them: a login does not return to the page that started it.
 
 * Every document must be edited in a form generated from its category's JSON Schema; no category may have a
   hand-written view.
+
 * The browser must validate against the same schema as the server; the server's verdict must be shown when they
   differ.
 
@@ -154,7 +159,7 @@ the other rows are PROVISIONAL, decided so that the forms of every category can 
 that catalog; `PROVISIONAL`: an array of catalog ids (`["service", "external"]`) lists their entries grouped by catalog
 (xref:rest-api.adoc#_decided_directory[REST API Register, Open Questions]) |`SPECIFIED`
 |`x-asciidoc: true` |`AsciiDocField` with server-rendered preview |`SPECIFIED`
-|`x-person: true` |`PersonPicker` over the person directory; stores the pseudonym |`SPECIFIED`
+|`x-person: true` |`PersonPicker` (a `Combobox`) over the person directory; stores the pseudonym |`SPECIFIED`
 |`x-free-text: true` |Hint `form.hint.no-personal-notes` shown with the field (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]) |`SPECIFIED`
 |`format: gdr-link` without `x-catalog` (a reference to a document,
 xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`DocumentRefField` |`PROVISIONAL`
@@ -193,7 +198,7 @@ another type than the one named (`x-catalog` on a number) is ignored.
 
 |1 |`readOnly: true` |The value as the kind of the following rules would show it, not editable
 |2 |`type: string` with `x-catalog: <catalog>` |`CatalogPicker`
-|3 |`type: string` with `x-person: true` |`PersonPicker`
+|3 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
 |4 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
 |5 |`type: string` with `format: gdr-link` |`DocumentRefField`
 |6 |`type: string` with `format: date-time` or `format: date` |`DateTimeField`
@@ -333,10 +338,12 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
 * *`required`* marks the label of the field. A missing mandatory field is no error on a draft or a save, because the
   library accepts a save without them (GDR-FORMS-2); it is listed, as the JSON Pointers of the empty fields, for the
   transition that needs them, and the server names them in `MANDATORY_FIELDS_MISSING`.
+
 * *`format`* is an annotation for the library: its validator asserts no format (GDR-FORMS-2). The browser asserts
   `date-time`, `date` and the shape of `gdr-link` (`<alias>:<kind>/<id>[#<fragment>]` or `<catalog>:<id>`, the parts
   not empty, no white space), so a format error of the browser can stand where the server finds none. It is shown as
   an error of the field and never stops a draft or a save.
+
 * *The server's verdict wins.* A refusal `422 VALIDATION` carries `errors`, a list of `{"pointer", "code"}`
   (<<AUN-WEB-9>>). The form shows them at their fields and takes them in place of every error of its own, so a
   browser error that the server did not repeat disappears when the answer arrives, and the server's error of a field
@@ -347,6 +354,7 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   an error below it. One error does not wait for the leave: a date-time whose local time does not exist in the
   browser's time zone (the hour the clocks skip) says so as soon as it is typed. An error whose pointer names no field
   of the form is listed under the form.
+
 * *The codes* the form has a text for (PROVISIONAL): `REFERENCE_NOT_FOUND` (specified,
   xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]), `PSEUDONYM_UNKNOWN` (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]),
   and the keyword of the failing constraint in capitals (`TYPE`, `ENUM`, `CONST`, `MIN_LENGTH`, `MAX_LENGTH`,
@@ -364,8 +372,15 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   names a retired entry is shown with the name and the mark *retired* and can be kept or replaced, and a held value
   that names no entry of the list is shown as the reference itself with the mark *not found*. The server refuses an
   unresolvable reference on save with `REFERENCE_NOT_FOUND`.
-* *`PersonPicker`* offers the persons from `GET /api/v1/directory/persons`, filtered by the typed text, and resolves
-  a held pseudonym with `GET /api/v1/directory/persons/{pseudonym}`. A person entry that no login has bound yet
+
+* *`PersonPicker`* is a `Combobox` over the persons from `GET /api/v1/directory/persons`, and resolves a held pseudonym
+  with `GET /api/v1/directory/persons/{pseudonym}`. The typed text matches a part of the name or the start of the
+  initials, upper and lower case and diacritics alike. With nothing typed the teams come first, in the order of their
+  hierarchy and named by their path (`Platform › Payments`); choosing one keeps the persons of that team and of the
+  teams below it. The persons are grouped by team under its path, a person once in the group of each team they belong
+  to, with the initials and the role in that team. When the server cut the list off (`truncated`), the picker asks it
+  again with `?q=` and `?team=` and offers its answer
+  (xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests]). A person entry that no login has bound yet
   (a prefilled entry, xref:directory.adoc#AUN-DIR-8[AUN-DIR-8]) is offered and shown with the mark *not yet bound*; it
   resolves like a bound one and may be referenced
   (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-7[GDR-DIR-7]).
@@ -373,6 +388,7 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]):
   the field shows the mark *former* with the team and the role the entry held, never a name, and the picker does
   not offer such a person. A pseudonym that does not resolve is shown as *unknown person*.
+
 * *`DocumentRefField`* is a text field for the reference. It resolves what it holds with
   `GET /api/v1/references/resolve` and shows the title of the target and, when the target has a canonical address
   (<<AUN-WEB-3>>), a link to it, or the mark *not found*. A reference into a repository the user may not read is
@@ -435,6 +451,7 @@ Requests:
 * Save: `POST /api/v1/documents/{repository}/{id}/save` with the blob ids loaded; the outcomes are those of the save
   in xref:architecture-and-modules.adoc#operation-outcomes[Architecture and Modules, Operation Outcomes]. On
   `GIT_UNAVAILABLE` the draft is kept, and the user saves again later.
+
 * Event stream: `GET /api/v1/events` (`text/event-stream`); event `document-saved` with repository, id, fields; the
   open form refreshes the fields not edited locally. The events `document-created`, `document-transitioned` and
   `release-requested` are PROVISIONAL (xref:rest-api.adoc#_lifecycle_events[REST API Register, Events of the Lifecycle]).
@@ -452,6 +469,7 @@ Requests:
 
 * Diff: `GET /api/v1/documents/{repository}/{id}/diff?from=released` returns a structured diff of the YAML data; the
   view groups it by schema section.
+
 * Release: `POST /api/v1/releases/{repository}/{id}`; the outcomes are those of the release in
   xref:architecture-and-modules.adoc#operation-outcomes[Architecture and Modules, Operation Outcomes];
   `STEP_UP_REQUIRED` carries the step-up address (xref:authentication.adoc#AUN-AUTH-4[Authentication, AUN-AUTH-4]).
@@ -483,6 +501,7 @@ files.
   exception is the login of local users, `POST /j_security_check`, which has no session to take a token from: it must
   be refused unless its `Origin` header is present and is the application's own origin, checked before Quarkus handles
   the request (xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6]).
+
 * A state-changing request whose `Origin` header is present and is not the application's own origin must be refused.
 * Generated AsciiDoc output must be rendered and sanitised by the server.
 

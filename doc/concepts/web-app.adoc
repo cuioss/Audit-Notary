@@ -173,9 +173,11 @@ margin says, in domain words and whatever the method, that the user confirms the
   (link:https://www.w3.org/TR/CSP3/#meta-element[Content Security Policy Level 3, section 3.3]), so the Quarkus
   application also sends the full policy, `frame-ancestors` included, as a response header
   (xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]).
+
 * No third-party origin: fonts, icons and scripts come from the application.
 * AsciiDoc previews and generated reports are rendered by the server and sanitised; the browser never renders raw
   user HTML.
+
 * Every text shown comes from the server's message texts or from validated document data.
 
 == Open Questions
@@ -184,6 +186,7 @@ margin says, in domain words and whatever the method, that the user confirms the
 . Which revision of the document a release request carries, so the release is bound to exactly the state the approver
   reviewed and refused with `CHANGED_SINCE_REVIEW` when the working branch has moved since
   (xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] names the outcome, not yet the request field).
+
 . Whether the route inventory in `web-app/README.adoc` stays a hand-written table or is kept in step with
   `canonical-addresses.json` (a check in `router-coverage.test.ts` that fails when an address of the registry is not named in
   the README, or a table that is generated); until then the table is corrected by hand. The same question holds for the profile
@@ -195,10 +198,12 @@ xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Ques
 . Three pages outside the shell: `/login` (local users; with the identity provider it starts the login), `/signed-out`
   (the landing of every logout, in place of "the start page") and `/login-problem?reason=` (the provider cannot be
   reached, too many logins, an unknown login transaction). None is a valid `return` of a login.
+
 . One step-up handler for every transition that asks (release, completion of a stage, save of the configuration,
   activation of a category): it reads how the confirmation works from the status, asks for the password in a dialog or
   leaves for the provider, and keeps no pending act across the redirect, so the user chooses the act again after the
   return (Token Sheriff's planned pending action, SESSION-8, replaces this).
+
 . A session without rights is a session: a notice and empty states, never a login loop.
 . A session that another login in the same browser replaced is recognised by its changed anti-CSRF token when the event
   stream closes, and the tab reloads.
@@ -212,21 +217,29 @@ each one:
 
 . The form reads the schema of a whole category with one request, and takes every text from the message catalogue
   under `category.<category>.<kind>.field.<path>`, never from the schema.
+
 . An ordered list of rules chooses the component of a property; what the requirement does not name (dates without time,
   numbers, lists of scalars, sections, a reference to a document, read-only fields) is added, and a construct the form
   does not know is shown as plain data and saved unchanged.
+
 . The browser validates with its own small check and no validator library, so the dependency stays out; its `format`
   checks are advice and never stop a save, and the server's verdict replaces them.
+
 . The server renders and sanitises the AsciiDoc preview, in the strictest safe mode of Asciidoctor, up to 64 KiB; the
   web app builds its elements from the answer by the same allow-list and renders no raw HTML.
+
 . A person who has not logged in yet is offered and shown as *not yet bound*, an erased one as *former*, and a retired
   catalog entry as *retired*; the person list and a reference lookup are requests of their own.
-. The pickers are built, decided provisionally (UI, `web-app/src/lib/forms/`): a catalog and a person are chosen from a
-  list control (no combobox); a list of eight or more people, or one the server cut off at 100, adds a field that
-  narrows it by name (with a cut-off list the server narrows it with `?q=`); the mark *not yet bound* is worded "Not yet
+
+. The pickers are built, decided provisionally (UI, `web-app/src/lib/forms/`): a person is chosen in a combobox by
+  part of the name, by the initials or by a team first (the owner's finding of 2026-12-08,
+  xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], The Pickers); a list the server cut off at 100 is narrowed by
+  the server with `?q=` and `team`; a catalog entry is still chosen from a list control, decided provisionally until the
+  catalog pickers are reworked (PLAN-05); the mark *not yet bound* is worded "Not yet
   bound" ("Noch nicht verknüpft"); a row is removed only after a confirmation; the first four scalar properties are the
   columns, and the minimum of a list hides the removal instead of disabling it with a reason on every row; the hints of
   a field, the one of a free text included, stay in the reading.
+
 . The AsciiDoc preview keeps no `id` (the allow-list of the server and the web app names none), so a link to a fragment
   of the same document has no target in the preview. Decided provisionally: no ids. Keeping them needs a matching change
   of the specification (xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], AsciiDoc Preview) and of the server's
@@ -243,15 +256,20 @@ one:
   category `test-note`); it is the ninth entry of the rail and appears only when such a category is switched on. Its
   addresses are `/categories/<category>` (the documents), `…/new`, `…/<document>` and `…/<document>/release`; the
   definition and the editor of a category take `…/edit` later.
+
 . An address may admit a few query parameters as part of its canonical form: `?at=<revision>` on a document reads it as
   it was at a release or a commit, read-only.
+
 . A document of any category is read with its parts' values, its workflow's transitions and its own draft in one
   request, so that no view knows a workflow; the first save after a release of a document type released more than once
   starts the next version.
+
 . A draft with field errors is refused, and the page keeps what was typed; a new document has no draft until its first
   save creates it; the web app offers no way to discard a draft.
+
 . A release request of an agent is shown in *Due* to the user who asked and, with its comment, to the approvers; it
   carries no reviewed revision, so a release answers `CHANGED_SINCE_REVIEW` by the state of the document.
+
 . The search of the top bar finds documents of every category by title and id, from the index, whatever the state of
   the Git server.
 
@@ -268,16 +286,20 @@ bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Regist
   *administer catalogs* decides whether it is read-only. The administration of the directory, the Backstage import
   (a `WizardPage`) and the prefilled persons with the erasure, has the addresses `/directory/import` and
   `/directory/persons` and belongs to the same lens.
+
 . The own directory entry is `/settings/profile`. When it is due for its confirmation, a notice with a link to it stands
   on every view; the page asks "Is this still right?". The notice is no gate.
+
 . The first-login form shows binding candidates, and the user binds to one or creates a new entry.
 . A catalog entry that someone else saved is read again when its event arrives, as a document is.
+
 . The pages of the directory are built as decided in
   xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]: the persons are a table with
   a search, the entry of several persons at once and the erasure behind a confirmation; the import is a wizard of three
   steps that checks before it writes; the first login offers the candidates by name, team and role; the page of the own
   entry asks "Is this still right?" only when the confirmation is due and treats a saved change as the confirmation. The
   way in is a link in the first column of the lens *Catalogs* and one in *Settings*.
+
 . The release view is one flow for every category (`ReleaseFlow`); the SAMM release and the release of the generic
   lens hand it their words, seal and values. The generic release shows the diff grouped by property, the values as the
   form reads them, and no seal before the release (`ReleaseSeal` after it). A released document skips the diff, and the
@@ -285,6 +307,7 @@ bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Regist
   a value as the form reads it (the name of a person, the text of an option); only where the schema no longer describes the field
   (or a row holds a nested table or section) a one-line reading prints the value as it is held, a pseudonym or an option code
   included; it stays so (lifecycle point 25).
+
 . The documents lens opens its only category in place of `/categories`; a step of the workflow acts on the saved document,
   so a sheet with unsaved changes offers "Save for everyone, then <step>"; the person's own draft comes back only into a
   sheet they can edit; a conflict is decided per field in one panel above the form.
@@ -299,10 +322,13 @@ xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questi
 
 . A new scope is the page `/samm/new` and a new assessment the page `/samm/<scope>/new`; the targets are edited in the
   sheet of the scope, and the trend of the scope reads its own request.
+
 . The practice sheet keeps comments as AsciiDoc fields and evidence as titled `https` links per practice; there is no
   upload.
+
 . A released assessment is frozen: its sheets are read-only and the one act is *Start a new assessment*. A scope that has
   an open assessment offers no second one and links the open one.
+
 . A comparison of two model versions is refused with a notice that names both versions.
 
 For the owner (SAMM): creating a scope and an assessment through the generic `POST` (2, 18); changing a scope's subject (4); the step of a
@@ -318,8 +344,10 @@ xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Que
   (`/reports/samm-trend`), the comparison of two assessments (`/reports/samm-compare?scope=&from=&to=`), the threat
   evaluation (`/reports/threat-evaluation`) and the risk register as of a date (`/reports/risk-register?as-of=`). The
   query of an address is part of its canonical form.
+
 . A chart states its figures twice, as direct labels and as a table; the business functions and the scopes take the chart
   series in their fixed order, and a scope beyond the fifth is in the table only.
+
 . The table of the threat evaluation is one component: the lens *Threat models* shows the same.
 . A report is read-only and has no export.
 
@@ -333,10 +361,12 @@ xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Op
 . The lens *Threat models* has the evaluation of every service as its first column, the models of a service as its second and
   the model sheet beside them; the sheet shows the evaluation of the model, the generated diagram, a threat table with status
   and countermeasures, and the data of the model as a generated form.
+
 . The recipe wizard is at `/threat-models/<service>/new?recipe=`, a sheet in the last column of the lens (decided
   provisionally, xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register], point 27): the guidance of a
   step above the sub-form of the model file's node the step fills, the draft kept between steps, a last page for the owner and
   the review date.
+
 . A review of a released model starts with an act that prefills the review date with today; the first save starts the next version.
 
 For the owner (threat models): OTM as YAML and the place of the treatment (4, 5); `untreated` and `transferred` (6); the generated
@@ -353,9 +383,11 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   one tab per stage (`?stage=` selects it), a stage that does not apply greyed with its condition, a completed stage marked
   when a stage before it was reopened, and the controls *Complete* and *Reopen* with the missing fields and the open
   predecessors named when a completion is refused.
+
 . The deadline clock is a sober table row per deadline with its due time, status and the time it was sent; a missed deadline
   is marked and stays visible, also in the released report. The notifications are a table of who was notified, when and by
   which channel.
+
 . A new incident is a sheet at `/incidents/<year>/new`. The release page shows the diff by stage, then section, and the
   generated report beside it.
 
@@ -371,11 +403,14 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . The lens *ISMS* has two areas in its first column: the document types with their documents, and the risk register; the
   sheet of a document or a risk stands beside them. Two releases of a document are compared at
   `/isms/documents/<id>/compare`; the register as of a date stays in the lens *Reports*.
+
 . A new risk is the page `/isms/risks/new`, a sheet of the lens: nothing is stored and no number is shown until the first save
   assigns it, and then the page moves to the entry.
+
 . The scope sheet of the lens *SAMM* shows the gaps of the latest released assessment and offers *Create risk* for each; a
   threat of the lens *Threat models* offers *Transfer to risk register*. Both open the new risk prefilled, with the origin as a
   link, and the person completes and saves it.
+
 . The register has the rating as the one dot of a row, a filter by rating, treatment and state, and a page to compare two releases of
   a risk, `/isms/risks/<entry>/compare`, as for a document.
 
@@ -395,12 +430,15 @@ to 126); the owner may change each one:
   on the server, checks it while typing with the problems at their lines, builds the form from the typed schema, renders the
   output of the template on the server, and activates through a page of its own, `/categories/<category>/activate`, with the diff,
   the compatibility report and the step-up.
+
 . The configuration editor is a page of the lens *Settings*, `/settings/configuration`: the form over the configuration schema,
   the applied commit and the head (with a rejected head and a head written by a newer version named), the history with its
   differences, the repository entries with their state and the switches of the categories. A save that another administrator
   overtook is refused and offered again on the new state.
+
 . The empty installation is the same page: a session whose only right is to administer the configuration sees the notice of the
   empty configuration on the start page and the editor with an empty form; it is no session without rights.
+
 . An expired repository is an item of the lens *Due* that opens a confirmation dialog, with the step-up when it is enabled; it is
   shown to a user who may administer the catalogs.
 
@@ -418,9 +456,11 @@ to 146); the owner may change each one:
   for an administrator. A file is named by what it is for (*Fields of Note*, *Output of Note*, *Texts in German*), never by its format
   or its path, and is a text area set as code, the one use of the monospace face beyond what is compared or copied. A problem of the
   check stands under its file with its place and the act *Show in the file*.
+
 . The draft is kept after a second of rest and on *Keep and check*; the page never writes on opening, so a draft that was read is
   not checked until it is kept. The form is built in the browser from the typed fields with the typed texts, and the output on the
   server when asked for.
+
 . The review of an activation is a page of its own that shares the pieces of the release page and not its flow: the diff of the files,
   the documents that would fail apart from the released ones, and the act *Activate*. The documents that would fail are confirmed in a
   question the server's answer opens; the step-up comes last; a new category and a document type added to a category that is on stay
@@ -441,11 +481,14 @@ each one:
   schema of the read, the categories at a glance, the history with the record of a chosen change. The form speaks the domain (the
   rights as *Read*, *Edit*, *Approve and release*), shows no hash and no technical term, and lists a violation once with its place in
   words, each line leading to the field or the row it is about. The page names itself *Configuration* in the top bar, with the settings as the way back. The act is *Save for everyone*; the identity is asked last and the edit is kept for the return.
+
 . The head is told before the form: a rejected head with its reason and the rules it broke, a head of a newer version with what a save
   leaves out, an empty installation with what to enter first. The start page leads a configuration administrator there in words.
+
 . An edit that was overtaken is carried over section by section, naming the sections both changed, each as a way to its place.
 . An expired repository is an entry of the daybook with the act *Review deletion*; its confirmation says what leaves the application and
   what stays with the operator, and cannot be undone.
+
 . The row editor shows an array of scalars inside a row as a table of one column (point 126, built).
 
 Decided provisionally in the review of that UI (points 140 to 146, same register): a page that cannot be read says so in words of a
@@ -466,6 +509,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 
 . Every canonical address has a view; an address without one is the not-found view, and a test renders every address (162). The
   catalogue is checked for orphans and for German wording, and the German was proofread as a whole (163).
+
 . The two heavy unit test files got neither a higher limit nor a split (164, completed): they spent their time on a label query
   over the whole configuration form and a role query over a table of 200 rows, and now look inside the holder of the field and the
   place of the act, so their slowest tests fell from 22.5 and 19.2 s to 3.1 and 7.5 s and the limit of a test came down from 20 s to
@@ -475,12 +519,15 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   `48094361024`, read on 2026-12-08; the span of the job was 30 min 29 s, and the earlier push runs took longer:
   `doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). Its phone
   pass runs at 390 px with touch emulation in the sweep project, not in the phone project (165).
+
 . The password is named where the person types it: the field label *Password* of the local login and of the identity dialog and the
   help and error text that go with it (166). A right is *Recht* in German and *Prüfung* is both the state in the workflow and the
   periodic review (167).
+
 . The eight settings sections of the configuration page start folded behind their headings, and the three lists stay open: the page is
   about 4,300 px high at 1440 px and about 7,250 px with every section open; it is not split into tabs (168); a web address in a table cell
   breaks anywhere, not after a slash (169); every table has the same *Add row* act and can move a row, a set included (170).
+
 . The application's own shell requests are behind the register: no `loginProvider` and `stepUp` in the status, no
   `directoryConfirmationDue` in the session, an empty Due list (171); the kept edits across the identity provider's redirect are
   temporary (172).

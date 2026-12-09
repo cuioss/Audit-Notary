@@ -1,6 +1,8 @@
 = Audit Notary Web App
 :toc: left
 :toclevels: 2
+:toc-title: Table of Contents
+:source-highlighter: highlight.js
 
 The browser interface of Audit Notary: a Svelte 5 single-page application (SvelteKit, `adapter-static`), packaged as a
 resource JAR that the application serves. Specification: `doc/specification/web-app.adoc`; reasoning:
@@ -56,7 +58,8 @@ whose two live regions `LiveRegions` draws from the root layout), the page templ
 
 |`src/lib/forms/`
 |The form kit (AUN-WEB-4): `SchemaForm` and its fields (`DateTimeField`, `TableField` with the `DataTable` and its `RowEditor`,
-`CatalogPicker`, `PersonPicker`, `AsciiDocField`, `DocumentRefField`), the choice of the component (`schema.ts`), the
+`CatalogPicker`, `PersonPicker` on the `Combobox`, which finds a person by name, initials or team, `AsciiDocField`,
+`DocumentRefField`), the choice of the component (`schema.ts`), the
 browser validation without a validator library (`validate.ts`), the allow-list of the preview (`sanitize.ts`, drawn by
 `RenderedHtml` and `SafeNodes`) and the reading services (`services.ts`). Its tests read the `workshop` and `read-only`
 profiles of `web-mock`
@@ -196,6 +199,12 @@ that wraps a button with `aria-expanded`, so a folded section keeps its place in
 |A multi-select shown at once: native checkboxes in a `fieldset` whose `legend` names the set, the whole label as the target;
 with an `error`, every checkbox carries `aria-invalid`
 
+|`Combobox`
+|A text field that finds a value in a list, after the WAI-ARIA combobox pattern: the held value as a chip before the input, a
+listbox popup with options in groups, the initials of a person in an avatar and a detail line under the label, and an option
+that narrows the list instead of being held (a team). The focus stays in the input; the caller hands in the options and says
+the end states; the component neither filters nor announces. `PersonPicker` is built on it
+
 |`focusAfter` (`focus.ts`)
 |The focus after an act that removes or replaces the focused element: after the page is drawn again, the first given element
 that still stands in the page, else the fallback, else nothing
@@ -286,9 +295,11 @@ and reads the catalogue once, at its start. `src/lib/i18n/catalogue.test.ts` kee
 * both languages hold the same keys (parity), and no text is empty;
 * every key the sources name literally exists, and the keys built from a variable are listed by prefix with the file that builds
   them (`DYNAMIC_PREFIXES`; the list is itself checked against the sources);
+
 * no key is unused (no orphans): a key that no source names, literally or under a listed prefix, fails the build;
 * the German checks: no right by its technical name, no mechanism word, typographic quotes and a closed ellipsis, and the release
   act is the plain verb;
+
 * the texts of every lens and due kind the app builds keys for exist; a key of the catalogue of the web app that starts with
   `category.` has one of the shapes the app looks it up by, so that a key of a wrong shape is found. It is a shape check of
   that catalogue only: it does not read the fixture messages of the mock, does not find a misspelt name inside a valid shape
@@ -406,13 +417,16 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
 * Vitest with jsdom, the time zone pinned to `Europe/Berlin` and a time-out of 15 s per test (`vite.config.ts`). Views are tested against
   the profiles of `web-mock` through `scenarioFetch.ts`, which reads the same scenario files, so a unit test and the end-to-end suite
   see the same data (`web-mock/README.adoc`, _Fixtures and Drift Tests_). The mock's pinned clock is 2026-11-26T10:00:00Z.
+
 * The runner: every file runs in jsdom, in a worker of its own (Vitest's defaults: the pool `forks`, `isolate` on). The
   alternatives were measured on 2026-11-30 and none paid: the pool `threads` and the pool `vmThreads` were not faster, and
   `vmThreads` failed tests of `stores/app.test.ts`; `isolate: false` let the files share state, so that tests failed; a node
   environment for the test files that render nothing (two projects, `node` and `jsdom`) cut the share of the environment
   but saved no time against interleaved runs of the default. The time is in the tests themselves.
+
 * Coverage thresholds: 80 % of lines, branches, functions and statements, over `src/**` without the tests, `src/lib/test/` and the
   route stubs.
+
 * A query is scoped to the part of the page it is about. A label query over the whole configuration form costs 7 to 9 s in
   jsdom, and a role query (`getByRole`, `findByRole`) decides for every element it looks at whether it is hidden, which over a
   whole view costs seconds and, under load, tens of seconds; `views/configuration/configuration.test.ts` and `leave.test.ts`
@@ -421,6 +435,7 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   no table is drawn (`threats/model.test.ts`, `directory/directory.test.ts`); the table's refusal at its limit is drawn at a
   limit of three (`views/threats/editors.test.ts`). The details and the figures are in `doc/development/README.adoc`, _The
   slowest Vitest files_.
+
 * The limit stays 15 s. In five full runs on 2026-12-03 at a load average of 12.6 to 17.6 from other projects (local, not
   from CI; no idle machine was to be had), none timed out, the slowest test took at most 2,260 ms ("takes at most 100
   persons at once …" of `views/directory/persons.test.ts`), the rights test ("edits the actions of a right as a table of
@@ -430,6 +445,7 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   it, 4,848 ms at 85 to 97. What remains of its time is opening and saving the configuration form (46 % of the test,
   local, loaded 27.5, not from CI), which only a change of the form kit can make cheaper. Point 164 of the register stays
   settled with neither a higher limit nor a split.
+
 * The end-to-end suite and the accessibility sweep of every canonical address are in `web-e2e/README.adoc` (`a11y-sweep.spec.js`,
   one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px). The default
   target runs every test outside the two sweeps with `./mvnw verify -Pe2e -pl web-e2e -am`; the two sweeps
@@ -442,18 +458,23 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()` (stylelint;
   `tokens.test.ts` checks the hex colours and `rgb()`, `rgba()`, `hsl()`, `hsla()` and `oklch()` in the TypeScript sources as
   well). The `color()` function is not banned.
+
 * In the kit (`components/`, `forms/`, `shell/`, `templates/`, `brand/`, `src/styles/`) stylelint also bans `color-mix()`
   outside `tokens.css`; an `outline` with `none` or a width of `0`, `0px`, `0rem` or `0em` among its values,
   `outline-style: none` and an `outline-width` of one of these zeros; `all` at any position of `transition` or
   `transition-property` (the self-test of the outline and transition guards is `src/styles/stylelint.test.ts`); a `z-index`
   that is a bare integer; and a `font-size` in `px` (not the `font` shorthand). It does not ban a font size in `rem` or `em`.
+
 * No kit component reaches into the classes of a `Button` or a `Link` with `:global` (`components.test.ts`, _the styling API of
   the kit_), whether a modifier (`.btn--ghost`) or an element (`.btn__reason`); it sets their props or custom properties. `GridTable`'s `td .btn` is the one reach-in left
   (`doc/concepts/visual-design.adoc`, _Open Questions_).
+
 * No literal text in markup and no raw controls in views and in the form kit (`scripts/text-literal-lint.mjs`); every text is a catalogue
   key, and both languages hold the same keys (`catalogue.test.ts`).
+
 * No `style` attribute in markup: `style-src 'self'` (AUN-WEB-8) admits styles set through the CSSOM (`style:`)
   only.
+
 * The build carries the policy `<meta>` with the bootstrap hash and loads nothing from another origin
   (`scripts/check-build-output.mjs`).
 
