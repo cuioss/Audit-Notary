@@ -26,6 +26,13 @@ resolves for either path.
 (the SvelteKit source). The architecture data resolves some paths of this one tree to the first module and some to the
 second, so a test and the component it covers can land in different modules.
 
+|`web-app/src/lib/`
+|`web-app/src/main/resources/`
+|The texts of the web app are in the message catalogues `messages_en.properties` and `messages_de.properties` under
+`web-app/src/main/resources/`, which the architecture data resolves to `audit-notary-web-app-maven`, while the unit tests
+under `web-app/src/lib/` belong to `audit-notary-web-app-npm`. A component and its texts, changed in one task, therefore
+lie in different modules by design.
+
 |`web-e2e/tests/`
 |`web-app/src/lib/views/`
 |An end-to-end spec drives a view of the web app. The suite and the web app are different modules
