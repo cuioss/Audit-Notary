@@ -419,8 +419,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
   allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
   the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
-  **R7 addendum pending** (2026-12-09, after the review): the rollover — an alias mapped to several repositories by
-  date — is not yet in the R7 message sent; it is added on the owner's word.
+  **R7 amended** (2026-12-09, owner "yes"): the rollover — an alias mapped to several repositories by date — and the
+  assessment link by ULID, as revision 2 of `audit-notary-ui-extensibility-002.md` in `libraries-iteration-2`'s inbox.
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing.
