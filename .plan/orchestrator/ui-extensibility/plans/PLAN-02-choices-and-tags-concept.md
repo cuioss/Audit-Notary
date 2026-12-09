@@ -32,7 +32,7 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      **When an `enum`, when a catalog** (owner, 2026-12-08: "If it is a fixed set that is usually the same it can stay
      an enum, especially for numbers and such"): a set that is fixed and the same in every installation (a scale, a
      level, a number, a set a method or a law fixes) stays an `enum` of the schema, its labels per language being
-     structure in the `configuration` repository (PLAN-15; for a module, the default the module writes on switching
+     structure in the configuration (PLAN-15; its repository is PLAN-18's; for a module, the default the module writes on switching
      on); a set an organisation tailors or extends (its notification channels, its root-cause
      categories, its teams) is a catalog. The concept applies the criterion to every row of the inventory and gives the
      reason per row; a row it cannot decide by the criterion goes to the owner through the question tool.

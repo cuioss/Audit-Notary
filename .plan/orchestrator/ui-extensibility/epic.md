@@ -308,8 +308,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   - **(r) PLAN-03 split:** the administration views (former deliverable 4) become **PLAN-17**, after PLAN-16.
   - **(s) SAMM tailoring:** one tailoring per installation, none per scope (deferred). The tailoring is **live** for
     open assessments (owner chose this over the proposed snapshot): answers of a practice left out are kept, hidden
-    and counted 0, and return when it is switched on; a practice switched on must be answered before the release; the
-    tailoring is recorded at release. Comparison and trend across tailorings compare with a notice naming the
+    and counted 0, and return when it is switched on; a practice switched on shows its questions unanswered, and they
+    count 0 like any unanswered question (AUN-SAMM-5; AUN-SAMM-4 asks no completeness before a release — corrected
+    2026-12-09 after the review, owner: "yes"); the tailoring is recorded at release. Comparison and trend across tailorings compare with a notice naming the
     differing practices, no refusal (PLAN-15, PLAN-16).
   - **(t) Incident report language:** the generated report follows the content language (answers the incident
     concept's open point (25)); **PLAN-19** is staged after PLAN-14.

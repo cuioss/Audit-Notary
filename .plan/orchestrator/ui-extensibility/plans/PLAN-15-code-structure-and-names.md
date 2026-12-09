@@ -70,7 +70,7 @@ either.
        every catalog, its entries and its declaration, lives in `content` (libraries-iteration-2 PLAN-18, D11:
        "Catalogs live in `content`, not in `persons`"). Structure or content decides who writes a thing and how it is
        checked, not which repository holds it. The ADR states this distinction; PLAN-18 places the repositories.
-   - **Structure is always in the repository.** Structure lives only in the `configuration` repository: written by the
+   - **Structure is always in the repository.** Structure lives only in the configuration (named by its role; PLAN-18 places it): written by the
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
      constant of the code, in a text file of the release, in a mounted file, in the browser or in a store beside Git
      (AUN-GEN-3).
@@ -137,7 +137,7 @@ either.
      | Term | German (UI) | Meaning | Defined in |
      |------|-------------|---------|------------|
      | Code | — | The application as released: what its logic relies on | the release |
-     | Structure | Struktur | What decides which parts are used and shown, and how they are named | `configuration` repository |
+     | Structure | Struktur | What decides which parts are used and shown, and how they are named | the configuration (its repository: PLAN-18) |
      | Content | Inhalt | The documents | content repositories |
      | Start setting | Starteinstellung | What the container needs to start (ADR-0006) | environment |
      | Fixed lens | — (its own name) | A rail entry of the code: Due, Catalogs, Reports, Settings | code |
@@ -188,8 +188,8 @@ either.
      rewritten:
      - a document category needs no Java source change (the test category supplied as resources stays the check);
      - a module may carry code, and the rewrite names where it may.
-   - **A new AUN-GEN requirement** (next free number): structure lives only in the `configuration` repository, with no
-     hidden default (deliverable 1).
+   - **A new AUN-GEN requirement** (next free number): structure lives only in the configuration (named by its role, so
+     that PLAN-18 moves it without rewording the requirement), with no hidden default (deliverable 1).
    - **AUN-CONF-4 and AUN-CONF-5** (`doc/specification/configuration.adoc`): the complete configuration, the removal
      rule, the migration per release step and the second writer the owner confirmed (deliverable 1).
    - **Every page under `doc/` that uses a retired word** is changed to the new one: at least

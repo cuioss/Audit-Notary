@@ -26,7 +26,7 @@ practice, stream, question), and *module* names only Audit Notary's modules.
 
 **Settled by the owner** (`epic.md` § Decisions (k)): an installation can leave out business functions (e.g.
 Operations) and security practices (e.g. Threat Assessment, Architecture Assessment) of the SAMM model. The tailoring is
-structure of the SAMM module in the `configuration` repository (decision (i)); a left-out part is neither shown nor
+structure of the SAMM module in the configuration (decision (i); its repository is PLAN-18's); a left-out part is neither shown nor
 asked. **Two levels to start with** (owner, 2026-12-09: "We start with enabling / disabling 2 levels: leave out the
 individual question"): business function and security practice. A single question or stream is not tailorable in this
 step; the concept lists it as a deferred extension. A security practice in use is asked in full, so its score stays
@@ -51,7 +51,8 @@ business function and overall scores, which average security practices:
 - the tailoring is **live** for an open assessment: it follows the current tailoring. Answers already saved for a
   security practice that is then left out stay in the file, hidden and counted as not performed (0), and come back
   when the practice is switched on again; a practice switched on during an open assessment shows its questions
-  unanswered, and the existing completeness rule for a release applies to them;
+  unanswered, and they count 0 like any unanswered question (AUN-SAMM-5: "an unanswered question counts 0";
+  AUN-SAMM-4 asks no completeness before a release, and this plan adds none);
 - the tailoring an assessment records is the one in force when it is released, and a released assessment keeps it;
 - the comparison and the trend compare two assessments with different tailorings on the same scale and show a notice
   that names the security practices whose tailoring differs; they do not refuse.
@@ -94,7 +95,8 @@ the assessment form, the scores and the reports) are cut from it once the owner 
      a left-out security practice counts as not performed (0.0) with a target of 0 in the business function and
      overall averages; the *maximum achievable* under the tailoring beside each business function and overall score.
    - A new AUN-SAMM requirement (next free number): an open assessment follows the current tailoring (answers of a
-     practice left out are kept, hidden and counted 0; a practice switched on must be answered before the release); an
+     practice left out are kept, hidden and counted 0; the questions of a practice switched on start unanswered and count 0
+     like any unanswered question); an
      assessment records the tailoring in force at its release in its header, and a released assessment keeps it
      (decision (s)).
    - AUN-SAMM's comparison and trend requirements: two assessments with different tailorings are compared, with a
