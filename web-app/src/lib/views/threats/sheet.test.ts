@@ -224,6 +224,7 @@ describe('the threats', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
     await type('threats-field-name', 'Something else');
     await fireEvent.click(screen.getByTestId('threats-cancel'));
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
     expect(screen.getByTestId('threat-T-01')).toHaveTextContent(
       'Tampering with the amount in the checkout request',
     );
