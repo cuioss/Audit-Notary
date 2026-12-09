@@ -629,6 +629,25 @@ describe('AppShell', () => {
     clearAnnouncements();
   });
 
+  it('keeps the browser from saving the page on Meta+S and Ctrl+S outside a dialog, and leaves Alt+S alone', async () => {
+    render(AppShell, {
+      activeLens: 'due',
+      titleKey: 'lens.due',
+      onnavigate: () => {},
+      content: textSnippet('content'),
+    });
+    const main = screen.getByRole('main');
+    // `fireEvent` returns `false` when a handler cancelled the event.
+    expect(await fireEvent.keyDown(main, { key: 's', metaKey: true })).toBe(false);
+    expect(await fireEvent.keyDown(main, { key: 's', ctrlKey: true })).toBe(false);
+    expect(await fireEvent.keyDown(main, { key: 's', ctrlKey: true, altKey: true })).toBe(true);
+    expect(await fireEvent.keyDown(main, { key: 'S', metaKey: true, shiftKey: true })).toBe(true);
+    const palette = () => screen.getByTestId('search-input').closest('dialog');
+    expect(palette()?.hasAttribute('open')).toBe(false);
+    await fireEvent.keyDown(main, { key: 'k', ctrlKey: true });
+    expect(palette()?.hasAttribute('open')).toBe(true);
+  });
+
   it('shows no connection state, but keeps it as a data attribute for the end-to-end suite', () => {
     streamState.set('connected');
     const { container } = render(AppShell, {
