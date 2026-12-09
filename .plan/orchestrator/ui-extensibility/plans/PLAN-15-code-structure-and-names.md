@@ -37,10 +37,10 @@ either.
 1. **The ADR** (`doc/adr/`, the next free number; it extends ADR-0006 and says so): *code and structure*.
    - **Four places a thing can be defined:**
      - *Code*: the release.
-     - *Structure*: the configuration — the `configuration` repository at the plan's base; where it sits under the
-       libraries' two-repository topology (`persons` and `content`) is PLAN-18's ADR, which runs right after this plan
-       (owner, 2026-12-09, decision (o)). The ADR names the configuration by its role, so PLAN-18 changes its place
-       and not this rule.
+     - *Structure*: the configuration — the `configuration` repository at the plan's base; where it sits is PLAN-18's
+       placement map, which runs right after this plan (owner, 2026-12-09, decisions (o) and (y): the administrator
+       maps each content element and the configuration area to a repository and a path). The ADR names the
+       configuration by its role, so PLAN-18 changes its place and not this rule.
      - *Content*: the content repositories.
      - *Start settings*: the container's environment (ADR-0006, unchanged).
    - **The rule for the line:** what the application's logic relies on is code; what decides which parts are used and
@@ -64,12 +64,11 @@ either.
        - the content language (decision (l)).
      - **Not structure: the entries of the organisation catalogs** (teams, roles, services, systems, external parties,
        the entries of tag catalogs). They are organisation data, maintained in daily work with the right *administer
-       catalogs* (AUN-DIR-4), not configuration. Where every catalog lives is the owner's decision (o) of 2026-12-09:
-       the libraries split an installation into at most two repositories for data protection — `persons` for the
-       person entries (with their memberships and the tags set on a person) and `content` for everything else — so
-       every catalog, its entries and its declaration, lives in `content` (libraries-iteration-2 PLAN-18, D11:
-       "Catalogs live in `content`, not in `persons`"). Structure or content decides who writes a thing and how it is
-       checked, not which repository holds it. The ADR states this distinction; PLAN-18 places the repositories.
+       catalogs* (AUN-DIR-4), not configuration. Where they live is PLAN-18's placement map (decisions (o), (y)): only
+       personal data goes with `persons`, and by default the catalogs share the repository beside it
+       (libraries-iteration-2 PLAN-18, D11: "Catalogs live in `content`, not in `persons`"). Structure or content
+       decides who writes a thing and how it is checked, not which repository holds it. The ADR states this
+       distinction; PLAN-18 places the repositories.
    - **Structure is always in the repository.** Structure lives only in the configuration (named by its role; PLAN-18 places it): written by the
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
      constant of the code, in a text file of the release, in a mounted file, in the browser or in a store beside Git
@@ -99,8 +98,11 @@ either.
        through the question tool.
    - **Two writers** (decision (m), "technically with access to the repo"; confirmed by the owner on 2026-12-09
      although it changes an accepted record): the web app's editor stays the usual way, and a configuration
-     administrator may also push commits signed with a key listed in `audit-notary.signing.allowed-signers`.
-     AUN-CONF-4 is unchanged: every new commit is verified and validated, and an unsigned or invalid one is not
+     administrator may also push commits signed with a key listed in `audit-notary.signing.allowed-signers`, only
+     under the configuration path (decision (x), owner 2026-12-09: the configuration shares its repository with other
+     content, so a human key is scoped to the configuration's path; a commit outside it stops the application reading
+     that repository at the last valid commit; library requirement R6; PLAN-18 places the path). AUN-CONF-4 is
+     otherwise unchanged: every new commit is verified and validated, and an unsigned or invalid one is not
      applied. The ADR amends ADR-0006's "the application is its only writer" and says so; AUN-CONF-5's interim
      exception becomes the permanent rule.
    - **Hidden is not computed; left out is declared.** A module setting that only hides a part does not change what the
@@ -131,8 +133,9 @@ either.
 2. **The terms page** (`doc/concepts/terms.adoc`, linked from `doc/README.adoc` and from `AGENTS.md` § Naming): one row
    per term, with the English word, the German UI word, its definition, where it is defined (code, structure, content,
    start setting) and its file, if any.
-   - **The proposed names** (orchestrator, 2026-12-09, for the owner to confirm in this plan's pull request; a name the
-     owner changes there is changed in every page this plan touches):
+   - **The names, confirmed by the owner on 2026-12-09** (decision (aa): the orchestrator's proposal of (j), (k) and
+     (l), with *Darstellung* instead of *Anzeige* for the display descriptor, because *Anzeige* also means a notice or
+     an advertisement). They are final; the pull request does not ask for them again:
 
      | Term | German (UI) | Meaning | Defined in |
      |------|-------------|---------|------------|
@@ -149,8 +152,8 @@ either.
      | Category definition | Kategoriedefinition | The files of `categories/<id>/` | module: its contract in code; document category: structure |
      | Content element | Inhaltselement | A module or a document category: what holds documents and has a rail entry | — |
      | Module catalog | Modulkatalog | A catalog a module brings: *fixed* (ids are code) or *tailorable* (the entries are structure) | code / structure |
-     | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | declaration: structure; entries: content (both in `content`, decision (o)) |
-     | Display descriptor | Anzeige | Label and description per language (the description is the tooltip), icon, colour | structure |
+     | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | declaration: structure; entries: content (placed by the map, PLAN-18) |
+     | Display descriptor | Darstellung | Label and description per language (the description is the tooltip), icon, colour | structure |
      | Rail group | Gruppe | A heading of the rail that holds content elements | structure |
      | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions and security practices; single questions are a later extension) | structure |
      | User language | Benutzersprache | The language of the interface, chosen per user | the user's choice |
@@ -222,10 +225,10 @@ either.
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k), (l), (m) and the spec review's
-  (o), (p) and (s) of 2026-12-09).
-  - The names of (j), with those added by (k) and (l), are a proposal: the owner confirms or changes them in the pull
-    request, and the plan applies the answer everywhere it wrote them.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k), (l), (m), the spec review's
+  (o), (p) and (s), and the third review's (x), (y) and (aa) of 2026-12-09).
+  - The names of (j), with those added by (k) and (l), are confirmed by the owner (decision (aa), *Darstellung* for the
+    display descriptor) and written as final.
   - A question no decision settles goes to the owner through the question tool.
 - Every statement about an external product cites the page it was read at; the libraries are linked by absolute
   address into `cuioss/git-document-repository`'s concepts and specifications (`AGENTS.md`).

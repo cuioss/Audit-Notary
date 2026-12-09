@@ -42,7 +42,9 @@ of an English installation the reverse.
 ## Deliverables
 
 1. **The content language and the model request.**
-   - **The setting.** `audit-notary.yaml` gains the content language (`en` or `de`; the key's name is the plan's) in
+   - **The setting.** `audit-notary.yaml` gains the content language as a language code (owner, 2026-12-09, decision (ae): `en` or `de` for now; the
+     validation checks it against the variants that exist, so a further language later needs no change of the key; a
+     language with a variant of every binding text in use is a deferred extension; the key's name is the plan's) in
      `doc/specification/configuration.adoc` (AUN-CONF-1) and its schema. It is structure (no hidden default): this plan adds the key
      to the specification, the schema and the mock's configuration fixtures, with its default, and states that the
      migration PLAN-15's ADR decides writes it; the migration itself is built by the configuration-format plan cut
@@ -52,7 +54,8 @@ of an English installation the reverse.
    - **The request.** `GET /api/v1/samm/models/{version}` answers in the content language and names the language of
      its texts in the response; the interface's language does not change it. The row in `rest-api.adoc` is updated
      (`PROVISIONAL`) BEFORE the mock and the app use it. A parameter to read another variant (a reading aid for a user
-     of another language) is NOT added; the plan lists it as an open question for the owner.
+     of another language) is NOT added: the owner deferred it (2026-12-09, decision (ae)), and the specification lists
+     it as a deferred extension.
    - **The app** reads the model once per content language (`getSammModel`, the SAMM store `samm/store.ts`) and no
      longer re-reads it when the user changes the interface language; the stored answers are ids and do not change.
      Every element that shows a binding text carries the content language as its `lang` attribute when it differs from
@@ -63,6 +66,10 @@ of an English installation the reverse.
      beside `samm.yaml` (owner, 2026-12-09, decision (i)); the release carries them only as the default the SAMM
      module writes when it is switched on (decision (m)), and the installation's copy is the one in use. It also states that a
      variant must carry exactly the ids of the original, and that the model is shown in the content language.
+     **Who may change them** (owner, 2026-12-09, decision (ab)): the official original is read-only, and the
+     validation checks the installation's copy against the release's; a translation may be edited, and the validation
+     refuses an edit that changes its ids or its structure (the rule of deliverable 3). This plan specifies the rule;
+     the configuration's validation of it is built by the configuration-format plan cut from PLAN-03.
    - Skills: pm-dev-frontend:javascript, pm-dev-java:java-core
    - Persona: implementer
 2. **The German model.** `samm-model-v2.2.0.de.json` (the name is the plan's) beside the English file, with the same
@@ -78,7 +85,9 @@ of an English installation the reverse.
    - Persona: implementer
 3. **A structural check of the variants.** A web-mock JUnit test: the German file has exactly the ids and the structure
    of the English one, every text field is non-empty, and no text is left equal to the English one unless it is on a
-   named list of terms that stay (product names, abbreviations). This is a data check, not an integration test.
+   named list of terms that stay (product names, abbreviations). This is a data check, not an integration test. It is the
+   same rule the configuration's validation applies to an edited translation (decision (ab)), so the plan states the rule once in
+   `category-samm.adoc` and the test and the later validation both follow that statement.
    - Skills: pm-dev-java:junit-core
    - Persona: module-tester
 4. **The sweep for other mixed texts, with the browser.** With the scenario mock running, the plan walks every lens and

@@ -32,7 +32,9 @@ system, a screen reader or typing in a field.
    per lens: create (new assessment, new risk, new incident, new document, new entry), save and the status acts of a
    document sheet (submit for review, release/version, edit again), next/previous item in a list or a practice, switch
    view (seal/table), open search, go to a lens, close/back, and the acts of the dialogs — with how often it is used and
-   whether a shortcut is worth having. The outcome is a table (act, place, shortcut or none, why) in the pull request
+   whether a shortcut is worth having. **Decided by the owner (2026-12-09, decision (ad)):** on a document sheet
+   Cmd+S / Ctrl+S saves, only when the sheet holds changes, and never runs a status act (submit for review, release);
+   the assessment records it as decided, not weighed. The outcome is a table (act, place, shortcut or none, why) in the pull request
    and in the documentation; "do not overdo it": the set is small (the plan aims at about a dozen bindings plus the
    existing ones) and every binding has a reason.
    - Skills: pm-documents:ref-documentation
@@ -45,8 +47,9 @@ system, a screen reader or typing in a field.
    has focus (WCAG 2.1 success criterion 2.1.4 _Character Key Shortcuts_ — the plan cites the understanding document);
    no binding takes a browser's or operating system's reserved combination the plan lists with its source (for example
    Cmd/Ctrl+N, +T, +W, +L, +R, +F); a sequence such as `g` then a letter for "go to a lens" is allowed only under the
-   2.1.4 rule. The command palette, the number keys and the stage tabs move into the registry with their behaviour
-   unchanged.
+   2.1.4 rule. The command palette, the number keys, the stage tabs and PLAN-01's save key (in dialogs, with its
+   app-wide prevention of the browser's "save page") move into the registry with their behaviour unchanged (owner,
+   2026-12-09, decision (ad)), so the help lists them all.
    - Skills: pm-dev-frontend:javascript, plan-marshall:ref-code-quality
    - Persona: implementer
 3. **The bindings and their hints.** The set of deliverable 1 implemented through the registry; every act with a
@@ -94,7 +97,9 @@ system, a screen reader or typing in a field.
 
 - The assessment table is in the pull request and the documentation; every binding has a reason.
 - The registry and binding tests fail at the plan's base (the registry is new) and pass at the head; Cmd/Ctrl+K, the
-  number keys and the stage tabs behave as before (their existing tests hold).
+  number keys, the stage tabs and the dialog save key behave as before (their existing tests hold).
+- On a document sheet Cmd/Ctrl+S saves a changed sheet, does nothing on an unchanged one, and never submits or
+  releases (a test each).
 - The keyboard-only end-to-end path passes.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) pass; the declared end-to-end subset passes;
   the sweeps are left to CI after the merge, and the pull request says so.

@@ -128,8 +128,10 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m), (n) and the spec review's
-  (o), (r) and (s)); the scoring rule of (k) and the live tailoring of (s) are settled.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m), (n), the spec review's
+  (o), (r) and (s), and the third review's (ab)); the scoring rule of (k) and the live tailoring of (s) are
+  settled. The tailoring names the ids of the read-only original (decision (ab)), so it holds for every translation
+  of that model version; the tailoring is edited in SAMM's configuration view (decision (n), PLAN-17) or in its file.
 - **The terms are PLAN-15's**, and the module-settings format is PLAN-03's; this plan adds neither.
 - Every statement about OWASP SAMM cites the page it was read at. The plan re-reads both SAMM blog posts at its start
   and the SAMM toolbox's scoring (the sources of AUN-SAMM-5); a statement the pages do not support is dropped.

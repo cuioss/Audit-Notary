@@ -32,7 +32,9 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
    `api/client.ts`, `catalogs/catalogs.ts` with `isCatalog` and `refAddress`); the Catalogs lens
    (`views/catalogs/CatalogsView.svelte`, `CatalogListColumn.svelte`, `EntryListColumn.svelte`, `EntrySheet.svelte`)
    lists every declared catalog with its icon and description, keeps retire-never-delete, hides New, Edit and Retire on
-   a read-only catalog (with the reason said, `Button disabledReason`), and edits an entry's descriptor fields where the
+   a read-only catalog (with the reason said, `Button disabledReason`), shows a tailorable module catalog read-only
+   with "tailored in ‹module›'s configuration" and a link to the module's configuration view, or to the configuration
+   page until PLAN-17's views exist (owner, 2026-12-09, decision (ac)), and edits an entry's descriptor fields where the
    catalog's schema allows them; a tag catalog shows its `applies-to` and `cardinality`.
    - Skills: pm-dev-frontend:javascript, plan-marshall:ref-code-quality
    - Persona: implementer
@@ -45,7 +47,7 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
 4. **Tests.** Unit and component tests for the list from the server (an unknown catalog in an address is not found),
-   the read-only catalog, the declared order, the descriptor in the picker and in a resolved value, the language switch
+   the read-only catalog, a tailorable module catalog shown read-only with its link, the declared order, the descriptor in the picker and in a resolved value, the language switch
    (en, de), a retired entry held and not offered; `web-e2e/tests/catalogs.spec.js` extended for a read-only and a tag
    catalog; the sweep rows for any new view state the design skill requires.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing

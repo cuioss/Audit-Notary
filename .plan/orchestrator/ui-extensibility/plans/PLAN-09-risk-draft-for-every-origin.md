@@ -65,7 +65,9 @@ origin that exists), and tests written FIRST pin it.
    - Persona: module-tester
 5. **Documentation.** `web-mock/README.adoc` (the new built-in handler, its inputs, and that a scenario's explicit row
    overrides it), `doc/specification/testing.adoc` (the consistency test: every link the app draws from a mock answer is
-   one the mock answers), the row of the draft request in `doc/specification/rest-api.adoc` if the mock's behaviour adds
+   one the mock answers; and the server-side integration test of the draft request, named for the plan that builds the
+   request on the server — the owner accepted the mock's test and the browser test in its place for now, 2026-12-09,
+   decision (ag)), the row of the draft request in `doc/specification/rest-api.adoc` if the mock's behaviour adds
    anything to it.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
@@ -74,6 +76,9 @@ origin that exists), and tests written FIRST pin it.
 
 - **Test first.** Deliverables 1 and 2 are committed and shown red before deliverable 3; the pull request shows the
   red runs and the green ones.
+- **Today's link format** (owner, 2026-12-09, decision (ai)): the fix works with the origins as the app draws them at
+  the plan's base (`samm-assessments:assessment/…#…`); it does not wait for the REST-style form of decision (z), which
+  the later topology epic builds.
 - The specification is the authority for the answers (`rest-api.adoc`, the draft row and _ISMS Origin_); a mismatch the
   plan finds between the specification, the mock and the app is reported, not guessed.
 - Design skill (`/audit-notary-design`) only if a view changes; the fix is expected to stay in the mock.

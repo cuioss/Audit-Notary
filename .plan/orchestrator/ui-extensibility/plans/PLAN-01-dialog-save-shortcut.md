@@ -34,8 +34,11 @@ without a word. After this plan a dialog that holds changes asks before it close
      `shell/CommandPalette.svelte:156`) does exactly what activating the save act does: the act's own checks run, so a
      row editor with a problem shows it as on a click; a disabled act is not run, the focus moves to it so its reason
      (`Button disabledReason`) is read.
-   - The browser's own "save page" is prevented (`preventDefault`) in EVERY open dialog, with or without a save act, so
-     the shortcut never opens a file dialog over a modal.
+   - The browser's own "save page" is prevented (`preventDefault`) APP-WIDE (owner, 2026-12-09, decision (ad)): in
+     every open dialog, with or without a save act, so the shortcut never opens a file dialog over a modal, and on
+     every page outside a dialog, where the key does nothing until PLAN-12 binds it on document sheets. One listener
+     in the shell (`shell/AppShell.svelte`) does it outside dialogs; `Dialog` does it inside. PLAN-12's shortcut
+     registry later takes over this key with its behaviour unchanged.
    - Return is not intercepted by `Dialog`: in a text area it breaks the line; the two dialogs that are a single-line
      `<form>` today (`stepup/StepUpDialog.svelte`, the password; `views/categories/NewCategoryDialog.svelte`, the id)
      keep their native submit on Return — the new-category dialog in addition to the save key; they hold no multi-line
@@ -68,7 +71,7 @@ without a word. After this plan a dialog that holds changes asks before it close
    - Skills: pm-dev-frontend:javascript
    - Persona: implementer
 3. **Tests.** In `web-app/src/lib/components/components.test.ts` (the kit's own test file): Meta+S and Ctrl+S run the
-   save act; the browser default is prevented with and without a save act; a disabled act is not run and receives the
+   save act; the browser default is prevented with and without a save act, and on a page with no dialog open; a disabled act is not run and receives the
    focus; Return inside a text area of a dialog breaks the line and runs nothing; in two stacked dialogs only the
    topmost runs its act; Alt+S and Shift+Ctrl+S do nothing. One test per opted-in host that the key applies its edit
    (beside that host's existing tests). One end-to-end check: the key applies a row of a `DataTable` in a real browser
@@ -133,6 +136,8 @@ without a word. After this plan a dialog that holds changes asks before it close
   pass at the head.
 - The pull request body carries the dialog table of deliverable 2, one row per `Dialog` host at the base.
 - No danger act runs on the save key (a test per host that has one shows that the key does nothing there).
+- Cmd+S / Ctrl+S never opens the browser's save dialog anywhere in the app (decision (ad)): a shell test with no
+  dialog open shows the default prevented.
 - `npm run lint`, `npm run check` and `npx vitest run --coverage` of `web-app` pass with the coverage thresholds; the
   declared end-to-end subset passes; the sweeps are left to CI after the merge and the pull request says so.
 - The four documents of deliverable 4 state the save key and the question before a changed dialog closes, and the
@@ -166,6 +171,8 @@ without a word. After this plan a dialog that holds changes asks before it close
 ## Expected Surface
 
 - OBSERVED: `web-app/src/lib/components/Dialog.svelte`
+- OBSERVED: `web-app/src/lib/shell/AppShell.svelte`
+- OBSERVED: `web-app/src/lib/shell/shell.test.ts`
 - OBSERVED: `web-app/src/lib/components/components.test.ts`
 - OBSERVED: `web-app/src/lib/forms/TableField.svelte`
 - OBSERVED: `web-app/src/lib/forms/RowEditor.svelte`

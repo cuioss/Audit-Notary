@@ -83,14 +83,22 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      a log line or an address the server logs. **Vocabulary:** "tag" in the UI means these tags only; where the UI says
      "tag" for a Git version today (the risk register's as-of field, the `Chip` description in the design skill) the
      concept names the rename to "version", following the library's naming ADR (libraries-iteration-2 PLAN-18/PLAN-22).
-   - **Where the catalogs live** (owner, 2026-12-09, decision (o)): every catalog lives in `content` — teams, roles,
-     services, systems, external parties, tag catalogs and module catalogs, declaration and entries — and `persons`
-     holds only personal data (the person entries with their memberships and the tags set on a person); the libraries'
-     PLAN-18, D11, decided the same. PLAN-18 of this epic (the repository topology ADR, merged before this plan) places
-     the repositories; the concept follows it and rewrites AUN-DIR-4, which still names `directory`. Structure or
+   - **Where the catalogs live** (owner, 2026-12-09, decisions (o) and (y)): only personal data goes with `persons`
+     (the person entries with their memberships and the tags set on a person); the organisation catalogs — teams,
+     roles, services, systems, external parties, tag catalogs, declaration and entries — sit where PLAN-18's placement
+     map puts them (by default the repository beside `persons`), and a module catalog goes with its module's
+     configuration. PLAN-18 (merged before this plan) states the map; the concept follows it, writes "the repository
+     the map assigns" instead of naming one, and rewrites AUN-DIR-4, which still names `directory`. Structure or
      content decides who writes a catalog and how it is checked: a module catalog is structure (part of the module's
      complete configuration, PLAN-15); the entries of an organisation catalog are organisation data, edited with
      *administer catalogs*.
+   - **Where a tailorable module catalog is edited** (owner, 2026-12-09, decision (ac)): only in its module's
+     configuration view (PLAN-17), saved as a configuration change; the Catalogs lens lists it read-only with
+     "tailored in ‹module›'s configuration" and a link there.
+   - **The form of a reference** (owner, 2026-12-09, decision (z)): the target form is the REST-style path of PLAN-18's
+     ADR, `catalogs/<catalog>/<id>` (for example `catalogs/team/platform`, today `team:platform`). The concept writes
+     the target form and marks `<catalog>:<id>` as the stored form until the later topology epic builds the new one
+     (it depends on library requirement R7).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
 2. **Requirements.** "Must" statements in `doc/specification/web-app.adoc` (AUN-WEB-4: the component rules for a
@@ -126,8 +134,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
   Functional pages say what the application does; the technology goes to
   `doc/concepts/application-architecture.adoc`, _Technology at a Glance_.
 - **Owner decisions are applied, not re-asked** (`epic.md` § Decisions, 2026-12-08): delivered catalogs for fixed
-  sets; the descriptor on the definition; and of the spec review of 2026-12-09: (o) every catalog in `content`, (p)
-  a changed default label merged three ways. A question no decision settles goes to the owner through the question tool
+  sets; the descriptor on the definition; and of the spec review of 2026-12-09: (o) only personal data outside the
+  shared repository, (p) a changed default label merged three ways; and of the third review of 2026-12-09: (y) the
+  placement map, (z) the form of references, (ac) where a tailorable module catalog is edited. A question no decision settles goes to the owner through the question tool
   and is recorded in the concept with the owner's answer.
 - Every statement about an external product cites the page it was read at (OTM, the libraries' concepts — linked by
   absolute address into `cuioss/git-document-repository`'s concepts and specifications, per `AGENTS.md`). The library

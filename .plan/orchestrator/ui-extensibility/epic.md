@@ -68,9 +68,10 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
 - **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
   names and its line between code and structure (decisions (i), (j)).
-- **PLAN-18** repository topology (decision (o)) — documents only, ADR: `persons` for personal data, `content` for the
-  configuration, every catalog and the documents; right after PLAN-15, before PLAN-02 and PLAN-03. Building it is a
-  later epic.
+- **PLAN-18** repository placement (decisions (o), (x), (y), (z)) — documents only, ADR: the placement map (each
+  content element to a repository and a path, two repositories by default, the administrator decides), rights per
+  content element, path-scoped human signers, the REST-style form of links and addresses; right after PLAN-15, before
+  PLAN-02 and PLAN-03. Building it is a later epic.
 - **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 and PLAN-18 (shared descriptor, shared files
   `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`); the administration
   views are split off to PLAN-17 (decision (r)). Its
@@ -329,6 +330,73 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   - Owner (2026-12-09, "write it and commit"): written and committed locally only — no ledger landing and no emit
     until the owner's word.
 
+- 2026-12-09 — **Third review: the owner's questioning session** (24 questions in five rounds, the orchestrator's
+  recommendation given with each; accepted unless noted). Decisions (x) to (ai):
+  - **(x) The configuration stays in the shared repository; a human signer is limited to its path** (owner chose this
+    over a repository of its own for the configuration). A configuration administrator's key may sign commits only
+    under the configuration path. A commit signed with such a key that touches another path stops the application
+    reading that repository at the last valid commit, with one `ERROR` naming the commit, as AUN-CONF-4 does for an
+    invalid configuration; an administrator repairs it with a revert. Library requirement **R6** (allowed signers
+    scoped by path). This narrows the second writer of (m) (PLAN-15) and replaces the topology half of (o) (PLAN-18).
+  - **(y) The placement map** (owner: "Why not make it a standard design, saying for each type, there is a path
+    defined and a repo, identified by the name. So, simple Use-Cases can even been implemented by one repo and the
+    admin decides how many repos"; and: "It is a user decision: We are not smarter than the user and decide for him").
+    - One entry per content element (module or document category), plus the configuration area, the organisation
+      catalogs and `persons`; a document type may override its element's entry. Each entry names a repository and a
+      path; the path defaults to the element's id, and overlapping paths are refused. The map is structure in
+      `audit-notary.yaml`, written complete (m); the configuration's own location (remote and path) stays a start
+      setting.
+    - **Default:** two repositories, `persons` and one for everything else (the libraries' default). One repository
+      for everything is the administrator's documented choice: then there is no rotation, an erased entry stays in
+      the history, and the configuration and the erasure dialog say so; the validation accepts it.
+    - **Rights per content element** (and for the configuration area and the catalogs), enforced by the application;
+      a repository keeps its confidentiality class and retention period (AUN-CONF-2). Direct Git access to a
+      repository sees everything in it, so a real boundary needs a repository of its own.
+    - **No yearly incident repositories** (owner asked whether they were needed; they were the concept's design, not
+      a requirement: the report holds no personal details): `isms-incidents-<year>` leaves the default layout, and the
+      open question of how one document type addresses a repository per year is closed. An organisation that wants
+      yearly deletion points incidents at a repository of its own and deletes it as a whole.
+    - **A move** (owner: "The movement is done using [Audit Notary] and can therefore ensure consistency"): changing
+      the placement of an element that holds documents is performed by the application as one operation. Links are
+      unaffected (z); the source keeps its history and stays readable; before the move the administrator is told that
+      the old versions stay in the source's history, so a stricter access or retention applies from the move on.
+      Specified in PLAN-18's ADR, built by the later topology epic.
+  - **(z) One REST-style form for links and web addresses** (owner: "if we follow rest principles we can model it like
+    isms/1234/risk/0815, Then it is uniform and expressive"; "isms/risk/R-042 is ok if it is complete").
+    `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where needed. The first segment is the
+    content element, resolved through the map (y); the parser knows no types, and the element answers "not found"
+    for a type it does not have. The web address has the same form, so `canonical-addresses.json` shrinks to the
+    fixed lenses and the generic rule, and the login's return check uses the same parser; a version stays a query
+    (`?at=`). The path is logical, not the file layout. The owner confirmed the examples
+    `isms-register:risk/R-042` → `isms/risk/R-042`, `samm-assessments:assessment/organisation-2026-h1#sm` →
+    `samm/scope/organisation/assessment/2026-h1/practice/sm`, `team:platform` → `catalogs/team/platform`, a pseudonym
+    `p-…` → `persons/person/p-…`. An element's id is fixed once chosen. Library requirement **R7** (this grammar, and
+    logical aliases mapped to a repository and a path, several sharing one repository). The question of unique
+    document-type ids per repository is withdrawn: the element's path separates them.
+  - **(aa) Names confirmed** (the open part of (j)): the table of PLAN-15 as proposed, with *Darstellung* instead of
+    *Anzeige* for the display descriptor (*Anzeige* also means a notice or an advertisement). PLAN-15 writes them as
+    final.
+  - **(ab) SAMM model texts:** the official original is read-only, checked against the release's copy; a translation
+    may be edited and must keep the original's ids and structure (PLAN-14's structural check, run as validation).
+  - **(ac) A tailorable module catalog** is edited only in its module's configuration view (PLAN-17); the Catalogs
+    lens lists it read-only with "tailored in ‹module›'s configuration" and a link there.
+  - **(ad) Cmd+S / Ctrl+S:** the browser's "save page" is prevented app-wide (PLAN-01); PLAN-12's registry takes over
+    the dialog save key; on a document sheet the key saves only when there are changes and never runs a status act
+    (submit, release).
+  - **(ae) Content language:** `en` or `de` for now, held as a language code and checked by the validation against the
+    variants that exist; any language with a variant of every binding text in use is deferred. The reading aid (the
+    original beside the binding text) is deferred.
+  - **(af) Report language:** recorded with the incident when its report is first generated; a released report keeps
+    it (PLAN-19).
+  - **(ag) PLAN-09's tests accepted:** the mock's consistency test and the browser test; the server-side integration
+    test is named in `testing.adoc` for the plan that builds the draft request on the server.
+  - **(ah) Icons:** the application's closed icon set only; own SVG icons from the configuration are deferred.
+  - **(ai) Sequencing:** PLAN-09 fixes the 404 in today's link format and does not wait for (z); PLAN-03's routing plan
+    builds the new web addresses; stored links change with the later topology epic (they need R7).
+  - Consequences: PLAN-18 is rewritten as the placement-map ADR; PLAN-01, 02, 03, 05, 09, 12, 14, 15, 16, 17 and 19
+    are amended; R6 and R7 are sent to `libraries-iteration-2`'s inbox. No landing and no emit until the owner's word,
+    after the owner has read the diff of the specs.
+
 ## Open Defects
 
 - None.
@@ -338,8 +406,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The library's tag, catalog-listing and person-search contract** (libraries-iteration-2 PLAN-18 to PLAN-20 and the
   requirements sent on 2026-12-08): the REST rows of PLAN-02 are `PROVISIONAL` until the library lands them; re-check
   at each landing of those plans and at PLAN-05's outline.
-- **Catalog repository** — resolved 2026-12-09 by decision (o): every catalog lives in `content`; PLAN-18 writes the
-  topology ADR, PLAN-02 follows it.
+- **Catalog repository** — resolved 2026-12-09 by decision (o), refined by (y): the organisation catalogs live where
+  the placement map puts them (by default in the repository beside `persons`); PLAN-18 writes the ADR, PLAN-02 follows
+  it.
+- **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
+  allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
+  the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing.

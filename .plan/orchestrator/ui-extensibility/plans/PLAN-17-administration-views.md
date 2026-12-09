@@ -38,7 +38,9 @@ its pull request.
        `/settings/configuration`, UC-KND).
    - **One configuration view per content element** (address per element, from the overview):
      - a module's view holds its module parts (used, shown, off), its module settings, its display descriptor and the
-       catalogs it offers for tailoring, from the module's declaration in the registry (PLAN-03). The plan decides how
+       catalogs it offers for tailoring — the only place they are edited; the Catalogs lens lists them read-only and
+       links here (owner, 2026-12-09, decision (ac)) — from the module's declaration in the registry (PLAN-03). The
+       plan decides how
        far the form is generated from the declared settings and where a module adds a section of its own in code;
      - SAMM's view holds the pinned model versions and the tailoring section exactly as PLAN-16 states it (the business
        functions with their security practices, each with a switch; the maximum achievable; that open assessments
@@ -52,11 +54,13 @@ its pull request.
      the administrator in its trailers, step-up when it is on, an overtaken save refused and offered again on the new
      state.
    - **The configuration page** `/settings/configuration` keeps the installation's own settings (repositories, rights,
-     step-up, the content language of PLAN-14 and the rest of `audit-notary.yaml`) and the history of the whole
+     step-up, the content language of PLAN-14, the placement map of PLAN-18 — with the notice, when one repository
+     also holds `persons`, that an erased entry stays in its history (decision (y)) — and the rest of
+     `audit-notary.yaml`) and the history of the whole
      configuration; the plan states the boundary between it and the new views.
    - **Rights:** the switches and the modules' views need `administer-configuration`; whether `administer-categories`
      opens a document category's view (it permits changes under `categories/` only, AUN-CONF-5) is the plan's to state,
-     under the rights PLAN-18 decided.
+     under the rights PLAN-18 decided (granted per content element, decision (y)).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
 2. **Requirements and use cases.** AUN-WEB for the administration views (their addresses in AUN-WEB-3's list, their
@@ -83,8 +87,8 @@ its pull request.
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
   `/audit-notary-design` and `doc/concepts/visual-design.adoc` before drawing a view: the wireframes use the app's
   page templates and components.
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (i), (m), (n) and the spec review's (o), (r)
-  and (s) of 2026-12-09). The terms are PLAN-15's, the settings and parts PLAN-03's, the tailoring PLAN-16's, the
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (i), (m), (n), the spec review's (o), (r)
+  and (s), and the third review's (y) and (ac) of 2026-12-09). The terms are PLAN-15's, the settings and parts PLAN-03's, the tailoring PLAN-16's, the
   repositories and rights PLAN-18's, all as merged; this plan adds no setting, part or term. A question no decision
   settles goes to the owner through the question tool, and the concept records the answer.
 - Every `/api/v1` request is a row of `rest-api.adoc` marked `SPECIFIED` or `PROVISIONAL`.

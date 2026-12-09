@@ -35,9 +35,9 @@ is answered.
    - `doc/specification/category-incident-reports.adoc` (AUN-IR-1, the generated `report.adoc`): the report is generated
      in the content language. Because AUN-IR-1 requires the generation to be reproducible ("a CI check must fail when
      the committed `report.adoc` differs from a fresh generation"), the plan states which language a regeneration uses
-     when the content language has changed since — proposed: the language is recorded with the incident when its
-     report is first generated and a released report keeps it — and puts the choice to the owner through the question
-     tool with that recommendation.
+     when the content language has changed since, as the owner decided (2026-12-09, decision (af)): the language is
+     recorded with the incident when its report is first generated, a regeneration uses the recorded language, and a
+     released report keeps it.
    - Texts a user wrote (titles, narrative fragments, notes) stay as written; only the generated parts follow the
      content language. A value of a module catalog or `enum` is shown with its label in the content language (the
      labels are structure, PLAN-02 / PLAN-06); where PLAN-06 has not landed yet, the plan names the raw values the

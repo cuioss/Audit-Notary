@@ -115,8 +115,9 @@ implementation plans are cut from the concept and staged by the orchestrator aft
        administrator reading the repository sees everything that can be changed; and it shows what removing an entry
        and what a release's migration do to that file.
    - **The document category's entry.** One per document category (and, where the concept finds it needed, per document type):
-     - `id`: the first path segment of its addresses, fixed once chosen, because a rename breaks bookmarks. Reserved:
-       every fixed lens's segment, every module's segment, `categories`, `directory`, `login`, `signed-out`,
+     - `id`: the first path segment of its addresses, fixed once chosen, because a rename breaks bookmarks and every link
+       to the category's documents (decision (z): the id is their first segment). Reserved: every fixed lens's segment,
+       every module's segment, `categories`, `catalogs`, `persons`, `directory`, `login`, `signed-out`,
        `login-problem`, `welcome`, `api`.
      - The category it shows, and its display descriptor.
      - Its view is always the generic documents view: a document category does not choose a view.
@@ -140,27 +141,33 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      - its section on the settings page.
      A configuration that names an unknown module, or sets a module setting or part the module does not declare, is refused by the
      validation, never at run time.
-   - **Addresses.** How `canonical-addresses.json` (shared with the server) follows the configuration: the module
-     segments are fixed; the document categories' first segments vary. Either the server generates the file from the active
-     configuration, or a static grammar has a variable first segment: the concept decides, with the login-return check
-     (`checkReturn`) in view. One canonical address per object stays (AUN-WEB-3). The concept also says what happens to
-     a bookmark when a module is switched off or a document category is removed.
+   - **Addresses** (owner, 2026-12-09, decision (z); the form is PLAN-18's ADR): one REST-style form for links and web
+     addresses, `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where needed — for example
+     `/samm/scope/shop/assessment/2026-q4` and `/isms/risk/R-042`; a version stays a query (`?at=`). The first segment is
+     a fixed lens, a module or a document category; one generic parser reads every address and knows no types, and
+     the element answers "not found" for a type it does not have. `canonical-addresses.json` (shared with the server)
+     shrinks to the fixed lenses and the generic rule, and the login-return check (`checkReturn`) uses the same parser.
+     The concept rewrites AUN-WEB-3 to this form (one canonical address per object stays) and says what happens to a
+     bookmark when a module is switched off or a document category is removed. Today's addresses change with the
+     routing plan cut from this concept; no installation exists yet, so no bookmark of a user breaks.
    - **The rail, the phone bar and the search.** `NavRail`, `BottomBar` (first four, the rest behind *More*) and the
      command palette (it lists every rail item) read the fixed lenses, the switched-on modules and the document categories.
      The rail's tooltip becomes the descriptor's description through the kit's tooltip: PLAN-11 builds it, and this
      concept uses it and defines no second one.
-   - **Rights.** An entry, module or document category, is shown only to a user who may read its category's repository (the
-     rule today's lenses follow; the concept cites where it is stated). The rights of the administration views are
-     PLAN-17's.
+   - **Rights.** An entry, module or document category, is shown only to a user who may read that content element:
+     rights are granted per content element and enforced by the application (owner, 2026-12-09, decision (y); PLAN-18
+     states it), no longer per repository. The rights of the administration views are PLAN-17's.
    - **Icons.** The closed icon set of `web-app/src/lib/icons/uiIcons.ts`; an unknown name is a validation error;
-     adding an icon is a code change. Whether a configuration repository may ship its own SVG icons is an open question
-     of the concept (CSP `img-src`, AUN-WEB-8).
+     adding an icon is a code change. Own SVG icons shipped by the configuration are a deferred extension (owner,
+     2026-12-09, decision (ah)); the concept lists it with its questions (cleaning the SVG, CSP `img-src`, AUN-WEB-8).
    - **Implementation order**: a closing section listing the implementation plans the orchestrator will stage, each
      under 100 files and split by layer (mock and REST first, then UI, documentation and skill separate: the owner's
      rule of 2026-11-25). The plan proposes; the orchestrator stages. For example:
      1. the configuration format (order file, module switch, module parts and settings, document-category descriptor),
         its validation, the defaults written on switching on, and the mock serving all of it as configuration data;
-     2. the shell and the routing from fixed lenses, modules and document categories;
+     2. the shell and the routing from fixed lenses, modules and document categories, with the address form of
+        decision (z) (the generic parser, `canonical-addresses.json` reduced, `checkReturn`); stored links change later,
+        with the topology epic (decision (ai));
      3. to 5. the administration views — the overview, the frame with one configuration view per module, the
         document category's view — as PLAN-17 describes them; PLAN-17 proposes their split, and this list names them
         only so the order is complete.
@@ -204,8 +211,8 @@ implementation plans are cut from the concept and staged by the orchestrator aft
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
   `/audit-notary-design` and `doc/concepts/visual-design.adoc` before writing about the rail, the tooltip, icons or the
   administration views.
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k), (l) and (m) of 2026-12-09, and the spec
-  review's (o), (p) and (r) of 2026-12-09; (b) is replaced by (h); (n), the administration views, is PLAN-17's since
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k), (l) and (m) of 2026-12-09, the spec
+  review's (o), (p) and (r), and the third review's (y), (z), (ac), (ah) and (ai) of 2026-12-09; (b) is replaced by (h); (n), the administration views, is PLAN-17's since
   the split (r); the names are PLAN-15's as merged). A question no decision settles goes to the owner through the question tool, and the concept
   records the answer.
 - **No invented module setting or part.** Every setting and part a module declares is read from its specification or
