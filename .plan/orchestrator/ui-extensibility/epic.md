@@ -72,7 +72,10 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
 - **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key).
 - **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
-- **PLAN-14** SAMM model in German — independent; an own translation (owner, 2026-12-08), verified with the browser.
+- **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
+  (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser.
+- **PLAN-16** SAMM tailoring concept (decision (k)) — documents only, after PLAN-03 (the module-settings format); its
+  implementation plans are cut once the owner has reviewed it.
 - **Library side.** The tags, the catalog listing and the person search come from `libraries-iteration-2` PLAN-18 to
   PLAN-20 (not landed on 2026-12-08). The UI plans build against the mock with the shapes those specs decided; the
   gaps found here went to that epic's inbox (Decisions, 2026-12-08).
@@ -153,7 +156,8 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   - **No hidden default:** switching a module on writes its structure with defaults into the repository; a release that
     adds a setting writes it as a migration.
   - **Shown is not computed:** hiding a part does not change a module's computation unless the module states it; SAMM's
-    scores keep the whole model (SAMM core team's advice, cited in `doc/concepts/category-samm.adoc`).
+    scores keep the whole model (SAMM core team's advice, cited in `doc/concepts/category-samm.adoc`). [For parts
+    SAMM's tailoring leaves out, see (k): proposed, the formula stays and a left-out question counts as not performed.]
   - **Consequences:**
     - PLAN-15 is staged (documents only: ADR, terms page, AUN-GEN-1 moved there from PLAN-03, and the inventory of
       structure held in code today) and runs before PLAN-02 and PLAN-03.
@@ -173,6 +177,41 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   - Retired: *delivered category* becomes *module*; *custom category* becomes *document category*; this epic's *content
     type* and *configured aspect* become *document category* and *module setting*. *Bereich* is avoided, because it is
     SAMM's scope.
+  - Added with (k) and (l): *tailoring* (Zuschnitt), *user language* (Benutzersprache), *content language*
+    (Inhaltssprache), *binding text* (verbindlicher Text). SAMM's own parts keep SAMM's names (business function /
+    Geschäftsfunktion, practice / Praxis, stream / Strang, question / Frage); *module* never names a part of SAMM.
+- 2026-12-09 — **(k) SAMM tailoring** (owner): "SAMM consists of a number of modules and practices. Not every
+  organization needs the full-blown catalogue. So we need a way to disable certain modules and / or practices (the
+  actual questions)." The owner's "modules" of SAMM are its business functions.
+  - **Settled by the owner:** an installation can leave out business functions, practices and single questions of the
+    SAMM model. The tailoring is structure of the SAMM module, in the `configuration` repository (decision (i)); a
+    left-out part is neither shown nor asked.
+  - **Proposed by the orchestrator, for the owner to confirm** (the scoring rule; it replaces the bullet "shown is not
+    computed: SAMM's scores keep the whole model" of (i) for left-out parts):
+    - the toolbox formula stays unchanged (AUN-SAMM-5); a left-out question counts as *not performed* (0.0), the
+      SAMM core team's advice for work an organisation chooses not to do (SAMM blog, 2023-02-28, "The Not Applicable
+      Question"), and its target is 0, the core team's way of marking a stream that does not matter (SAMM blog,
+      2025-01-21, "Percent to Target and Progress to Date");
+    - beside each score the views show the maximum achievable under the tailoring, as the 2023 post recommends;
+    - every assessment records the tailoring it was taken with, as it records its model version, so released
+      assessments stay readable when the tailoring changes;
+    - rejected: averaging only over the parts in use. It changes the formula, and the SAMM core team says changed
+      scores no longer compare with other assessments or the benchmark (2023 post).
+  - **Consequences:** PLAN-16 is staged (the SAMM tailoring concept, documents only; it runs after PLAN-03, whose
+    module-settings format it uses). PLAN-03 names the tailoring as an owner-given SAMM module setting; PLAN-15 adds
+    the term and replaces "shown is not computed" for SAMM with the rule above, as proposed.
+- 2026-12-09 — **(l) User language and content language** (owner): "we need to differentiate (configure) between user
+  language and content language. Although a user is English speaking, the actual rules must be presented in the
+  judicial language, e.g. German in a German company."
+  - **User language:** the language of the interface, per user (`GET /api/v1/messages?lang=`, AUN-WEB-7).
+  - **Content language:** the binding language of the installation, a setting of structure in the `configuration`
+    repository (decision (i)). Every *binding text* is shown in it whatever the user language: the texts that state
+    what the organisation is measured against or bound by — first of all the SAMM model's questions, answer options
+    and quality criteria. The interface around them stays in the user language.
+  - **Consequences:** PLAN-14 serves the SAMM model in the content language, not in the interface's, adds the setting,
+    and marks binding texts with their language for assistive technology; it now runs after PLAN-15, which defines
+    the terms and the rule for what is binding. The incident report's English text (an earlier decision) is listed as
+    a candidate for the content language, not changed.
 
 ## Open Defects
 

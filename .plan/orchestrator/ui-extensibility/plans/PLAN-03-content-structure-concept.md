@@ -91,16 +91,22 @@ implementation plans are cut from the concept and staged by the orchestrator aft
        - the catalogs the module offers for tailoring (PLAN-02).
      - **Per module:** the concept builds the inventory from the module's specification (`category-*.adoc`) and the
        mock at its base, and states each module setting with its default.
-       - Known candidates: SAMM's pinned model versions (`samm.yaml` `models`, `category-samm.adoc:27`) and the language
-         of the model (PLAN-14); the deadlines and channels of incident notification; the risk scale and treatments of
-         ISMS.
+       - **Given by the owner (2026-12-09):** SAMM's tailoring, the business functions, practices and questions an
+         installation leaves out (decision (k)). The concept places it among SAMM's module settings and its files; its
+         rules (scores, targets, the assessment's record of it, comparison) are PLAN-16's, which runs after this plan.
+       - **Not a module setting:** the content language (decision (l)) is one setting of the installation, which
+         PLAN-14 adds; the concept shows where it sits beside the module settings and does not repeat it per module.
+       - Known candidates: SAMM's pinned model versions (`samm.yaml` `models`, `category-samm.adoc:27`) and their
+         language variants (PLAN-14); the deadlines and channels of incident notification; the risk scale and
+         treatments of ISMS.
        - These candidates are leads. The concept reads each one before naming it, and a candidate no specification
          states goes to the owner as a question.
      - **What a module does not let an installation set**, and why: the ids of the values its logic turns on (PLAN-02:
        the ids are code, their labels are structure), its document types' schemas and workflows (a change is a
        release).
-     - **Shown is not computed** (PLAN-15): hiding a part changes what is displayed, not what the module computes,
-       unless the module states otherwise. SAMM's scores stay over the whole model.
+     - **Hidden is not computed; left out is declared** (PLAN-15): hiding a part changes what is displayed, not what
+       the module computes. A part left out of use changes what is asked, and the module states how its computation
+       treats it; for SAMM that is PLAN-16's (decision (k)).
      - **No hidden default** (PLAN-15): switching a module on writes its settings with their defaults into the
        repository by the mechanism PLAN-15's ADR decides; the concept shows the files a switched-on module leaves in
        the repository.
@@ -195,11 +201,12 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
   `/audit-notary-design` and `doc/concepts/visual-design.adoc` before writing about the rail, the tooltip or icons.
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h) and (i) of 2026-12-09; (b) is
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k) and (l) of 2026-12-09; (b) is
   replaced by (h); the names are PLAN-15's as merged). A question no decision settles goes to the owner through the question tool, and the concept
   records the answer.
 - **No invented module setting or part.** Every setting and part a module declares is read from its specification or
-  the mock at the plan's base, or is put to the owner; the concept names the source of each.
+  the mock at the plan's base, is given by the owner (SAMM's tailoring, decision (k)), or is put to the owner; the
+  concept names the source of each.
 - **No structure in code.** The design leaves no switch, setting, selection, label, icon, group or order in code or in
   a text file of the release beyond the default a module writes on switching on (PLAN-15).
 - **The display descriptor is PLAN-02's.** This plan cites it and does not define a second one.
@@ -281,8 +288,9 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - Overlaps with: PLAN-02 and PLAN-15 (shared pages, the four module specifications among them; it runs after both).
 - Adjacent to: PLAN-11 (the kit's tooltip, which the rail uses) — cited, not waited for; the implementation plans cut
   from this concept run after PLAN-11.
-- Adjacent to: PLAN-14 (the SAMM model's language variants, structure of the SAMM module) — cited; the concept names
-  the language as a module setting only if PLAN-14 makes it one.
+- Adjacent to: PLAN-14 (the SAMM model's language variants, structure of the SAMM module, and the installation's
+  content language, decision (l)) — cited, not waited for.
+- Adjacent to: PLAN-16 (SAMM tailoring concept) — runs after this plan and uses its module-settings format.
 - Adjacent to: the shell code (`web-app/src/lib/shell/`, `routes.ts`, `AppRouter.svelte`) — NOT touched here; the
   implementation plans staged after this one touch it.
 

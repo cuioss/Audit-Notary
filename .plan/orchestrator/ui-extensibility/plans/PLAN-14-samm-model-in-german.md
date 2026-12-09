@@ -1,4 +1,4 @@
-# PLAN-14: The SAMM model in German as well as English, served in the user's language; no other mixed texts
+# PLAN-14: The SAMM model in German as well as English, shown in the installation's content language; no other mixed texts
 
 epic: ui-extensibility
 workstream: WS-08
@@ -30,16 +30,36 @@ recipes already have (`?lang=`, `api/client.ts:894-903`, `rest-api.adoc` from li
 interface shows the SAMM model in German and the English one in English, and a sweep of every lens in both languages
 finds no other reference text in the wrong language.
 
+**Owner decision (2026-12-09), changing the above** (`epic.md` § Decisions (l)): "we need to differentiate (configure)
+between user language and content language. Although a user is English speaking, the actual rules must be presented in
+the judicial language, e.g. German in a German company." So the SAMM model is not served in the interface's language:
+it is a *binding text* (PLAN-15's term) and is shown in the installation's *content language*, a setting of structure
+in the `configuration` repository (decision (i)), whatever the *user language* is. The interface around it (headings,
+buttons, help) stays in the user language. After this plan an English-speaking user of a German installation reads the
+SAMM questions, answer options and quality criteria in German inside an English interface, and a German-speaking user
+of an English installation the reverse.
+
 ## Deliverables
 
-1. **The request learns the language.** `GET /api/v1/samm/models/{version}` takes `lang` (`en`, `de`; English when the
-   model has no text in the language asked for, as the recipes do — `rest-api.adoc` around line 3314) — the row
-   updated (`PROVISIONAL`) BEFORE the mock and the app use it; the app asks in the interface's language and reads the
-   model again when the language changes (`getSammModel`, the SAMM store `samm/store.ts`); the stored answers are ids and
-   do not change. `doc/specification/category-samm.adoc` states where the language variants of a pinned model version
-   live (AUN-SAMM-1: `samm.yaml` pins the versions): as structure, in the `configuration` repository beside `samm.yaml`
-   (owner, 2026-12-09, decision (i)), never in the release. It also states that a variant must carry exactly the ids of
-   the original.
+1. **The content language and the model request.**
+   - **The setting.** `audit-notary.yaml` gains the content language (`en` or `de`; the key's name is the plan's) in
+     `doc/specification/configuration.adoc` (AUN-CONF-1) and its schema. It is structure: written with its default by
+     the migration PLAN-15's ADR decides (no hidden default), shown and edited on the configuration page, and checked
+     by the validation (a language no pinned model version has a variant in is refused). The default the migration
+     writes is the plan's to propose; the pull request names it for the owner.
+   - **The request.** `GET /api/v1/samm/models/{version}` answers in the content language and names the language of
+     its texts in the response; the interface's language does not change it. The row in `rest-api.adoc` is updated
+     (`PROVISIONAL`) BEFORE the mock and the app use it. A parameter to read another variant (a reading aid for a user
+     of another language) is NOT added; the plan lists it as an open question for the owner.
+   - **The app** reads the model once per content language (`getSammModel`, the SAMM store `samm/store.ts`) and no
+     longer re-reads it when the user changes the interface language; the stored answers are ids and do not change.
+     Every element that shows a binding text carries the content language as its `lang` attribute when it differs from
+     the interface's, so that assistive technology reads it in the right language (WCAG 2.2, Success Criterion 3.1.2
+     _Language of Parts_; the plan cites the page it read).
+   - **Where the variants live.** `doc/specification/category-samm.adoc` states where the language variants of a
+     pinned model version live (AUN-SAMM-1: `samm.yaml` pins the versions): as structure, in the `configuration`
+     repository beside `samm.yaml` (owner, 2026-12-09, decision (i)), never in the release. It also states that a
+     variant must carry exactly the ids of the original, and that the model is shown in the content language.
    - Skills: pm-dev-frontend:javascript, pm-dev-java:java-core
    - Persona: implementer
 2. **The German model.** `samm-model-v2.2.0.de.json` (the name is the plan's) beside the English file, with the same
@@ -60,10 +80,14 @@ finds no other reference text in the wrong language.
    - Persona: module-tester
 4. **The sweep for other mixed texts, with the browser.** With the scenario mock running, the plan walks every lens and
    its main sheets in German and in English through the browser MCP (Claude in Chrome; the owner's "verify using MCP")
-   and lists every text in the wrong language. Each is classified: reference data the app ships (the SAMM model, the
+   and lists every text in the wrong language, in both content languages: with the content language German, the
+   binding texts are German in both interfaces and the rest follows the interface; with English, the reverse. Each
+   reference text is first classified as *binding* or *interface* by PLAN-15's test, and the table records the class.
+   Each mixed text is then classified: reference data the app ships (the SAMM model, the
    threat recipes, the delivered categories' texts and messages, the mock's catalog and category fixtures) is fixed in
    its data in both languages; a text a user wrote (a title, a note, an incident) stays as written; the incident report
-   stays English (owner's earlier decision, said on the page); catalog entry names per language are WS-02's (PLAN-05) and
+   stays English (owner's earlier decision, said on the page; the table lists it as a candidate for the content
+   language, for the owner, and does not change it); catalog entry names per language are WS-02's (PLAN-05) and
    are named, not fixed here. Screenshots of the SAMM practice sheet and assessment in both languages, before and after,
    are in the pull request, with the sweep's table.
    - Skills: pm-documents:ref-documentation
@@ -77,16 +101,19 @@ finds no other reference text in the wrong language.
 ## Standing Constraints
 
 - **No integration test** (owner, 2026-12-08); verification is the browser sweep through the MCP and the structural
-  data check of deliverable 3. Unit tests that the app asks with `lang` and re-reads on a language change are code
-  tests and are written.
+  data check of deliverable 3. Unit tests that the app reads the model in the content language, does not re-read it
+  when the interface language changes, and sets `lang` on binding texts are code tests and are written.
 - **Licence:** both model files stay CC BY-SA 4.0 with their notices; nothing of the model text is copied into a file
   under the repository's own licence (no model text in `messages_*.properties`).
 - Every statement about OWASP SAMM, its licence and its translations cites the page it was read at.
 - German written for readers, one term per concept (the glossary), the app's tone (the design skill's copy rules) where
   the model's wording leaves room; the meaning of a question or an answer option is never changed — when in doubt the
   English sense wins, and the place is listed for the owner.
-- **Design skill** (`/audit-notary-design`) only if a view changes beyond reading the language; the SAMM views' texts
-  that are the app's own stay in the catalogues.
+- **Design skill** (`/audit-notary-design`) for the content-language field on the configuration page (its rules, the
+  checklist and the screenshot critique), and for any SAMM view that changes beyond reading the language; the SAMM
+  views' texts that are the app's own stay in the catalogues.
+- **The terms are PLAN-15's** (user language, content language, binding text) and its test for a binding text; this
+  plan applies them and adds none.
 - No dependency. At most 100 files in the pull request. Builds through the registered build server.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on; the plan hands the pull request to
   the merge queue only when the checks are green, no thread is open and `coderabbit` has reviewed THE HEAD THAT IS
@@ -98,10 +125,13 @@ finds no other reference text in the wrong language.
 
 ## Done when
 
-- In the German interface the SAMM lens shows no English model text, and in the English one no German (the browser
-  sweep's screenshots and table in the pull request).
-- The structural check of deliverable 3 passes; the app's `lang` tests fail at `9a4ceb5` (the request has no language)
-  and pass at the head.
+- With the content language German, the SAMM lens shows the model in German in the German AND the English interface;
+  with English, in English in both; the interface around it follows the user language (the browser sweep's screenshots
+  of the four combinations and its table in the pull request).
+- The content language is in `audit-notary.yaml`, its schema and `configuration.adoc`, written by the migration with
+  its default, editable on the configuration page, and a language without a model variant is refused.
+- The structural check of deliverable 3 passes; the app's content-language tests fail at the plan's base (the model
+  follows no content language) and pass at the head.
 - The sweep table lists every mixed text found with its outcome; none of the reference-data rows is left open.
 - The glossary and the NOTICE of the German file are in the pull request.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
@@ -117,6 +147,12 @@ finds no other reference text in the wrong language.
 - OBSERVED (2026-12-08, GitHub API): the repositories of the `owaspsamm` organisation include `i18n-NL`, `i18n-FR`,
   `i18n-IT`, `i18n-CS`, `i18n-RU`, `i18n-pt-BR`, `i18n-es-ES`, `i18n-zh-TW` and no German one; `owaspsamm/core`
   `crowdin.yml` maps `/model/**/*.yml` to `/%two_letters_code%/%original_file_name%`.
+- OBSERVED: the interface language comes from `GET /api/v1/messages?lang=en|de`, cached per application version in
+  `src/lib/i18n` (`doc/specification/web-app.adoc`, AUN-WEB-7, read at `790da05`); `audit-notary.yaml`'s top-level
+  keys have no language (`doc/specification/configuration.adoc` from line 67, read at `790da05`).
+- HYPOTHESIS: the bundled schema `audit-notary.schema.json` that `configuration.adoc` names is not in the repository
+  yet (a search at `790da05` found none) — the plan updates the specification and whatever the configuration page's
+  model reads (`web-app/src/lib/configuration/model.ts`) (verify-at-outline).
 - HYPOTHESIS: the threat recipes and the delivered categories' message files already hold German texts, so the sweep
   finds the mix mainly in the SAMM model — confirm in the sweep (verify-at-outline).
 - Verify-first clause: the plan re-checks for an official German SAMM translation at its start (an `i18n-DE` repository
@@ -130,6 +166,13 @@ finds no other reference text in the wrong language.
 - OBSERVED: `web-mock/src/main/resources/scenarios/workshop.json`
 - HYPOTHESIS: `web-mock/src/main/resources/scenarios/` (verify-at-outline: every scenario that answers the model request)
 - HYPOTHESIS: `web-mock/src/test/java/de/cuioss/notary/audit/mock/SammModelVariantsTest.java` (verify-at-outline: new file)
+- OBSERVED: `doc/specification/configuration.adoc`
+- OBSERVED: `web-app/src/lib/configuration/model.ts`
+- OBSERVED: `web-app/src/lib/configuration/model.test.ts`
+- HYPOTHESIS: `web-app/src/lib/views/configuration/ConfigurationView.svelte` (verify-at-outline: the section the field joins)
+- OBSERVED: `web-mock/src/main/resources/scenarios/config-admin.json`
+- OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` [append]
+- OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties` [append]
 - OBSERVED: `web-app/src/lib/api/client.ts`
 - OBSERVED: `web-app/src/lib/api/client.test.ts`
 - OBSERVED: `web-app/src/lib/samm/store.ts`
@@ -140,16 +183,19 @@ finds no other reference text in the wrong language.
 
 ## Dependencies and Sequencing
 
-- Depends on: none
+- Depends on: PLAN-15
 - Overlaps with: PLAN-05 (catalog names per language — named, not fixed here), PLAN-04 (`api/client.ts`,
   `client.test.ts`) — the gate decides.
 - Adjacent to: the library requirement R2 (catalog entry names per language), sent 2026-12-08.
-- Adjacent to: PLAN-03 (the SAMM module's settings; the model's language may become one). Not waited for: this plan
-  serves both languages, and PLAN-03's concept decides whether an installation chooses among them.
-- Adjacent to: PLAN-15 (code and structure). The pinned model versions and their language variants are structure of
-  the SAMM module: `category-samm.adoc` states they live in the `configuration` repository beside `samm.yaml`, and the
-  mock's two files stand for that repository's data. Not waited for: the statement follows decision (i) of
-  2026-12-09, and PLAN-15 cites it.
+- Adjacent to: PLAN-15 (code and structure, the terms). This plan uses its terms *user language*, *content language*
+  and *binding text*, its test for a binding text and its migration mechanism (no hidden default), so it runs after
+  it. The pinned model versions and their language variants are structure of the SAMM module: `category-samm.adoc`
+  states they live in the `configuration` repository beside `samm.yaml`, and the mock's two files stand for that
+  repository's data.
+- Adjacent to: PLAN-03 (the module settings). The content language is a setting of the installation, not of a module
+  (decision (l)); PLAN-03's concept shows where it sits and does not repeat it. Not waited for.
+- Adjacent to: PLAN-16 (SAMM tailoring concept): touches `category-samm.adoc` after this plan; it does not change how
+  the model's language is chosen.
 
 ## Hand-Off Command
 

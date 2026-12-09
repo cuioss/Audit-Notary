@@ -15,6 +15,12 @@ data-driven structure. The latter must always be managed in the repository, e.g.
 which of the modules / elements are actually used / displayed. Consider this carefully. Beside that: define a clear
 naming for the different types if not already happened."
 
+Later the same day the owner added two things this plan's line and names must hold (`epic.md` § Decisions (k), (l)):
+SAMM tailoring — "not every organization needs the full-blown catalogue. So we need a way to disable certain modules
+and / or practices (the actual questions)" — and two languages — "differentiate (configure) between user language and
+content language. Although a user is English speaking, the actual rules must be presented in the judicial language,
+e.g. German in a German company."
+
 ADR-0006 already moved the organisation's policy (repositories, rights, the switched-on categories) out of the mounted
 file into the `configuration` repository, written only by the application. It does not yet say where the line runs
 between the application's code and the structure the configuration decides, and the code holds structure today: the
@@ -47,7 +53,9 @@ either.
        - every display descriptor (label and description per language, icon, colour), the labels of a module's values
          among them;
        - the rail's groups and order;
-       - SAMM's pinned model versions and their language variants.
+       - SAMM's pinned model versions and their language variants;
+       - SAMM's tailoring: the business functions, practices and questions an installation leaves out (decision (k));
+       - the content language (decision (l)).
    - **Structure is always in the repository.** Structure lives only in the `configuration` repository: written by the
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
      constant of the code, in a text file of the release, in a mounted file, in the browser or in a store beside Git
@@ -58,11 +66,20 @@ either.
      - A release that adds a module setting writes it with its default, as a migration tied to the application version
        each configuration carries (ADR-0006).
      - The ADR decides the mechanism. If two mechanisms remain, the choice goes to the owner through the question tool.
-   - **Shown is not computed.** A module setting that hides a part does not change what the module computes unless the
-     module states it. In particular, SAMM's scores keep the whole model: the SAMM core team advises against changing
-     the calculation for activities declared not applicable (`doc/concepts/category-samm.adoc`, the paragraph on
-     scores, citing the SAMM blog of 2023-02-28; AUN-SAMM-5). The ADR states it for SAMM and leaves the other modules
-     to PLAN-03's inventory.
+   - **Hidden is not computed; left out is declared.** A module setting that only hides a part does not change what the
+     module computes. A setting that leaves a part out of use (SAMM's tailoring) changes what is asked, and the module
+     states how its computation treats the part. For SAMM the ADR states the rule of decision (k) as the owner confirmed
+     it (proposed: the toolbox formula of AUN-SAMM-5 unchanged; a left-out question counts as not performed and has a
+     target of 0; the maximum achievable is shown beside the score; each assessment records its tailoring), citing the
+     SAMM blog posts of 2023-02-28 and 2025-01-21 that `epic.md` § (k) names, and leaves the details to PLAN-16. If
+     the owner has not confirmed (k)'s rule when this plan runs, the ADR states only the principle and names PLAN-16.
+     The other modules are left to PLAN-03's inventory.
+   - **Two languages.** The *user language* is the interface's, chosen per user (AUN-WEB-7). The *content language*
+     is the installation's binding language and is structure. A *binding text* — a text that states what the
+     organisation is measured against or bound by, first of all the SAMM model's questions, answer options and quality
+     criteria — is shown in the content language whatever the user language; the interface around it stays in the
+     user language. The ADR states the test for *binding* and lists the classes of text known to be binding; the
+     classification of each class of reference text is PLAN-14's sweep.
    - **Alternatives considered:**
      - defaults in code with only the deviations in the repository, rejected because the structure in use would not be
        readable from the repository (owner, 2026-12-09: "must always be managed in the repository");
@@ -93,6 +110,14 @@ either.
      | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | structure |
      | Display descriptor | Anzeige | Label and description per language (the description is the tooltip), icon, colour | structure |
      | Rail group | Gruppe | A heading of the rail that holds content elements | structure |
+     | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions, practices, questions) | structure |
+     | User language | Benutzersprache | The language of the interface, chosen per user | the user's choice |
+     | Content language | Inhaltssprache | The installation's binding language, in which every binding text is shown | structure |
+     | Binding text | verbindlicher Text | A text that states what the organisation is measured against or bound by (SAMM's questions, answer options, quality criteria) | the module's reference data |
+
+   - **SAMM keeps SAMM's names** for its own parts: business function (Geschäftsfunktion), practice (Praxis), stream
+     (Strang), question (Frage), as `messages_de.properties` already has them. *Module* never names a part of SAMM,
+     though the owner's message of 2026-12-09 called the business functions "modules"; the terms page says so.
 
    - **Words retired**, each with its replacement:
      - *delivered category* becomes *module*, where it means the capability;
@@ -131,7 +156,7 @@ either.
    - the value-set constants of `api/types.ts`: PLAN-06;
    - the catalog list `CATALOGS`: PLAN-05;
    - the modules' texts and descriptors in the release: PLAN-03;
-   - the SAMM model files: PLAN-14;
+   - the SAMM model files, and the model's language taken from the interface (`getSammModel`, `api/client.ts`): PLAN-14;
    - the mock's literal tables, among them the risk-draft table: PLAN-09;
    - what the search finds beyond these: a row with no plan, which the orchestrator stages.
 
@@ -144,9 +169,12 @@ either.
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h) and (i) of 2026-12-09). The names of (j)
-  are a proposal: the owner confirms or changes them in the pull request, and the plan applies the answer everywhere it
-  wrote them. A question no decision settles goes to the owner through the question tool.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k) and (l) of 2026-12-09).
+  - The names of (j), with those added by (k) and (l), are a proposal: the owner confirms or changes them in the pull
+    request, and the plan applies the answer everywhere it wrote them.
+  - (k)'s scoring rule is applied as `epic.md` records it at the plan's start: confirmed, it is stated; still
+    proposed, only the principle is stated (deliverable 1).
+  - A question no decision settles goes to the owner through the question tool.
 - Every statement about an external product cites the page it was read at; the libraries are linked by absolute
   address into `cuioss/git-document-repository`'s concepts and specifications (`AGENTS.md`).
 - At most 100 files in the pull request (the plan changes about 15). Builds through the registered build server.
@@ -162,7 +190,8 @@ either.
 ## Done when
 
 - The ADR states the four places, the rule for the line with both lists, "structure is always in the repository", "no
-  hidden default" with its mechanism, "shown is not computed" for SAMM, and both rejected alternatives.
+  hidden default" with its mechanism, "hidden is not computed; left out is declared" with SAMM's rule as the owner
+  confirmed it, the two languages with the test for a binding text, and both rejected alternatives.
 - The terms page holds every term of deliverable 2 with the owner's confirmed names, and `doc/README.adoc` and
   `AGENTS.md` § Naming link it.
 - AUN-GEN-1 is rewritten, the new AUN-GEN requirement exists, and a search of `doc/` finds *delivered category* and
@@ -214,6 +243,8 @@ either.
 - Depends on: none
 - Overlaps with: PLAN-02 and PLAN-03 (shared pages: `doc/concepts/web-app.adoc`, `architecture-and-modules.adoc`,
   `configuration.adoc`, `09-categories.adoc`); both run after this plan and use its names.
+- Adjacent to: PLAN-14 (runs after this plan: it uses the content language and the test for a binding text) and
+  PLAN-16 (the SAMM tailoring concept, after PLAN-03: it details the rule this ADR states).
 - Adjacent to: PLAN-05, PLAN-06, PLAN-09, PLAN-14: the inventory names them as the plans that move structure out of
   code. Cited, not waited for.
 
