@@ -10,7 +10,8 @@ import {
   clearAnnouncements,
 } from '../shell/announcer.svelte';
 import LiveRegions from '../shell/LiveRegions.svelte';
-import { dialogName } from '../test/dialogs';
+import { dialogName, openDialogsNamed } from '../test/dialogs';
+import DialogWithSaveAct from '../test/DialogWithSaveAct.svelte';
 import { textSnippet } from '../test/snippets';
 import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import Button from './Button.svelte';
@@ -977,6 +978,291 @@ describe('Dialog', () => {
     announce('Saved for you at 09:51');
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Saved for you at 09:51']));
     clearAnnouncements();
+  });
+
+  describe('the save key and the discard question', () => {
+    /** The save key as a Mac sends it. */
+    const SAVE_KEY = { key: 's', metaKey: true };
+    /** The name of the discard question, in the English catalogue the tests load. */
+    const QUESTION = 'Discard your changes?';
+    /** The texts of the harness. */
+    const TEXT = {
+      title: 'Edit the row',
+      field: 'Name',
+      save: 'Apply changes',
+      cancel: 'Cancel',
+      stackedTitle: 'Pick a person',
+      stackedField: 'Person',
+      stackedSave: 'Add',
+      close: 'Close',
+    };
+
+    /**
+     * @param props what the test sets on the harness
+     * @returns the open harness: a dialog with a save act, its element and the spies of its acts
+     */
+    async function openEditor(props: Record<string, unknown> = {}) {
+      const onsave = vi.fn();
+      const onstackedsave = vi.fn();
+      const onclose = vi.fn();
+      const rendered = render(DialogWithSaveAct, {
+        text: TEXT,
+        onsave,
+        onstackedsave,
+        onclose,
+        ...props,
+      });
+      await rendered.rerender({ open: true });
+      const dialog = rendered.container.querySelector('dialog') as HTMLDialogElement;
+      const field = within(dialog).getByTestId('harness-field');
+      const save = within(dialog).getByTestId('harness-save');
+      return { ...rendered, dialog, field, save, onsave, onstackedsave, onclose };
+    }
+
+    /** @returns the discard question, once it is open */
+    function openQuestion(): Promise<HTMLElement> {
+      return vi.waitFor(() => {
+        const questions = openDialogsNamed(QUESTION);
+        expect(questions).toHaveLength(1);
+        return questions[0];
+      });
+    }
+
+    it.each([
+      ['Meta+S', { key: 's', metaKey: true }],
+      ['Control+S', { key: 's', ctrlKey: true }],
+    ])('runs an enabled save act exactly once on %s', async (_, keys) => {
+      const { field, onsave } = await openEditor();
+      await fireEvent.keyDown(field, keys);
+      expect(onsave).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the keys on the save act', async () => {
+      const { save } = await openEditor();
+      await vi.waitFor(() => expect(save).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S'));
+    });
+
+    it.each([
+      ['says why it cannot be taken', { disabledReason: 'Enter a name first.' }],
+      ['is busy', { busy: true }],
+    ])('does not run a save act that %s and gives it the focus instead', async (_, props) => {
+      const { field, save, onsave } = await openEditor(props);
+      const clicks = vi.fn();
+      save.addEventListener('click', clicks);
+      field.focus();
+      await fireEvent.keyDown(field, SAVE_KEY);
+      await vi.waitFor(() => expect(save).toHaveFocus());
+      expect(clicks).not.toHaveBeenCalled();
+      expect(onsave).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Alt+Meta+S', { key: 's', metaKey: true, altKey: true }],
+      ['Shift+Meta+S', { key: 'S', metaKey: true, shiftKey: true }],
+    ])('leaves %s alone, while the save key itself saves', async (_, keys) => {
+      const { field, onsave } = await openEditor();
+      expect(await fireEvent.keyDown(field, keys)).toBe(true);
+      expect(onsave).not.toHaveBeenCalled();
+      await fireEvent.keyDown(field, SAVE_KEY);
+      expect(onsave).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the browser from saving the page', async () => {
+      const { field } = await openEditor();
+      expect(await fireEvent.keyDown(field, SAVE_KEY)).toBe(false);
+    });
+
+    it('keeps the browser from saving the page in a dialog without a save act', async () => {
+      const { dialog, rerender } = renderDialog();
+      await rerender({ open: true });
+      const target = within(dialog).getByText('content');
+      expect(await fireEvent.keyDown(target, { key: 's', ctrlKey: true })).toBe(false);
+    });
+
+    it('runs only the save act of the topmost of two stacked dialogs', async () => {
+      const { onsave, onstackedsave } = await openEditor({ stacked: true });
+      await fireEvent.keyDown(screen.getByTestId('harness-stacked-field'), SAVE_KEY);
+      expect(onstackedsave).toHaveBeenCalledTimes(1);
+      expect(onsave).not.toHaveBeenCalled();
+    });
+
+    it('leaves Return to the field, while the save key saves', async () => {
+      const { dialog, field, onsave } = await openEditor({ changed: true });
+      expect(await fireEvent.keyDown(field, { key: 'Enter' })).toBe(true);
+      expect(onsave).not.toHaveBeenCalled();
+      expect(dialog).toHaveAttribute('open');
+      await fireEvent.keyDown(field, SAVE_KEY);
+      expect(onsave).toHaveBeenCalledTimes(1);
+    });
+
+    /** The ways a person asks to close a dialog, other than the save act. */
+    const closeRequests: [string, (editor: Awaited<ReturnType<typeof openEditor>>) => Promise<unknown>][] = [
+      ['Escape', ({ field }) => fireEvent.keyDown(field, { key: 'Escape' })],
+      [
+        'the close button',
+        ({ dialog }) => fireEvent.click(within(dialog).getByRole('button', { name: 'Close' })),
+      ],
+      [
+        'requestClose',
+        async ({ component }) => {
+          component.requestClose();
+        },
+      ],
+      // The content is handed the close request as the argument of its snippet: its Cancel needs no reference.
+      [
+        'the Cancel of the content',
+        ({ dialog }) => fireEvent.click(within(dialog).getByTestId('harness-cancel')),
+      ],
+    ];
+
+    it.each(closeRequests)(
+      'asks before %s closes a changed dialog, with the focus on keeping on editing',
+      async (_, request) => {
+        const editor = await openEditor({ changed: true });
+        await request(editor);
+        const question = await openQuestion();
+        await vi.waitFor(() =>
+          expect(within(question).getByRole('button', { name: 'Keep editing' })).toHaveFocus(),
+        );
+        expect(editor.dialog).toHaveAttribute('open');
+        expect(editor.onclose).not.toHaveBeenCalled();
+      },
+    );
+
+    it('keeps Escape from closing a changed dialog before it asks', async () => {
+      const { field } = await openEditor({ changed: true });
+      expect(await fireEvent.keyDown(field, { key: 'Escape' })).toBe(false);
+      await openQuestion();
+    });
+
+    it('keeps a changed dialog open on a second Escape in a row, the question still showing', async () => {
+      // A second close request without a user activation in between may close the dialog without a cancelable
+      // `cancel` event (MDN, HTMLDialogElement: cancel event), so each Escape keydown itself is cancelled.
+      const { dialog, field, onclose } = await openEditor({ changed: true });
+      expect(await fireEvent.keyDown(field, { key: 'Escape' })).toBe(false);
+      await openQuestion();
+      expect(await fireEvent.keyDown(field, { key: 'Escape' })).toBe(false);
+      await settle();
+      expect(await openQuestion()).toHaveAttribute('open');
+      expect(dialog).toHaveAttribute('open');
+      expect(onclose).not.toHaveBeenCalled();
+    });
+
+    it('leaves an Escape from a select to the browser, and asks when it reaches the dialog as a close request', async () => {
+      const { dialog, onclose } = await openEditor({ changed: true });
+      const select = document.createElement('select');
+      screen.getByTestId('harness-field').after(select);
+      expect(await fireEvent.keyDown(select, { key: 'Escape' })).toBe(true);
+      await settle();
+      expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+      expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false);
+      await openQuestion();
+      expect(dialog).toHaveAttribute('open');
+      expect(onclose).not.toHaveBeenCalled();
+      select.remove();
+    });
+
+    it('asks instead of closing when a close request reaches a changed dialog', async () => {
+      const { dialog, onclose } = await openEditor({ changed: true });
+      expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false);
+      await openQuestion();
+      expect(dialog).toHaveAttribute('open');
+      expect(onclose).not.toHaveBeenCalled();
+    });
+
+    it('stays open when the person keeps on editing', async () => {
+      const { dialog, onclose } = await openEditor({ changed: true });
+      await fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      await fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+      await settle();
+      expect(question).not.toHaveAttribute('open');
+      expect(dialog).toHaveAttribute('open');
+      expect(onclose).not.toHaveBeenCalled();
+    });
+
+    it('closes once the person discards the changes, and reports the close exactly once', async () => {
+      const { dialog, onclose } = await openEditor({ changed: true });
+      await fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      await fireEvent.click(within(question).getByRole('button', { name: 'Discard changes' }));
+      await settle();
+      expect(question).not.toHaveAttribute('open');
+      expect(dialog).not.toHaveAttribute('open');
+      expect(onclose).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the host at once when the person discards, before the question and the dialog close', async () => {
+      // The close events of both dialogs are queued tasks, so the host is told before any of them ran.
+      const seen: { dialogOpen: boolean; questionOpen: boolean; closed: number }[] = [];
+      const host: { editor?: Awaited<ReturnType<typeof openEditor>> } = {};
+      const ondiscard = vi.fn(() => {
+        seen.push({
+          dialogOpen: host.editor?.dialog.hasAttribute('open') ?? false,
+          questionOpen: openDialogsNamed(QUESTION).length === 1,
+          closed: host.editor?.onclose.mock.calls.length ?? -1,
+        });
+      });
+      const editor = await openEditor({ changed: true, ondiscard });
+      host.editor = editor;
+      await fireEvent.click(within(editor.dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      expect(ondiscard).not.toHaveBeenCalled();
+      await fireEvent.click(within(question).getByRole('button', { name: 'Discard changes' }));
+      expect(ondiscard).toHaveBeenCalledTimes(1);
+      expect(seen).toEqual([{ dialogOpen: true, questionOpen: true, closed: 0 }]);
+      await settle();
+      expect(editor.dialog).not.toHaveAttribute('open');
+      expect(editor.onclose).toHaveBeenCalledTimes(1);
+      expect(ondiscard).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not tell the host about a discard when the person keeps on editing or the dialog closes unasked', async () => {
+      const ondiscard = vi.fn();
+      const keeping = await openEditor({ changed: true, ondiscard });
+      await fireEvent.click(within(keeping.dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      await fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+      await settle();
+      expect(keeping.dialog).toHaveAttribute('open');
+      expect(ondiscard).not.toHaveBeenCalled();
+      keeping.unmount();
+
+      const unchanged = await openEditor({ ondiscard });
+      await fireEvent.click(within(unchanged.dialog).getByRole('button', { name: 'Close' }));
+      await settle();
+      expect(unchanged.dialog).not.toHaveAttribute('open');
+      expect(ondiscard).not.toHaveBeenCalled();
+    });
+
+    it.each(closeRequests.slice(1))(
+      'closes an unchanged dialog at once on %s',
+      async (_, request) => {
+        const editor = await openEditor();
+        await request(editor);
+        await settle();
+        expect(editor.dialog).not.toHaveAttribute('open');
+        expect(editor.onclose).toHaveBeenCalledTimes(1);
+        expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+      },
+    );
+
+    it('leaves Escape to the browser in an unchanged dialog', async () => {
+      const { field } = await openEditor();
+      expect(await fireEvent.keyDown(field, { key: 'Escape' })).toBe(true);
+      await settle();
+      expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+    });
+
+    it('saves a changed dialog on the save key without asking', async () => {
+      const { dialog, field, onsave, onclose } = await openEditor({ changed: true });
+      await fireEvent.keyDown(field, SAVE_KEY);
+      await settle();
+      expect(onsave).toHaveBeenCalledTimes(1);
+      expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+      expect(dialog).toHaveAttribute('open');
+      expect(onclose).not.toHaveBeenCalled();
+    });
   });
 });
 

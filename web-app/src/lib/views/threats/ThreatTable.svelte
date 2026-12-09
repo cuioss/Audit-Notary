@@ -10,6 +10,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TextArea from '../../components/TextArea.svelte';
   import TextField from '../../components/TextField.svelte';
+  import { uniqueId } from '../../components/uniqueId';
   import type { OtmMitigation, OtmThreat, ThreatTreatment } from '../../api/types';
   import { STRIDE_CATEGORIES, THREAT_TREATMENTS } from '../../api/types';
   import DataTable from '../../forms/DataTable.svelte';
@@ -38,7 +39,8 @@
    * The threats of a model as a table (UC-TM-2, AUN-TM-4): the threat with its kinds, its likelihood and impact, its
    * status and, where it was carried into the risk register, a link to the risk (read only: the transfer writes it).
    * The status of a threat changes in its row; the rest of a threat is edited in a dialog over a copy, so cancelling
-   * changes nothing, and removing one asks first and says that its countermeasures go with it.
+   * changes nothing, and removing one asks first and says that its countermeasures go with it. The save key applies the
+   * threat in the editor, and a changed editor asks before it is closed.
    *
    * An open threat that no countermeasure names and that is not transferred is the one that needs the person: it carries
    * the box *Untreated*. The editor holds nothing: it reports the whole lists, as the save carries them.
@@ -100,6 +102,14 @@
   let impactText = $state('50');
   let statusText = $state<ThreatTreatment>('open');
   let kinds = $state<string[]>([]);
+  /** The fields of the editor as it opened, so that a change of any of them is known. */
+  let openedText = $state<EditorText | undefined>();
+  /** Whether the editor holds changes that closing it would lose. */
+  let changed = $derived(openedText !== undefined && !jsonEqual(editorText(), openedText));
+  /** The editor's dialog, read only by its Cancel act, which asks it to close. */
+  let editorDialog: Dialog | undefined;
+  /** The id of the editor's apply act, which the save key runs. */
+  const applyId = uniqueId('threat-apply');
   /** The id of the threat the prompt asks about: the prompt names it by its id, never by the position it had. */
   let removingId = $state<string | null>(null);
   /** Whether that threat was missing from a list since, as {@link openedGone} for the editor. */
@@ -177,6 +187,28 @@
     status: ThreatTreatment;
   }
 
+  /** The fields of the editor as the person types them. */
+  interface EditorText {
+    name: string;
+    description: string;
+    likelihood: string;
+    impact: string;
+    status: ThreatTreatment;
+    kinds: string[];
+  }
+
+  /** @returns the fields of the editor as they stand */
+  function editorText(): EditorText {
+    return {
+      name: nameText,
+      description: descriptionText,
+      likelihood: likelihoodText,
+      impact: impactText,
+      status: statusText,
+      kinds: [...kinds],
+    };
+  }
+
   /** @param entry a threat @returns its fields as the dialog edits them */
   function fieldsOf(entry: OtmThreat): ThreatFields {
     return {
@@ -207,6 +239,7 @@
     impactText = String(held?.risk.impact ?? 50);
     statusText = treatmentOf(held?.attributes.status);
     kinds = STRIDE_CATEGORIES.filter((name) => held?.categories?.includes(name));
+    openedText = editorText();
     showProblem = false;
     dialogNote = null;
     openedId = held?.id ?? null;
@@ -508,9 +541,12 @@
 </div>
 
 <Dialog
+  bind:this={editorDialog}
   bind:open={editorOpen}
   title={editing?.index === null ? $t('threats.add.act') : $t('threats.edit.title')}
   closeLabel={$t('common.close')}
+  saveAct={() => document.getElementById(applyId)}
+  {changed}
 >
   <div class="editor">
     <TextField
@@ -577,10 +613,10 @@
       <p class="note" role="alert" data-testid="{testId}-dialog-note">{dialogNote}</p>
     {/if}
     <div class="acts">
-      <Button onclick={() => (editorOpen = false)} data-testid="{testId}-cancel">
+      <Button onclick={() => editorDialog?.requestClose()} data-testid="{testId}-cancel">
         {$t('common.cancel')}
       </Button>
-      <Button variant="primary" onclick={apply} data-testid="{testId}-apply">
+      <Button id={applyId} variant="primary" onclick={apply} data-testid="{testId}-apply">
         {editing?.index === null ? $t('form.table.editor.add-act') : $t('form.table.editor.apply')}
       </Button>
     </div>

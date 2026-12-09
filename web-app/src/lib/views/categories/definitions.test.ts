@@ -248,6 +248,200 @@ describe('the new category', () => {
     expect(kit.onnavigate).not.toHaveBeenCalled();
   });
 
+  it('creates the category on the save key exactly as its create act does', async () => {
+    const { bodies, onnavigate, form } = await openDialog();
+    const submit = screen.getByTestId('new-category-submit');
+    await waitFor(() => expect(submit).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S'));
+    const field = screen.getByLabelText('Id of the new category');
+    // An id of the wrong form: the key runs the act, and the act refuses it as a click does.
+    await fireEvent.input(field, { target: { value: 'No Good' } });
+    expect(await fireEvent.keyDown(field, { key: 's', ctrlKey: true })).toBe(false);
+    expect(
+      screen.getByText(/Use lower-case letters, digits and hyphens, starting with/),
+    ).toBeInTheDocument();
+    expect(onnavigate).not.toHaveBeenCalled();
+
+    await fireEvent.input(field, { target: { value: 'access-review' } });
+    await fireEvent.keyDown(field, { key: 's', metaKey: true });
+    await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/access-review/edit'));
+    expect(bodies.filter((entry) => entry.request === 'POST /api/v1/admin/categories')).toEqual([
+      expect.objectContaining({ body: { id: 'access-review' } }),
+    ]);
+    // The key saved without asking: the dialog closed and no discard question was drawn.
+    await waitFor(() => expect(form.closest('dialog')).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+  });
+
+  it('keeps the native submit of Return', async () => {
+    const { bodies, onnavigate, form } = await openDialog();
+    const field = screen.getByLabelText('Id of the new category');
+    await fireEvent.input(field, { target: { value: 'access-review' } });
+    // The dialog leaves Return to the browser, whose implicit submission sends the form (HTML, 4.10.21.2 Implicit
+    // submission); jsdom does not perform it, so the submit that follows stands for it.
+    expect(await fireEvent.keyDown(field, { key: 'Enter' })).toBe(true);
+    await fireEvent.submit(form);
+    await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/access-review/edit'));
+    expect(bodies.find((entry) => entry.request === 'POST /api/v1/admin/categories')?.body).toEqual(
+      { id: 'access-review' },
+    );
+  });
+
+  it('asks before Escape closes it with a typed id, while an empty one closes at once', async () => {
+    const { form } = await openDialog();
+    const empty = form.closest('dialog') as HTMLDialogElement;
+    // Empty: Escape stays the browser's own close request, and Cancel closes without asking.
+    expect(
+      await fireEvent.keyDown(screen.getByLabelText('Id of the new category'), { key: 'Escape' }),
+    ).toBe(true);
+    await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    await waitFor(() => expect(empty).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    const field = screen.getByLabelText('Id of the new category');
+    const dialog = field.closest('dialog') as HTMLDialogElement;
+    await fireEvent.input(field, { target: { value: 'access-review' } });
+    expect(await fireEvent.keyDown(field, { key: 'Escape' })).toBe(false);
+    const keep = await within(dialog).findByTestId('dialog-discard-keep');
+    await waitFor(() => expect(keep).toHaveFocus());
+    await fireEvent.click(keep);
+    await waitFor(() => expect(keep.closest('dialog')).not.toHaveAttribute('open'));
+    expect(dialog).toHaveAttribute('open');
+    expect(field).toHaveValue('access-review');
+  });
+
+  it('ignores the answer of a create that was discarded while it was still pending', async () => {
+    const { onnavigate } = await openDialog();
+    const real = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let answered: () => void = () => {};
+    const sent = new Promise<void>((resolve) => {
+      answered = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== 'POST') return real(input, init);
+      await gate;
+      const response = await real(input, init);
+      answered();
+      return response;
+    });
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'access-review' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    // The request is out: the person gives up and discards what was typed.
+    await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
+    await waitFor(() =>
+      expect(screen.getByTestId('new-category-form').closest('dialog')).not.toHaveAttribute('open'),
+    );
+    release();
+    await sent;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onnavigate).not.toHaveBeenCalled();
+    // The dialog is the person's again: empty, and its create act can be taken.
+    await fireEvent.click(screen.getByTestId('definition-new'));
+    expect(screen.getByLabelText('Id of the new category')).toHaveValue('');
+    expect(screen.getByTestId('new-category-submit')).not.toHaveAttribute('aria-disabled');
+  });
+
+  /**
+   * Holds the answer of the create request back until `release` is called.
+   * @param refusal the answer to send instead of the server's own, or `undefined` for the real one
+   * @returns `release`, which lets the answer through, and `answered`, which settles once it was handed out
+   */
+  function holdTheCreate(refusal?: Response) {
+    const real = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let handedOut: () => void = () => {};
+    const answered = new Promise<void>((resolve) => {
+      handedOut = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== 'POST') return real(input, init);
+      await gate;
+      const response = refusal ?? (await real(input, init));
+      handedOut();
+      return response;
+    });
+    return { release, answered };
+  }
+
+  /**
+   * Holds back the close of the dialog, as the queued `close` event of the native element is: what the person did
+   * before it is done, the dialog is still open. `finish` lets the close through.
+   * @param dialog the dialog element
+   * @returns `finish`, which closes the element as it does
+   */
+  function holdTheClose(dialog: HTMLDialogElement) {
+    const close = dialog.close.bind(dialog);
+    let requested = false;
+    dialog.close = () => {
+      requested = true;
+    };
+    return {
+      finish() {
+        dialog.close = close;
+        if (requested) close();
+      },
+    };
+  }
+
+  it.each([
+    ['the answer of the server', undefined],
+    ['a refusal', new Response('{"outcome":"FORBIDDEN"}', { status: 403 })],
+  ])(
+    'ignores %s that arrives after Discard changes but before the dialog has closed',
+    async (_, refusal) => {
+      const { onnavigate } = await openDialog();
+      const dialog = screen.getByTestId('new-category-form').closest('dialog') as HTMLDialogElement;
+      const { release, answered } = holdTheCreate(refusal?.clone());
+      await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+        target: { value: 'access-review' },
+      });
+      await fireEvent.click(screen.getByTestId('new-category-submit'));
+      const closing = holdTheClose(dialog);
+      await fireEvent.click(screen.getByTestId('new-category-cancel'));
+      await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
+      // "Discard changes" is chosen and the close event of the dialog has not run: the answer arrives in between.
+      expect(dialog).toHaveAttribute('open');
+      release();
+      await answered;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(onnavigate).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('notice')).toBeNull();
+      expect(screen.queryByText(/A category with this id exists already/)).toBeNull();
+      // The close goes through; the dialog is the person's again, empty and free to create.
+      closing.finish();
+      await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+      expect(onnavigate).not.toHaveBeenCalled();
+      await fireEvent.click(screen.getByTestId('definition-new'));
+      expect(screen.getByLabelText('Id of the new category')).toHaveValue('');
+      expect(screen.getByTestId('new-category-submit')).not.toHaveAttribute('aria-disabled');
+    },
+  );
+
+  it('still navigates when the answer arrives while the question is open and the person keeps on editing', async () => {
+    const { onnavigate } = await openDialog();
+    const { release, answered } = holdTheCreate();
+    await fireEvent.input(screen.getByLabelText('Id of the new category'), {
+      target: { value: 'access-review' },
+    });
+    await fireEvent.click(screen.getByTestId('new-category-submit'));
+    await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    await screen.findByTestId('dialog-discard-keep');
+    release();
+    await answered;
+    // Nothing was discarded: the create the person waited for goes on to the editor of the draft.
+    await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/categories/access-review/edit'));
+  });
+
   it('forgets what was typed when it is cancelled, and is read in German', async () => {
     await openDialog('category-admin', 'de');
     expect(screen.getByLabelText('Kennung der neuen Kategorie')).toBeInTheDocument();
@@ -255,6 +449,11 @@ describe('the new category', () => {
       target: { value: 'abc' },
     });
     await fireEvent.click(screen.getByTestId('new-category-cancel'));
+    // A typed id is kept nowhere else, so Cancel asks first; discarding closes the dialog.
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
+    await waitFor(() =>
+      expect(screen.getByTestId('new-category-form').closest('dialog')).not.toHaveAttribute('open'),
+    );
     await fireEvent.click(screen.getByTestId('definition-new'));
     expect(screen.getByLabelText('Kennung der neuen Kategorie')).toHaveValue('');
     expect(screen.getByTestId('new-category-submit')).toHaveTextContent('Kategorie anlegen');

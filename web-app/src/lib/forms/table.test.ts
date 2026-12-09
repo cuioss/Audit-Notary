@@ -193,6 +193,9 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     const dialog = await editor('Actions: row 1');
     await fireEvent.input(within(dialog).getByLabelText(/^What/), { target: { value: 'Changed' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    // A changed row asks before it is closed; discarding the changes closes it.
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
     expect(onchange).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
     const again = await editor('Actions: row 1');
@@ -444,6 +447,90 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
     await waitFor(() => expect(within(tags).getByTestId('row-error-0')).toBeInTheDocument());
     expect(within(tags).queryByTestId('row-error-1')).toBeNull();
+  });
+
+  it('applies a changed row on the save key, as its apply act does', async () => {
+    const { onchange } = await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    const dialog = await editor('Actions: row 2');
+    const apply = within(dialog).getByRole('button', { name: 'Apply changes' });
+    await waitFor(() => expect(apply).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S'));
+    const what = within(dialog).getByLabelText(/^What/);
+    await fireEvent.input(what, { target: { value: 'Rotate the production keys' } });
+    await fireEvent.keyDown(what, { key: 's', ctrlKey: true });
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect((last(onchange).actions as JsonObject[])[1]).toEqual({
+      ...((CLEAN_NOTE.actions as JsonObject[])[1] as object),
+      what: 'Rotate the production keys',
+    });
+    // The key saved without asking: the editor closed and no discard question was drawn.
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+  });
+
+  it('asks before Escape closes a changed row, and keeps the draft when the person keeps editing', async () => {
+    const { onchange } = await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Actions: row 1');
+    const what = within(dialog).getByLabelText(/^What/) as HTMLInputElement;
+    await fireEvent.input(what, { target: { value: 'Changed' } });
+    await fireEvent.keyDown(what, { key: 'Escape' });
+    const keep = await within(dialog).findByTestId('dialog-discard-keep');
+    await waitFor(() => expect(keep).toHaveFocus());
+    await fireEvent.click(keep);
+    await waitFor(() => expect(keep.closest('dialog')).not.toHaveAttribute('open'));
+    expect(dialog).toHaveAttribute('open');
+    expect(what.value).toBe('Changed');
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('closes an unchanged row at once, by its Cancel act and by its close button', async () => {
+    const { onchange } = await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Actions: row 1');
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const again = await editor('Actions: row 1');
+    await fireEvent.click(within(again).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(again).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('closes a row at once when a changed value was put back', async () => {
+    const { onchange } = await open('test-note', { ...CLEAN_NOTE });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const dialog = await editor('Actions: row 1');
+    const what = within(dialog).getByLabelText(/^What/) as HTMLInputElement;
+    const original = what.value;
+    await fireEvent.input(what, { target: { value: 'Changed' } });
+    await fireEvent.input(what, { target: { value: original } });
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('leaves the save key to the inner row editor when one stands inside another', async () => {
+    const rows = [{ label: 'one', attachments: ['a.pdf'] }];
+    const { onchange } = await open('form-sections', { rows });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    const outer = await editor('Rows: row 1');
+    await fireEvent.input(within(outer).getByLabelText(/^Label/), { target: { value: 'two' } });
+    const list = within(outer).getByTestId('table--attachments');
+    await fireEvent.click(within(list).getByRole('button', { name: 'Add row' }));
+    const inner = await editor('Attachments: new row');
+    const attachment = within(inner).getByLabelText(/^Attachments/);
+    await fireEvent.input(attachment, { target: { value: 'b.pdf' } });
+    await fireEvent.keyDown(attachment, { key: 's', metaKey: true });
+    // The inner editor applied its row into the outer one's copy; the outer editor stays open, the form unchanged.
+    expect(cells(list)).toEqual([['a.pdf'], ['b.pdf']]);
+    expect(outer).toHaveAttribute('open');
+    expect(onchange).not.toHaveBeenCalled();
+    await fireEvent.keyDown(within(outer).getByLabelText(/^Label/), { key: 's', ctrlKey: true });
+    expect(last(onchange).rows).toEqual([{ label: 'two', attachments: ['a.pdf', 'b.pdf'] }]);
   });
 
   it('shows what no component edits as plain data and never changes it', async () => {

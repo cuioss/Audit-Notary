@@ -647,6 +647,8 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     );
     await page.getByTestId('threats-field-name').fill('Something else');
     await page.getByTestId('threats-cancel').click();
+    // A changed threat asks before the change is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId('threat-T-02')).toContainText(
       'Account takeover by credential stuffing',

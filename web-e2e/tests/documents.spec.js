@@ -390,6 +390,9 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await table.getByRole('button', { name: 'Edit row 1' }).click();
     await page.getByRole('dialog').getByRole('textbox', { name: 'What' }).fill('Never applied');
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    // A changed row asks before the change is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(table).not.toContainText('Never applied');
     await expect(table).toContainText('Check the schedule with the legal team');
   });

@@ -1039,6 +1039,9 @@ test.describe('the evidence links and the comment of a practice', () => {
     await page.getByRole('button', { name: 'Edit row 1' }).click();
     await page.getByTestId('evidence-editor-field-title').fill('Never applied');
     await page.getByTestId('evidence-editor-cancel').click();
+    // The typed title asks before it is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(page.getByTestId('evidence-editor-table')).toContainText(EVIDENCE[0].title);
     await expect(page.getByTestId('evidence-editor-table')).not.toContainText('Never applied');
     await expect(page.getByTestId('save-state')).not.toContainText('Changed.');
@@ -1132,6 +1135,9 @@ test.describe('the evidence links and the comment of a practice', () => {
       page.getByRole('dialog').getByText('Verwenden Sie eine Adresse, die mit https:// beginnt.'),
     ).toBeVisible();
     await page.getByTestId('evidence-editor-cancel').click();
+    // The typed link asks before it is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Entfernen, Zeile 1' }).click();
     await expect(page.getByRole('dialog')).toContainText('Diesen Link entfernen?');
     await expect(page.getByRole('dialog')).toContainText(

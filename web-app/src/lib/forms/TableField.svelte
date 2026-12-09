@@ -13,7 +13,8 @@
   /**
    * An array as a `DataTable` with a row editor (AUN-WEB-4, Choosing the Component, rule 12): a row can be added, edited,
    * removed and moved up or down, within `minItems` and `maxItems`; the editor is a dialog over a copy of the row, so
-   * that cancelling changes nothing. The table shows the first four scalar properties of a row, or the one column of a
+   * that cancelling changes nothing. The save key applies the row, and a changed row asks before it is closed; the
+   * question before a row is removed takes no save act. The table shows the first four scalar properties of a row, or the one column of a
    * scalar item. Read, it is the table alone.
    */
   interface Props {
@@ -172,18 +173,23 @@
       : $t('form.table.editor.edit', { table: label, number: editing.index + 1 })}
     closeLabel={$t('common.close')}
     initialFocus={() => rowEditor?.firstField()}
+    saveAct={() => rowEditor?.applyAct()}
+    changed={rowEditor?.changed() ?? false}
     onclose={() => (editing = undefined)}
   >
-    {#if editing}
-      <RowEditor
-        bind:this={rowEditor}
-        {node}
-        index={editing.index}
-        initial={editing.row}
-        onapply={apply}
-        oncancel={() => (editorOpen = false)}
-      />
-    {/if}
+    {#snippet children({ requestClose })}
+      <!-- The editor's Cancel asks the dialog to close, so a changed row asks first. -->
+      {#if editing}
+        <RowEditor
+          bind:this={rowEditor}
+          {node}
+          index={editing.index}
+          initial={editing.row}
+          onapply={apply}
+          oncancel={requestClose}
+        />
+      {/if}
+    {/snippet}
   </Dialog>
   <Dialog
     bind:open={removeOpen}

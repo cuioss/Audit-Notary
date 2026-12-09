@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Button from '../components/Button.svelte';
+  import { uniqueId } from '../components/uniqueId';
   import type { FieldError } from '../api/errors';
   import { t } from '../i18n';
   import { provideForm, useForm, type FormContext } from './context';
@@ -13,6 +14,7 @@
     fieldPointers,
     getAt,
     itemNode,
+    jsonEqual,
     setAt,
     type FieldNode,
   } from './schema';
@@ -22,7 +24,8 @@
    * The editor of one row of a table: the fields of the row's properties (a scalar item is one field), over a copy of
    * the row. What the person changes stays in the copy until they apply it; cancelling leaves the row as it was. The
    * errors that stand at the row, the server's and the browser's, show at its fields; a browser error shows once its field
-   * is left, and applying the row counts as leaving every field of it.
+   * is left, and applying the row counts as leaving every field of it. The dialog around the editor takes its apply act
+   * as its save act (`applyAct()`) and asks before a changed row is closed (`changed()`).
    */
   interface Props {
     /** The table. */
@@ -33,7 +36,7 @@
     initial?: unknown;
     /** Called with the row as edited. */
     onapply: (row: unknown) => void;
-    /** Called when the person gives up. */
+    /** Called when the person gives up: the host asks the dialog to close, which asks first about a changed row. */
     oncancel: () => void;
   }
 
@@ -49,15 +52,20 @@
       return copy === undefined && item.kind === 'section' ? {} : copy;
     }),
   );
+  /** The row as the editor opened on it (the draft's own starting value), what the draft is compared with. */
+  const opened: unknown = untrack(() => $state.snapshot(draft));
+  /** The places the person has changed: the history the browser errors read, kept even when a value is restored. */
   let touched: string[] = $state([]);
   /** The places of the row the person has left, each kept once: their browser errors show. */
   let left: string[] = $state([]);
   /** Whether the row is applied: every field of it counts as left. */
   let applied = $state(false);
+  /** Whether the draft differs from the row as it opened: a value that was changed and put back is no change. */
+  let dirty = $derived(!jsonEqual($state.snapshot(draft), opened));
 
   // A row that was changed and not applied is content a page that is left would lose: the form is told while it holds it.
   $effect(() => {
-    if (touched.length === 0) return;
+    if (!dirty) return;
     // The count the form keeps is written, not read: the effect depends on the draft alone.
     return untrack(() => parent.holdDraft?.());
   });
@@ -145,6 +153,20 @@
 
   let fields = $derived(item.kind === 'section' ? childNodes(item, parent.root) : [item]);
   let fieldsElement: HTMLElement | undefined = $state();
+  /** The id of the apply act, so that the editor finds its own act and not that of a row editor stacked in its fields. */
+  const applyId = uniqueId('row-editor-apply');
+
+  /**
+   * @returns whether the draft differs from the row as the editor opened: closing it without applying would lose that
+   */
+  export function changed(): boolean {
+    return dirty;
+  }
+
+  /** @returns the apply act ("Apply changes", or "Add" for a new row), which the dialog runs on the save key */
+  export function applyAct(): HTMLElement | null {
+    return document.getElementById(applyId);
+  }
 
   /**
    * @param control a candidate control of the row
@@ -188,7 +210,7 @@
   <OtherErrors errors={unplaced} testId="row-other-errors" />
   <div class="editor__acts">
     <Button variant="ghost" onclick={oncancel}>{$t('common.cancel')}</Button>
-    <Button variant="primary" onclick={apply}
+    <Button id={applyId} variant="primary" onclick={apply}
       >{index === null ? $t('form.table.editor.add-act') : $t('form.table.editor.apply')}</Button
     >
   </div>

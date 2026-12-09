@@ -1251,6 +1251,63 @@ describe('EvidenceEditor', () => {
     await fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
     expect(screen.getByTestId('evidence-field-url')).toHaveAttribute('type', 'url');
   });
+
+  it('applies a changed link on the save key, as its apply act does, with the https check', async () => {
+    const onchange = vi.fn();
+    render(EvidenceEditor, { links: [RUNBOOK], questions: [], onchange });
+    await fireEvent.click(screen.getAllByRole('button', { name: /^Edit/ })[0]);
+    const url = screen.getByTestId('evidence-field-url');
+    const dialog = url.closest('dialog') as HTMLDialogElement;
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('evidence-apply')).toHaveAttribute(
+        'aria-keyshortcuts',
+        'Meta+S Control+S',
+      ),
+    );
+    // An address that is not https: the key runs the act, and the act refuses it as a click does.
+    await fireEvent.input(url, { target: { value: 'http://example.org/runbook' } });
+    await fireEvent.keyDown(url, { key: 's', ctrlKey: true });
+    expect(url).toHaveAttribute('aria-invalid', 'true');
+    expect(onchange).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+
+    await fireEvent.input(url, { target: { value: 'https://example.org/runbook-v2' } });
+    await fireEvent.keyDown(url, { key: 's', metaKey: true });
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(onchange).toHaveBeenLastCalledWith([
+      { ...RUNBOOK, url: 'https://example.org/runbook-v2' },
+    ]);
+    // The key saved without asking: the editor closed and no discard question was drawn.
+    await vi.waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+  });
+
+  it('asks before Escape closes a changed link, while an unchanged one closes at once', async () => {
+    const onchange = vi.fn();
+    render(EvidenceEditor, { links: [RUNBOOK], questions: [], onchange });
+    await fireEvent.click(screen.getAllByRole('button', { name: /^Edit/ })[0]);
+    const unchanged = screen.getByTestId('evidence-field-title').closest('dialog');
+    // Unchanged: Escape stays the browser's own close request, and Cancel closes without asking.
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('evidence-field-title'), { key: 'Escape' }),
+    ).toBe(true);
+    await fireEvent.click(screen.getByTestId('evidence-cancel'));
+    await vi.waitFor(() => expect(unchanged).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+
+    await fireEvent.click(screen.getAllByRole('button', { name: /^Edit/ })[0]);
+    const title = screen.getByTestId('evidence-field-title');
+    const dialog = title.closest('dialog') as HTMLDialogElement;
+    await fireEvent.input(title, { target: { value: 'Runbook, second edition' } });
+    expect(await fireEvent.keyDown(title, { key: 'Escape' })).toBe(false);
+    const keep = await within(dialog).findByTestId('dialog-discard-keep');
+    await vi.waitFor(() => expect(keep).toHaveFocus());
+    await fireEvent.click(keep);
+    await vi.waitFor(() => expect(keep.closest('dialog')).not.toHaveAttribute('open'));
+    expect(dialog).toHaveAttribute('open');
+    expect(title).toHaveValue('Runbook, second edition');
+    expect(onchange).not.toHaveBeenCalled();
+  });
 });
 
 describe('the sheets and the step-up handler (UC-ACC-3)', () => {

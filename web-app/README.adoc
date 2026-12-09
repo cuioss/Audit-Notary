@@ -223,7 +223,9 @@ addresses of a lens that has its own (the ISMS)
 |`Dialog`
 |A modal on the native `<dialog>`: the focus is trapped and Escape closes it; named by its heading (`aria-labelledby`),
 `initialFocus` for the field it asks for, and the native `close` event as the one path to `onclose`; a scroll on it or on its
-backdrop stays off the page behind it
+backdrop stays off the page behind it. `saveAct` names the act that Meta+S or Ctrl+S runs (marked with `aria-keyshortcuts`);
+`changed` says that the dialog holds changes, so Escape, the close button and `requestClose()` (which a host's *Cancel* calls
+instead of setting `open` to `false`) ask before discarding them
 |===
 
 The remaining vocabulary (`Sheet`, `SheetHead`, `StageTabs`, `HistoryList`, `SaveState`, `Notice`, `Chip`, the charts and the

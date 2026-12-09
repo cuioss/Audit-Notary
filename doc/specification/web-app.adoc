@@ -216,6 +216,37 @@ edited in the row editor as a `DataTable` with one column, one level deep (`PROV
 xref:rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 126); the other values of the row keep it as
 it is. A property that rule 13 leaves as plain data is never changed by the form: a save sends it as the document holds it.
 
+The row editor and the other dialogs that edit keep the rules of `Dialog` for the save key and the discard question:
+
+* *The save key.* While a dialog is open and on top, Meta+S or Ctrl+S without Alt and Shift (the key is read from the
+  `key`, `metaKey`, `ctrlKey`, `altKey` and `shiftKey` of the
+  link:https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent[`KeyboardEvent`]) runs the dialog's save act as a
+  click does: *Apply changes* or *Add to the list* in the row editor, *Create category* or *Create the copy* in the dialog
+  that starts a category. An act
+  that cannot be taken now is not run and takes the focus, so its reason is read. The act names the key in
+  `aria-keyshortcuts="Meta+S Control+S"`
+  (link:https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts[WAI-ARIA 1.2, `aria-keyshortcuts`]). Of stacked dialogs (a
+  row editor inside a row editor, the discard question over an editor) only the one on top acts. Return is never taken: a
+  form in a dialog still submits on it. A dialog with a danger act or a confirmation has no save act.
+* *The browser's default.* The key's default, saving the page, is cancelled with
+  link:https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault[`Event.preventDefault()`] inside every open
+  dialog, with or without a save act, and outside dialogs by one listener of the shell, which runs no act. The three pages
+  outside the shell (`/login`, `/signed-out`, `/login-problem`) and the boot screen hold nothing to save and keep the
+  browser's default.
+* *The discard question.* A dialog whose host says it holds changes asks "Discard your changes?" before Escape, its close
+  button or the host's *Cancel* closes it; *Keep editing* is the default and takes the focus, *Discard changes* closes it.
+  The host is told synchronously when the person chooses *Discard changes* (`ondiscard`), before the question and the
+  dialog close, so that it can end work that is still pending: the dialog that starts a category ignores from then on the
+  answer of a create that is still on its way.
+  An unchanged dialog closes at once, and the save key on a changed dialog saves without asking. Escape is caught both on
+  its `keydown` and on the dialog's
+  link:https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/cancel_event[`cancel` event]: the browser makes
+  a close request cancelable only after a user activation, so a second Escape without input in between could close the
+  dialog without a cancelable `cancel` event. An Escape whose target is a `<select>` is not caught on its `keydown`: it is
+  left to the browser, and when it goes on as a close request, the `cancel` event asks.
+  A close request that is not cancelable (the back gesture of a phone without an activation) closes the dialog all the
+  same.
+
 [#_values]
 === Values
 

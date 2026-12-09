@@ -294,6 +294,8 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expect(editor.getByRole('textbox', { name: /^Alias/ })).toHaveValue('samm-assessments');
     await editor.getByRole('textbox', { name: /^Retention/ }).fill('P12Y');
     await editor.getByRole('button', { name: 'Cancel' }).click();
+    // A changed row asks before the change is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(table.getByRole('row').nth(1)).not.toContainText('12 years');
     await expect(page.getByTestId('configuration-save')).toBeDisabled();
@@ -374,6 +376,8 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     // The table of the page behind has not changed, nor has the form: the row is a copy.
     await expect(page.getByTestId('configuration-save')).toBeDisabled();
     await row.getByRole('button', { name: 'Cancel' }).click();
+    // The row's list grew: the row asks before the change is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(rights.getByRole('row').nth(2)).not.toContainText('Administer the catalogs');
     // Again, applying: the cell of the table lists the actions on one line, and the form is changed.
@@ -461,6 +465,69 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expect(page.getByTestId('leave-stay')).toBeHidden();
     await expect(page.getByTestId('history-diff')).toBeVisible();
     await expect(setting(page, '/step-up/max-age').getByRole('textbox')).toHaveValue('PT10M');
+  });
+
+  test('the save key applies a changed row, the form says it is changed, and the browser saves no page', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    // Whether the save key reached the window with its default cancelled: a cancelled default is no save of the page.
+    await page.evaluate(() => {
+      window.saveKeyDefaults = [];
+      window.addEventListener('keydown', (event) => {
+        if (event.key.toLowerCase() === 's') window.saveKeyDefaults.push(event.defaultPrevented);
+      });
+    });
+    const table = tableOf(page, 'repositories');
+    await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Repositories: row 1' });
+    await expect(editor.getByRole('button', { name: 'Apply changes' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+    await editor.getByRole('textbox', { name: /^Retention/ }).fill('P12Y');
+    // `ControlOrMeta` is Control on Windows and Linux and Meta on macOS
+    // (https://playwright.dev/docs/api/class-keyboard#keyboard-press).
+    await page.keyboard.press('ControlOrMeta+S');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(table.getByRole('row').nth(1)).toContainText('12 years');
+    await expect(page.getByTestId('configuration-save-state')).toHaveText(
+      'Changed. Not saved for everyone yet.',
+    );
+    await expect(page.getByTestId('configuration-save')).toBeEnabled();
+    expect(await page.evaluate(() => window.saveKeyDefaults)).toEqual([true]);
+  });
+
+  test('Escape on a changed row asks, keeping on editing keeps the value, and discarding leaves the row as it was', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'config-admin');
+    await loginToConfiguration(page);
+    const table = tableOf(page, 'repositories');
+    await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Repositories: row 1' });
+    const retention = editor.getByRole('textbox', { name: /^Retention/ });
+    await retention.fill('P12Y');
+    await page.keyboard.press('Escape');
+    const keep = page.getByTestId('dialog-discard-keep');
+    await expect(keep).toBeFocused();
+    await expect(page.locator('dialog[open]')).toHaveCount(2);
+    await expectNoSeriousViolations(page, 'configuration: the discard question of a row');
+    // The question is topmost and has no save act: the key applies nothing under it.
+    await page.keyboard.press('ControlOrMeta+S');
+    await expect(page.locator('dialog[open]')).toHaveCount(2);
+    await keep.click();
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await expect(retention).toHaveValue('P12Y');
+    // Asked again, discarding closes the row and gives the change up.
+    await retention.press('Escape');
+    await page.getByTestId('dialog-discard-confirm').click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(table.getByRole('row').nth(1)).not.toContainText('12 years');
+    await expect(page.getByTestId('configuration-save')).toBeDisabled();
   });
 });
 

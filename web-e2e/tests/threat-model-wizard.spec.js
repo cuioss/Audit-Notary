@@ -483,6 +483,8 @@ test.describe('the steps (UC-TM-1)', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Not kept');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+    // A changed row asks before the change is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
     await expect(table.getByRole('row', { name: /internal/ })).toContainText('Internal');
     await page.getByRole('button', { name: 'Edit row 1' }).click();
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Internal network');
@@ -527,6 +529,8 @@ test.describe('the steps (UC-TM-1)', () => {
     await expect(dialog).toContainText('Enter a whole number from 0 to 100.');
     await expectNoSeriousViolations(page, 'threat models: the dialog of a threat in the wizard');
     await page.getByTestId('wizard-threats-cancel').click();
+    // The likelihood was typed: the dialog asks before the change is given up.
+    await page.getByTestId('dialog-discard-confirm').click();
     await expect(dialog).toHaveCount(0);
 
     await addThreat(page);

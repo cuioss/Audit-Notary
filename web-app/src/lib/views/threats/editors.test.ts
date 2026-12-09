@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OtmMitigation, OtmThreat } from '../../api/types';
 import { currentLocale, messagesStore } from '../../i18n';
@@ -60,6 +60,16 @@ function mitigation(id: string, about: string, over: Partial<OtmMitigation> = {}
 
 const change = (testId: string, value: string) =>
   fireEvent.input(screen.getByTestId(testId), { target: { value } });
+
+/** The save key as a PC sends it. */
+const SAVE_KEY = { key: 's', ctrlKey: true };
+
+/** @param testId the test id of a field of an editor @returns the editor's dialog, which holds the field */
+function editorOf(testId: string): HTMLDialogElement {
+  const dialog = screen.getByTestId(testId).closest('dialog');
+  if (!dialog) throw new Error(`No dialog holds ${testId}.`);
+  return dialog;
+}
 
 /**
  * @returns the act that adds a threat, looked for by its role and name where the table draws its act of adding (as the
@@ -456,6 +466,63 @@ describe('ThreatTable', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('applies a changed threat on the save key, as its apply act does, with the checks of the fields', async () => {
+    const onchange = vi.fn();
+    render(ThreatTable, { threats: [threat('T-01')], mitigations: [], onchange });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    const dialog = editorOf('threats-field-name');
+    await waitFor(() =>
+      expect(screen.getByTestId('threats-apply')).toHaveAttribute(
+        'aria-keyshortcuts',
+        'Meta+S Control+S',
+      ),
+    );
+    // A name the schema refuses: the key runs the act, and the act refuses it as a click does.
+    await change('threats-field-name', 'x'.repeat(201));
+    await fireEvent.keyDown(screen.getByTestId('threats-field-name'), SAVE_KEY);
+    expect(screen.getByText('This text is too long.')).toBeInTheDocument();
+    expect(onchange).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+
+    await change('threats-field-name', 'Renamed');
+    await fireEvent.keyDown(screen.getByTestId('threats-field-name'), SAVE_KEY);
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(onchange.mock.calls[0][0][0]).toMatchObject({ id: 'T-01', name: 'Renamed' });
+    // The key saved without asking: the editor closed and no discard question was drawn.
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+  });
+
+  it('asks before Escape closes a changed threat, while an unchanged one closes at once', async () => {
+    const onchange = vi.fn();
+    render(ThreatTable, { threats: [threat('T-01')], mitigations: [], onchange });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    const unchanged = editorOf('threats-field-name');
+    // Unchanged: Escape stays the browser's own close request, and Cancel closes without asking.
+    expect(await fireEvent.keyDown(screen.getByTestId('threats-field-name'), { key: 'Escape' })).toBe(
+      true,
+    );
+    await fireEvent.click(screen.getByTestId('threats-cancel'));
+    await waitFor(() => expect(unchanged).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
+    const dialog = editorOf('threats-field-name');
+    await fireEvent.click(screen.getByTestId('threats-category-tampering'));
+    await change('threats-field-name', 'Changed');
+    expect(await fireEvent.keyDown(screen.getByTestId('threats-field-name'), { key: 'Escape' })).toBe(
+      false,
+    );
+    const keep = await within(dialog).findByTestId('dialog-discard-keep');
+    await waitFor(() => expect(keep).toHaveFocus());
+    await fireEvent.click(keep);
+    await waitFor(() => expect(keep.closest('dialog')).not.toHaveAttribute('open'));
+    expect(dialog).toHaveAttribute('open');
+    expect(screen.getByTestId('threats-field-name')).toHaveValue('Changed');
+    expect(screen.getByTestId('threats-category-tampering')).toBeChecked();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['en', 'Someone else changed Name and Impact while you edited it'],
     ['de', 'Jemand anderes hat Name und Auswirkung geändert, während Sie daran gearbeitet haben'],
@@ -689,6 +756,72 @@ describe('CountermeasureEditor', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('applies a changed countermeasure on the save key, as its apply act does, with the checks of the fields', async () => {
+    const onchange = vi.fn();
+    render(CountermeasureEditor, {
+      mitigations: [mitigation('M-01', 'T-01')],
+      threats: [threat('T-01')],
+      onchange,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit M-01' }));
+    const dialog = editorOf('mitigations-field-name');
+    await waitFor(() =>
+      expect(screen.getByTestId('mitigations-apply')).toHaveAttribute(
+        'aria-keyshortcuts',
+        'Meta+S Control+S',
+      ),
+    );
+    // A name the schema refuses: the key runs the act, and the act refuses it as a click does.
+    await change('mitigations-field-name', 'x'.repeat(201));
+    await fireEvent.keyDown(screen.getByTestId('mitigations-field-name'), SAVE_KEY);
+    expect(screen.getByText('This text is too long.')).toBeInTheDocument();
+    expect(onchange).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+
+    await change('mitigations-field-name', 'Renamed');
+    await fireEvent.keyDown(screen.getByTestId('mitigations-field-name'), {
+      key: 's',
+      metaKey: true,
+    });
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(onchange.mock.calls[0][0][0]).toMatchObject({ id: 'M-01', name: 'Renamed' });
+    // The key saved without asking: the editor closed and no discard question was drawn.
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+  });
+
+  it('asks before Escape closes a changed countermeasure, while an unchanged one closes at once', async () => {
+    const onchange = vi.fn();
+    render(CountermeasureEditor, {
+      mitigations: [mitigation('M-01', 'T-01')],
+      threats: [threat('T-01')],
+      onchange,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit M-01' }));
+    const unchanged = editorOf('mitigations-field-name');
+    // Unchanged: Escape stays the browser's own close request, and Cancel closes without asking.
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('mitigations-field-name'), { key: 'Escape' }),
+    ).toBe(true);
+    await fireEvent.click(screen.getByTestId('mitigations-cancel'));
+    await waitFor(() => expect(unchanged).not.toHaveAttribute('open'));
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit M-01' }));
+    const dialog = editorOf('mitigations-field-name');
+    await change('mitigations-field-issues', 'OPS-7');
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('mitigations-field-issues'), { key: 'Escape' }),
+    ).toBe(false);
+    const keep = await within(dialog).findByTestId('dialog-discard-keep');
+    await waitFor(() => expect(keep).toHaveFocus());
+    await fireEvent.click(keep);
+    await waitFor(() => expect(keep.closest('dialog')).not.toHaveAttribute('open'));
+    expect(dialog).toHaveAttribute('open');
+    expect(screen.getByTestId('mitigations-field-issues')).toHaveValue('OPS-7');
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['en', 'Someone else changed Name and Description while you edited it'],
     ['de', 'Jemand anderes hat Name und Beschreibung geändert, während Sie daran gearbeitet haben'],
@@ -738,6 +871,8 @@ describe('CountermeasureEditor', () => {
       'Someone else removed this countermeasure',
     );
     await fireEvent.click(screen.getByTestId('mitigations-cancel'));
+    // The name was changed: the editor asks before the change is given up.
+    await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
 
     await fireEvent.click(screen.getByRole('button', { name: 'Remove M-01' }));
     await rerender({ mitigations: [], threats: [threat('T-01')], onchange });

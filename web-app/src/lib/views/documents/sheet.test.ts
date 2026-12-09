@@ -500,6 +500,7 @@ describe('leaving the sheet (UA-029)', () => {
     await fireEvent.click(screen.getByTestId('leave-stay'));
 
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await fireEvent.click(await within(dialog).findByTestId('dialog-discard-confirm'));
     await vi.waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Actions: new row' })).toBeNull(),
     );
