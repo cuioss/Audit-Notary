@@ -23,9 +23,11 @@ The owner's UI findings of 2026-12-08 on the Audit Notary web app, in five stran
    dialog that has a save act, so Return stays free for text areas (owner: "The second is preferred ... So we can use
    return in the modals as well, e.g. for textareas").
 2. **Configurable content.** The fixed parts of the shell (Due "Fällig", Catalogs "Kataloge", Reports "Berichte",
-   Settings) stay in code; every content element (SAMM, threat models, incidents, ISMS, custom categories) is declared
-   in configuration files that live in the configuration repository, in one uniform way: label, tooltip (mouseover),
-   icon (owner: "the content elements are complete configurable using config files").
+   Settings) stay in code; content elements are configured in the configuration repository with one uniform display
+   (label, tooltip (mouseover), icon) (owner: "the content elements are complete configurable using config files").
+   Refined by the owner on 2026-12-09: simple, customised content types are declared entirely in configuration, while
+   complete modules (SAMM, threat models, incident reporting, ISMS) ship with their code and "are usually more enabled
+   and configured in some aspects".
 3. **Every choice is a state or a catalog** (owner: "It must be not plain text in the application but either a state
    or a catalog"): no hard-coded option list, no free text where a choice is meant.
 4. **Tags in the UI**: the tags of `libraries-iteration-2` (WS-07, PLAN-18 to PLAN-20 of
@@ -56,7 +58,7 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - **PLAN-01** dialog save key — independent of every other plan; may run first, beside PLAN-02.
 - **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
   catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
-- **PLAN-03** concept "configurable content" — documents only, after PLAN-02 (shared descriptor, shared files
+- **PLAN-03** concept "configurable content: modules and content types" (decision (h)) — documents only, after PLAN-02 (shared descriptor, shared files
   `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`). Its
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
@@ -81,7 +83,7 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   (a) a content element's display attributes (label and description per language, icon, colour) are declared in its
   own definition files (`category.yaml` and the document type's entry in `kinds.yaml`); `audit-notary.yaml` lists only
   the order and the groups of the rail;
-  (b) SAMM, Threat models, Incidents and ISMS become configured content entries like any category; an entry names the
+  (b) [replaced by (h), 2026-12-09] SAMM, Threat models, Incidents and ISMS become configured content entries like any category; an entry names the
   view it is shown in — the generic documents view or a specialised view the app registers by id (`samm`,
   `threat-models`, `incidents`, `isms`);
   (c) value sets fixed by a method or a format (STRIDE kinds, threat status, mitigation status, scope subject kinds)
@@ -115,6 +117,25 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - 2026-12-08 — **SAMM in German: own translation** (owner's answer). No official German OWASP SAMM model exists (the
   `owaspsamm` organisation's `i18n-*` repositories, read through the GitHub API on 2026-12-08, hold no German one). The
   translation is a separate file, marked unofficial, CC BY-SA 4.0 like the original.
+
+- 2026-12-09 — **Emit of PLAN-09 and PLAN-10 withdrawn** by the owner before either started: every plan waits for
+  further review rounds of the specs. The emit record stays in the append-only decision log; see the withdrawal entry.
+- 2026-12-09 — **(h) Modules and content types** (owner, replacing (b)): "I think we need to separate simple
+  (customized) from complex / complete module like incident reporting. [...] Complex / complete modules are usually
+  more enabled and configured in some aspects."
+  - **A module** (SAMM, threat models, incident reporting, ISMS) ships with its code (view, evaluations, reports,
+    extension points, requests). An installation switches it on or off and configures it in a closed set of aspects the
+    module declares; it never defines it.
+  - **A content type** is a custom category made of configuration files only and shown in the generic documents view.
+  - **Consequences:**
+    - PLAN-03 is rewritten around the two kinds: the module registry replaces the free view binding, and AUN-GEN-1
+      ("the only code of a category is a named extension point") is to be rewritten, because the modules' lenses,
+      evaluations and reports are code already.
+    - PLAN-02 marks each module value set as fixed by the module or tailored by the installation.
+    - PLAN-06 keeps module ids fixed in code comparisons.
+    - PLAN-14 is cited as a source of the SAMM module's aspects.
+  - Decision (a) stands for content types; for modules, the display descriptor ships with the module and the
+    installation overrides only its display aspects.
 
 ## Open Defects
 

@@ -52,6 +52,16 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      stay an `enum` with translated labels — the concept decides per row by the criterion and says so. What the change means for the stored threat-model file (OTM, `models/<ulid>/model.yaml`,
      AUN-TM-2/AUN-TM-4 in `doc/specification/category-threat-models.adoc`): the plan states whether OTM carries the
      reference or the catalog id, with the OTM page it read.
+   - **Modules and content types** (owner, 2026-12-09, decision (h); PLAN-03 holds the split; the concept uses
+     PLAN-03's words):
+     - **In a module** (SAMM, threat models, incident reporting, ISMS), the values the module's logic turns on (an
+       untreated threat, a risk's rating, an answer's score) are the module's own: an `enum` or a read-only module
+       catalog. Their ids are fixed by the release; their labels may be configured.
+     - A set a module offers for an installation to tailor (its notification channels, its root-cause categories, for
+       example) is a module catalog the installation edits, and it counts as one of the module's configured aspects.
+     - The inventory marks each module row *fixed by the module* or *tailored by the installation*.
+     - **A content type** declares its `enum`s and its catalog references in its own files. It cannot change a
+       module's catalog, only read it.
    - **Declared catalogs.** The catalog list comes from the server (the library's application catalogs,
      `directory.catalogs[n]` of git-directory, plus the catalogs categories deliver), not from `CATALOGS`; a catalog
      carries its descriptor, whether it is read-only, and its `tag` block when it is a tag catalog.
@@ -128,7 +138,8 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 ## Done when
 
 - The concept states the rule with the enum-or-catalog criterion, the full inventory (every row with its source, its
-  target and the reason by the criterion), delivered and declared catalogs, the descriptor with the colour mapping,
+  target and the reason by the criterion; every module row marked fixed by the module or tailored by the installation),
+  delivered and declared catalogs, the descriptor with the colour mapping,
   tags and the vocabulary; every owner question it raised is answered in it.
 - The requirements and use cases carry new or amended ids; every REST row the implementation plans need exists and is
   marked `PROVISIONAL`.

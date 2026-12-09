@@ -142,6 +142,8 @@ finds no other reference text in the wrong language.
 - Overlaps with: PLAN-05 (catalog names per language — named, not fixed here), PLAN-04 (`api/client.ts`,
   `client.test.ts`) — the gate decides.
 - Adjacent to: the library requirement R2 (catalog entry names per language), sent 2026-12-08.
+- Adjacent to: PLAN-03 (the SAMM module's configured aspects; the model's language may become one). Not waited for:
+  this plan serves both languages, and PLAN-03's concept decides whether an installation chooses among them.
 
 ## Hand-Off Command
 

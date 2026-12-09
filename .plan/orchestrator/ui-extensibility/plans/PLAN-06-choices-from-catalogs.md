@@ -21,6 +21,11 @@ from code); every `enum` PLAN-02 turned into a catalog becomes a catalog referen
 `enum` that stays gets its labels in both languages from the category's message files; the generic documents lens
 filters by the states of the document type it shows; and a guard keeps literal option lists from coming back.
 
+In a module (SAMM, threat models, incident reporting, ISMS; owner, 2026-12-09, decision (h)), the values the module's
+logic turns on keep ids fixed by the module, and the code compares against those ids. Only the sets PLAN-02 marked as
+*tailored by the installation* become editable catalogs. Labels come from the module, configured where PLAN-03's concept
+allows.
+
 ## Deliverables
 
 1. **Delivered catalogs and the schemas, in the mock.** One delivered catalog per value set PLAN-02's inventory makes a
