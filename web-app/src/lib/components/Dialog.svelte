@@ -27,7 +27,9 @@
    *
    * The discard question: a dialog whose host says it holds changes (`changed`) asks before Escape, the close button or
    * the host's Cancel (`requestClose`) closes it. Keeping on editing is the default; discarding closes it. An unchanged
-   * dialog closes at once, and the save key on a changed dialog saves without asking.
+   * dialog closes at once, and the save key on a changed dialog saves without asking. The host is told at the moment the
+   * person chooses "Discard changes" (`ondiscard`), before the question and the dialog close through their queued close
+   * events, so that it can end work that is still pending at once.
    */
   interface Props {
     /** Whether the dialog is open, bindable. Setting it to `false` closes the dialog without asking. */
@@ -52,6 +54,12 @@
      * is closed by Escape, by its close button or by `requestClose`.
      */
     changed?: boolean;
+    /**
+     * Called synchronously when the person chooses "Discard changes", before the discard question and the dialog close.
+     * The close events are queued, so a host that has work pending (a request whose answer must no longer act) ends it
+     * here and not in `onclose`. It is not called on "Keep editing", nor when the dialog closes any other way.
+     */
+    ondiscard?: () => void;
     /** Called once after the dialog closed. */
     onclose?: () => void;
     /**
@@ -68,6 +76,7 @@
     initialFocus,
     saveAct,
     changed = false,
+    ondiscard,
     onclose,
     children,
   }: Props = $props();
@@ -150,6 +159,7 @@
 
   function discard() {
     discarding = true;
+    ondiscard?.();
     asking = false;
   }
 

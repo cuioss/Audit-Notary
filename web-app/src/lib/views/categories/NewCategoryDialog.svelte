@@ -67,10 +67,17 @@
   const submitId = uniqueId('new-category-submit');
 
   /**
-   * The number of the request that is waited for. Closing the dialog (discarding included) moves it on, so that the
-   * answer of a request sent before is ignored: it neither navigates nor touches a draft started since.
+   * The number of the request that is waited for. Closing the dialog moves it on (`reset`), and a confirmed discard
+   * moves it on at once (`discard`, called synchronously by "Discard changes", before the queued close events), so that
+   * the answer of a request sent before is ignored: it neither navigates nor touches a draft started since.
    */
   let attempt = 0;
+
+  /** "Discard changes" was chosen: the answer of a request still pending is ignored from now on. */
+  function discard() {
+    attempt += 1;
+    busy = false;
+  }
 
   function reset() {
     attempt += 1;
@@ -132,6 +139,7 @@
   closeLabel={$t('common.close')}
   saveAct={() => document.getElementById(submitId)}
   {changed}
+  ondiscard={discard}
   onclose={reset}
 >
   <form

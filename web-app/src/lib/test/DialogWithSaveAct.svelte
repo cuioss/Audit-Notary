@@ -46,6 +46,8 @@
     onsave?: () => void;
     /** Called when the save act of the stacked dialog runs. */
     onstackedsave?: () => void;
+    /** Called when the person chooses "Discard changes". */
+    ondiscard?: () => void;
     /** Called once after the dialog closed. */
     onclose?: () => void;
   }
@@ -59,6 +61,7 @@
     stacked = false,
     onsave,
     onstackedsave,
+    ondiscard,
     onclose,
   }: Props = $props();
 
@@ -85,6 +88,7 @@
   closeLabel={text.close}
   saveAct={() => act('harness-save')}
   {changed}
+  {ondiscard}
   {onclose}
 >
   {#snippet children({ requestClose: close })}

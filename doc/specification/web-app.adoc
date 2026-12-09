@@ -235,6 +235,9 @@ The row editor and the other dialogs that edit keep the rules of `Dialog` for th
   browser's default.
 * *The discard question.* A dialog whose host says it holds changes asks "Discard your changes?" before Escape, its close
   button or the host's *Cancel* closes it; *Keep editing* is the default and takes the focus, *Discard changes* closes it.
+  The host is told synchronously when the person chooses *Discard changes* (`ondiscard`), before the question and the
+  dialog close, so that it can end work that is still pending: the dialog that starts a category ignores from then on the
+  answer of a create that is still on its way.
   An unchanged dialog closes at once, and the save key on a changed dialog saves without asking. Escape is caught both on
   its `keydown` and on the dialog's
   link:https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/cancel_event[`cancel` event]: the browser makes

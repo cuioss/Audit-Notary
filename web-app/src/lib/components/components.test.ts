@@ -1192,6 +1192,49 @@ describe('Dialog', () => {
       expect(onclose).toHaveBeenCalledTimes(1);
     });
 
+    it('tells the host at once when the person discards, before the question and the dialog close', async () => {
+      // The close events of both dialogs are queued tasks, so the host is told before any of them ran.
+      const seen: { dialogOpen: boolean; questionOpen: boolean; closed: number }[] = [];
+      const host: { editor?: Awaited<ReturnType<typeof openEditor>> } = {};
+      const ondiscard = vi.fn(() => {
+        seen.push({
+          dialogOpen: host.editor?.dialog.hasAttribute('open') ?? false,
+          questionOpen: openDialogsNamed(QUESTION).length === 1,
+          closed: host.editor?.onclose.mock.calls.length ?? -1,
+        });
+      });
+      const editor = await openEditor({ changed: true, ondiscard });
+      host.editor = editor;
+      await fireEvent.click(within(editor.dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      expect(ondiscard).not.toHaveBeenCalled();
+      await fireEvent.click(within(question).getByRole('button', { name: 'Discard changes' }));
+      expect(ondiscard).toHaveBeenCalledTimes(1);
+      expect(seen).toEqual([{ dialogOpen: true, questionOpen: true, closed: 0 }]);
+      await settle();
+      expect(editor.dialog).not.toHaveAttribute('open');
+      expect(editor.onclose).toHaveBeenCalledTimes(1);
+      expect(ondiscard).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not tell the host about a discard when the person keeps on editing or the dialog closes unasked', async () => {
+      const ondiscard = vi.fn();
+      const keeping = await openEditor({ changed: true, ondiscard });
+      await fireEvent.click(within(keeping.dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      await fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+      await settle();
+      expect(keeping.dialog).toHaveAttribute('open');
+      expect(ondiscard).not.toHaveBeenCalled();
+      keeping.unmount();
+
+      const unchanged = await openEditor({ ondiscard });
+      await fireEvent.click(within(unchanged.dialog).getByRole('button', { name: 'Close' }));
+      await settle();
+      expect(unchanged.dialog).not.toHaveAttribute('open');
+      expect(ondiscard).not.toHaveBeenCalled();
+    });
+
     it.each(closeRequests.slice(1))(
       'closes an unchanged dialog at once on %s',
       async (_, request) => {
