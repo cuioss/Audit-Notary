@@ -354,8 +354,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
       repository sees everything in it, so a real boundary needs a repository of its own.
     - **No yearly incident repositories** (owner asked whether they were needed; they were the concept's design, not
       a requirement: the report holds no personal details): `isms-incidents-<year>` leaves the default layout, and the
-      open question of how one document type addresses a repository per year is closed. An organisation that wants
-      yearly deletion points incidents at a repository of its own and deletes it as a whole.
+      open question of how one document type addresses a repository per year is closed. Corrected after the review
+      (owner "yes", 2026-12-09): deleting a repository deletes every incident in it (AUN-DP-4) and a move takes the
+      existing documents along, so yearly deletion needs a **rollover**: a map entry may name a further repository
+      from a date on — new documents of the element go there, the earlier ones stay where they are and stay readable,
+      and links are unaffected (z). An organisation that wants yearly deletion rolls incidents over each year and
+      deletes the old repository when its retention period ends.
     - **A move** (owner: "The movement is done using [Audit Notary] and can therefore ensure consistency"): changing
       the placement of an element that holds documents is performed by the application as one operation. Links are
       unaffected (z); the source keeps its history and stays readable; before the move the administrator is told that
@@ -368,9 +372,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     for a type it does not have. The web address has the same form, so `canonical-addresses.json` shrinks to the
     fixed lenses and the generic rule, and the login's return check uses the same parser; a version stays a query
     (`?at=`). The path is logical, not the file layout. The owner confirmed the examples
-    `isms-register:risk/R-042` → `isms/risk/R-042`, `samm-assessments:assessment/organisation-2026-h1#sm` →
-    `samm/scope/organisation/assessment/2026-h1/practice/sm`, `team:platform` → `catalogs/team/platform`, a pseudonym
-    `p-…` → `persons/person/p-…`. An element's id is fixed once chosen. Library requirement **R7** (this grammar, and
+    `isms-register:risk/R-042` → `isms/risk/R-042`, `samm-assessments:assessment/<ulid>#sm` →
+    `samm/scope/<scope>/assessment/<ulid>/practice/sm` (corrected after the review: an assessment's id is its ULID,
+    AUN-SAMM-2; the review's `organisation-2026-h1` / `2026-h1` were the mock's fixture id, an illustration only),
+    `team:platform` → `catalogs/team/platform`, a pseudonym
+    `p-…` → `persons/person/p-…`. A document's id segment is the id the specification gives it (a ULID where it
+    has one). An element's id is fixed once chosen. Library requirement **R7** (this grammar, and
     logical aliases mapped to a repository and a path, several sharing one repository). The question of unique
     document-type ids per repository is withdrawn: the element's path separates them.
   - **(aa) Names confirmed** (the open part of (j)): the table of PLAN-15 as proposed, with *Darstellung* instead of
@@ -412,6 +419,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
   allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
   the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
+  **R7 addendum pending** (2026-12-09, after the review): the rollover — an alias mapped to several repositories by
+  date — is not yet in the R7 message sent; it is added on the owner's word.
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing.

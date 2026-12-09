@@ -143,7 +143,8 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      validation, never at run time.
    - **Addresses** (owner, 2026-12-09, decision (z); the form is PLAN-18's ADR): one REST-style form for links and web
      addresses, `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where needed — for example
-     `/samm/scope/shop/assessment/2026-q4` and `/isms/risk/R-042`; a version stays a query (`?at=`). The first segment is
+     `/samm/scope/shop/assessment/<ulid>` and `/isms/risk/R-042` (a document's id segment is the id its specification
+     gives it, a ULID for a SAMM assessment); a version stays a query (`?at=`). The first segment is
      a fixed lens, a module or a document category; one generic parser reads every address and knows no types, and
      the element answers "not found" for a type it does not have. `canonical-addresses.json` (shared with the server)
      shrinks to the fixed lenses and the generic rule, and the login-return check (`checkReturn`) uses the same parser.

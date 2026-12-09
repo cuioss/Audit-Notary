@@ -72,22 +72,36 @@ the owner has reviewed it.
      user); a repository keeps only its confidentiality class and retention period. The ADR says plainly that direct
      Git access to a repository sees everything in it, so a real boundary needs a repository of its own. The ADR names
      which right writes the configuration area and which the catalogs.
+     **Every reading path filters by content element** (added after the review, owner "yes", 2026-12-09): because
+     several elements share one repository and the library enforces rights per repository only, the ADR states that
+     the search and its index, the due list, the reports, the MCP server's tools and every listing filter their
+     results by the user's rights per content element, and names the requirement that says so for each.
    - **Human signers limited to the configuration path** (decision (x)): a configuration administrator may push commits
      signed with a key listed in `audit-notary.signing.allowed-signers` (decision (m)), only under the configuration
      path. A commit signed with such a key that touches another path stops the application reading that repository at
      the last valid commit, with one `ERROR` naming the commit, as AUN-CONF-4 does for an invalid configuration; an
      administrator repairs it with a revert. This depends on library requirement R6 (allowed signers scoped by path),
      sent on 2026-12-09; the ADR marks it as depending on it.
+     **The frozen repository** (added after the review, owner "yes", 2026-12-09): because the repository is shared,
+     the stop holds every element placed in it, documents included. The ADR states what happens until the revert —
+     proposed: reads serve the last valid commit; every save to an element in that repository is refused with an
+     error code of its own (named in `rest-api.adoc`, `PROVISIONAL`) and the page says why; the configuration
+     administrators see the stop and the offending commit on the configuration page — and puts the proposal to the
+     owner through the question tool if the plan finds a reason to differ.
    - **One form for links and addresses** (decision (z)):
      - `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where a thing lives inside another; the
        first segment is the content element (or `catalogs`, `persons`), resolved through the map; the parser knows no
        types, and the element answers "not found" for a type it does not have;
      - the owner's examples: `isms-register:risk/R-042` → `isms/risk/R-042`;
-       `samm-assessments:assessment/organisation-2026-h1#sm` → `samm/scope/organisation/assessment/2026-h1/practice/sm`;
+       `samm-assessments:assessment/<ulid>#sm` → `samm/scope/<scope>/assessment/<ulid>/practice/sm`;
        `team:platform` → `catalogs/team/platform`; a pseudonym `p-…` → `persons/person/p-…`;
+     - the id segment of a document is the id its specification gives it — for a SAMM assessment its ULID
+       (AUN-SAMM-2), as decided for references (decision (o): "referencing is done using the pseudonyms / ULIDs");
+       the review's `organisation-2026-h1` is the mock's fixture id and appears in the ADR only as an illustration, if
+       at all (corrected after the review, owner "yes", 2026-12-09);
      - the path is logical: it names what contains what, not where the files lie; an element's id is fixed once
        chosen, because it is part of every link;
-     - the web address has the same form (`/samm/scope/shop/assessment/2026-q4`), a version stays a query (`?at=`);
+     - the web address has the same form (`/samm/scope/shop/assessment/<ulid>`), a version stays a query (`?at=`);
        AUN-WEB-3 and `canonical-addresses.json` follow it in PLAN-03 (the file shrinks to the fixed lenses and the
        generic rule, and the login's return check uses the same parser);
      - it depends on library requirement R7 (this grammar, and logical aliases mapped to a repository and a path,
@@ -106,8 +120,17 @@ the owner has reviewed it.
        repository beside `persons`;
      - `isms-incidents-<year>` leaves the default layout (decision (y): the report holds no personal details, so no
        erasure duty forces a yearly repository); the open question of `doc/concepts/data-protection-and-repository-layout.adoc`
-       on how one document type addresses a repository per year is closed; an organisation that wants yearly
-       deletion points incidents at a repository of its own and deletes it as a whole (AUN-DP-4).
+       on how one document type addresses a repository per year is closed by the **rollover** below; an organisation
+       that wants yearly deletion rolls incidents over each year and deletes the old repository when its retention
+       period ends (AUN-DP-4).
+   - **The rollover** (added after the review, owner "yes", 2026-12-09: deleting a repository deletes all it holds,
+     AUN-DP-4, and a move takes the existing documents along, so neither gives yearly deletion): a map entry may name
+     a further repository and path from a date on. New documents of the element are written there; the earlier ones
+     stay where they are, stay readable and keep their links (the link names the element, decision (z)). The ADR
+     states how a link finds the repository that holds its document (proposed: the application's index records it),
+     what the retention list of AUN-DP-4 shows for a rolled-over repository, and whether the rollover can be set to
+     repeat yearly. It names the rollover as part of library requirement R7 (an alias mapped to several
+     repositories by date) and marks it as depending on it.
    - **Alternatives considered**, each with the owner's reason:
      - today's layout kept (the owner's goal of 2026-12-09);
      - a fixed topology of `persons` and `content` (owner: "the admin decides how many repos");
@@ -115,8 +138,8 @@ the owner has reviewed it.
      - the configuration in a repository of its own to keep human writes apart from the documents (owner chose the
        path-scoped signer, decision (x));
      - links that name the repository (a move would break every link, decision (z));
-     - a partition variable in a repository name for yearly incident repositories (decision (y): no requirement for
-       it).
+     - a partition variable in a repository name for yearly incident repositories (the rollover serves yearly
+       deletion for any element without a variable in a repository's name).
    - **Existing installations:** none exists before the first release (no tag at `790da05`); if one exists when the
      later epic is built, its migration is a step there.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
@@ -129,8 +152,8 @@ the owner has reviewed it.
      `persons`;
    - `doc/specification/data-protection.adoc`: AUN-DP-1 (the default of two repositories instead of the six-repository
      table, the administrator's choices, erasure without rotation in a shared repository), AUN-DP-2 (references in the
-     form of decision (z), marked as depending on R7), AUN-DP-4 (retention per repository, yearly deletion by a
-     repository of its own);
+     form of decision (z), marked as depending on R7), AUN-DP-4 (retention per repository, yearly deletion by the
+     rollover);
    - `doc/concepts/data-protection-and-repository-layout.adoc` and `doc/concepts/application-architecture.adoc`: the
      overview and the closed open question;
    - `doc/specification/architecture-and-modules.adoc`: the repositories an installation needs.
@@ -175,7 +198,8 @@ the owner has reviewed it.
 - The ADR states the placement map with its entries, paths and start setting; the default of two repositories and the
   administrator's choices with the consequence of one repository; the test for personal data and references by
   pseudonym and id; rights per content element; the path-scoped human signer; the form of links and addresses with the
-  owner's examples; the move; what becomes of `configuration`, `directory`, the category repositories and
+  owner's examples (a SAMM assessment by its ULID); every reading path filtered by content element; the frozen
+  repository and what a save meets while it lasts; the move; the rollover; what becomes of `configuration`, `directory`, the category repositories and
   `isms-incidents-<year>`; the rejected alternatives; and the implementation order. The parts that depend on R6 and R7
   are marked.
 - `configuration.adoc`, AUN-DIR-4, AUN-DP-1, AUN-DP-2, AUN-DP-4 and the other pages of deliverable 2 state the target,
