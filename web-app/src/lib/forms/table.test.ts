@@ -51,6 +51,26 @@ function table(pointer: string): HTMLElement {
   return screen.getByTestId(`table-${pointer.replaceAll('/', '-')}`);
 }
 
+/**
+ * Picks a person in a person field of a row editor the way a person does: types part of the name into the combobox and
+ * chooses the option.
+ *
+ * @param dialog the row editor
+ * @param label the label of the person field
+ * @param typed what is typed
+ * @param option the name of the option to choose
+ */
+async function pickPerson(
+  dialog: HTMLElement,
+  label: RegExp,
+  typed: string,
+  option: RegExp,
+): Promise<void> {
+  const input = within(dialog).getByRole('combobox', { name: label });
+  await fireEvent.input(input, { target: { value: typed } });
+  await fireEvent.click(await within(dialog).findByRole('option', { name: option }));
+}
+
 /** @returns the dialog of the row editor */
 async function editor(name: RegExp | string): Promise<HTMLElement> {
   return screen.findByRole('dialog', { name });
@@ -100,9 +120,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add row' }));
     const dialog = await editor('Actions: new row');
     expect(within(dialog).getByLabelText(/^What/).closest('.field')).toHaveTextContent('required');
-    const who = within(dialog).getByLabelText(/^Who/) as HTMLSelectElement;
-    await waitFor(() => expect(who.options.length).toBeGreaterThan(1));
-    await fireEvent.change(who, { target: { value: 'p-61c0d4' } });
+    await pickPerson(dialog, /^Who/, 'Lea', /Lea Brandt/);
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     expect(last(onchange)).toEqual({ actions: [{ who: 'p-61c0d4' }] });
   });
@@ -145,7 +163,10 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
     const dialog = await editor('Actions: row 2');
     expect(within(dialog).getByLabelText(/^What/)).toBeDisabled();
-    await waitFor(() => expect(within(dialog).getByLabelText(/^Who/)).toHaveFocus());
+    // The next field is the person field; its first control is the chip of the held person, before the input.
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Remove Sam Okafor' })).toHaveFocus(),
+    );
   });
 
   it.each(['hidden', 'inert'])(
@@ -156,7 +177,10 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
       await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
       const dialog = await editor('Actions: row 2');
       expect(fieldOf(dialog, '/what')).toHaveAttribute(attribute);
-      await waitFor(() => expect(within(dialog).getByLabelText(/^Who/)).toHaveFocus());
+      // The next field is the person field; its first control is the chip of the held person, before the input.
+      await waitFor(() =>
+        expect(within(dialog).getByRole('button', { name: 'Remove Sam Okafor' })).toHaveFocus(),
+      );
     },
   );
 
@@ -269,14 +293,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
       within(table('/scope/reviewers')).getByRole('button', { name: 'Add row' }),
     );
     const dialog = await editor('Reviewers: new row');
-    await waitFor(() =>
-      expect(
-        (within(dialog).getByLabelText(/^Reviewers/) as HTMLSelectElement).options.length,
-      ).toBeGreaterThan(1),
-    );
-    await fireEvent.change(within(dialog).getByLabelText(/^Reviewers/), {
-      target: { value: 'p-61c0d4' },
-    });
+    await pickPerson(dialog, /^Reviewers/, 'Lea', /Lea Brandt/);
     await rerender({ value: { scope: { reviewers: [...rows, 'p-5'] } } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     expect(onchange).not.toHaveBeenCalled();

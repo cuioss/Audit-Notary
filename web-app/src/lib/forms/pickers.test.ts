@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
+import type { CatalogEntry, PersonSummary } from '../api/types';
+import { personMatches } from '../directory/directory';
 import { announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { currentLocale } from '../i18n';
 import DocumentRefField from './DocumentRefField.svelte';
@@ -197,185 +199,367 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
   });
 });
 
+/** @returns the input of the person field whose label starts with the text */
+function personField(label: string): HTMLElement {
+  // eslint-disable-next-line security/detect-non-literal-regexp -- a label of a test
+  return screen.getByRole('combobox', { name: new RegExp(`^${label}`) });
+}
+
+/** Opens the list of a combobox without typing, as Alt+Down does. */
+async function openList(input: HTMLElement): Promise<void> {
+  await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+}
+
+/** @returns the list a combobox controls */
+function listOf(input: HTMLElement): HTMLElement {
+  return document.getElementById(input.getAttribute('aria-controls') ?? '') as HTMLElement;
+}
+
+/** @returns the labels of the options inside an element */
+function labelsIn(element: Element): string[] {
+  return [...element.querySelectorAll('.combobox__option-label')].map(
+    (label) => label.textContent?.trim() ?? '',
+  );
+}
+
+/** @returns the groups of the open list: the heading of each ('' for options of no group) and the labels of its options */
+function groupsOf(input: HTMLElement): [string, string[]][] {
+  const list = listOf(input);
+  if (list.hidden) return [];
+  const groups: [string, string[]][] = [];
+  for (const child of list.children) {
+    if (child.getAttribute('role') === 'group') {
+      const heading = child.querySelector('.combobox__group-label')?.textContent?.trim() ?? '';
+      groups.push([heading, labelsIn(child)]);
+    } else if (child.getAttribute('role') === 'option') {
+      const previous = groups.at(-1);
+      if (previous && previous[0] === '') previous[1].push(...labelsIn(child));
+      else groups.push(['', labelsIn(child)]);
+    }
+  }
+  return groups;
+}
+
+/** @returns the options of a combobox whose label is the text, in the order of the list */
+function optionsNamed(input: HTMLElement, label: string): HTMLElement[] {
+  return [...listOf(input).querySelectorAll<HTMLElement>('[role="option"]')].filter(
+    (option) => option.querySelector('.combobox__option-label')?.textContent?.trim() === label,
+  );
+}
+
+/**
+ * @param pseudonym the pseudonym
+ * @param name the name
+ * @param memberships the memberships as pairs of team id and role id
+ * @returns a person of the directory
+ */
+function person(
+  pseudonym: string,
+  name: string,
+  memberships: [string, string][] = [],
+): PersonSummary {
+  return {
+    pseudonym,
+    name,
+    state: 'bound',
+    memberships: memberships.map(([team, role]) => ({ team: `team:${team}`, role: `role:${role}` })),
+  };
+}
+
+/** Nine people of no team, for the counts and the cut-off list. */
+const NINE = Array.from({ length: 9 }, (_, index) => person(`p-${index}`, `Person ${index}`));
+
+/** A team list of three levels with a retired team, as the server sends it with `parent`. */
+const HIERARCHY: CatalogEntry[] = [
+  { id: 'platform', name: 'Platform' },
+  { id: 'payments', name: 'Payments', parent: 'team:platform' },
+  { id: 'checkout', name: 'Checkout', parent: 'team:payments' },
+  { id: 'old', name: 'Old Team', parent: 'team:platform', retired: true },
+  { id: 'mobile', name: 'Mobile Apps' },
+];
+
+/** What the directory of a test answers. */
+interface Directory {
+  /** The whole list. */
+  persons: PersonSummary[];
+  /** Whether the whole list is cut off. */
+  truncated?: boolean;
+  /** The team list; the profile's when absent. */
+  teams?: CatalogEntry[];
+  /** Whether a narrowed question fails. */
+  narrowFails?: boolean;
+  /** The held pseudonym. */
+  value?: string;
+}
+
+/**
+ * Draws a person picker on its own over a directory that answers the whole list, the team filter and the typed text.
+ *
+ * @param directory what the directory answers
+ * @returns the spy of the person list, the spy of `onchange` and the input
+ */
+function renderPicker(directory: Directory): {
+  listed: ReturnType<typeof vi.fn>;
+  onchange: ReturnType<typeof vi.fn>;
+  input: HTMLElement;
+} {
+  const kit = useProfile();
+  useMessages('en');
+  const listed = vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter = {}) => {
+    const query = filter.query ?? '';
+    const team = filter.team ?? '';
+    if (query === '' && team === '') {
+      return { persons: directory.persons, truncated: directory.truncated ?? false };
+    }
+    if (directory.narrowFails) throw new ApiError('NETWORK', 0);
+    return {
+      persons: directory.persons.filter(
+        (candidate) =>
+          personMatches(candidate, query) &&
+          (team === '' || candidate.memberships.some((held) => held.team === `team:${team}`)),
+      ),
+      truncated: false,
+    };
+  });
+  if (directory.teams) {
+    const teams = directory.teams;
+    const original = kit.client.getCatalog.bind(kit.client);
+    vi.spyOn(kit.client, 'getCatalog').mockImplementation(async (catalog) =>
+      catalog === 'team' ? { entries: teams } : original(catalog),
+    );
+  }
+  const onchange = vi.fn();
+  render(PickerHarness, {
+    services: createFormServices(kit.client),
+    label: 'Reviewer',
+    value: directory.value,
+    onchange,
+  });
+  return {
+    listed: listed as unknown as ReturnType<typeof vi.fn>,
+    onchange,
+    input: personField('Reviewer'),
+  };
+}
+
 describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
-  it('offers the bound and the not yet bound persons with their team, and stores the pseudonym', async () => {
+  it('offers the teams first and the persons by team with nothing typed, and stores the pseudonym of the chosen person', async () => {
     const { onchange } = await open('test-note');
-    const owner = field('Owner') as HTMLSelectElement;
-    await waitFor(() => expect(options(owner).length).toBeGreaterThan(1));
-    await waitFor(() => expect(options(owner)).toContain('Alex Example, Payments'));
-    expect(options(owner)).toEqual([
-      'Choose…',
-      'Alex Example, Payments',
-      'Jordan Weber, Payments',
-      'Lea Brandt, Identity Platform',
-      'Mira Haas, Mobile Apps – Not yet bound',
-      'Sam Okafor, Payments',
-    ]);
-    await fireEvent.change(owner, { target: { value: 'p-4c1a9e' } });
+    const owner = personField('Owner');
+    await openList(owner);
+    await waitFor(() =>
+      expect(groupsOf(owner)).toEqual([
+        ['Find by team', ['Identity Platform', 'Mobile Apps', 'Payments', 'Security Office']],
+        ['Identity Platform', ['Lea Brandt']],
+        ['Mobile Apps', ['Mira Haas']],
+        ['Payments', ['Alex Example', 'Jordan Weber', 'Sam Okafor']],
+      ]),
+    );
+    await fireEvent.click(optionsNamed(owner, 'Alex Example')[0]);
     expect(last(onchange)).toEqual({ owner: 'p-4c1a9e' });
-    await fireEvent.change(owner, { target: { value: '' } });
+    // The pseudonym is stored, the name is shown (AUN-DP-5).
+    const chip = await screen.findByRole('button', { name: 'Remove Alex Example' });
+    expect(owner.closest('.field')?.textContent).not.toContain('p-4c1a9e');
+    await fireEvent.click(chip);
     expect(last(onchange)).toEqual({});
   });
 
-  it('words the option of a not yet bound person through the catalogue, in German too', async () => {
-    currentLocale.set('de');
-    await open('test-note');
-    useMessages('de');
-    const owner = field('Owner') as HTMLSelectElement;
+  it('finds a person by part of the name, by the initials and without the diacritics', async () => {
+    const { input } = renderPicker({
+      persons: [
+        { ...person('p-zoe', 'Zoë Müller', [['payments', 'developer']]), initials: 'ZM' },
+        person('p-jordan', 'Jordan Weber', [['payments', 'developer']]),
+      ],
+    });
+    for (const typed of ['zoe', 'Müll', 'ZM']) {
+      await fireEvent.input(input, { target: { value: typed } });
+      await waitFor(() => expect(groupsOf(input)).toEqual([['Payments', ['Zoë Müller']]]));
+    }
+    await fireEvent.input(input, { target: { value: 'xy' } });
+    await screen.findByText('No person matches.');
+    expect(groupsOf(input)).toEqual([]);
+  });
+
+  it('stands a person under each of their teams with the role there, counts them once and stores the same pseudonym from either', async () => {
+    clearAnnouncements();
+    const { input, onchange } = renderPicker({
+      persons: [
+        person('p-zoe', 'Zoë Müller', [
+          ['payments', 'developer'],
+          ['security-office', 'security-champion'],
+        ]),
+        person('p-jordan', 'Jordan Weber', [['payments', 'developer']]),
+      ],
+    });
+    await fireEvent.input(input, { target: { value: 'Zoë' } });
     await waitFor(() =>
-      expect(options(owner)).toContain('Mira Haas, Mobile Apps – Noch nicht verknüpft'),
+      expect(groupsOf(input)).toEqual([
+        ['Payments', ['Zoë Müller']],
+        ['Security Office', ['Zoë Müller']],
+      ]),
+    );
+    const [inPayments, inOffice] = optionsNamed(input, 'Zoë Müller');
+    expect(inPayments).toHaveTextContent('Developer');
+    expect(inOffice).toHaveTextContent('Security Champion');
+    await waitFor(() => expect(announcements.polite).toEqual(['One person matches.']));
+    await fireEvent.click(inOffice);
+    expect(onchange).toHaveBeenLastCalledWith('p-zoe');
+    clearAnnouncements();
+  });
+
+  it('names the teams by their path in the order of their hierarchy, and keeps the members of a chosen team and of the teams below it', async () => {
+    const { input, listed } = renderPicker({
+      persons: [
+        person('p-ada', 'Ada Checkout', [['checkout', 'developer']]),
+        person('p-bo', 'Bo Payments', [['payments', 'developer']]),
+        person('p-cem', 'Cem Mobile', [['mobile', 'developer']]),
+        person('p-dana', 'Dana Platform', [['platform', 'developer']]),
+      ],
+      teams: HIERARCHY,
+    });
+    await openList(input);
+    await waitFor(() =>
+      expect(groupsOf(input)).toEqual([
+        [
+          'Find by team',
+          ['Mobile Apps', 'Platform', 'Platform › Payments', 'Platform › Payments › Checkout'],
+        ],
+        ['Mobile Apps', ['Cem Mobile']],
+        ['Platform', ['Dana Platform']],
+        ['Platform › Payments', ['Bo Payments']],
+        ['Platform › Payments › Checkout', ['Ada Checkout']],
+      ]),
+    );
+    await fireEvent.click(optionsNamed(input, 'Platform › Payments')[0]);
+    expect(
+      screen.getByRole('button', { name: 'Remove the filter Platform › Payments' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(groupsOf(input)).toEqual([
+        ['Platform › Payments', ['Bo Payments']],
+        ['Platform › Payments › Checkout', ['Ada Checkout']],
+      ]),
+    );
+    // A whole list is narrowed here: the server is not asked again.
+    expect(listed).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the server with the typed text after the pause, and with the chosen team, when the list is cut off', async () => {
+    const persons = NINE.map((entry) => ({
+      ...entry,
+      memberships: [{ team: 'team:payments', role: 'role:developer' }],
+    }));
+    const { input, listed } = renderPicker({ persons, truncated: true });
+    await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
+    await fireEvent.input(input, { target: { value: '7' } });
+    // Nothing is asked before the typing pauses.
+    expect(listed).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined }));
+    await waitFor(() => expect(groupsOf(input)).toEqual([['Payments', ['Person 7']]]));
+    await fireEvent.input(input, { target: { value: '' } });
+    await waitFor(() => expect(groupsOf(input)[0]?.[0]).toBe('Find by team'));
+    await fireEvent.click(optionsNamed(input, 'Payments')[0]);
+    await waitFor(() =>
+      expect(listed).toHaveBeenCalledWith({ query: undefined, team: 'payments' }),
     );
   });
 
   it('marks a held person that no login has bound yet, and still offers them', async () => {
     await open('test-note', { owner: 'p-7d52e8' });
-    const owner = field('Owner') as HTMLSelectElement;
-    await waitFor(() => expect(owner.selectedOptions[0].textContent).toMatch(/^Mira Haas/));
-    expect(
-      await within(owner.closest('.field') as HTMLElement).findByText('Not yet bound'),
-    ).toBeInTheDocument();
+    const owner = personField('Owner');
+    expect(await screen.findByRole('button', { name: 'Remove Mira Haas' })).toBeInTheDocument();
+    const frame = owner.closest('.field') as HTMLElement;
+    expect(await within(frame).findByText('Not yet bound')).toBeInTheDocument();
     expect(owner).toHaveAccessibleDescription(/Not yet bound/);
+    await openList(owner);
+    await waitFor(() =>
+      expect(optionsNamed(owner, 'Mira Haas')[0]).toHaveTextContent('Developer – Not yet bound'),
+    );
   });
 
-  it('shows a former member with the team and the role the entry held, and never a name', async () => {
+  it('shows a former member with the team and the role the entry held, and never a name or the pseudonym', async () => {
     await open('test-note', { owner: 'p-0f8a42' });
-    const owner = field('Owner') as HTMLSelectElement;
-    const frame = owner.closest('.field') as HTMLElement;
-    await within(frame).findByText('Team Payments, role Developer');
+    const frame = personField('Owner').closest('.field') as HTMLElement;
+    // The chip and the description of the input both say it.
+    expect(
+      await screen.findByRole('button', { name: 'Remove Team Payments, role Developer' }),
+    ).toBeInTheDocument();
     expect(within(frame).getAllByText('Former member').length).toBeGreaterThan(0);
-    expect(owner.selectedOptions[0].textContent).toBe('Former member');
-    expect(options(owner).join('|')).not.toContain('p-0f8a42');
     expect(frame.textContent).not.toMatch(/p-0f8a42/);
   });
 
-  it('shows a pseudonym that resolves to nobody as an unknown person', async () => {
+  it('shows a pseudonym that resolves to nobody as an unknown person, and never the pseudonym', async () => {
     await open('test-note', { owner: 'p-3b9d00' });
-    const owner = field('Owner') as HTMLSelectElement;
-    const frame = owner.closest('.field') as HTMLElement;
-    await within(frame).findByText('Unknown person', { selector: 'span' });
-    expect(frame.textContent).toContain('p-3b9d00');
+    const frame = personField('Owner').closest('.field') as HTMLElement;
+    await within(frame).findByText('Unknown person');
+    expect(frame).toHaveTextContent('Someone not in the directory');
+    expect(frame.textContent).not.toContain('p-3b9d00');
   });
 
-  it('narrows a long list by name and asks the server when the list is cut off', async () => {
-    const kit = useProfile();
-    useMessages('en');
-    const persons = Array.from({ length: 9 }, (_, index) => ({
-      pseudonym: `p-${index}`,
-      name: `Person ${index}`,
-      state: 'bound' as const,
-      memberships: [],
-    }));
-    const listed = vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter) => {
-      const query = filter?.query;
-      return {
-        persons: query ? persons.filter((person) => person.name.endsWith(query)) : persons,
-        truncated: query === undefined,
-      };
+  it('never offers a former member', async () => {
+    const { input } = renderPicker({
+      persons: [
+        person('p-jordan', 'Jordan Weber', [['payments', 'developer']]),
+        { ...person('p-jo', 'Jo Former', [['payments', 'developer']]), state: 'former' },
+      ],
     });
-    render(PickerHarness, {
-      services: createFormServices(kit.client),
-      label: 'Reviewer',
-      onchange: vi.fn(),
-    });
-    const narrow = await screen.findByLabelText('Narrow the list by name');
-    expect(narrow).toHaveAccessibleDescription(/More people match/);
-    await fireEvent.input(narrow, { target: { value: '7' } });
-    await waitFor(() => expect(listed).toHaveBeenCalledWith({ query: '7' }));
-    const select = screen.getByLabelText('Reviewer') as HTMLSelectElement;
-    await waitFor(() => expect(options(select)).toEqual(['Choose…', 'Person 7']));
-    await fireEvent.input(narrow, { target: { value: '99' } });
-    await screen.findByText('No person matches.');
+    await fireEvent.input(input, { target: { value: 'Jo' } });
+    await waitFor(() => expect(groupsOf(input)).toEqual([['Payments', ['Jordan Weber']]]));
   });
 
-  it('announces politely how many people the typed name finds, or that nobody matches (UA-041)', async () => {
+  it('words the teams and the mark of a not yet bound person through the catalogue, in German too', async () => {
+    currentLocale.set('de');
+    await open('test-note');
+    useMessages('de');
+    const owner = personField('Owner');
+    await openList(owner);
+    await waitFor(() => expect(groupsOf(owner)[0]?.[0]).toBe('Nach Team suchen'));
+    expect(optionsNamed(owner, 'Mira Haas')[0]).toHaveTextContent(
+      'Developer – Noch nicht verknüpft',
+    );
+    currentLocale.set('en');
+  });
+
+  it('announces politely how many people the typed text finds, or that nobody matches (UA-041)', async () => {
     clearAnnouncements();
-    const kit = useProfile();
-    useMessages('en');
-    const persons = Array.from({ length: 9 }, (_, index) => ({
-      pseudonym: `p-${index}`,
-      name: `Person ${index}`,
-      state: 'bound' as const,
-      memberships: [],
-    }));
-    vi.spyOn(kit.client, 'listPersons').mockResolvedValue({ persons, truncated: false });
-    render(PickerHarness, {
-      services: createFormServices(kit.client),
-      label: 'Reviewer',
-      onchange: vi.fn(),
-    });
-    const narrow = await screen.findByLabelText('Narrow the list by name');
+    const { input, listed } = renderPicker({ persons: NINE });
+    await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
     expect(announcements.polite).toEqual([]);
-    await fireEvent.input(narrow, { target: { value: 'Person' } });
+    await fireEvent.input(input, { target: { value: 'Person' } });
     await waitFor(() => expect(announcements.polite).toEqual(['9 people match.']));
-    await fireEvent.input(narrow, { target: { value: '7' } });
+    await fireEvent.input(input, { target: { value: '7' } });
     await waitFor(() => expect(announcements.polite).toEqual(['One person matches.']));
-    await fireEvent.input(narrow, { target: { value: '99' } });
+    await fireEvent.input(input, { target: { value: '99' } });
     await waitFor(() => expect(announcements.polite).toEqual(['No person matches.']));
     expect(announcements.assertive).toEqual([]);
     clearAnnouncements();
   });
 
-  it('says the count once while the search goes on, and again for a new search after the name was cleared', async () => {
+  it('says the count once while the search goes on, and again for a new search after the text was cleared', async () => {
     clearAnnouncements();
-    const kit = useProfile();
-    useMessages('en');
-    const persons = Array.from({ length: 9 }, (_, index) => ({
-      pseudonym: `p-${index}`,
-      name: `Person ${index}`,
-      state: 'bound' as const,
-      memberships: [],
-    }));
-    vi.spyOn(kit.client, 'listPersons').mockResolvedValue({ persons, truncated: false });
-    render(PickerHarness, {
-      services: createFormServices(kit.client),
-      label: 'Reviewer',
-      onchange: vi.fn(),
-    });
-    const narrow = await screen.findByLabelText('Narrow the list by name');
-    await fireEvent.input(narrow, { target: { value: 'Person' } });
+    const { input } = renderPicker({ persons: NINE });
+    await fireEvent.input(input, { target: { value: 'Person' } });
     await waitFor(() => expect(announcements.polite).toEqual(['9 people match.']));
-    // The same count for another name within the same search is not said again.
+    // The same count for another text within the same search is not said again.
     clearAnnouncements();
-    await fireEvent.input(narrow, { target: { value: 'person' } });
+    await fireEvent.input(input, { target: { value: 'person' } });
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(announcements.polite).toEqual([]);
-    // The name cleared ends the search; the same count for the next search is said.
-    await fireEvent.input(narrow, { target: { value: '' } });
+    // The text cleared ends the search; the same count for the next search is said.
+    await fireEvent.input(input, { target: { value: '' } });
     await new Promise((resolve) => setTimeout(resolve, 100));
-    await fireEvent.input(narrow, { target: { value: 'Person' } });
+    await fireEvent.input(input, { target: { value: 'Person' } });
     await waitFor(() => expect(announcements.polite).toEqual(['9 people match.']));
     clearAnnouncements();
   });
 
   it('says that the search failed, and not that nobody matches, when the server cannot narrow a cut-off list', async () => {
-    const kit = useProfile();
-    useMessages('en');
-    const persons = Array.from({ length: 9 }, (_, index) => ({
-      pseudonym: `p-${index}`,
-      name: `Person ${index}`,
-      state: 'bound' as const,
-      memberships: [],
-    }));
-    vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter) => {
-      if (filter?.query) throw new ApiError('NETWORK', 0);
-      return { persons, truncated: true };
-    });
-    render(PickerHarness, {
-      services: createFormServices(kit.client),
-      label: 'Reviewer',
-      onchange: vi.fn(),
-    });
-    const narrow = await screen.findByLabelText('Narrow the list by name');
+    const { input, listed } = renderPicker({ persons: NINE, truncated: true, narrowFails: true });
+    await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
     // The cut-off list holds no "Zed": the local filter finds nobody, which is no answer.
-    await fireEvent.input(narrow, { target: { value: 'Zed' } });
+    await fireEvent.input(input, { target: { value: 'Zed' } });
     await screen.findByText('The list could not be loaded.');
     expect(screen.queryByText('No person matches.')).toBeNull();
-  });
-
-  it('offers no field to narrow a short list that is whole', async () => {
-    await open('test-note');
-    await waitFor(() => expect(options(field('Owner')).length).toBeGreaterThan(1));
-    expect(screen.queryByLabelText('Narrow the list by name')).toBeNull();
   });
 });
 

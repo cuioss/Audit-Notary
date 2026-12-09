@@ -516,6 +516,16 @@
     border-color: var(--color-danger);
   }
 
+  /* The ring of the focused input is drawn around the whole field, the chips and the open button included; the input
+     keeps the transparent outline of base.css, which forced colours paint. */
+  .combobox__box:has(.combobox__input:focus-visible) {
+    box-shadow: var(--focus-ring);
+  }
+
+  .combobox__input:focus-visible {
+    box-shadow: none;
+  }
+
   .combobox__held {
     display: inline-flex;
     flex-wrap: wrap;
@@ -579,6 +589,13 @@
 
   .combobox__list[hidden] {
     display: none;
+  }
+
+  /* In a dialog, which scrolls inside, a list laid over the content would be cut off at the dialog's edge: there it
+     stands in the flow and the dialog grows with it, up to its own limit. */
+  :global(dialog) .combobox__list {
+    position: static;
+    box-shadow: none;
   }
 
   .combobox__group + .combobox__group,

@@ -80,7 +80,11 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
     expect(errorOf('Related document')).toBe(
       'This reference leads nowhere. Check it or choose another.',
     );
-    expect(errorOf('Owner')).toBe('This person is not in the directory. Choose another.');
+    // The person field is a combobox: its error stands in the frame of the field.
+    const owner = screen.getByRole('combobox', { name: /^Owner/ });
+    expect(owner.closest('.field')?.querySelector('.frame__error')?.textContent).toBe(
+      'This person is not in the directory. Choose another.',
+    );
     // The row with the error is marked in the table.
     const actions = screen.getByTestId('table--actions');
     expect(within(actions).getByTestId('row-error-1')).toHaveTextContent('Check this row');
@@ -98,7 +102,10 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
     await waitFor(() => expect(screen.queryByTestId('row-error-1')).toBeNull());
     // The errors of other fields stand.
-    expect(errorOf('Owner')).toContain('not in the directory');
+    const owner = screen.getByRole('combobox', { name: /^Owner/ });
+    expect(owner.closest('.field')?.querySelector('.frame__error')?.textContent).toContain(
+      'not in the directory',
+    );
   });
 
   it('takes the error of a field away when the field changes, and checks it again', async () => {

@@ -65,9 +65,29 @@ async function read(
   return { scope, assessment, model: await loadModel(scope.modelVersion) };
 }
 
-/** Picks an option of a select by its text. */
+/**
+ * Picks an option by its text: of a select by a change event; of a combobox (an assessor's person field) the way a person
+ * does, by typing the name and choosing the option whose label it is.
+ */
 async function choose(testId: string, optionText: string | RegExp): Promise<void> {
-  const select = screen.getByTestId(testId) as HTMLSelectElement;
+  const control = screen.getByTestId(testId);
+  if (control.getAttribute('role') === 'combobox') {
+    const typed =
+      typeof optionText === 'string' ? optionText : optionText.source.replace(/^\^/, '');
+    await fireEvent.input(control, { target: { value: typed } });
+    const list = document.getElementById(control.getAttribute('aria-controls') ?? '')!;
+    const option = await vi.waitFor(() => {
+      const found = [...list.querySelectorAll<HTMLElement>('[role="option"]')].find((candidate) => {
+        const label = candidate.querySelector('.combobox__option-label')?.textContent?.trim() ?? '';
+        return typeof optionText === 'string' ? label === optionText : optionText.test(label);
+      });
+      if (!found) throw new Error(`no option ${String(optionText)}`);
+      return found;
+    });
+    await fireEvent.click(option);
+    return;
+  }
+  const select = control as HTMLSelectElement;
   const option = await within(select).findByRole('option', { name: optionText });
   await fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
 }
