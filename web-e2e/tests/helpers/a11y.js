@@ -14,6 +14,26 @@ export const FAILING_IMPACTS = ['serious', 'critical'];
  * @param view the name of the view, for the message
  */
 export async function expectNoSeriousViolations(page, view) {
+  // A colour still in transition is sampled half-way and may miss the contrast ratio: the audit waits until no CSS
+  // transition runs. Only transitions are awaited, never a CSS animation, because a spinner runs for ever.
+  // `document.getAnimations()` lists the running CSS transitions and animations of the document (MDN, Document:
+  // getAnimations(), https://developer.mozilla.org/en-US/docs/Web/API/Document/getAnimations), and a transition is a
+  // `CSSTransition` (MDN, CSSTransition, https://developer.mozilla.org/en-US/docs/Web/API/CSSTransition).
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter(
+                (animation) =>
+                  animation instanceof CSSTransition && animation.playState === 'running',
+              ).length,
+        ),
+      { message: `${view}: CSS transitions still running before the audit` },
+    )
+    .toBe(0);
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const failing = results.violations.filter((violation) =>
     FAILING_IMPACTS.includes(violation.impact),

@@ -223,8 +223,9 @@ test.describe('a new category and a copy (UC-KND-2, UC-KND-3)', () => {
     await expect(form).toContainText('Use lower-case letters, digits and hyphens');
     expect(sentTo(await acts(request), LIST_PATH, 'POST')).toHaveLength(0);
     await expectNoSeriousViolations(page, 'categories: new category refused');
-    // Cancel closes the dialog and writes nothing.
+    // Cancel closes the dialog and writes nothing. The typed id asks before it is given up.
     await page.getByTestId('new-category-cancel').click();
+    await page.getByTestId('dialog-discard-confirm').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page).toHaveURL(CATEGORIES_ADDRESS);
     expect(sentTo(await acts(request), LIST_PATH, 'POST')).toHaveLength(0);
