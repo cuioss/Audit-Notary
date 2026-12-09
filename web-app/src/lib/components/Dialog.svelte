@@ -54,8 +54,11 @@
     changed?: boolean;
     /** Called once after the dialog closed. */
     onclose?: () => void;
-    /** The content. */
-    children: Snippet;
+    /**
+     * The content. It is handed the dialog's close request (`requestClose`), so that a Cancel act in the content asks
+     * to close the dialog without holding a reference to it; a content that takes no argument ignores it.
+     */
+    children: Snippet<[{ requestClose: () => void }]>;
   }
 
   let {
@@ -131,7 +134,8 @@
 
   /**
    * Asks to close the dialog, as its close button does: a changed dialog asks whether to discard the changes first, an
-   * unchanged one closes at once. A host's Cancel act calls this instead of setting `open` to `false`.
+   * unchanged one closes at once. A host's Cancel act calls this instead of setting `open` to `false`; the content is
+   * handed it as the argument of its snippet.
    */
   export function requestClose(): void {
     if (!element?.open) return;
@@ -243,7 +247,7 @@
     <h2 class="dialog__title" id={titleId}>{title}</h2>
     <IconButton icon="act.close" label={closeLabel} onclick={requestClose} />
   </header>
-  <div class="dialog__body">{@render children()}</div>
+  <div class="dialog__body">{@render children({ requestClose })}</div>
   <LiveRegions {regions} testIdPrefix="dialog-announcer" />
   {#if questionDrawn}
     <Dialog

@@ -990,6 +990,7 @@ describe('Dialog', () => {
       title: 'Edit the row',
       field: 'Name',
       save: 'Apply changes',
+      cancel: 'Cancel',
       stackedTitle: 'Pick a person',
       stackedField: 'Person',
       stackedSave: 'Add',
@@ -1106,6 +1107,11 @@ describe('Dialog', () => {
         async ({ component }) => {
           component.requestClose();
         },
+      ],
+      // The content is handed the close request as the argument of its snippet: its Cancel needs no reference.
+      [
+        'the Cancel of the content',
+        ({ dialog }) => fireEvent.click(within(dialog).getByTestId('harness-cancel')),
       ],
     ];
 

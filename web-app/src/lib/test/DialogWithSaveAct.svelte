@@ -7,6 +7,8 @@
     field: string;
     /** The label of its save act. */
     save: string;
+    /** The label of its Cancel act, which asks to close through the close request the content is handed. */
+    cancel: string;
     /** The title of the stacked dialog. */
     stackedTitle: string;
     /** The label of the field of the stacked dialog. */
@@ -85,31 +87,36 @@
   {changed}
   {onclose}
 >
-  <div>
-    <input data-testid="harness-field" aria-label={text.field} />
-    <Button
-      variant="primary"
-      {disabledReason}
-      {busy}
-      onclick={() => onsave?.()}
-      data-testid="harness-save"
-    >
-      {text.save}
-    </Button>
-  </div>
-  {#if stacked}
-    <Dialog
-      open
-      title={text.stackedTitle}
-      closeLabel={text.close}
-      saveAct={() => act('harness-stacked-save')}
-    >
-      <div>
-        <input data-testid="harness-stacked-field" aria-label={text.stackedField} />
-        <Button onclick={() => onstackedsave?.()} data-testid="harness-stacked-save">
-          {text.stackedSave}
-        </Button>
-      </div>
-    </Dialog>
-  {/if}
+  {#snippet children({ requestClose: close })}
+    <div>
+      <input data-testid="harness-field" aria-label={text.field} />
+      <Button variant="secondary" onclick={close} data-testid="harness-cancel">
+        {text.cancel}
+      </Button>
+      <Button
+        variant="primary"
+        {disabledReason}
+        {busy}
+        onclick={() => onsave?.()}
+        data-testid="harness-save"
+      >
+        {text.save}
+      </Button>
+    </div>
+    {#if stacked}
+      <Dialog
+        open
+        title={text.stackedTitle}
+        closeLabel={text.close}
+        saveAct={() => act('harness-stacked-save')}
+      >
+        <div>
+          <input data-testid="harness-stacked-field" aria-label={text.stackedField} />
+          <Button onclick={() => onstackedsave?.()} data-testid="harness-stacked-save">
+            {text.stackedSave}
+          </Button>
+        </div>
+      </Dialog>
+    {/if}
+  {/snippet}
 </Dialog>

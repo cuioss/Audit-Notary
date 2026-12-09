@@ -71,8 +71,6 @@
   let removeOpen = $state(false);
   let table: DataTable | undefined = $state();
   let rowEditor: RowEditor | undefined = $state();
-  /** The row editor's dialog, read only by the editor's Cancel, which asks it to close. */
-  let editorDialog: Dialog | undefined;
 
   /** @param next the rows after the act @param touched the place whose errors go stale */
   function commit(next: unknown[], touched: string = node.pointer): void {
@@ -169,7 +167,6 @@
 
 {#if !reading}
   <Dialog
-    bind:this={editorDialog}
     bind:open={editorOpen}
     title={editing?.index === null || editing === undefined
       ? $t('form.table.editor.add', { table: label })
@@ -180,16 +177,19 @@
     changed={rowEditor?.changed() ?? false}
     onclose={() => (editing = undefined)}
   >
-    {#if editing}
-      <RowEditor
-        bind:this={rowEditor}
-        {node}
-        index={editing.index}
-        initial={editing.row}
-        onapply={apply}
-        oncancel={() => editorDialog?.requestClose()}
-      />
-    {/if}
+    {#snippet children({ requestClose })}
+      <!-- The editor's Cancel asks the dialog to close, so a changed row asks first. -->
+      {#if editing}
+        <RowEditor
+          bind:this={rowEditor}
+          {node}
+          index={editing.index}
+          initial={editing.row}
+          onapply={apply}
+          oncancel={requestClose}
+        />
+      {/if}
+    {/snippet}
   </Dialog>
   <Dialog
     bind:open={removeOpen}
