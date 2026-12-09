@@ -5,6 +5,7 @@
   import Link from '../../components/Link.svelte';
   import Select from '../../components/Select.svelte';
   import TextField from '../../components/TextField.svelte';
+  import { uniqueId } from '../../components/uniqueId';
   import type { SammEvidenceLink, SammQuestion } from '../../api/types';
   import DataTable from '../../forms/DataTable.svelte';
   import { errorKey } from '../../forms/fieldErrors';
@@ -22,7 +23,8 @@
   /**
    * The evidence links of a practice (UC-SAMM-3, AUN-SAMM-7): a title and an absolute `https` address, for one question of
    * the practice or for the practice as a whole. Evidence is a link, never a file. A link is edited in a dialog over a
-   * copy, so cancelling changes nothing; removing one asks first; the limit of the practice is explained where the act
+   * copy, so cancelling changes nothing; the save key applies the link in the editor, and a changed editor asks before
+   * it is closed; removing one asks first; the limit of the practice is explained where the act
    * would be, never a dead control. A link the browser would send is checked here; the server's verdict is shown at the
    * link it names. Read, the same table shows the links without an act.
    *
@@ -63,6 +65,19 @@
   let titleText = $state('');
   let urlText = $state('');
   let questionId = $state('');
+  /** The fields of the editor as it opened, so that a change of any of them is known. */
+  let openedText = $state<{ title: string; url: string; question: string } | undefined>();
+  /** Whether the editor holds changes that closing it would lose. */
+  let changed = $derived(
+    openedText !== undefined &&
+      (titleText !== openedText.title ||
+        urlText !== openedText.url ||
+        questionId !== openedText.question),
+  );
+  /** The editor's dialog, read only by its Cancel act, which asks it to close. */
+  let editorDialog: Dialog | undefined;
+  /** The id of the editor's apply act, which the save key runs. */
+  const applyId = uniqueId('evidence-apply');
   let removing = $state<number | null>(null);
   /**
    * The link as it stood when its removal was asked: what the prompt names and what the position is checked against before
@@ -125,6 +140,7 @@
     titleText = held?.title ?? '';
     urlText = held?.url ?? '';
     questionId = held?.question ?? '';
+    openedText = { title: titleText, url: urlText, question: questionId };
     showProblem = false;
     dialogNote = null;
     opened = held ? { ...held } : null;
@@ -263,9 +279,12 @@
 </div>
 
 <Dialog
+  bind:this={editorDialog}
   bind:open={editorOpen}
   title={editing?.index === null ? $t('samm.evidence.add.title') : $t('samm.evidence.edit.title')}
   closeLabel={$t('common.close')}
+  saveAct={() => document.getElementById(applyId)}
+  {changed}
 >
   <div class="editor">
     <TextField
@@ -295,10 +314,10 @@
       <p class="note" role="alert" data-testid="{testId}-dialog-note">{dialogNote}</p>
     {/if}
     <div class="acts">
-      <Button onclick={() => (editorOpen = false)} data-testid="{testId}-cancel">
+      <Button onclick={() => editorDialog?.requestClose()} data-testid="{testId}-cancel">
         {$t('common.cancel')}
       </Button>
-      <Button variant="primary" onclick={apply} data-testid="{testId}-apply">
+      <Button id={applyId} variant="primary" onclick={apply} data-testid="{testId}-apply">
         {$t('form.table.editor.apply')}
       </Button>
     </div>
