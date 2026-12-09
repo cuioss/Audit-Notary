@@ -23,7 +23,8 @@ cut from it. Closed when those implementation plans have landed.
 - In scope: the concept, ADR and requirements of the configurable structure (PLAN-03); later the shell
   (`shell/nav.ts`, `NavRail`, `BottomBar`, `CommandPalette`), routing (`routes.ts`, `AppRouter.svelte`,
   `canonical-addresses.json`), the category definitions and `audit-notary.yaml`, the modules' parts and settings and
-  their sections on the settings page, the configuration form, the mock; SAMM's tailoring (PLAN-16).
+  the administration views (an overview to switch content elements on and one configuration view per element,
+  decision (n)), the configuration form, the mock; SAMM's tailoring (PLAN-16).
 - Out of scope: the catalogs' own descriptor (WS-02 defines it, this workstream reuses it).
 
 ## Plans

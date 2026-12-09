@@ -199,20 +199,19 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     disabling 2 levels: leave out the individual question"): business function and security practice. A single
     question (and a single stream) is NOT tailorable in this step; it is a later extension, listed as deferred.
     Every security practice in use is therefore asked in full, and its score stays exactly the toolbox's.
-  - **Still proposed, for the owner to confirm** (the remaining scoring question; it replaces the bullet "shown is not
+  - **The scoring rule, settled by the owner (2026-12-09: "Model as proposed")** (it replaces the bullet "shown is not
     computed: SAMM's scores keep the whole model" of (i) for left-out parts). It concerns only the business function
     and overall scores, the averages over security practices:
-    - proposed: the toolbox formula stays unchanged (AUN-SAMM-5); a left-out security practice counts as *not
+    - decided: the toolbox formula stays unchanged (AUN-SAMM-5); a left-out security practice counts as *not
       performed* (0.0), the SAMM core team's advice for work an organisation chooses not to do (SAMM blog,
       2023-02-28, "The Not Applicable Question"), with a target of 0 (SAMM blog, 2025-01-21, "Percent to Target and
       Progress to Date"); beside each business function and overall score the views show the maximum achievable
       under the tailoring, as the 2023 post recommends;
-    - alternative: business function and overall scores average only the security practices in use. It changes the
+    - rejected: business function and overall scores average only the security practices in use. It changes the
       formula, and the SAMM core team says changed scores no longer compare with other assessments or the benchmark
       (2023 post);
     - either way every assessment records the tailoring it was taken with, as it records its model version, so
       released assessments stay readable when the tailoring changes.
-    - PLAN-16 puts the choice to the owner through the question tool if it is still open when it starts.
   - **Consequences:** PLAN-16 is staged (the SAMM tailoring concept, documents only; it runs after PLAN-03, whose
     module-settings format it uses). PLAN-03 names the tailoring as an owner-given SAMM module setting; PLAN-15 adds
     the term and states the principle for left-out parts.
@@ -257,6 +256,19 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   - **Consequences:** PLAN-15's ADR states the complete configuration, the removal rule, the migration and the second
     writer; PLAN-03 shows each module's complete file and its layout; PLAN-16 writes SAMM's tailoring as part of the
     SAMM module's complete file; PLAN-14's content language is a key of the complete `audit-notary.yaml`.
+- 2026-12-09 — **(n) Administration views** (owner): "Plan the admin views as well. There should be one view for
+  enabling components and one view for each component to configure." The owner's "components" are the content
+  elements: modules and document categories.
+  - **An overview** in the lens *Settings*: every module and document category with its display, state and switch,
+    and the rail's order and groups; the category switches move there from the configuration page.
+  - **One configuration view per content element:** a module's parts, settings, display descriptor and tailorable
+    catalogs (SAMM: pinned model versions and the tailoring); a document category's descriptor and document-type
+    switches, linking its definition files in the category editor. Each view names its file in the `configuration`
+    repository and shows its history, and saves as every configuration change does (AUN-CONF-5).
+  - **The configuration page** keeps the installation's own settings (`audit-notary.yaml`) and the whole history.
+  - **Consequences:** PLAN-03 gains deliverable 4 (the views, with wireframes) and lists them in its implementation
+    order (overview; the frame and one view per module; the document category's view); PLAN-16 describes the
+    tailoring in SAMM's view. The implementation plans are cut after the owner has reviewed PLAN-03, as decided.
 
 ## Open Defects
 

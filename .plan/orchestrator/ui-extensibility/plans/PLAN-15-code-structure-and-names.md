@@ -88,13 +88,16 @@ either.
      exception becomes the permanent rule.
    - **Hidden is not computed; left out is declared.** A module setting that only hides a part does not change what the
      module computes. A setting that leaves a part out of use (SAMM's tailoring) changes what is asked, and the module
-     states how its computation treats the part. For SAMM the ADR states the rule of decision (k) as the owner confirmed
-     it (settled: two levels, business function and security practice, so a security practice in use keeps exactly the
-     toolbox's score; each assessment records its tailoring. Still proposed: a left-out security practice counts as not
-     performed with a target of 0 in the business function and overall averages, with the maximum achievable shown), citing the
-     SAMM blog posts of 2023-02-28 and 2025-01-21 that `epic.md` § (k) names, and leaves the details to PLAN-16. If
-     the owner has not confirmed (k)'s rule when this plan runs, the ADR states only the principle and names PLAN-16.
-     The other modules are left to PLAN-03's inventory.
+     states how its computation treats the part. For SAMM the ADR states the rule of decision (k), settled by the
+     owner on 2026-12-09:
+     - two levels, business function and security practice, so a security practice in use keeps exactly the
+       toolbox's score;
+     - a left-out security practice counts as not performed with a target of 0 in the business function and overall
+       averages, with the maximum achievable shown ("Model as proposed");
+     - each assessment records its tailoring.
+
+     It cites the SAMM blog posts of 2023-02-28 and 2025-01-21 that `epic.md` § (k) names and leaves the details to
+     PLAN-16. The other modules are left to PLAN-03's inventory.
    - **Two languages.** The *user language* is the interface's, chosen per user (AUN-WEB-7). The *content language*
      is the installation's binding language and is structure. A *binding text* — a text that states what the
      organisation is measured against or bound by, first of all the SAMM model's questions, answer options and quality
@@ -204,8 +207,6 @@ either.
 - **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h), (i), (k), (l) and (m) of 2026-12-09).
   - The names of (j), with those added by (k) and (l), are a proposal: the owner confirms or changes them in the pull
     request, and the plan applies the answer everywhere it wrote them.
-  - (k)'s scoring rule is applied as `epic.md` records it at the plan's start: confirmed, it is stated; still
-    proposed, only the principle is stated (deliverable 1).
   - A question no decision settles goes to the owner through the question tool.
 - Every statement about an external product cites the page it was read at; the libraries are linked by absolute
   address into `cuioss/git-document-repository`'s concepts and specifications (`AGENTS.md`).

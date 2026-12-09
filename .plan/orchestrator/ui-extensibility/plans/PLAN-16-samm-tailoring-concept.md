@@ -32,15 +32,15 @@ individual question"): business function and security practice. A single questio
 step; the concept lists it as a deferred extension. A security practice in use is asked in full, so its score stays
 exactly the toolbox's.
 
-**The remaining scoring question** (decision (k); applied as `epic.md` records it when this plan starts — see
-Standing Constraints). It concerns only the business function and overall scores, which average security practices:
+**The scoring rule** (decision (k), settled by the owner on 2026-12-09: "Model as proposed"). It concerns only the
+business function and overall scores, which average security practices:
 
-- proposed: the toolbox formula of AUN-SAMM-5 stays unchanged; a left-out security practice counts as *not performed*
+- the toolbox formula of AUN-SAMM-5 stays unchanged; a left-out security practice counts as *not performed*
   (0.0), the SAMM core team's advice for work an organisation chooses not to do (SAMM blog, 2023-02-28, "The Not
   Applicable Question"), with a target of 0, the core team's way of marking what does not matter (SAMM blog,
   2025-01-21, "Percent to Target and Progress to Date"); beside each business function and overall score the views
   show the maximum achievable under the tailoring, as the 2023 post recommends;
-- alternative: the business function and overall scores average only the security practices in use; the SAMM core
+- rejected: the business function and overall scores average only the security practices in use; the SAMM core
   team says changed scores no longer compare with other assessments or the benchmark (2023 post);
 - either way every assessment records the tailoring it was taken with, as it records its model version.
 
@@ -69,14 +69,17 @@ the assessment form, the scores and the reports) are cut from it once the owner 
      out by removing it or marking it off, in the editor or in the file (PLAN-15's removal rule); the application's
      next write lists it again, marked off.
      Whether a scope may tailor further is an open question for the owner.
+   - **The tailoring in SAMM's configuration view** (PLAN-03 deliverable 4, decision (n)): the five business
+     functions with their security practices, each with a switch, and what the view says about the scores
+     (the maximum achievable). Described here, with a wireframe; built by the implementation plans.
    - **The tailoring per model version:** a tailoring names the ids of one pinned model version (`samm.yaml`). The
      concept says what happens to it when a model version is added.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc
    - Persona: documenter
 2. **The scoring rule and the assessment's record** (`doc/specification/category-samm.adoc`):
-   - AUN-SAMM-5 states the rule of decision (k) as the owner decided it, with its sources: security practices in use
-     scored exactly as today; the business function and overall scores as decided (with the *maximum achievable*
-     beside them if the proposal is chosen).
+   - AUN-SAMM-5 states the rule of decision (k) with its sources: security practices in use scored exactly as today;
+     a left-out security practice counts as not performed (0.0) with a target of 0 in the business function and
+     overall averages; the *maximum achievable* under the tailoring beside each business function and overall score.
    - A new AUN-SAMM requirement (next free number): an assessment records the tailoring it was taken with in its
      header, and a released assessment keeps it.
    - The concept decides, each marked provisional for the owner:
@@ -109,9 +112,8 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 - **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m)). If (k)'s scoring rule is still
-  marked *proposed* in `epic.md` when the plan starts, the plan puts it to the owner through the question tool before
-  writing deliverable 2, with the proposal and its alternative as the two options, and records the answer.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions (i), (k), (l), (m), (n)); the scoring rule
+  of (k) is settled.
 - **The terms are PLAN-15's**, and the module-settings format is PLAN-03's; this plan adds neither.
 - Every statement about OWASP SAMM cites the page it was read at. The plan re-reads both SAMM blog posts at its start
   and the SAMM toolbox's scoring (the sources of AUN-SAMM-5); a statement the pages do not support is dropped.
@@ -129,8 +131,7 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 
 - `category-samm.adoc` (concept) has the section *Tailoring* with every point of deliverable 1, and the paragraph on
   scores says how tailoring and the missing not-applicable answer relate.
-- AUN-SAMM-5 states the scoring rule the owner decided (two levels; the business function and overall scores as
-  chosen), with its sources; the new
+- AUN-SAMM-5 states the scoring rule of decision (k) with its sources and the maximum achievable; the new
   requirement for the assessment's record exists; each provisional decision of deliverable 2 is in the register.
 - `04-samm.adoc` has the tailoring use case; the PROVISIONAL rows of deliverable 4 exist.
 - The implementation order is in the concept.

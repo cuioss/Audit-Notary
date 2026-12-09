@@ -79,7 +79,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
        what it keeps (schemas, workflow, template, texts) and what it loses (the module's view, evaluations and reports).
    - **What a module lets an installation set**: a closed set of module settings and module parts the module declares,
      all of them structure in the `configuration` repository (PLAN-15), checked by the configuration's validation
-     (AUN-CONF-1, _Validation_) and edited on the settings page, one section per module.
+     (AUN-CONF-1, _Validation_) and edited in the module's own configuration view (deliverable 4) or in its file.
      - **Common to every module:**
        - on or off;
        - its module parts: each document type and each function the module declares as a part (for example SAMM's
@@ -149,8 +149,8 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      The rail's tooltip becomes the descriptor's description through the kit's tooltip: PLAN-11 builds it, and this
      concept uses it and defines no second one.
    - **Rights.** An entry, module or document category, is shown only to a user who may read its category's repository (the
-     rule today's lenses follow; the concept cites where it is stated). A module's configuration section is shown only
-     to a configuration administrator.
+     rule today's lenses follow; the concept cites where it is stated). The administration views of deliverable 4 are shown only
+     to those who may change what they show (the concept states the rights per view).
    - **Icons.** The closed icon set of `web-app/src/lib/icons/uiIcons.ts`; an unknown name is a validation error;
      adding an icon is a code change. Whether a configuration repository may ship its own SVG icons is an open question
      of the concept (CSP `img-src`, AUN-WEB-8).
@@ -160,8 +160,10 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      1. the configuration format (order file, module switch, module parts and settings, document-category descriptor),
         its validation, the defaults written on switching on, and the mock serving all of it as configuration data;
      2. the shell and the routing from fixed lenses, modules and document categories;
-     3. the modules' settings and parts, one plan per module or grouped by size;
-     4. editing the order, the groups and the module sections on the settings page.
+     3. the overview of content elements (deliverable 4): the switches, the order and the groups;
+     4. the frame of the configuration view and one configuration view per module (SAMM with PLAN-16's tailoring,
+        threat models, incident reports, ISMS), one plan per module or grouped by size;
+     5. the document category's configuration view.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
 2. **An ADR** (`doc/adr/`, the next free number after PLAN-15's): content elements are modules or document categories.
@@ -179,6 +181,9 @@ implementation plans are cut from the concept and staged by the orchestrator aft
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
 3. **Requirements and REST rows.**
+   - **AUN-WEB** for the administration views of deliverable 4 (their addresses in AUN-WEB-3's list, their rights),
+     and **UC-OPS-6** (`doc/use-cases/10-operations.adoc`) and **UC-KND** for what moves from the configuration page to
+     the new views.
    - **AUN-GEN-1** is PLAN-15's (rewritten there for the two kinds); this plan cites it.
    - **AUN-WEB-3**: rewritten for fixed lenses, modules and document categories, and their addresses.
    - **AUN-CONF-1** (`doc/specification/configuration.adoc`): the switch of a module, its parts and its settings; the groups and
@@ -191,11 +196,46 @@ implementation plans are cut from the concept and staged by the orchestrator aft
    - **REST rows**, each `PROVISIONAL` in `doc/specification/rest-api.adoc`:
      - the request that serves the rail's entries to the web app: a shell request of AUN-WEB-9, or a field of an
        existing one;
-     - the read and the write of a module's configuration section: a field of the configuration requests, or requests
-       of their own.
+     - the read and the write of the overview and of each content element's configuration view (deliverable 4): a
+       field of the configuration requests, or requests of their own.
    - **The use cases**: `doc/use-cases/09-categories.adoc` uses the words of the concept. Its open point "the lens of a
      custom category" (`doc/UseCases.adoc` lines 281 to 283) is answered.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+4. **The administration views** (owner, 2026-12-09, decision (n): "Plan the admin views as well. There should be one
+   view for enabling components and one view for each component to configure"; the owner's "components" are this
+   concept's content elements, modules and document categories). A section of the concept in
+   `doc/concepts/web-app.adoc`, with a wireframe per view and the requirements of deliverable 3:
+   - **The overview of content elements**, a page of the lens *Settings* (address and title the concept's):
+     - one row per module the release offers and per document category, with its display (icon, label, description),
+       its kind (module or document category), its state and its switch, and a link to its configuration view;
+     - switching a module on writes its complete configuration (decision (m)); the concept says what switching off
+       does to its file (proposed: the file stays, marked off, so switching on again restores it) and what the users
+       of a switched-off module see of its documents (they stay in Git);
+     - the order and the groups of the rail are edited here, unless the concept finds a reason to place them
+       elsewhere;
+     - the category switches leave today's configuration page for this view (`CategoryOverview` at
+       `/settings/configuration`, UC-KND).
+   - **One configuration view per content element** (address per element, from the overview):
+     - a module's view holds its module parts (used, shown, off), its module settings, its display descriptor and the
+       catalogs it offers for tailoring, from the module's declaration in the registry. The concept decides how far
+       the form is generated from the declared settings and where a module adds a section of its own in code; SAMM's
+       view holds the pinned model versions and the tailoring (the business functions and security practices; PLAN-16
+       states its content);
+     - a document category's view holds its display descriptor and the switch of each document type; its definition
+       files stay in the category editor (`/categories/<category>`), which the view links;
+     - every view names its file in the `configuration` repository (administrators may also edit it in Git, decision
+       (m)) and shows that file's history and differences, reusing the configuration page's history.
+   - **The same save for every view** (AUN-CONF-5): the whole resulting configuration validated, a signed commit with
+     the administrator in its trailers, step-up when it is on, an overtaken save refused and offered again on the new
+     state.
+   - **The configuration page** `/settings/configuration` keeps the installation's own settings (repositories,
+     rights, step-up, the content language of PLAN-14 and the rest of `audit-notary.yaml`) and the history of the
+     whole repository; the concept states the boundary between it and the new views.
+   - **Rights:** the switches and the modules' views need `administer-configuration`; whether `administer-categories`
+     opens a document category's view (it permits changes under `categories/` only, AUN-CONF-5) is the concept's to
+     state.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
 
 ## Standing Constraints
@@ -203,8 +243,9 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - **Documents only.** No code, no mock, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
-  `/audit-notary-design` and `doc/concepts/visual-design.adoc` before writing about the rail, the tooltip or icons.
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k), (l) and (m) of 2026-12-09; (b) is
+  `/audit-notary-design` and `doc/concepts/visual-design.adoc` before writing about the rail, the tooltip, icons or the
+  administration views.
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h), (i), (k), (l), (m) and (n) of 2026-12-09; (b) is
   replaced by (h); the names are PLAN-15's as merged). A question no decision settles goes to the owner through the question tool, and the concept
   records the answer.
 - **No invented module setting or part.** Every setting and part a module declares is read from its specification or
@@ -232,6 +273,8 @@ implementation plans are cut from the concept and staged by the orchestrator aft
   sources and defaults, the files a switched-on module leaves in the repository, the document category's entry, and an
   _Implementation order_ that names the plans to stage.
 - The ADR records the decision with the three rejected alternatives and the owner's reasons.
+- The administration views of deliverable 4 are described with a wireframe each: the overview, a module's
+  configuration view (SAMM as the example), a document category's view, and the boundary to the configuration page.
 - AUN-WEB-3, AUN-CONF-1, the category format and the four module specifications state the configurable
   structure; the serving requests are `PROVISIONAL` rows; UC-KND's open point is answered.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
@@ -281,6 +324,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - OBSERVED: `doc/specification/category-incident-reports.adoc` [append]
 - OBSERVED: `doc/specification/category-isms.adoc` [append]
 - OBSERVED: `doc/use-cases/09-categories.adoc`
+- OBSERVED: `doc/use-cases/10-operations.adoc`
 - OBSERVED: `doc/UseCases.adoc`
 - OBSERVED: `doc/adr/`
 - OBSERVED: `doc/README.adoc` [append]
