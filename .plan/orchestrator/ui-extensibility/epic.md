@@ -240,7 +240,7 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     - a release adapts the files as a migration (new keys and parts with their defaults, renamed or moved keys),
       written by the application as a signed commit, visible in the configuration history;
     - the same holds for the installation's own settings in `audit-notary.yaml` (the content language among them).
-  - **Proposed by the orchestrator, for the owner to confirm in PLAN-15's pull request:**
+  - **Proposed by the orchestrator, confirmed by the owner (2026-12-09, "confirmed"):**
     - *removing* is accepted for entries of a list or a set of parts and means *off / left out*; the application's
       next write lists the entry again, marked off, so the file stays complete and an entry can be switched back on
       without knowing its id. A scalar setting cannot be removed: validation names the missing key, because a removed

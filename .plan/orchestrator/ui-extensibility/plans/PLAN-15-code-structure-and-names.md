@@ -70,7 +70,7 @@ either.
        security practice of the pinned model, each with its readable name beside its id). The same holds
        for the installation's own settings in `audit-notary.yaml`.
      - Reconfiguring is adapting a value or removing an entry, in the web app's editor or in the file.
-     - **Removing** (proposed in (m), for the owner to confirm here): an entry of a list or a set of parts may be
+     - **Removing** (decision (m), confirmed by the owner on 2026-12-09): an entry of a list or a set of parts may be
        removed and then means *off / left out*; the application's next write lists it again, marked off, so the file
        stays complete. A scalar setting cannot be removed: validation names the missing key. An unknown key is
        refused.
