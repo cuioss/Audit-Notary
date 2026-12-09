@@ -102,7 +102,7 @@ tests written first pin it; and every place the app shows rendered AsciiDoc is c
 - OBSERVED: the allow-list of `forms/sanitize.ts` holds `table`, `thead` and `td` (lines 54-61).
 - OBSERVED: 14 fixtures under `web-mock/src/main/resources/scenarios/data/` hold `|===`, all of them incident reports;
   three Due fixtures hold `link:`; four test-note documents hold ordered lists (`. `) — a pattern search at `9a4ceb5`.
-- HYPOTHESIS: the delivered and custom category templates of the mock produce further constructs through
+- HYPOTHESIS: the module and document-category templates of the mock produce further constructs through
   `OutputPreview` — confirm at the category fixtures (verify-at-outline).
 - Verify-first clause: the plan re-reads the renderer and the fixtures at its base; constructs added since are part of
   the survey.

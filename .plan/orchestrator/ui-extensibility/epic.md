@@ -25,9 +25,10 @@ The owner's UI findings of 2026-12-08 on the Audit Notary web app, in five stran
 2. **Configurable content.** The fixed parts of the shell (Due "Fällig", Catalogs "Kataloge", Reports "Berichte",
    Settings) stay in code; content elements are configured in the configuration repository with one uniform display
    (label, tooltip (mouseover), icon) (owner: "the content elements are complete configurable using config files").
-   Refined by the owner on 2026-12-09: simple, customised content types are declared entirely in configuration, while
-   complete modules (SAMM, threat models, incident reporting, ISMS) ship with their code and "are usually more enabled
-   and configured in some aspects".
+   Refined by the owner on 2026-12-09: simple, customised document categories are declared entirely in configuration,
+   while complete modules (SAMM, threat models, incident reporting, ISMS) ship with their code and "are usually more
+   enabled and configured in some aspects". And the line beneath both: "we need to distinguish between code and
+   data-driven structure. The latter must always be managed in the repository".
 3. **Every choice is a state or a catalog** (owner: "It must be not plain text in the application but either a state
    or a catalog"): no hard-coded option list, no free text where a choice is meant.
 4. **Tags in the UI**: the tags of `libraries-iteration-2` (WS-07, PLAN-18 to PLAN-20 of
@@ -58,7 +59,9 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
 - **PLAN-01** dialog save key — independent of every other plan; may run first, beside PLAN-02.
 - **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
   catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
-- **PLAN-03** concept "configurable content: modules and content types" (decision (h)) — documents only, after PLAN-02 (shared descriptor, shared files
+- **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
+  names and its line between code and structure (decisions (i), (j)).
+- **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 (shared descriptor, shared files
   `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`). Its
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
@@ -126,7 +129,8 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
   - **A module** (SAMM, threat models, incident reporting, ISMS) ships with its code (view, evaluations, reports,
     extension points, requests). An installation switches it on or off and configures it in a closed set of aspects the
     module declares; it never defines it.
-  - **A content type** is a custom category made of configuration files only and shown in the generic documents view.
+  - **A content type** (renamed *document category* by (j)) is a custom category made of configuration files only and
+    shown in the generic documents view.
   - **Consequences:**
     - PLAN-03 is rewritten around the two kinds: the module registry replaces the free view binding, and AUN-GEN-1
       ("the only code of a category is a named extension point") is to be rewritten, because the modules' lenses,
@@ -134,8 +138,41 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     - PLAN-02 marks each module value set as fixed by the module or tailored by the installation.
     - PLAN-06 keeps module ids fixed in code comparisons.
     - PLAN-14 is cited as a source of the SAMM module's aspects.
-  - Decision (a) stands for content types; for modules, the display descriptor ships with the module and the
-    installation overrides only its display aspects.
+  - Decision (a) stands for document categories. (The first wording, that a module's descriptor ships with the module
+    and the installation overrides only its display, is replaced by (i): the descriptor is structure.)
+- 2026-12-09 — **(i) Code and structure** (owner): "we need to distinguish between code and data-driven structure. The
+  latter must always be managed in the repository, e.g. SAMM, categories for controlling which of the modules /
+  elements are actually used / displayed. Consider this carefully."
+  - **The line:** what the application's logic relies on is code (the shell, the modules' implementations and
+    contracts, the ids of the values a module's logic turns on, the closed icon and colour sets, the validation). What
+    decides which parts are used and shown, and how they are named, is structure: module switches, module parts,
+    module settings, document categories, catalogs and their entries, every display descriptor and label, the rail's
+    groups and order, SAMM's pinned model versions and their language variants.
+  - **Structure lives only in the `configuration` repository** (it extends ADR-0006): never a code constant, a text
+    file of the release, a mounted file, the browser or a store beside Git.
+  - **No hidden default:** switching a module on writes its structure with defaults into the repository; a release that
+    adds a setting writes it as a migration.
+  - **Shown is not computed:** hiding a part does not change a module's computation unless the module states it; SAMM's
+    scores keep the whole model (SAMM core team's advice, cited in `doc/concepts/category-samm.adoc`).
+  - **Consequences:**
+    - PLAN-15 is staged (documents only: ADR, terms page, AUN-GEN-1 moved there from PLAN-03, and the inventory of
+      structure held in code today) and runs before PLAN-02 and PLAN-03.
+    - PLAN-03 makes every switch, part, setting and display structure, adds module parts (used / shown / off) and the
+      files a switched-on module leaves in the repository.
+    - PLAN-02 and PLAN-06 treat labels as structure, ids as code.
+    - PLAN-14 places the SAMM language variants in the configuration repository.
+- 2026-12-09 — **(j) Names** (proposed by the orchestrator at the owner's request "define a clear naming for the
+  different types"; the owner confirms or changes them in PLAN-15's pull request):
+  - Places: *code*, *structure* (Struktur), *content* (Inhalt), *start setting* (Starteinstellung).
+  - Rail and content: *fixed lens*; *module* (Modul); *module part* (Modulteil); *module setting* (Moduleinstellung);
+    *document category* (Dokumentkategorie; already the German title of the generic documents lens); *document type*
+    (Dokumenttyp; the library's *kind*); *category definition* (Kategoriedefinition, the files of `categories/<id>/`);
+    *content element* (Inhaltselement, a module or a document category).
+  - Catalogs and display: *module catalog* (Modulkatalog, fixed or tailorable); *organisation catalog*
+    (Organisationskatalog); *display descriptor* (Anzeige); *rail group* (Gruppe).
+  - Retired: *delivered category* becomes *module*; *custom category* becomes *document category*; this epic's *content
+    type* and *configured aspect* become *document category* and *module setting*. *Bereich* is avoided, because it is
+    SAMM's scope.
 
 ## Open Defects
 

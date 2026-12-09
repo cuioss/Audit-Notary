@@ -1,0 +1,232 @@
+# PLAN-15: Code and structure — the data-driven structure always lives in the configuration repository; one set of names for the kinds of content — ADR, terms page, AUN-GEN
+
+epic: ui-extensibility
+workstream: WS-03
+
+> Staged plan spec — one shippable unit of work, ready for `/plan-marshall` hand-off.
+> Lives at `plans/PLAN-15-code-structure-and-names.md` and is queued as one row file, `queue/PLAN-15.json`.
+> The orchestrator EMITS the command below; it never launches the plan inline.
+> This spec is SELF-SUFFICIENT: the emitted command is a one-line pointer and carries no brief.
+
+## Objective
+
+The owner (2026-12-09): "The important aspect regarding the design: we need to distinguish between code and
+data-driven structure. The latter must always be managed in the repository, e.g. SAMM, categories for controlling
+which of the modules / elements are actually used / displayed. Consider this carefully. Beside that: define a clear
+naming for the different types if not already happened."
+
+ADR-0006 already moved the organisation's policy (repositories, rights, the switched-on categories) out of the mounted
+file into the `configuration` repository, written only by the application. It does not yet say where the line runs
+between the application's code and the structure the configuration decides, and the code holds structure today: the
+lens list (`routes.ts` `LENSES`), the value sets (`api/types.ts`), the delivered categories' texts in the release.
+There is also no single set of names: the documents say *delivered* and *custom category*, *kind*, *document type*,
+*lens*, and the epic's plans introduced *module* and *content type* (decision (h)).
+
+This plan writes the principle and the names, DOCUMENTS ONLY, before the two concepts that build on them (PLAN-02
+choices and catalogs, PLAN-03 configurable content). Both concepts use these names and this line, and add nothing to
+either.
+
+## Deliverables
+
+1. **The ADR** (`doc/adr/`, the next free number; it extends ADR-0006 and says so): *code and structure*.
+   - **Four places a thing can be defined:**
+     - *Code*: the release.
+     - *Structure*: the `configuration` repository.
+     - *Content*: the content repositories.
+     - *Start settings*: the container's environment (ADR-0006, unchanged).
+   - **The rule for the line:** what the application's logic relies on is code; what decides which parts are used and
+     shown, and how they are named, is structure.
+     - **Code:** the shell and its fixed lenses; each module's implementation and its contract (the document types,
+       schemas and workflows its code reads, the ids of the values its logic turns on); the closed icon set and colour
+       tokens; the validation; the texts of the application's own interface.
+     - **Structure:**
+       - which modules and which module parts are switched on, and which are shown;
+       - the module settings;
+       - the document categories;
+       - the catalogs and their entries;
+       - every display descriptor (label and description per language, icon, colour), the labels of a module's values
+         among them;
+       - the rail's groups and order;
+       - SAMM's pinned model versions and their language variants.
+   - **Structure is always in the repository.** Structure lives only in the `configuration` repository: written by the
+     application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
+     constant of the code, in a text file of the release, in a mounted file, in the browser or in a store beside Git
+     (AUN-GEN-3).
+   - **No hidden default.** The repository holds the effective structure, so that what an installation uses can be read
+     from it.
+     - When a module is switched on, the application writes the module's structure with its defaults.
+     - A release that adds a module setting writes it with its default, as a migration tied to the application version
+       each configuration carries (ADR-0006).
+     - The ADR decides the mechanism. If two mechanisms remain, the choice goes to the owner through the question tool.
+   - **Shown is not computed.** A module setting that hides a part does not change what the module computes unless the
+     module states it. In particular, SAMM's scores keep the whole model: the SAMM core team advises against changing
+     the calculation for activities declared not applicable (`doc/concepts/category-samm.adoc`, the paragraph on
+     scores, citing the SAMM blog of 2023-02-28; AUN-SAMM-5). The ADR states it for SAMM and leaves the other modules
+     to PLAN-03's inventory.
+   - **Alternatives considered:**
+     - defaults in code with only the deviations in the repository, rejected because the structure in use would not be
+       readable from the repository (owner, 2026-12-09: "must always be managed in the repository");
+     - structure in a store of the application beside Git, rejected by ADR-0006 and AUN-GEN-3.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+2. **The terms page** (`doc/concepts/terms.adoc`, linked from `doc/README.adoc` and from `AGENTS.md` § Naming): one row
+   per term, with the English word, the German UI word, its definition, where it is defined (code, structure, content,
+   start setting) and its file, if any.
+   - **The proposed names** (orchestrator, 2026-12-09, for the owner to confirm in this plan's pull request; a name the
+     owner changes there is changed in every page this plan touches):
+
+     | Term | German (UI) | Meaning | Defined in |
+     |------|-------------|---------|------------|
+     | Code | — | The application as released: what its logic relies on | the release |
+     | Structure | Struktur | What decides which parts are used and shown, and how they are named | `configuration` repository |
+     | Content | Inhalt | The documents | content repositories |
+     | Start setting | Starteinstellung | What the container needs to start (ADR-0006) | environment |
+     | Fixed lens | — (its own name) | A rail entry of the code: Due, Catalogs, Reports, Settings | code |
+     | Module | Modul | A complete area with code of its own: SAMM, Threat models, Incident reports, ISMS; switched on and set, never defined, by an installation | code (contract) + structure (settings) |
+     | Module part | Modulteil | A part of a module that can be switched on or hidden: one of its document types or one of its functions (for example SAMM's targets) | code (exists) + structure (on/shown) |
+     | Module setting | Moduleinstellung | A value of a module's structure: a switch, a selection, a value, a list | structure |
+     | Document category | Dokumentkategorie | A simple, customised area: documents only, defined entirely as structure, shown in the generic documents view | structure |
+     | Document type | Dokumenttyp | One kind of document in a module or a document category (the library's *kind*, `kinds.yaml`) | module: code; document category: structure |
+     | Category definition | Kategoriedefinition | The files of `categories/<id>/` | module: its contract in code; document category: structure |
+     | Content element | Inhaltselement | A module or a document category: what holds documents and has a rail entry | — |
+     | Module catalog | Modulkatalog | A catalog a module brings: *fixed* (ids are code) or *tailorable* (the entries are structure) | code / structure |
+     | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | structure |
+     | Display descriptor | Anzeige | Label and description per language (the description is the tooltip), icon, colour | structure |
+     | Rail group | Gruppe | A heading of the rail that holds content elements | structure |
+
+   - **Words retired**, each with its replacement:
+     - *delivered category* becomes *module*, where it means the capability;
+     - *custom category* becomes *document category*;
+     - *configured aspect* and *content type* (used only in this epic's plans) become *module setting* and *document
+       category*;
+     - *kind* stays the library's term and the file name `kinds.yaml`. New prose about the application says *document
+       type*. Existing pages are not swept for *kind*: it appears in about 30 pages, most of them about the library's
+       format.
+   - **Clashes the page checks:** *Bereich* is SAMM's scope in the German interface (`kind.scope=Bereich`), so no new
+     term uses it. *Dokumentkategorien* is already the German title of the generic documents lens
+     (`documents.categories.title`), and the new term matches it.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc
+   - Persona: documenter
+3. **The requirements and the pages that use the retired words.**
+   - **AUN-GEN-1** (`doc/specification/architecture-and-modules.adoc:99-106`, "Categories as Configuration") is
+     rewritten:
+     - a document category needs no Java source change (the test category supplied as resources stays the check);
+     - a module may carry code, and the rewrite names where it may.
+   - **A new AUN-GEN requirement** (next free number): structure lives only in the `configuration` repository, with no
+     hidden default (deliverable 1).
+   - **Every page under `doc/` that uses a retired word** is changed to the new one: at least
+     `doc/use-cases/09-categories.adoc`, `doc/specification/configuration.adoc`,
+     `doc/specification/architecture-and-modules.adoc` and `doc/concepts/web-app.adoc`. A search for *delivered
+     categor* and *custom categor* at `790da05` found 11 pages (listed under Expected Surface). The plan lists any page
+     it leaves for PLAN-02 or PLAN-03 because that plan rewrites the page anyway. An accepted ADR is a record and is not
+     reworded: ADR-0006 keeps its words, and the new ADR names the change.
+   - **Not changed here:** the interface's message files and the code. The UI words change with the implementation
+     plans cut from PLAN-03.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+4. **The inventory of structure held in code today**: a table in the ADR or in an appendix of the terms page. One row
+   per place where structure sits in code, a release text file or the mock's code at the plan's base, with the plan
+   that moves it:
+   - the lens list (`routes.ts` `LENSES`, `shell/nav.ts`): PLAN-03;
+   - the value-set constants of `api/types.ts`: PLAN-06;
+   - the catalog list `CATALOGS`: PLAN-05;
+   - the modules' texts and descriptors in the release: PLAN-03;
+   - the SAMM model files: PLAN-14;
+   - the mock's literal tables, among them the risk-draft table: PLAN-09;
+   - what the search finds beyond these: a row with no plan, which the orchestrator stages.
+
+   This is a read-only survey; it changes no code.
+   - Skills: pm-documents:ref-documentation
+   - Persona: documenter
+
+## Standing Constraints
+
+- **Documents only.** No code, no mock, no message file, no test. No test verifies a document.
+- Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
+  `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`).
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (h) and (i) of 2026-12-09). The names of (j)
+  are a proposal: the owner confirms or changes them in the pull request, and the plan applies the answer everywhere it
+  wrote them. A question no decision settles goes to the owner through the question tool.
+- Every statement about an external product cites the page it was read at; the libraries are linked by absolute
+  address into `cuioss/git-document-repository`'s concepts and specifications (`AGENTS.md`).
+- At most 100 files in the pull request (the plan changes about 15). Builds through the registered build server.
+- **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on. The plan hands the pull request to
+  the merge queue only when the checks are green, no thread is open and `coderabbit` has reviewed THE HEAD THAT IS
+  MERGED, read at the provider; otherwise it stops and reports.
+- **Sonar:** an open finding is either fixed in a pushed commit or DISMISSED ONLY ON THE OPERATOR'S SELECTION.
+  - The question tool names each key, and the progress record records `operator-selected: {issue-key}: {reason}`.
+  - The dismissal is sent through
+    `plan-marshall:workflow-integration-sonar:sonar_rest transition --issue-key {key} --transition {falsepositive|wontfix}`.
+  - The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+
+## Done when
+
+- The ADR states the four places, the rule for the line with both lists, "structure is always in the repository", "no
+  hidden default" with its mechanism, "shown is not computed" for SAMM, and both rejected alternatives.
+- The terms page holds every term of deliverable 2 with the owner's confirmed names, and `doc/README.adoc` and
+  `AGENTS.md` § Naming link it.
+- AUN-GEN-1 is rewritten, the new AUN-GEN requirement exists, and a search of `doc/` finds *delivered category* and
+  *custom category* only in the terms page's list of retired words, in ADR-0006, and in the pages left to PLAN-02 or
+  PLAN-03 by name.
+- The inventory lists every place found, each with its plan or marked unplanned.
+- The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+
+## Claim Labels
+
+- OBSERVED: ADR-0006 decides that "everything else [than start settings] lives in a repository of its own,
+  `configuration`, which only the application writes", and names durable state outside Git as what AUN-GEN-3 excludes
+  (`doc/adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc`, _Context_ and
+  _Decision_, read at `790da05`).
+- OBSERVED: AUN-GEN-1 "Categories as Configuration": "the only code of a category is a named extension point";
+  "Adding a category must require no Java source change" (`doc/specification/architecture-and-modules.adoc:99-106`, read
+  at `790da05`).
+- OBSERVED: the SAMM concept cites the SAMM core team's advice against changing the calculation for activities declared
+  not applicable (`doc/concepts/category-samm.adoc:78-81`, read at `790da05`).
+- OBSERVED: the German interface uses `kind.scope=Bereich`, `kind.category=Kategorie`,
+  `documents.categories.title=Dokumentkategorien`, `documents.categories.types=Dokumenttypen: {types}`
+  (`web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties:103,405,407,408`, read at
+  `790da05`).
+- HYPOTHESIS: there is no terms or glossary page under `doc/` yet (a search for "glossary" at `790da05` found only a
+  history note in `rest-api.adoc`). Confirm at outline (verify-at-outline).
+- Verify-first clause: the plan re-reads ADR-0006, AUN-GEN-1 and AUN-GEN-3 at its base. If an ADR or requirement added
+  since decides part of this, it is cited and not repeated.
+
+## Expected Surface
+
+- OBSERVED: `doc/adr/`
+- HYPOTHESIS: `doc/concepts/terms.adoc` (new)
+- OBSERVED: `doc/README.adoc` [append]
+- OBSERVED: `AGENTS.md` [append]
+- OBSERVED: `doc/specification/architecture-and-modules.adoc`
+- OBSERVED: `doc/specification/configuration.adoc`
+- OBSERVED: `doc/use-cases/09-categories.adoc`
+- OBSERVED: `doc/UseCases.adoc`
+- OBSERVED: `doc/concepts/web-app.adoc`
+- OBSERVED: `doc/concepts/staged-documents.adoc`
+- OBSERVED: `doc/concepts/application-architecture.adoc`
+- OBSERVED: `doc/specification/web-app.adoc`
+- OBSERVED: `doc/specification/rest-api.adoc`
+- OBSERVED: `doc/use-cases/10-operations.adoc`
+
+## Dependencies and Sequencing
+
+- Depends on: none
+- Overlaps with: PLAN-02 and PLAN-03 (shared pages: `doc/concepts/web-app.adoc`, `architecture-and-modules.adoc`,
+  `configuration.adoc`, `09-categories.adoc`); both run after this plan and use its names.
+- Adjacent to: PLAN-05, PLAN-06, PLAN-09, PLAN-14: the inventory names them as the plans that move structure out of
+  code. Cited, not waited for.
+
+## Hand-Off Command
+
+```text
+/plan-marshall task="implement .plan/orchestrator/ui-extensibility/plans/PLAN-15-code-structure-and-names.md"
+```
+
+## Write-Boundary
+
+The plan implementing this spec touches only its own repository source and tests. It creates and edits NO file under
+`.plan/orchestrator/` other than its own `inbox/{sender}-{seq}` message — the orchestrator owns every other ledger
+write — and reports its outcome through its PR and its inbox message. The inbox exception's qualifiers and the sole
+sanctioned write mechanism are stated in `persona-plan-orchestrator/standards/orchestration-model.md` § Ledger
+Write-Boundary.

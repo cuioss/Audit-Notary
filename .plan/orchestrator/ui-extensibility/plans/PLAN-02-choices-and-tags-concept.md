@@ -31,8 +31,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      schema; never a value from a constant in the application's code, never free text where a choice is meant.
      **When an `enum`, when a catalog** (owner, 2026-12-08: "If it is a fixed set that is usually the same it can stay
      an enum, especially for numbers and such"): a set that is fixed and the same in every installation (a scale, a
-     level, a number, a set a method or a law fixes) stays an `enum` of the schema, its labels coming per language from
-     the category's message files; a set an organisation tailors or extends (its notification channels, its root-cause
+     level, a number, a set a method or a law fixes) stays an `enum` of the schema, its labels per language being
+     structure in the `configuration` repository (PLAN-15; for a module, the default the module writes on switching
+     on); a set an organisation tailors or extends (its notification channels, its root-cause
      categories, its teams) is a catalog. The concept applies the criterion to every row of the inventory and gives the
      reason per row; a row it cannot decide by the criterion goes to the owner through the question tool.
    - **The inventory** — one row per choice the app offers at the plan's base, with its source today and its target:
@@ -52,15 +53,15 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      stay an `enum` with translated labels — the concept decides per row by the criterion and says so. What the change means for the stored threat-model file (OTM, `models/<ulid>/model.yaml`,
      AUN-TM-2/AUN-TM-4 in `doc/specification/category-threat-models.adoc`): the plan states whether OTM carries the
      reference or the catalog id, with the OTM page it read.
-   - **Modules and content types** (owner, 2026-12-09, decision (h); PLAN-03 holds the split; the concept uses
-     PLAN-03's words):
+   - **Modules and document categories** (owner, 2026-12-09, decision (h); PLAN-03 holds the split; the concept uses
+     PLAN-15's terms, and PLAN-15's line between code and structure):
      - **In a module** (SAMM, threat models, incident reporting, ISMS), the values the module's logic turns on (an
        untreated threat, a risk's rating, an answer's score) are the module's own: an `enum` or a read-only module
-       catalog. Their ids are fixed by the release; their labels may be configured.
+       catalog. Their ids are code, fixed by the release; their labels are structure and live in the `configuration` repository (PLAN-15: no hidden default).
      - A set a module offers for an installation to tailor (its notification channels, its root-cause categories, for
-       example) is a module catalog the installation edits, and it counts as one of the module's configured aspects.
+       example) is a module catalog the installation edits, and it counts as one of the module's settings (PLAN-15's terms).
      - The inventory marks each module row *fixed by the module* or *tailored by the installation*.
-     - **A content type** declares its `enum`s and its catalog references in its own files. It cannot change a
+     - **A document category** declares its `enum`s and its catalog references in its own files. It cannot change a
        module's catalog, only read it.
    - **Declared catalogs.** The catalog list comes from the server (the library's application catalogs,
      `directory.catalogs[n]` of git-directory, plus the catalogs categories deliver), not from `CATALOGS`; a catalog
@@ -196,7 +197,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 
 ## Dependencies and Sequencing
 
-- Depends on: none
+- Depends on: PLAN-15
+- Overlaps with: PLAN-15 (its names and its line between code and structure; this plan runs after it and uses
+  both).
 - Overlaps with: PLAN-03 (shares `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`,
   `doc/specification/rest-api.adoc`; PLAN-03 runs after this plan).
 - Adjacent to: the library requirements sent to `libraries-iteration-2` on 2026-12-08 (cite them; do not wait for

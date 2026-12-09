@@ -37,7 +37,9 @@ finds no other reference text in the wrong language.
    updated (`PROVISIONAL`) BEFORE the mock and the app use it; the app asks in the interface's language and reads the
    model again when the language changes (`getSammModel`, the SAMM store `samm/store.ts`); the stored answers are ids and
    do not change. `doc/specification/category-samm.adoc` states where the language variants of a pinned model version
-   live (AUN-SAMM-1: `samm.yaml` pins the versions) and that a variant must carry exactly the ids of the original.
+   live (AUN-SAMM-1: `samm.yaml` pins the versions): as structure, in the `configuration` repository beside `samm.yaml`
+   (owner, 2026-12-09, decision (i)), never in the release. It also states that a variant must carry exactly the ids of
+   the original.
    - Skills: pm-dev-frontend:javascript, pm-dev-java:java-core
    - Persona: implementer
 2. **The German model.** `samm-model-v2.2.0.de.json` (the name is the plan's) beside the English file, with the same
@@ -142,8 +144,12 @@ finds no other reference text in the wrong language.
 - Overlaps with: PLAN-05 (catalog names per language — named, not fixed here), PLAN-04 (`api/client.ts`,
   `client.test.ts`) — the gate decides.
 - Adjacent to: the library requirement R2 (catalog entry names per language), sent 2026-12-08.
-- Adjacent to: PLAN-03 (the SAMM module's configured aspects; the model's language may become one). Not waited for:
-  this plan serves both languages, and PLAN-03's concept decides whether an installation chooses among them.
+- Adjacent to: PLAN-03 (the SAMM module's settings; the model's language may become one). Not waited for: this plan
+  serves both languages, and PLAN-03's concept decides whether an installation chooses among them.
+- Adjacent to: PLAN-15 (code and structure). The pinned model versions and their language variants are structure of
+  the SAMM module: `category-samm.adoc` states they live in the `configuration` repository beside `samm.yaml`, and the
+  mock's two files stand for that repository's data. Not waited for: the statement follows decision (i) of
+  2026-12-09, and PLAN-15 cites it.
 
 ## Hand-Off Command
 

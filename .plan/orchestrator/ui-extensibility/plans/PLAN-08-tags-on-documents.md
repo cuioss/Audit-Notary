@@ -27,7 +27,7 @@ called a version).
    and of the lens lists (threat models, incidents, ISMS documents and risks), the tag filter of those lists and of
    `GET /api/v1/search`, the refusals of a save (an unknown tag, a catalog that does not apply to documents, a second
    tag of a `one` catalog, a newly assigned retired tag — a field error naming the field path). The mock gets a tag
-   catalog that applies to documents, a `gdr-tag` field in the custom category's schema and in one delivered category
+   catalog that applies to documents, a `gdr-tag` field in the document category's schema and in one module's category
    (the plan picks it and says why), fixture documents with tags, and the filtered answers.
    - Skills: pm-dev-java:java-core, pm-dev-java:junit-core
    - Persona: implementer

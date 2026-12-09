@@ -23,8 +23,9 @@ filters by the states of the document type it shows; and a guard keeps literal o
 
 In a module (SAMM, threat models, incident reporting, ISMS; owner, 2026-12-09, decision (h)), the values the module's
 logic turns on keep ids fixed by the module, and the code compares against those ids. Only the sets PLAN-02 marked as
-*tailored by the installation* become editable catalogs. Labels come from the module, configured where PLAN-03's concept
-allows.
+*tailored by the installation* become editable catalogs. The ids are code; every label is structure (PLAN-15) and is
+served from the configuration data, in the mock from its configuration-repository fixtures, never from a constant or a
+message file of the release.
 
 ## Deliverables
 

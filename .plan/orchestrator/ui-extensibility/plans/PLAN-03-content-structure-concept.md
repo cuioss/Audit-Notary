@@ -1,4 +1,4 @@
-# PLAN-03: Configurable content — modules (complete, switched on and configured in declared aspects) and content types (simple, declared in configuration); the shell keeps its fixed parts — concept, ADR, requirements
+# PLAN-03: Configurable content — modules (complete: code, switched on and set through module settings) and document categories (simple: structure only); every switch, setting and display in the configuration repository; the shell keeps its fixed parts — concept, ADR, requirements
 
 epic: ui-extensibility
 workstream: WS-03
@@ -24,11 +24,17 @@ So there are two kinds of content element, and the design treats them differentl
 
 - A **module** is complete: SAMM, threat models, incident reporting, ISMS. It ships with the application and carries
   code: its own view, its evaluations and reports, its extension points (`ScoreCalculator`), its requests. An
-  installation does not define a module. It **switches the module on or off** and **configures it in the aspects the
-  module declares**.
-- A **content type** is simple and customised: a custom category declared entirely in the configuration repository
-  (schema, workflow, template, texts, display descriptor), shown in the generic documents view with the generic
-  document use cases. It has no code.
+  installation does not define a module. It **switches the module and its module parts on or off** and **sets the
+  module settings the module declares**.
+- A **document category** is simple and customised: declared entirely in the configuration repository (schema,
+  workflow, template, texts, display descriptor), shown in the generic documents view with the generic document use
+  cases. It has no code.
+
+The owner (2026-12-09) also drew the line both kinds stand on: "we need to distinguish between code and data-driven
+structure. The latter must always be managed in the repository". PLAN-15 writes that line and the names used here
+(*module*, *module part*, *module setting*, *document category*, *structure*, ...) as an ADR and a terms page; this plan
+applies both and defines neither. Every switch, module setting, selection of what is used or shown, display descriptor,
+group and order in this design is **structure**: it lives in the `configuration` repository with no hidden default.
 
 Today (`9a4ceb5`) the rail is code: `web-app/src/lib/routes.ts` `LENSES` (due, samm, threat-models, incidents, isms,
 categories, catalogs, reports, settings), `web-app/src/lib/shell/nav.ts` derives every item's label key, icon and test id
@@ -45,12 +51,13 @@ changed only by a release) from custom categories ("Configuration, never code").
 (`doc/specification/architecture-and-modules.adoc:99-106`), however, states that every category, the four delivered
 ones included, is configuration whose "only code [...] is a named extension point", while their bespoke lenses,
 evaluations and reports are code in fact. The owner's split makes that code official for modules and keeps the
-no-code rule for content types.
+no-code rule for document categories.
 
 This plan writes the design, DOCUMENTS ONLY, on the owner's decisions (`epic.md` § Decisions): (a) of 2026-12-08 (a
-content type's display attributes live in its own definition files; `audit-notary.yaml` lists only the order and the
-groups of the rail) and (h) of 2026-12-09 (modules and content types are separate kinds; (h) replaces (b), under which
-all four delivered categories were configured entries like any other, distinguished only by their view). The
+document category's display attributes live in its own definition files; `audit-notary.yaml` lists only the order and
+the groups of the rail), (h) of 2026-12-09 (modules and document categories are separate kinds; (h) replaces (b), under
+which all four delivered categories were configured entries like any other, distinguished only by their view), (i) of
+2026-12-09 (code and structure; structure always in the repository) and the names of (j) as PLAN-15 merged them. The
 implementation plans are cut from the concept and staged by the orchestrator after this pull request is merged.
 
 ## Deliverables
@@ -61,49 +68,57 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      - *Fixed*, in code: Due, Catalogs (with the directory pages), Reports, Settings, and the pages outside the shell.
      - *Modules*: SAMM, threat models, incident reporting, ISMS. Each owns its lens and appears only while it is
        switched on.
-     - *Content types*: they appear through the generic documents view in the groups of the order file.
-   - **Module and content type, defined.** What makes a module: code in the server, the mock and the web app (its view,
+     - *Document categories*: they appear through the generic documents view in the groups of the order file.
+   - **Module and document category, defined.** What makes a module: code in the server, the mock and the web app (its view,
      its evaluations and reports, its extension points, its requests), its document types, schemas and workflows fixed
-     by the release, its data model. What makes a content type: files only, the generic view, the generic use cases.
-     - **The words.** The concept picks the words the UI and the documents use. The recommendation is *module* and
-       *content type*, replacing *delivered category* and *custom category* wherever those mean the capability; the
-       storage layout `categories/<id>/` may keep its name. If the choice is not settled, it goes to the owner through
-       the question tool.
+     by the release, its data model. What makes a document category: files only, the generic view, the generic use cases.
+     - **The words** are PLAN-15's terms page, as merged; this concept uses them and adds none. A word the design
+       needs and the page lacks goes back to the page in this plan's pull request, with the owner's confirmation.
      - **What a module is not.** An installation cannot add a module through configuration; a new module is a release.
-     - **Copying a module.** UC-KND-2 copies a delivered category: the concept states that the copy is a content type,
+     - **Copying a module.** UC-KND-2 copies a delivered category: the concept states that the copy is a document category,
        what it keeps (schemas, workflow, template, texts) and what it loses (the module's view, evaluations and reports).
-   - **What a module configures**: its configuration surface, a closed set of aspects the module declares, checked by
-     the configuration's validation (AUN-CONF-1, _Validation_) and edited on the settings page, one section per module.
+   - **What a module lets an installation set**: a closed set of module settings and module parts the module declares,
+     all of them structure in the `configuration` repository (PLAN-15), checked by the configuration's validation
+     (AUN-CONF-1, _Validation_) and edited on the settings page, one section per module.
      - **Common to every module:**
        - on or off;
-       - its document types left out (`exclude-kinds`, as today);
+       - its module parts: each document type and each function the module declares as a part (for example SAMM's
+         targets, the comparison, the bridge to the ISMS risk register), each *used*, *shown* or *off*, with what each
+         state means for the module's other parts (a part another part relies on cannot be off alone);
+         `exclude-kinds` becomes the document-type case of this;
        - its rail entry's display: a label per language over the module's own, an icon from the closed set, its place
          in the order and the groups;
        - the catalogs the module offers for tailoring (PLAN-02).
      - **Per module:** the concept builds the inventory from the module's specification (`category-*.adoc`) and the
-       mock at its base, and states each aspect with its default.
+       mock at its base, and states each module setting with its default.
        - Known candidates: SAMM's pinned model versions (`samm.yaml` `models`, `category-samm.adoc:27`) and the language
          of the model (PLAN-14); the deadlines and channels of incident notification; the risk scale and treatments of
          ISMS.
        - These candidates are leads. The concept reads each one before naming it, and a candidate no specification
          states goes to the owner as a question.
-     - **What a module does not configure**, and why: the values its logic turns on (PLAN-02: their ids are the
-       module's, their labels may be configured), its document types, schemas and workflows (a change is a release).
-   - **The content type's entry.** One per content type (and, where the concept finds it needed, per document type):
+     - **What a module does not let an installation set**, and why: the ids of the values its logic turns on (PLAN-02:
+       the ids are code, their labels are structure), its document types' schemas and workflows (a change is a
+       release).
+     - **Shown is not computed** (PLAN-15): hiding a part changes what is displayed, not what the module computes,
+       unless the module states otherwise. SAMM's scores stay over the whole model.
+     - **No hidden default** (PLAN-15): switching a module on writes its settings with their defaults into the
+       repository by the mechanism PLAN-15's ADR decides; the concept shows the files a switched-on module leaves in
+       the repository.
+   - **The document category's entry.** One per document category (and, where the concept finds it needed, per document type):
      - `id`: the first path segment of its addresses, fixed once chosen, because a rename breaks bookmarks. Reserved:
        every fixed lens's segment, every module's segment, `categories`, `directory`, `login`, `signed-out`,
        `login-problem`, `welcome`, `api`.
      - The category it shows, and its display descriptor.
-     - Its view is always the generic documents view: a content type does not choose a view.
+     - Its view is always the generic documents view: a document category does not choose a view.
    - **The display descriptor**: the one PLAN-02 defines for catalog entries, reused. Label and description per
      language (en, de; the description is the tooltip), icon (a name from the app's closed icon set), colour.
-     - A content type declares it in `category.yaml` and on the document type in `kinds.yaml` (owner decision (a)).
-     - A module ships its descriptor with its definition; the installation overrides only the display aspects listed
-       above.
+     - A document category declares it in `category.yaml` and on the document type in `kinds.yaml` (owner decision (a)).
+     - A module's descriptor is structure as well: its default comes with the release and is written into the
+       repository when the module is switched on (no hidden default); the installation changes it there.
      - How it relates to the catalogue keys `category.<c>.name` / `category.<c>.<kind>.name` and the category's
        `messages_*.properties` today: the concept picks ONE source of a label and states how the other migrates.
    - **The order file.** `audit-notary.yaml` lists the groups of the rail (each with its own label per language) and the
-     entries in each, modules and content types, in order (owner decision (a)). A content type that is switched on but
+     entries in each, modules and document categories, in order (owner decision (a)). A document category that is switched on but
      not listed appears in a default group (the recommendation keeps today's *Documents* as that group). The concept
      decides and says why, and says where a switched-on module that is not listed appears.
    - **The module registry** (replaces the free view registry of the former decision (b)). The web app and the server
@@ -111,20 +126,20 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      `canonical-addresses.json`) with:
      - its view;
      - the address grammar below its segment;
-     - the schema of its configuration aspects;
+     - the schema of its module settings and its list of module parts;
      - its section on the settings page.
-     A configuration that names an unknown module, or sets an aspect the module does not declare, is refused by the
+     A configuration that names an unknown module, or sets a module setting or part the module does not declare, is refused by the
      validation, never at run time.
    - **Addresses.** How `canonical-addresses.json` (shared with the server) follows the configuration: the module
-     segments are fixed; the content types' first segments vary. Either the server generates the file from the active
+     segments are fixed; the document categories' first segments vary. Either the server generates the file from the active
      configuration, or a static grammar has a variable first segment: the concept decides, with the login-return check
      (`checkReturn`) in view. One canonical address per object stays (AUN-WEB-3). The concept also says what happens to
-     a bookmark when a module is switched off or a content type is removed.
+     a bookmark when a module is switched off or a document category is removed.
    - **The rail, the phone bar and the search.** `NavRail`, `BottomBar` (first four, the rest behind *More*) and the
-     command palette (it lists every rail item) read the fixed lenses, the switched-on modules and the content types.
+     command palette (it lists every rail item) read the fixed lenses, the switched-on modules and the document categories.
      The rail's tooltip becomes the descriptor's description through the kit's tooltip: PLAN-11 builds it, and this
      concept uses it and defines no second one.
-   - **Rights.** An entry, module or content type, is shown only to a user who may read its category's repository (the
+   - **Rights.** An entry, module or document category, is shown only to a user who may read its category's repository (the
      rule today's lenses follow; the concept cites where it is stated). A module's configuration section is shown only
      to a configuration administrator.
    - **Icons.** The closed icon set of `web-app/src/lib/icons/uiIcons.ts`; an unknown name is a validation error;
@@ -133,19 +148,19 @@ implementation plans are cut from the concept and staged by the orchestrator aft
    - **Implementation order**: a closing section listing the implementation plans the orchestrator will stage, each
      under 100 files and split by layer (mock and REST first, then UI, documentation and skill separate: the owner's
      rule of 2026-11-25). The plan proposes; the orchestrator stages. For example:
-     1. the configuration format (order file, module switch and aspects, content-type descriptor), its validation and
-        the mock;
-     2. the shell and the routing from fixed lenses, modules and content types;
-     3. the modules' configuration aspects, one plan per module or grouped by size;
+     1. the configuration format (order file, module switch, module parts and settings, document-category descriptor),
+        its validation, the defaults written on switching on, and the mock serving all of it as configuration data;
+     2. the shell and the routing from fixed lenses, modules and document categories;
+     3. the modules' settings and parts, one plan per module or grouped by size;
      4. editing the order, the groups and the module sections on the settings page.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
-2. **An ADR** (`doc/adr/`, the next free number): content elements are modules or content types.
+2. **An ADR** (`doc/adr/`, the next free number after PLAN-15's): content elements are modules or document categories.
    - **The decision:**
-     - A module is code, delivered by a release, switched on and configured in the aspects it declares.
-     - A content type is configuration only.
+     - A module is code, delivered by a release; its switch, its parts and its settings are structure.
+     - A document category is configuration only.
      - The shell keeps its fixed lenses.
-     - A content type's display attributes live on its definition; the order lives in `audit-notary.yaml`.
+     - A document category's display attributes live on its definition; the order lives in `audit-notary.yaml`.
    - **Alternatives considered, and why each was rejected:**
      - every content element configured the same way, with the four delivered ones distinguished only by the view they
        bind (decision (b) of 2026-12-08, replaced by the owner on 2026-12-09: complete modules are switched on and
@@ -155,17 +170,15 @@ implementation plans are cut from the concept and staged by the orchestrator aft
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
 3. **Requirements and REST rows.**
-   - **AUN-GEN-1** (`doc/specification/architecture-and-modules.adoc`): rewritten for the two kinds. A content type
-     needs no Java source change (the test category supplied as resources stays the check); a module may carry code,
-     and the rewrite names where.
-   - **AUN-WEB-3**: rewritten for fixed lenses, modules and content types, and their addresses.
-   - **AUN-CONF-1** (`doc/specification/configuration.adoc`): the switch of a module and its aspects; the groups and
+   - **AUN-GEN-1** is PLAN-15's (rewritten there for the two kinds); this plan cites it.
+   - **AUN-WEB-3**: rewritten for fixed lenses, modules and document categories, and their addresses.
+   - **AUN-CONF-1** (`doc/specification/configuration.adoc`): the switch of a module, its parts and its settings; the groups and
      the order; _Validation_ holds the refusals of deliverable 1.
    - **The category definition files**: the display block of `category.yaml` and `kinds.yaml`, where the category
      format is specified (the plan finds the page).
    - **The module specifications** (`category-samm.adoc`, `category-threat-models.adoc`,
      `category-incident-reports.adoc`, `category-isms.adoc`): each gains a section *Configuration* that lists the
-     module's aspects with their defaults.
+     module's parts and settings with their defaults.
    - **REST rows**, each `PROVISIONAL` in `doc/specification/rest-api.adoc`:
      - the request that serves the rail's entries to the web app: a shell request of AUN-WEB-9, or a field of an
        existing one;
@@ -182,11 +195,13 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
   `/audit-notary-design` and `doc/concepts/visual-design.adoc` before writing about the rail, the tooltip or icons.
-- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h) of 2026-12-09; (b) is
-  replaced by (h)). A question no decision settles goes to the owner through the question tool, and the concept
+- **Owner decisions are applied, not re-asked** (`epic.md` § Decisions: (a) of 2026-12-08, (h) and (i) of 2026-12-09; (b) is
+  replaced by (h); the names are PLAN-15's as merged). A question no decision settles goes to the owner through the question tool, and the concept
   records the answer.
-- **No invented module aspect.** Every aspect a module declares is read from its specification or the mock at the
-  plan's base, or is put to the owner; the concept names the source of each.
+- **No invented module setting or part.** Every setting and part a module declares is read from its specification or
+  the mock at the plan's base, or is put to the owner; the concept names the source of each.
+- **No structure in code.** The design leaves no switch, setting, selection, label, icon, group or order in code or in
+  a text file of the release beyond the default a module writes on switching on (PLAN-15).
 - **The display descriptor is PLAN-02's.** This plan cites it and does not define a second one.
 - Every statement about an external product cites the page it was read at; the libraries are linked by absolute
   address into `cuioss/git-document-repository`'s concepts and specifications (`AGENTS.md`).
@@ -203,11 +218,11 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 
 ## Done when
 
-- The concept answers each bullet of deliverable 1: the two kinds, the module's configuration surface with its
-  inventory per module (each aspect with its source), the content type's entry, and an _Implementation order_ that names
-  the plans to stage.
+- The concept answers each bullet of deliverable 1: the two kinds, each module's parts and settings with their
+  sources and defaults, the files a switched-on module leaves in the repository, the document category's entry, and an
+  _Implementation order_ that names the plans to stage.
 - The ADR records the decision with the three rejected alternatives and the owner's reasons.
-- AUN-GEN-1, AUN-WEB-3, AUN-CONF-1, the category format and the four module specifications state the configurable
+- AUN-WEB-3, AUN-CONF-1, the category format and the four module specifications state the configurable
   structure; the serving requests are `PROVISIONAL` rows; UC-KND's open point is answered.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
 - The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
@@ -236,10 +251,10 @@ implementation plans are cut from the concept and staged by the orchestrator aft
   `web-app/src/lib/components/` (read by the decompose leaf).
 - HYPOTHESIS: the incident-reporting and ISMS specifications state tailorable settings (notification deadlines and
   channels; a risk scale and treatments). Confirm at outline (verify-at-outline); a candidate not found there is a
-  question for the owner, not an aspect.
+  question for the owner, not a module setting.
 - HYPOTHESIS: the category file format (`category.yaml`, `kinds.yaml`) is specified in
   `doc/specification/configuration.adoc` or `doc/use-cases/09-categories.adoc`. Confirm at outline (verify-at-outline).
-- Verify-first clause: the plan re-reads AUN-GEN-1, AUN-WEB-3, `nav.ts`, `routes.ts` and `canonical-addresses.json` at
+- Verify-first clause: the plan re-reads PLAN-15's ADR and terms page as merged, AUN-GEN-1, AUN-WEB-3, `nav.ts`, `routes.ts` and `canonical-addresses.json` at
   its base; a lens, module or address added since is placed in the design.
 
 ## Expected Surface
@@ -250,7 +265,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - OBSERVED: `doc/specification/web-app.adoc`
 - OBSERVED: `doc/specification/configuration.adoc`
 - OBSERVED: `doc/specification/rest-api.adoc`
-- OBSERVED: `doc/specification/architecture-and-modules.adoc`
+- OBSERVED: `doc/specification/architecture-and-modules.adoc` [append]
 - OBSERVED: `doc/specification/category-samm.adoc` [append]
 - OBSERVED: `doc/specification/category-threat-models.adoc` [append]
 - OBSERVED: `doc/specification/category-incident-reports.adoc` [append]
@@ -262,12 +277,12 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-02
-- Overlaps with: PLAN-02 (shared pages, the four module specifications among them; it runs after it).
+- Depends on: PLAN-02, PLAN-15
+- Overlaps with: PLAN-02 and PLAN-15 (shared pages, the four module specifications among them; it runs after both).
 - Adjacent to: PLAN-11 (the kit's tooltip, which the rail uses) — cited, not waited for; the implementation plans cut
   from this concept run after PLAN-11.
-- Adjacent to: PLAN-14 (the SAMM model's language, a candidate aspect of the SAMM module) — cited; the concept names the
-  language as an aspect only if PLAN-14 makes it one.
+- Adjacent to: PLAN-14 (the SAMM model's language variants, structure of the SAMM module) — cited; the concept names
+  the language as a module setting only if PLAN-14 makes it one.
 - Adjacent to: the shell code (`web-app/src/lib/shell/`, `routes.ts`, `AppRouter.svelte`) — NOT touched here; the
   implementation plans staged after this one touch it.
 

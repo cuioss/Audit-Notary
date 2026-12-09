@@ -4,7 +4,7 @@
 
 ## START HERE
 
-**Resume anchor**: 2026-12-09: review rounds over the specs in progress; nothing emitted (the emit of PLAN-09/PLAN-10 was withdrawn: emit-state still flags them, read it as resolved). Round 1 done: owner decision (h) modules vs content types applied to PLAN-03 (rewritten), PLAN-02, PLAN-06, PLAN-14, WS-03, epic.md. Next: the owner's further review rounds; then run next. Admitted so far: PLAN-01, 02, 04, 09, 10, 11, 13, 14; PLAN-12 after PLAN-01; PLAN-03 after PLAN-02. Library requirements R1-R5 in libraries-iteration-2's inbox (git-document-repository PR #126): await its reply.
+**Resume anchor**: 2026-12-09: review rounds over the specs in progress; nothing emitted (the PLAN-09/PLAN-10 emit was withdrawn: emit-state still flags them, read it as resolved). Round 1: decision (h) modules vs document categories. Round 2: decision (i) code vs structure (structure only in the configuration repository) and (j) names (proposed; owner confirms in PLAN-15's PR); PLAN-15 staged and now first before PLAN-02 and PLAN-03. Next: the owner's further review rounds, then run next. Admitted: PLAN-01, 04, 09, 10, 11, 13, 14, 15; PLAN-02 after PLAN-15; PLAN-03 after PLAN-02 and PLAN-15; PLAN-12 after PLAN-01. Library requirements R1-R5 in libraries-iteration-2's inbox: await its reply.
 **Phase**: orchestrating
 **Archived**: 0 rows in queue/archive/, 0 files in plans/archive/ and 0 charters in workstreams/archive/
 **Queue** (staged, in order):
@@ -22,6 +22,7 @@
 12. PLAN-12 (WS-07)
 13. PLAN-13 (WS-07)
 14. PLAN-14 (WS-08)
+15. PLAN-15 (WS-03)
 
 ## Ordered Queue
 
@@ -41,3 +42,4 @@
 | 12 | PLAN-12 | WS-07 | staged | .claude/skills/audit-notary-design/SKILL.md; doc/concepts/visual-design.adoc; doc/specification/web-app.adoc; web-app/README.adoc; web-app/src/lib/components/Button.svelte; web-app/src/lib/components/Dialog.svelte; web-app/src/lib/components/ShortcutHelp.svelte; web-app/src/lib/components/StageTabs.svelte; web-app/src/lib/components/components.test.ts; web-app/src/lib/components/shortcuts.ts; web-app/src/lib/shell/AppShell.svelte; web-app/src/lib/shell/CommandPalette.svelte; web-app/src/lib/shell/search.test.ts; web-app/src/lib/shell/shell.test.ts; web-app/src/lib/views/; web-app/src/lib/views/samm/PracticeSheet.svelte; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/tests/keyboard.spec.js | plan-marshall |
 | 13 | PLAN-13 | WS-07 | staged | doc/concepts/visual-design.adoc; doc/specification/web-app.adoc; web-app/src/lib/shell/TopBar.svelte; web-app/src/lib/shell/shell.test.ts; web-app/src/lib/views/access/access.test.ts; web-app/src/lib/views/directory/ProfileView.svelte; web-app/src/lib/views/directory/profile.test.ts; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/tests/access.spec.js; web-e2e/tests/login.spec.js | plan-marshall |
 | 14 | PLAN-14 | WS-08 | staged | doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; web-app/src/lib/api/client.test.ts; web-app/src/lib/api/client.ts; web-app/src/lib/samm/store.test.ts; web-app/src/lib/samm/store.ts; web-mock/README.adoc; web-mock/src/main/resources/scenarios/; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.NOTICE.txt; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.de.NOTICE.txt; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.de.json; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json; web-mock/src/main/resources/scenarios/workshop.json; web-mock/src/test/java/de/cuioss/notary/audit/mock/SammModelVariantsTest.java | plan-marshall |
+| 15 | PLAN-15 | WS-03 | staged | AGENTS.md; doc/README.adoc; doc/UseCases.adoc; doc/adr/; doc/concepts/application-architecture.adoc; doc/concepts/staged-documents.adoc; doc/concepts/terms.adoc; doc/concepts/web-app.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc; doc/use-cases/10-operations.adoc | plan-marshall |
