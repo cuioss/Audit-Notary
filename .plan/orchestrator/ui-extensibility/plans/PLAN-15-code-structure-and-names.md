@@ -54,7 +54,8 @@ either.
          among them;
        - the rail's groups and order;
        - SAMM's pinned model versions and their language variants;
-       - SAMM's tailoring: the business functions, practices and questions an installation leaves out (decision (k));
+       - SAMM's tailoring: the business functions (e.g. Governance), security practices (e.g. Threat Assessment) and
+         questions an installation leaves out (decision (k));
        - the content language (decision (l)).
    - **Structure is always in the repository.** Structure lives only in the `configuration` repository: written by the
      application as a signed commit, validated before it takes effect, versioned (ADR-0006). It never lives in a
@@ -110,14 +111,23 @@ either.
      | Organisation catalog | Organisationskatalog | A catalog the organisation declares (teams, services, its own lists) | structure |
      | Display descriptor | Anzeige | Label and description per language (the description is the tooltip), icon, colour | structure |
      | Rail group | Gruppe | A heading of the rail that holds content elements | structure |
-     | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions, practices, questions) | structure |
+     | Tailoring | Zuschnitt | The parts of a module's reference model an installation leaves out (SAMM: business functions, security practices, questions) | structure |
      | User language | Benutzersprache | The language of the interface, chosen per user | the user's choice |
      | Content language | Inhaltssprache | The installation's binding language, in which every binding text is shown | structure |
      | Binding text | verbindlicher Text | A text that states what the organisation is measured against or bound by (SAMM's questions, answer options, quality criteria) | the module's reference data |
 
-   - **SAMM keeps SAMM's names** for its own parts: business function (Geschäftsfunktion), practice (Praxis), stream
-     (Strang), question (Frage), as `messages_de.properties` already has them. *Module* never names a part of SAMM,
-     though the owner's message of 2026-12-09 called the business functions "modules"; the terms page says so.
+   - **SAMM keeps SAMM's proper names** for its own parts (owner, 2026-12-09: "use the proper names here"), and the
+     terms page uses them with SAMM's own examples:
+     - *business function* (Geschäftsfunktion): Governance, Design, Implementation, Verification, Operations;
+     - *security practice* (Praxis, the interface's word): three per business function, for example
+       Threat Assessment (Design) or Architecture Assessment (Verification);
+     - *stream* (Strang): two per security practice, for example Threat Modeling;
+     - *activity* and its *question* (Frage): one question per activity and maturity level.
+
+     The page reads the names from the pinned model, not from memory. The interface's German words are those of
+     `messages_de.properties` (`Geschäftsfunktionen`, `Praxis`, `Strang`, `Frage`); the German names of the business
+     functions and practices themselves are PLAN-14's glossary. *Module* never names a part of SAMM, though the
+     owner's message of 2026-12-09 called the business functions "modules"; the terms page says so.
 
    - **Words retired**, each with its replacement:
      - *delivered category* becomes *module*, where it means the capability;

@@ -1,4 +1,4 @@
-# PLAN-16: SAMM tailoring — an installation leaves out business functions, practices and questions; the concept, the scoring rule and the provisional requests
+# PLAN-16: SAMM tailoring — an installation leaves out business functions, security practices and questions; the concept, the scoring rule and the provisional requests
 
 epic: ui-extensibility
 workstream: WS-03
@@ -11,11 +11,21 @@ workstream: WS-03
 ## Objective
 
 The owner (2026-12-09): "SAMM consists of a number of modules and practices. Not every organization needs the
-full-blown catalogue. So we need a way to disable certain modules and / or practices (the actual questions)." The
-owner's "modules" of SAMM are its business functions; SAMM's own parts keep SAMM's names (PLAN-15: business function,
+full-blown catalogue. So we need a way to disable certain modules and / or practices (the actual questions)." And,
+clarifying: "modules, e.g. Governance, Design, Practices: like Threat Assessment or Architecture Assessment. Use the
+proper names here." The owner's "modules" of SAMM are its *business functions* and the "practices" its *security
+practices*. SAMM v2.2.0's five business functions are Governance, Design, Implementation, Verification and Operations; its 15
+security practices are Strategy and Metrics, Policy and Compliance, Education and Guidance (Governance); Threat
+Assessment, Security Requirements, Secure Architecture (Design); Secure Build, Secure Deployment, Defect Management
+(Implementation); Architecture Assessment, Requirements-driven Testing, Security Testing (Verification); Incident
+Management, Environment Management, Operational Management (Operations) — read from
+`web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json` on 2026-12-09.
+
+SAMM's own parts keep SAMM's proper names (PLAN-15: business function,
 practice, stream, question), and *module* names only Audit Notary's modules.
 
-**Settled by the owner** (`epic.md` § Decisions (k)): an installation can leave out business functions, practices and
+**Settled by the owner** (`epic.md` § Decisions (k)): an installation can leave out business functions (e.g. Operations), security practices (e.g. Threat Assessment,
+Architecture Assessment) and
 single questions of the SAMM model. The tailoring is structure of the SAMM module in the `configuration` repository
 (decision (i)); a left-out part is neither shown nor asked.
 
@@ -27,7 +37,7 @@ starts — see Standing Constraints):
   its target is 0, the core team's way of marking a stream that does not matter (SAMM blog, 2025-01-21, "Percent to
   Target and Progress to Date");
 - beside each score the views show the maximum achievable under the tailoring, as the 2023 post recommends (its
-  example: Security Architecture with one activity left out reaches at most 2.50);
+  example: one activity of Secure Architecture, D-SA-3-B, left out, the practice reaches at most 2.50 of 3.00);
 - every assessment records the tailoring it was taken with, as it records its model version;
 - rejected: averaging only over the parts in use, because changed scores no longer compare with other assessments or
   the benchmark (2023 post).
@@ -43,7 +53,9 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 ## Deliverables
 
 1. **The concept of tailoring** (`doc/concepts/category-samm.adoc`, a section *Tailoring*):
-   - **What can be left out:** a business function, a practice, a question. Whether a stream can be left out as a
+   - **What can be left out:** a business function (e.g. Operations), a security practice (e.g. Architecture
+     Assessment), a question. The section names SAMM's parts by their proper names throughout, read from the pinned
+     model: the five business functions and the 15 security practices, with an example of each level of tailoring. Whether a stream can be left out as a
      whole is the concept's to decide and to justify from the model's structure.
    - **What leaving out means:** the part is not shown and not asked, in the assessment form, the scope's targets and
      every report.
@@ -59,7 +71,7 @@ the assessment form, the scores and the reports) are cut from it once the owner 
    - Persona: documenter
 2. **The scoring rule and the assessment's record** (`doc/specification/category-samm.adoc`):
    - AUN-SAMM-5 states the rule of decision (k) as the owner confirmed it, with its two sources, and the *maximum
-     achievable* per stream, practice, business function and overall.
+     achievable* per stream, security practice, business function and overall.
    - A new AUN-SAMM requirement (next free number): an assessment records the tailoring it was taken with in its
      header, and a released assessment keeps it.
    - The concept decides, each marked provisional for the owner:
@@ -132,7 +144,7 @@ the assessment form, the scores and the reports) are cut from it once the owner 
   out whole practices or business functions.
 - OBSERVED (2026-12-09, owaspsamm.org): the post "Percent to Target and Progress to Date" (2025-01-21) handles a stream
   that does not matter through "a low or even zero target score", and offers no exclusion mechanism.
-- HYPOTHESIS: the SAMM model v2.2.0 has 5 business functions, 15 practices, 2 streams per practice and 3 levels, one
+- HYPOTHESIS: the SAMM model v2.2.0 has 5 business functions, 15 security practices, 2 streams per security practice and 3 levels, one
   question per activity, 90 in all (`category-samm.adoc:78-79`) — the concept re-reads the model file.
 
 ## Expected Surface

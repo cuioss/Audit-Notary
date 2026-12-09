@@ -178,13 +178,22 @@ have landed, and the library requirements sent to `libraries-iteration-2` are ei
     type* and *configured aspect* become *document category* and *module setting*. *Bereich* is avoided, because it is
     SAMM's scope.
   - Added with (k) and (l): *tailoring* (Zuschnitt), *user language* (Benutzersprache), *content language*
-    (Inhaltssprache), *binding text* (verbindlicher Text). SAMM's own parts keep SAMM's names (business function /
-    Geschäftsfunktion, practice / Praxis, stream / Strang, question / Frage); *module* never names a part of SAMM.
+    (Inhaltssprache), *binding text* (verbindlicher Text). SAMM's own parts keep SAMM's proper names (owner, 2026-12-09:
+    "use the proper names here"): *business function* (Geschäftsfunktion), for example Governance or Design;
+    *security practice* (Praxis, the interface's word), for example Threat Assessment or Architecture
+    Assessment; *stream* (Strang); *activity* and its *question* (Frage). *Module* never names a part of SAMM.
 - 2026-12-09 — **(k) SAMM tailoring** (owner): "SAMM consists of a number of modules and practices. Not every
   organization needs the full-blown catalogue. So we need a way to disable certain modules and / or practices (the
-  actual questions)." The owner's "modules" of SAMM are its business functions.
-  - **Settled by the owner:** an installation can leave out business functions, practices and single questions of the
-    SAMM model. The tailoring is structure of the SAMM module, in the `configuration` repository (decision (i)); a
+  actual questions)." Clarified by the owner the same day: "modules, e.g. Governance, Design, Practices: like Threat
+  Assessment or Architecture Assessment. Use the proper names here." So the owner's "modules" are SAMM's *business
+  functions* and the "practices" its *security practices*. SAMM v2.2.0's five business functions are Governance, Design, Implementation, Verification and Operations; its 15
+  security practices are Strategy and Metrics, Policy and Compliance, Education and Guidance (Governance); Threat
+  Assessment, Security Requirements, Secure Architecture (Design); Secure Build, Secure Deployment, Defect Management
+  (Implementation); Architecture Assessment, Requirements-driven Testing, Security Testing (Verification); Incident
+  Management, Environment Management, Operational Management (Operations) — read from
+  `web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json` on 2026-12-09.
+  - **Settled by the owner:** an installation can leave out business functions (e.g. Operations), security practices
+    (e.g. Threat Assessment, Architecture Assessment) and single questions of the SAMM model. The tailoring is structure of the SAMM module, in the `configuration` repository (decision (i)); a
     left-out part is neither shown nor asked.
   - **Proposed by the orchestrator, for the owner to confirm** (the scoring rule; it replaces the bullet "shown is not
     computed: SAMM's scores keep the whole model" of (i) for left-out parts):

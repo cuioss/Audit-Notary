@@ -91,7 +91,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
        - the catalogs the module offers for tailoring (PLAN-02).
      - **Per module:** the concept builds the inventory from the module's specification (`category-*.adoc`) and the
        mock at its base, and states each module setting with its default.
-       - **Given by the owner (2026-12-09):** SAMM's tailoring, the business functions, practices and questions an
+       - **Given by the owner (2026-12-09):** SAMM's tailoring, the business functions (e.g. Operations), security practices (e.g. Threat Assessment) and questions an
          installation leaves out (decision (k)). The concept places it among SAMM's module settings and its files; its
          rules (scores, targets, the assessment's record of it, comparison) are PLAN-16's, which runs after this plan.
        - **Not a module setting:** the content language (decision (l)) is one setting of the installation, which
