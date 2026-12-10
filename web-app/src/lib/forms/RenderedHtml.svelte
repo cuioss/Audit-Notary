@@ -116,7 +116,8 @@
    * A table has the look of the kit's tables: the full width of the record, rows divided by hairlines, no boxes; the
    * head row in the small muted type of a column head. It never scrolls the page sideways: the cells are set a step
    * smaller than the running text, and a word too long for its column is hyphenated where the language allows and broken
-   * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. No scrolling box is drawn: it would
+   * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. A cell keeps at least seven
+   * characters of width and a small gap after it, so a short word is not broken letter by letter. No scrolling box is drawn: it would
    * need a focus of its own to be reached by keyboard, which the rendering's elements cannot carry.
    */
   .asciidoc__rendered :global(table) {
@@ -126,7 +127,9 @@
 
   .asciidoc__rendered :global(th),
   .asciidoc__rendered :global(td) {
-    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    min-inline-size: 7ch;
+    padding-block: var(--space-2);
+    padding-inline: 0 var(--space-2);
     border-block-end: 1px solid var(--color-border);
     text-align: start;
     vertical-align: top;

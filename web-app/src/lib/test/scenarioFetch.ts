@@ -135,6 +135,9 @@ function renderInline(text: string): string {
 /** A list item line, as the mock's `ITEM`. */
 const ITEM = '* ';
 
+/** An ordered list item line, as the mock's `ORDERED_ITEM`. */
+const ORDERED_ITEM = '. ';
+
 /** The opening and closing line of a table, as the mock's `TABLE_DELIMITER`. */
 const TABLE_DELIMITER = '|===';
 
@@ -317,12 +320,23 @@ function renderDescriptionList(lines: string[]): string {
 }
 
 /**
+ * @param tag `ul` or `ol`
+ * @param marker the marker every line starts with
+ * @param lines the lines of the block
+ * @returns the list, one item per line, each line without its marker, as the mock's `list`
+ */
+function renderList(tag: 'ul' | 'ol', marker: string, lines: string[]): string {
+  return `<${tag}>${lines.map((line) => `<li>${renderInline(line.slice(marker.length))}</li>`).join('')}</${tag}>`;
+}
+
+/**
  * @param lines the lines of a block outside a table
- * @returns the block: a list, a heading, a description list or a paragraph
+ * @returns the block: a list, an ordered list, a heading, a description list or a paragraph
  */
 function renderBlock(lines: string[]): string {
-  if (lines.every((line) => line.startsWith(ITEM))) {
-    return `<ul>${lines.map((line) => `<li>${renderInline(line.slice(ITEM.length))}</li>`).join('')}</ul>`;
+  if (lines.every((line) => line.startsWith(ITEM))) return renderList('ul', ITEM, lines);
+  if (lines.every((line) => line.startsWith(ORDERED_ITEM))) {
+    return renderList('ol', ORDERED_ITEM, lines);
   }
   const heading = lines.length === 1 ? /^(={2,6}) (.*)$/.exec(lines[0]) : null;
   if (heading) {
@@ -356,6 +370,8 @@ function renderBlock(lines: string[]): string {
  *   attribute list is optional).
  * - Outside a table, blocks are separated by blank lines.
  * - A block whose every line starts with `* ` is a list, one item per line.
+ * - A block whose every line starts with `. ` is an ordered list (`ol`), one item per line. Checked against
+ *   https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/.
  * - A block of one line that starts with `== ` to `====== ` is the heading `h2` to `h6`.
  * - A block whose first line is a term, a text followed by `::` and a space or the line end, is a description list
  *   (`dl`, `dt`, `dd`): each term line starts an entry, the text after `::` is its value, the `* ` lines below a term
@@ -367,8 +383,10 @@ function renderBlock(lines: string[]): string {
  * Not supported: nested tables, cell and row spans, cell specifiers and styles, the `noheader` and `footer` options,
  * the CSV and DSV table formats and other cell separators, the description list markers `:::`, `::::` and `;;`, nested
  * description lists and horizontal description lists. Listing, literal and other delimited blocks are not recognised as
- * such, so a line `|===` inside one still opens a table. The only elements the renderer emits are `h2` to `h6`, `div`,
- * `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`,
+ * such, so a line `|===` inside one still opens a table. Two limits of the tables are silent: the text before the first
+ * `|` of a row line is dropped on the first line of a table (on a later line it joins the last cell), and an escaped
+ * pipe `\|` still splits the cell. Nested and numbered ordered lists (`..`, `1.`) are not recognised. The only elements
+ * the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `ol`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`,
  * none with an attribute.
  *
  * @param source the AsciiDoc source

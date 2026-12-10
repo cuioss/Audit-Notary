@@ -918,6 +918,8 @@ line holds every cell of the first row and an empty line follows it, the implici
 `<tbody>` row of `<td>`.
 * *Blocks.* Outside a table, blocks are separated by blank lines.
 * *Lists.* A block whose every line starts with `*` and a space is a `<ul>` with one `<li>` per line.
+* *Ordered lists.* A block whose every line starts with `.` and a space is an `<ol>` with one `<li>` per line
+(https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/[Ordered lists]).
 * *Headings.* A block of one line starting with `==` to `======` and a space is `<h2>` to `<h6>`.
 * *Description lists.* A block whose first line is a term, a text followed by `::` and a space or the line end, is a
 `<dl>` of `<dt>` and `<dd>`: each term line starts an entry, the text after `::` is its value, the lines below a term
@@ -928,15 +930,17 @@ blocks such as a list (https://docs.asciidoctor.org/asciidoc/latest/lists/descri
 * *Inline.* Inside a block or a cell, `*x*`, `_x_` and `` `x` `` become `<strong>`, `<em>` and `<code>` (non-greedy,
 not nested).
 
-The only elements the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`,
+The only elements the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `ol`, `li`, `table`,
 `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`, none with an attribute.
 
 *What it leaves unsupported.* These are limits of the mock: nested tables, cell and row spans, cell specifiers and
 styles, the options `noheader` and `footer`, the CSV and DSV table formats and other cell separators, the markers
 `:::`, `::::` and `;;` (in Asciidoctor the delimiters of nested description lists, same page as above), nested
 description lists and horizontal description lists. Listing, literal and other delimited blocks are not recognised as
-such, so a line `|===` inside one still opens a table. The renderer ignores such a construct or shows its source as
-text. An AsciiDoc fixture the mock renders must not use one (`doc/specification/testing.adoc`, AUN-TEST-1,
+such, so a line `|===` inside one still opens a table. Nested and numbered ordered lists (`..`, `1.`) are not
+recognised. The renderer ignores such a construct or shows its source as text. Two limits of the tables are silent: the
+text before the first `|` of the first line of a table is dropped (on a later line it continues the last cell), and an
+escaped pipe `\|` still splits the cell. An AsciiDoc fixture the mock renders must not use one (`doc/specification/testing.adoc`, AUN-TEST-1,
 _Shared fixtures_): change the fixture, or add the construct to the renderer.
 
 *The test twin.* The web unit tests render with `renderAsciiDocLikeTheMock` in `web-app/src/lib/test/scenarioFetch.ts`,

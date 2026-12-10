@@ -192,7 +192,9 @@ class RenderedFixturesTest {
         List<String> n9;
         try (Stream<Path> files = Files.list(DATA_DIRECTORY)) {
             n9 = files.map(file -> file.getFileName().toString())
-                    .filter(name -> name.startsWith("document-test-note-n9") && name.endsWith(".json")).sorted().toList();
+                    .filter(name -> name.startsWith("document-test-note-n9") && name.endsWith(".json"))
+                    // The reads of the note; its revision lists and its diff hold no body.
+                    .filter(name -> !name.contains("-revisions") && !name.endsWith("-diff.json")).sorted().toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

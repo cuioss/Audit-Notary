@@ -521,6 +521,30 @@ describe('scenarioFetch', () => {
       });
     });
 
+    // The ordered list syntax: https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/
+    describe('ordered lists', () => {
+      it('renders a block whose every line starts with a dot and a space as an ordered list', () => {
+        expect(
+          renderAsciiDocLikeTheMock(
+            '. Open the login page\n. Enter a `valid` user\n. Submit the form',
+          ),
+        ).toBe(
+          '<ol><li>Open the login page</li><li>Enter a <code>valid</code> user</li>' +
+            '<li>Submit the form</li></ol>',
+        );
+        expect(renderAsciiDocLikeTheMock('. one\n. two')).toBe('<ol><li>one</li><li>two</li></ol>');
+      });
+
+      it('escapes the text of an ordered list item as everything else', () => {
+        expect(
+          renderAsciiDocLikeTheMock(". <script>alert(1)</script>\n. <img src=x onerror='y'> & *<b>*"),
+        ).toBe(
+          '<ol><li>&lt;script&gt;alert(1)&lt;/script&gt;</li>' +
+            '<li>&lt;img src=x onerror=&#39;y&#39;&gt; &amp; <strong>&lt;b&gt;</strong></li></ol>',
+        );
+      });
+    });
+
     // The description list syntax: https://docs.asciidoctor.org/asciidoc/latest/lists/description/
     describe('description lists', () => {
       it('renders lines of a term and a value as a description list', () => {
