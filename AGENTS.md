@@ -30,6 +30,8 @@ address.
 and the Java packages, `Audit-Notary` for the repository, `AUDIT_NOTARY_` for environment variables, `AUN` for
 requirement identifiers. The reasoning is in
 [`doc/concepts/brand.adoc`](doc/concepts/brand.adoc). The earlier names `CISOs-Friend` and `TrailHand` appear only there.
+The names of the kinds of content (module, document category, document type, module setting and the others) are the one
+set in [`doc/concepts/terms.adoc`](doc/concepts/terms.adoc); use them and none of the words it lists as retired.
 
 ## Build
 
