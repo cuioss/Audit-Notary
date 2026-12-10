@@ -212,7 +212,71 @@ texts.
 === Structure Held in Code at This Decision
 
 The places where structure still sits in code, a text file of the release or the mock's code when this record was
-accepted are listed here, each with the work that moves it into the configuration.
+accepted are listed here, each with the work that moves it into the configuration. The plans named are those of the
+epic `ui-extensibility` (<<_references>>); a place no plan moves yet is marked _unplanned_.
+
+[cols="3,4,1"]
+|===
+|Place |Structure it holds |Moved by
+
+|`web-app/src/lib/routes.ts`, `LENSES`
+|The rail entries of the modules (SAMM, Threat models, Incident reports, ISMS) and of the generic documents view, fixed
+in one list beside the fixed lenses
+|PLAN-03
+
+|`web-app/src/lib/shell/nav.ts`, `RAIL_GROUPS` and `railGroups`
+|The rail groups, which content element stands in which, their order, and the place of the generic documents view
+|PLAN-03
+
+|`web-app/src/lib/api/types.ts`, `PROTECTION_LEVELS`, `PROTECTION_DIMENSIONS`, `RISK_RATINGS`, `RISK_TREATMENTS`,
+`THREAT_TREATMENTS`, `STRIDE_CATEGORIES`, `MITIGATION_STATUSES`
+|The value sets the modules offer, fixed as constants instead of module catalogs with their entries
+|PLAN-06
+
+|`web-app/src/lib/api/types.ts`, `CATALOGS`
+|Which catalogs exist and their order in the Catalogs lens; with them the catalogs' names and descriptions
+(`catalog.<catalog>.*`) and the form texts of their entries (`category.catalog.*`) in the message catalogues
+|PLAN-05
+
+|`web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` and `messages_de.properties`
+|The modules' texts and display descriptors in the release: the labels of the modules' rail entries (`lens.*`), the
+titles of the rail groups (`shell.group.*`) and the labels of the modules' values (for example `catalogs.level.*`,
+`catalogs.dimension.*`, `reports.rating.*`)
+|PLAN-03
+
+|`web-app/src/lib/categories/model.ts`, `isChangeable`
+|The rule that a module's category definition comes with the release and is read and copied, never changed
+|PLAN-03
+
+|`web-app/src/lib/api/client.ts`, `getSammModel`, and `web-app/src/lib/samm/store.ts`, `loadModel`
+|The SAMM model is read by its version alone: the request names no language, so the binding texts are not asked for in
+the content language, and the language variants of a pinned version are not part of the configuration
+|PLAN-14
+
+|`web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json`
+|The pinned SAMM model version the mock answers, held as the mock's data instead of the configuration
+|PLAN-14
+
+|`web-app/src/lib/isms/model.ts`, `DOCUMENT_KINDS` and `ISMS_DOCUMENTS`
+|The ISMS's document types and their order, fixed in code, so that none can be switched off or hidden
+|_unplanned_
+
+|The mock's scenario files under `web-mock/src/main/resources/scenarios/`: the answers of
+`GET /api/v1/isms/risks/draft?origin=…`
+|The risk-draft table: one fixed prefilled risk per origin, instead of a rule read from the module's configuration
+|PLAN-09
+
+|The mock's data files `admin-category-samm.json`, `admin-category-threat-models.json`,
+`admin-category-incident-reports.json` and `admin-category-isms.json` under `web-mock/src/main/resources/scenarios/data/`
+|The modules' category definitions with their texts as literal tables the mock shows read-only
+|PLAN-09
+|===
+
+The other constants of `web-app/src/lib/api/types.ts` (`WORKFLOW_STATES`, `STAGE_STATUSES`, `THREAT_STATUSES`,
+`DUE_KINDS`, `LIFECYCLE_EVENTS`, `CATEGORY_EVENTS`) name states and events the application's logic turns on; they are
+code and stay in it. `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/MockEngine.java` and
+`web-mock/src/main/java/de/cuioss/notary/audit/mock/scenario/ScenarioLoader.java` hold no structure: what the mock
+answers comes from its scenario and data files.
 
 == Consequences
 
@@ -264,6 +328,7 @@ Each release ships the complete defaults; a step is derived as the difference be
 only renames and moves are declared by hand. *Not chosen* (owner, 2026-12-10) in favour of the declared migration
 steps, which state what each step does instead of deriving it.
 
+[#_references]
 == References
 
 * xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]
