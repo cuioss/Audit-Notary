@@ -358,8 +358,11 @@ of AUN-AUTH-6; it is no violation.
 * A commit that a configuration administrator signed and that changes anything outside the configuration's path
   (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must not be applied: the application
   skips only that commit, logs one `ERROR` record naming it, and goes on with the next valid commit on top of it. The
-  content of the skipped commit outside the path is part of no configuration the application reads, because the commits
-  after it are applied (<<AUN-CONF-5>>).
+  skipped commit itself is never applied and is never the applied configuration. A change it made inside the path is
+  part of the tree of the next valid commit and takes effect with that commit, exactly as if it had been made in that
+  commit; the whole resulting configuration of that commit is validated as above, so an in-path change that makes it
+  invalid leaves the last applied configuration in force, and one `ERROR` record names the commit. The content of the
+  skipped commit outside the path is part of no configuration the application reads (<<AUN-CONF-5>>).
 * At the start the application must apply the newest commit of `main` that is signed, valid, not written by a
   newer version and, when a configuration administrator signed it, changes nothing outside the configuration's path,
   and log a record when that is not the head. An empty repository, or one whose commits are all
@@ -461,7 +464,10 @@ validated like the application's own (<<AUN-CONF-4>>). The configuration's path 
 configuration repository, the layout of <<_the_configuration_repository>>: `audit-notary.yaml`, `categories/<category>/`
 and `texts/`. The configuration may share its repository with other content, so the key is scoped to that path: a
 commit that changes anything else is skipped. The application logs one `ERROR` record naming it and applies the next valid
-commit on top of it. Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
+commit on top of it. The skipped commit itself is never applied, but a change it made inside the path is part of the tree
+of the next valid commit and takes effect with that commit, exactly as if it had been made there; the key is scoped to
+that path, so such a change is within the scope the key grants, and it is validated with the whole configuration of that
+commit (<<AUN-CONF-4>>). Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
 enough, and the content of the skipped commit outside the path is part of no configuration the application reads.
 
 Scoping an allowed signer to a path is not a function of the library yet: its allowed signers hold no path
