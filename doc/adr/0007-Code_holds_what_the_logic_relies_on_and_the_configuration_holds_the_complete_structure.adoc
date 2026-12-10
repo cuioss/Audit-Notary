@@ -145,19 +145,26 @@ what the step adds (with its defaults), renames and moves. Beside the steps it s
 those releases, the base of the three-way merge in the step that starts from it. A configuration written by any
 earlier release can therefore be migrated to the running release: the application applies the steps in order,
 starting from the `application-version` the configuration records, and writes the result of each step as one signed
-commit in the configuration's history, so that every step can be read, compared and reverted on its own (the owner's
-choice of 2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
+commit in the configuration's history, so that every step can be read and compared on its own (the owner's choice of
+2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
+
+A configuration written by a `-SNAPSHOT` build, before the release it precedes, is migrated as a configuration of that
+release (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
+
+A step is not reverted. Each step sets `application-version` to the version it leads to, so reverting an earlier step
+after a later one conflicts with it, and reverting only the latest step restores a version that the migration selects
+again. A correction of a step is a further commit on top of the history, never a revert of an earlier one (<<_risks>>).
 
 [#_two_writers]
 === Two Writers
 
 * The web app's editor stays the usual way to change the configuration (ADR-0006).
 * A configuration administrator may also push commits signed with a key listed in
-  `audit-notary.signing.allowed-signers`, only under the configuration's path: `audit-notary.yaml`,
-  `categories/<category>/` and `texts/`, the three entries of the configuration repository
-  (xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]). The configuration may
-  share its repository with other content, so a human's key is scoped to that path; a commit that changes anything else
-  makes the application stop reading that repository at the last valid commit.
+  `audit-notary.signing.allowed-signers`, only under the configuration's path, which
+  xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer] defines. The configuration
+  may share its repository with other content, so a human's key is scoped to that path; a commit that changes anything
+  else is skipped, with one `ERROR` record naming it, and the application goes on with the next valid commit on top of
+  it, so that a corrective commit or a save in the editor is the whole recovery.
 * Everything else of xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] stands: every new commit is
   verified and validated, and an unsigned or invalid one is not applied.
 * The interim exception of xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5], the operator's own key
@@ -304,8 +311,8 @@ answers comes from its scenario and data files.
 
 === Risks
 
-* A configuration administrator's commit that touches content outside the configuration's path stops the application
-  reading that repository until it is repaired, for every user of the repository.
+* A configuration administrator's commit that touches content outside the configuration's path is skipped and logged;
+  until the next valid commit lands on top of it, the installation runs on the configuration before it.
 * A migration step that is wrong is written into every installation's history; it is repaired by a further step, not
   by rewriting the history.
 * Until the library checks allowed signers by path, the scope of the second writer to the configuration's path is not

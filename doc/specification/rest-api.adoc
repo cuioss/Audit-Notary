@@ -1071,8 +1071,8 @@ members of the status are not
 |`{"categories": [{"id", "origin", "enabled", "kinds": [{"id", "repository", "enabled", "requires", "documents"}], "active",
 "draft"}]}`: every category of the installation, the modules' category definitions and the document categories, switched
 on and off, the modules' first. `origin` is the code's identifier: `delivered` for a module's category definition, `custom`
-for a document category; `enabled` is whether `categories` of the configuration lists it; a document type is `enabled` when
-its category is and `exclude-kinds` leaves it in; `requires` the ids of the document types it needs; `documents` the number
+for a document category; `enabled` is whether `categories` of the configuration lists it and does not mark it `"off": true`; a
+document type is `enabled` when its category is and `exclude-kinds` leaves it in; `requires` the ids of the document types it needs; `documents` the number
 of its documents; `active` the last activation of a document category `{"commit", "at", "by"}` (`null` for a module's
 category definition and for a copy that was never activated); `draft` the caller's own unactivated change `{"at"}` or `null`. The exact body is in
 <<_category_list>>
@@ -5430,7 +5430,8 @@ still holds two documents; `supplier-assessment` is off). The list is shortened 
 
 The repository of the incident reports is the pattern `isms-incidents-<year>`: one repository per year. `documents` is the
 number of the document type's documents in every repository the type uses, whoever asks; the number of a category that
-holds documents the user may not read is not personal data. A category that is `enabled: false` and holds documents is the
+holds documents the user may not read is not personal data. A category is `enabled: false` when the configuration does not list it
+and when it lists it with `"off": true`; the list shows both the same. A category that is `enabled: false` and holds documents is the
 case of <<_the_generic_documents_lens>>: its documents stay readable.
 
 [#_category_definition]
@@ -5673,7 +5674,7 @@ answers `200`
 The draft is saved as one commit of the configuration repository, signed with the commit-signing key and carrying the
 administrator's pseudonym in its trailers (AUN-AUTH-3), and applied at once without a restart (AUN-CONF-4): the new forms and
 saves of the category use the new schema, no document is rewritten, and the activation is one audit record with the pseudonym,
-the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it. A document type that the draft
+the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it: listed by `categories` and not marked `"off": true`. A document type that the draft
 adds to a category that is *on* is added to its `exclude-kinds` in the same commit, so that it stays off until a configuration
 administrator switches it on (UC-KND-4): `excludedKinds` names them. The category itself stays as the configuration has it;
 a new category stays off.
@@ -6189,8 +6190,9 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 The files of the mock must agree with each other and with the earlier steps:
 
 * *The categories* are the four of the modules and three document categories. The list of `categories` of the *applied* configuration
-  decides `enabled`: `samm`, `threat-models`, `incident-reports`, `isms` and `test-note` are listed, `meeting-minutes` and
-  `supplier-assessment` are not. `documents` is the count of the lists of the earlier steps (SAMM scopes 4 and assessments 6,
+  decides `enabled`: a category is enabled when it is listed and not marked `"off": true`. `samm`, `threat-models`,
+  `incident-reports`, `isms` and `test-note` are listed and none is marked off, `meeting-minutes` and `supplier-assessment` are
+  not listed. `documents` is the count of the lists of the earlier steps (SAMM scopes 4 and assessments 6,
   threat models 6, incidents 9, ISMS documents 3, 1, 2 and 2 and risks 8, test notes 9, minutes 2).
 
 * *The repositories* of a document type are `repositories` of the configuration (`isms-incidents-<year>` stands for the years that

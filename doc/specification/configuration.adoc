@@ -357,10 +357,12 @@ of AUN-AUTH-6; it is no violation.
   of each step as one signed commit (<<_migration>>).
 * A commit that a configuration administrator signed and that changes anything outside the configuration's path
   (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must not be applied: the application
-  stops reading that repository at the last valid commit and logs one `ERROR` record naming the commit
-  (<<AUN-CONF-5>>).
-* At the start the application must apply the newest commit of `main` that is signed, valid and not written by a
-  newer version, and log a record when that is not the head. An empty repository, or one whose commits are all
+  skips only that commit, logs one `ERROR` record naming it, and goes on with the next valid commit on top of it. The
+  content of the skipped commit outside the path is part of no configuration the application reads, because the commits
+  after it are applied (<<AUN-CONF-5>>).
+* At the start the application must apply the newest commit of `main` that is signed, valid, not written by a
+  newer version and, when a configuration administrator signed it, changes nothing outside the configuration's path,
+  and log a record when that is not the head. An empty repository, or one whose commits are all
   unsigned, invalid or written by a newer version, is the empty configuration; in the second case one `ERROR` record
   names the head and why no commit was applied, and a configuration administrator repairs it with a save in the
   editor (<<AUN-CONF-5>>).
@@ -387,6 +389,14 @@ release, the steps applying in order from the `application-version` it records.
 * Each step is one commit, signed with the commit-signing key, with `application-version` set to the version the step
   leads to; a step that would make the configuration invalid is not written, the last applied configuration stays in
   force, and one `ERROR` record names the step.
+* A `-SNAPSHOT` version is no release, so no step starts from it. A configuration that records `X-SNAPSHOT`, written by
+  a build before the release X, is migrated as if it recorded X: the steps from X to the running release apply, with the
+  defaults X wrote as the base of the three-way merge. When the running release is X itself, no step applies: the
+  configuration is applied as it is, once it is signed and valid, and its `application-version` stays until the next
+  save or step writes it.
+* A step is read and compared as the one commit it is, and is not reverted: each step sets `application-version`, so a
+  revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
+  migration selects again. A correction is a further commit on top.
 
 Applying a configuration changes, from the next request or operation on: the served repositories (<<AUN-CONF-2>>);
 the rights, which are mapped again from the groups of every open session, and against which every event of an open
@@ -450,7 +460,9 @@ setting `application-version` to the version of the application that will apply 
 validated like the application's own (<<AUN-CONF-4>>). The configuration's path is exactly three entries of the
 configuration repository, the layout of <<_the_configuration_repository>>: `audit-notary.yaml`, `categories/<category>/`
 and `texts/`. The configuration may share its repository with other content, so the key is scoped to that path: a
-commit that changes anything else stops the application reading that repository at the last valid commit.
+commit that changes anything else is skipped. The application logs one `ERROR` record naming it and applies the next valid
+commit on top of it. Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
+enough, and the content of the skipped commit outside the path is part of no configuration the application reads.
 
 Scoping an allowed signer to a path is not a function of the library yet: its allowed signers hold no path
 (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
