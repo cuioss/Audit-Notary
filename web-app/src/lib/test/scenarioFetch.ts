@@ -132,33 +132,250 @@ function renderInline(text: string): string {
   });
 }
 
+/** A list item line, as the mock's `ITEM`. */
+const ITEM = '* ';
+
+/** The opening and closing line of a table, as the mock's `TABLE_DELIMITER`. */
+const TABLE_DELIMITER = '|===';
+
+/** A block attribute line; the source is escaped, so its quotes are `&quot;`. */
+const ATTRIBUTES = /^\[.*\]$/;
+const COLS = /(?:^|[[,])cols=(?:&quot;([^&]*)&quot;|(\d+))/;
+const OPTIONS = /(?:^|[[,])(?:options|opts)=&quot;([^&]*)&quot;/;
+const HEADER_SHORTHAND = /%header(?![\w-])/;
+const COLUMN_COUNT = /^\d+$/;
+const COLUMN_MULTIPLIER = /^(\d+)\*.*$/;
+
+/** A description list term, a text followed by `::` and a space or the line end, as the mock's `TERM`. */
+const TERM = /^(\S.*?)::(?:[ \t]+(.*))?$/;
+
+/**
+ * @param line a line
+ * @returns whether it holds only blanks
+ */
+function isBlank(line: string): boolean {
+  return line.trim() === '';
+}
+
+/**
+ * @param line a line
+ * @returns whether it is the delimiter of a table
+ */
+function isTableDelimiter(line: string): boolean {
+  return line.trim() === TABLE_DELIMITER;
+}
+
+/**
+ * @param lines the lines of the source
+ * @param index a line
+ * @returns the index of the opening delimiter of a table that starts at `index`, or -1 when none starts there
+ */
+function tableOpening(lines: string[], index: number): number {
+  if (isTableDelimiter(lines[index])) return index;
+  if (
+    ATTRIBUTES.test(lines[index].trim()) &&
+    index + 1 < lines.length &&
+    isTableDelimiter(lines[index + 1])
+  ) {
+    return index + 1;
+  }
+  return -1;
+}
+
+/**
+ * @param attributes the attribute line of a table, or `''`
+ * @param firstLineCells the number of cells on the first line of the table
+ * @returns the number of columns: from `cols` (a number, or a list whose entries count one column each or `n*` for n
+ *   columns), else the cells of the first line
+ */
+function columnsOf(attributes: string, firstLineCells: number): number {
+  const cols = COLS.exec(attributes);
+  if (cols === null) return firstLineCells;
+  const spec = cols[1] !== undefined ? cols[1].trim() : cols[2];
+  if (COLUMN_COUNT.test(spec)) return Number.parseInt(spec, 10);
+  return spec.split(',').reduce((count, entry) => {
+    const multiplier = COLUMN_MULTIPLIER.exec(entry.trim());
+    return count + (multiplier ? Number.parseInt(multiplier[1], 10) : 1);
+  }, 0);
+}
+
+/**
+ * @param attributes the attribute line of a table, or `''`
+ * @returns whether it sets the option `header`, as `options="header"` or `%header`
+ */
+function hasHeaderOption(attributes: string): boolean {
+  if (HEADER_SHORTHAND.test(attributes)) return true;
+  const options = OPTIONS.exec(attributes);
+  return options !== null && options[1].split(',').some((option) => option.trim() === 'header');
+}
+
+/**
+ * @param content the lines between the delimiters of a table
+ * @param firstLineCells the number of cells on the first line
+ * @param columns the number of columns
+ * @returns whether the first line holds every cell of the first row and a blank line follows it
+ */
+function hasImplicitHeaderRow(content: string[], firstLineCells: number, columns: number): boolean {
+  return (
+    content.length > 1 &&
+    !isBlank(content[0]) &&
+    firstLineCells === columns &&
+    isBlank(content[1])
+  );
+}
+
+/**
+ * @param cells the cells of one row
+ * @param tag `th` or `td`
+ * @returns the row
+ */
+function renderRow(cells: string[], tag: 'th' | 'td'): string {
+  return `<tr>${cells.map((cell) => `<${tag}>${renderInline(cell)}</${tag}>`).join('')}</tr>`;
+}
+
+/**
+ * @param attributes the attribute line of the table, or `''`
+ * @param content the lines between its delimiters
+ * @returns the table
+ */
+function renderTable(attributes: string, content: string[]): string {
+  const cells: string[] = [];
+  let firstLineCells = -1;
+  for (const line of content) {
+    if (isBlank(line)) continue;
+    const parts = line.split('|');
+    if (!isBlank(parts[0]) && cells.length > 0) {
+      cells[cells.length - 1] = `${cells[cells.length - 1]} ${parts[0].trim()}`.trim();
+    }
+    for (const part of parts.slice(1)) cells.push(part.trim());
+    if (firstLineCells < 0) firstLineCells = parts.length - 1;
+  }
+  const columns = Math.max(1, columnsOf(attributes, firstLineCells));
+  const header =
+    hasHeaderOption(attributes) || hasImplicitHeaderRow(content, firstLineCells, columns);
+
+  let table = '<table>';
+  let start = 0;
+  if (header && cells.length > 0) {
+    start = Math.min(columns, cells.length);
+    table += `<thead>${renderRow(cells.slice(0, start), 'th')}</thead>`;
+  }
+  if (start < cells.length) {
+    table += '<tbody>';
+    for (let first = start; first < cells.length; first += columns) {
+      table += renderRow(cells.slice(first, first + columns), 'td');
+    }
+    table += '</tbody>';
+  }
+  return `${table}</table>`;
+}
+
+/**
+ * @param lines the lines of a block whose first line is a term
+ * @returns the description list
+ */
+function renderDescriptionList(lines: string[]): string {
+  const entries: { term: string; value: string[]; items: string[] }[] = [];
+  for (const line of lines) {
+    const term = TERM.exec(line);
+    if (term) {
+      const value = term[2] !== undefined && !isBlank(term[2]) ? [term[2].trim()] : [];
+      entries.push({ term: term[1].trim(), value, items: [] });
+    } else if (line.startsWith(ITEM)) {
+      entries[entries.length - 1].items.push(line.slice(ITEM.length));
+    } else {
+      const { items, value } = entries[entries.length - 1];
+      if (items.length === 0) value.push(line.trim());
+      else items[items.length - 1] = `${items[items.length - 1]} ${line.trim()}`;
+    }
+  }
+  const rendered = entries.map((entry) => {
+    const list =
+      entry.items.length === 0
+        ? ''
+        : `<ul>${entry.items.map((item) => `<li>${renderInline(item)}</li>`).join('')}</ul>`;
+    return `<dt>${renderInline(entry.term)}</dt><dd>${renderInline(entry.value.join(' '))}${list}</dd>`;
+  });
+  return `<dl>${rendered.join('')}</dl>`;
+}
+
+/**
+ * @param lines the lines of a block outside a table
+ * @returns the block: a list, a heading, a description list or a paragraph
+ */
+function renderBlock(lines: string[]): string {
+  if (lines.every((line) => line.startsWith(ITEM))) {
+    return `<ul>${lines.map((line) => `<li>${renderInline(line.slice(ITEM.length))}</li>`).join('')}</ul>`;
+  }
+  const heading = lines.length === 1 ? /^(={2,6}) (.*)$/.exec(lines[0]) : null;
+  if (heading) {
+    const level = heading[1].length;
+    return `<h${level}>${renderInline(heading[2])}</h${level}>`;
+  }
+  if (TERM.test(lines[0])) return renderDescriptionList(lines);
+  return `<div><p>${lines.map(renderInline).join('<br>')}</p></div>`;
+}
+
 /**
  * The deliberately tiny, deterministic renderer of the mock's `render-asciidoc` handler (`AsciiDocPreview.java`), with
- * the same rules in the same order: the source is escaped first; blocks are separated by blank lines; a block of lines
- * that all start with `* ` is a list; a block of one line `== ` to `====== ` is a heading `h2` to `h6`; every other
- * block is a paragraph with its lines joined by `<br>`.
+ * the same rules in the same order. The whole source is HTML-escaped first, so a script in the source cannot survive.
+ *
+ * - A table is a line `|===`, optionally preceded by an attribute line such as `[cols="1,3"]`, up to the next line
+ *   `|===` or the end of the source; it may hold blank lines. Each `|` starts a cell, the cell's text is trimmed, and a
+ *   line that does not start with `|` continues the last cell. The number of columns comes from `cols` (a number, or a
+ *   list whose entries count one column each or `n*` for n columns), else from the cells on the first line; the cells
+ *   fill the rows in that order. The first row is the header row (`thead`, `th`) when the attribute line sets
+ *   `options="header"` or `%header`, or when the first line holds every cell of the first row and a blank line follows
+ *   it; every other row is a `tbody` row of `td`. Checked against
+ *   https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ and
+ *   https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/.
+ * - Outside a table, blocks are separated by blank lines.
+ * - A block whose every line starts with `* ` is a list, one item per line.
+ * - A block of one line that starts with `== ` to `====== ` is the heading `h2` to `h6`.
+ * - A block whose first line is a term, a text followed by `::` and a space or the line end, is a description list
+ *   (`dl`, `dt`, `dd`): each term line starts an entry, the text after `::` is its value, the `* ` lines below a term
+ *   are a list inside its value, and any other line continues the value or the last item. Checked against
+ *   https://docs.asciidoctor.org/asciidoc/latest/lists/description/.
+ * - Every other block is `<div><p>` with its lines joined by `<br>`.
+ * - Inside a block or a cell, `*x*` is strong, `_x_` emphasis and `` `x` `` code; non-greedy, not nested.
+ *
+ * Not supported: nested tables, cell and row spans, cell specifiers and styles, the `noheader` and `footer` options,
+ * the CSV and DSV table formats and other cell separators, the description list markers `:::`, `::::` and `;;`, nested
+ * description lists and horizontal description lists. The only elements the renderer emits are `h2` to `h6`, `div`,
+ * `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`,
+ * none with an attribute.
  *
  * @param source the AsciiDoc source
- * @returns the HTML
+ * @returns the HTML; empty for an empty source
  */
 export function renderAsciiDocLikeTheMock(source: string): string {
   const text = escapeHtml(source).replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
-  return text
-    .split(/\n\s*\n/)
-    .filter((block) => block.trim() !== '')
-    .map((block) => {
-      const lines = block.split('\n');
-      if (lines.every((line) => line.startsWith('* '))) {
-        return `<ul>${lines.map((line) => `<li>${renderInline(line.slice(2))}</li>`).join('')}</ul>`;
-      }
-      const heading = lines.length === 1 ? /^(={2,6}) (.*)$/.exec(lines[0]) : null;
-      if (heading) {
-        const level = heading[1].length;
-        return `<h${level}>${renderInline(heading[2])}</h${level}>`;
-      }
-      return `<div><p>${lines.map(renderInline).join('<br>')}</p></div>`;
-    })
-    .join('');
+  if (text === '') return '';
+  const lines = text.split('\n');
+  let html = '';
+  let block: string[] = [];
+  const flush = (): void => {
+    if (block.length > 0) html += renderBlock(block);
+    block = [];
+  };
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    const opening = tableOpening(lines, index);
+    if (opening >= 0) {
+      flush();
+      let closing = opening + 1;
+      while (closing < lines.length && !isTableDelimiter(lines[closing])) closing += 1;
+      html += renderTable(opening > index ? line : '', lines.slice(opening + 1, closing));
+      index = closing + 1;
+    } else {
+      if (isBlank(line)) flush();
+      else block.push(line);
+      index += 1;
+    }
+  }
+  flush();
+  return html;
 }
 
 /**
