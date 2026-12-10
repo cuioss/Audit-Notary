@@ -435,6 +435,32 @@ describe('reading the configuration', () => {
     },
   );
 
+  it('shows a listed category marked off as off, a listed one without the mark as on and an unlisted one as off', async () => {
+    await useProfile('config-admin', 'en');
+    const definitions = [
+      { id: 'samm', kinds: [{ id: 'scope', requires: [] }] },
+      { id: 'threat-models', kinds: [{ id: 'model', requires: [] }] },
+      { id: 'isms', kinds: [{ id: 'policy', requires: [] }] },
+      { id: 'incident-reports', kinds: [{ id: 'incident', requires: [] }] },
+    ] as unknown as DefinitionRow[];
+    const value = {
+      categories: [
+        { id: 'samm' },
+        { id: 'threat-models', off: true, 'exclude-kinds': ['model'] },
+        { id: 'isms', off: false },
+      ],
+    };
+    render(CategoryOverview, { definitions, value });
+    const state = (id: string) =>
+      screen
+        .getByTestId(`category-overview-${id}`)
+        .querySelector<HTMLElement>('td[data-label="State"]');
+    expect(state('samm')).toHaveTextContent(/^On$/);
+    expect(state('threat-models')).toHaveTextContent(/^Off$/);
+    expect(state('isms')).toHaveTextContent(/^On$/);
+    expect(state('incident-reports')).toHaveTextContent(/^Off$/);
+  });
+
   it('is read in German, with the words of the domain and no name of a right', async () => {
     await open('config-admin', undefined, 'de');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Konfiguration');
