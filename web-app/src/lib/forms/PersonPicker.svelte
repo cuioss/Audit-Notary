@@ -55,17 +55,17 @@
 
   let text = $state('');
   let narrowing = $state<ComboboxOption | null>(null);
+  let typed = $derived(text.trim());
   /** The typed text once the typing has paused; at once when it is emptied. */
   let query = $state('');
   $effect(() => {
-    const typed = text.trim();
-    const timer = setTimeout(() => (query = typed), typed === '' ? 0 : NARROW_DELAY_MS);
+    const pending = typed;
+    const timer = setTimeout(() => (query = pending), pending === '' ? 0 : NARROW_DELAY_MS);
     return () => clearTimeout(timer);
   });
 
   /** The chosen team, a catalog reference (`team:payments`), or empty. */
   let team = $derived(narrowing?.value ?? '');
-  let typed = $derived(text.trim());
 
   let teams = $derived(teamCatalog.current.state === 'found' ? teamCatalog.current.value : []);
   let teamsById = $derived(new Map(teams.map((entry) => [entry.id, entry])));
