@@ -23,6 +23,8 @@ import {
   nameKey,
   namesOf,
   narrowPersons,
+  personInitials,
+  personMatches,
   personStateKey,
   referenceName,
   sameMemberships,
@@ -198,7 +200,31 @@ describe('persons', () => {
     ];
     expect(narrowPersons(persons, '').map((p) => p.pseudonym)).toEqual(['p-1', 'p-2', 'p-3']);
     expect(narrowPersons(persons, ' WEB ').map((p) => p.pseudonym)).toEqual(['p-2']);
+    expect(narrowPersons(persons, 'jw').map((p) => p.pseudonym)).toEqual(['p-2']);
     expect(narrowPersons(persons, 'nobody')).toEqual([]);
+  });
+
+  it('matches a person by a part of the name or by the start of the initials, case and diacritics alike', () => {
+    const zoe = PERSON('Zoë Müller', 'p-4');
+    for (const typed of ['zoe', 'müll', 'ZM', 'Zoë', 'MULLER', 'z', ' zoe ', '']) {
+      expect(personMatches(zoe, typed), typed).toBe(true);
+    }
+    for (const typed of ['xy', 'MZ', 'zoem']) {
+      expect(personMatches(zoe, typed), typed).toBe(false);
+    }
+    expect(personMatches(PERSON(null), 'a')).toBe(false);
+    const narrowed = narrowPersons([PERSON('Alex Example', 'p-1'), zoe], 'zm');
+    expect(narrowed.map((p) => p.pseudonym)).toEqual(['p-4']);
+  });
+
+  it('takes the initials of the row, and derives them from the name for a row without them', () => {
+    expect(personInitials({ ...PERSON('Zoë Müller'), initials: 'ZM' })).toBe('ZM');
+    expect(personInitials({ ...PERSON('Ana Lucía de la Cruz'), initials: 'AC' })).toBe('AC');
+    expect(personInitials(PERSON('Zoë Müller'))).toBe('ZM');
+    expect(personInitials({ ...PERSON('Ana Lucía de la Cruz'), initials: null })).toBe('AC');
+    expect(personInitials(PERSON('  madonna '))).toBe('M');
+    expect(personInitials(PERSON(null))).toBe('');
+    expect(personMatches({ ...PERSON('Jordan Weber'), initials: 'JX' }, 'jx')).toBe(true);
   });
 
   it('knows a former member by the missing name, and words every state', () => {

@@ -14,6 +14,7 @@ import { dialogName, openDialogsNamed } from '../test/dialogs';
 import DialogWithSaveAct from '../test/DialogWithSaveAct.svelte';
 import { textSnippet } from '../test/snippets';
 import { declarationsOf, rulesOf, styleOf } from '../test/styles';
+import Avatar from './Avatar.svelte';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
 import Dialog from './Dialog.svelte';
@@ -264,6 +265,23 @@ describe('Icon', () => {
   it('draws nothing for an unknown name', () => {
     const { container } = render(Icon, { name: 'nope' });
     expect(container.querySelector('.ui-icon')).toBeNull();
+  });
+});
+
+describe('Avatar with the initials of the directory', () => {
+  it('shows the given initials instead of the letters of the name', () => {
+    const { container } = render(Avatar, { name: 'Zoë Müller-Lüdenscheidt', initials: 'ZML' });
+    expect(container.querySelector('.avatar')).toHaveTextContent(/^ZML$/);
+  });
+
+  it('keeps the given initials when it stands for the name', () => {
+    render(Avatar, { name: 'Noor Haddad', initials: 'NoH', labelled: true });
+    expect(screen.getByRole('img', { name: 'Noor Haddad' })).toHaveTextContent(/^NoH$/);
+  });
+
+  it('falls back to the letters of the name for empty initials', () => {
+    const { container } = render(Avatar, { name: 'Alex Example', initials: '' });
+    expect(container.querySelector('.avatar')).toHaveTextContent(/^AE$/);
   });
 });
 

@@ -29,8 +29,11 @@ export type Rendered =
 export interface FormServices {
   /** @returns the entries of a catalog, retired ones included */
   catalog(catalog: string): Promise<Lookup<CatalogEntry[]>>;
-  /** @returns the persons a document may reference, filtered by the server with `query` */
-  persons(query?: string): Promise<Lookup<PersonList>>;
+  /**
+   * @returns the persons a document may reference, filtered by the server with `query` (name or initials) and `team`
+   * (the team and the teams below it); only the unfiltered list is remembered
+   */
+  persons(query?: string, team?: string): Promise<Lookup<PersonList>>;
   /** @returns one person; `missing` for a pseudonym that resolves to nobody */
   person(pseudonym: string): Promise<Lookup<PersonDetail>>;
   /** @returns what a reference resolves to; `missing` for a reference the server did not answer */
@@ -100,9 +103,9 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
         ),
       ),
 
-    persons: (query) => {
-      if (query !== undefined && query !== '') {
-        return client.listPersons(query).then(
+    persons: (query, team) => {
+      if ((query ?? '') !== '' || (team ?? '') !== '') {
+        return client.listPersons({ query, team }).then(
           (answer): Lookup<PersonList> => ({ state: 'found', value: answer }),
           (): Lookup<PersonList> => ({ state: 'failed' }),
         );

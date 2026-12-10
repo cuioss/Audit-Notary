@@ -605,4 +605,110 @@ describe('scenarioFetch', () => {
       ).toBeGreaterThan(50);
     });
   });
+
+  describe('the person list handler of the mock (directory-persons)', () => {
+    const LARGE = 'workshop#large-directory';
+    const persons = async (reference: string, query: string) => {
+      const answer = await scenarioFetch(reference).fetch(`/api/v1/directory/persons${query}`);
+      expect(answer.status).toBe(200);
+      return (await answer.json()) as { persons: { name: string }[]; truncated: boolean };
+    };
+    const names = async (query: string) =>
+      (await persons(LARGE, query)).persons.map((person) => person.name);
+
+    it('keeps the persons whose name contains q, in any case and regardless of diacritics', async () => {
+      expect(await names('?q=haas')).toEqual(['Mira Haas']);
+      expect(await names('?q=HAAS')).toEqual(['Mira Haas']);
+      expect(await names('?q=%20haas%20')).toEqual(['Mira Haas']);
+      expect(await names('?q=muller')).toEqual(['Zoë Müller']);
+      expect(await names(`?q=${encodeURIComponent('ZOË')}`)).toEqual(['Zoë Müller']);
+      expect(await names('?q=alvarez')).toEqual(['José Álvarez']);
+    });
+
+    it('reads every run of blanks in q as one space, the no-break space and the em space included', async () => {
+      expect(await names('?q=jordan%20%20weber')).toEqual(['Jordan Weber']);
+      expect(await names('?q=jordan%C2%A0weber')).toEqual(['Jordan Weber']);
+      expect(await names('?q=jordan%E2%80%83weber')).toEqual(['Jordan Weber']);
+      expect(await names('?q=%C2%A0haas%C2%A0')).toEqual(['Mira Haas']);
+    });
+
+    it('keeps the persons whose initials start with q', async () => {
+      expect(await names('?q=zm')).toEqual(['Zara Meyer', 'Zoë Müller']);
+      expect(await names('?q=Zm')).toEqual(['Zara Meyer', 'Zoë Müller']);
+    });
+
+    it('orders the answer by the folded name', async () => {
+      expect(await names('?q=jo')).toEqual([
+        'Jonas Albrecht',
+        'Jonas Becker',
+        'Jonas Costa',
+        'Jonas Dimitrov',
+        'Jonas Engel',
+        'Jonas Fischer',
+        'Jonas García',
+        'Jonas Horvath',
+        'Jonas Iversen',
+        'Jonas Jansen',
+        'Jordan Weber',
+        'José Álvarez',
+      ]);
+    });
+
+    it('keeps the members of a team and of the teams below it', async () => {
+      const platform = await persons(LARGE, '?team=platform');
+      const members = platform.persons.map((person) => person.name);
+      expect(members).toHaveLength(86);
+      expect(platform.truncated).toBe(false);
+      // Platform itself, Payments below it, Checkout and Billing below Payments, Identity and Accounts.
+      for (const name of [
+        'Felix Albrecht',
+        'Alex Example',
+        'Aaron Albrecht',
+        'Bea Albrecht',
+        'Lea Brandt',
+        'José Álvarez',
+      ]) {
+        expect(members, name).toContain(name);
+      }
+      for (const name of ['Mira Haas', 'Greta Albrecht', 'Jonas Albrecht']) {
+        expect(members, name).not.toContain(name);
+      }
+      const payments = await names('?team=payments');
+      expect(payments).toHaveLength(44);
+      expect(payments).not.toContain('Felix Albrecht');
+      expect(await names('?team=checkout')).toHaveLength(21);
+    });
+
+    it('narrows by q and team together', async () => {
+      expect(await names('?q=jansen&team=payments')).toEqual([
+        'Aaron Jansen',
+        'Bea Jansen',
+        'Carla Jansen',
+        'Kaito Jansen',
+      ]);
+    });
+
+    it('answers an empty list for an unknown or a retired team', async () => {
+      const empty = { persons: [], truncated: false };
+      expect(await persons(LARGE, '?team=nope')).toEqual(empty);
+      expect(await persons(LARGE, '?team=legacy-billing')).toEqual(empty);
+      expect(await persons(LARGE, '?q=aaron&team=nope')).toEqual(empty);
+    });
+
+    it('answers at most 100 persons and says that more matched; an empty value counts as absent', async () => {
+      for (const query of ['', '?q=&team=', '?q=%20']) {
+        const all = await persons(LARGE, query);
+        expect(all.persons, query).toHaveLength(100);
+        expect(all.truncated, query).toBe(true);
+        expect(all.persons[0].name, query).toBe('Aaron Albrecht');
+        expect(all.persons[99].name, query).toBe('Jonas Iversen');
+      }
+    });
+
+    it('answers the data file of the base workshop as written, without reading q or team', async () => {
+      const expected = bodyOf({ body_file: 'directory-persons.json' });
+      expect(await persons('workshop', '?q=zzz&team=nope')).toEqual(expected);
+      expect((expected as { persons: unknown[] }).persons).toHaveLength(5);
+    });
+  });
 });

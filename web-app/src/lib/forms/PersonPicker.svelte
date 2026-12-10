@@ -1,23 +1,30 @@
 <script lang="ts">
-  import Select, { type SelectOption } from '../components/Select.svelte';
-  import TextField from '../components/TextField.svelte';
-  import type { PersonSummary } from '../api/types';
+  import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
+  import StatusLabel from '../components/StatusLabel.svelte';
+  import type { CatalogEntry, Membership, PersonSummary } from '../api/types';
+  import { personInitials, personMatches } from '../directory/directory';
   import { t } from '../i18n';
   import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
-  import ResolvedValue from './ResolvedValue.svelte';
   import { personName, useFormServices } from './services';
 
   /**
-   * The pick of a person from the directory (AUN-WEB-4, The Pickers). The document stores the pseudonym, never a
-   * name (AUN-DP-5). The list holds the bound entries and the prefilled ones that no login has bound yet (marked *not
-   * yet bound*; they may be referenced all the same). An erased person is a former member: the held value shows the
-   * mark and the team and role the entry held, and the list does not offer such a person. A pseudonym that resolves to
-   * nobody is shown as an unknown person.
+   * The pick of a person from the directory (AUN-WEB-4, The Pickers): a combobox that finds a person by part of the name
+   * or by the initials, upper and lower case and diacritics alike, or by choosing a team first. The document stores the
+   * pseudonym, never a name, and the pseudonym is never shown (AUN-DP-5): every held value is handed to the combobox with
+   * its words.
    *
-   * A list of more than a few people comes with a field that narrows it by name; with more than the server lists, the
-   * server narrows it (`?q=`) and the field says so. Once the list for a typed name is known, how many people it offers,
-   * or that nobody matches, is announced politely through the shell's announcer.
+   * With nothing typed and no team chosen, the teams come first as options that narrow the list, in the order of their
+   * hierarchy and named by their path ("Platform › Payments"); a chosen team keeps its members and those of the teams
+   * below it. The persons stand under the team they belong to, once per team, with their initials and their role in that
+   * team; an entry no login has bound yet is marked *not yet bound* and may be referenced all the same. An erased person is
+   * a former member: the held value shows the team and the role the entry held and the mark, and the list does not offer
+   * such a person. A pseudonym that resolves to nobody is an unknown person.
+   *
+   * A list cut off by the server is narrowed by the server after a pause in the typing (`?q=`, `?team=`); until it has
+   * answered, the local filter of the cut-off list is not said to be the whole answer. Once the list for the typed text or
+   * the chosen team is known, how many people it offers, or that nobody matches, is announced politely through the shell's
+   * announcer.
    */
   interface Props {
     /** The label. */
@@ -32,166 +39,347 @@
     hint?: string | string[];
     /** Called with the new pseudonym, or `undefined` when the choice was emptied. */
     onchange: (next: string | undefined) => void;
-    /** A test id. */
+    /** A test id, on the input. */
     testId?: string;
   }
 
   let { label, value, error = null, mark, hint, onchange, testId }: Props = $props();
 
-  /** The list from which a field to narrow it is offered. */
-  const NARROW_FROM = 8;
   /** The pause after the last typed letter before the server is asked. */
   const NARROW_DELAY_MS = 300;
 
   const services = useFormServices();
   const everyone = useLookup(() => services.persons());
-  const teams = useLookup(() => services.catalog('team'));
+  const teamCatalog = useLookup(() => services.catalog('team'));
+  const roleCatalog = useLookup(() => services.catalog('role'));
 
-  let filter = $state('');
+  let text = $state('');
+  let narrowing = $state<ComboboxOption | null>(null);
+  let typed = $derived(text.trim());
+  /** The typed text once the typing has paused; at once when it is emptied. */
   let query = $state('');
   $effect(() => {
-    const typed = filter.trim();
-    const timer = setTimeout(() => (query = typed), typed === '' ? 0 : NARROW_DELAY_MS);
+    const pending = typed;
+    const timer = setTimeout(() => (query = pending), pending === '' ? 0 : NARROW_DELAY_MS);
     return () => clearTimeout(timer);
   });
 
-  let truncated = $derived(everyone.current.state === 'found' && everyone.current.value.truncated);
-  const narrowed = useLookup(() => (truncated && query !== '' ? services.persons(query) : null));
+  /** The chosen team, a catalog reference (`team:payments`), or empty. */
+  let team = $derived(narrowing?.value ?? '');
 
-  let held = $derived(typeof value === 'string' && value !== '' ? value : '');
-  let listed = $derived.by((): PersonSummary[] => {
-    const answer = narrowed.current.state === 'found' ? narrowed.current : everyone.current;
-    return answer.state === 'found' ? answer.value.persons : [];
+  let teams = $derived(teamCatalog.current.state === 'found' ? teamCatalog.current.value : []);
+  let teamsById = $derived(new Map(teams.map((entry) => [entry.id, entry])));
+  let roleNames = $derived(
+    new Map(
+      (roleCatalog.current.state === 'found' ? roleCatalog.current.value : []).map((entry) => [
+        entry.id,
+        entry.name,
+      ]),
+    ),
+  );
+
+  /**
+   * @param reference a catalog reference
+   * @returns its id, or the reference itself when it has the form of none
+   */
+  function idOf(reference: string): string {
+    return parseCatalogRef(reference)?.id ?? reference;
+  }
+
+  /**
+   * @param entry a team
+   * @returns the id of the team above it, or null for a team at the top
+   */
+  function parentOf(entry: CatalogEntry): string | null {
+    return entry.parent ? idOf(entry.parent) : null;
+  }
+
+  /** The teams in the order of their hierarchy: each followed by the teams below it, siblings by name. */
+  let teamOrder = $derived.by((): string[] => {
+    const children = new Map<string | null, CatalogEntry[]>();
+    for (const entry of teams) {
+      const parent = parentOf(entry);
+      const above = parent !== null && teamsById.has(parent) ? parent : null;
+      children.set(above, [...(children.get(above) ?? []), entry]);
+    }
+    const order: string[] = [];
+    const seen = new Set<string>();
+    const visit = (parent: string | null) => {
+      const below = [...(children.get(parent) ?? [])].sort((left, right) =>
+        left.name.localeCompare(right.name),
+      );
+      for (const entry of below) {
+        if (seen.has(entry.id)) continue;
+        seen.add(entry.id);
+        order.push(entry.id);
+        visit(entry.id);
+      }
+    };
+    visit(null);
+    // A team whose parents loop is reached from no top; it follows the others.
+    for (const entry of teams) if (!seen.has(entry.id)) order.push(entry.id);
+    return order;
   });
-  let shown = $derived.by(() => {
-    const needle = query.toLowerCase();
-    // The server's answer to a narrowed query is shown as it is; only the whole list is narrowed here.
-    return needle === '' || narrowed.current.state === 'found'
-      ? listed
-      : listed.filter((person) => personName(person).toLowerCase().includes(needle));
-  });
-  const holder = useLookup(() => {
-    return held !== '' && !listed.some((person) => person.pseudonym === held)
-      ? services.person(held)
-      : null;
+  let teamRank = $derived(new Map(teamOrder.map((id, index) => [id, index])));
+
+  /**
+   * @param id the id of a team
+   * @returns the path of names from the top down to the team, "Platform › Payments"; the id for a team the catalog does
+   * not know
+   */
+  function teamPath(id: string): string {
+    const names: string[] = [];
+    const seen = new Set<string>();
+    let current: string | null = id;
+    while (current !== null && !seen.has(current)) {
+      seen.add(current);
+      const entry = teamsById.get(current);
+      names.unshift(entry?.name ?? current);
+      current = entry ? parentOf(entry) : null;
+    }
+    return names.reduce((path, name) => $t('form.person.team-path', { parent: path, team: name }));
+  }
+
+  /**
+   * @param id the id of a team
+   * @returns the team and every team below it
+   */
+  function teamAndBelow(id: string): Set<string> {
+    const found = new Set([id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const entry of teams) {
+        const parent = parentOf(entry);
+        if (parent !== null && found.has(parent) && !found.has(entry.id)) {
+          found.add(entry.id);
+          grew = true;
+        }
+      }
+    }
+    return found;
+  }
+
+  let truncated = $derived(everyone.current.state === 'found' && everyone.current.value.truncated);
+  /**
+   * The server is asked only for a list it cut off, after the pause in the typing or at once for a chosen team; `team`
+   * goes as the id without its prefix (rest-api.adoc, the row of `GET /api/v1/directory/persons`).
+   */
+  const narrowed = useLookup(() =>
+    truncated && (query !== '' || team !== '')
+      ? services.persons(query === '' ? undefined : query, team === '' ? undefined : idOf(team))
+      : null,
+  );
+  let asking = $derived(truncated && (query !== '' || team !== ''));
+
+  /** The answer the options are taken from: the server's answer to the narrowed question, else the whole list. */
+  let answer = $derived(
+    asking && narrowed.current.state === 'found' ? narrowed.current : everyone.current,
+  );
+  let listed = $derived.by((): PersonSummary[] =>
+    answer.state === 'found' ? answer.value.persons : [],
+  );
+  /** Whether that answer is itself cut off by the server: more people match than it lists. */
+  let cutOff = $derived(answer.state === 'found' && answer.value.truncated);
+
+  /** The teams the chosen team keeps, or null while none is chosen. */
+  let kept = $derived(team === '' ? null : teamAndBelow(idOf(team)));
+
+  /** One option per person and team: the person once under each team they belong to, the role in that team its detail. */
+  interface PersonRow {
+    person: PersonSummary;
+    team: string | null;
+    roles: string[];
+  }
+
+  let rows = $derived.by((): PersonRow[] => {
+    const result: PersonRow[] = [];
+    for (const person of listed) {
+      if (person.state === 'former' || !personMatches(person, typed)) continue;
+      const byTeam = new Map<string | null, string[]>();
+      for (const membership of person.memberships) {
+        const id = membership.team ? idOf(membership.team) : null;
+        if (kept !== null && (id === null || !kept.has(id))) continue;
+        byTeam.set(id, [...(byTeam.get(id) ?? []), membership.role]);
+      }
+      if (byTeam.size === 0 && kept === null) byTeam.set(null, []);
+      for (const [id, roles] of byTeam) result.push({ person, team: id, roles });
+    }
+    const rank = (id: string | null) =>
+      id === null ? Number.MAX_SAFE_INTEGER : (teamRank.get(id) ?? teamOrder.length);
+    return result.sort(
+      (left, right) =>
+        rank(left.team) - rank(right.team) ||
+        (left.team ?? '').localeCompare(right.team ?? '') ||
+        personName(left.person).localeCompare(personName(right.person)),
+    );
   });
 
   /**
-   * @param person a person of the directory
-   * @returns the text of its option: the name, the team, and the mark of an entry no login has bound yet
+   * @param row a person under a team
+   * @returns the detail line of its option: the role in that team, and the mark of an entry no login has bound yet
    */
-  function optionLabel(person: PersonSummary): string {
-    const team = person.memberships[0]?.team;
-    const parts = team ? parseCatalogRef(team) : null;
-    const teamName =
-      parts && teams.current.state === 'found'
-        ? (teams.current.value.find((entry) => entry.id === parts.id)?.name ?? parts.id)
-        : null;
-    const name = personName(person);
-    const text = teamName ? $t('form.person.option', { name, team: teamName }) : name;
-    return person.state === 'unbound'
-      ? $t('form.person.option-marked', { option: text, mark: $t('form.mark.unbound') })
-      : text;
+  function detailOf(row: PersonRow): string | undefined {
+    const roles = row.roles.map((role) => roleNames.get(idOf(role)) ?? idOf(role)).join(', ');
+    const detail = roles === '' ? '' : $t('form.person.role', { role: roles });
+    if (row.person.state !== 'unbound') return detail === '' ? undefined : detail;
+    return detail === ''
+      ? $t('form.mark.unbound')
+      : $t('form.person.option-marked', { option: detail, mark: $t('form.mark.unbound') });
   }
 
-  let options = $derived.by((): SelectOption[] => {
-    const offered = shown.map((person) => ({
-      value: person.pseudonym,
-      label: optionLabel(person),
-    }));
-    if (held === '' || offered.some((option) => option.value === held)) return offered;
-    const known = listed.find((person) => person.pseudonym === held);
-    let heldLabel = held;
-    if (known) heldLabel = optionLabel(known);
-    else if (holder.current.state === 'found') {
-      const person = holder.current.value;
-      heldLabel = person.state === 'former' ? $t('form.mark.former') : optionLabel(person);
-    } else if (holder.current.state === 'missing') heldLabel = $t('form.mark.unknown-person');
-    return [{ value: held, label: heldLabel }, ...offered];
+  /** The teams offered to narrow the list: with nothing typed and no team chosen, every team not retired. */
+  let teamOptions = $derived.by((): ComboboxOption[] => {
+    if (typed !== '' || team !== '') return [];
+    return teamOrder
+      .filter((id) => teamsById.get(id)?.retired !== true)
+      .map((id) => ({
+        value: `team:${id}`,
+        label: teamPath(id),
+        group: $t('form.person.group.teams'),
+        kind: 'narrow' as const,
+      }));
+  });
+
+  let options = $derived.by((): ComboboxOption[] => [
+    ...teamOptions,
+    ...rows.map((row) => ({
+      value: row.person.pseudonym,
+      label: personName(row.person),
+      group: row.team === null ? undefined : teamPath(row.team),
+      detail: detailOf(row),
+      initials: personInitials(row.person),
+    })),
+  ]);
+
+  /** The number of persons offered, each counted once however many teams they stand under. */
+  let count = $derived(new Set(rows.map((row) => row.person.pseudonym)).size);
+
+  let held = $derived(value ?? '');
+  /**
+   * The person last chosen from the list, as the list answered it. A choice ends the narrowing, and a cut-off list may not
+   * hold the person a narrowed answer offered: the chosen person stays known all the same, without a reading of its own.
+   */
+  let chosen = $state<PersonSummary | null>(null);
+  let heldListed = $derived(
+    listed.find((person) => person.pseudonym === held) ??
+      (chosen !== null && chosen.pseudonym === held ? chosen : null),
+  );
+  const holder = useLookup(() =>
+    held !== '' && heldListed === null ? services.person(held) : null,
+  );
+  /** The held person as far as it is known: from the list, else from its own reading. */
+  let heldPerson = $derived(
+    heldListed ?? (holder.current.state === 'found' ? holder.current.value : null),
+  );
+
+  /**
+   * @param membership a membership of a former member
+   * @returns the team and the role the entry held, in words
+   */
+  function membershipText(membership: Membership): string {
+    return $t('form.person.membership', {
+      team: teamPath(idOf(membership.team)),
+      role: roleNames.get(idOf(membership.role)) ?? idOf(membership.role),
+    });
+  }
+
+  /** How the held value is shown: never by its pseudonym (AUN-DP-5). */
+  let heldEntries = $derived.by((): ComboboxHeld[] => {
+    if (held === '') return [];
+    if (heldPerson?.state === 'former') {
+      const text = heldPerson.memberships.map(membershipText).join('; ');
+      return [{ value: held, label: text === '' ? $t('form.mark.former') : text, mark: 'former' }];
+    }
+    if (heldPerson) return [{ value: held, label: personName(heldPerson) }];
+    if (holder.current.state === 'missing') {
+      return [{ value: held, label: $t('form.person.held-unknown'), mark: 'unknown' }];
+    }
+    if (holder.current.state === 'failed') {
+      return [{ value: held, label: $t('form.person.held-unresolved') }];
+    }
+    return [{ value: held, label: $t('common.loading') }];
   });
 
   /** Whether the server could not narrow a cut-off list: the local filter of that list is no answer. */
-  let searchFailed = $derived(truncated && query !== '' && narrowed.current.state === 'failed');
-  /** Whether the list is known to hold nobody for the typed name: a cut-off list says so only after the server did. */
-  let nobody = $derived(
-    query !== '' &&
-      shown.length === 0 &&
+  let searchFailed = $derived(asking && narrowed.current.state === 'failed');
+  /** Whether the answer for the typed text and the chosen team is known: a cut-off list waits for the server. */
+  let settled = $derived(
+    everyone.current.state === 'found' &&
+      query === typed &&
       !searchFailed &&
-      (!truncated || narrowed.current.state === 'found'),
+      (!asking || narrowed.current.state === 'found'),
   );
-  let narrowable = $derived(
-    truncated || (everyone.current.state === 'found' && listed.length >= NARROW_FROM),
-  );
+  /** Whether the list is known to hold nobody for the typed text or the chosen team. */
+  let nobody = $derived(settled && (typed !== '' || team !== '') && count === 0);
 
   /**
-   * What the list holds for the typed name, once it is known: the count of the people offered, or that nobody matches.
-   * Nothing while the name is empty, while a cut-off list waits for the server, or when the server could not narrow it.
+   * What the list holds for the typed text or the chosen team, once it is known: the count of the people offered, or
+   * that nobody matches. Nothing while nothing is typed or chosen, while the typing goes on, while a cut-off list waits
+   * for the server, or when the server could not narrow it.
    */
   let outcome = $derived.by((): string | null => {
-    if (query === '' || searchFailed) return null;
-    if (nobody) return $t('form.person.none');
-    if (truncated && narrowed.current.state !== 'found') return null;
-    return $t('form.person.count', { count: shown.length });
+    if ((typed === '' && team === '') || !settled) return null;
+    return nobody ? $t('form.person.none') : $t('form.person.count', { count });
   });
 
-  // The name is already narrowed after a pause (`query`); the outcome is said politely once, not again for the same text
-  // while the search goes on. Once there is no outcome (the name cleared, the server asked again or not reachable), the
-  // next one is a new answer and is said, even with the same words as the last.
+  /** Whether the typing goes on: a text is typed and the pause after it has not yet come. */
+  let pausing = $derived(typed !== '' && query !== typed);
+
+  // The outcome is said politely once, not again for the same words while the search goes on: a pause in the typing is
+  // no new search. Once there is no outcome for another reason (the text cleared, the server asked again or not
+  // reachable), the next one is a new answer and is said, even with the same words as the last.
   let said: string | null = null;
   $effect(() => {
-    const text = outcome;
-    if (text === null) {
-      said = null;
+    const next = outcome;
+    if (next === null) {
+      if (!pausing) said = null;
       return;
     }
-    if (text === said) return;
-    said = text;
-    announce(text);
+    if (next === said) return;
+    said = next;
+    announce(next);
   });
 </script>
 
-<Select
+<Combobox
   {label}
   {options}
   value={held}
-  placeholder={$t('form.choose')}
+  held={heldEntries}
+  bind:text
+  bind:narrowing
   {error}
   {mark}
   {hint}
-  onchange={(next) => onchange(next === '' ? undefined : next)}
+  onchange={(next) => {
+    // A person chosen within a team ends the narrowing: the field holds the person, not the search that found them. The
+    // person is kept as the answer offered them, so the held value stays resolved once the list is no longer narrowed.
+    if (next !== '') {
+      chosen = listed.find((person) => person.pseudonym === next) ?? null;
+      narrowing = null;
+    }
+    onchange(next === '' ? undefined : next);
+  }}
   {testId}
 >
   {#snippet after()}
-    {#if everyone.current.state === 'failed'}
+    {#if everyone.current.state === 'failed' || searchFailed}
       <p class="picker__note">{$t('form.picker.unavailable')}</p>
+    {:else if nobody}
+      <p class="picker__note">{$t('form.person.none')}</p>
+    {:else if cutOff}
+      <p class="picker__note">{$t('form.person.truncated')}</p>
     {/if}
-    {#if held !== ''}
-      <ResolvedValue kind="person" value={held} marksOnly />
-    {/if}
-    {#if narrowable}
-      <div class="picker__narrow">
-        <TextField
-          label={$t('form.person.narrow')}
-          hint={truncated ? $t('form.person.truncated') : undefined}
-          bind:value={filter}
-          testId={testId ? `${testId}-narrow` : undefined}
-        />
-        {#if searchFailed}
-          <p class="picker__note">{$t('form.picker.unavailable')}</p>
-        {:else if nobody}
-          <p class="picker__note">{$t('form.person.none')}</p>
-        {/if}
-      </div>
+    {#if heldPerson?.state === 'unbound'}
+      <StatusLabel tone="neutral" label={$t('form.mark.unbound')} />
     {/if}
   {/snippet}
-</Select>
+</Combobox>
 
 <style>
   .picker__note {
+    margin: 0;
     color: var(--color-text-muted);
-  }
-
-  .picker__narrow {
-    margin-block-start: var(--space-2);
   }
 </style>

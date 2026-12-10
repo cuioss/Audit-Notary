@@ -50,7 +50,10 @@ describe('the reading services of a form', () => {
     ]);
     expect(all.state === 'found' && all.value.truncated).toBe(false);
     await kit.services.persons('ha');
-    expect(kit.requests).toContain('GET /api/v1/directory/persons?q=ha');
+    await kit.services.persons('ha');
+    expect(
+      kit.requests.filter((request) => request === 'GET /api/v1/directory/persons?q=ha'),
+    ).toHaveLength(2);
     const former = await kit.services.person('p-0f8a42');
     expect(former).toMatchObject({
       state: 'found',
@@ -58,6 +61,24 @@ describe('the reading services of a form', () => {
     });
     expect(await kit.services.person('p-3b9d00')).toEqual({ state: 'missing' });
     expect((await kit.services.person('p-7d52e8')).state).toBe('found');
+  });
+
+  it('passes the team filter on, alone and with q, without remembering it, and keeps the whole list remembered', async () => {
+    const kit = useProfile();
+    await kit.services.persons();
+    const team = await kit.services.persons(undefined, 'payments');
+    await kit.services.persons(undefined, 'payments');
+    await kit.services.persons('ha', 'payments');
+    await kit.services.persons('', '');
+    await kit.services.persons();
+    expect(team.state).toBe('found');
+    expect(
+      kit.requests.filter((request) => request === 'GET /api/v1/directory/persons?team=payments'),
+    ).toHaveLength(2);
+    expect(kit.requests).toContain('GET /api/v1/directory/persons?q=ha&team=payments');
+    expect(
+      kit.requests.filter((request) => request === 'GET /api/v1/directory/persons'),
+    ).toHaveLength(1);
   });
 
   it('answers a list that cannot be read as failed, and reads it again the next time', async () => {

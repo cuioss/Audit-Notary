@@ -75,6 +75,26 @@ export function field(page, pointer) {
   return page.locator(`[data-pointer="${pointer}"]`);
 }
 
+/**
+ * Chooses in the person picker: types the text into its field and chooses the option by its name. With nothing to type,
+ * the list is opened from the keyboard (Alt+Down) as it is, which is how a team is chosen first and then a member of it.
+ *
+ * @param container what holds the picker (its field, a row, a dialog), with no other combobox in it
+ * @param typed the text typed into the field; empty to open the list as it is
+ * @param optionName the accessible name of the option, or a part of it: a person's name, the path of a team
+ */
+export async function pickPerson(container, typed, optionName) {
+  const input = container.getByRole('combobox');
+  if (typed === '') {
+    await input.focus();
+    await input.press('Alt+ArrowDown');
+  } else {
+    await input.fill(typed);
+  }
+  // A person in several teams is offered once under each of them, and every one of these options holds the same pseudonym.
+  await container.getByRole('listbox').getByRole('option', { name: optionName }).first().click();
+}
+
 /** @returns the requests of the mock to one path, in the order they were sent */
 export function sentTo(sent, path, method) {
   return sent.filter((act) => act.path === path && (method === undefined || act.method === method));

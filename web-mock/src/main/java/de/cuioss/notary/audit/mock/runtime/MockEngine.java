@@ -33,6 +33,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -48,6 +49,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -136,6 +138,28 @@ public final class MockEngine implements AutoCloseable {
     private static final int SEARCH_MIN = 2;
     private static final int SEARCH_MAX = 200;
     private static final int SEARCH_LIMIT = 20;
+    /** The most persons the person list answers (doc/specification/rest-api.adoc). */
+    private static final int PERSONS_LIMIT = 100;
+    private static final String TEAM_PREFIX = "team:";
+    private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
+    /**
+     * The blanks of the web app: the white space and the line terminators of ECMAScript, which is what the {@code \s}
+     * of a JavaScript pattern matches (https://tc39.es/ecma262/#sec-white-space, #sec-line-terminators and the
+     * {@code CharacterClassEscape :: s} rule of https://tc39.es/ecma262/#sec-compiletocharset): tab, line feed, vertical
+     * tab, form feed, carriage return, the space, the no-break space, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F,
+     * U+205F, U+3000 and the byte-order mark U+FEFF. Listed out: the {@code \s} of Java reads another set, with or
+     * without {@link Pattern#UNICODE_CHARACTER_CLASS} (the first has ASCII white space only, the second has U+0085 and
+     * lacks U+FEFF, see the "Predefined character classes" and "Unicode support" sections of
+     * https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/regex/Pattern.html).
+     */
+    private static final String BLANK_CLASS =
+            "[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]";
+
+    /** One blank of the web app (see {@link #BLANK_CLASS}). */
+    private static final Pattern BLANK = Pattern.compile(BLANK_CLASS);
+
+    /** A run of blanks of the web app (see {@link #BLANK_CLASS}). */
+    private static final Pattern BLANKS = Pattern.compile(BLANK_CLASS + "+");
 
     /** The requests answered during the first login (doc/specification/directory.adoc, AUN-DIR-2). */
     private static final Set<String> FIRST_LOGIN_ALLOWED = Set.of("GET /api/v1/directory/me",
@@ -347,7 +371,147 @@ public final class MockEngine implements AutoCloseable {
             case RENDER_ASCIIDOC -> renderAsciiDoc(request);
             case SEARCH_DOCUMENTS -> searchDocuments(request, route.body());
             case CATALOG_ENTRY -> catalogEntry(request, route.body(), captures.getOrDefault("id", ""));
+            case DIRECTORY_PERSONS -> directoryPersons(request, route.body());
         };
+    }
+
+    /**
+     * {@code GET /api/v1/directory/persons?q=<text>&team=<id>} over its data file
+     * {@code {"teams": [{"id", "parent", "retired"}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of
+     * the request): {@code q} keeps the persons whose name contains the text or whose initials start with it, upper
+     * and lower case alike and regardless of diacritics; {@code team} keeps the persons with a membership in that team
+     * or in a team below it, and an unknown or retired team answers an empty list; both together narrow by both, and
+     * an empty value counts as absent. The answer is ordered by name, holds at most {@value #PERSONS_LIMIT} persons
+     * and says with {@code truncated} whether more matched.
+     */
+    private MockResponse directoryPersons(MockRequest request, JsonNode data) {
+        String text = request.queryParameter("q").map(MockEngine::folded).filter(value -> !value.isEmpty())
+                .orElse(null);
+        String team = request.queryParameter("team").map(MockEngine::blanksTrimmed).filter(value -> !value.isEmpty())
+                .orElse(null);
+        Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
+        List<JsonNode> hits = new ArrayList<>();
+        for (var person : data.path("persons")) {
+            String name = person.path("name").asText();
+            boolean textMatches = text == null || folded(name).contains(text)
+                    || folded(initials(name)).startsWith(text);
+            boolean teamMatches = team == null || memberOf(person, teams);
+            if (textMatches && teamMatches) {
+                hits.add(person);
+            }
+        }
+        hits.sort(Comparator.comparing((JsonNode person) -> folded(person.path("name").asText()))
+                .thenComparing(person -> person.path("name").asText()));
+        ObjectNode body = object();
+        var persons = body.putArray("persons");
+        hits.stream().limit(PERSONS_LIMIT).forEach(persons::add);
+        body.put("truncated", hits.size() > PERSONS_LIMIT);
+        return json(200, body);
+    }
+
+    /**
+     * The catalog references of a team and of every team below it, following {@code parent} of the team list; empty
+     * for an unknown or retired team.
+     */
+    private static Set<String> teamAndBelow(JsonNode teams, String id) {
+        Map<String, String> parents = new LinkedHashMap<>();
+        Set<String> retired = new HashSet<>();
+        for (var entry : teams) {
+            String reference = TEAM_PREFIX + entry.path("id").asText();
+            parents.put(reference, entry.path("parent").asText(""));
+            if (entry.path("retired").asBoolean(false)) {
+                retired.add(reference);
+            }
+        }
+        String root = TEAM_PREFIX + id;
+        if (!parents.containsKey(root) || retired.contains(root)) {
+            return Set.of();
+        }
+        Set<String> found = new HashSet<>();
+        found.add(root);
+        boolean grown = true;
+        while (grown) {
+            grown = false;
+            for (var entry : parents.entrySet()) {
+                if (found.contains(entry.getValue()) && found.add(entry.getKey())) {
+                    grown = true;
+                }
+            }
+        }
+        return found;
+    }
+
+    private static boolean memberOf(JsonNode person, Set<String> teams) {
+        for (var membership : person.path("memberships")) {
+            if (teams.contains(membership.path("team").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The initials of a name as the server derives them: the first letter of the first and of the last word, upper
+     * case; a one-word name gives one letter.
+     *
+     * @param name the name
+     * @return the initials, empty for a blank name
+     */
+    static String initials(String name) {
+        String[] words = blanksCollapsed(name).split(" ");
+        if (words[0].isEmpty()) {
+            return "";
+        }
+        String first = words[0].substring(0, words[0].offsetByCodePoints(0, 1));
+        if (words.length == 1) {
+            return first.toUpperCase(Locale.ROOT);
+        }
+        String last = words[words.length - 1];
+        return (first + last.substring(0, last.offsetByCodePoints(0, 1))).toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * Text as it is compared: decomposed (NFD), the combining marks removed, every run of blanks one space and none at
+     * the ends, lower case, as the web app's {@code foldedKey} compares it.
+     */
+    private static String folded(String text) {
+        String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
+        return blanksCollapsed(COMBINING_MARKS.matcher(decomposed).replaceAll("")).toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Every run of blanks (see {@link #BLANKS}) as one space and none at the ends. The ends are cut by hand and not with
+     * {@link String#strip()}: it removes every code point that {@link Character#isWhitespace(int)} accepts, and that
+     * includes U+001C to U+001F, which are no blanks of the web app (they are not in the white space of ECMAScript,
+     * see {@link #BLANKS}). After the replacement a run of blanks is exactly one plain space, so at most one space is
+     * left at each end. Sources: https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#strip()
+     * and https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Character.html#isWhitespace(int).
+     */
+    private static String blanksCollapsed(String text) {
+        String collapsed = BLANKS.matcher(text).replaceAll(" ");
+        int start = collapsed.startsWith(" ") ? 1 : 0;
+        int end = collapsed.length() > start && collapsed.endsWith(" ") ? collapsed.length() - 1 : collapsed.length();
+        return collapsed.substring(start, end);
+    }
+
+    /**
+     * The text without the blanks (see {@link #BLANKS}) at its ends and otherwise as it is, as the {@code trim()} of
+     * JavaScript does it in the web app's test fake ({@code scenarioFetch.ts}): the inner blanks stay, and a control
+     * character such as U+001C is no blank. Both ends are cut by one linear scan each: a pattern anchored at the end
+     * of the text is tried from every position of an inner run of blanks, which takes time quadratic in the length of
+     * the run, and the text is a query parameter of the request.
+     */
+    private static String blanksTrimmed(String text) {
+        Matcher blank = BLANK.matcher(text);
+        int start = 0;
+        int end = text.length();
+        while (start < end && blank.region(start, start + 1).matches()) {
+            start++;
+        }
+        while (end > start && blank.region(end - 1, end).matches()) {
+            end--;
+        }
+        return text.substring(start, end);
     }
 
     /**

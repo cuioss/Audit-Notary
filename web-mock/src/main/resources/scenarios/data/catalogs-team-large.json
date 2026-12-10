@@ -1,0 +1,15 @@
+{
+  "entries": [
+    { "id": "platform", "name": "Platform" },
+    { "id": "payments", "name": "Payments", "parent": "team:platform" },
+    { "id": "checkout", "name": "Checkout", "parent": "team:payments" },
+    { "id": "billing", "name": "Billing", "parent": "team:payments" },
+    { "id": "legacy-billing", "name": "Legacy Billing", "parent": "team:payments", "retired": true },
+    { "id": "identity", "name": "Identity Platform", "parent": "team:platform" },
+    { "id": "accounts", "name": "Accounts", "parent": "team:identity" },
+    { "id": "mobile", "name": "Mobile Apps" },
+    { "id": "ios", "name": "iOS", "parent": "team:mobile" },
+    { "id": "android", "name": "Android", "parent": "team:mobile" },
+    { "id": "security-office", "name": "Security Office" }
+  ]
+}

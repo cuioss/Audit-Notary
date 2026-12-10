@@ -12,9 +12,11 @@
     labelled?: boolean;
     /** The size. */
     size?: 'sm' | 'md';
+    /** The initials the directory keeps for the person, shown instead of the letters taken from the name. */
+    initials?: string;
   }
 
-  let { name, labelled = false, size = 'md' }: Props = $props();
+  let { name, labelled = false, size = 'md', initials: given }: Props = $props();
 </script>
 
 <span
@@ -22,7 +24,7 @@
   role={labelled ? 'img' : undefined}
   aria-label={labelled ? name : undefined}
   aria-hidden={labelled ? undefined : 'true'}
-  title={labelled ? name : undefined}>{initials(name)}</span
+  title={labelled ? name : undefined}>{given || initials(name)}</span
 >
 
 <style>

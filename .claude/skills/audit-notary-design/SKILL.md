@@ -57,8 +57,8 @@ Decided against a lens; do not raise these again:
   and the inline script of the dark-mode guide.
 - A document is saved by the act in its status and drafts are kept while the person types (AUN-WEB-5): no `<form>` whose
   Enter sends a signed save.
-- The person picker is a `Select` with a field that narrows it, never a `<datalist>`: the stored pseudonym is never shown
-  (AUN-DP-5).
+- The person picker is a `Combobox` (the WAI-ARIA combobox with a listbox popup) that finds a person by name, initials
+  or team, never a `<datalist>`: the stored pseudonym is never shown (AUN-DP-5). This is the owner's finding of 2026-12-08.
 - The AsciiDoc preview goes through `sanitize.ts` and `SafeNodes`, which are stricter than the guide on sanitizing; `{@html}`
   stays banned.
 - Monospace (`Chip`) is for what is compared or copied, which is not the monospace label that `frontend-design` calls a tell.
@@ -75,7 +75,10 @@ Decided against a lens; do not raise these again:
 2. Find the existing piece. `web-app/src/lib/forms/` is the form kit (`SchemaForm`, `DateTimeField`, `DataTable`,
    `CatalogPicker`, `PersonPicker`, `AsciiDocField`, `DocumentRefField`); its tests sit beside it and read the mock's
    `workshop` profile. `web-app/src/lib/components/` is a closed vocabulary: extend a component before adding
-   one, and add one only with its test in `components.test.ts` or a test file beside it. `web-app/src/lib/views/documents/`
+   one, and add one only with its test in `components.test.ts` or a test file beside it. A value found by typing is a
+   `Combobox` (`Combobox.svelte`, its test `Combobox.test.ts` beside it): the held value as a chip, a listbox popup with
+   groups, the initials in an avatar and a detail line; the caller hands in the options and says the end states, and
+   `PersonPicker` is built on it. `web-app/src/lib/views/documents/`
    is the generic documents lens (`DocumentSheet`, `TransitionBar`, `ConflictPanel`, `RevisionPicker`,
    `NewDocumentSheet`, `DocumentListColumn`); a lens that edits a document uses the document controller
    (`web-app/src/lib/documents/`) and builds its sheet the same way. A lens that releases a document uses

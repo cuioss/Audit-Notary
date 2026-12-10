@@ -197,7 +197,14 @@
       // Event: preventDefault(), https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault).
       event.preventDefault();
       runSaveAct();
-    } else if (event.key === 'Escape' && changed && !(event.target instanceof HTMLSelectElement)) {
+    } else if (
+      event.key === 'Escape' &&
+      changed &&
+      !event.defaultPrevented &&
+      !(event.target instanceof HTMLSelectElement)
+    ) {
+      // An Escape that a control inside has handled (a combobox closing its list) is cancelled and is no close request
+      // for the dialog, so it does not ask either.
       // An Escape from a select is left to the browser; when it goes on as a close request, `handleCancel` asks.
       // Escape is a close request, and the browser processes it only when its keydown is not cancelled (HTML,
       // 6.10.1 Close requests, https://html.spec.whatwg.org/multipage/interaction.html#close-requests). The `cancel`

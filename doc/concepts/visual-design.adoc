@@ -208,12 +208,15 @@ require one.
   display cut and a question the text cut; self-hosted under `web-app/static/fonts/` with its licence, the SIL Open
   Font License 1.1 (link:https://github.com/adobe-fonts/source-serif/blob/4.005R/LICENSE.md[`LICENSE.md` of
   `adobe-fonts/source-serif`, release 4.005R]).
+
 * No labels in capitals, no strings of facts joined by dots: facts are a list of terms and values.
 * Every font size is a type token (`--text-3xs` … `--text-display`), never a pixel value, so the text follows the size the
   person set in the browser. The two steps below `--text-xs`, `--text-2xs` (11 px) and `--text-3xs` (10 px), are for what
   is not running text: the initials of an avatar, a key hint, the tick labels of a chart.
+
 * Until the two files are loaded the page is set in fallback faces matched to their metrics (`size-adjust` and the ascent and
   descent overrides in `base.css`, measured from the files), so the text does not jump when the file swaps in.
+
 * Monospace only for what a person compares or copies: release tags, pseudonyms; and for the text of a file that is edited as text,
   where the columns carry the meaning (the files of a category's definition, a `TextArea` set as `code`). An identifier
   (`Chip`) is never broken inside a part (each part is a span of its own with `white-space: nowrap`, so not even after a
@@ -259,6 +262,17 @@ another user: `SchemaForm` with `foldSections` folds the eight titled settings s
 section that shows an error opens itself, and an act that leads to a field (a line of the violations) opens the sections around it
 first. A mark beside a field
 (*Retired*, *Not found*, *Unknown person*) is part of the field's description (`aria-describedby`), in `TextField`, `Select` and every picker built on them.
+
+A value found by typing is a `Combobox`: a field with the full boundary of every field, the held value as a chip before the
+input (its button removes it, named "Remove …"), and under it a listbox popup whose options stand in groups under a quiet
+heading. An option of a person carries the initials in an avatar before the name and a muted detail line under it (the role,
+the mark *not yet bound*); an option that narrows the list (a team) sets a chip of its own in the field instead of a value.
+The focus stays in the input while the arrow keys, Home and End move through the options, Escape closes the popup first, and
+the open button stays outside the tab order, after the WAI-ARIA combobox pattern
+(link:https://www.w3.org/WAI/ARIA/apg/patterns/combobox/[ARIA Authoring Practices Guide, Combobox Pattern], "Keyboard
+Interaction") and the MDN page of the role
+(link:https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/combobox_role[MDN, ARIA: combobox
+role]). `PersonPicker` is built on it.
 
 A dialog (`Dialog`) is never taller than the room under its top margin (the window less that margin and one step of space);
 what does not fit scrolls inside it, so a long row editor never runs past the lower edge, on a phone as on a desk. The dialog
@@ -453,6 +467,7 @@ no stage.
   and a mark that needs the person (an undecided conflict) as a box. A stage that does not apply stays a tab, greyed, and says
   under which condition it applies (or that the question is not answered yet), so that its kept data can be read. The selected
   tab has the ink edge under it (on a phone beside it), never colour alone. On a phone the tabs stand as full-width rows of 44 px.
+
 * `DeadlineClock`: the notification deadlines as a list of rows: the name of the rule and its legal basis, the state in words
   (*Open*, *Met*, *Missed*), the due time in the serif with tabular numerals, and the sentence of the time (due in, overdue by, sent,
   sent late). It is sober on purpose: no mascot, no seal gold, no icon of its own, no motion, no gauge. A deadline that needs the
@@ -579,8 +594,10 @@ refusal, the count of what a search found or that it found nothing. A state in b
 
 * a live `Notice` speaks through the announcer, assertively for the danger tone, and carries no role of its own;
 * `SaveState` is shown and is no `role="status"`: *Saved for you*, *Saved for everyone* and a failed save are announced;
-* the person picker announces the count of the persons its filter leaves, or the sentence that none is left, once for the same
-  text while the search goes on; once the search is cleared, the next outcome is said again, even in the same words;
+* the person picker announces the end state of a search only: the count of the persons offered for the typed text or the
+  chosen team, or the sentence that nobody matches, once the answer is known (not while the typing goes on or the server is
+  still asked), once for the same words; once the search is cleared, the next outcome is said again, even in the same words;
+
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
   focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
@@ -599,19 +616,25 @@ dialog under it or the root layout's regions. The command palette keeps its sear
 
 * WCAG 2.1 AA in both themes, checked by `tokens.test.ts` and by axe-core on every view in `web-e2e`; no violation of
   impact `serious` or `critical`.
+
 * Every control is a native element of the closed vocabulary: radio buttons for answers, a switch for the key hints,
   `<details>` for folded content. The keyboard reaches everything; the number keys are an addition, never the only way.
+
 * The seal's practices are links whose accessible name starts with the abbreviation drawn beside them and goes on
   with the practice's name, score and target, so the visible label is part of the name (WCAG 2.1 success criterion
   2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]).
+
 * Motion answers an act or marks the one release moment, and the colour answer to a pointer (hover, press) is allowed
   motion too, at `--duration-fast`; under `prefers-reduced-motion` it is off.
+
 * A target is at least `--target-min` (_Tokens_). A link that stands on its own takes its target from `Link`'s `touchTarget`
   (`true` from the token, `always` 44 px at every width, `flush` 44 px under the phone trigger while it keeps the height of
   its line), never from a rule of the view.
+
 * A busy button stays focusable and says that it cannot be taken now (`aria-disabled`), and ignores clicks until its act has
   run; under the pointer it keeps its look, as the hover rule of every variant leaves out `:disabled` and
   `[aria-disabled='true']`.
+
 * Forced colours drop every shadow
   (link:https://www.w3.org/TR/css-color-adjust-1/#forced-colors-properties[CSS Color Adjustment Module Level 1, properties
   affected by forced colors mode]), so a focus drawn as a ring alone would be gone there. Every element that takes the focus
@@ -626,6 +649,7 @@ dialog under it or the root layout's regions. The command palette keeps its sear
   `Highlight` border, apart from the focus outline; the active lens is outlined in `Highlight` in the rail and in the bottom
   bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` checks each under the
   emulation of forced colours.
+
 * The phone keeps every act: the save band stays above the record, the answers take two columns, the margin follows
   the record.
 
@@ -641,24 +665,29 @@ served as WebP with the PNG as the fallback.
 . Whether `pm-web-app` takes the sheet, the seal or the column depth cue over into a shared component package.
 . The poses of the mascot: the notary still holds the tape measure of its first role
   (xref:brand.adoc#_the_mascot[Name and Brand, The Mascot]).
+
 . The gaps chart of the Reports lens is not built: the gaps stay in the scope sheet.
 . Whether the trend across scopes of different model versions should be drawn on one scale at all (decided provisionally:
   yes, with a notice naming the versions; rest-api.adoc, Decided Provisionally with the Reports lens).
+
 . The kit sets a component's look through its props and custom properties, never by reaching into its classes with
   `:global`. Three reach-ins are left in the kit, a known follow-up: `SchemaField` sets the acts column, the buttons and the
   cells of a wide form's table through `DataTable`'s classes (`.table__actions`, `.table__buttons`, `.table__grid`);
   `NavRail` sets the serif of `Wordmark` (`.wordmark__name`) and the rail colours and the mirrored icon of its foot's
   `IconButton` (`.icon-btn`); `GridTable` keeps a button in a stacked cell at its own width (`td .btn`). Each wants a prop or a custom
   property of the component it reaches into. The reach-ins of the views follow with their own work.
+
 . Two features of the kit are not _Baseline widely available_, which the design skill asks for while the web app declares no
   browser-support target: `hidden="until-found"` with `beforematch` in the heading variant of `Disclosure`, and
   `forced-color-adjust: preserve-parent-color` for `Icon` under forced colours (MDN's browser-compat-data, as cited in _The
   Forms_ and _Accessibility_). By the owner's decision both stay as progressive enhancements with a fallback (a section that
   stays folded until its button opens it; an icon in `CanvasText`), to be ratified once the owner declares a browser-support
   target.
+
 . The screenshot critique of section 6 of the design skill was not run for the shared kit, because it needs a running app;
   it is still owed. It has to judge among others that the result rows of `CommandPalette` and the titles of `ColumnHead`
   measure 44 px on the phone, not 52 px.
+
 . A page that fills the margin column to its edge could still overflow it: its identifier part takes about 205 px of the
   column's 208 px, so a little more does not fit.
 
@@ -668,11 +697,14 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 . The eight settings sections of the configuration page fold with the heading variant of `Disclosure` and start folded; the three
   lists (repositories, rights, categories) stay open. Measured on the `config-admin` profile of the mock, at 1440 px in English the page
   is about 4,300 px high folded and about 7,250 px with every section open (German: 4,500 and 7,500 px). Tabs and a split page stay out of the closed vocabulary (168).
+
 . A web address in a table cell breaks wherever the column ends, not after a slash (169); every table has the same *Add row* act and
   can move a row (170).
+
 . The register column beside an open risk is deliberate and does not fold away at 1440 px (ISMS, 85, 101); a text area set as code has
   no gutter of line numbers, and a code editor would be a new dependency (129); the switches of the categories are rows of a list, not
   controls of their own (154); a period is typed in the shape of the file, not as an amount and a unit (148).
+
 . The field label *Password* names the mechanism where the person types it (166); the German *Recht* and *Prüfung* are used as the
   catalogue has them (167).
 

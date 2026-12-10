@@ -35,7 +35,15 @@ public enum Handler {
      * {@code {"catalog", "entries": [...]}}: {@code GET} reads an entry, {@code PUT} saves it, {@code POST} of
      * {@code .../retirement} retires it. The route key is a template with the segment {@code {id}}.
      */
-    CATALOG_ENTRY("catalog-entry", true);
+    CATALOG_ENTRY("catalog-entry", true),
+
+    /**
+     * {@code GET /api/v1/directory/persons?q=<text>&team=<id>}: the person list over the {@code data_file} of the
+     * route, which holds {@code {"teams": [{"id", "parent"}], "persons": [...]}}. {@code q} keeps the persons whose
+     * name contains the text or whose initials start with it, {@code team} the persons with a membership in that team
+     * or in a team below it; the answer is ordered by name, capped at 100 and says whether it was cut.
+     */
+    DIRECTORY_PERSONS("directory-persons", true);
 
     private final String id;
     private final boolean dataFile;

@@ -187,15 +187,62 @@ export function nameKey(name: string): string {
 }
 
 /**
+ * @param text a text
+ * @returns it as a person is matched: the name key with its diacritics removed (decomposed, NFD, without the combining
+ * marks), so `Zoë Müller` reads `zoe muller`
+ */
+function foldedKey(text: string): string {
+  return nameKey(text.normalize('NFD').replace(/\p{M}+/gu, ''));
+}
+
+/**
+ * @param name a name
+ * @returns its initials by the server's rule (rest-api.adoc, the row of `GET /api/v1/directory/persons`): the first
+ * letter of the first and of the last word, upper case; one letter for a one-word name; empty for a blank name
+ */
+function initialsOfName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words[0] === '') return '';
+  const first = [...words[0]][0];
+  if (words.length === 1) return first.toUpperCase();
+  return (first + [...words[words.length - 1]][0]).toUpperCase();
+}
+
+/**
+ * @param person a person of the directory
+ * @returns the initials the row carries; for a row of an older server without them, the initials derived from the name
+ * by the server's rule; empty for a former member
+ */
+export function personInitials(person: PersonSummary): string {
+  if (typeof person.initials === 'string' && person.initials !== '') return person.initials;
+  return initialsOfName(person.name ?? '');
+}
+
+/**
+ * @param person a person of the directory
+ * @param typed what was typed
+ * @returns whether the name contains it or the initials start with it, upper and lower case and diacritics alike, as the
+ * server matches `q` (rest-api.adoc, the row of `GET /api/v1/directory/persons`); nothing typed matches every person
+ */
+export function personMatches(person: PersonSummary, typed: string): boolean {
+  const needle = foldedKey(typed);
+  if (needle === '') return true;
+  return (
+    foldedKey(person.name ?? '').includes(needle) ||
+    foldedKey(personInitials(person)).startsWith(needle)
+  );
+}
+
+/**
  * @param persons the persons of the directory
  * @param typed what was typed in the search
- * @returns the persons whose name contains it, upper and lower case alike; the server's filter is the same, a complete
- * answer is narrowed here as well (rest-api.adoc, the row of `GET /api/v1/directory/persons`)
+ * @returns the persons {@link personMatches} keeps: the name contains it or the initials start with it; the server's
+ * filter is the same, a complete answer is narrowed here as well (rest-api.adoc, the row of
+ * `GET /api/v1/directory/persons` with `q`)
  */
 export function narrowPersons(persons: PersonSummary[], typed: string): PersonSummary[] {
-  const needle = nameKey(typed);
-  if (needle === '') return persons;
-  return persons.filter((person) => nameKey(person.name ?? '').includes(needle));
+  if (foldedKey(typed) === '') return persons;
+  return persons.filter((person) => personMatches(person, typed));
 }
 
 /** The teams and the roles of the catalogs, which a membership is picked from. */

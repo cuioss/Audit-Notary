@@ -223,8 +223,8 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
     await client.getCategorySchema('test-note');
     await client.getCatalog('service');
     await client.listPersons();
-    await client.listPersons('');
-    await client.listPersons('Mira Haas');
+    await client.listPersons({ query: '' });
+    await client.listPersons({ query: 'Mira Haas' });
     await client.getPerson('p-7d52e8');
     expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
       ['/api/v1/categories/test-note/schema', 'GET'],
@@ -233,6 +233,22 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
       ['/api/v1/directory/persons', 'GET'],
       ['/api/v1/directory/persons?q=Mira%20Haas', 'GET'],
       ['/api/v1/directory/persons/p-7d52e8', 'GET'],
+    ]);
+  });
+
+  it('narrows the persons by a team alone, by a text and a team together, and leaves out empty values', async () => {
+    fetchMock.mockImplementation(async () => json(200, { persons: [], truncated: false }));
+    await client.listPersons({ team: 'platform' });
+    await client.listPersons({ query: 'Zoë M', team: 'payments & checkout' });
+    await client.listPersons({ query: '', team: '' });
+    await client.listPersons({ query: 'ZM', team: '' });
+    await client.listPersons({ query: '', team: 'platform' });
+    expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
+      ['/api/v1/directory/persons?team=platform', 'GET'],
+      ['/api/v1/directory/persons?q=Zo%C3%AB%20M&team=payments%20%26%20checkout', 'GET'],
+      ['/api/v1/directory/persons', 'GET'],
+      ['/api/v1/directory/persons?q=ZM', 'GET'],
+      ['/api/v1/directory/persons?team=platform', 'GET'],
     ]);
   });
 

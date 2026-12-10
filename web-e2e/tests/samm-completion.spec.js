@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
-import { useLanguage } from './helpers/documents.js';
+import { pickPerson, useLanguage } from './helpers/documents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
 import { noticeText } from './helpers/notices.js';
@@ -666,6 +666,13 @@ test.describe('the targets of a scope', () => {
   });
 });
 
+/**
+ * Two persons of the large directory of the mock (`directory-persons-large.json`, the state `large-directory` of
+ * `workshop`): one in the teams Checkout and Security Office, one in Checkout only.
+ */
+const ZOE = { pseudonym: 'p-1b0001', name: 'Zoë Müller' };
+const KAITO = { pseudonym: 'p-1a1102', name: 'Kaito Costa' };
+
 /** @returns today as the date field takes it, in the zone the suite pins for the browser */
 function today() {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -714,7 +721,8 @@ test.describe('a new assessment', () => {
     await loginToSamm(page, newAssessmentAddress('shop'));
     await fillNewAssessment(page, 'Web shop 2026 Q4');
     await page.getByTestId('assessor-add').click();
-    await page.getByTestId('assessor-0-person').selectOption(JORDAN.pseudonym);
+    await pickPerson(page.getByTestId('assessor-0'), 'Jordan', JORDAN.name);
+    await expect(page.getByTestId('assessor-0')).toContainText(JORDAN.name);
     await expect(page.getByTestId('save-state')).toContainText('Not stored yet.');
     await page.getByTestId('create-assessment').click();
     await expect(page).toHaveURL(CREATED.shop.address);
@@ -731,6 +739,31 @@ test.describe('a new assessment', () => {
     // The scope now shows the draft as open: another assessment cannot be started.
     await page.goto('/samm/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('finds the assessors in a directory of more than a hundred persons, by name and by team', async ({
+    page,
+    request,
+  }) => {
+    // The directory of the state holds more than 100 persons: the list the picker reads first is cut off after the first
+    // hundred by name, and neither of the two persons below is among them, so each is found only by asking the server.
+    await useScenario(request, 'workshop#large-directory');
+    await clearActs(request);
+    await loginToSamm(page, newAssessmentAddress('shop'));
+    await fillNewAssessment(page, 'Web shop 2026 Q4');
+    await page.getByTestId('assessor-add').click();
+    await page.getByTestId('assessor-add').click();
+    // By a part of the name, typed without its diacritics.
+    await pickPerson(page.getByTestId('assessor-0'), 'zoe', ZOE.name);
+    await expect(page.getByTestId('assessor-0')).toContainText(ZOE.name);
+    // By the team first, two levels below the top, then a member of it.
+    await pickPerson(page.getByTestId('assessor-1'), '', 'Platform › Payments › Checkout');
+    await pickPerson(page.getByTestId('assessor-1'), '', KAITO.name);
+    await expect(page.getByTestId('assessor-1')).toContainText(KAITO.name);
+    await page.getByTestId('create-assessment').click();
+    await expect(page).toHaveURL(CREATED.shop.address);
+    const [create] = await sent(request, assessmentsPath('shop'));
+    expect(create.body.assessors).toEqual([ZOE.pseudonym, KAITO.pseudonym]);
   });
 
   test('adds and removes assessors, sends none for a row left empty and limits them to thirty', async ({
@@ -823,8 +856,8 @@ test.describe('a new assessment', () => {
     await fillNewAssessment(page, 'Web shop 2026 Q4');
     await page.getByTestId('assessor-add').click();
     await page.getByTestId('assessor-add').click();
-    await page.getByTestId('assessor-0-person').selectOption(JORDAN.pseudonym);
-    await page.getByTestId('assessor-1-person').selectOption('p-61c0d4');
+    await pickPerson(page.getByTestId('assessor-0'), 'Jordan', JORDAN.name);
+    await pickPerson(page.getByTestId('assessor-1'), 'Lea', 'Lea Brandt');
     await page.getByTestId('create-assessment').click();
     await expect(page.getByTestId('save-state')).toContainText(
       'Some entries need a correction. Nothing was created.',

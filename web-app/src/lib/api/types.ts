@@ -144,6 +144,11 @@ export interface CatalogEntry {
   id: string;
   name: string;
   retired?: boolean;
+  /**
+   * The team above this one, a catalog reference (`team:platform`); only in the team list, and absent for a team at
+   * the top (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/catalogs/{catalog}`).
+   */
+  parent?: string;
 }
 
 /** `GET /api/v1/catalogs/{catalog}`. */
@@ -831,6 +836,12 @@ export interface PersonSummary {
   name: string | null;
   state: PersonState;
   memberships: Membership[];
+  /**
+   * The initials of the name, `ZM` (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/directory/persons`); `null`
+   * where the name is unknown, and absent from an older server, where the web app derives them from the name
+   * (`personInitials` of `directory.ts`).
+   */
+  initials?: string | null;
 }
 
 /** `GET /api/v1/directory/persons`: at most 100 entries, `truncated` when more matched. */

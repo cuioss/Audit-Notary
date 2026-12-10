@@ -548,6 +548,111 @@ function catalogEntryAnswer(context: HandlerContext): Response {
   });
 }
 
+/** The most persons the person list answers, as the mock's. */
+const PERSONS_LIMIT = 100;
+
+/** The prefix of the catalog reference of a team, as the mock's. */
+const TEAM_PREFIX = 'team:';
+
+/**
+ * @param text a text
+ * @returns it as the mock's `folded` compares it: decomposed (NFD), the combining marks removed, every run of blanks one
+ * space and none at the ends, lower case
+ */
+function folded(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * @param name a name
+ * @returns its initials as the mock's `initials` derives them: the first letter of the first and of the last word,
+ * upper case; one letter for a one-word name; empty for a blank name
+ */
+function initialsOf(name: string): string {
+  // `\s` reads the no-break space and the em space as blanks, as the mock's `initials` does.
+  const words = name.trim().split(/\s+/);
+  if (words[0] === '') return '';
+  const first = [...words[0]][0];
+  if (words.length === 1) return first.toUpperCase();
+  return (first + [...words[words.length - 1]][0]).toUpperCase();
+}
+
+/**
+ * @param teams the team list of the data file
+ * @param id the id of a team
+ * @returns the catalog references of the team and of every team below it, following `parent`, as the mock's
+ * `teamAndBelow`; empty for an unknown or retired team
+ */
+function teamAndBelow(
+  teams: { id: string; parent?: string; retired?: boolean }[],
+  id: string,
+): Set<string> {
+  const parents = new Map(teams.map((team) => [TEAM_PREFIX + team.id, team.parent ?? '']));
+  const retired = new Set(
+    teams.filter((team) => team.retired === true).map((team) => TEAM_PREFIX + team.id),
+  );
+  const root = TEAM_PREFIX + id;
+  if (!parents.has(root) || retired.has(root)) return new Set();
+  const found = new Set([root]);
+  let grown = true;
+  while (grown) {
+    grown = false;
+    for (const [reference, parent] of parents) {
+      if (found.has(parent) && !found.has(reference)) {
+        found.add(reference);
+        grown = true;
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * The answer of `GET /api/v1/directory/persons?q=&team=` by the rules of the mock's `directory-persons` handler
+ * (`MockEngine.directoryPersons`, rest-api.adoc, the row of the request), over its data file
+ * `{"teams": [{"id", "parent", "retired"}], "persons": [...]}`: `q` keeps the persons whose name contains the text or
+ * whose initials (derived from the name) start with it, compared folded; `team` keeps the persons with a membership in
+ * that team or in a team below it, and an unknown or retired team answers an empty list; both together narrow by both,
+ * and an empty value counts as absent. The answer is ordered by the folded name, then by the name, holds at most 100
+ * persons and says with `truncated` whether more matched.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function directoryPersonsAnswer(context: HandlerContext): Response {
+  const data = context.data as {
+    teams?: { id: string; parent?: string; retired?: boolean }[];
+    persons?: { name: string; memberships?: { team: string }[] }[];
+  };
+  const present = (name: string): string | null => {
+    const value = context.url.searchParams.get(name)?.trim() ?? '';
+    return value === '' ? null : value;
+  };
+  const query = present('q');
+  const text = query === null ? null : folded(query);
+  const team = present('team');
+  const teams = team === null ? new Set<string>() : teamAndBelow(data.teams ?? [], team);
+  const hits = (data.persons ?? []).filter((person) => {
+    const textMatches =
+      text === null ||
+      folded(person.name).includes(text) ||
+      folded(initialsOf(person.name)).startsWith(text);
+    const teamMatches =
+      team === null || (person.memberships ?? []).some((membership) => teams.has(membership.team));
+    return textMatches && teamMatches;
+  });
+  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  hits.sort((a, b) => compare(folded(a.name), folded(b.name)) || compare(a.name, b.name));
+  return answer({
+    body: { persons: hits.slice(0, PERSONS_LIMIT), truncated: hits.length > PERSONS_LIMIT },
+  });
+}
+
 /**
  * The built-in handlers of the mock's engine, each name with its own answer. The names are those of the `web-mock`
  * `Handler` enum; `scenarioFetch.test.ts` fails when the two differ.
@@ -556,6 +661,7 @@ export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response
   ['render-asciidoc', (context: HandlerContext) => renderAnswer(context.bodyText)],
   ['search-documents', searchAnswer],
   ['catalog-entry', catalogEntryAnswer],
+  ['directory-persons', directoryPersonsAnswer],
 ]);
 
 /**

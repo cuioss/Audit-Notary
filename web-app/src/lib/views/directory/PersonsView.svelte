@@ -136,7 +136,7 @@
   async function read(text: string): Promise<boolean> {
     const number = ++latest;
     try {
-      const answer = await apiClient.listPersons(text === '' ? undefined : text);
+      const answer = await apiClient.listPersons({ query: text === '' ? undefined : text });
       if (number !== latest) return false;
       list = answer;
       readFailure = null;

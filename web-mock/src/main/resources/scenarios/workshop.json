@@ -15399,6 +15399,41 @@
           }
         }
       ]
+    },
+    "large-directory": {
+      "description": "A large person directory: about 140 persons over a team hierarchy of three levels (Platform > Payments > Checkout); the person list answers q and team through the handler directory-persons (at most 100, truncated) and the team list carries parent. The assessment of Web shop is created as in ready.",
+      "links": {
+        "create-shop-assessment": {
+          "method": "POST",
+          "path": "/api/v1/samm/shop/assessments",
+          "next": "shop-assessment-created",
+          "status": 201,
+          "body": {
+            "outcome": "CREATED",
+            "id": "2026-q4",
+            "document": "shop-2026-q4",
+            "scope": "shop",
+            "address": "/samm/shop/2026-q4",
+            "state": "draft",
+            "at": "2026-11-26T09:35:00Z",
+            "parts": {}
+          },
+          "requires": {
+            "repository": "samm-assessments",
+            "action": "edit"
+          }
+        }
+      },
+      "routes": {
+        "GET /api/v1/directory/persons": {
+          "handler": "directory-persons",
+          "data_file": "directory-persons-large.json"
+        },
+        "GET /api/v1/catalogs/team": {
+          "status": 200,
+          "body_file": "catalogs-team-large.json"
+        }
+      }
     }
   }
 }

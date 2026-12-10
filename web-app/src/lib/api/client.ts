@@ -624,14 +624,25 @@ export class ApiClient {
 
   /**
    * The person entries a document may reference: the bound and the prefilled ones, at most 100, ordered by name.
-   * PROVISIONAL.
+   * PROVISIONAL (rest-api.adoc, the row of `GET /api/v1/directory/persons` with `q` and `team`, and the row of the
+   * team list `GET /api/v1/catalogs/team`, whose `parent` the team filter follows).
    *
-   * @param query the typed text; the server keeps the entries whose name contains it
+   * @param filter what narrows the list; an empty value is left out of the request
+   * @param filter.query the typed text (`q`); the server keeps the entries whose name contains it or whose initials
+   * start with it, upper and lower case and diacritics alike
+   * @param filter.team the id of a team (`team`); the server keeps the members of the team and of the teams below it
    * @returns the persons, and whether more entries matched
    */
-  listPersons(query?: string): Promise<PersonList> {
-    const q = query === undefined || query === '' ? '' : `?q=${encodeURIComponent(query)}`;
-    return this.request<PersonList>('GET', `/api/v1/directory/persons${q}`);
+  listPersons(filter: { query?: string; team?: string } = {}): Promise<PersonList> {
+    const parameters: string[] = [];
+    if (filter.query !== undefined && filter.query !== '') {
+      parameters.push(`q=${encodeURIComponent(filter.query)}`);
+    }
+    if (filter.team !== undefined && filter.team !== '') {
+      parameters.push(`team=${encodeURIComponent(filter.team)}`);
+    }
+    const query = parameters.length === 0 ? '' : `?${parameters.join('&')}`;
+    return this.request<PersonList>('GET', `/api/v1/directory/persons${query}`);
   }
 
   /**
