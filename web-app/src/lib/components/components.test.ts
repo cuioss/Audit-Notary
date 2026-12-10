@@ -271,17 +271,17 @@ describe('Icon', () => {
 describe('Avatar with the initials of the directory', () => {
   it('shows the given initials instead of the letters of the name', () => {
     const { container } = render(Avatar, { name: 'Zoë Müller-Lüdenscheidt', initials: 'ZML' });
-    expect(container.querySelector('.avatar')).toHaveTextContent(/^ZML$/);
+    expect(container.querySelector('.avatar')).toHaveAttribute('data-initials', 'ZML');
   });
 
   it('keeps the given initials when it stands for the name', () => {
     render(Avatar, { name: 'Noor Haddad', initials: 'NoH', labelled: true });
-    expect(screen.getByRole('img', { name: 'Noor Haddad' })).toHaveTextContent(/^NoH$/);
+    expect(screen.getByRole('img', { name: 'Noor Haddad' })).toHaveAttribute('data-initials', 'NoH');
   });
 
   it('falls back to the letters of the name for empty initials', () => {
     const { container } = render(Avatar, { name: 'Alex Example', initials: '' });
-    expect(container.querySelector('.avatar')).toHaveTextContent(/^AE$/);
+    expect(container.querySelector('.avatar')).toHaveAttribute('data-initials', 'AE');
   });
 });
 
