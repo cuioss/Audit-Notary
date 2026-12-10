@@ -156,7 +156,7 @@ settings of `application.properties` (ports, management interface, TLS, logging)
   authority.
 
 Everything else is the policy of the organisation and lives in the *configuration repository* `configuration`, as
-`audit-notary.yaml` validated against a bundled JSON Schema, with the custom categories and the texts beside it:
+`audit-notary.yaml` validated against a bundled JSON Schema, with the document categories and the texts beside it:
 
 * the repositories with alias, remote, confidentiality and retention period;
 * one fetch interval for all repositories (`fetch.interval`);

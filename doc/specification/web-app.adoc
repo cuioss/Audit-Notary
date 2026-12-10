@@ -303,7 +303,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 === Labels and Texts
 
 No text comes from the schema. The category's messages (xref:../use-cases/09-categories.adoc#change-web-7[UC-KND,
-texts of custom categories]) merge into the catalogue under `category.<category>.` (<<AUN-WEB-7>>); a property
+texts of document categories]) merge into the catalogue under `category.<category>.` (<<AUN-WEB-7>>); a property
 `/a/b` of the kind `<kind>` uses these keys, with the indices of arrays left out (PROVISIONAL):
 
 [cols="2,3"]

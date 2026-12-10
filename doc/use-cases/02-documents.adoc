@@ -7,7 +7,7 @@ xref:../UseCases.adoc[Use Cases] » Documents
 
 Every document of every category lives the same life: it is found and read, edited in a form generated from its
 schema, kept as a draft until it is saved, saved for everyone with a check for concurrent changes, submitted for
-review and released with step-up. The categories (SAMM, threat models, incident reports, ISMS and custom ones) only
+review and released with step-up. The categories (SAMM, threat models, incident reports, ISMS and the document categories) only
 add what their schema cannot express. These use cases are built and proven first with the resources-only test
 category `test-note` (xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]).
 

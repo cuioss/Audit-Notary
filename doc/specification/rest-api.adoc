@@ -384,7 +384,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 |`GET /api/v1/categories`
 |none
 |`{"categories": [{"id", "generic", "kinds": [{"id", "repository"}]}]}`: the categories that are switched on and have a
-repository the user may read. `generic` is `true` for a category that the generic documents lens shows (a custom
+repository the user may read. `generic` is `true` for a category that the generic documents lens shows (a document
 category, the test category `test-note`) and `false` for one with a lens of its own (SAMM, threat models, incidents,
 ISMS). The web app shows the lens *Documents* in the rail only when one category is `generic`
 (<<_the_document_lifecycle>>). The exact body is in <<_document_lifecycle_requests>>
@@ -1069,11 +1069,12 @@ members of the status are not
 |`GET /api/v1/admin/categories`
 |none
 |`{"categories": [{"id", "origin", "enabled", "kinds": [{"id", "repository", "enabled", "requires", "documents"}], "active",
-"draft"}]}`: every category of the installation, delivered and custom, switched on and off, delivered first. `origin` is
-`delivered` or `custom`; `enabled` is whether `categories` of the configuration lists it; a document type is `enabled` when
+"draft"}]}`: every category of the installation, the modules' category definitions and the document categories, switched
+on and off, the modules' first. `origin` is the code's identifier: `delivered` for a module's category definition, `custom`
+for a document category; `enabled` is whether `categories` of the configuration lists it; a document type is `enabled` when
 its category is and `exclude-kinds` leaves it in; `requires` the ids of the document types it needs; `documents` the number
-of its documents; `active` the last activation of a custom category `{"commit", "at", "by"}` (`null` for a delivered one and
-for a copy that was never activated); `draft` the caller's own unactivated change `{"at"}` or `null`. The exact body is in
+of its documents; `active` the last activation of a document category `{"commit", "at", "by"}` (`null` for a module's
+category definition and for a copy that was never activated); `draft` the caller's own unactivated change `{"at"}` or `null`. The exact body is in
 <<_category_list>>
 |`403 FORBIDDEN` without `administer-categories` or `administer-configuration`
 |xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2], xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
@@ -1089,9 +1090,9 @@ when there is one and the active version otherwise. The exact body is in <<_cate
 |`PROVISIONAL`
 
 |`POST /api/v1/admin/categories`
-|`{"id", "copyOf"}`: the id of the new category and, optional, the id of the category it is copied from, delivered or
-custom
-|`201 {"outcome": "CREATED", "id", "address", "kinds"}`: a draft of a custom category that nothing uses yet, a blank one with
+|`{"id", "copyOf"}`: the id of the new category and, optional, the id of the category it is copied from, a module's
+category definition or a document category
+|`201 {"outcome": "CREATED", "id", "address", "kinds"}`: a draft of a document category that nothing uses yet, a blank one with
 one minimal document type or the copy with every document type id prefixed by the new id; `address` is its editor
 (`/categories/<id>/edit`), `kinds` the ids of its document types. Nothing is written to Git (<<_category_create>>)
 |`409 ID_TAKEN`; `422 VALIDATION` with `/id` `REQUIRED` or `PATTERN`; `404 NOT_FOUND` for an unknown `copyOf`; `403 FORBIDDEN`
@@ -1102,7 +1103,7 @@ one minimal document type or the copy with every document type id prefixed by th
 |`{"files": [{"path", "content"}]}`: the whole working set of the draft; a file that is not listed is not in the draft
 |`200 {"outcome": "DRAFT_SAVED", "at", "problems": [{"file", "line", "column", "severity", "code", "detail"}]}`: the draft is
 kept on the volume and checked in the same request; a draft with problems is kept (<<_category_draft>>)
-|`409 DELIVERED` for a delivered category; `404 NOT_FOUND`; `422 VALIDATION` with `/files` and `/files/<n>/path`, `/content`;
+|`409 DELIVERED` for a module's category definition; `404 NOT_FOUND`; `422 VALIDATION` with `/files` and `/files/<n>/path`, `/content`;
 `403 FORBIDDEN`. The draft is written also while the Git server is unreachable
 |xref:../use-cases/09-categories.adoc#UC-KND-3[UC-KND-3], xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4]
 |`PROVISIONAL`
@@ -1390,7 +1391,7 @@ draft, which stays in the application and is written.
 [#_the_generic_documents_lens]
 === The Generic Documents Lens and Its Addresses
 
-The documents of a category without a lens of its own (a custom category, `test-note`) are shown by the generic lens
+The documents of a category without a lens of its own (a document category, `test-note`) are shown by the generic lens
 *Documents* (German *Dokumente*), the ninth entry of the rail, between *ISMS* and *Catalogs*. It is in the rail only
 while `GET /api/v1/categories` lists a category with `generic: true`. PROVISIONAL: the use cases of the categories
 name it as an open point (xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 3, and the
@@ -1430,14 +1431,14 @@ lower case and a ULID is upper case. The segments `new`, `edit` and `activate` (
 <<_category_addresses>>) are reserved: their routes come before `categories.document` in the file, and no document has such an id. The address names the category and the
 document, never the repository: the web app finds the document among the repositories of the category's document types
 (`GET /api/v1/categories` names them) and reads `404 NOT_FOUND` as an address that does not exist. An address under
-`/categories/{category}` of a category that is not `generic` shows the not-found view, and so does one of a custom
-category that is not switched on and holds no documents. A custom category that is switched off but still holds
+`/categories/{category}` of a category that is not `generic` shows the not-found view, and so does one of a document
+category that is not switched on and holds no documents. A document category that is switched off but still holds
 documents is listed with `"enabled": false` (the member is absent for a category that is on): its generic addresses stay
 readable, because the references to its documents and the search results resolve through them
 (xref:../use-cases/09-categories.adoc[UC-KND-5], _Switched off with documents_), but they are read-only: the document
 sheet and the revisions offer no save, no workflow act and no release, `new` shows the not-found view, and neither the
 rail entry nor the lens counts the category. The writes answer `403 FORBIDDEN`. PROVISIONAL, see
-<<_open_questions>>. The delivered categories keep their own addresses.
+<<_open_questions>>. The modules keep their own addresses.
 
 [#_allowed_queries]
 === Allowed Queries of an Address
@@ -5312,7 +5313,7 @@ The files of the mock must agree with each other and with the earlier steps:
 
 The requests of the use cases UC-KND-2 to UC-KND-5 (xref:../use-cases/09-categories.adoc[Use Cases: Categories]) and
 UC-OPS-1, UC-OPS-2, UC-OPS-4 and UC-OPS-6 (xref:../use-cases/10-operations.adoc[Use Cases: Operations]): to see, copy, write
-and activate a custom category, to administer the configuration, and to delete a repository whose retention has ended. The
+and activate a document category, to administer the configuration, and to delete a repository whose retention has ended. The
 rows are in <<_requests>>, *Categories and configuration*; this section fixes their bodies, the addresses of the views, the
 rights and the form of the configuration. Every body is PROVISIONAL unless a row says otherwise; the decisions are in
 <<_decided_categories>>. The values are those of the mock: the categories of <<_category_list>>, the configuration of
@@ -5358,8 +5359,8 @@ the home of the configuration. The step adds three addresses and one allowed que
 |`categories.edit`
 |`/categories/{category}/edit`
 |`file`
-|The definition of the category: for a delivered category and for a user who cannot change it, the files as they are,
-read-only, with the form that the schema generates; for a custom category the editor: the files as text with the problems at
+|The definition of the category: for a module and for a user who cannot change it, the files as they are,
+read-only, with the form that the schema generates; for a document category the editor: the files as text with the problems at
 their lines, the form generated from the typed schema with sample data, the output generated from the template, and the acts
 *Keep* and *Activate*. `file` is the path of the file shown (`note/schema.json`); without it the first file. The act *Copy*
 is here too
@@ -5383,7 +5384,7 @@ with `at` the commit of the history whose changes are shown. The route comes bef
   reserved: the segments are no document id (a document id is a ULID). `/categories/{category}` of a category that is not
   `generic` stays the not-found view for its documents; its definition is `/categories/{category}/edit`.
 
-* `{category}` of both is the id of any category, delivered or custom, switched on or off. An id that does not exist is the
+* `{category}` of both is the id of any category, a module's or a document category, switched on or off. An id that does not exist is the
   not-found view; so is a user without a right of <<_category_rights>>.
 
 * *New category and the list of definitions have no address of their own.* The first column of the lens *Documents* shows, for
@@ -5399,8 +5400,8 @@ with `at` the commit of the history whose changes are shown. The route comes bef
 [#_category_list]
 === The Categories
 
-`GET /api/v1/admin/categories` lists the seven categories of the mock: the four delivered ones (they ship in the application
-and are read-only) and the three custom ones (`test-note` is on, with an unactivated change; `meeting-minutes` is off and
+`GET /api/v1/admin/categories` lists the seven categories of the mock: the four of the modules (their category definitions
+ship in the application and are read-only) and the three document categories (`test-note` is on, with an unactivated change; `meeting-minutes` is off and
 still holds two documents; `supplier-assessment` is off). The list is shortened to three of them:
 
 [source,json]
@@ -5467,8 +5468,8 @@ those of the draft while the caller has one:
   (`categories/<category>/`, the same layout in the `categories` module and in the configuration repository).
 
 * `draft` is `null` without a draft; `base` is the commit of the active version the draft started from. `history` is the
-  activations of the category, the commits of its files, newest first, at most 20 (the history of a delivered category is
-  empty). A file whose text the server cannot hold (over 256 KiB) is not part of the layout; no document type has one.
+  activations of the category, the commits of its files, newest first, at most 20 (the history of a module's category
+  definition is empty). A file whose text the server cannot hold (over 256 KiB) is not part of the layout; no document type has one.
 
 * The *form that the schema generates* is built by the web app from the text of `<kind>/schema.json` and the catalogue keys of
   the category's messages (`category.<category>.<kind>.field.<path>`), as it is for a document of that category; the request
@@ -5478,7 +5479,7 @@ those of the draft while the caller has one:
 === A New Category and a Copy
 
 `POST /api/v1/admin/categories` is one request for UC-KND-2 (*Copy*) and UC-KND-3 (*New*): with `copyOf` the new category is a
-copy of that category, delivered or custom; without it a blank one with one minimal document type.
+copy of that category, a module's or a document category; without it a blank one with one minimal document type.
 
 [source,json]
 ----
@@ -5498,12 +5499,12 @@ answers `201`
   /api/v1/admin/categories` lists the draft of the caller with `"origin": "custom"`, `"enabled": false`, `"active": null`.
 
 * *The prefix.* Every document type id of a copy gets the new id and a hyphen in front when it does not start with it
-  (`note` of `test-note` becomes `access-review-note`); the files are renamed in step. A copy of a custom category carries
+  (`note` of `test-note` becomes `access-review-note`); the files are renamed in step. A copy of a document category carries
   its repository aliases as they are, so that the problems that follow name the aliases the administrator has to change
   (<<_category_draft>>). A blank category has one document type `<id>-document` whose repository alias is the new id, an alias
   that is not configured yet.
 
-* *Refusals.* `409 ID_TAKEN`: the id is that of a delivered category, of an active custom category, or of a draft of the caller
+* *Refusals.* `409 ID_TAKEN`: the id is that of a module, of an active document category, or of a draft of the caller
   (another person's draft is no one's business until it is activated, `409 ID_TAKEN` again at the activation). `422 VALIDATION`
   `/id` `REQUIRED` or `PATTERN` (the segment pattern `[a-z0-9][a-z0-9-]{0,63}`); `404 NOT_FOUND` for an unknown `copyOf`.
 
@@ -5539,7 +5540,7 @@ answers `200`, with the problems of the check, none for a draft that is in order
 ----
 
 * *What is checked* is the list of UC-KND-1 and UC-KND-3 while typing: every file against its meta-schema, the ids and their
-  clashes with a delivered or another custom category, the repository aliases, the catalogs named by the markers, `requires`,
+  clashes with a module or another document category, the repository aliases, the catalogs named by the markers, `requires`,
   the messages of both languages, the template and the workflow. `line` and `column` are counted from 1; they are `null` for a
   problem of a file as a whole or one across files.
 
@@ -5556,7 +5557,7 @@ answers `200`, with the problems of the check, none for a draft that is in order
   text over 256 KiB `/files/<n>/content` `MAX_LENGTH`.
 
 * *The draft is the caller's own,* as every draft of the library is, and `at` is its identity: the review and the activation
-  carry it. A delivered category answers `409 DELIVERED`: it can be read and copied, never changed.
+  carry it. A module's category answers `409 DELIVERED`: its definition can be read and copied, never changed.
 
 [#_category_preview]
 === The Preview of the Output
@@ -5689,7 +5690,7 @@ The server checks in this order, and the first that applies answers (nothing is 
 
 |`409`
 |`DELIVERED`
-|The category is delivered; copy it
+|The category is a module's; copy it
 
 |`409`
 |`NO_DRAFT`, `NO_CHANGES`
@@ -5707,7 +5708,7 @@ configuration)
 
 |`409`
 |`ID_TAKEN`
-|The id of a new category was taken meanwhile by another activation or by a delivered category
+|The id of a new category was taken meanwhile by another activation or by a module
 
 |`422`
 |`CATEGORY_INVALID`
@@ -6186,7 +6187,7 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 
 The files of the mock must agree with each other and with the earlier steps:
 
-* *The categories* are the four delivered ones and three custom ones. The list of `categories` of the *applied* configuration
+* *The categories* are the four of the modules and three document categories. The list of `categories` of the *applied* configuration
   decides `enabled`: `samm`, `threat-models`, `incident-reports`, `isms` and `test-note` are listed, `meeting-minutes` and
   `supplier-assessment` are not. `documents` is the count of the lists of the earlier steps (SAMM scopes 4 and assessments 6,
   threat models 6, incidents 9, ISMS documents 3, 1, 2 and 2 and risks 8, test notes 9, minutes 2).
@@ -6522,7 +6523,7 @@ schema should carry the field labels instead of the catalogue.
 blocked; the owner may change each one. The bodies are in <<_document_lifecycle_requests>>, the addresses in
 <<_the_generic_documents_lens>>:
 
-. *A generic documents lens* shows the categories without a lens of their own (custom categories, `test-note`): the
+. *A generic documents lens* shows the categories without a lens of their own (document categories, `test-note`): the
   ninth entry of the rail, *Documents*, only while `GET /api/v1/categories` lists a `generic` category. The addresses are
   `/categories`, `/categories/{category}`, `/categories/{category}/new`, `/categories/{category}/{document}` and
   `/categories/{category}/{document}/release`. They differ from the reading of `change-web-3` in the use cases of the
@@ -6601,7 +6602,7 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
   release address, a `release` item (a request) the document's address while the document is in its first state (the
   user submits it there, UC-DOC-8) and the release address once it is in review, as _Release Requests_ states.
 
-. *A switched-off custom category stays readable.* UC-KND-5 keeps the documents of a switched-off category readable
+. *A switched-off document category stays readable.* UC-KND-5 keeps the documents of a switched-off category readable
   through references and the search. `GET /api/v1/categories` therefore lists a switched-off category that still holds
   documents with `"enabled": false` and its document types, so that the web app finds the repository of an address; the
   generic document and revision addresses of it are read-only (no save, no act, no release; the writes answer
@@ -6695,7 +6696,7 @@ a step that declares `stepUp`.
 . *The search of the documents* is part of the command palette (`GET /api/v1/search?q=`): it asks from two characters
   after trimming, 250 milliseconds after the last key, and drops the answer of a text that was left; the hits stand under
   their own group beneath the views, with title, category (the category's own name, or the name of the lens for a
-  delivered category) and state, each a link to the address the server names (an address the app has no view for is not
+  module) and state, each a link to the address the server names (an address the app has no view for is not
   offered); one character shows a hint and no error (`MIN_LENGTH` is no message); an answer of `FORBIDDEN` or any failure
   is a neutral notice that costs the documents only; the search is served while the Git server cannot be reached, so
   nothing in the palette depends on `status.degraded`. Enter opens the first view that matches, else the first document;
@@ -6716,7 +6717,7 @@ a step that declares `stepUp`.
 For the owner: whether the rail may gain a ninth lens, and whether `/categories/{category}` may list documents, given
 that the use cases of the categories name it for the definition (1); whether a refused draft is right, or the draft
 should be written and the errors only advised (10); whether a pending release request belongs in the approvers' Due as
-well (13); whether the release request should carry the reviewed revision now (14); the status `502` of `REJECTED` (15); whether a switched-off custom category keeps readable, read-only generic addresses (21), and whether the release answers `DOCUMENT_RELEASED` for a document released meanwhile (27); whether the Due entry of a release request shows the date of the request, and whether the release view of a released document shows nothing instead of its diff (25); whether the one-line reading of a value in
+well (13); whether the release request should carry the reviewed revision now (14); the status `502` of `REJECTED` (15); whether a switched-off document category keeps readable, read-only generic addresses (21), and whether the release answers `DOCUMENT_RELEASED` for a document released meanwhile (27); whether the Due entry of a release request shows the date of the request, and whether the release view of a released document shows nothing instead of its diff (25); whether the one-line reading of a value in
 the diff of a release (25) may print the pseudonym of a person or the code of an option where the schema no longer describes the field,
 or whether it should read nested rows and sections field by field.
 
@@ -7974,7 +7975,7 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
 
 . *The administration is under `/api/v1/admin/`;* `GET /api/v1/categories` (the categories the documents lens shows, which its row
   announced to extend) and `GET /api/v1/categories/{category}/schema` stay as the form kit and the lifecycle use them. The reads
-  of the administration list every category, off ones and delivered ones included, and answer `403 FORBIDDEN` to a user who
+  of the administration list every category, off ones and those of the modules included, and answer `403 FORBIDDEN` to a user who
   holds neither right. The deletion of a repository has no `admin` in its path: it belongs to the repositories, and its right
   is the one of the directory.
 
@@ -7995,7 +7996,7 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
 . *One request creates a blank category or a copy.* `POST /api/v1/admin/categories` takes `id` and an optional `copyOf`, writes
   nothing to Git and answers the address of the editor; every document type id gets the new id as its prefix, a blank category
   has one document type `<id>-document` on a repository alias that is not configured yet. A copy is allowed of every category,
-  delivered or custom (UC-KND-2).
+  a module's or a document category (UC-KND-2).
 
 . *The problems are codes with a place.* A problem is `{file, line, column, severity, code, detail}`; the codes are those of
   <<_category_draft>>, the texts the catalogue keys `category.problem.<code>`; `error` blocks an activation, `warning` does not.
@@ -8052,8 +8053,8 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   history of their category. The page `at` selects the commit whose diff is shown; an old configuration is not read as a whole,
   because the use case wants the difference to the one before.
 
-. *The switches and the repository entries are the same value.* `categories` (id and `exclude-kinds` per category, delivered
-  and custom, anything not listed is off) and `repositories` are saved with the rest; the form shows the categories with what each
+. *The switches and the repository entries are the same value.* `categories` (id and `exclude-kinds` per category, a module's
+  or a document category, anything not listed is off) and `repositories` are saved with the rest; the form shows the categories with what each
   document type needs and refuses `KIND_REQUIRED`, `UNKNOWN_KIND`, `UNKNOWN_CATEGORY` and `REPOSITORY_NOT_CONFIGURED` in words
   that name both sides. A repository whose remote is missing or not reachable is applied and shows `NOT_YET_SERVED`; the remote is
   not checked at the save.
@@ -8079,8 +8080,8 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
 . *A deleted repository stays in the configuration until it is removed,* shown as `DELETED` with its date in the read of the
   configuration; removing it is a save of the editor. There is no request that removes it from `repositories` on its own.
 
-. *The mock uses a custom `test-note` with an unactivated change, a custom `meeting-minutes` that is off and holds documents, a
-  custom `supplier-assessment` that is off, and four delivered categories,* and the third profile `new-installation` for UC-OPS-1;
+. *The mock uses the document category `test-note` with an unactivated change, `meeting-minutes` that is off and holds documents,
+  `supplier-assessment` that is off, and the categories of the four modules,* and the third profile `new-installation` for UC-OPS-1;
   the rights of a profile are static, so a save that changes the rights of the session does not change what the session lists.
 
 . *An array of scalars inside a row of the configuration is edited in the row.* `rights[].actions` (at least one action) and
@@ -8142,7 +8143,7 @@ UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each o
   appears as soon as the fields can be read*), and a form that fails to draw is caught and told. The output is asked for with *Show
   the output*, keeps the draft first, sends the sample with the document type, and then follows every keep and every change of the
   sample; `TEMPLATE_INVALID` is told with its place, `RENDER_UNAVAILABLE`, `TOO_LARGE` and a document type without an output
-  (`html: null`) in words of their own. A delivered category has the form and no output (it has no draft to render).
+  (`html: null`) in words of their own. A module's category has the form and no output (it has no draft to render).
 
 . *The review of an activation is a page of its own that shares the pieces of the release, not the flow.* `ReleaseFlow` is bound to
   `POST /api/v1/releases`, to the seal and to the words of a release; the activation reads a diff of files, a report of documents
@@ -8170,9 +8171,9 @@ UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each o
   with their place and a link to their file in the editor; `NO_DRAFT`, `NO_CHANGES`, `DELIVERED` and `GIT_UNAVAILABLE` are notices;
   every other refusal is the generic text of its outcome.
 
-. *A delivered category has a review page that only says so.* `/categories/<delivered>/activate` is no not-found view (the category
-  exists); it says that a delivered category cannot be activated, names the copy as the way on, and asks the server for nothing but
-  the definition. A custom category without a draft, or with no change, shows the empty state *Nothing to activate* and a disabled act.
+. *A module's category has a review page that only says so.* `/categories/<module>/activate` is no not-found view (the category
+  exists); it says that a module's category cannot be activated, names the copy as the way on, and asks the server for nothing but
+  the definition. A document category without a draft, or with no change, shows the empty state *Nothing to activate* and a disabled act.
 
 . *The result says what stays off.* After `ACTIVATED` the page shows the commit and the time; with `enabled: false` it says that the
   category stays off until a configuration administrator switches it on, and with `excludedKinds` it names the document types that
@@ -8213,11 +8214,11 @@ UC-KND-2 to UC-KND-4), so that no screen is blocked; the owner may change each o
 
 . *The mock holds what the form preview and the lists read.* `category-admin` answers `GET /api/v1/catalogs/service` and
   `GET /api/v1/directory/persons`, so that *Service* and *Owner* of the preview show their lists; the names of
-  `supplier-assessment` and of its two document types are in the mock's catalogue in both languages (a custom category's names come
+  `supplier-assessment` and of its two document types are in the mock's catalogue in both languages (a document category's names come
   from the server's catalogue, the typed texts of the draft and the active version in the real server).
 
-. *The German of a draft.* A draft is *Entwurf*, kept is *aufbewahrt* (*Aufbewahren und prüfen*), as in the catalogue of the documents; a category that is not
-  delivered is *Selbst angelegt*.
+. *The German of a draft.* A draft is *Entwurf*, kept is *aufbewahrt* (*Aufbewahren und prüfen*), as in the catalogue of the documents; a document category is
+  *Selbst angelegt*.
 
 For the owner, besides the questions of the earlier points: whether the editor should check the draft when it opens, which writes a
 draft that was only read (130: today the check runs with the first keep); whether a gutter of line numbers, or a real code editor,
@@ -8226,7 +8227,7 @@ secondary line under its name, since it is the one identifier a person copies in
 activation should become a variant of the flow of the release, with the seal and the words of a release, instead of a page that
 shares only its pieces (132); whether the confirmation of the documents that would fail should be a control of the page (a box to
 tick before *Activate*) instead of the server-driven question, which costs one request more and asks again after a step-up without
-the note in `sessionStorage` (133, 134); whether the review of a delivered category should be the not-found view (136); and whether a
+the note in `sessionStorage` (133, 134); whether the review of a module's category should be the not-found view (136); and whether a
 configuration administrator, who may do what a category administrator may, is offered the editing acts of a category (the mock
 answers the writes of `config-admin` with `MOCK_NO_ROUTE`, a documented limit of the mock); whether the diff should draw an object
 (the schema of a field that was added) in words, as the kind of value and its options, instead of compact data (141); whether the form
