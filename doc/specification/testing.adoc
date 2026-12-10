@@ -190,7 +190,8 @@ repositories) answers no year and `403 FORBIDDEN` for the rest, `empty` has no y
 `degraded` answers a save, the completion of a stage and a create `503 GIT_UNAVAILABLE` until `recovered`, and `local` has no write
 route; the lens *ISMS*: `workshop`, `read-only`, `degraded` and `local` answer the schema, the register of risks and the generic lists,
 eight risks and eight documents with their revisions, the read of every release (`?at=`, `404` and `422`), the diffs of the release
-view and of the compare page, the gaps of a scope, the drafts of a risk from a gap or a threat (one outcome for each origin) and the Due
+view and of the compare page, the gaps of a scope, the drafts of a risk from a gap or a threat (the built-in handler `risk-draft`
+builds the draft of every origin from the gaps and threat models the scenario answers; a route that lists an origin overrides it) and the Due
 items of the reviews; `workshop` holds `approve` on `isms-register` and `isms-core`, creates a risk or a policy (`risk-created`,
 `isms-document-created`), creates a risk from a gap or a threat (`risk-origin-gap`, `risk-origin-threat`, `risk-origin-not-recorded`
 with `risk-release-transfer-pending` and `409 TRANSFER_PENDING`, and the transfer in the threat model), takes the next number
@@ -222,6 +223,19 @@ compares them with the report fixtures it finds, so a lost report fails and a fu
 test. It cuts each report into its level-2 sections as the web app does, renders every section, and checks both that
 no table or description-list source is left and that the rendering keeps the tables and description lists the source
 holds
+
+|Consistency
+|Every link the web app draws from a mock answer leads to a request the mock answers. `RiskOriginsTest` of `web-mock`
+checks it in every scenario and every state: each gap without a risk and each transferable threat that an answer offers
+must answer its draft (`GET /api/v1/isms/risks/draft?origin=`) with `200`, `403 FORBIDDEN` or one of the documented
+`409 ORIGIN_*` refusals, and the links of the gaps, of an `ORIGIN_HAS_RISK` refusal, of the Due list, of the risk register
+as of a day or a tag, of the threat evaluation and of a transferred threat must answer the read their view makes with `200`
+or `403 FORBIDDEN`. A link it does not map to a read is counted in its reported population, not checked; the class Javadoc
+lists every link class with its outcome. A `404` or `422` that the user meets after following a link the mock itself
+offered is therefore a defect of the scenario, not of the view. The draft request has no server-side integration test
+yet: the owner decided on 2026-12-09 (decision (ag) of PLAN-09) that `RiskOriginsTest` and the end-to-end test of the
+add-risk path (`web-e2e/tests/isms-risks.spec.js`) stand in for it, and the plan that builds the request on the server adds
+that test
 |===
 
 [#AUN-NFR-1]
