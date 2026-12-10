@@ -22,6 +22,7 @@ import {
   THREAT_T02,
   THREAT_T07,
   fillNewRisk,
+  followAddRisk,
   listedRisks,
   loginTo,
   loginToNewRisk,
@@ -1157,6 +1158,23 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     await expect(page.getByTestId('new-document-sheet')).toBeVisible();
   });
 
+  test('Create risk on a gap of another scope opens the form prefilled from that gap, not a page that is not found', async ({
+    page,
+    request,
+  }) => {
+    // The gap sm of the organisation's assessment: no fixed draft of the mock names it, the draft is built from the gap.
+    const gap = 'samm-assessments:assessment/organisation-2026-h1#sm';
+    await useScenario(request, 'workshop');
+    await loginTo(page, '/samm/organisation', 'samm-view');
+    await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('href', newRiskAddress(gap));
+    expect(await followAddRisk(page, page.getByTestId('gap-create-sm'))).toBe('form');
+    await expect(page).toHaveURL(newRiskAddress(gap));
+    await expect(page.getByTestId('not-found-view')).toHaveCount(0);
+    await expect(page.getByTestId('new-risk-origin')).toContainText('A gap of a SAMM scope');
+    await expect(page.getByTestId('new-risk-origin')).toContainText('Strategy and Metrics');
+    await expect(field(page, '/title').getByRole('textbox')).toHaveValue(/.+/);
+  });
+
   test('the link of a gap that has a risk opens that risk', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginTo(page, '/samm/payments', 'samm-view');
@@ -1323,6 +1341,26 @@ test.describe('a new risk from a threat of a threat model (UC-TM-3)', () => {
     expect(created).toHaveLength(1);
     expect(created[0].body.origin).toBe(THREAT_T02);
     await expectNoSeriousViolations(page, 'risk from a threat');
+  });
+
+  test('the transfer of a threat of another model opens the form prefilled from that threat, not a page that is not found', async ({
+    page,
+    request,
+  }) => {
+    // T-01 of the login flow is open with no countermeasure: no fixed draft of the mock names it, the draft is built from it.
+    const threat = 'threat-models:threat-model/identity-provider-login-flow#T-01';
+    await useScenario(request, 'workshop');
+    await loginTo(page, '/threat-models/identity-provider/login-flow', 'threat-models-view');
+    await expect(page.getByTestId('threat-transfer-T-01')).toHaveAttribute(
+      'href',
+      newRiskAddress(threat),
+    );
+    expect(await followAddRisk(page, page.getByTestId('threat-transfer-T-01'))).toBe('form');
+    await expect(page).toHaveURL(newRiskAddress(threat));
+    await expect(page.getByTestId('not-found-view')).toHaveCount(0);
+    await expect(page.getByTestId('new-risk-origin')).toContainText('A threat of a threat model');
+    await expect(page.getByTestId('new-risk-origin')).toContainText('T-01');
+    await expect(field(page, '/title').getByRole('textbox')).toHaveValue(/.+/);
   });
 
   test('after the transfer the threat model names the risk', async ({ page, request }) => {
