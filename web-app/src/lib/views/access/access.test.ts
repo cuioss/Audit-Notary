@@ -61,7 +61,7 @@ describe('LoginView with local test accounts (profile local)', () => {
       screen.getByText('This installation uses local test accounts', { exact: false }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(screen.queryByTestId('user-name')).toBeNull();
+    expect(screen.queryByTestId('user-profile')).toBeNull();
   });
 
   it('logs in and goes to the checked return address', async () => {
