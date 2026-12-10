@@ -47,8 +47,6 @@
 
   /** The pause after the last typed letter before the server is asked. */
   const NARROW_DELAY_MS = 300;
-  /** The most levels of teams a path follows: a guard against a parent chain that loops. */
-  const MAX_DEPTH = 32;
 
   const services = useFormServices();
   const everyone = useLookup(() => services.persons());
@@ -133,7 +131,7 @@
     const names: string[] = [];
     const seen = new Set<string>();
     let current: string | null = id;
-    while (current !== null && !seen.has(current) && names.length < MAX_DEPTH) {
+    while (current !== null && !seen.has(current)) {
       seen.add(current);
       const entry = teamsById.get(current);
       names.unshift(entry?.name ?? current);
