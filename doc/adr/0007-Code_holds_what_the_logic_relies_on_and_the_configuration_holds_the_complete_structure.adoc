@@ -130,22 +130,23 @@ adapted").
   application's next write lists it again, marked off, so the file stays complete. A scalar setting cannot be removed:
   the validation names the missing key. An unknown key is refused.
 * *Update.* A release adapts the configuration as a migration, per release step, from the `application-version` the
-  configuration records (ADR-0006, xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]). A step adds only
-  what it introduces, with its defaults, renames or moves keys, and never adds back what an administrator switched off
-  or removed.
+  configuration records, whichever earlier release wrote it (ADR-0006,
+  xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]). A step adds only what it introduces, with its
+  defaults, renames or moves keys, and never adds back what an administrator switched off or removed.
 * *A changed default.* When a release changes a default it wrote before (a corrected label, a new icon, a better
-  description), the migration merges three ways against the previous release's default: a value still equal to that
-  default takes the new one; a value an administrator changed is kept, and the migration commit's message names it
-  ("kept; the release default changed to …").
+  description), the migration merges three ways, in the step that changes it, against the default that the step's
+  starting release wrote: a value still equal to that default takes the new one; a value an administrator changed is
+  kept, and the migration commit's message names it ("kept; the release default changed to …").
 
 ==== The Migration Mechanism
 
-Each release ships, for each release step since the previous release, a *migration step*: a declarative description
-of what the step adds (with its defaults), renames and moves. Beside the steps it ships the previous release's
-written defaults, the base of the three-way merge. The application applies the steps in order, starting from the
-`application-version` the configuration records, and writes the result of each step as one signed commit in the
-configuration's history, so that every step can be read, compared and reverted on its own (the owner's choice of
-2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
+Each release ships a *migration step* for every release step since the first release: a declarative description of
+what the step adds (with its defaults), renames and moves. Beside the steps it ships the written defaults of each of
+those releases, the base of the three-way merge in the step that starts from it. A configuration written by any
+earlier release can therefore be migrated to the running release: the application applies the steps in order,
+starting from the `application-version` the configuration records, and writes the result of each step as one signed
+commit in the configuration's history, so that every step can be read, compared and reverted on its own (the owner's
+choice of 2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
 
 [#_two_writers]
 === Two Writers
@@ -293,8 +294,8 @@ answers comes from its scenario and data files.
 
 * The configuration grows: every module setting and every entry of a module's lists is written out, also where the
   installation keeps the default.
-* Every release that changes structure ships a migration step and its previous defaults, and the application needs a
-  three-way merge for them.
+* Every release that changes structure ships its migration step and keeps those of every earlier release, together with
+  the written defaults of each release, and the application needs a three-way merge for them.
 * The structure held in code today has to move into the configuration (<<_structure_held_in_code>>).
 * A second writer means the configuration can change without the editor's checks before the commit; the application's
   validation after the fetch is the only check.

@@ -350,8 +350,8 @@ of AUN-AUTH-6; it is no violation.
   version, is signed and is valid, and logs one `WARN` record naming the skipped version and the applied commit.
 * Every version of the application must apply a configuration written by an earlier version, and must migrate it to
   its own: it applies the migration steps its release ships, in order, for each release step from the
-  `application-version` the configuration records to its own, and writes the result of each step as one signed commit
-  (<<_migration>>).
+  `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
+  of each step as one signed commit (<<_migration>>).
 * A commit that a configuration administrator signed and that changes anything outside the configuration's path must
   not be applied: the application stops reading that repository at the last valid commit and logs one `ERROR` record
   naming the commit (<<AUN-CONF-5>>).
@@ -371,14 +371,15 @@ numbers (major, minor, patch); a `-SNAPSHOT` version sorts before its release.
 [#_migration]
 === Migration per Release Step
 
-Each release ships, for each release step since the previous release, a migration step: a declarative description of
-the keys the step adds, with their defaults, and of the keys it renames or moves. Beside the steps it ships the
-defaults the previous release wrote.
+Each release ships a migration step for every release step since the first release: a declarative description of the
+keys the step adds, with their defaults, and of the keys it renames or moves. Beside the steps it ships the defaults
+each of those releases wrote. A configuration written by any earlier release is therefore migrated to the running
+release, the steps applying in order from the `application-version` it records.
 
 * A step adds only what it introduces and never adds back an entry or a part an administrator switched off or removed.
-* A default the release changes is merged three ways against the previous release's default: a value still equal to
-  that default takes the new one; a value an administrator changed is kept, and the commit message of the step names
-  it ("kept; the release default changed to …").
+* A default a release step changes is merged three ways against the default the step's starting release wrote: a value
+  still equal to that default takes the new one; a value an administrator changed is kept, and the commit message of
+  the step names it ("kept; the release default changed to …").
 * Each step is one commit, signed with the commit-signing key, with `application-version` set to the version the step
   leads to; a step that would make the configuration invalid is not written, the last applied configuration stays in
   force, and one `ERROR` record names the step.

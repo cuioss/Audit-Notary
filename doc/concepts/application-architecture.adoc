@@ -166,9 +166,12 @@ Everything else is the policy of the organisation and lives in the *configuratio
   step-up;
 * the person directory provider, the anchor policy, the session lifetimes and the MCP settings.
 
-The repository holds no secret. The application is its only writer: an administrator changes the configuration in the
-web app, the application validates the whole result and saves it as a signed commit, so the history of the
-configuration is a Git history like that of every document. After every fetch the application verifies the signatures
+The repository holds no secret. It has two writers. The usual one is the application: an administrator changes the
+configuration in the web app, the application validates the whole result and saves it as a signed commit. The other is
+a configuration administrator who pushes a commit signed with a key of their own, only under the configuration's path
+(xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
+xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). Either way the history of the configuration is a Git
+history like that of every document. After every fetch the application verifies the signatures
 of the new commits and validates the newest; a valid configuration takes effect at once and as a whole, an invalid or
 unsigned one never, and the last valid one stays. Each configuration records the version of the application that
 saved it; after a rollback the older version goes back to the newest configuration written by a version it knows. The right to administer the configuration comes only from the
