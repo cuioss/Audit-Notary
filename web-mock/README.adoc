@@ -862,7 +862,9 @@ entries in the `cols` list, where an entry such as `3*` stands for three columns
 (https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/[Add columns to a table]); without `cols` the mock
 counts the cells on the first line of the table, where Asciidoctor counts the cells of the first non-empty line (same
 page). The mock also accepts a bare number such as `cols=3`: that is its own extension, which the Asciidoctor pages do
-not describe. A column count or a multiplier above 1,000, and a sum of entries above it, counts as 1,000
+not describe. Empty entries at the end of the `cols` list are dropped, so `cols="1,1,"` is two columns, while an empty
+entry in the middle, as in `cols="1,,1"`, counts as one column; that is the mock's own rule. A column count or a
+multiplier above 1,000, a sum of entries above it and a count of cells on the first line above it count as 1,000
 (`AsciiDocPreview.MAX_COLUMNS`); that is the mock's own bound, not a rule of Asciidoctor, and it keeps any `cols` value
 from failing the render. A row never holds more columns than the table has cells. The cells fill the rows in that
 order.

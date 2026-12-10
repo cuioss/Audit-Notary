@@ -188,14 +188,18 @@ function tableOpening(lines: string[], index: number): number {
  * @param attributes the attribute line of a table, or `''`
  * @param firstLineCells the number of cells on the first line of the table
  * @returns the number of columns: from `cols` (a number, or a list whose entries count one column each or `n*` for n
- *   columns), else the cells of the first line; a count, a multiplier or their sum above `MAX_COLUMNS` counts as it
+ *   columns), else the cells of the first line; empty entries at the end of the list are dropped, as the mock's
+ *   `split(",")` drops them, while an empty entry in the middle counts as one column; a count, a multiplier, their sum
+ *   or the cells of the first line above `MAX_COLUMNS` count as it
  */
 function columnsOf(attributes: string, firstLineCells: number): number {
   const cols = COLS.exec(attributes);
-  if (cols === null) return firstLineCells;
+  if (cols === null) return Math.min(MAX_COLUMNS, firstLineCells);
   const spec = cols[1] !== undefined ? cols[1].trim() : cols[2];
   if (COLUMN_COUNT.test(spec)) return bounded(spec);
-  return spec.split(',').reduce((count, entry) => {
+  const entries = spec.split(',');
+  while (entries.length > 0 && entries[entries.length - 1] === '') entries.pop();
+  return entries.reduce((count, entry) => {
     const multiplier = COLUMN_MULTIPLIER.exec(entry.trim());
     return Math.min(MAX_COLUMNS, count + (multiplier ? bounded(multiplier[1]) : 1));
   }, 0);
@@ -337,9 +341,11 @@ function renderBlock(lines: string[]): string {
  *   `|===` or the end of the source; it may hold blank lines. Each `|` starts a cell, the cell's text is trimmed, and a
  *   line that does not start with `|` continues the last cell. The number of columns comes from `cols` (a list whose
  *   entries count one column each or `n*` for n columns; the mock also accepts a bare number, which the Asciidoctor
- *   pages do not describe), else from the cells on the first line; the cells fill the rows in that order. A column
- *   count or multiplier above `MAX_COLUMNS` (1000), the mock's own bound, counts as `MAX_COLUMNS`, and so does the sum
- *   of the entries; a row never holds more columns than the table has cells. The first row is the header row
+ *   pages do not describe), else from the cells on the first line; the cells fill the rows in that order. By the mock's
+ *   own rule, empty entries at the end of the `cols` list are dropped, so a trailing comma adds no column, while an
+ *   empty entry in the middle counts as one column. A column count or multiplier above `MAX_COLUMNS` (1000), the
+ *   mock's own bound, counts as `MAX_COLUMNS`, and so do the sum of the entries and the count inferred from the cells
+ *   on the first line; a row never holds more columns than the table has cells. The first row is the header row
  *   (`thead`, `th`) when the attribute line sets `options="header"` or `%header`, or when the first line holds every
  *   cell of the first row and a blank line follows it; every other row is a `tbody` row of `td`. In the attribute
  *   line, spaces or tabs may follow the comma before a named attribute, as in `[cols="1,1", options="header"]`.

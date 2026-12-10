@@ -26,9 +26,11 @@ import java.util.regex.Pattern;
  * text is trimmed, and a line that does not start with {@code |} continues the last cell. The number of columns comes
  * from {@code cols} (a list whose entries count one column each or {@code n*} for n columns; the mock also accepts a
  * bare number, which the Asciidoctor pages do not describe), else from the cells on the first line; the cells fill the
- * rows in that order. A column count or multiplier above {@link #MAX_COLUMNS} ({@value #MAX_COLUMNS}), the mock's own
- * bound, counts as
- * {@link #MAX_COLUMNS}, and so does the sum of the entries; a row never holds more columns than the table has cells.
+ * rows in that order. By the mock's own rule, empty entries at the end of the {@code cols} list are dropped, so a
+ * trailing comma adds no column, while an empty entry in the middle counts as one column. A column count or multiplier
+ * above {@link #MAX_COLUMNS} ({@value #MAX_COLUMNS}), the mock's own bound, counts as {@link #MAX_COLUMNS}, and so do
+ * the sum of the entries and the count inferred from the cells on the first line; a row never holds more columns than
+ * the table has cells.
  * The first row is the header row ({@code thead}, {@code th}) when the attribute line sets
  * {@code options="header"} or {@code %header}, or when the first line holds every cell of the first row and a blank
  * line follows it; every other row is a {@code tbody} row of {@code td}. In the attribute line, spaces or tabs may
@@ -210,13 +212,15 @@ final class AsciiDocPreview {
     private static int columns(String attributes, int firstLineCells) {
         Matcher cols = COLS.matcher(attributes);
         if (!cols.find()) {
-            return firstLineCells;
+            return Math.min(MAX_COLUMNS, firstLineCells);
         }
         String spec = cols.group(1) != null ? cols.group(1).strip() : cols.group(2);
         if (COLUMN_COUNT.matcher(spec).matches()) {
             return bounded(spec);
         }
         int count = 0;
+        // The mock's own rule: split(",") drops the trailing empty entries, so a trailing comma adds no column,
+        // while an empty entry in the middle still counts as one.
         for (String entry : spec.split(",")) {
             Matcher multiplier = COLUMN_MULTIPLIER.matcher(entry.strip());
             count = Math.min(MAX_COLUMNS, count + (multiplier.matches() ? bounded(multiplier.group(1)) : 1));

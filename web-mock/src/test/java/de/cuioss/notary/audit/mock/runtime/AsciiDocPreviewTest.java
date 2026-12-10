@@ -154,6 +154,34 @@ class AsciiDocPreviewTest {
     }
 
     @Test
+    @DisplayName("bounds the column count inferred from a first line of 1,001 cells")
+    void shouldBoundTheInferredColumnCount() {
+        assertEquals("<table><tbody><tr>" + "<td>x</td>".repeat(1_000) + "</tr><tr><td>x</td></tr></tbody></table>",
+                AsciiDocPreview.render("|===\n" + "|x".repeat(1_001) + "\n|==="));
+    }
+
+    @Test
+    @DisplayName("keeps a first line of 1,000 cells as one row")
+    void shouldKeepAnInferredColumnCountAtTheBound() {
+        assertEquals("<table><tbody><tr>" + "<td>x</td>".repeat(1_000) + "</tr></tbody></table>",
+                AsciiDocPreview.render("|===\n" + "|x".repeat(1_000) + "\n|==="));
+    }
+
+    @Test
+    @DisplayName("adds no column for an empty entry at the end of the cols list")
+    void shouldDropATrailingEmptyColsEntry() {
+        assertEquals("<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+                AsciiDocPreview.render("[cols=\"1,1,\"]\n|===\n|a |b\n|c |d\n|==="));
+    }
+
+    @Test
+    @DisplayName("counts an empty entry in the middle of the cols list as one column")
+    void shouldCountAnEmptyColsEntryInTheMiddle() {
+        assertEquals("<table><tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table>",
+                AsciiDocPreview.render("[cols=\"1,,1\"]\n|===\n|a |b |c\n|==="));
+    }
+
+    @Test
     @DisplayName("renders the inline marks inside the cells of a row in the shape of the deadlines")
     void shouldRenderInlineMarksInCells() {
         assertEquals("<table><tbody><tr><td>Deadline</td><td>Due</td><td>Status</td><td>Sent</td></tr>"

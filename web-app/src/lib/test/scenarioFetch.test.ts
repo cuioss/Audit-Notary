@@ -477,6 +477,30 @@ describe('scenarioFetch', () => {
         ).toBe('<table><thead><tr><th>a</th><th>b</th></tr></thead></table>');
       });
 
+      it('bounds the column count inferred from a first line of 1,001 cells', () => {
+        expect(renderAsciiDocLikeTheMock(`|===\n${'|x'.repeat(1_001)}\n|===`)).toBe(
+          `<table><tbody><tr>${'<td>x</td>'.repeat(1_000)}</tr><tr><td>x</td></tr></tbody></table>`,
+        );
+      });
+
+      it('keeps a first line of 1,000 cells as one row', () => {
+        expect(renderAsciiDocLikeTheMock(`|===\n${'|x'.repeat(1_000)}\n|===`)).toBe(
+          `<table><tbody><tr>${'<td>x</td>'.repeat(1_000)}</tr></tbody></table>`,
+        );
+      });
+
+      it('adds no column for an empty entry at the end of the cols list', () => {
+        expect(renderAsciiDocLikeTheMock('[cols="1,1,"]\n|===\n|a |b\n|c |d\n|===')).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>',
+        );
+      });
+
+      it('counts an empty entry in the middle of the cols list as one column', () => {
+        expect(renderAsciiDocLikeTheMock('[cols="1,,1"]\n|===\n|a |b |c\n|===')).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table>',
+        );
+      });
+
       it('renders the inline marks inside the cells of a row in the shape of the deadlines', () => {
         expect(
           renderAsciiDocLikeTheMock(
