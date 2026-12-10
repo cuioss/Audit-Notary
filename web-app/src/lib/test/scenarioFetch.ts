@@ -140,8 +140,10 @@ const TABLE_DELIMITER = '|===';
 
 /** A block attribute line; the source is escaped, so its quotes are `&quot;`. */
 const ATTRIBUTES = /^\[.*\]$/;
-const COLS = /(?:^|[[,])cols=(?:&quot;([^&]*)&quot;|(\d+))/;
-const OPTIONS = /(?:^|[[,])(?:options|opts)=&quot;([^&]*)&quot;/;
+const COLS = /(?:^|[[,])[ \t]*cols=(?:&quot;([^&]*)&quot;|(\d+))/;
+const OPTIONS = /(?:^|[[,])[ \t]*(?:options|opts)=&quot;([^&]*)&quot;/;
+/** The mock's own bound on a column count, a column multiplier and their sum, as the mock's `MAX_COLUMNS`. */
+const MAX_COLUMNS = 1000;
 const HEADER_SHORTHAND = /%header(?![\w-])/;
 const COLUMN_COUNT = /^\d+$/;
 const COLUMN_MULTIPLIER = /^(\d+)\*.*$/;
@@ -186,17 +188,27 @@ function tableOpening(lines: string[], index: number): number {
  * @param attributes the attribute line of a table, or `''`
  * @param firstLineCells the number of cells on the first line of the table
  * @returns the number of columns: from `cols` (a number, or a list whose entries count one column each or `n*` for n
- *   columns), else the cells of the first line
+ *   columns), else the cells of the first line; a count, a multiplier or their sum above `MAX_COLUMNS` counts as it
  */
 function columnsOf(attributes: string, firstLineCells: number): number {
   const cols = COLS.exec(attributes);
   if (cols === null) return firstLineCells;
   const spec = cols[1] !== undefined ? cols[1].trim() : cols[2];
-  if (COLUMN_COUNT.test(spec)) return Number.parseInt(spec, 10);
+  if (COLUMN_COUNT.test(spec)) return bounded(spec);
   return spec.split(',').reduce((count, entry) => {
     const multiplier = COLUMN_MULTIPLIER.exec(entry.trim());
-    return count + (multiplier ? Number.parseInt(multiplier[1], 10) : 1);
+    return Math.min(MAX_COLUMNS, count + (multiplier ? bounded(multiplier[1]) : 1));
   }, 0);
+}
+
+/**
+ * @param digits a number of digits
+ * @returns it, at most `MAX_COLUMNS`, as the mock's `bounded`: exact however many digits it has
+ */
+function bounded(digits: string): number {
+  const significant = digits.replace(/^0+/, '');
+  if (significant.length > String(MAX_COLUMNS).length) return MAX_COLUMNS;
+  return significant === '' ? 0 : Math.min(MAX_COLUMNS, Number.parseInt(significant, 10));
 }
 
 /**
@@ -262,8 +274,9 @@ function renderTable(attributes: string, content: string[]): string {
   }
   if (start < cells.length) {
     table += '<tbody>';
-    for (let first = start; first < cells.length; first += columns) {
-      table += renderRow(cells.slice(first, first + columns), 'td');
+    const span = Math.min(columns, cells.length);
+    for (let first = start; first < cells.length; first += span) {
+      table += renderRow(cells.slice(first, first + span), 'td');
     }
     table += '</tbody>';
   }
@@ -324,12 +337,17 @@ function renderBlock(lines: string[]): string {
  *   `|===` or the end of the source; it may hold blank lines. Each `|` starts a cell, the cell's text is trimmed, and a
  *   line that does not start with `|` continues the last cell. The number of columns comes from `cols` (a list whose
  *   entries count one column each or `n*` for n columns; the mock also accepts a bare number, which the Asciidoctor
- *   pages do not describe), else from the cells on the first line; the cells fill the rows in that order. The first row
- *   is the header row (`thead`, `th`) when the attribute line sets `options="header"` or `%header`, or when the first
- *   line holds every cell of the first row and a blank line follows it; every other row is a `tbody` row of `td`.
+ *   pages do not describe), else from the cells on the first line; the cells fill the rows in that order. A column
+ *   count or multiplier above `MAX_COLUMNS` (1000), the mock's own bound, counts as `MAX_COLUMNS`, and so does the sum
+ *   of the entries; a row never holds more columns than the table has cells. The first row is the header row
+ *   (`thead`, `th`) when the attribute line sets `options="header"` or `%header`, or when the first line holds every
+ *   cell of the first row and a blank line follows it; every other row is a `tbody` row of `td`. In the attribute
+ *   line, spaces or tabs may follow the comma before a named attribute, as in `[cols="1,1", options="header"]`.
  *   Checked against https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ (cells, implicit header
- *   row), https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/ (header row) and
- *   https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/ (column count, column multiplier).
+ *   row), https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/ (header row),
+ *   https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/ (column count, column multiplier) and
+ *   https://docs.asciidoctor.org/asciidoc/latest/attributes/element-attributes/ (the space after the comma of an
+ *   attribute list is optional).
  * - Outside a table, blocks are separated by blank lines.
  * - A block whose every line starts with `* ` is a list, one item per line.
  * - A block of one line that starts with `== ` to `====== ` is the heading `h2` to `h6`.
@@ -342,7 +360,8 @@ function renderBlock(lines: string[]): string {
  *
  * Not supported: nested tables, cell and row spans, cell specifiers and styles, the `noheader` and `footer` options,
  * the CSV and DSV table formats and other cell separators, the description list markers `:::`, `::::` and `;;`, nested
- * description lists and horizontal description lists. The only elements the renderer emits are `h2` to `h6`, `div`,
+ * description lists and horizontal description lists. Listing, literal and other delimited blocks are not recognised as
+ * such, so a line `|===` inside one still opens a table. The only elements the renderer emits are `h2` to `h6`, `div`,
  * `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`,
  * none with an attribute.
  *

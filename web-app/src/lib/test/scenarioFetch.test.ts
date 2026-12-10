@@ -451,6 +451,32 @@ describe('scenarioFetch', () => {
         );
       });
 
+      // The attribute list: https://docs.asciidoctor.org/asciidoc/latest/attributes/element-attributes/
+      it.each([
+        '[cols="1,1", options="header"]\n|===\n|Name\n|Role\n|Alex\n|owner\n|===',
+        '[options="header", cols="1,1"]\n|===\n|Name\n|Role\n|Alex\n|owner\n|===',
+      ])('reads cols and options also after a comma and a space: %j', (source) => {
+        expect(renderAsciiDocLikeTheMock(source)).toBe(
+          '<table><thead><tr><th>Name</th><th>Role</th></tr></thead>' +
+            '<tbody><tr><td>Alex</td><td>owner</td></tr></tbody></table>',
+        );
+      });
+
+      it.each([
+        '[cols=99999999999]\n|===\n|a |b\n|===',
+        '[cols="99999999999*,1"]\n|===\n|a |b\n|===',
+      ])('bounds a column count beyond the int range instead of failing: %j', (source) => {
+        expect(renderAsciiDocLikeTheMock(source)).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>',
+        );
+      });
+
+      it('renders a table whose column count is the largest int', () => {
+        expect(
+          renderAsciiDocLikeTheMock('[cols=2147483647,options="header"]\n|===\n|a |b\n|==='),
+        ).toBe('<table><thead><tr><th>a</th><th>b</th></tr></thead></table>');
+      });
+
       it('renders the inline marks inside the cells of a row in the shape of the deadlines', () => {
         expect(
           renderAsciiDocLikeTheMock(

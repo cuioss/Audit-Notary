@@ -119,6 +119,40 @@ class AsciiDocPreviewTest {
                 AsciiDocPreview.render("[cols=\"1,1\"]\n|===\n|a\n|b\n|c |d\n|==="));
     }
 
+    // The attribute list: https://docs.asciidoctor.org/asciidoc/latest/attributes/element-attributes/
+
+    static Stream<String> tablesWithSpacedAttributes() {
+        return Stream.of("[cols=\"1,1\", options=\"header\"]\n|===\n|Name\n|Role\n|Alex\n|owner\n|===",
+                "[options=\"header\", cols=\"1,1\"]\n|===\n|Name\n|Role\n|Alex\n|owner\n|===");
+    }
+
+    @ParameterizedTest
+    @MethodSource("tablesWithSpacedAttributes")
+    @DisplayName("reads cols and options also after a comma and a space")
+    void shouldReadSpacedAttributes(String source) {
+        assertEquals("<table><thead><tr><th>Name</th><th>Role</th></tr></thead>"
+                + "<tbody><tr><td>Alex</td><td>owner</td></tr></tbody></table>",
+                AsciiDocPreview.render(source));
+    }
+
+    static Stream<String> tablesWithHugeColumnCounts() {
+        return Stream.of("[cols=99999999999]\n|===\n|a |b\n|===", "[cols=\"99999999999*,1\"]\n|===\n|a |b\n|===");
+    }
+
+    @ParameterizedTest
+    @MethodSource("tablesWithHugeColumnCounts")
+    @DisplayName("bounds a column count beyond the int range instead of failing")
+    void shouldBoundHugeColumnCounts(String source) {
+        assertEquals("<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>", AsciiDocPreview.render(source));
+    }
+
+    @Test
+    @DisplayName("renders a table whose column count is the largest int")
+    void shouldRenderTheLargestColumnCount() {
+        assertEquals("<table><thead><tr><th>a</th><th>b</th></tr></thead></table>",
+                AsciiDocPreview.render("[cols=2147483647,options=\"header\"]\n|===\n|a |b\n|==="));
+    }
+
     @Test
     @DisplayName("renders the inline marks inside the cells of a row in the shape of the deadlines")
     void shouldRenderInlineMarksInCells() {

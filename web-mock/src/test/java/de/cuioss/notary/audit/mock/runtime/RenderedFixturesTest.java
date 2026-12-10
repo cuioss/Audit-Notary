@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.mock.runtime;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -24,25 +25,29 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Every incident report the mock serves renders without AsciiDoc source in its output: each report is cut into its
- * level-2 sections as the web app cuts it ({@code web-app/src/lib/incidents/report.ts}, {@code reportSections}) and each
- * section is rendered as the handler {@code render-asciidoc} renders it.
+ * Every incident report the mock serves renders without AsciiDoc source in its output and keeps the tables and
+ * description lists its source holds: each report is cut into its level-2 sections as the web app cuts it
+ * ({@code web-app/src/lib/incidents/report.ts}, {@code reportSections}) and each section is rendered as the handler
+ * {@code render-asciidoc} renders it. The expected reports are the ones the scenarios' routes name in a
+ * {@code body_file}, so a lost report fails instead of passing unread.
  */
 @DisplayName("The incident report fixtures as the render-asciidoc handler renders them")
 class RenderedFixturesTest {
 
-    /** The number of report fixtures; a lost fixture fails the count instead of passing unread. */
-    private static final int REPORT_FIXTURES = 14;
-
     private static final ClassLoader CLASS_LOADER = RenderedFixturesTest.class.getClassLoader();
+    private static final Path SCENARIO_DIRECTORY = Path.of("src/main/resources", ScenarioRegistry.FOLDER);
     private static final Path DATA_DIRECTORY = Path.of("src/main/resources", ScenarioRegistry.DATA_FOLDER);
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern REPORT_FILE = Pattern.compile("incident-.+-report\\.json");
@@ -53,6 +58,35 @@ class RenderedFixturesTest {
     private static final Pattern HEADING = Pattern.compile("={2,5} \\S.*");
     /** The marker of a description list term: two colons at the end of a term, before a value or the end of the line. */
     private static final Pattern TERM_MARKER = Pattern.compile("::(\\s|<|$)");
+    /** A description list term line of the source, as the renderer reads it: a term, {@code ::}, a value or nothing. */
+    private static final Pattern TERM_LINE = Pattern.compile("(\\S.*?)::(?:[ \\t]+(.*))?");
+    private static final String TABLE_DELIMITER = "|===";
+    /** A text without inline marks or characters the renderer escapes, so it stands in the HTML as in the source. */
+    private static final Pattern PLAIN = Pattern.compile("[\\p{L}\\p{N} .,:;()/+-]+");
+    private static final String BODY_FILE = "body_file";
+
+    /** What a section's source holds outside a listing, literal, comment or passthrough block; empty texts are none. */
+    private record Structure(boolean table, boolean descriptionList, String firstCell, String firstTerm,
+            String firstValue) {
+    }
+
+    /**
+     * The report files the scenarios name, the authoritative list: every {@code body_file} of a route or a link of a
+     * scenario file that names an incident report.
+     */
+    static List<String> reportRoutes() {
+        SortedSet<String> names = new TreeSet<>();
+        try (Stream<Path> files = Files.list(SCENARIO_DIRECTORY)) {
+            for (Path file : files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith(".json")).toList()) {
+                MAPPER.readTree(file.toFile()).findValues(BODY_FILE).stream().map(JsonNode::asText)
+                        .filter(name -> REPORT_FILE.matcher(name).matches()).forEach(names::add);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return List.copyOf(names);
+    }
 
     /**
      * The report fixtures, listed from the source folder of the data files (the module directory is the working directory
@@ -68,14 +102,16 @@ class RenderedFixturesTest {
     }
 
     @Test
-    @DisplayName("reads every report fixture")
+    @DisplayName("reads exactly the report fixtures the scenarios' routes name")
     void shouldReadEveryReportFixture() {
-        assertEquals(REPORT_FIXTURES, reportFixtures().size(), () -> "report fixtures: " + reportFixtures());
+        List<String> routes = reportRoutes();
+        assertFalse(routes.isEmpty(), "no scenario route names a report");
+        assertEquals(routes, reportFixtures(), "the report files the routes name and the report fixtures");
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("reportFixtures")
-    @DisplayName("renders every section of a report without table or description-list source")
+    @DisplayName("renders every section of a report without table or description-list source and keeps its structure")
     void shouldRenderWithoutSource(String fixture) throws Exception {
         String adoc = MAPPER.readTree(ScenarioRegistry.readDataFile(CLASS_LOADER, fixture).orElseThrow()).path("adoc").asText();
         List<String> sections = reportSections(adoc);
@@ -83,12 +119,73 @@ class RenderedFixturesTest {
         for (String section : sections) {
             String html = AsciiDocPreview.render(section);
             String place = fixture + ", section " + section.lines().findFirst().orElse("") + ": " + html;
-            checks.add(() -> assertFalse(html.contains("|==="), place));
+            checks.add(() -> assertFalse(html.contains(TABLE_DELIMITER), place));
             checks.add(() -> assertFalse(html.contains("[cols="), place));
             checks.add(() -> assertFalse(TERM_MARKER.matcher(html).find(), place));
+            Structure structure = structure(section);
+            if (structure.table()) {
+                checks.add(() -> assertTrue(html.contains("<table>"), "no table: " + place));
+            }
+            if (structure.descriptionList()) {
+                checks.add(() -> assertTrue(html.contains("<dl>"), "no description list: " + place));
+            }
+            if (PLAIN.matcher(structure.firstCell()).matches()) {
+                checks.add(() -> assertTrue(html.contains(">" + structure.firstCell() + "</t"),
+                        "first cell " + structure.firstCell() + " lost: " + place));
+            }
+            if (PLAIN.matcher(structure.firstTerm()).matches()) {
+                checks.add(() -> assertTrue(html.contains("<dt>" + structure.firstTerm() + "</dt>"),
+                        "first term " + structure.firstTerm() + " lost: " + place));
+            }
+            if (PLAIN.matcher(structure.firstValue()).matches()) {
+                checks.add(() -> assertTrue(html.contains("<dd>" + structure.firstValue()),
+                        "first value " + structure.firstValue() + " lost: " + place));
+            }
         }
         assertFalse(sections.isEmpty(), fixture + " has no section");
         assertAll(fixture, checks);
+    }
+
+    /**
+     * Reads what a section's source holds: a table delimiter, a description list term line outside a table, the text
+     * of the first cell and the first term with its value. A line inside a listing, literal, comment or passthrough
+     * block holds nothing.
+     */
+    private static Structure structure(String section) {
+        boolean table = false;
+        boolean descriptionList = false;
+        boolean inTable = false;
+        String firstCell = "";
+        String firstTerm = "";
+        String firstValue = "";
+        String raw = null;
+        for (String line : section.split("\r?\n", -1)) {
+            boolean delimiter = RAW_DELIMITER.matcher(line).matches();
+            if (raw != null) {
+                if (delimiter && line.strip().equals(raw)) {
+                    raw = null;
+                }
+            } else if (delimiter && !inTable) {
+                raw = line.strip();
+            } else if (TABLE_DELIMITER.equals(line.strip())) {
+                table = true;
+                inTable = !inTable;
+            } else if (inTable) {
+                if (firstCell.isEmpty() && line.startsWith("|")) {
+                    firstCell = line.substring(1).split(Pattern.quote("|"), -1)[0].strip();
+                }
+            } else {
+                Matcher term = TERM_LINE.matcher(line);
+                if (term.matches()) {
+                    descriptionList = true;
+                    if (firstTerm.isEmpty()) {
+                        firstTerm = term.group(1).strip();
+                        firstValue = term.group(2) == null ? "" : term.group(2).strip();
+                    }
+                }
+            }
+        }
+        return new Structure(table, descriptionList, firstCell, firstTerm, firstValue);
     }
 
     /**

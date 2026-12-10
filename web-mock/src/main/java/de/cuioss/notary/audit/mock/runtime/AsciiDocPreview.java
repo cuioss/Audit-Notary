@@ -26,12 +26,18 @@ import java.util.regex.Pattern;
  * text is trimmed, and a line that does not start with {@code |} continues the last cell. The number of columns comes
  * from {@code cols} (a list whose entries count one column each or {@code n*} for n columns; the mock also accepts a
  * bare number, which the Asciidoctor pages do not describe), else from the cells on the first line; the cells fill the
- * rows in that order. The first row is the header row ({@code thead}, {@code th}) when the attribute line sets
+ * rows in that order. A column count or multiplier above {@link #MAX_COLUMNS} ({@value #MAX_COLUMNS}), the mock's own
+ * bound, counts as
+ * {@link #MAX_COLUMNS}, and so does the sum of the entries; a row never holds more columns than the table has cells.
+ * The first row is the header row ({@code thead}, {@code th}) when the attribute line sets
  * {@code options="header"} or {@code %header}, or when the first line holds every cell of the first row and a blank
- * line follows it; every other row is a {@code tbody} row of {@code td}. Checked against
+ * line follows it; every other row is a {@code tbody} row of {@code td}. In the attribute line, spaces or tabs may
+ * follow the comma before a named attribute, as in {@code [cols="1,1", options="header"]}. Checked against
  * https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ (cells, implicit header row),
- * https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/ (header row) and
- * https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/ (column count, column multiplier);</li>
+ * https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/ (header row),
+ * https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/ (column count, column multiplier) and
+ * https://docs.asciidoctor.org/asciidoc/latest/attributes/element-attributes/ (the space after the comma of an
+ * attribute list is optional);</li>
  * <li>outside a table, blocks are separated by blank lines;</li>
  * <li>a block whose every line starts with {@code "* "} is a list, one item per line;</li>
  * <li>a block of one line that starts with {@code "== "} to {@code "====== "} is the heading {@code h2} to
@@ -46,7 +52,9 @@ import java.util.regex.Pattern;
  * </ul>
  * Not supported: nested tables, cell and row spans, cell specifiers and styles, the {@code noheader} and
  * {@code footer} options, the CSV and DSV table formats and other cell separators, the description list markers
- * {@code :::}, {@code ::::} and {@code ;;}, nested description lists and horizontal description lists. The only elements
+ * {@code :::}, {@code ::::} and {@code ;;}, nested description lists and horizontal description lists. Listing, literal
+ * and other delimited blocks are not recognised as such, so a line {@code |===} inside one still opens a table. The
+ * only elements
  * the renderer emits are {@code h2} to {@code h6}, {@code div}, {@code p}, {@code br}, {@code strong}, {@code em},
  * {@code code}, {@code ul}, {@code li}, {@code table}, {@code thead}, {@code tbody}, {@code tr}, {@code th}, {@code td},
  * {@code dl}, {@code dt} and {@code dd}, none with an attribute.
@@ -64,8 +72,13 @@ final class AsciiDocPreview {
     private static final String CELL_SEPARATOR = "|";
     /** A block attribute line; the source is escaped, so its quotes are {@code &quot;}. */
     private static final Pattern ATTRIBUTES = Pattern.compile("\\[.*]");
-    private static final Pattern COLS = Pattern.compile("(?:^|[\\[,])cols=(?:&quot;([^&]*)&quot;|(\\d+))");
-    private static final Pattern OPTIONS = Pattern.compile("(?:^|[\\[,])(?:options|opts)=&quot;([^&]*)&quot;");
+    private static final Pattern COLS = Pattern.compile("(?:^|[\\[,])[ \\t]*cols=(?:&quot;([^&]*)&quot;|(\\d+))");
+    private static final Pattern OPTIONS = Pattern
+            .compile("(?:^|[\\[,])[ \\t]*(?:options|opts)=&quot;([^&]*)&quot;");
+    /** The mock's own bound on a column count, a column multiplier and their sum; larger values count as this one. */
+    static final int MAX_COLUMNS = 1_000;
+    /** The number of digits of {@link #MAX_COLUMNS}; a longer number without leading zeros is larger. */
+    private static final int MAX_COLUMNS_DIGITS = String.valueOf(MAX_COLUMNS).length();
     private static final Pattern HEADER_SHORTHAND = Pattern.compile("%header(?![\\w-])");
     private static final Pattern COLUMN_COUNT = Pattern.compile("\\d+");
     private static final Pattern COLUMN_MULTIPLIER = Pattern.compile("(\\d+)\\*.*");
@@ -185,8 +198,9 @@ final class AsciiDocPreview {
         }
         if (start < cells.size()) {
             table.append("<tbody>");
-            for (int first = start; first < cells.size(); first += columns) {
-                table.append(row(cells.subList(first, Math.min(first + columns, cells.size())), "td"));
+            int span = Math.min(columns, cells.size());
+            for (int first = start; first < cells.size(); first += span) {
+                table.append(row(cells.subList(first, Math.min(first + span, cells.size())), "td"));
             }
             table.append("</tbody>");
         }
@@ -200,14 +214,23 @@ final class AsciiDocPreview {
         }
         String spec = cols.group(1) != null ? cols.group(1).strip() : cols.group(2);
         if (COLUMN_COUNT.matcher(spec).matches()) {
-            return Integer.parseInt(spec);
+            return bounded(spec);
         }
         int count = 0;
         for (String entry : spec.split(",")) {
             Matcher multiplier = COLUMN_MULTIPLIER.matcher(entry.strip());
-            count += multiplier.matches() ? Integer.parseInt(multiplier.group(1)) : 1;
+            count = Math.min(MAX_COLUMNS, count + (multiplier.matches() ? bounded(multiplier.group(1)) : 1));
         }
         return count;
+    }
+
+    /** A number of digits, at most {@link #MAX_COLUMNS}; never throws, however many digits it has. */
+    private static int bounded(String digits) {
+        String significant = digits.replaceFirst("^0+", "");
+        if (significant.length() > MAX_COLUMNS_DIGITS) {
+            return MAX_COLUMNS;
+        }
+        return significant.isEmpty() ? 0 : Math.min(MAX_COLUMNS, Integer.parseInt(significant));
     }
 
     private static boolean hasHeaderOption(String attributes) {
