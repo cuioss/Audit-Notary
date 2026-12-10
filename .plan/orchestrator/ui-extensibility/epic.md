@@ -406,6 +406,29 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   - Consequences: PLAN-18 is rewritten as the placement-map ADR; PLAN-01, 02, 03, 05, 09, 12, 14, 15, 16, 17 and 19
     are amended; R6 and R7 are sent to `libraries-iteration-2`'s inbox. No landing and no emit until the owner's word,
     after the owner has read the diff of the specs.
+- 2026-12-10 — **Inbox drain, PLAN-01's twelve candidate lessons** (`dialog-save-shortcut-001` to `-012`), each
+  checked against the lessons store first (18 lessons):
+  - **promoted** — `001` → `2026-12-10-06-001` (deliverable module by `which-module` and the module that declares the
+    verification canonical); `002` → `2026-12-10-06-002` (read-only survey scope against
+    `declared_scope_reconciliation`); `004` → `2026-12-10-06-003` (async save act invalidated at the discard
+    decision); `005` → `2026-12-10-06-004` (changed state from the opening value); `007` → `2026-12-10-06-005`
+    (dialog-level Escape and the close-watcher limit); `009` → `2026-12-10-06-006` (survey the tests of a changed
+    interaction); `010` → `2026-12-10-06-007` (no whole-tree per-task gate on a frontend plan); `012` →
+    `2026-12-10-06-008` (5-execute agent usage per dispatch).
+  - **folded** (dedup, no surface: lessons, not specs) — `003` into `2026-12-10-06-002` (same authoring habit as
+    `002`); `006` into `2026-12-10-06-004` (the second bot on the same line); `008` into `2026-12-10-06-003` (the
+    second round of the same race); `011` into the existing `2026-12-06-19-010` (the ~180 s Bash ceiling, a
+    recurrence; a recurrence section was added to its body).
+  - The three web-app lessons are filed under the local component `audit-notary-design` (the design skill is where
+    the rule lands); the five plan-marshall lessons are filed here with `--allow-foreign-store`, as the earlier
+    plan-marshall lessons of this store were, for the `lessons` verb to route.
+- 2026-12-10 — **PLAN-01 shipped** (#131, `8c9ac49`, inbox `dialog-save-shortcut-013`, complete landing): all five
+  spec deliverables trace; the three-layer read found no blocker and no major. Minors kept in `landings/PLAN-01.md`
+  (no save-key test in a removal question; Return tested on an input; `isComposing` untested; the select +
+  three-Escape window the owner accepted; the Done-when "anywhere in the app" against the shell-less pages, a
+  documented carve-out). `review_body_findings_total` 3 against a re-read 0 is undecidable (all records predate the
+  merge). Sonar was not composed into the manifest (`n/a`). Slot 2 moves on to PLAN-04 (running); PLAN-12's
+  dependency on PLAN-01 is met.
 
 ## Open Defects
 
@@ -425,6 +448,14 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing. (history.md:424-426)
+- **PLAN-04 and the dialog's Escape** (from PLAN-01's landing, L3-4): `Dialog.svelte:200` opens the discard question
+  on any Escape keydown inside a changed dialog and ignores `event.defaultPrevented`. A combobox that closes its list
+  on Escape inside an editor dialog (the person picker) would also open the question. PLAN-04 is running and rebases
+  over `8c9ac49`; check at its landing that Escape on an open list closes only the list. (landings/PLAN-01.md)
+- **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
+  `Dialog.svelte:182-189` and `AppShell.svelte:62-72` and matches `event.key` only (a non-Latin layout is not
+  covered, not shown by reading). PLAN-12's registry takes the key over; check at its outline that it keeps one
+  predicate and decides key against code. (landings/PLAN-01.md)
 - Closed: *Catalog repository* — resolved by decisions (o) and (y): the organisation catalogs live where the placement
   map puts them; PLAN-18 writes the ADR (history.md:416-418).
 
