@@ -480,12 +480,32 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The library's tag, catalog-listing and person-search contract** (libraries-iteration-2 PLAN-18 to PLAN-20 and the
   requirements sent on 2026-12-08): the REST rows of PLAN-02 are `PROVISIONAL` until the library lands them; re-check
   at each landing of those plans and at PLAN-05's outline. (history.md:413-415)
+  **Answered 2026-12-10** (inbox `libraries-iteration-2-001.md`, the library's reply; its statements about the library's
+  own plans are its own and are not checked here): R1 to R5 are all taken, none implemented. R1 (link field restricted
+  to named catalogs) is in the library's PLAN-20, deliverable 5, written down first by its PLAN-18; open before code:
+  the schema keyword's name (this epic uses `x-catalog`), which the library asks its owner. R2 to R5 (per-language name
+  and description, declared order of a catalog's entries, a text criterion in `PersonQuery` and `CatalogQuery` over name
+  and stored initials, sub-teams) are in its PLAN-19, deliverable 6; the plain `name` and id order stay the fallbacks, and
+  `anyMembership` matches the named team only unless `includeSubTeams` widens it along `parent`. The library's order:
+  its PLAN-18, PLAN-22, PLAN-03, PLAN-19, PLAN-20, PLAN-23, PLAN-24; each landing is reported by a further message. Until
+  then the REST rows stay `PROVISIONAL`. Re-check the keyword name at PLAN-05's outline: a name other than `x-catalog`
+  changes every spec of this epic that uses it.
   - [keep: open_item — those plan ids are libraries-iteration-2's; armed until the library lands them]
 - **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
   allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
   the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
   **R7 amended** (2026-12-09, owner "yes"): the rollover — an alias mapped to several repositories by date — and the
   assessment link by ULID, as revision 2 of `audit-notary-ui-extensibility-002.md` in `libraries-iteration-2`'s inbox. (history.md:419-423)
+  **Answered 2026-12-10** (inbox `libraries-iteration-2-001.md`): both are taken, neither decided, neither implemented.
+  R6 is in the library's new PLAN-23 with three owner questions in its first deliverable (the form of the restriction,
+  which changed paths count, the store's reaction); this epic's expectation (the store stops reading at the last good
+  commit, reports the offending commit, an administrator repairs it with a revert) is only the proposal PLAN-23 puts to
+  its owner. R7 is in the library's new PLAN-24 with four owner questions in its first deliverable (whether the old link
+  form is dropped without a transition, the grammar of a nested link and what `#fragment` becomes, how a link resolves
+  across a rollover, what the retention listing returns); the library deletes nothing. The rotation note is the third
+  ADR of the library's PLAN-18 (decision D15). R7 reaches code last. PLAN-18 of this epic keeps marking the dependent
+  parts as open; its rollover ADR waits on the first deliverable of the library's PLAN-24.
+  - [keep: open_item — PLAN-23 and PLAN-24 are libraries-iteration-2's; armed until the library lands them]
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing. (history.md:424-426)
