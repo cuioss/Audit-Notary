@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error -- the file is plain JavaScript that SvelteKit ships without a declaration of its own
 import { get_router_options } from '../../../../node_modules/@sveltejs/kit/src/runtime/client/utils.js';
 import { apiClient } from '../../api/client';
-import type { ConfigurationSaved, DefinitionRow } from '../../api/types';
+import type { ConfigurationSaved, DefinitionRow, JsonObject } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -443,7 +443,7 @@ describe('reading the configuration', () => {
       { id: 'isms', kinds: [{ id: 'policy', requires: [] }] },
       { id: 'incident-reports', kinds: [{ id: 'incident', requires: [] }] },
     ] as unknown as DefinitionRow[];
-    const value = {
+    const value: JsonObject = {
       categories: [
         { id: 'samm' },
         { id: 'threat-models', off: true, 'exclude-kinds': ['model'] },
