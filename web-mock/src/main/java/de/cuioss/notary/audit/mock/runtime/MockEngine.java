@@ -141,7 +141,18 @@ public final class MockEngine implements AutoCloseable {
     private static final int PERSONS_LIMIT = 100;
     private static final String TEAM_PREFIX = "team:";
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
-    private static final Pattern BLANKS = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
+    /**
+     * The blanks of the web app: the white space and the line terminators of ECMAScript, which is what the {@code \s}
+     * of a JavaScript pattern matches (https://tc39.es/ecma262/#sec-white-space, #sec-line-terminators and the
+     * {@code CharacterClassEscape :: s} rule of https://tc39.es/ecma262/#sec-compiletocharset): tab, line feed, vertical
+     * tab, form feed, carriage return, the space, the no-break space, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F,
+     * U+205F, U+3000 and the byte-order mark U+FEFF. Listed out: the {@code \s} of Java reads another set, with or
+     * without {@link Pattern#UNICODE_CHARACTER_CLASS} (the first has ASCII white space only, the second has U+0085 and
+     * lacks U+FEFF, see the "Predefined character classes" and "Unicode support" sections of
+     * https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/regex/Pattern.html).
+     */
+    private static final Pattern BLANKS = Pattern.compile(
+            "[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+");
 
     /** The requests answered during the first login (doc/specification/directory.adoc, AUN-DIR-2). */
     private static final Set<String> FIRST_LOGIN_ALLOWED = Set.of("GET /api/v1/directory/me",
@@ -462,13 +473,9 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * Every run of blanks as one space and none at the ends. A blank is a Unicode white space, as the {@code \s} of
-     * JavaScript reads it (but for the byte-order mark), the no-break space and the em space included. The {@code \s}
-     * of a pattern without {@link Pattern#UNICODE_CHARACTER_CLASS} matches ASCII white space only
-     * (https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/regex/Pattern.html, "Predefined
-     * character classes" and "Unicode support"), and {@link String#strip()} follows
-     * {@link Character#isWhitespace(int)}, which is false for the no-break spaces
-     * (https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Character.html#isWhitespace(int)).
+     * Every run of blanks (see {@link #BLANKS}) as one space and none at the ends: after the replacement only the plain
+     * space is left, which {@link String#strip()} removes
+     * (https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#strip()).
      */
     private static String blanksCollapsed(String text) {
         return BLANKS.matcher(text).replaceAll(" ").strip();

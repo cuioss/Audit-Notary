@@ -41,4 +41,13 @@ class MockEngineInitialsTest {
                 () -> assertEquals("ZM", MockEngine.initials("Zoë Müller")),
                 () -> assertEquals("ZM", MockEngine.initials(" Zoë Müller ")));
     }
+
+    @Test
+    @DisplayName("read the blanks of JavaScript: the byte-order mark separates two words, the next-line control does not")
+    void shouldReadTheBlanksOfJavaScript() {
+        assertAll(
+                () -> assertEquals("ZM", MockEngine.initials("Zoë\uFEFFMüller")),
+                () -> assertEquals("ZM", MockEngine.initials("\uFEFFZoë Müller\uFEFF")),
+                () -> assertEquals("Z", MockEngine.initials("Zoë\u0085Müller")));
+    }
 }
