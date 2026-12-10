@@ -213,7 +213,12 @@ categories (`scenarios/messages/` of `web-mock`)
 
 |Shared fixtures
 |The web unit tests read the scenario files directly, so unit tests, end-to-end tests and manual runs see the same
-data
+data. An AsciiDoc fixture that the mock renders (the built-in handler `render-asciidoc`) must render without AsciiDoc
+source in its output: no table delimiter `\|===`, no `[cols=` attribute line and no description-list marker `::`. A
+fixture that uses a construct the mock does not render is changed, or the construct is added to the mock's renderer
+(`AsciiDocPreview`, its rules in `web-mock/README.adoc`). `RenderedFixturesTest` of `web-mock` checks it for the incident
+reports: it counts the report fixtures, cuts each report into its level-2 sections as the web app does and renders
+every section
 |===
 
 [#AUN-NFR-1]
