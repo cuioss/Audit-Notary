@@ -235,6 +235,13 @@ the focus moved to a new object (its heading, which says it, so nothing is annou
 dark and system themes. The top bar is opaque (`--color-bg-app`, no translucency and no blur), so the contrast pairs that
 `tokens.test.ts` checks hold on it too, whatever the page scrolls under it.
 
+At its end the top bar carries the account. The avatar and the name are one link to the own entry (`/settings/profile`);
+signing out is a separate act beside it. The link is named "Your profile, signed in as" and the name, so the name the person
+sees is part of the name it is announced with (WCAG 2.1 success criterion 2.5.3,
+link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]). While the entry is open, the link is the current page
+(`aria-current="page"`). Below 1024 px the name gives way and the avatar alone is the link; on the phone, 767 px and below,
+it stays in the bar, its target 44 px square from `--target-min`.
+
 == The Forms
 
 The form of a document is generated from its schema (`SchemaForm`, xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4])
