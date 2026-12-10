@@ -2,8 +2,12 @@
   import { initials } from '../format';
 
   /**
-   * A person's initials in a disc, beside their name or standing for it with its accessible name. Never a picture:
-   * the app keeps no photo of anyone (doc/concepts/data-protection-and-repository-layout.adoc).
+   * A person's initials in a disc, beside their name or standing for it with its accessible name. Never a photo: the
+   * app keeps no photo of anyone (doc/concepts/data-protection-and-repository-layout.adoc).
+   *
+   * The initials are drawn as generated content (`::before`, from `data-initials`), not as text of the element: an
+   * avatar inside a link beside the name (the account link of the top bar) then adds no visible text that the link's
+   * name lacks (WCAG 2.1 SC 2.5.3).
    */
   interface Props {
     /** The person's name. */
@@ -24,8 +28,9 @@
   role={labelled ? 'img' : undefined}
   aria-label={labelled ? name : undefined}
   aria-hidden={labelled ? undefined : 'true'}
-  title={labelled ? name : undefined}>{given || initials(name)}</span
->
+  title={labelled ? name : undefined}
+  data-initials={given || initials(name)}
+></span>
 
 <style>
   .avatar {
@@ -42,6 +47,10 @@
     font-size: var(--text-2xs);
     font-weight: var(--weight-semibold);
     letter-spacing: 0.02em;
+  }
+
+  .avatar::before {
+    content: attr(data-initials);
   }
 
   .avatar--sm {

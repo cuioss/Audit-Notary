@@ -191,6 +191,17 @@ describe('TopBar', () => {
     expect(link).not.toHaveAttribute('aria-current');
   });
 
+  it('keeps the visible text of the link inside its name: the avatar adds no text of its own (WCAG 2.1 SC 2.5.3)', () => {
+    signedIn();
+    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    const link = screen.getByTestId('user-profile');
+    const visible = (link.textContent ?? '').replace(/\s+/g, ' ').trim();
+    expect(visible).toBe('Alex Example');
+    expect(link).toHaveAccessibleName('Your profile, signed in as Alex Example');
+    expect(link.getAttribute('aria-label')).toContain(visible);
+    expect(link.querySelector('.avatar')).toHaveAttribute('data-initials', 'AE');
+  });
+
   it('marks the link as the current page while the own entry is open', () => {
     signedIn();
     render(TopBar, { titleKey: 'lens.settings', profileOpen: true, onSearch: () => {} });

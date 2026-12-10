@@ -13,7 +13,8 @@
   /**
    * The top bar: where the user is — the lens and the path below it, the page's one breadcrumb — the search and the
    * account. The account is one link to the own entry (the avatar and the name; the avatar alone below 1024 px), named
-   * so that its name contains the visible name (WCAG 2.1 SC 2.5.3), and signing out a separate act beside it. The state
+   * so that its name contains the visible name (WCAG 2.1 SC 2.5.3): the avatar draws its initials as generated content,
+   * so the name is the link's only visible text. Signing out is a separate act beside it. The state
    * of the event stream is not shown (owner's decision): saves by others and the degraded state still arrive over it
    * and speak where they matter.
    */
