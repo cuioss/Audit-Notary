@@ -127,7 +127,8 @@
 
   .asciidoc__rendered :global(th),
   .asciidoc__rendered :global(td) {
-    min-inline-size: 7ch;
+    /* The minimum counts the padding: seven characters of text and the gap after them. */
+    min-inline-size: calc(7ch + var(--space-2));
     padding-block: var(--space-2);
     padding-inline: 0 var(--space-2);
     border-block-end: 1px solid var(--color-border);
