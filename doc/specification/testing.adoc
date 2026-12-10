@@ -217,8 +217,11 @@ data. An AsciiDoc fixture that the mock renders (the built-in handler `render-as
 source in its output: no table delimiter `\|===`, no `[cols=` attribute line and no description-list marker `::`. A
 fixture that uses a construct the mock does not render is changed, or the construct is added to the mock's renderer
 (`AsciiDocPreview`, its rules in `web-mock/README.adoc`). `RenderedFixturesTest` of `web-mock` checks it for the incident
-reports: it counts the report fixtures, cuts each report into its level-2 sections as the web app does and renders
-every section
+reports. It derives the expected report files from the `body_file` references of the scenarios' report routes and
+compares them with the report fixtures it finds, so a lost report fails and a further report needs no change of the
+test. It cuts each report into its level-2 sections as the web app does, renders every section, and checks both that
+no table or description-list source is left and that the rendering keeps the tables and description lists the source
+holds
 |===
 
 [#AUN-NFR-1]

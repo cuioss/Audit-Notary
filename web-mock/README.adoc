@@ -862,7 +862,14 @@ entries in the `cols` list, where an entry such as `3*` stands for three columns
 (https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/[Add columns to a table]); without `cols` the mock
 counts the cells on the first line of the table, where Asciidoctor counts the cells of the first non-empty line (same
 page). The mock also accepts a bare number such as `cols=3`: that is its own extension, which the Asciidoctor pages do
-not describe. The cells fill the rows in that order.
+not describe. A column count or a multiplier above 1,000, and a sum of entries above it, counts as 1,000
+(`AsciiDocPreview.MAX_COLUMNS`); that is the mock's own bound, not a rule of Asciidoctor, and it keeps any `cols` value
+from failing the render. A row never holds more columns than the table has cells. The cells fill the rows in that
+order.
+* *Attribute line.* In the attribute line, a named attribute may follow the comma after spaces or tabs, so
+`[cols="1,1", options="header"]` and `[options="header", cols="1,1"]` read both attributes. Asciidoctor states that the
+space after the comma separating the entries of an attribute list is optional
+(https://docs.asciidoctor.org/asciidoc/latest/attributes/element-attributes/[Element attributes]).
 * *Header row.* The first row is the header row (`<thead>`, `<th>`) when the attribute line sets `options="header"` or
 its shorthand `%header`
 (https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/[Add a header row to a table]), or when the first
@@ -887,7 +894,8 @@ The only elements the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong
 *What it leaves unsupported.* These are limits of the mock: nested tables, cell and row spans, cell specifiers and
 styles, the options `noheader` and `footer`, the CSV and DSV table formats and other cell separators, the markers
 `:::`, `::::` and `;;` (in Asciidoctor the delimiters of nested description lists, same page as above), nested
-description lists and horizontal description lists. The renderer ignores such a construct or shows its source as
+description lists and horizontal description lists. Listing, literal and other delimited blocks are not recognised as
+such, so a line `|===` inside one still opens a table. The renderer ignores such a construct or shows its source as
 text. An AsciiDoc fixture the mock renders must not use one (`doc/specification/testing.adoc`, AUN-TEST-1,
 _Shared fixtures_): change the fixture, or add the construct to the renderer.
 
