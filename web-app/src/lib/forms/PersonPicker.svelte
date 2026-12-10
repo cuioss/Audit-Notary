@@ -255,7 +255,7 @@
   /** The number of persons offered, each counted once however many teams they stand under. */
   let count = $derived(new Set(rows.map((row) => row.person.pseudonym)).size);
 
-  let held = $derived(typeof value === 'string' && value !== '' ? value : '');
+  let held = $derived(value ?? '');
   /**
    * The person last chosen from the list, as the list answered it. A choice ends the narrowing, and a cut-off list may not
    * hold the person a narrowed answer offered: the chosen person stays known all the same, without a reading of its own.

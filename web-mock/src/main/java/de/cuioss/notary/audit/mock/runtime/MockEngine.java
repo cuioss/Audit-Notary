@@ -456,7 +456,7 @@ public final class MockEngine implements AutoCloseable {
      */
     static String initials(String name) {
         String[] words = blanksCollapsed(name).split(" ");
-        if (words.length == 0 || words[0].isEmpty()) {
+        if (words[0].isEmpty()) {
             return "";
         }
         String first = words[0].substring(0, words[0].offsetByCodePoints(0, 1));
