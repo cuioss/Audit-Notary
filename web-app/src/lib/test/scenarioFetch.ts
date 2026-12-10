@@ -322,13 +322,14 @@ function renderBlock(lines: string[]): string {
  *
  * - A table is a line `|===`, optionally preceded by an attribute line such as `[cols="1,3"]`, up to the next line
  *   `|===` or the end of the source; it may hold blank lines. Each `|` starts a cell, the cell's text is trimmed, and a
- *   line that does not start with `|` continues the last cell. The number of columns comes from `cols` (a number, or a
- *   list whose entries count one column each or `n*` for n columns), else from the cells on the first line; the cells
- *   fill the rows in that order. The first row is the header row (`thead`, `th`) when the attribute line sets
- *   `options="header"` or `%header`, or when the first line holds every cell of the first row and a blank line follows
- *   it; every other row is a `tbody` row of `td`. Checked against
- *   https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ and
- *   https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/.
+ *   line that does not start with `|` continues the last cell. The number of columns comes from `cols` (a list whose
+ *   entries count one column each or `n*` for n columns; the mock also accepts a bare number, which the Asciidoctor
+ *   pages do not describe), else from the cells on the first line; the cells fill the rows in that order. The first row
+ *   is the header row (`thead`, `th`) when the attribute line sets `options="header"` or `%header`, or when the first
+ *   line holds every cell of the first row and a blank line follows it; every other row is a `tbody` row of `td`.
+ *   Checked against https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ (cells, implicit header
+ *   row), https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/ (header row) and
+ *   https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/ (column count, column multiplier).
  * - Outside a table, blocks are separated by blank lines.
  * - A block whose every line starts with `* ` is a list, one item per line.
  * - A block of one line that starts with `== ` to `====== ` is the heading `h2` to `h6`.

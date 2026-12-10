@@ -24,12 +24,14 @@ import java.util.regex.Pattern;
  * <li>a table is a line {@code |===}, optionally preceded by an attribute line such as {@code [cols="1,3"]}, up to the
  * next line {@code |===} or the end of the source; it may hold blank lines. Each {@code |} starts a cell, the cell's
  * text is trimmed, and a line that does not start with {@code |} continues the last cell. The number of columns comes
- * from {@code cols} (a number, or a list whose entries count one column each or {@code n*} for n columns), else from
- * the cells on the first line; the cells fill the rows in that order. The first row is the header row ({@code thead},
- * {@code th}) when the attribute line sets {@code options="header"} or {@code %header}, or when the first line holds
- * every cell of the first row and a blank line follows it; every other row is a {@code tbody} row of {@code td}. Checked
- * against https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ and
- * https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/;</li>
+ * from {@code cols} (a list whose entries count one column each or {@code n*} for n columns; the mock also accepts a
+ * bare number, which the Asciidoctor pages do not describe), else from the cells on the first line; the cells fill the
+ * rows in that order. The first row is the header row ({@code thead}, {@code th}) when the attribute line sets
+ * {@code options="header"} or {@code %header}, or when the first line holds every cell of the first row and a blank
+ * line follows it; every other row is a {@code tbody} row of {@code td}. Checked against
+ * https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/ (cells, implicit header row),
+ * https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/ (header row) and
+ * https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/ (column count, column multiplier);</li>
  * <li>outside a table, blocks are separated by blank lines;</li>
  * <li>a block whose every line starts with {@code "* "} is a list, one item per line;</li>
  * <li>a block of one line that starts with {@code "== "} to {@code "====== "} is the heading {@code h2} to
