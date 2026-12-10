@@ -79,7 +79,6 @@
    * @param again whether the person asked to read again after a failed read
    */
   async function read(again = false) {
-    if (reading) return;
     reading = true;
     try {
       const [me, lists] = await Promise.all([apiClient.getDirectoryMe(), loadTeamsAndRoles()]);
