@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * The initials of a name as the person list derives them (doc/specification/rest-api.adoc, the row of
@@ -49,5 +50,14 @@ class MockEngineInitialsTest {
                 () -> assertEquals("ZM", MockEngine.initials("Zoë\uFEFFMüller")),
                 () -> assertEquals("ZM", MockEngine.initials("\uFEFFZoë Müller\uFEFF")),
                 () -> assertEquals("Z", MockEngine.initials("Zoë\u0085Müller")));
+    }
+
+    @Test
+    @DisplayName("keep the control characters U+001C to U+001F as part of the word, as the web app does")
+    void shouldKeepControlCharactersInTheWord() {
+        assertAll(
+                () -> assertNotEquals("ZM", MockEngine.initials("\u001CZoë Müller\u001C")),
+                () -> assertEquals("\u001CM", MockEngine.initials("\u001CZoë Müller\u001C")),
+                () -> assertEquals("ZM", MockEngine.initials(" Zoë Müller ")));
     }
 }

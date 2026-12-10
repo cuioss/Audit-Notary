@@ -82,6 +82,21 @@ class DirectoryPersonsHandlerTest {
     }
 
     @Test
+    @DisplayName("keeps the control characters U+001C to U+001F in q and in team: they are no blanks of the web app")
+    void shouldKeepControlCharactersAtTheEnds() {
+        var payments = names("?team=payments");
+        assertAll(
+                () -> assertEquals(List.of(), names("?q=%1Chaas%1C")),
+                () -> assertEquals(List.of(), names("?q=%1Chaas")),
+                () -> assertEquals(List.of(), names("?q=haas%1F")),
+                () -> assertEquals(List.of("Mira Haas"), names("?q=%20haas%20")),
+                () -> assertEquals(List.of("Mira Haas"), names("?q=%C2%A0haas%C2%A0")),
+                () -> assertEquals(List.of(), names("?team=%1Cpayments%1C")),
+                () -> assertEquals(payments, names("?team=%20payments%20")),
+                () -> assertEquals(payments, names("?team=%C2%A0payments%C2%A0")));
+    }
+
+    @Test
     @DisplayName("keeps the persons whose initials start with q, in any case")
     void shouldMatchByInitials() {
         assertAll(

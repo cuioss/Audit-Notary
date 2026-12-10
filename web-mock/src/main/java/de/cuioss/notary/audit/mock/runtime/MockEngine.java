@@ -154,6 +154,10 @@ public final class MockEngine implements AutoCloseable {
     private static final Pattern BLANKS = Pattern.compile(
             "[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+");
 
+    /** The blanks (see {@link #BLANKS}) at the start and at the end of a text. */
+    private static final Pattern BLANKS_AT_ENDS = Pattern.compile("^(?:" + BLANKS.pattern() + ")|(?:" + BLANKS.pattern()
+            + ")$");
+
     /** The requests answered during the first login (doc/specification/directory.adoc, AUN-DIR-2). */
     private static final Set<String> FIRST_LOGIN_ALLOWED = Set.of("GET /api/v1/directory/me",
             "PUT /api/v1/directory/me", "GET /api/v1/catalogs/team", "GET /api/v1/catalogs/role",
@@ -380,7 +384,7 @@ public final class MockEngine implements AutoCloseable {
     private MockResponse directoryPersons(MockRequest request, JsonNode data) {
         String text = request.queryParameter("q").map(MockEngine::folded).filter(value -> !value.isEmpty())
                 .orElse(null);
-        String team = request.queryParameter("team").map(String::strip).filter(value -> !value.isEmpty())
+        String team = request.queryParameter("team").map(MockEngine::blanksTrimmed).filter(value -> !value.isEmpty())
                 .orElse(null);
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
         List<JsonNode> hits = new ArrayList<>();
@@ -473,12 +477,27 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * Every run of blanks (see {@link #BLANKS}) as one space and none at the ends: after the replacement only the plain
-     * space is left, which {@link String#strip()} removes
-     * (https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#strip()).
+     * Every run of blanks (see {@link #BLANKS}) as one space and none at the ends. The ends are cut by hand and not with
+     * {@link String#strip()}: it removes every code point that {@link Character#isWhitespace(int)} accepts, and that
+     * includes U+001C to U+001F, which are no blanks of the web app (they are not in the white space of ECMAScript,
+     * see {@link #BLANKS}). After the replacement a run of blanks is exactly one plain space, so at most one space is
+     * left at each end. Sources: https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#strip()
+     * and https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Character.html#isWhitespace(int).
      */
     private static String blanksCollapsed(String text) {
-        return BLANKS.matcher(text).replaceAll(" ").strip();
+        String collapsed = BLANKS.matcher(text).replaceAll(" ");
+        int start = collapsed.startsWith(" ") ? 1 : 0;
+        int end = collapsed.length() > start && collapsed.endsWith(" ") ? collapsed.length() - 1 : collapsed.length();
+        return collapsed.substring(start, end);
+    }
+
+    /**
+     * The text without the blanks (see {@link #BLANKS}) at its ends and otherwise as it is, as the {@code trim()} of
+     * JavaScript does it in the web app's test fake ({@code scenarioFetch.ts}): the inner blanks stay, and a control
+     * character such as U+001C is no blank.
+     */
+    private static String blanksTrimmed(String text) {
+        return BLANKS_AT_ENDS.matcher(text).replaceAll("");
     }
 
     /**
