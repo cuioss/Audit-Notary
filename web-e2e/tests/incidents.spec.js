@@ -1805,6 +1805,28 @@ test.describe('the report preview (UC-IR-3, AUN-IR-1)', () => {
     await expect(page.getByTestId('report-preview')).toHaveCount(0);
   });
 
+  test('draws the tables of the report as tables, not as their AsciiDoc source', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToSheet(page, PHISHING);
+    await page.getByTestId('report-toggle').click();
+    const preview = page.getByTestId('report-preview');
+    await expect(preview).toBeVisible();
+    const sections = page.getByTestId('report-section');
+    await expect(sections).toHaveCount(8);
+    // The summary is a table of two columns, and its first row says the state of the incident.
+    const summary = sections.nth(0).getByRole('table');
+    await expect(summary).toHaveCount(1);
+    await expect(summary.getByRole('row').first().locator('th, td')).toHaveText(['State', 'draft']);
+    // The deadlines are a table of their own.
+    await expect(sections.nth(2).getByRole('table')).toHaveCount(1);
+    // Nothing of the source of a table is left in the text of the preview.
+    await expect(preview).not.toContainText('|===');
+    await expect(preview).not.toContainText('[cols=');
+  });
+
   test('the report of a released incident is the one the release committed', async ({
     page,
     request,

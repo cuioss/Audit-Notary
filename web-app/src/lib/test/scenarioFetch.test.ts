@@ -413,6 +413,134 @@ describe('scenarioFetch', () => {
       );
     });
 
+    it('renders a blank source as nothing', () => {
+      expect(renderAsciiDocLikeTheMock('  \n\n \n')).toBe('');
+    });
+
+    // The cases below repeat AsciiDocPreviewTest (web-mock) with the same source and the same expected HTML, so the
+    // twin and the mock's renderer are pinned to one expectation.
+    // The table syntax: https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/
+    // The header row: https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/
+    describe('tables', () => {
+      it('renders a table whose first row is not followed by a blank line without a header row', () => {
+        expect(
+          renderAsciiDocLikeTheMock('[cols="1,3"]\n|===\n|State |draft\n|Severity |high\n|==='),
+        ).toBe(
+          '<table><tbody><tr><td>State</td><td>draft</td></tr><tr><td>Severity</td><td>high</td></tr>' +
+            '</tbody></table>',
+        );
+      });
+
+      it.each([
+        '|===\n|Name |Role\n\n|Alex |owner\n|===',
+        '[options="header"]\n|===\n|Name |Role\n|Alex |owner\n|===',
+        '[%header,cols="1,1"]\n|===\n|Name |Role\n|Alex |owner\n|===',
+      ])(
+        'renders the first row as the header row when a blank line follows it or the header option is set: %j',
+        (source) => {
+          expect(renderAsciiDocLikeTheMock(source)).toBe(
+            '<table><thead><tr><th>Name</th><th>Role</th></tr></thead>' +
+              '<tbody><tr><td>Alex</td><td>owner</td></tr></tbody></table>',
+          );
+        },
+      );
+
+      it('takes the number of columns from cols, so the cells of one row may stand on several lines', () => {
+        expect(renderAsciiDocLikeTheMock('[cols="1,1"]\n|===\n|a\n|b\n|c |d\n|===')).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>',
+        );
+      });
+
+      // The attribute list: https://docs.asciidoctor.org/asciidoc/latest/attributes/element-attributes/
+      it.each([
+        '[cols="1,1", options="header"]\n|===\n|Name\n|Role\n|Alex\n|owner\n|===',
+        '[options="header", cols="1,1"]\n|===\n|Name\n|Role\n|Alex\n|owner\n|===',
+      ])('reads cols and options also after a comma and a space: %j', (source) => {
+        expect(renderAsciiDocLikeTheMock(source)).toBe(
+          '<table><thead><tr><th>Name</th><th>Role</th></tr></thead>' +
+            '<tbody><tr><td>Alex</td><td>owner</td></tr></tbody></table>',
+        );
+      });
+
+      it.each([
+        '[cols=99999999999]\n|===\n|a |b\n|===',
+        '[cols="99999999999*,1"]\n|===\n|a |b\n|===',
+      ])('bounds a column count beyond the int range instead of failing: %j', (source) => {
+        expect(renderAsciiDocLikeTheMock(source)).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>',
+        );
+      });
+
+      it('renders a table whose column count is the largest int', () => {
+        expect(
+          renderAsciiDocLikeTheMock('[cols=2147483647,options="header"]\n|===\n|a |b\n|==='),
+        ).toBe('<table><thead><tr><th>a</th><th>b</th></tr></thead></table>');
+      });
+
+      it('bounds the column count inferred from a first line of 1,001 cells', () => {
+        expect(renderAsciiDocLikeTheMock(`|===\n${'|x'.repeat(1_001)}\n|===`)).toBe(
+          `<table><tbody><tr>${'<td>x</td>'.repeat(1_000)}</tr><tr><td>x</td></tr></tbody></table>`,
+        );
+      });
+
+      it('keeps a first line of 1,000 cells as one row', () => {
+        expect(renderAsciiDocLikeTheMock(`|===\n${'|x'.repeat(1_000)}\n|===`)).toBe(
+          `<table><tbody><tr>${'<td>x</td>'.repeat(1_000)}</tr></tbody></table>`,
+        );
+      });
+
+      it('adds no column for an empty entry at the end of the cols list', () => {
+        expect(renderAsciiDocLikeTheMock('[cols="1,1,"]\n|===\n|a |b\n|c |d\n|===')).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>',
+        );
+      });
+
+      it('counts an empty entry in the middle of the cols list as one column', () => {
+        expect(renderAsciiDocLikeTheMock('[cols="1,,1"]\n|===\n|a |b |c\n|===')).toBe(
+          '<table><tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table>',
+        );
+      });
+
+      it('renders the inline marks inside the cells of a row in the shape of the deadlines', () => {
+        expect(
+          renderAsciiDocLikeTheMock(
+            '[cols="3,2,1,2"]\n|===\n|Deadline |Due |Status |Sent\n' +
+              '|NIS2 incident notification |2026-11-22T07:40:00Z |*MISSED* |2026-11-22T10:20:00Z\n|===',
+          ),
+        ).toBe(
+          '<table><tbody><tr><td>Deadline</td><td>Due</td><td>Status</td><td>Sent</td></tr>' +
+            '<tr><td>NIS2 incident notification</td><td>2026-11-22T07:40:00Z</td><td><strong>MISSED</strong></td>' +
+            '<td>2026-11-22T10:20:00Z</td></tr></tbody></table>',
+        );
+      });
+
+      it('escapes the text of a cell as everything else', () => {
+        expect(renderAsciiDocLikeTheMock('|===\n|<b> |a & b\n|===')).toBe(
+          '<table><tbody><tr><td>&lt;b&gt;</td><td>a &amp; b</td></tr></tbody></table>',
+        );
+      });
+    });
+
+    // The description list syntax: https://docs.asciidoctor.org/asciidoc/latest/lists/description/
+    describe('description lists', () => {
+      it('renders lines of a term and a value as a description list', () => {
+        expect(renderAsciiDocLikeTheMock('Severity:: high\nTickets:: SEC-2210')).toBe(
+          '<dl><dt>Severity</dt><dd>high</dd><dt>Tickets</dt><dd>SEC-2210</dd></dl>',
+        );
+      });
+
+      it('renders the star lines below a term as a list inside its value, in the shape of the response', () => {
+        expect(
+          renderAsciiDocLikeTheMock(
+            'Actions::\n* Kind: containment; Done: _yes_\n* Kind: recovery; Done: no',
+          ),
+        ).toBe(
+          '<dl><dt>Actions</dt><dd><ul><li>Kind: containment; Done: <em>yes</em></li>' +
+            '<li>Kind: recovery; Done: no</li></ul></dd></dl>',
+        );
+      });
+    });
+
     it('refuses a body without source, a source that is no string, and one over 65,536 bytes', async () => {
       const scenario = scenarioFetch('workshop');
       const required = {
