@@ -5810,7 +5810,8 @@ a repository may be added in the same edit, and the server decides.
         "required": ["id"],
         "properties": {
           "id": {"type": "string", "enum": ["<category ids>"]},
-          "exclude-kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<document type ids>"]}}
+          "exclude-kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<document type ids>"]}},
+          "off": {"type": "boolean"}
         },
         "additionalProperties": false
       }
@@ -8053,8 +8054,10 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   history of their category. The page `at` selects the commit whose diff is shown; an old configuration is not read as a whole,
   because the use case wants the difference to the one before.
 
-. *The switches and the repository entries are the same value.* `categories` (id and `exclude-kinds` per category, a module's
-  or a document category, anything not listed is off) and `repositories` are saved with the rest; the form shows the categories with what each
+. *The switches and the repository entries are the same value.* `categories` (id, `exclude-kinds` and `off` per category, a
+  module's or a document category) and `repositories` are saved with the rest. A category that is switched off stays in the
+  saved value, marked `"off": true`, so that the file stays complete (AUN-CONF-5); a category left out of the value is off as
+  well, and the next save lists it again, marked off. The member `off` is provisional like the rest of the body. The form shows the categories with what each
   document type needs and refuses `KIND_REQUIRED`, `UNKNOWN_KIND`, `UNKNOWN_CATEGORY` and `REPOSITORY_NOT_CONFIGURED` in words
   that name both sides. A repository whose remote is missing or not reachable is applied and shows `NOT_YET_SERVED`; the remote is
   not checked at the save.

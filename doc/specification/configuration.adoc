@@ -94,7 +94,10 @@ takes. The right `administer-configuration` is not among them: it comes only fro
 |List of the enabled modules (`samm`, `threat-models`, `incident-reports`, `isms`); their behaviour comes from
 their category definitions in the Maven module `categories` and the named extension points
 (xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); the document categories under `categories/` and the switch
-per document type are the change xref:../use-cases/09-categories.adoc#change-conf-1[UC-KND, AUN-CONF-1]
+per document type are the change xref:../use-cases/09-categories.adoc#change-conf-1[UC-KND, AUN-CONF-1]. A category
+that is switched off stays in the list, marked off (`off: true`), so that the file stays complete (<<AUN-CONF-5>>); the
+editor's value carries the same member (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the
+Shape of the Form])
 
 |`step-up`
 |no
