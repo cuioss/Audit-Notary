@@ -119,6 +119,9 @@
                 "<document type ids>"
               ]
             }
+          },
+          "off": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

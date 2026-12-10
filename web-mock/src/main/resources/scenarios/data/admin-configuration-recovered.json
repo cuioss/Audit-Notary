@@ -204,6 +204,9 @@
                   "risk"
                 ]
               }
+            },
+            "off": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false
