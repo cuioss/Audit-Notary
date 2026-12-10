@@ -49,6 +49,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -151,12 +152,14 @@ public final class MockEngine implements AutoCloseable {
      * lacks U+FEFF, see the "Predefined character classes" and "Unicode support" sections of
      * https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/regex/Pattern.html).
      */
-    private static final Pattern BLANKS = Pattern.compile(
-            "[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+");
+    private static final String BLANK_CLASS =
+            "[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]";
 
-    /** The blanks (see {@link #BLANKS}) at the start and at the end of a text. */
-    private static final Pattern BLANKS_AT_ENDS = Pattern.compile("^(?:" + BLANKS.pattern() + ")|(?:" + BLANKS.pattern()
-            + ")$");
+    /** One blank of the web app (see {@link #BLANK_CLASS}). */
+    private static final Pattern BLANK = Pattern.compile(BLANK_CLASS);
+
+    /** A run of blanks of the web app (see {@link #BLANK_CLASS}). */
+    private static final Pattern BLANKS = Pattern.compile(BLANK_CLASS + "+");
 
     /** The requests answered during the first login (doc/specification/directory.adoc, AUN-DIR-2). */
     private static final Set<String> FIRST_LOGIN_ALLOWED = Set.of("GET /api/v1/directory/me",
@@ -494,10 +497,21 @@ public final class MockEngine implements AutoCloseable {
     /**
      * The text without the blanks (see {@link #BLANKS}) at its ends and otherwise as it is, as the {@code trim()} of
      * JavaScript does it in the web app's test fake ({@code scenarioFetch.ts}): the inner blanks stay, and a control
-     * character such as U+001C is no blank.
+     * character such as U+001C is no blank. Both ends are cut by one linear scan each: a pattern anchored at the end
+     * of the text is tried from every position of an inner run of blanks, which takes time quadratic in the length of
+     * the run, and the text is a query parameter of the request.
      */
     private static String blanksTrimmed(String text) {
-        return BLANKS_AT_ENDS.matcher(text).replaceAll("");
+        Matcher blank = BLANK.matcher(text);
+        int start = 0;
+        int end = text.length();
+        while (start < end && blank.region(start, start + 1).matches()) {
+            start++;
+        }
+        while (end > start && blank.region(end - 1, end).matches()) {
+            end--;
+        }
+        return text.substring(start, end);
     }
 
     /**

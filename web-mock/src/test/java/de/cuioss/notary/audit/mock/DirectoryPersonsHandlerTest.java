@@ -97,6 +97,18 @@ class DirectoryPersonsHandlerTest {
     }
 
     @Test
+    @DisplayName("trims the blanks of team at both ends however long the runs are and keeps the inner ones")
+    void shouldTrimLongRunsOfBlanksInTeam() {
+        String blanks = "%20".repeat(2_000);
+        var payments = names("?team=payments");
+        assertAll(
+                () -> assertEquals(payments, names("?team=" + blanks + "payments" + blanks)),
+                () -> assertEquals(List.of(), names("?team=pay" + blanks + "ments")),
+                () -> assertEquals(List.of(), names("?team=pay" + blanks + "ments" + blanks)),
+                () -> assertEquals(names(""), names("?team=" + blanks)));
+    }
+
+    @Test
     @DisplayName("keeps the persons whose initials start with q, in any case")
     void shouldMatchByInitials() {
         assertAll(
