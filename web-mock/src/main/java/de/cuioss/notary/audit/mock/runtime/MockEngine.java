@@ -44,6 +44,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -372,10 +373,15 @@ public final class MockEngine implements AutoCloseable {
             case SEARCH_DOCUMENTS -> searchDocuments(request, route.body());
             case CATALOG_ENTRY -> catalogEntry(request, route.body(), captures.getOrDefault("id", ""));
             case DIRECTORY_PERSONS -> directoryPersons(request, route.body());
+            case RISK_DRAFT -> {
+                var draft = RiskDraft.draft(request.queryParameter("origin").orElse(null), new CurrentAnswers());
+                yield json(draft.status(), draft.body());
+            }
         };
     }
 
     /**
+<<<<<<< HEAD
      * {@code GET /api/v1/directory/persons?q=<text>&team=<id>} over its data file
      * {@code {"teams": [{"id", "parent", "retired"}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of
      * the request): {@code q} keeps the persons whose name contains the text or whose initials start with it, upper
@@ -512,6 +518,47 @@ public final class MockEngine implements AutoCloseable {
             end--;
         }
         return text.substring(start, end);
+    }
+
+    /**
+     * What the handler {@code risk-draft} reads: the {@code GET} answers of the current state and the scenario, chosen as a
+     * request without query would choose them, and only those the user's rights let answer.
+     */
+    private final class CurrentAnswers implements RiskDraft.Answers {
+
+        @Override
+        public Optional<JsonNode> read(String path) {
+            return scenario.match(state, GET, path, Map.of()).filter(match -> permitted(match.route().requires()))
+                    .flatMap(match -> {
+                        var route = match.route();
+                        if (route.handler() == null) {
+                            return route.status() == 200 ? Optional.of(route.body()) : Optional.empty();
+                        }
+                        if (route.handler() == Handler.CATALOG_ENTRY) {
+                            String id = match.captures().getOrDefault("id", "");
+                            for (var entry : route.body().path("entries")) {
+                                if (id.equals(entry.path("id").asText())) {
+                                    return Optional.of(entry);
+                                }
+                            }
+                        }
+                        return Optional.empty();
+                    });
+        }
+
+        @Override
+        public List<String> paths(Pattern pattern) {
+            var paths = new TreeSet<String>();
+            String prefix = GET + " ";
+            for (var keys : List.of(state.routes().keySet(), scenario.routes().keySet())) {
+                for (String key : keys) {
+                    if (key.startsWith(prefix) && pattern.matcher(key.substring(prefix.length())).matches()) {
+                        paths.add(key.substring(prefix.length()));
+                    }
+                }
+            }
+            return List.copyOf(paths);
+        }
     }
 
     /**

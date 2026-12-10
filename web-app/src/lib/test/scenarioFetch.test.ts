@@ -537,7 +537,9 @@ describe('scenarioFetch', () => {
 
       it('escapes the text of an ordered list item as everything else', () => {
         expect(
-          renderAsciiDocLikeTheMock(". <script>alert(1)</script>\n. <img src=x onerror='y'> & *<b>*"),
+          renderAsciiDocLikeTheMock(
+            ". <script>alert(1)</script>\n. <img src=x onerror='y'> & *<b>*",
+          ),
         ).toBe(
           '<ol><li>&lt;script&gt;alert(1)&lt;/script&gt;</li>' +
             '<li>&lt;img src=x onerror=&#39;y&#39;&gt; &amp; <strong>&lt;b&gt;</strong></li></ol>',

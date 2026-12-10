@@ -43,7 +43,15 @@ public enum Handler {
      * name contains the text or whose initials start with it, {@code team} the persons with a membership in that team
      * or in a team below it; the answer is ordered by name, capped at 100 and says whether it was cut.
      */
-    DIRECTORY_PERSONS("directory-persons", true);
+    DIRECTORY_PERSONS("directory-persons", true),
+
+    /**
+     * {@code GET /api/v1/isms/risks/draft?origin=}: the draft of a risk from a gap of a SAMM assessment or a threat of a
+     * threat model, built from the gap answers and the threat-model reads the scenario already holds. A route whose key
+     * lists the query {@code origin} is more specific than the key without a query and so overrides the handler for that
+     * one origin.
+     */
+    RISK_DRAFT("risk-draft", false);
 
     private final String id;
     private final boolean dataFile;

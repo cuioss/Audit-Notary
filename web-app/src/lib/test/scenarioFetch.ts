@@ -236,10 +236,7 @@ function hasHeaderOption(attributes: string): boolean {
  */
 function hasImplicitHeaderRow(content: string[], firstLineCells: number, columns: number): boolean {
   return (
-    content.length > 1 &&
-    !isBlank(content[0]) &&
-    firstLineCells === columns &&
-    isBlank(content[1])
+    content.length > 1 && !isBlank(content[0]) && firstLineCells === columns && isBlank(content[1])
   );
 }
 
@@ -466,6 +463,191 @@ interface HandlerContext {
   data: unknown;
   captures: Record<string, string>;
   rights: { repository: string; actions: string[] }[];
+  /** The answers of the current state and the scenario, for a handler that builds on them. */
+  answers: Answers;
+}
+
+/** What a handler may read of the answers of the current state and the scenario, as the mock's `RiskDraft.Answers`. */
+interface Answers {
+  /**
+   * The body of `GET address` when a route answers it with `200` and the rights let it answer; for a route of the
+   * handler `catalog-entry`, the entry of its data file the address names.
+   */
+  read: (address: string) => unknown;
+  /** The paths of the `GET` routes of the state and the scenario that match a pattern of the whole path, sorted. */
+  paths: (pattern: RegExp) => string[];
+}
+
+/** A gap origin and a threat origin, the same as the mock's `RiskDraft.GAP` and `RiskDraft.THREAT`. */
+const GAP_ORIGIN = /^samm-assessments:assessment\/([a-z0-9][a-z0-9-]*)#([a-z][a-z0-9-]*)$/;
+const THREAT_ORIGIN =
+  /^threat-models:threat-model\/([a-z0-9][a-z0-9-]*)#([A-Za-z0-9][A-Za-z0-9-]*)$/;
+const GAP_ANSWERS = /^\/api\/v1\/samm\/[^/?{}]+\/gaps$/;
+
+/** A JSON object as the handler reads it. */
+type Json = Record<string, unknown>;
+
+/**
+ * @param value a value of an answer
+ * @returns it as an object, or an empty one
+ */
+function asObject(value: unknown): Json {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Json)
+    : {};
+}
+
+/**
+ * @param value a value of an answer
+ * @returns it as a list, or an empty one
+ */
+function asList(value: unknown): Json[] {
+  return Array.isArray(value) ? value.map(asObject) : [];
+}
+
+/**
+ * @param value a value of an answer
+ * @param fallback the text for no text
+ * @returns it as text
+ */
+function asText(value: unknown, fallback = ''): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return fallback;
+}
+
+/**
+ * @param answers the answers
+ * @param service the id of a service
+ * @returns the owning team of the service's catalog entry, or `undefined`
+ */
+function serviceOwner(answers: Answers, service: string): string | undefined {
+  const entry = asObject(answers.read(`/api/v1/catalogs/service/${service}`));
+  const team = asText(asObject(asObject(entry.value).owner).team);
+  return team === '' ? undefined : team;
+}
+
+/**
+ * The answer of `GET /api/v1/isms/risks/draft?origin=` by the rules of the mock's `risk-draft` handler
+ * (`RiskDraft.java`; rest-api.adoc, ISMS Origin): no `origin` is `422 REQUIRED`, one of neither form `422 PATTERN`; a gap
+ * is looked up by its reference among the gap answers, a threat by its id in the read of its model; a gap with a risk
+ * or a transferred threat is `409 ORIGIN_HAS_RISK`, a threat neither accepted nor open without a countermeasure
+ * `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held `404 NOT_FOUND`; else `200` with the draft.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function riskDraftAnswer(context: HandlerContext): Response {
+  const origin = context.url.searchParams.get('origin');
+  const invalid = (code: string): Response =>
+    answer({
+      status: 422,
+      body: { outcome: 'VALIDATION', errors: [{ pointer: '/origin', code }] },
+    });
+  const notFound = answer({ status: 404, body: { outcome: 'NOT_FOUND' } });
+  if (origin === null || origin.trim() === '') return invalid('REQUIRED');
+  const { answers } = context;
+  const gap = GAP_ORIGIN.exec(origin);
+  if (gap) {
+    const practice = gap[2];
+    for (const address of answers.paths(GAP_ANSWERS)) {
+      const read = answers.read(address);
+      if (read === undefined) continue;
+      const found = asList(asObject(read).gaps).find((candidate) => candidate.reference === origin);
+      if (found === undefined) continue;
+      if (found.risk !== null && typeof found.risk === 'object') {
+        return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk: found.risk } });
+      }
+      const gapAnswer = asObject(read);
+      const scopeId = asText(gapAnswer.scope);
+      const assessment = asObject(gapAnswer.assessment);
+      const assessmentTitle = asText(assessment.title);
+      const model = asObject(
+        answers.read(`/api/v1/samm/models/${asText(assessment.modelVersion)}`),
+      );
+      const practiceEntry = asList(model.functions)
+        .flatMap((fn) => asList(fn.practices))
+        .find((candidate) => candidate.id === practice);
+      const practiceName = practiceEntry ? asText(practiceEntry.name, practice) : practice;
+      const scope =
+        answers.read(`/api/v1/samm/scopes/${scopeId}`) ??
+        asList(asObject(answers.read('/api/v1/samm/scopes')).scopes).find(
+          (candidate) => candidate.id === scopeId,
+        );
+      const scopeTitle = asText(asObject(scope).title, scopeId);
+      const subject = asObject(asObject(scope).subject);
+      const subjectId = asText(subject.id);
+      let owner: string | undefined;
+      if (subject.kind === 'team' && subjectId !== '') owner = `team:${subjectId}`;
+      else if (subject.kind === 'service' && subjectId !== '')
+        owner = serviceOwner(answers, subjectId);
+      return answer({
+        body: {
+          origin: {
+            ref: origin,
+            kind: 'samm-gap',
+            title: `${assessmentTitle}, ${practiceName}`,
+            address: `/samm/${scopeId}/${asText(assessment.id)}/${practice}`,
+          },
+          fields: {
+            '/title': `${practiceName} of the ${scopeTitle} scope is below its target`,
+            '/description': `The released assessment ${assessmentTitle} scores ${asText(found.score)} for ${practiceName}; the target of the scope is ${asText(found.target)}.`,
+            ...(owner === undefined ? {} : { '/owner': owner }),
+            '/treatment': 'mitigate',
+          },
+        },
+      });
+    }
+    return notFound;
+  }
+  const threat = THREAT_ORIGIN.exec(origin);
+  if (!threat) return invalid('PATTERN');
+  const [, document, id] = threat;
+  const read = answers.read(`/api/v1/documents/threat-models/${document}`);
+  if (read === undefined) return notFound;
+  const modelRead = asObject(read);
+  const model = asObject(asObject(asObject(modelRead.parts).model).value);
+  const found = asList(model.threats).find((candidate) => candidate.id === id);
+  if (found === undefined) return notFound;
+  const attributes = asObject(found.attributes);
+  const transferred = attributes.transferred;
+  if ((transferred !== null && typeof transferred === 'object') || asText(transferred) !== '') {
+    let risk: unknown = transferred;
+    if (typeof transferred === 'string') {
+      const riskId = transferred.slice(transferred.lastIndexOf('/') + 1);
+      const entry = riskId.toLowerCase();
+      const riskRead = answers.read(`/api/v1/documents/isms-register/${entry}`);
+      const title = riskRead === undefined ? riskId : asText(asObject(riskRead).title, riskId);
+      risk = { id: riskId, entry, title, address: `/isms/risks/${entry}` };
+    }
+    return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
+  }
+  const countered = new Set(
+    asList(model.mitigations).map((mitigation) => asText(asObject(mitigation.attributes).threat)),
+  );
+  const status = asText(attributes.status, 'open');
+  const accepted = status === 'accepted';
+  if (!accepted && !(status === 'open' && !countered.has(id))) {
+    return answer({ status: 409, body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' } });
+  }
+  const service = asText(asObject(modelRead.service).id);
+  const owner = service === '' ? undefined : serviceOwner(answers, service);
+  return answer({
+    body: {
+      origin: {
+        ref: origin,
+        kind: 'threat',
+        title: `${asText(modelRead.title)}: ${id}`,
+        address: asText(modelRead.address, `/threat-models/${service}/${asText(modelRead.model)}`),
+      },
+      fields: {
+        '/title': asText(found.name),
+        '/description': asText(found.description),
+        ...(owner === undefined ? {} : { '/owner': owner }),
+        ...(accepted ? { '/treatment': 'accept' } : {}),
+      },
+    },
+  });
 }
 
 /** The most hits of the search, as the mock's. */
@@ -680,6 +862,7 @@ export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response
   ['search-documents', searchAnswer],
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
+  ['risk-draft', riskDraftAnswer],
 ]);
 
 /**
@@ -853,6 +1036,48 @@ function holds(
   );
 }
 
+/**
+ * What the handler `risk-draft` reads, as the mock's `CurrentAnswers`: the `GET` answers of the current state and the
+ * scenario, chosen as a request without query would choose them, and only those the rights let answer.
+ *
+ * @param scenario the scenario
+ * @param current the current state
+ * @param rights the rights of the scenario
+ * @returns the answers
+ */
+function currentAnswers(
+  scenario: ScenarioFile,
+  current: StateDefinition,
+  rights: { repository: string; actions: string[] }[],
+): Answers {
+  return {
+    read: (address: string) => {
+      const url = new URL(address, 'http://localhost');
+      const found =
+        mostSpecific(Object.entries(current.routes ?? {}), 'GET', url, 'text') ??
+        mostSpecific(Object.entries(scenario.routes), 'GET', url, 'text');
+      if (found === undefined || !holds(found.entry.requires, rights)) return undefined;
+      const route = found.entry;
+      if (route.handler === undefined) {
+        return (route.status ?? 200) === 200 ? bodyOf(route) : undefined;
+      }
+      if (route.handler === 'catalog-entry' && route.data_file !== undefined) {
+        const data = bodyOf({ body_file: route.data_file }) as { entries: { id: string }[] };
+        return data.entries.find((entry) => entry.id === (found.captures.id ?? ''));
+      }
+      return undefined;
+    },
+    paths: (pattern: RegExp) => {
+      const keys = [...Object.keys(current.routes ?? {}), ...Object.keys(scenario.routes)];
+      const paths = keys
+        .filter((key) => key.startsWith('GET '))
+        .map((key) => key.slice('GET '.length))
+        .filter((candidate) => pattern.test(candidate));
+      return [...new Set(paths)].sort();
+    },
+  };
+}
+
 /** What `scenarioFetch` returns. */
 export interface ScenarioFetch {
   /** The fetch over the scenario. */
@@ -982,6 +1207,7 @@ export function scenarioFetch(reference: string): ScenarioFetch {
         data,
         captures: found?.captures ?? {},
         rights,
+        answers: currentAnswers(scenario, current, rights),
       });
     }
     if (route) return answer(route);

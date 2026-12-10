@@ -1,0 +1,285 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.mock.runtime;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.jspecify.annotations.Nullable;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The built-in handler {@code risk-draft}: the answer of {@code GET /api/v1/isms/risks/draft?origin=} built from what the
+ * scenario already answers (doc/specification/rest-api.adoc, <em>ISMS Origin</em>, the draft of a risk from an origin).
+ * <ul>
+ * <li>No {@code origin} is {@code 422 VALIDATION} with the pointer {@code /origin} and the code {@code REQUIRED}; a value
+ * that is neither {@code samm-assessments:assessment/<document>#<practice>} nor
+ * {@code threat-models:threat-model/<document>#<threat>} the code {@code PATTERN}.</li>
+ * <li>A gap is looked up by its {@code reference} among the gap answers of the state and the scenario
+ * ({@code GET /api/v1/samm/<scope>/gaps}); a gap with a {@code risk} is {@code 409 ORIGIN_HAS_RISK} with that risk.
+ * Otherwise the draft names the assessment and the practice (its name from the model the answer names,
+ * {@code GET /api/v1/samm/models/<version>}), the owner is the team of the scope's subject, or the owning team of the
+ * service a scope is about ({@code GET /api/v1/catalogs/service/<id>}), and the treatment is {@code mitigate}.</li>
+ * <li>A threat is looked up by its id in the read of the threat model
+ * ({@code GET /api/v1/documents/threat-models/<document>}): a transferred one is {@code 409 ORIGIN_HAS_RISK}, one that is
+ * neither {@code accepted} nor {@code open} without a countermeasure {@code 409 ORIGIN_NOT_TRANSFERABLE}. Otherwise the
+ * draft carries the threat's name and description, the owning team of the model's service, and the treatment
+ * {@code accept} for an accepted threat, none for an open one.</li>
+ * <li>An origin the answers do not hold, or that the user may not read, is {@code 404 NOT_FOUND}.</li>
+ * </ul>
+ * {@code ORIGIN_NOT_RELEASED} and {@code ORIGIN_NOT_A_GAP} are not derived: a gap answer cannot tell them apart from an
+ * origin that does not exist, so a scenario answers them by a route whose key lists the origin, which is more specific than
+ * the route of this handler. The rating is never prefilled.
+ */
+final class RiskDraft {
+
+    /** A gap origin: the document of the assessment and the practice. */
+    static final Pattern GAP = Pattern.compile("samm-assessments:assessment/([a-z0-9][a-z0-9-]*)#([a-z][a-z0-9-]*)");
+
+    /** A threat origin: the document of the threat model and the id of the threat. */
+    static final Pattern THREAT = Pattern
+            .compile("threat-models:threat-model/([a-z0-9][a-z0-9-]*)#([A-Za-z0-9][A-Za-z0-9-]*)");
+
+    private static final Pattern GAP_ANSWERS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
+    private static final String OUTCOME = "outcome";
+    private static final String TEAM = "team";
+    private static final String TITLE = "title";
+    private static final String OWNER = "/owner";
+    private static final String TREATMENT = "/treatment";
+
+    /** What the handler may read of the answers of the current state and the scenario. */
+    interface Answers {
+
+        /**
+         * The body of {@code GET path} when a route of the state or the scenario answers it with {@code 200} and the user
+         * may read it; for a route of the handler {@code catalog-entry}, the entry of its data file the path names.
+         *
+         * @param path the path, without query
+         * @return the body, or empty
+         */
+        Optional<JsonNode> read(String path);
+
+        /**
+         * The paths of the {@code GET} routes of the state and the scenario that match a pattern, sorted.
+         *
+         * @param pattern the pattern of the whole path
+         * @return the paths
+         */
+        List<String> paths(Pattern pattern);
+    }
+
+    /**
+     * The answer of the handler.
+     *
+     * @param status the HTTP status
+     * @param body   the JSON body
+     */
+    record Answer(int status, JsonNode body) {
+    }
+
+    private RiskDraft() {
+    }
+
+    /**
+     * Answers the draft request.
+     *
+     * @param origin  the decoded value of the query {@code origin}, or {@code null} when the request has none
+     * @param answers what the scenario answers in the current state
+     * @return the answer
+     */
+    static Answer draft(@Nullable String origin, Answers answers) {
+        if (origin == null || origin.isBlank()) {
+            return invalid("REQUIRED");
+        }
+        Matcher gap = GAP.matcher(origin);
+        if (gap.matches()) {
+            return gapDraft(origin, gap.group(2), answers);
+        }
+        Matcher threat = THREAT.matcher(origin);
+        if (threat.matches()) {
+            return threatDraft(origin, threat.group(1), threat.group(2), answers);
+        }
+        return invalid("PATTERN");
+    }
+
+    private static Answer gapDraft(String origin, String practice, Answers answers) {
+        for (String path : answers.paths(GAP_ANSWERS)) {
+            var answer = answers.read(path);
+            if (answer.isEmpty()) {
+                continue;
+            }
+            for (var gap : answer.get().path("gaps")) {
+                if (origin.equals(gap.path("reference").asText())) {
+                    return gapFound(origin, practice, answer.get(), gap, answers);
+                }
+            }
+        }
+        return notFound();
+    }
+
+    private static Answer gapFound(String origin, String practice, JsonNode answer, JsonNode gap, Answers answers) {
+        var risk = gap.path("risk");
+        if (risk.isObject()) {
+            ObjectNode body = object().put(OUTCOME, "ORIGIN_HAS_RISK");
+            body.set("risk", risk);
+            return new Answer(409, body);
+        }
+        String scopeId = answer.path("scope").asText();
+        var assessment = answer.path("assessment");
+        String assessmentTitle = assessment.path(TITLE).asText();
+        String practiceName = practiceName(assessment.path("modelVersion").asText(), practice, answers);
+        var scope = answers.read("/api/v1/samm/scopes/" + scopeId).orElseGet(() -> scopeOfList(scopeId, answers));
+        String scopeTitle = scope.path(TITLE).asText(scopeId);
+
+        ObjectNode body = object();
+        body.putObject("origin").put("ref", origin).put("kind", "samm-gap")
+                .put(TITLE, assessmentTitle + ", " + practiceName)
+                .put("address", "/samm/" + scopeId + "/" + assessment.path("id").asText() + "/" + practice);
+        ObjectNode fields = body.putObject("fields");
+        fields.put("/title", practiceName + " of the " + scopeTitle + " scope is below its target");
+        fields.put("/description", "The released assessment " + assessmentTitle + " scores " + number(gap.path("score"))
+                + " for " + practiceName + "; the target of the scope is " + number(gap.path("target")) + ".");
+        scopeOwner(scope.path("subject"), answers).ifPresent(owner -> fields.put(OWNER, owner));
+        fields.put(TREATMENT, "mitigate");
+        return new Answer(200, body);
+    }
+
+    /** The name of a practice in the model the scenario answers, else its id. */
+    private static String practiceName(String modelVersion, String practice, Answers answers) {
+        var model = answers.read("/api/v1/samm/models/" + modelVersion);
+        if (model.isPresent()) {
+            for (var function : model.get().path("functions")) {
+                for (var candidate : function.path("practices")) {
+                    if (practice.equals(candidate.path("id").asText())) {
+                        return candidate.path("name").asText(practice);
+                    }
+                }
+            }
+        }
+        return practice;
+    }
+
+    /** The scope of the list of the scopes, when the scenario answers no read of the scope. */
+    private static JsonNode scopeOfList(String scopeId, Answers answers) {
+        var list = answers.read("/api/v1/samm/scopes");
+        if (list.isPresent()) {
+            for (var scope : list.get().path("scopes")) {
+                if (scopeId.equals(scope.path("id").asText())) {
+                    return scope;
+                }
+            }
+        }
+        return JsonNodeFactory.instance.missingNode();
+    }
+
+    /** The owning team: the subject when it is a team, the owning team of the service otherwise. */
+    private static Optional<String> scopeOwner(JsonNode subject, Answers answers) {
+        String kind = subject.path("kind").asText();
+        String id = subject.path("id").asText();
+        if (TEAM.equals(kind) && !id.isEmpty()) {
+            return Optional.of("team:" + id);
+        }
+        if ("service".equals(kind) && !id.isEmpty()) {
+            return serviceOwner(id, answers);
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<String> serviceOwner(String service, Answers answers) {
+        return answers.read("/api/v1/catalogs/service/" + service)
+                .map(entry -> entry.path("value").path("owner").path(TEAM).asText())
+                .filter(team -> !team.isEmpty());
+    }
+
+    private static Answer threatDraft(String origin, String document, String id, Answers answers) {
+        var read = answers.read("/api/v1/documents/threat-models/" + document);
+        if (read.isEmpty()) {
+            return notFound();
+        }
+        var model = read.get().path("parts").path("model").path("value");
+        for (var threat : model.path("threats")) {
+            if (id.equals(threat.path("id").asText())) {
+                return threatFound(origin, id, read.get(), model, threat, answers);
+            }
+        }
+        return notFound();
+    }
+
+    private static Answer threatFound(String origin, String id, JsonNode read, JsonNode model, JsonNode threat,
+            Answers answers) {
+        var attributes = threat.path("attributes");
+        var transferred = attributes.path("transferred");
+        if (transferred.isObject() || transferred.isTextual() && !transferred.asText().isEmpty()) {
+            ObjectNode body = object().put(OUTCOME, "ORIGIN_HAS_RISK");
+            body.set("risk", transferred.isObject() ? transferred : riskOf(transferred.asText(), answers));
+            return new Answer(409, body);
+        }
+        Set<String> countered = new HashSet<>();
+        model.path("mitigations").forEach(mitigation -> countered.add(mitigation.path("attributes").path("threat")
+                .asText()));
+        String status = attributes.path("status").asText("open");
+        boolean accepted = "accepted".equals(status);
+        if (!accepted && !("open".equals(status) && !countered.contains(id))) {
+            return new Answer(409, object().put(OUTCOME, "ORIGIN_NOT_TRANSFERABLE"));
+        }
+        String service = read.path("service").path("id").asText();
+        ObjectNode body = object();
+        body.putObject("origin").put("ref", origin).put("kind", "threat")
+                .put(TITLE, read.path(TITLE).asText() + ": " + id)
+                .put("address", read.path("address").asText("/threat-models/" + service + "/" + read.path("model")
+                        .asText()));
+        ObjectNode fields = body.putObject("fields");
+        fields.put("/title", threat.path("name").asText());
+        fields.put("/description", threat.path("description").asText());
+        if (!service.isEmpty()) {
+            serviceOwner(service, answers).ifPresent(owner -> fields.put(OWNER, owner));
+        }
+        if (accepted) {
+            fields.put(TREATMENT, "accept");
+        }
+        return new Answer(200, body);
+    }
+
+    /** The risk a reference {@code isms-register:risk/<id>} names, as {@code {id, entry, title, address}}. */
+    private static JsonNode riskOf(String reference, Answers answers) {
+        String id = reference.substring(reference.lastIndexOf('/') + 1);
+        String entry = id.toLowerCase(Locale.ROOT);
+        String title = answers.read("/api/v1/documents/isms-register/" + entry).map(read -> read.path(TITLE).asText(id))
+                .orElse(id);
+        return object().put("id", id).put("entry", entry).put(TITLE, title).put("address", "/isms/risks/" + entry);
+    }
+
+    /** A number as the description writes it: no trailing zeros, no exponent ({@code 1.0} is {@code 1}). */
+    private static String number(JsonNode value) {
+        return value.decimalValue().stripTrailingZeros().toPlainString();
+    }
+
+    private static Answer invalid(String code) {
+        ObjectNode body = object().put(OUTCOME, "VALIDATION");
+        body.putArray("errors").addObject().put("pointer", "/origin").put("code", code);
+        return new Answer(422, body);
+    }
+
+    private static Answer notFound() {
+        return new Answer(404, object().put(OUTCOME, "NOT_FOUND"));
+    }
+
+    private static ObjectNode object() {
+        return JsonNodeFactory.instance.objectNode();
+    }
+}
