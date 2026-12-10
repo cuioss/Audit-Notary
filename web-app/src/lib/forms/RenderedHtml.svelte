@@ -94,14 +94,59 @@
     color: var(--color-text-secondary);
   }
 
+  /*
+   * A description list reads as the record's facts: the term in the weight of a label, its value set in under it. The
+   * list attached to a value keeps the indent of a list.
+   */
+  .asciidoc__rendered :global(dt) {
+    font-weight: var(--weight-semibold);
+  }
+
+  .asciidoc__rendered :global(dd) {
+    margin: 0 0 var(--space-2);
+    padding-inline-start: var(--space-4);
+  }
+
+  .asciidoc__rendered :global(dd > ul),
+  .asciidoc__rendered :global(dd > ol) {
+    margin-block: var(--space-1) 0;
+  }
+
+  /*
+   * A table has the look of the kit's tables: the full width of the record, rows divided by hairlines, no boxes; the
+   * head row in the small muted type of a column head. It never scrolls the page sideways: the cells are set a step
+   * smaller than the running text, and a word too long for its column is hyphenated where the language allows and broken
+   * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. No scrolling box is drawn: it would
+   * need a focus of its own to be reached by keyboard, which the rendering's elements cannot carry.
+   */
   .asciidoc__rendered :global(table) {
+    inline-size: 100%;
     border-collapse: collapse;
   }
 
   .asciidoc__rendered :global(th),
   .asciidoc__rendered :global(td) {
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-border);
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    border-block-end: 1px solid var(--color-border);
     text-align: start;
+    vertical-align: top;
+    font-size: var(--text-base);
+    line-height: var(--line-height-base);
+    font-weight: var(--weight-regular);
+    hyphens: auto;
+  }
+
+  .asciidoc__rendered :global(thead th) {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: var(--line-height-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+
+  /* The last column needs no room after it. */
+  .asciidoc__rendered :global(th:last-child),
+  .asciidoc__rendered :global(td:last-child) {
+    padding-inline-end: 0;
   }
 </style>
