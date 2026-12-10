@@ -153,8 +153,10 @@ choice of 2026-12-10 between the two mechanisms in <<_alternatives_considered>>)
 
 * The web app's editor stays the usual way to change the configuration (ADR-0006).
 * A configuration administrator may also push commits signed with a key listed in
-  `audit-notary.signing.allowed-signers`, only under the configuration's path. The configuration may share its
-  repository with other content, so a human's key is scoped to that path; a commit that changes anything outside it
+  `audit-notary.signing.allowed-signers`, only under the configuration's path: `audit-notary.yaml`,
+  `categories/<category>/` and `texts/`, the three entries of the configuration repository
+  (xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]). The configuration may
+  share its repository with other content, so a human's key is scoped to that path; a commit that changes anything else
   makes the application stop reading that repository at the last valid commit.
 * Everything else of xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] stands: every new commit is
   verified and validated, and an unsigned or invalid one is not applied.

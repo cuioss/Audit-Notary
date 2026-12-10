@@ -352,9 +352,10 @@ of AUN-AUTH-6; it is no violation.
   its own: it applies the migration steps its release ships, in order, for each release step from the
   `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
   of each step as one signed commit (<<_migration>>).
-* A commit that a configuration administrator signed and that changes anything outside the configuration's path must
-  not be applied: the application stops reading that repository at the last valid commit and logs one `ERROR` record
-  naming the commit (<<AUN-CONF-5>>).
+* A commit that a configuration administrator signed and that changes anything outside the configuration's path
+  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must not be applied: the application
+  stops reading that repository at the last valid commit and logs one `ERROR` record naming the commit
+  (<<AUN-CONF-5>>).
 * At the start the application must apply the newest commit of `main` that is signed, valid and not written by a
   newer version, and log a record when that is not the head. An empty repository, or one whose commits are all
   unsigned, invalid or written by a newer version, is the empty configuration; in the second case one `ERROR` record
@@ -402,7 +403,8 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
 
 * The configuration must have two writers: the application, through the editor of the web app, and a configuration
   administrator who pushes commits signed with a key listed in `audit-notary.signing.allowed-signers`, only under the
-  configuration's path (<<_second_writer>>). The MCP server must have no tool that reads or changes it.
+  configuration's path: `audit-notary.yaml`, `categories/<category>/` and `texts/` (<<_second_writer>>). The MCP server
+  must have no tool that reads or changes it.
 * Switching a module on must write the module's complete configuration: every module setting with its value, every
   module part, and every entry of a list the module offers, each with its readable name beside its id. The same holds
   for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
@@ -442,9 +444,10 @@ listed in `rights` on the reserved alias `configuration`.
 A configuration administrator may change the configuration, the document categories included, without the editor: a
 key of their own is listed in `audit-notary.signing.allowed-signers`, and they push commits signed with it, each
 setting `application-version` to the version of the application that will apply it. Every such commit is verified and
-validated like the application's own (<<AUN-CONF-4>>). The configuration may share its repository with other content,
-so the key is scoped to the configuration's path: a commit that changes anything outside it stops the application
-reading that repository at the last valid commit.
+validated like the application's own (<<AUN-CONF-4>>). The configuration's path is exactly three entries of the
+configuration repository, the layout of <<_the_configuration_repository>>: `audit-notary.yaml`, `categories/<category>/`
+and `texts/`. The configuration may share its repository with other content, so the key is scoped to that path: a
+commit that changes anything else stops the application reading that repository at the last valid commit.
 
 Scoping an allowed signer to a path is not a function of the library yet: its allowed signers hold no path
 (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
