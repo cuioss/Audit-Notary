@@ -847,10 +847,52 @@ this order:
 . `422 VALIDATION` with the pointer `/source` and the code `REQUIRED` when the body is no JSON object with a `source`,
 or `TYPE` when `source` is no string;
 . `413 {"outcome": "TOO_LARGE", "limit": 65536}` when `source` is longer than 65,536 bytes of UTF-8;
-. otherwise `200 {"html": …}`: the whole source is HTML-escaped first; blocks are separated by blank lines; a block of
-star lines (`* `) is a `<ul>` with one `<li>` per line, a block of one line starting with `== ` to `====== ` is
-`<h2>` to `<h6>`, every other block is `<div><p>` with its lines joined by `<br>`; inside a block `*x*`, `_x_` and
-`` `x` `` become `<strong>`, `<em>` and `<code>` (non-greedy, not nested). An empty source gives an empty `html`.
+. otherwise `200 {"html": …}`, rendered by the rules below. An empty source gives an empty `html`.
+
+*What the renderer supports.* The renderer is `AsciiDocPreview`
+(`src/main/java/de/cuioss/notary/audit/mock/runtime/AsciiDocPreview.java`); its Javadoc carries the same rules. The
+whole source is HTML-escaped first, so a script in the source cannot survive. The rules apply in this order:
+
+* *Tables.* A table is a line `|===`, optionally preceded by an attribute line such as `[cols="1,3"]`, up to the next
+line `|===` or the end of the source; it may hold blank lines. Each `|` starts a cell, and several cells may sit on one
+line, as in Asciidoctor
+(https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/[Build a basic table]); the text of a cell is
+trimmed, and a line that does not start with `|` continues the last cell. The number of columns is the number of
+entries in the `cols` list, where an entry such as `3*` stands for three columns of the same specifier
+(https://docs.asciidoctor.org/asciidoc/latest/tables/add-columns/[Add columns to a table]); without `cols` the mock
+counts the cells on the first line of the table, where Asciidoctor counts the cells of the first non-empty line (same
+page). The mock also accepts a bare number such as `cols=3`: that is its own extension, which the Asciidoctor pages do
+not describe. The cells fill the rows in that order.
+* *Header row.* The first row is the header row (`<thead>`, `<th>`) when the attribute line sets `options="header"` or
+its shorthand `%header`
+(https://docs.asciidoctor.org/asciidoc/latest/tables/add-header-row/[Add a header row to a table]), or when the first
+line holds every cell of the first row and an empty line follows it, the implicit header row of Asciidoctor
+(https://docs.asciidoctor.org/asciidoc/latest/tables/build-a-basic-table/[Build a basic table]). Every other row is a
+`<tbody>` row of `<td>`.
+* *Blocks.* Outside a table, blocks are separated by blank lines.
+* *Lists.* A block whose every line starts with `*` and a space is a `<ul>` with one `<li>` per line.
+* *Headings.* A block of one line starting with `==` to `======` and a space is `<h2>` to `<h6>`.
+* *Description lists.* A block whose first line is a term, a text followed by `::` and a space or the line end, is a
+`<dl>` of `<dt>` and `<dd>`: each term line starts an entry, the text after `::` is its value, the lines below a term
+that start with `*` and a space are a list inside its value, and any other line continues the value or the last item.
+Asciidoctor names `::` followed by a space or a newline as the term delimiter and lets a description hold attached
+blocks such as a list (https://docs.asciidoctor.org/asciidoc/latest/lists/description/[Description lists]).
+* *Paragraphs.* Every other block is `<div><p>` with its lines joined by `<br>`.
+* *Inline.* Inside a block or a cell, `*x*`, `_x_` and `` `x` `` become `<strong>`, `<em>` and `<code>` (non-greedy,
+not nested).
+
+The only elements the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`,
+`thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`, none with an attribute.
+
+*What it leaves unsupported.* These are limits of the mock: nested tables, cell and row spans, cell specifiers and
+styles, the options `noheader` and `footer`, the CSV and DSV table formats and other cell separators, the markers
+`:::`, `::::` and `;;` (in Asciidoctor the delimiters of nested description lists, same page as above), nested
+description lists and horizontal description lists. The renderer ignores such a construct or shows its source as
+text. An AsciiDoc fixture the mock renders must not use one (`doc/specification/testing.adoc`, AUN-TEST-1,
+_Shared fixtures_): change the fixture, or add the construct to the renderer.
+
+*The test twin.* The web unit tests render with `renderAsciiDocLikeTheMock` in `web-app/src/lib/test/scenarioFetch.ts`,
+which follows the same rules; a change to the rules changes both.
 
 The anti-CSRF header is required as for every POST. A render is listed in `GET /mock/acts` like any state-changing
 request, with its source (the mock logs no body); it is no save, so tests that assert the acts of an edit filter by
