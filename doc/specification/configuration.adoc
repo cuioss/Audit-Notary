@@ -146,8 +146,7 @@ xref:directory.adoc#AUN-DIR-6[AUN-DIR-6])
 |===
 
 The schema requires no key but `application-version`; a repository without any commit is the empty configuration of a
-new installation (<<AUN-CONF-4>>). Once the application has written the complete configuration (<<AUN-CONF-5>>), a
-scalar setting cannot be removed from it. A value that depends on the deployment is a service-level setting, so the file has no placeholders;
+new installation (<<AUN-CONF-4>>). A value that depends on the deployment is a service-level setting, so the file has no placeholders;
 `${` in a string value is a violation, so that a placeholder never passes as a literal value.
 
 The library settings of https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#store-configuration[`git-store`, Configuration] come
