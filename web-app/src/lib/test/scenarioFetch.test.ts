@@ -158,7 +158,150 @@ describe('scenarioFetch', () => {
     );
     const names = [...source.matchAll(/^\s+[A-Z_]+\("([a-z-]+)"[,)]/gm)].map((match) => match[1]);
     expect(names.length).toBeGreaterThan(0);
+    expect(names).toContain('risk-draft');
     expect([...HANDLERS.keys()].sort()).toEqual(names.sort());
+  });
+
+  describe('the risk-draft handler of the mock', () => {
+    const CHECKOUT = 'threat-models:threat-model/payment-api-checkout-flow';
+    const draft = async (scenario: ReturnType<typeof scenarioFetch>, origin: string) => {
+      const answer = await scenario.fetch(
+        `/api/v1/isms/risks/draft?origin=${encodeURIComponent(origin)}`,
+      );
+      return { status: answer.status, body: await answer.json() };
+    };
+
+    type Context = Parameters<NonNullable<ReturnType<typeof HANDLERS.get>>>[0];
+    /** Calls the handler alone, over answers given by the test instead of a scenario. */
+    const handle = async (origin: string | null, bodies: Record<string, unknown>) => {
+      const url = new URL('http://localhost/api/v1/isms/risks/draft');
+      if (origin !== null) url.searchParams.set('origin', origin);
+      const context: Context = {
+        method: 'GET',
+        bodyText: '',
+        url,
+        data: undefined,
+        captures: {},
+        rights: [],
+        answers: {
+          read: (address: string) => bodies[address],
+          paths: (pattern: RegExp) => Object.keys(bodies).filter((key) => pattern.test(key)).sort(),
+        },
+      };
+      const handler = HANDLERS.get('risk-draft');
+      if (handler === undefined) throw new Error('no handler risk-draft');
+      const answer = handler(context);
+      return { status: answer.status, body: await answer.json() };
+    };
+
+    it('builds the draft of a gap no route lists from the gap answer of its scope', async () => {
+      const origin = 'samm-assessments:assessment/organisation-2026-h1#sm';
+      const { status, body } = await draft(scenarioFetch('workshop'), origin);
+      expect(status).toBe(200);
+      expect(body.origin).toMatchObject({
+        ref: origin,
+        kind: 'samm-gap',
+        address: '/samm/organisation/2026-h1/sm',
+      });
+      expect(body.origin.title).toMatch(/^Organisation 2026 H1, \S/);
+      expect(body.fields['/title']).toMatch(/ scope is below its target$/);
+      expect(body.fields['/description']).toContain('scores 1.125');
+      expect(body.fields['/description']).toContain('the target of the scope is 2.5.');
+      expect(body.fields['/treatment']).toBe('mitigate');
+    });
+
+    it('builds the draft of an open threat without a countermeasure from the read of its model', async () => {
+      const { status, body } = await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-01`);
+      expect(status).toBe(200);
+      expect(body.origin).toEqual({
+        ref: `${CHECKOUT}#T-01`,
+        kind: 'threat',
+        title: 'Payment API, checkout flow: T-01',
+        address: '/threat-models/payment-api/checkout-flow',
+      });
+      expect(body.fields['/title']).toBe('Tampering with the amount in the checkout request');
+      expect(body.fields['/description']).toBe(
+        'An attacker changes the amount in the request and pays less than the order is worth.',
+      );
+      expect(body.fields).not.toHaveProperty('/treatment');
+    });
+
+    it('answers ORIGIN_HAS_RISK for a gap with a risk and for a transferred threat', async () => {
+      const risk = { id: 'R-015', entry: 'r-015', title: 'Testing', address: '/isms/risks/r-015' };
+      const gap = await handle('samm-assessments:assessment/a-1#st', {
+        '/api/v1/samm/a/gaps': { gaps: [{ reference: 'samm-assessments:assessment/a-1#st', risk }] },
+      });
+      expect(gap).toEqual({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
+      const threat = await handle('threat-models:threat-model/m-1#T-7', {
+        '/api/v1/documents/threat-models/m-1': {
+          parts: {
+            model: {
+              value: {
+                threats: [
+                  { id: 'T-7', attributes: { transferred: 'isms-register:risk/R-009' } },
+                ],
+              },
+            },
+          },
+        },
+        '/api/v1/documents/isms-register/r-009': { title: 'Replay' },
+      });
+      expect(threat).toEqual({
+        status: 409,
+        body: {
+          outcome: 'ORIGIN_HAS_RISK',
+          risk: { id: 'R-009', entry: 'r-009', title: 'Replay', address: '/isms/risks/r-009' },
+        },
+      });
+      // in the scenario the transferred threat answers its risk as well
+      expect((await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-07`)).body).toMatchObject({
+        outcome: 'ORIGIN_HAS_RISK',
+        risk: { id: 'R-009' },
+      });
+    });
+
+    it('answers ORIGIN_NOT_TRANSFERABLE for a mitigated threat no route lists', async () => {
+      expect(await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-05`)).toEqual({
+        status: 409,
+        body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' },
+      });
+    });
+
+    it('answers 404 NOT_FOUND for an origin the answers do not hold, and 422 for a missing or malformed one', async () => {
+      const workshop = scenarioFetch('workshop');
+      for (const origin of [
+        `${CHECKOUT}#T-98`,
+        'threat-models:threat-model/no-such-model#T-01',
+        'samm-assessments:assessment/organisation-2026-h1#zz',
+      ]) {
+        expect(await draft(workshop, origin), origin).toEqual({
+          status: 404,
+          body: { outcome: 'NOT_FOUND' },
+        });
+      }
+      expect(await handle(null, {})).toEqual({
+        status: 422,
+        body: { outcome: 'VALIDATION', errors: [{ pointer: '/origin', code: 'REQUIRED' }] },
+      });
+      expect((await handle('service:payment-api', {})).body.errors[0].code).toBe('PATTERN');
+    });
+
+    it('lets a route whose key lists the origin override the handler for that one origin', async () => {
+      const workshop = scenarioFetch('workshop');
+      // The handler cannot tell a gap of an unreleased assessment or a practice without gap from no origin at all.
+      expect(await draft(workshop, 'samm-assessments:assessment/payments-2026-q4#sm')).toEqual({
+        status: 409,
+        body: { outcome: 'ORIGIN_NOT_RELEASED' },
+      });
+      expect(await draft(workshop, 'samm-assessments:assessment/organisation-2026-h1#sb')).toEqual({
+        status: 409,
+        body: { outcome: 'ORIGIN_NOT_A_GAP' },
+      });
+      // The listed draft of payments 2026 Q2 answers its fixture, not the built draft.
+      const listed = await draft(workshop, 'samm-assessments:assessment/payments-2026-q2#sm');
+      const fixture = bodyOf({ body_file: 'isms-draft-gap-sm.json' });
+      expect(listed).toEqual({ status: 200, body: fixture });
+    });
   });
 
   describe('the query-keyed routes and the search of the mock', () => {

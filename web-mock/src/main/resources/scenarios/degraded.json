@@ -3396,6 +3396,13 @@
         "action": "read"
       }
     },
+    "GET /api/v1/isms/risks/draft": {
+      "handler": "risk-draft",
+      "requires": {
+        "repository": "isms-register",
+        "action": "edit"
+      }
+    },
     "POST /api/v1/documents/isms-register/R-012/save": {
       "status": 200,
       "body": {

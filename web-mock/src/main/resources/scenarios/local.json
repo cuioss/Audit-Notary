@@ -2022,6 +2022,13 @@
         "action": "read"
       }
     },
+    "GET /api/v1/isms/risks/draft": {
+      "handler": "risk-draft",
+      "requires": {
+        "repository": "isms-register",
+        "action": "edit"
+      }
+    },
     "GET /api/v1/documents/isms-core/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v1": {
       "status": 200,
       "body_file": "isms-doc-information-security-policy-at-v1.json",

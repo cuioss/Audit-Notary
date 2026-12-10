@@ -352,6 +352,34 @@ class ScenarioLoaderTest {
     }
 
     @Nested
+    @DisplayName("reads and refuses the handler risk-draft")
+    class RiskDraftHandler {
+
+        private static final String KEY = "GET /api/v1/isms/risks/draft";
+
+        @Test
+        @DisplayName("reads a route without data_file, and an origin row beside it")
+        void shouldReadWithoutDataFile() {
+            var root = valid();
+            ((ObjectNode) root.path("routes")).set(KEY, MAPPER.createObjectNode().put("handler", "risk-draft"));
+            ((ObjectNode) root.path("routes")).putObject(KEY + "?origin=threat-model-1%23t-1").put("status", 200);
+            var scenario = loader.read("sample.json", root);
+            assertAll(
+                    () -> assertEquals(Handler.RISK_DRAFT, scenario.routes().get(KEY).handler()),
+                    () -> assertFalse(Handler.RISK_DRAFT.usesDataFile()),
+                    () -> assertNull(scenario.routes().get(KEY + "?origin=threat-model-1%23t-1").handler()));
+        }
+
+        @Test
+        @DisplayName("refuses a data_file, naming the route")
+        void shouldRefuseADataFile() {
+            String message = rejectionOf(root -> ((ObjectNode) root.path("routes")).set(KEY,
+                    MAPPER.createObjectNode().put("handler", "risk-draft").put("data_file", "model.json")));
+            assertTrue(message.contains("routes." + KEY + ".data_file"), message);
+        }
+    }
+
+    @Nested
     @DisplayName("reads and refuses the data file of a handler")
     class HandlerDataFile {
 
