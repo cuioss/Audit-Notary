@@ -16,6 +16,7 @@
     PROFILE_ADDRESS,
     sameMemberships,
   } from '../../directory/directory';
+  import { focusAfter } from '../../focus';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
@@ -30,12 +31,18 @@
    * and the question "Is this still right?" once the server's interval has passed. A saved change is a confirmation,
    * and so is the act "Yes, this is right"; neither needs a step-up, and the notice of the shell goes once the session
    * is read again. The page asks nothing of the person who leaves it with unsaved changes except to confirm leaving.
+   * Every person reaches the page, with rights or without: it shows the entry, invites the first login when there is
+   * none, or says that the entry cannot be read and offers to read it again.
    */
   let entry = $state<OwnEntry | null>(null);
   let informationText = $state('');
   let teams = $state<CatalogEntry[]>([]);
   let roles = $state<CatalogEntry[]>([]);
   let loaded = $state(false);
+  /** The entry could not be read: the catalogue key of what is said in its place. */
+  let readFailure = $state<string | null>(null);
+  let reading = $state(false);
+  /** A save or a confirmation was refused. */
   let failure = $state<string | null>(null);
 
   let name = $state('');
@@ -60,21 +67,40 @@
 
   onMount(() => {
     breadcrumb.set([{ label: $t('profile.title'), href: PROFILE_ADDRESS }]);
-    void (async () => {
-      try {
-        const [me, lists] = await Promise.all([apiClient.getDirectoryMe(), loadTeamsAndRoles()]);
-        teams = lists.teams;
-        roles = lists.roles;
-        informationText = me.informationText;
-        if (me.entry) adopt(me.entry);
-      } catch (error) {
-        failure = errorMessageKey(error);
-      } finally {
-        loaded = true;
-      }
-    })();
+    void read();
     return () => breadcrumb.set([]);
   });
+
+  /**
+   * Reads the entry with the teams and the roles. A read that fails says so in the place of the entry and offers to read
+   * again; while it reads again the notice stays, with its act busy, so the focus stays on it. Once the entry is read the
+   * focus goes to its first field, once the read fails again it stays on the act.
+   *
+   * @param again whether the person asked to read again after a failed read
+   */
+  async function read(again = false) {
+    if (reading) return;
+    reading = true;
+    try {
+      const [me, lists] = await Promise.all([apiClient.getDirectoryMe(), loadTeamsAndRoles()]);
+      teams = lists.teams;
+      roles = lists.roles;
+      informationText = me.informationText;
+      if (me.entry) adopt(me.entry);
+      readFailure = null;
+    } catch (error) {
+      readFailure = errorMessageKey(error);
+    } finally {
+      reading = false;
+      loaded = true;
+    }
+    if (again) {
+      void focusAfter(
+        () => document.querySelector<HTMLElement>('[data-testid="profile-name"]'),
+        () => document.querySelector<HTMLElement>('[data-testid="profile-retry"]'),
+      );
+    }
+  }
 
   /**
    * Takes the entry as the server holds it: the form shows it and nothing is changed.
@@ -183,18 +209,26 @@
   {/if}
   {#if !loaded}
     <p class="profile__loading">{$t('common.loading')}</p>
-  {:else if entry === null}
-    {#if !failure}
-      <EmptyState
-        icon="state.person"
-        title={$t('profile.missing.title')}
-        body={$t('profile.missing.body')}
-      >
+  {:else if readFailure && entry === null}
+    <div data-testid="profile-read-failed">
+      <Notice tone="danger" title={$t(readFailure)} live>
         {#snippet actions()}
-          <Link href="/welcome">{$t('profile.missing.act')}</Link>
+          <Button busy={reading} onclick={() => void read(true)} data-testid="profile-retry">
+            {$t('common.retry')}
+          </Button>
         {/snippet}
-      </EmptyState>
-    {/if}
+      </Notice>
+    </div>
+  {:else if entry === null}
+    <EmptyState
+      icon="state.person"
+      title={$t('profile.missing.title')}
+      body={$t('profile.missing.body')}
+    >
+      {#snippet actions()}
+        <Link href="/welcome">{$t('profile.missing.act')}</Link>
+      {/snippet}
+    </EmptyState>
   {:else}
     {#if due}
       <div data-testid="profile-confirm">

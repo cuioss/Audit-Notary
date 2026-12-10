@@ -18,13 +18,15 @@ vi.mock('$app/navigation', () => ({
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { bodyOf, loadScenario, mockMessages } from '../../test/scenarioFetch';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ProfileView from './ProfileView.svelte';
 
 /**
- * The own directory entry (UC-ACC-5, `/settings/profile`) against the `workshop`, `read-only`, `empty` and `first-login`
- * profiles of the scenario mock (AUN-TEST-1): reading and changing the entry, "Is this still right?" once the
- * confirmation is due, a saved change as a confirmation, the refusals, and the page left with unsaved changes.
+ * The own directory entry (UC-ACC-5, `/settings/profile`) against the `workshop`, `read-only`, `first-login`, `local` and
+ * `no-rights` profiles of the scenario mock (AUN-TEST-1): reading and changing the entry, "Is this still right?" once the
+ * confirmation is due, a saved change as a confirmation, the refusals, a read that fails and is tried again, and the page
+ * left with unsaved changes.
  */
 beforeEach(() => {
   navigation.callback = null;
@@ -203,6 +205,53 @@ describe('the entry', () => {
     render(ProfileView);
     expect(await screen.findByText('You have no right for this action.')).toBeInTheDocument();
     expect(screen.queryByText('You have no entry yet')).toBeNull();
+  });
+});
+
+describe('every kind of user', () => {
+  const reads = (kit: Kit) =>
+    kit.requests.filter((request) => request === 'GET /api/v1/directory/me').length;
+  const unexpected = mockMessages('en')['error.unexpected'];
+  /** The answers of `workshop` for the reads of the page, which the profiles `local` and `no-rights` do not hold. */
+  const workshopReads = () => {
+    const routes = loadScenario('workshop').routes;
+    return Object.fromEntries(
+      ['GET /api/v1/directory/me', 'GET /api/v1/catalogs/team', 'GET /api/v1/catalogs/role'].map(
+        (key) => [key, bodyOf(routes[key])],
+      ),
+    );
+  };
+
+  it('a local user whose entry cannot be read is told so and can read it again', async () => {
+    const kit = await useProfile('local');
+    render(ProfileView);
+    const failed = await screen.findByTestId('profile-read-failed');
+    expect(failed).toHaveTextContent(unexpected);
+    expect(screen.queryByText('You have no entry yet')).toBeNull();
+    expect(screen.queryByTestId('profile-name')).toBeNull();
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    expect(reads(kit)).toBe(1);
+    await fireEvent.click(retry);
+    await waitFor(() => expect(reads(kit)).toBe(2));
+    // The read fails again: the notice and its act stay, and the focus stays on the act.
+    await waitFor(() => expect(screen.getByTestId('profile-retry')).toHaveFocus());
+    expect(screen.getByTestId('profile-read-failed')).toHaveTextContent(unexpected);
+  });
+
+  it('a user without rights reaches the page, and once the entry is read sees it', async () => {
+    const kit = await useProfile('no-rights');
+    expect(get(session)?.rights).toEqual([]);
+    render(ProfileView);
+    const failed = await screen.findByTestId('profile-read-failed');
+    // The read is the shell's own request: it is not refused for want of a right.
+    expect(failed).toHaveTextContent(unexpected);
+    expect(screen.queryByText('You have no right for this action.')).toBeNull();
+    expect(kit.requests).toContain('GET /api/v1/directory/me');
+    await useProfile('no-rights', 'en', workshopReads());
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(screen.getByTestId('profile-name')).toHaveFocus());
+    expect(screen.getByTestId('profile-name')).toHaveValue('Alex Example');
+    expect(screen.queryByTestId('profile-read-failed')).toBeNull();
   });
 });
 
