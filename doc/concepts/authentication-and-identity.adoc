@@ -181,17 +181,26 @@ from the administrators or give it to anyone else
 (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 
 The application enforces the rights for every request, in the web app and in the MCP server alike. The Git server sees
-only the technical user.
+only the technical user, except for the commits a configuration administrator pushes to the configuration repository
+(<<_the_git_credential>>).
 
 == The Git Credential
 
 The application reaches every Git server as one technical user, with a credential per repository (an access token
 of a bot account, used over HTTPS, the only network transport of the library).
 The commit names the user's pseudonym as author and the bot as committer; the signed trailers carry
-the identity. No user needs an account on the Git server, and nothing is pushed in a user's name.
+the identity. No user needs an account on the Git server for that, and the application pushes nothing in a user's
+name.
+
+The one exception is the configuration repository: a configuration administrator may push to its `main` commits
+signed with a key of their own that is listed in `audit-notary.signing.allowed-signers`, only under the
+configuration's path, and the application verifies them like its own
+(xref:../specification/configuration.adoc#_second_writer[Configuration, The Second Writer]). Such an administrator
+needs an account on the Git server that may push to that repository.
 
 The application merges releases itself, so the signed release commit names the releasing user; protecting `main` on
-the Git server is an operating duty (xref:deployment.adoc#_operating_duties[Deployment, Operating Duties]).
+the Git server, with the exception above for the configuration repository, is an operating duty
+(xref:deployment.adoc#_operating_duties[Deployment, Operating Duties]).
 
 [#_step_up]
 == Step-Up

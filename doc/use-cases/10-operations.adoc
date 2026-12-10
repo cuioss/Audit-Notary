@@ -21,7 +21,9 @@ Goal:: run the application against the organisation's identity provider, Git ser
 the container that the configuration administrators can set themselves.
 Trigger:: a new installation, or a change of the service-level settings (a new client credential, a rotated key).
 Preconditions:: the configuration repository and the remote repositories exist on the Git server, with `main`
-protected so that only the technical user pushes; the identity provider has a confidential client for the
+protected against force-pushes and open to pushes of the technical user only, and on the configuration repository
+also of the configuration administrators
+(xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]); the identity provider has a confidential client for the
 application and a group for the configuration administrators; the secrets are mounted or in the KMS or Vault.
 Flow::
 +
