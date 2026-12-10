@@ -30,6 +30,15 @@ After this plan every origin the app offers as "add risk" answers with a draft (
 names for it: `ORIGIN_HAS_RISK`, `ORIGIN_NOT_RELEASED`, `ORIGIN_NOT_A_GAP`, `ORIGIN_NOT_TRANSFERABLE` — never 404 for an
 origin that exists), and tests written FIRST pin it.
 
+**Folded in on 2026-12-10 (owner's word, from PLAN-10's landing, `landings/PLAN-10.md`):** the two leftovers of the
+mock's AsciiDoc renderer, deliverable 6. PLAN-10 (#134, `e5c4f14`) taught `runtime/AsciiDocPreview.java` tables and
+description lists and wrote the rule into `doc/specification/testing.adoc` (the _Shared fixtures_ row): a fixture the
+mock renders must render without AsciiDoc source, or the construct is added. The rule is broken at `e5c4f14`: the five
+`document-test-note-n9*.json` fixtures (served through `body_file` in `workshop.json:506` and `read-only.json:509`)
+hold ordered lists (`. ` lines), which fall to the paragraph branch (`AsciiDocPreview.java:153`) and show as source;
+the Javadoc's _Not supported_ list (`AsciiDocPreview.java:55-58`) does not name them, and `RenderedFixturesTest` checks
+the incident reports only. The phone cell-width fix PLAN-10's screenshot critique found was prepared and not committed.
+
 ## Deliverables
 
 1. **Red: the consistency test.** A web-mock JUnit test that walks every scenario, collects every origin an answer
@@ -71,6 +80,22 @@ origin that exists), and tests written FIRST pin it.
    anything to it.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+6. **The AsciiDoc renderer's leftovers from PLAN-10 — test first.** (a) Red: `AsciiDocPreviewTest` gains an ordered
+   list case (`. ` items, the shape of the n9 bodies), and `RenderedFixturesTest` is widened from the incident reports
+   to every AsciiDoc source the mock renders — every `body_file` fixture whose AsciiDoc field a view previews through
+   `render-asciidoc`, the n9 test notes among them — and asserts no source construct survives (`|===`, `[cols=`, `::`,
+   and a line starting with `. `); both fail at `e5c4f14`. (b) Green: `AsciiDocPreview` renders an ordered list as
+   `<ol>` (citing the Asciidoctor page on ordered lists), still escaping the whole source first, and its TypeScript
+   twin `web-app/src/lib/test/scenarioFetch.ts` follows with the same cases in `scenarioFetch.test.ts`. The Javadoc's
+   _Not supported_ list and `web-mock/README.adoc` also name the two silent limits the landing found: text before the
+   first `|` of a table row is dropped, and an escaped pipe `\|` splits the cell. (c) The phone cell width, through the
+   design skill: in `web-app/src/lib/forms/RenderedHtml.svelte` the `th`/`td` keep `min-inline-size: 7ch` and an
+   inline-end padding of `var(--space-2)` (instead of `--space-3`), so a short column such as a status is not shrunk to
+   a letter on a 390 px page; check the padding is logical (`padding-block`/`padding-inline`), not the physical
+   shorthand today's rule uses. The screenshot critique runs for one incident report preview at 390 px and 1024 px,
+   light and dark.
+   - Skills: pm-dev-java:junit-core, pm-dev-java:java-core, pm-dev-frontend:javascript, pm-dev-frontend:css
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -81,7 +106,10 @@ origin that exists), and tests written FIRST pin it.
   the later topology epic builds.
 - The specification is the authority for the answers (`rest-api.adoc`, the draft row and _ISMS Origin_); a mismatch the
   plan finds between the specification, the mock and the app is reported, not guessed.
-- Design skill (`/audit-notary-design`) only if a view changes; the fix is expected to stay in the mock.
+- Design skill (`/audit-notary-design`) for deliverable 6 (c) and for any other view change; the risk-draft fix is
+  expected to stay in the mock.
+- **Size.** Six deliverables: the owner chose on 2026-12-10 to fold PLAN-10's leftovers in here rather than stage a
+  plan of their own; deliverable 6 shares the module, the test style and the two documents with deliverables 1 to 5.
 - No dependency. At most 100 files in the pull request. Builds through the registered build server.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on; the plan hands the pull request to
   the merge queue only when the checks are green, no thread is open and `coderabbit` has reviewed THE HEAD THAT IS
@@ -100,6 +128,10 @@ origin that exists), and tests written FIRST pin it.
 - The existing `ProfilesTest`, `IsmsStatesTest` and `isms-risks.spec.js` hold at the head.
 - The web-mock tests and the declared end-to-end subset pass; the sweeps are left to CI after the merge, and the pull
   request says so.
+- The ordered-list case and the widened fixture test fail at `e5c4f14` and pass at the head; the test-note document
+  of the workshop scenario previews its list as a list; the hostile-source tests of `render-asciidoc` hold.
+- A table in the incident report preview at 390 px keeps every column at least seven characters wide (screenshot in
+  the pull request).
 - The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
 
 ## Claim Labels
@@ -133,11 +165,18 @@ origin that exists), and tests written FIRST pin it.
 - OBSERVED: `web-mock/README.adoc`
 - OBSERVED: `doc/specification/testing.adoc`
 - OBSERVED: `doc/specification/rest-api.adoc` [append]
+- OBSERVED: `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/AsciiDocPreview.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/runtime/AsciiDocPreviewTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/runtime/RenderedFixturesTest.java`
+- OBSERVED: `web-app/src/lib/test/scenarioFetch.ts`
+- OBSERVED: `web-app/src/lib/test/scenarioFetch.test.ts`
+- OBSERVED: `web-app/src/lib/forms/RenderedHtml.svelte`
 
 ## Dependencies and Sequencing
 
 - Depends on: none
-- Overlaps with: PLAN-06 (the threat and ISMS fixtures of the mock) — the gate decides.
+- Overlaps with: PLAN-06 (the threat and ISMS fixtures of the mock) — the gate decides. Deliverable 6 adds
+  `RenderedHtml.svelte` and `scenarioFetch.ts`, which other web-app plans may touch — the gate decides.
 - Adjacent to: the server's implementation of the draft request (not built); the integration test of the server comes
   with it.
 

@@ -429,10 +429,51 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   documented carve-out). `review_body_findings_total` 3 against a re-read 0 is undecidable (all records predate the
   merge). Sonar was not composed into the manifest (`n/a`). Slot 2 moves on to PLAN-04 (running); PLAN-12's
   dependency on PLAN-01 is met.
+- 2026-12-10 — **Inbox drain, PLAN-10's seventeen candidate lessons** (`asciidoc-preview-tables-001` to `-017`),
+  each checked against the lessons store first (26 lessons). Messages 007 to 011 said "to be confirmed against the
+  log": the orchestrator read the archived plan's work and script logs, and each cause below is the logged one.
+  - **promoted** — `001` → `2026-12-10-15-001` (bound every number parsed from markup, where the value is final);
+    `002` → `2026-12-10-15-002` (check a hand-written AsciiDoc subset against the documented syntax, with the
+    landing's unverified trailing-empty `cols` policy); `005` → `2026-12-10-15-003` (one parity table for the mock
+    renderer and its TypeScript twin); `007` → `2026-12-10-15-004` (`review_completeness` pair-form and bare-form
+    bot flags, refused once each in four seconds); `012` → `2026-12-10-15-005` (task left `done` before verification
+    had a result); `013` → `2026-12-10-15-006` (re-poll a running build-server job inside the leaf, plus a recurrence
+    section on `2026-12-06-19-010` for the ~180 s background move); `014` → `2026-12-10-15-007` (hand-backs counted
+    as operator turns); `016` → `2026-12-10-15-008` (a filter for `manage-logging read`).
+  - **folded** (dedup, no surface: lessons, not specs) — `003` and `006` into `2026-12-10-15-001` (the second bot on
+    the same parse; the bound applied to one source of the value only); `008` into `2026-12-06-22-004` (logged:
+    `--plan-id` after the verb again, `misplaced_router_flag`, second epic); `009` into `2026-12-06-22-003` (logged:
+    the invented `query` verb again, third occurrence); `015` into `2026-12-10-06-008` (5-execute floor again, now
+    6-finalize too); `017` into `2026-12-06-19-008` (content search misses module resource trees as it missed
+    `.svelte`).
+  - **discarded** — `004` (pin a fixture set by name, not a count: already a rule of the module-tester persona,
+    "role-derived guard populations instead of cross-slice filename pins"; the "repository path instructions" the
+    message cites are not in the repository); `010` (logged: `--phase` on `manage-status read`, one refusal that named
+    the sibling verb, no recurrence); `011` (logged: a source-tree commit refused in 6-finalize by the step-id guard,
+    which worked as designed and named its remedy; one occurrence, cause not establishable from the log).
+  - The three mock-renderer lessons are filed under the local component `audit-notary-web-mock`; the five
+    plan-marshall lessons with `--allow-foreign-store`, as before. In the same pass the doubled title line that
+    `set-body` left in 16 earlier lesson bodies (the body carried its own `#` title) was removed.
+- 2026-12-10 — **PLAN-10 shipped** (#134, `e5c4f14`, inbox `asciidoc-preview-tables-018`, landing facts incomplete —
+  see Open Defects): tables and description lists render in the mock, escape-first holds, D1 and D4 as specified. The
+  three-layer read found **one major** (layer 2): the five `document-test-note-n9*.json` fixtures keep their ordered
+  lists as source, the Javadoc does not list them as unsupported, and the `testing.adoc` _Shared fixtures_ rule the PR
+  wrote is broken at `e5c4f14`; the spec's `link:` premise was false (title text, no macro). Minors kept in
+  `landings/PLAN-10.md`. Slot 3 moves on (PLAN-10's row archived).
+  - **(aj) PLAN-10's leftovers folded into PLAN-09** (owner, 2026-12-10, asked at the landing; offered: stage a new
+    plan, fold into PLAN-09, Open Defect only): PLAN-09 deliverable 6 — ordered lists in the mock and its twin, the
+    fixture test widened to every rendered fixture, the two silent table limits named, and the phone cell width
+    (`min-inline-size: 7ch`, the patch the lane prepared but could not commit). `## Expected Surface` 14 → 20 in the
+    same edit; six deliverables on the owner's word.
 
 ## Open Defects
 
-- None (history.md:407-410).
+- **PLAN-10's landing facts incomplete** (inbox `asciidoc-preview-tables-018.md`, `landing-check` `complete: false`,
+  `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues`, each
+  `unknown`). The lane says no lifecycle step records them. The landing was reconciled as far as its facts go; the
+  provider re-read gives 0 unresolved threads and 0 review-body findings, and the `sonar-build` check passed. A manual
+  paste from that plan could still add the Sonar count. Close when the landing producer emits the three facts (a
+  plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-10.md)
 
 ## Watches
 
