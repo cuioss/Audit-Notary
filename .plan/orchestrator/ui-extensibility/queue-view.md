@@ -4,12 +4,13 @@
 
 ## START HERE
 
-**Resume anchor**: EMITTED (2026-12-10, awaiting the operator's start): PLAN-15 into the free slot (operator accepted its overlap with PLAN-04 on rest-api.adoc and web-app.adoc). RUNNING: PLAN-04, PLAN-10. PLAN-01 SHIPPED (#131, landings/PLAN-01.md, archived). Next: record PLAN-15 as running on the operator's word; analyze each landing as it ships, then next for the freed slot. Next candidates: PLAN-09 and PLAN-13 (both overlap PLAN-04), PLAN-11 and PLAN-12 after PLAN-04 lands (7-10 shared files). Watches to check: PLAN-04 landing (dialog Escape vs a combobox list), PLAN-12 outline (one save-key predicate, key vs code). emit-state still lists PLAN-09 as an outstanding emit from the WITHDRAWN 2026-12-09 emit — read it as resolved; it clears when PLAN-09 launches. Await libraries-iteration-2's reply to R1-R7 (R7 revision 2).
+**Resume anchor**: RUNNING (2026-12-10): PLAN-04, PLAN-10, PLAN-15 — all three slots taken. PLAN-01 SHIPPED (#131, landings/PLAN-01.md, archived). Next: analyze each landing as it ships, then next for the freed slot. Next candidates: PLAN-09 and PLAN-13 (both overlap PLAN-04), PLAN-11 and PLAN-12 after PLAN-04 lands (7-10 shared files). Watches to check: PLAN-04 landing (dialog Escape vs a combobox list), PLAN-12 outline (one save-key predicate, key vs code). emit-state still lists PLAN-09 as an outstanding emit from the WITHDRAWN 2026-12-09 emit — read it as resolved; it clears when PLAN-09 launches. Await libraries-iteration-2's reply to R1-R7 (R7 revision 2). Ledger commits 006433c..HEAD not landed yet — run land.
 **Phase**: orchestrating
 **Archived**: 1 rows in queue/archive/, 1 files in plans/archive/ and 1 charters in workstreams/archive/
 **Running**:
 - PLAN-04 (WS-04)
 - PLAN-10 (WS-06)
+- PLAN-15 (WS-03)
 **Queue** (staged, in order):
 1. PLAN-02 (WS-02)
 2. PLAN-03 (WS-03)
@@ -22,11 +23,10 @@
 9. PLAN-12 (WS-07)
 10. PLAN-13 (WS-07)
 11. PLAN-14 (WS-08)
-12. PLAN-15 (WS-03)
-13. PLAN-16 (WS-03)
-14. PLAN-18 (WS-03)
-15. PLAN-17 (WS-03)
-16. PLAN-19 (WS-08)
+12. PLAN-16 (WS-03)
+13. PLAN-18 (WS-03)
+14. PLAN-17 (WS-03)
+15. PLAN-19 (WS-08)
 
 ## Ordered Queue
 
@@ -45,7 +45,7 @@
 | 11 | PLAN-12 | WS-07 | staged | .claude/skills/audit-notary-design/SKILL.md; doc/concepts/visual-design.adoc; doc/specification/web-app.adoc; web-app/README.adoc; web-app/src/lib/components/Button.svelte; web-app/src/lib/components/Dialog.svelte; web-app/src/lib/components/ShortcutHelp.svelte; web-app/src/lib/components/StageTabs.svelte; web-app/src/lib/components/components.test.ts; web-app/src/lib/components/shortcuts.ts; web-app/src/lib/shell/AppShell.svelte; web-app/src/lib/shell/CommandPalette.svelte; web-app/src/lib/shell/search.test.ts; web-app/src/lib/shell/shell.test.ts; web-app/src/lib/views/; web-app/src/lib/views/samm/PracticeSheet.svelte; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/tests/keyboard.spec.js | plan-marshall |
 | 12 | PLAN-13 | WS-07 | staged | doc/concepts/visual-design.adoc; doc/specification/web-app.adoc; web-app/src/lib/shell/TopBar.svelte; web-app/src/lib/shell/shell.test.ts; web-app/src/lib/views/access/access.test.ts; web-app/src/lib/views/directory/ProfileView.svelte; web-app/src/lib/views/directory/profile.test.ts; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/tests/access.spec.js; web-e2e/tests/login.spec.js | plan-marshall |
 | 13 | PLAN-14 | WS-08 | staged | doc/specification/category-samm.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; web-app/src/lib/api/client.test.ts; web-app/src/lib/api/client.ts; web-app/src/lib/configuration/model.test.ts; web-app/src/lib/configuration/model.ts; web-app/src/lib/samm/store.test.ts; web-app/src/lib/samm/store.ts; web-app/src/lib/views/configuration/ConfigurationView.svelte; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-mock/README.adoc; web-mock/src/main/resources/scenarios/; web-mock/src/main/resources/scenarios/config-admin.json; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.NOTICE.txt; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.de.NOTICE.txt; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.de.json; web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json; web-mock/src/main/resources/scenarios/workshop.json; web-mock/src/test/java/de/cuioss/notary/audit/mock/SammModelVariantsTest.java | plan-marshall |
-| 14 | PLAN-15 | WS-03 | staged | AGENTS.md; doc/README.adoc; doc/UseCases.adoc; doc/adr/; doc/concepts/application-architecture.adoc; doc/concepts/staged-documents.adoc; doc/concepts/terms.adoc; doc/concepts/web-app.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc; doc/use-cases/10-operations.adoc | plan-marshall |
+| 14 | PLAN-15 | WS-03 | running | AGENTS.md; doc/README.adoc; doc/UseCases.adoc; doc/adr/; doc/concepts/application-architecture.adoc; doc/concepts/staged-documents.adoc; doc/concepts/terms.adoc; doc/concepts/web-app.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc; doc/use-cases/10-operations.adoc | plan-marshall |
 | 15 | PLAN-16 | WS-03 | staged | doc/concepts/category-samm.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/use-cases/04-samm.adoc | plan-marshall |
 | 16 | PLAN-18 | WS-03 | staged | doc/README.adoc; doc/adr/; doc/concepts/application-architecture.adoc; doc/concepts/data-protection-and-repository-layout.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/data-protection.adoc; doc/specification/directory.adoc | plan-marshall |
 | 17 | PLAN-17 | WS-03 | staged | doc/UseCases.adoc; doc/concepts/web-app.adoc; doc/resources/diagrams/; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc; doc/use-cases/10-operations.adoc | plan-marshall |
