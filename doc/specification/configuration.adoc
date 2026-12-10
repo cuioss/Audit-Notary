@@ -382,7 +382,8 @@ numbers (major, minor, patch); a `-SNAPSHOT` version sorts before its release.
 
 Each release ships a migration step for every release step since the first release: a declarative description of the
 keys the step adds, with their defaults, and of the keys it renames or moves. Beside the steps it ships the defaults
-each of those releases wrote. A configuration written by any earlier release is therefore migrated to the running
+each of those releases wrote. A `-SNAPSHOT` build, whose defaults no release ships, records the defaults it wrote in the
+same form with the configuration it writes, beside `application-version`. A configuration written by any earlier release is therefore migrated to the running
 release, the steps applying in order from the `application-version` it records.
 
 * A step adds only what it introduces and never adds back an entry or a part an administrator switched off or removed.
@@ -392,11 +393,16 @@ release, the steps applying in order from the `application-version` it records.
 * Each step is one commit, signed with the commit-signing key, with `application-version` set to the version the step
   leads to; a step that would make the configuration invalid is not written, the last applied configuration stays in
   force, and one `ERROR` record names the step.
-* A `-SNAPSHOT` version is no release, so no step starts from it. A configuration that records `X-SNAPSHOT`, written by
-  a build before the release X, is migrated as if it recorded X: the steps from X to the running release apply, with the
-  defaults X wrote as the base of the three-way merge. When the running release is X itself, no step applies: the
-  configuration is applied as it is, once it is signed and valid, and its `application-version` stays until the next
-  save or step writes it.
+* A `-SNAPSHOT` version is no release. A configuration that records `X-SNAPSHOT`, written by a build before the release
+  X, is migrated by release X's own step: the step that leads to X applies to it, followed by the steps from X to the
+  running release, so a key that X renames or removes is handled when the running release is X as well as when it is a
+  later one. Applying that step is safe although the SNAPSHOT already carries part of what X introduces: a step adds
+  only what the configuration does not already hold, renames or removes a key only when the old key is present, and
+  never adds back an entry or a part an administrator switched off or removed.
+* For a value an `X-SNAPSHOT` configuration was written with, the base of the three-way merge is the default the
+  SNAPSHOT recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
+  administrator changed is kept and named in the commit message. When the configuration records no SNAPSHOT defaults,
+  the defaults release X wrote are the base.
 * A step is read and compared as the one commit it is, and is not reverted: each step sets `application-version`, so a
   revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
   migration selects again. A correction is a further commit on top.

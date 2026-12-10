@@ -142,14 +142,24 @@ adapted").
 
 Each release ships a *migration step* for every release step since the first release: a declarative description of
 what the step adds (with its defaults), renames and moves. Beside the steps it ships the written defaults of each of
-those releases, the base of the three-way merge in the step that starts from it. A configuration written by any
+those releases, the base of the three-way merge in the step that starts from it. A `-SNAPSHOT` build, whose defaults no
+release ships, records the defaults it wrote in the same form with the configuration it writes, beside
+`application-version`. A configuration written by any
 earlier release can therefore be migrated to the running release: the application applies the steps in order,
 starting from the `application-version` the configuration records, and writes the result of each step as one signed
 commit in the configuration's history, so that every step can be read and compared on its own (the owner's choice of
 2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
 
-A configuration written by a `-SNAPSHOT` build, before the release it precedes, is migrated as a configuration of that
-release (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
+A configuration written by an `X-SNAPSHOT` build, before the release X, is migrated by release X's own migration step:
+the step that leads to X applies to a configuration that records `X-SNAPSHOT`, so a key that X renames or removes is
+handled when the running release is X as well as when it is a later one. Applying that step is safe although the
+SNAPSHOT already carries part of what X introduces: a step adds only what the configuration does not already hold,
+renames or removes a key only when the old key is present, and never adds back an entry or a part an administrator
+switched off or removed. For a value the SNAPSHOT wrote, the base of the three-way merge is the default the SNAPSHOT
+recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
+administrator changed is kept and named in the commit message. When the configuration records no SNAPSHOT defaults, the
+defaults release X wrote are the base
+(xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
 
 A step is not reverted. Each step sets `application-version` to the version it leads to, so reverting an earlier step
 after a later one conflicts with it, and reverting only the latest step restores a version that the migration selects
