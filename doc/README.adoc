@@ -171,6 +171,11 @@ decisions of every area, numbered, with the questions for the owner
 |The configuration lives in a configuration repository written by the application; only the start-up settings are
 service-level
 |Accepted
+
+|xref:adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]
+|Code holds what the logic relies on; the configuration holds the complete structure, with no hidden default; extends
+ADR-0006
+|Accepted
 |===
 
 [#_development]

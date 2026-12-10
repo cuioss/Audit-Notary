@@ -1,0 +1,281 @@
+= ADR-0007: Code holds what the logic relies on, and the configuration holds the complete structure
+:toc: left
+:toclevels: 3
+:toc-title: Table of Contents
+:sectnums:
+:source-highlighter: highlight.js
+
+// adr-metadata
+// summary: A thing is defined in one of four places: code (the release), structure (the configuration), content (the content repositories) or start settings (the environment). What the application's logic relies on is code; what decides which parts are used and shown, and how they are named, is structure, and structure lives only in the configuration, complete and with no hidden default: switching a module on writes its whole configuration, a removed entry means off, and a release migrates the configuration step by step with a three-way merge of a changed default. A configuration administrator may push signed commits under the configuration path besides the application's editor. Hidden is not computed; left out is declared, for SAMM with the rule settled by the owner. The user language is the interface's; the content language is structure, and every binding text is shown in it. Extends ADR-0006 and amends its rule that the application is the configuration's only writer.
+// tags: configuration, structure, modules, categories, naming, languages, samm
+// affects: audit-notary, web-app, web-mock, categories
+// supersedes:
+// end-adr-metadata
+
+== Status
+
+Accepted (2026-12-10, the owner's decisions of 2026-12-09 on the line between code and structure, the complete
+configuration, the migration, the second writer, SAMM's tailoring, the two languages and the names).
+
+This record extends
+xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006], which stays
+unchanged, and amends one of its rules: the application is no longer the configuration's only writer
+(<<_two_writers>>).
+
+== Context
+
+ADR-0006 moved the organisation's policy (the repositories, the rights, the switched-on categories) out of the mounted
+file into the configuration repository. It says where the configuration lives and who writes it; it does not say what
+belongs in it, as opposed to the application's code.
+
+The code holds structure today. The list of lenses of the rail is a constant of the web app, the value sets a user picks
+from are constants of its API types, and the texts and descriptors of SAMM, threat models, incident reports and the ISMS
+ship in the release. An installation cannot see from its configuration what it uses, and cannot change what it sees
+without a new release. The owner (2026-12-09): "we need to distinguish between code and data-driven structure. The
+latter must always be managed in the repository, e.g. SAMM, categories for controlling which of the modules / elements
+are actually used / displayed."
+
+The same day the owner added two needs that sit on the same line. Not every organisation needs all of SAMM, so an
+installation must be able to leave out business functions and security practices. And the language of the interface
+is not the language in which an organisation is bound: "Although a user is English speaking, the actual rules must be
+presented in the judicial language, e.g. German in a German company."
+
+The documents also name the same things differently. This record uses the names the owner confirmed on 2026-12-09:
+*module* for a complete area with code of its own (SAMM, threat models, incident reports, the ISMS), *document
+category* for an area defined entirely as structure, *document type* for one type of document in either (the library's
+_kind_), and *module setting*, *display descriptor*, *tailoring*, *user language*, *content language* and *binding
+text* as defined below.
+
+== Decision
+
+*What the application's logic relies on is code; what decides which parts are used and shown, and how they are named,
+is structure. Structure lives only in the configuration, complete and with no hidden default.*
+
+=== Four Places a Thing Is Defined
+
+[cols="1,2,2"]
+|===
+|Place |What it holds |Where
+
+|*Code*
+|What the application's logic relies on
+|The release
+
+|*Structure*
+|What decides which parts are used and shown, and how they are named
+|The configuration, written as described in ADR-0006. This record names it by its role; which repository and path hold
+it is the placement of the repositories, decided separately, which moves it without changing this rule
+
+|*Content*
+|The documents
+|The content repositories
+
+|*Start settings*
+|What the container needs to start
+|The environment of the container (ADR-0006, unchanged)
+|===
+
+=== The Line Between Code and Structure
+
+*Code*:
+
+* the shell and its fixed lenses (Due, Catalogs, Reports, Settings);
+* each module's implementation and its contract: the document types, schemas and workflows its code reads, and the ids
+  of the values its logic turns on;
+* the closed icon set and the colour tokens;
+* the validation;
+* the texts of the application's own interface.
+
+*Structure*:
+
+* which modules and which module parts are switched on, and which are shown;
+* the module settings;
+* the document categories;
+* which catalogs exist and how they are shown: each catalog's declaration, schema, display descriptor and `tag` block;
+* the module catalogs (the value sets a module offers for an installation to tailor), with their entries;
+* every display descriptor (label and description per language, icon, colour), the labels of a module's values among
+  them;
+* the rail's groups and their order;
+* SAMM's pinned model versions and their language variants;
+* SAMM's tailoring: the business functions (for example Governance) and security practices (for example Threat
+  Assessment) an installation leaves out;
+* the content language.
+
+*Not structure: the entries of the organisation catalogs* (teams, roles, services, systems, external parties, the
+entries of tag catalogs). They are organisation data, maintained in daily work with the right _administer catalogs_
+(xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]), not configuration. Whether a thing is structure or content
+decides who writes it and how it is checked, not which repository holds it: where the catalogs' entries live is the
+placement of the repositories, decided separately.
+
+=== Structure Is Always in the Configuration
+
+Structure lives only in the configuration: written by the application as a signed commit, validated before it takes
+effect, and versioned (ADR-0006). It never lives in a constant of the code, in a text file of the release, in a mounted
+file, in the browser or in a store beside Git
+(xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]).
+
+=== No Hidden Default: the Complete Configuration
+
+The configuration holds the effective structure, complete, so that what an installation uses can be read from it and
+everything that can be changed is visible there (owner, 2026-12-09: "every application module like SAMM, Incident,
+writes a full config into the repository … can reconfigure it by adapting / removing. On an update these files can be
+adapted").
+
+* *Switching a module on* writes the module's complete configuration: every module setting with its value, every
+  module part, and every entry of a list the module offers; for SAMM every business function and every security
+  practice of the pinned model, each with its readable name beside its id. The same holds for the installation's own
+  settings in `audit-notary.yaml`.
+* *Reconfiguring* is adapting a value or removing an entry, in the web app's editor or in the file.
+* *Removing.* An entry of a list or of a set of parts may be removed and then means _off_ or _left out_; the
+  application's next write lists it again, marked off, so the file stays complete. A scalar setting cannot be removed:
+  the validation names the missing key. An unknown key is refused.
+* *Update.* A release adapts the configuration as a migration, per release step, from the `application-version` the
+  configuration records (ADR-0006, xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]). A step adds only
+  what it introduces, with its defaults, renames or moves keys, and never adds back what an administrator switched off
+  or removed.
+* *A changed default.* When a release changes a default it wrote before (a corrected label, a new icon, a better
+  description), the migration merges three ways against the previous release's default: a value still equal to that
+  default takes the new one; a value an administrator changed is kept, and the migration commit's message names it
+  ("kept; the release default changed to …").
+
+==== The Migration Mechanism
+
+Each release ships, for each release step since the previous release, a *migration step*: a declarative description
+of what the step adds (with its defaults), renames and moves. Beside the steps it ships the previous release's
+written defaults, the base of the three-way merge. The application applies the steps in order, starting from the
+`application-version` the configuration records, and writes the result of each step as one signed commit in the
+configuration's history, so that every step can be read, compared and reverted on its own (the owner's choice of
+2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
+
+[#_two_writers]
+=== Two Writers
+
+* The web app's editor stays the usual way to change the configuration (ADR-0006).
+* A configuration administrator may also push commits signed with a key listed in
+  `audit-notary.signing.allowed-signers`, only under the configuration's path. The configuration may share its
+  repository with other content, so a human's key is scoped to that path; a commit that changes anything outside it
+  makes the application stop reading that repository at the last valid commit.
+* Everything else of xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] stands: every new commit is
+  verified and validated, and an unsigned or invalid one is not applied.
+* The interim exception of xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5], the operator's own key
+  until the editor is built, becomes the permanent rule.
+
+This amends ADR-0006's rule "The Application Is Its Only Writer". Checking that a signer's key is allowed only under a
+path is not a function of the library yet: its allowed signers are "taken from configuration and never from the
+repository"
+(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
+and hold no path. Audit Notary asked for it as the library's requirement R6, allowed signers scoped by path; the
+library has taken it into a staged plan, and its form is not decided there yet.
+
+=== Hidden Is Not Computed; Left Out Is Declared
+
+A module setting that only hides a part does not change what the module computes. A setting that leaves a part out of
+use changes what is asked, and the module states how its computation treats the part.
+
+For SAMM the owner settled the rule on 2026-12-09:
+
+* The tailoring has two levels, business function and security practice. A security practice in use is asked in full
+  and keeps exactly the score the OWASP SAMM toolbox computes
+  (xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]). Leaving out a single stream or question is a
+  later extension.
+* A left-out security practice counts as not performed, with a target of 0, in the business function and overall
+  averages, and beside each of these scores the views show the maximum achievable under the tailoring. The SAMM core
+  team scores work an organisation chooses not to do as "not performed", advises against changing the computation
+  because the scores would no longer compare with other assessments or the benchmark, and recommends reporting progress
+  against a maximum achievable score
+  (https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28]); a
+  part that does not matter to an organisation gets "a low or even zero target score"
+  (https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, SAMM Scoring: Percent to Target and Progress to Date
+  Metrics, 2025-01-21]).
+* An open assessment follows the current tailoring; an assessment records the tailoring in force when it is released,
+  as it records its model version.
+
+The details of SAMM's tailoring belong to the SAMM concept; how the other modules treat a left-out part is decided with
+their configuration.
+
+=== Two Languages
+
+* The *user language* is the language of the interface, chosen per user
+  (xref:../specification/web-app.adoc#AUN-WEB-7[AUN-WEB-7]).
+* The *content language* is the installation's binding language. It is structure.
+* A *binding text* is a text that states what the organisation is measured against or bound by. The test for a text
+  is that question: does it state a measure or an obligation the organisation is held to, or does it only help a user
+  work with the application? The first is binding, the second is the interface. Known to be binding: the SAMM model's
+  questions, its answer options and its quality criteria.
+* A binding text is shown in the content language whatever the user language; the interface around it stays in the
+  user language.
+
+Which further classes of reference text are binding is decided class by class with the translation of the reference
+texts.
+
+[#_structure_held_in_code]
+=== Structure Held in Code at This Decision
+
+The places where structure still sits in code, a text file of the release or the mock's code when this record was
+accepted are listed here, each with the work that moves it into the configuration.
+
+== Consequences
+
+=== Positive
+
+* What an installation uses, shows and leaves out can be read from one place, the configuration, and each change of it
+  has a signed commit with author and history.
+* A new release does not silently change an installation: what it adds arrives as a migration commit, and a default
+  the administrator changed stays, named in the commit message.
+* A document category needs no code at all; a module's code is limited to what its logic relies on.
+* SAMM's scores stay comparable with the toolbox and the benchmark, however an installation tailors the model.
+
+=== Negative
+
+* The configuration grows: every module setting and every entry of a module's lists is written out, also where the
+  installation keeps the default.
+* Every release that changes structure ships a migration step and its previous defaults, and the application needs a
+  three-way merge for them.
+* The structure held in code today has to move into the configuration (<<_structure_held_in_code>>).
+* A second writer means the configuration can change without the editor's checks before the commit; the application's
+  validation after the fetch is the only check.
+
+=== Risks
+
+* A configuration administrator's commit that touches content outside the configuration's path stops the application
+  reading that repository until it is repaired, for every user of the repository.
+* A migration step that is wrong is written into every installation's history; it is repaired by a further step, not
+  by rewriting the history.
+* Until the library checks allowed signers by path, the second writer cannot be scoped, and the interim of AUN-CONF-5
+  remains the only form of it.
+
+[#_alternatives_considered]
+== Alternatives Considered
+
+=== Defaults in code, only the deviations in the configuration
+
+The release carries every default; the configuration holds only what an installation changed. *Rejected because* the
+structure in use could not be read from the repository; the owner: structure "must always be managed in the
+repository" (2026-12-09).
+
+=== Structure in a store of the application beside Git
+
+*Rejected because* durable state outside Git is what ADR-0006 and
+xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] exclude.
+
+=== A full default snapshot per release
+
+Each release ships the complete defaults; a step is derived as the difference between two consecutive snapshots, and
+only renames and moves are declared by hand. *Not chosen* (owner, 2026-12-10) in favour of the declared migration
+steps, which state what each step does instead of deriving it.
+
+== References
+
+* xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]
+* xref:../specification/configuration.adoc[Configuration] (AUN-CONF-4, AUN-CONF-5)
+* xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1],
+  xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]
+* xref:../concepts/category-samm.adoc[OWASP SAMM Assessments],
+  xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]
+* https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`
+  specification] (GDR-STORE-14)
+* https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28];
+  https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, SAMM Scoring: Percent to Target and Progress to Date
+  Metrics, 2025-01-21]
+* Epic `ui-extensibility`: `.plan/orchestrator/ui-extensibility/epic.md` in this repository, decisions (h) to (m),
+  (o), (p), (s), (x), (y) and (aa)
