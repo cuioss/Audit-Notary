@@ -136,7 +136,10 @@ types of xref:category-isms.adoc#AUN-ISMS-1[AUN-ISMS-1] and `risk` (ISMS).
 
 Besides the modules' category definitions, the Maven module `categories` carries the catalog declarations
 (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]) and the threat-model recipes `categories/threat-models/recipes/<id>.yaml`
-(xref:category-threat-models.adoc#AUN-TM-5[AUN-TM-5]); both are resources, not code.
+(xref:category-threat-models.adoc#AUN-TM-5[AUN-TM-5]); both are resources, not code. As resources of the release they
+are its defaults and the inputs of its migration steps: the application writes them into the configuration, and the
+declarations and recipes in effect live in the configuration, not in the release (<<AUN-GEN-7>>,
+xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]).
 
 The only extension point is `ScoreCalculator` (SAMM scores), a named CDI interface in `service`. The test document
 category `categories/test-note/` exercises create, save, release and output generation without it.
