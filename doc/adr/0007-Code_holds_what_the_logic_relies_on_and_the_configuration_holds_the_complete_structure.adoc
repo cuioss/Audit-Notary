@@ -241,8 +241,8 @@ accepted are listed here, each with the work that moves it into the configuratio
   reading that repository until it is repaired, for every user of the repository.
 * A migration step that is wrong is written into every installation's history; it is repaired by a further step, not
   by rewriting the history.
-* Until the library checks allowed signers by path, the second writer cannot be scoped, and the interim of AUN-CONF-5
-  remains the only form of it.
+* Until the library checks allowed signers by path, the scope of the second writer to the configuration's path is not
+  enforced.
 
 [#_alternatives_considered]
 == Alternatives Considered

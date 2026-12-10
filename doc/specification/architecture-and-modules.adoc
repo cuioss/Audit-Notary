@@ -97,22 +97,28 @@ messages, session, events, due and the login), as the notice of what the applica
 xref:rest-api.adoc[REST API Register] says.
 
 [#AUN-GEN-1]
-== AUN-GEN-1: Categories as Configuration
+== AUN-GEN-1: Modules and Document Categories
 
-* Each category (SAMM, threat models, incident reports, ISMS) must be defined as one or more kinds of documents of
-  the library (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]), each with a JSON Schema, an
-  AsciiDoc template where the kind has generated output, and a workflow; the only code of a category is a named
-  extension point for behaviour a schema cannot express.
-* Adding a category must require no Java source change: a test category supplied as resources only must pass create,
-  save, release and generated output in the integration tests.
+* Every document type of a module or of a document category must be defined as a kind of documents of the library
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]),
+  with a JSON Schema, an AsciiDoc template where the document type has generated output, and a workflow.
+* A document category is defined entirely as structure (<<AUN-GEN-7>>). Adding one must require no Java source change:
+  a test category supplied as resources only must pass create, save, release and generated output in the integration
+  tests.
+* A module (SAMM, threat models, incident reports, the ISMS) may carry code, and only in two places: its
+  implementation and its contract (the document types, schemas and workflows its code reads, and the ids of the values
+  its logic turns on), and the named extension points for behaviour a schema cannot express. Everything else of a
+  module is structure (<<AUN-GEN-7>>).
+
+Each module and each document category has a category definition, the files of `categories/<id>/`:
 
 [cols="1,3"]
 |===
 |File |Content
 
 |`kinds.yaml`
-|The library's `kinds` configuration for the kinds of the category: kind id, repository alias, collection, the
-optional numbering, and the three files below
+|The library's `kinds` configuration for its document types: kind id, repository alias, collection, the optional
+numbering, and the three files below
 
 |`<kind>/schema.json`
 |JSON Schema of the kind's YAML documents; a field that names a person carries `"x-person": true` and holds a
@@ -125,15 +131,15 @@ pseudonym
 |States, transitions, deadlines as data
 |===
 
-The kinds: `scope` and `assessment` (SAMM), `threat-model`, `incident`, the four document types of
-xref:category-isms.adoc#AUN-ISMS-1[AUN-ISMS-1] and `risk` (ISMS).
+The document types of the modules: `scope` and `assessment` (SAMM), `threat-model`, `incident`, the four document
+types of xref:category-isms.adoc#AUN-ISMS-1[AUN-ISMS-1] and `risk` (ISMS).
 
-Besides the category definitions, the `categories` module carries the catalog declarations
+Besides the modules' category definitions, the Maven module `categories` carries the catalog declarations
 (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]) and the threat-model recipes `categories/threat-models/recipes/<id>.yaml`
 (xref:category-threat-models.adoc#AUN-TM-5[AUN-TM-5]); both are resources, not code.
 
-The only extension point is `ScoreCalculator` (SAMM scores), a named CDI interface in `service`. The test category
-`categories/test-note/` exercises create, save, release and output generation without it.
+The only extension point is `ScoreCalculator` (SAMM scores), a named CDI interface in `service`. The test document
+category `categories/test-note/` exercises create, save, release and output generation without it.
 
 [#AUN-GEN-2]
 == AUN-GEN-2: One Rule Set for Both Interfaces
@@ -243,7 +249,7 @@ the transition
 [#AUN-GEN-3]
 == AUN-GEN-3: No Database of Its Own
 
-* The application must persist durable state only in Git repositories; its configuration, the custom categories
+* The application must persist durable state only in Git repositories; its configuration, the document categories
   included, is the configuration repository
   (xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]).
 * The in-memory index and computed reminders must be rebuilt from Git at start; a restart test must show identical
@@ -327,3 +333,19 @@ user saves again later
 |Git server unreachable at start
 |See xref:deployment.adoc#AUN-OPS-2[Deployment, AUN-OPS-2]
 |===
+
+[#AUN-GEN-7]
+== AUN-GEN-7: Structure Only in the Configuration, Complete
+
+* What decides which modules, module parts and document categories are used and shown, and how they are named, is
+  structure, and it must live only in the configuration (xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]); never in a
+  constant of the code, a text file of the release, a mounted file, the browser or a store beside Git (<<AUN-GEN-3>>).
+* The configuration must hold the structure in use completely: switching a module on writes every module setting with
+  its value, every module part and every entry of the lists the module offers, and nothing an installation uses comes
+  from a default the configuration does not show (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
+* A module's code may rely only on its contract (<<AUN-GEN-1>>); the text of the application's own interface, the
+  closed icon set, the colour tokens and the validation stay code.
+
+The line between code and structure, and the lists on both sides of it, are decided in
+xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007];
+the names are those of xref:../concepts/terms.adoc[Terms].
