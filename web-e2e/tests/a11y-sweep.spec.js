@@ -381,25 +381,45 @@ const PERSON_PICKERS = [
   ],
 ];
 
+/** The requests to `/api/v1` of a page that have not answered yet, kept by a listener put on the page at its start. */
+const inFlight = new WeakMap();
+
+/** Counts the requests to `/api/v1` that are on their way, so a test can wait until none is. */
+function trackRequests(page) {
+  const open = new Set();
+  inFlight.set(page, open);
+  // The event stream stays open as long as the page does: it is no answer to wait for.
+  const api = (request) => {
+    const { pathname } = new URL(request.url());
+    return pathname.startsWith('/api/v1/') && pathname !== '/api/v1/events';
+  };
+  page.on('request', (request) => api(request) && open.add(request));
+  page.on('requestfinished', (request) => open.delete(request));
+  page.on('requestfailed', (request) => open.delete(request));
+}
+
+test.beforeEach(({ page }) => trackRequests(page));
+
 /**
- * Waits until the lookups of the picker (the persons, the teams, the roles) have answered: the options are in the list
- * also while it is hidden, and every answer that changes them puts the option in reach back to none, so the first key must
- * not come before the list holds the same words in two reads.
+ * Waits until the lookups of the picker (the persons, the teams, the roles) have answered: no request to the server is
+ * on its way, however long one takes, and the list holds its options. Every answer that changes the options puts the
+ * option in reach back to none, so the first key must come after the last one.
  */
 async function pickerSettled(input) {
-  const list = input.page().locator(`#${await input.getAttribute('aria-controls')}`);
-  let before = null;
+  const page = input.page();
+  const list = page.locator(`#${await input.getAttribute('aria-controls')}`);
   await expect
     .poll(
-      async () => {
-        const words = ((await list.textContent()) ?? '').trim();
-        const same = words !== '' && words === before;
-        before = words;
-        return same;
+      async () => inFlight.get(page).size === 0 && ((await list.textContent()) ?? '').trim() !== '',
+      {
+        message: 'the lookups of the picker settle',
       },
-      { message: 'the lookups of the picker settle', intervals: [250] },
     )
     .toBe(true);
+  // The options of the last answer are in the list one frame after it: let that frame pass.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
 }
 
 /** Opens the list of the picker from the keyboard, the first option in reach, and returns the field. */
