@@ -351,7 +351,6 @@ function renderBlock(lines: string[]): string {
  */
 export function renderAsciiDocLikeTheMock(source: string): string {
   const text = escapeHtml(source).replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
-  if (text === '') return '';
   const lines = text.split('\n');
   let html = '';
   let block: string[] = [];
