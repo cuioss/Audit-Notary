@@ -67,7 +67,7 @@ class RenderedFixturesTest {
 
     /** What a section's source holds outside a listing, literal, comment or passthrough block; empty texts are none. */
     private record Structure(boolean table, boolean descriptionList, String firstCell, String firstTerm,
-            String firstValue) {
+    String firstValue) {
     }
 
     /**
