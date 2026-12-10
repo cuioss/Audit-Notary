@@ -12,8 +12,10 @@ package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import de.cuioss.notary.audit.mock.IsmsTest.Endpoint;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestReporter;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -54,6 +57,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * a gap, {@code <model title>: <threat id>} for a threat) in {@code origin.title}, {@code 403 FORBIDDEN}, or one of the refusals
  * {@code 409 ORIGIN_HAS_RISK}, {@code ORIGIN_NOT_RELEASED}, {@code ORIGIN_NOT_A_GAP}, {@code ORIGIN_NOT_TRANSFERABLE}.
  * Every other answer ({@code 404}, {@code 422}, {@code MOCK_NO_ROUTE}) is a link the app draws that leads nowhere.
+ * <p>
+ * The same walk checks the other links the app draws from a mock answer whose target the mock answers only from fixed
+ * rows. A link is answered when the read its view makes first is {@code 200}, or {@code 403 FORBIDDEN} for a person
+ * without the right. The surveyed link classes, each with its outcome:
+ * <ul>
+ * <li>the risk of a gap ({@code gaps[].risk.address}, {@code web-app/src/lib/views/samm/GapsSection.svelte}): checked;</li>
+ * <li>the risk an {@code ORIGIN_HAS_RISK} refusal names ({@code risk.address},
+ * {@code web-app/src/lib/views/isms/RisksView.svelte}): checked;</li>
+ * <li>the links of the Due lens ({@code items[].address}, {@code web-app/src/lib/views/DueView.svelte}): checked for
+ * risks, SAMM practices and threat models; the links to incidents, ISMS documents and categories are counted in the
+ * population and not checked, because they open views outside the risk register that this walk does not map to a
+ * read;</li>
+ * <li>the rows of the risk register as of a day or a tag ({@code risks[].address}, {@code risks[].reference.address},
+ * {@code web-app/src/lib/views/reports/RiskRegisterView.svelte}): checked;</li>
+ * <li>the rows of the threat evaluation ({@code models[].address}, {@code withoutModel[].address},
+ * {@code web-app/src/lib/views/reports/ThreatEvaluationTable.svelte}): checked;</li>
+ * <li>the risk a transferred threat became ({@code riskOf} in {@code web-app/src/lib/threats/model.ts},
+ * {@code web-app/src/lib/views/threats/ThreatTable.svelte}): checked.</li>
+ * </ul>
+ * The population, with the links not mapped to a read, is published as a report entry of the test.
  */
 @DisplayName("Every offered risk origin answers with a draft or a documented refusal")
 class RiskOriginsTest {
@@ -63,6 +86,14 @@ class RiskOriginsTest {
     private static final Pattern GAPS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
     private static final Pattern THREAT_MODEL = Pattern.compile("/api/v1/documents/threat-models/([^/?{}]+)");
     private static final Set<String> REFUSALS = Set.of("ORIGIN_HAS_RISK", "ORIGIN_NOT_RELEASED", "ORIGIN_NOT_A_GAP", "ORIGIN_NOT_TRANSFERABLE");
+    /** The answers whose links are checked: the Due lens, the register as of a day or a tag, the threat evaluation. */
+    private static final Pattern LINK_ANSWERS = Pattern.compile("/api/v1/due|/api/v1/isms/risks(\\?as-of=[^&{}]+)?|/api/v1/reports/threat-evaluation");
+    /** The reference of a threat that became a risk, as {@code RISK_REFERENCE} in {@code web-app/src/lib/threats/model.ts}. */
+    private static final Pattern TRANSFERRED = Pattern.compile("isms-register:risk/([A-Za-z0-9][A-Za-z0-9._-]{0,63})");
+    private static final Pattern RISK_ADDRESS = Pattern.compile("/isms/risks/(r-[A-Za-z0-9._-]+)");
+    private static final Pattern SERVICE_ADDRESS = Pattern.compile("/threat-models/([^/]+)");
+    private static final Pattern MODEL_ADDRESS = Pattern.compile("/threat-models/([^/]+)/([^/]+)");
+    private static final Pattern PRACTICE_ADDRESS = Pattern.compile("/samm/([^/]+)/([^/]+)/([^/]+)");
 
     /** An origin an answer offers, with the text its draft must carry in {@code origin.title}. */
     private record Origin(String reference, String title) {
@@ -75,28 +106,34 @@ class RiskOriginsTest {
         private int gapAnswers;
         private int threatAnswers;
         private int originsChecked;
+        private int linkAnswers;
+        private int linksChecked;
         private final List<String> withoutSession = new ArrayList<>();
+        private final Set<String> unmapped = new TreeSet<>();
 
         @Override
         public String toString() {
             return "population: " + scenarios + " scenarios, " + states + " states, " + gapAnswers + " gap answers, "
-                    + threatAnswers + " threat-model answers, " + originsChecked + " origins checked; scenarios whose login starts no session: "
-                    + withoutSession;
+                    + threatAnswers + " threat-model answers, " + linkAnswers + " due, register and evaluation answers, "
+                    + originsChecked + " origins checked, " + linksChecked + " links checked; scenarios whose login starts no session: "
+                    + withoutSession + "; links not mapped to a read: " + unmapped;
         }
     }
 
     @Test
-    @DisplayName("every gap without a risk and every transferable threat an answer offers answers its draft request")
-    void shouldAnswerEveryOfferedOrigin() {
+    @DisplayName("every offered gap and transferable threat answers its draft request, and every surveyed link its read")
+    void shouldAnswerEveryOfferedOrigin(TestReporter reporter) {
         var population = new Population();
         List<String> unanswered = new ArrayList<>();
         for (String name : scenarioNames()) {
             population.scenarios++;
             walk(name, IsmsTest.scenario(name), population, unanswered);
         }
-        assertTrue(unanswered.isEmpty(), unanswered.size() + " offered origin(s) without a draft or a documented refusal ("
+        reporter.publishEntry("population", population.toString());
+        assertTrue(unanswered.isEmpty(), unanswered.size() + " offered origin(s) or link(s) without an answer ("
                 + population + "):\n" + String.join("\n", unanswered));
         assertTrue(population.originsChecked > 0, "the walk found no origin at all (" + population + ")");
+        assertTrue(population.linksChecked > 0, "the walk found no link at all (" + population + ")");
     }
 
     private static List<String> scenarioNames() {
@@ -111,11 +148,14 @@ class RiskOriginsTest {
     private static void walk(String name, JsonNode scenario, Population population, List<String> unanswered) {
         Set<String> gapPaths = new TreeSet<>();
         Set<String> threatModelPaths = new TreeSet<>();
+        Set<String> linkPaths = new TreeSet<>();
         for (Endpoint endpoint : endpoints(scenario)) {
             if ("GET".equals(endpoint.method()) && GAPS.matcher(endpoint.path()).matches()) {
                 gapPaths.add(endpoint.path());
             } else if ("GET".equals(endpoint.method()) && THREAT_MODEL.matcher(endpoint.path()).matches()) {
                 threatModelPaths.add(endpoint.path());
+            } else if ("GET".equals(endpoint.method()) && LINK_ANSWERS.matcher(endpoint.path()).matches()) {
+                linkPaths.add(endpoint.path());
             }
         }
         try (var client = MockClient.start(name)) {
@@ -131,11 +171,14 @@ class RiskOriginsTest {
                     continue;
                 }
                 Map<String, Origin> origins = new LinkedHashMap<>();
+                Map<String, String> links = new LinkedHashMap<>();
                 for (String path : gapPaths) {
                     var answer = client.get(path);
                     if (answer.statusCode() == 200) {
                         population.gapAnswers++;
-                        gapOrigins(json(answer), origins);
+                        var gaps = json(answer);
+                        gapOrigins(gaps, origins);
+                        gaps.path("gaps").forEach(gap -> link(gap.path("risk").path("address"), path, links));
                     }
                 }
                 for (String path : threatModelPaths) {
@@ -144,15 +187,117 @@ class RiskOriginsTest {
                         population.threatAnswers++;
                         var matcher = THREAT_MODEL.matcher(path);
                         assertTrue(matcher.matches(), path);
-                        threatOrigins(matcher.group(1), json(answer), origins);
+                        var read = json(answer);
+                        threatOrigins(matcher.group(1), read, origins);
+                        transferredRisks(read, path, links);
+                    }
+                }
+                for (String path : linkPaths) {
+                    var answer = client.get(path);
+                    if (answer.statusCode() == 200) {
+                        population.linkAnswers++;
+                        answerLinks(json(answer), path, links);
                     }
                 }
                 for (Origin origin : origins.values()) {
                     population.originsChecked++;
-                    check(client, name + "#" + state, origin, unanswered);
+                    check(client, name + "#" + state, origin, links, unanswered);
+                }
+                for (var entry : links.entrySet()) {
+                    open(client, name + "#" + state, entry.getKey(), entry.getValue(), population, unanswered);
                 }
             }
         }
+    }
+
+    /** Adds an address an answer links to, with the answer it came from. */
+    private static void link(JsonNode address, String source, Map<String, String> links) {
+        if (address.isTextual() && !address.asText().isEmpty()) {
+            links.putIfAbsent(address.asText(), source);
+        }
+    }
+
+    /**
+     * The risk of every transferred threat: {@code riskOf} in {@code web-app/src/lib/threats/model.ts} links
+     * {@code isms-register:risk/R-009} to {@code /isms/risks/r-009}.
+     */
+    private static void transferredRisks(JsonNode read, String source, Map<String, String> links) {
+        for (var threat : read.path("parts").path("model").path("value").path("threats")) {
+            var matcher = TRANSFERRED.matcher(threat.path("attributes").path("transferred").asText());
+            if (matcher.matches()) {
+                links.putIfAbsent("/isms/risks/" + matcher.group(1).toLowerCase(Locale.ROOT), source);
+            }
+        }
+    }
+
+    /**
+     * The links of the Due lens ({@code items[].address}), of the register as of a day or a tag ({@code risks[].address}
+     * and {@code risks[].reference.address}) and of the threat evaluation ({@code models[].address},
+     * {@code withoutModel[].address}).
+     */
+    private static void answerLinks(JsonNode answer, String source, Map<String, String> links) {
+        answer.path("items").forEach(item -> link(item.path("address"), source, links));
+        answer.path("risks").forEach(risk -> {
+            link(risk.path("address"), source, links);
+            link(risk.path("reference").path("address"), source, links);
+        });
+        answer.path("models").forEach(model -> link(model.path("address"), source, links));
+        answer.path("withoutModel").forEach(entry -> link(entry.path("address"), source, links));
+    }
+
+    /**
+     * Asks for the read the view of a linked address makes, and records the link when it is not answered: {@code 200}, or
+     * {@code 403 FORBIDDEN} for a person without the right, is an answer. An address whose view this test does not map
+     * is counted, not checked.
+     */
+    private static void open(MockClient client, String where, String address, String source, Population population,
+            List<String> unanswered) {
+        String read = readOf(address);
+        if (read == null) {
+            population.unmapped.add(address);
+            return;
+        }
+        population.linksChecked++;
+        var answer = client.get(read);
+        int status = answer.statusCode();
+        if (status == 200) {
+            return;
+        }
+        String outcome = answer.body().isBlank() ? "" : json(answer).path("outcome").asText();
+        if (status == 403 && "FORBIDDEN".equals(outcome)) {
+            return;
+        }
+        unanswered.add(where + " the link " + address + " of " + source + ": " + read + " answers " + status + " " + outcome);
+    }
+
+    /**
+     * The read the view of an address makes first: a risk reads its document
+     * ({@code web-app/src/lib/views/isms/RisksView.svelte}), a service and a threat model read
+     * {@code /api/v1/threat-models/…} ({@code web-app/src/lib/api/client.ts}), a practice reads its assessment.
+     *
+     * @return the request, or {@code null} for an address this test does not map
+     */
+    private static @Nullable String readOf(String address) {
+        int mark = address.indexOf('?');
+        String path = mark < 0 ? address : address.substring(0, mark);
+        String query = mark < 0 ? "" : address.substring(mark);
+        var risk = RISK_ADDRESS.matcher(path);
+        if (risk.matches() && (query.isEmpty() || query.startsWith("?at="))) {
+            return "/api/v1/documents/isms-register/" + risk.group(1).toUpperCase(Locale.ROOT) + query;
+        }
+        var service = SERVICE_ADDRESS.matcher(path);
+        if (service.matches() && query.isEmpty()) {
+            return "/api/v1/threat-models/" + service.group(1);
+        }
+        var model = MODEL_ADDRESS.matcher(path);
+        if (model.matches() && !"new".equals(model.group(2)) && (query.isEmpty() || query.startsWith("?at="))) {
+            return "/api/v1/threat-models/" + model.group(1) + "/" + model.group(2) + query;
+        }
+        var practice = PRACTICE_ADDRESS.matcher(path);
+        if (practice.matches() && query.isEmpty()) {
+            return "/api/v1/documents/samm-assessments/" + practice.group(1) + "-" + practice.group(2);
+        }
+        return null;
     }
 
     /**
@@ -206,11 +351,14 @@ class RiskOriginsTest {
         }
     }
 
-    private static void check(MockClient client, String where, Origin origin, List<String> unanswered) {
-        var answer = client.get(DRAFT + URLEncoder.encode(origin.reference(), StandardCharsets.UTF_8));
+    private static void check(MockClient client, String where, Origin origin, Map<String, String> links, List<String> unanswered) {
+        String request = DRAFT + URLEncoder.encode(origin.reference(), StandardCharsets.UTF_8);
+        var answer = client.get(request);
         int status = answer.statusCode();
         JsonNode body = answer.body().isBlank() ? MockClient.MAPPER.missingNode() : json(answer);
         String outcome = body.path("outcome").asText();
+        // The refusal of an origin that is a risk already links to that risk (RisksView.svelte, origin-open-risk).
+        link(body.path("risk").path("address"), request, links);
         if (status == 200) {
             var drafted = body.path("origin");
             if (origin.reference().equals(drafted.path("ref").asText()) && drafted.path("title").asText().contains(origin.title())) {

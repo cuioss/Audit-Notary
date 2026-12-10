@@ -1878,6 +1878,46 @@
         "action": "read"
       }
     },
+    "GET /api/v1/documents/isms-register/R-004": {
+      "status": 200,
+      "body_file": "risk-r-004.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004/revisions": {
+      "status": 200,
+      "body_file": "risk-r-004-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-004-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004?at=v2": {
+      "status": 200,
+      "body_file": "risk-r-004-at-v2.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004?at=v3": {
+      "status": 200,
+      "body_file": "risk-r-004-at-v3.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
     "GET /api/v1/documents/isms-register/R-009": {
       "status": 200,
       "body_file": "risk-r-009.json",
@@ -1977,6 +2017,78 @@
     "GET /api/v1/documents/isms-register/R-012?at=v2": {
       "status": 200,
       "body_file": "risk-r-012-at-v2.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-015": {
+      "status": 200,
+      "body_file": "risk-r-015.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-015/revisions": {
+      "status": 200,
+      "body_file": "risk-r-015-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-015?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-015-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-018": {
+      "status": 200,
+      "body_file": "risk-r-018.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-018/revisions": {
+      "status": 200,
+      "body_file": "risk-r-018-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-018?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-018-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-021": {
+      "status": 200,
+      "body_file": "risk-r-021.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-021/revisions": {
+      "status": 200,
+      "body_file": "risk-r-021-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-021?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-021-at-v1.json",
       "requires": {
         "repository": "isms-register",
         "action": "read"
