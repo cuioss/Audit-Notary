@@ -406,10 +406,74 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   - Consequences: PLAN-18 is rewritten as the placement-map ADR; PLAN-01, 02, 03, 05, 09, 12, 14, 15, 16, 17 and 19
     are amended; R6 and R7 are sent to `libraries-iteration-2`'s inbox. No landing and no emit until the owner's word,
     after the owner has read the diff of the specs.
+- 2026-12-10 — **Inbox drain, PLAN-01's twelve candidate lessons** (`dialog-save-shortcut-001` to `-012`), each
+  checked against the lessons store first (18 lessons):
+  - **promoted** — `001` → `2026-12-10-06-001` (deliverable module by `which-module` and the module that declares the
+    verification canonical); `002` → `2026-12-10-06-002` (read-only survey scope against
+    `declared_scope_reconciliation`); `004` → `2026-12-10-06-003` (async save act invalidated at the discard
+    decision); `005` → `2026-12-10-06-004` (changed state from the opening value); `007` → `2026-12-10-06-005`
+    (dialog-level Escape and the close-watcher limit); `009` → `2026-12-10-06-006` (survey the tests of a changed
+    interaction); `010` → `2026-12-10-06-007` (no whole-tree per-task gate on a frontend plan); `012` →
+    `2026-12-10-06-008` (5-execute agent usage per dispatch).
+  - **folded** (dedup, no surface: lessons, not specs) — `003` into `2026-12-10-06-002` (same authoring habit as
+    `002`); `006` into `2026-12-10-06-004` (the second bot on the same line); `008` into `2026-12-10-06-003` (the
+    second round of the same race); `011` into the existing `2026-12-06-19-010` (the ~180 s Bash ceiling, a
+    recurrence; a recurrence section was added to its body).
+  - The three web-app lessons are filed under the local component `audit-notary-design` (the design skill is where
+    the rule lands); the five plan-marshall lessons are filed here with `--allow-foreign-store`, as the earlier
+    plan-marshall lessons of this store were, for the `lessons` verb to route.
+- 2026-12-10 — **PLAN-01 shipped** (#131, `8c9ac49`, inbox `dialog-save-shortcut-013`, complete landing): all five
+  spec deliverables trace; the three-layer read found no blocker and no major. Minors kept in `landings/PLAN-01.md`
+  (no save-key test in a removal question; Return tested on an input; `isComposing` untested; the select +
+  three-Escape window the owner accepted; the Done-when "anywhere in the app" against the shell-less pages, a
+  documented carve-out). `review_body_findings_total` 3 against a re-read 0 is undecidable (all records predate the
+  merge). Sonar was not composed into the manifest (`n/a`). Slot 2 moves on to PLAN-04 (running); PLAN-12's
+  dependency on PLAN-01 is met.
+- 2026-12-10 — **Inbox drain, PLAN-10's seventeen candidate lessons** (`asciidoc-preview-tables-001` to `-017`),
+  each checked against the lessons store first (26 lessons). Messages 007 to 011 said "to be confirmed against the
+  log": the orchestrator read the archived plan's work and script logs, and each cause below is the logged one.
+  - **promoted** — `001` → `2026-12-10-15-001` (bound every number parsed from markup, where the value is final);
+    `002` → `2026-12-10-15-002` (check a hand-written AsciiDoc subset against the documented syntax, with the
+    landing's unverified trailing-empty `cols` policy); `005` → `2026-12-10-15-003` (one parity table for the mock
+    renderer and its TypeScript twin); `007` → `2026-12-10-15-004` (`review_completeness` pair-form and bare-form
+    bot flags, refused once each in four seconds); `012` → `2026-12-10-15-005` (task left `done` before verification
+    had a result); `013` → `2026-12-10-15-006` (re-poll a running build-server job inside the leaf, plus a recurrence
+    section on `2026-12-06-19-010` for the ~180 s background move); `014` → `2026-12-10-15-007` (hand-backs counted
+    as operator turns); `016` → `2026-12-10-15-008` (a filter for `manage-logging read`).
+  - **folded** (dedup, no surface: lessons, not specs) — `003` and `006` into `2026-12-10-15-001` (the second bot on
+    the same parse; the bound applied to one source of the value only); `008` into `2026-12-06-22-004` (logged:
+    `--plan-id` after the verb again, `misplaced_router_flag`, second epic); `009` into `2026-12-06-22-003` (logged:
+    the invented `query` verb again, third occurrence); `015` into `2026-12-10-06-008` (5-execute floor again, now
+    6-finalize too); `017` into `2026-12-06-19-008` (content search misses module resource trees as it missed
+    `.svelte`).
+  - **discarded** — `004` (pin a fixture set by name, not a count: already a rule of the module-tester persona,
+    "role-derived guard populations instead of cross-slice filename pins"; the "repository path instructions" the
+    message cites are not in the repository); `010` (logged: `--phase` on `manage-status read`, one refusal that named
+    the sibling verb, no recurrence); `011` (logged: a source-tree commit refused in 6-finalize by the step-id guard,
+    which worked as designed and named its remedy; one occurrence, cause not establishable from the log).
+  - The three mock-renderer lessons are filed under the local component `audit-notary-web-mock`; the five
+    plan-marshall lessons with `--allow-foreign-store`, as before. In the same pass the doubled title line that
+    `set-body` left in 16 earlier lesson bodies (the body carried its own `#` title) was removed.
+- 2026-12-10 — **PLAN-10 shipped** (#134, `e5c4f14`, inbox `asciidoc-preview-tables-018`, landing facts incomplete —
+  see Open Defects): tables and description lists render in the mock, escape-first holds, D1 and D4 as specified. The
+  three-layer read found **one major** (layer 2): the five `document-test-note-n9*.json` fixtures keep their ordered
+  lists as source, the Javadoc does not list them as unsupported, and the `testing.adoc` _Shared fixtures_ rule the PR
+  wrote is broken at `e5c4f14`; the spec's `link:` premise was false (title text, no macro). Minors kept in
+  `landings/PLAN-10.md`. Slot 3 moves on (PLAN-10's row archived).
+  - **(aj) PLAN-10's leftovers folded into PLAN-09** (owner, 2026-12-10, asked at the landing; offered: stage a new
+    plan, fold into PLAN-09, Open Defect only): PLAN-09 deliverable 6 — ordered lists in the mock and its twin, the
+    fixture test widened to every rendered fixture, the two silent table limits named, and the phone cell width
+    (`min-inline-size: 7ch`, the patch the lane prepared but could not commit). `## Expected Surface` 14 → 20 in the
+    same edit; six deliverables on the owner's word.
 
 ## Open Defects
 
-- None (history.md:407-410).
+- **PLAN-10's landing facts incomplete** (inbox `asciidoc-preview-tables-018.md`, `landing-check` `complete: false`,
+  `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues`, each
+  `unknown`). The lane says no lifecycle step records them. The landing was reconciled as far as its facts go; the
+  provider re-read gives 0 unresolved threads and 0 review-body findings, and the `sonar-build` check passed. A manual
+  paste from that plan could still add the Sonar count. Close when the landing producer emits the three facts (a
+  plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-10.md)
 
 ## Watches
 
@@ -425,6 +489,14 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing. (history.md:424-426)
+- **PLAN-04 and the dialog's Escape** (from PLAN-01's landing, L3-4): `Dialog.svelte:200` opens the discard question
+  on any Escape keydown inside a changed dialog and ignores `event.defaultPrevented`. A combobox that closes its list
+  on Escape inside an editor dialog (the person picker) would also open the question. PLAN-04 is running and rebases
+  over `8c9ac49`; check at its landing that Escape on an open list closes only the list. (landings/PLAN-01.md)
+- **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
+  `Dialog.svelte:182-189` and `AppShell.svelte:62-72` and matches `event.key` only (a non-Latin layout is not
+  covered, not shown by reading). PLAN-12's registry takes the key over; check at its outline that it keeps one
+  predicate and decides key against code. (landings/PLAN-01.md)
 - Closed: *Catalog repository* — resolved by decisions (o) and (y): the organisation catalogs live where the placement
   map puts them; PLAN-18 writes the ADR (history.md:416-418).
 
