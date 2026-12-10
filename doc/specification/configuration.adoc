@@ -404,8 +404,9 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
   configuration's path (<<_second_writer>>). The MCP server must have no tool that reads or changes it.
 * Switching a module on must write the module's complete configuration: every module setting with its value, every
   module part, and every entry of a list the module offers, each with its readable name beside its id. The same holds
-  for the installation's own settings in `audit-notary.yaml`. Nothing an installation uses may come from a default the
-  configuration does not show.
+  for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
+  the configuration does not show; the library keys that are not configurable (`anchor.releases`,
+  `anchor.retry-interval`, `anchor.signed.max-clock-skew`) keep their library defaults, as the settings above state.
 * An entry of a list or of a set of parts may be removed and then means off or left out; the application's next write
   lists it again, marked off. A scalar setting cannot be removed, and an unknown key is refused (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.

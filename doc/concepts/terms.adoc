@@ -13,7 +13,9 @@ xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds
 
 Column _Defined in_ names one of the four places a thing is defined: *code* (the release), *structure* (the
 configuration), *content* (the content repositories) or *start setting* (the container's environment). The German word
-is the one the interface uses; *—* means the term has no word of its own in the interface.
+is the one the owner confirmed for the interface; where the interface does not carry it yet, it changes with the
+implementation of the modules' configuration (see _Clashes Checked_). *—* means the term has no word of its own in the
+interface.
 
 == The Terms
 

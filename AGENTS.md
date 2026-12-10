@@ -31,7 +31,9 @@ and the Java packages, `Audit-Notary` for the repository, `AUDIT_NOTARY_` for en
 requirement identifiers. The reasoning is in
 [`doc/concepts/brand.adoc`](doc/concepts/brand.adoc). The earlier names `CISOs-Friend` and `TrailHand` appear only there.
 The names of the kinds of content (module, document category, document type, module setting and the others) are the one
-set in [`doc/concepts/terms.adoc`](doc/concepts/terms.adoc); use them and none of the words it lists as retired.
+set in [`doc/concepts/terms.adoc`](doc/concepts/terms.adoc); use them and none of the words it lists as retired. The
+one exception is a word that is the library's own or the wire's own: *kind* stays where it is the library's term, the
+file name `kinds.yaml` or the JSON key `kind` of the REST API, as `terms.adoc` states.
 
 ## Build
 
