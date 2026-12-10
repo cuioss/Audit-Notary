@@ -100,6 +100,27 @@ describe('Combobox roles and states', () => {
     expect(inPayments[0]).toHaveTextContent('Alex Example');
   });
 
+  it('names a group whose label holds blanks by its heading', async () => {
+    const { input } = setup({
+      options: [{ value: 'p-1', label: 'Zoë Müller', group: 'Find by team' }],
+    });
+    await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+    const group = screen.getByRole('group', { name: 'Find by team' });
+    // The heading is one id: blanks in `aria-labelledby` separate several ids.
+    expect(group.getAttribute('aria-labelledby')).not.toMatch(/\s/);
+  });
+
+  it('lists one value twice in one group, as one person under two teams of one path', async () => {
+    const twice = { value: 'p-1', label: 'Zoë Müller', group: 'Payments' };
+    const { input } = setup({ options: [twice, twice] });
+    await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+    const inPayments = within(screen.getByRole('group', { name: 'Payments' })).getAllByRole(
+      'option',
+    );
+    expect(inPayments).toHaveLength(2);
+    expect(inPayments[0].id).not.toBe(inPayments[1].id);
+  });
+
   it('shows the initials of an option in its avatar and its detail line', async () => {
     const { input } = setup();
     await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
@@ -181,6 +202,15 @@ describe('Combobox keys', () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it('leaves the keys of an input method composition to the input method', async () => {
+    const { input, onchange } = setup();
+    expect(await fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true })).toBe(true);
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    await fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(await fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true);
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it('Enter with no option in reach does nothing', async () => {
     const { input, onchange } = setup();
     await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
@@ -241,6 +271,27 @@ describe('Combobox inside a Dialog', () => {
     expect(await fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(dialog).toHaveAttribute('open');
+  });
+
+  it('Escape that closes the list does not ask to discard the changes; the next one does', async () => {
+    render(Dialog, {
+      open: true,
+      title: 'Choose',
+      closeLabel: 'Close',
+      changed: true,
+      children: textSnippet(''),
+    });
+    const dialog = document.querySelector('dialog') as HTMLDialogElement;
+    const body = dialog.querySelector('.dialog__body') as HTMLElement;
+    render(Combobox, { target: body, props: { label: 'Assessor', options: PERSONS } });
+    const input = within(dialog).getByRole('combobox', { name: 'Assessor' });
+    await fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(await fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+    // With the list closed and nothing typed, the Escape is the dialog's: it asks.
+    await fireEvent.keyDown(input, { key: 'Escape' });
+    expect(await within(dialog).findByTestId('dialog-discard-keep')).toBeInTheDocument();
   });
 });
 

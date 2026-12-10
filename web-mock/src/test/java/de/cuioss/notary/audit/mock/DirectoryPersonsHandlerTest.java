@@ -71,6 +71,16 @@ class DirectoryPersonsHandlerTest {
     }
 
     @Test
+    @DisplayName("reads every run of blanks in q as one space, the no-break space and the em space included")
+    void shouldMatchAcrossBlanks() {
+        assertAll(
+                () -> assertEquals(List.of("Jordan Weber"), names("?q=jordan%20%20weber")),
+                () -> assertEquals(List.of("Jordan Weber"), names("?q=jordan%C2%A0weber")),
+                () -> assertEquals(List.of("Jordan Weber"), names("?q=jordan%E2%80%83weber")),
+                () -> assertEquals(List.of("Mira Haas"), names("?q=%C2%A0haas%C2%A0")));
+    }
+
+    @Test
     @DisplayName("keeps the persons whose initials start with q, in any case")
     void shouldMatchByInitials() {
         assertAll(

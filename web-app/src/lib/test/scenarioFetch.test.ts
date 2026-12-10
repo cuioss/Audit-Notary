@@ -625,6 +625,13 @@ describe('scenarioFetch', () => {
       expect(await names('?q=alvarez')).toEqual(['José Álvarez']);
     });
 
+    it('reads every run of blanks in q as one space, the no-break space and the em space included', async () => {
+      expect(await names('?q=jordan%20%20weber')).toEqual(['Jordan Weber']);
+      expect(await names('?q=jordan%C2%A0weber')).toEqual(['Jordan Weber']);
+      expect(await names('?q=jordan%E2%80%83weber')).toEqual(['Jordan Weber']);
+      expect(await names('?q=%C2%A0haas%C2%A0')).toEqual(['Mira Haas']);
+    });
+
     it('keeps the persons whose initials start with q', async () => {
       expect(await names('?q=zm')).toEqual(['Zara Meyer', 'Zoë Müller']);
       expect(await names('?q=Zm')).toEqual(['Zara Meyer', 'Zoë Müller']);

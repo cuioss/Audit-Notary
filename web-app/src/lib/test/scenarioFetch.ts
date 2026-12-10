@@ -556,10 +556,16 @@ const TEAM_PREFIX = 'team:';
 
 /**
  * @param text a text
- * @returns it as the mock's `folded` compares it: decomposed (NFD), the combining marks removed, lower case
+ * @returns it as the mock's `folded` compares it: decomposed (NFD), the combining marks removed, every run of blanks one
+ * space and none at the ends, lower case
  */
 function folded(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
 }
 
 /**
@@ -568,6 +574,7 @@ function folded(text: string): string {
  * upper case; one letter for a one-word name; empty for a blank name
  */
 function initialsOf(name: string): string {
+  // `\s` reads the no-break space and the em space as blanks, as the mock's `initials` does.
   const words = name.trim().split(/\s+/);
   if (words[0] === '') return '';
   const first = [...words[0]][0];

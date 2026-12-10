@@ -42,16 +42,22 @@
 
   /**
    * @param options the options in the order they come
-   * @returns the groups in the order of their first option, each option numbered in the order the popup shows it
+   * @returns the groups in the order of their first option, each option numbered in the order the popup shows it; the key
+   * of an entry is unique within its group, also for two options of one value (one person under two teams of one path)
    */
   function groupEntries(options: ComboboxOption[]): Group[] {
     const groups: Group[] = [];
     for (const option of options) {
       const label = option.group ?? null;
       const found = label === null ? undefined : groups.find((group) => group.label === label);
-      const entry = { option, index: 0, key: `${option.kind ?? 'option'}:${option.value}` };
-      if (found) found.entries.push(entry);
-      else
+      const base = `${option.kind ?? 'option'}:${option.value}`;
+      const entry = { option, index: 0, key: base };
+      if (found) {
+        for (let again = 1; found.entries.some((other) => other.key === entry.key); again += 1) {
+          entry.key = `${base}#${again}`;
+        }
+        found.entries.push(entry);
+      } else
         groups.push({
           label,
           key: label === null ? `o:${groups.length}` : `g:${label}`,
@@ -252,6 +258,9 @@
 
   /** @param event a key on the input */
   function onkeydown(event: KeyboardEvent) {
+    // A key that composes a character in an input method belongs to the composition, as in Dialog (MDN, Element:
+    // keydown event, "keydown events with IME", https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event).
+    if (event.isComposing) return;
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -427,14 +436,16 @@
         hidden={!expanded}
         onmousedown={(event) => event.preventDefault()}
       >
-        {#each groups as group (group.key)}
+        {#each groups as group, groupIndex (group.key)}
           {#if group.label === null}
             {#each group.entries as entry (entry.key)}
               {@render row(entry)}
             {/each}
           {:else}
-            <div class="combobox__group" role="group" aria-labelledby="{id}-{group.key}">
-              <div class="combobox__group-label" role="presentation" id="{id}-{group.key}">
+            <!-- The heading id is the number of the group: a label holds blanks, which aria-labelledby reads as the
+                 separator of several ids. -->
+            <div class="combobox__group" role="group" aria-labelledby="{id}-group-{groupIndex}">
+              <div class="combobox__group-label" role="presentation" id="{id}-group-{groupIndex}">
                 {group.label}
               </div>
               {#each group.entries as entry (entry.key)}

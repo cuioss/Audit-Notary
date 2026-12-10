@@ -553,6 +553,18 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     clearAnnouncements();
   });
 
+  it('says that more people match than the list shows while the answer is cut off, and no longer once the server narrowed it', async () => {
+    const { input, listed } = renderPicker({ persons: NINE, truncated: true });
+    await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/More people match than the list can show/)).toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription(/More people match than the list can show/);
+    await fireEvent.input(input, { target: { value: '7' } });
+    await waitFor(() =>
+      expect(screen.queryByText(/More people match than the list can show/)).toBeNull(),
+    );
+    expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined });
+  });
+
   it('says that the search failed, and not that nobody matches, when the server cannot narrow a cut-off list', async () => {
     const { input, listed } = renderPicker({ persons: NINE, truncated: true, narrowFails: true });
     await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));

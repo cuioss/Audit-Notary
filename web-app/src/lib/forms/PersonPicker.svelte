@@ -172,12 +172,15 @@
   );
   let asking = $derived(truncated && (query !== '' || team !== ''));
 
-  /** The persons the options are taken from: the server's answer to the narrowed question, else the whole list. */
-  let listed = $derived.by((): PersonSummary[] => {
-    const answer =
-      asking && narrowed.current.state === 'found' ? narrowed.current : everyone.current;
-    return answer.state === 'found' ? answer.value.persons : [];
-  });
+  /** The answer the options are taken from: the server's answer to the narrowed question, else the whole list. */
+  let answer = $derived(
+    asking && narrowed.current.state === 'found' ? narrowed.current : everyone.current,
+  );
+  let listed = $derived.by((): PersonSummary[] =>
+    answer.state === 'found' ? answer.value.persons : [],
+  );
+  /** Whether that answer is itself cut off by the server: more people match than it lists. */
+  let cutOff = $derived(answer.state === 'found' && answer.value.truncated);
 
   /** The teams the chosen team keeps, or null while none is chosen. */
   let kept = $derived(team === '' ? null : teamAndBelow(idOf(team)));
@@ -365,6 +368,8 @@
       <p class="picker__note">{$t('form.picker.unavailable')}</p>
     {:else if nobody}
       <p class="picker__note">{$t('form.person.none')}</p>
+    {:else if cutOff}
+      <p class="picker__note">{$t('form.person.truncated')}</p>
     {/if}
     {#if heldPerson?.state === 'unbound'}
       <StatusLabel tone="neutral" label={$t('form.mark.unbound')} />

@@ -381,9 +381,31 @@ const PERSON_PICKERS = [
   ],
 ];
 
+/**
+ * Waits until the lookups of the picker (the persons, the teams, the roles) have answered: the options are in the list
+ * also while it is hidden, and every answer that changes them puts the option in reach back to none, so the first key must
+ * not come before the list holds the same words in two reads.
+ */
+async function pickerSettled(input) {
+  const list = input.page().locator(`#${await input.getAttribute('aria-controls')}`);
+  let before = null;
+  await expect
+    .poll(
+      async () => {
+        const words = ((await list.textContent()) ?? '').trim();
+        const same = words !== '' && words === before;
+        before = words;
+        return same;
+      },
+      { message: 'the lookups of the picker settle', intervals: [250] },
+    )
+    .toBe(true);
+}
+
 /** Opens the list of the picker from the keyboard, the first option in reach, and returns the field. */
 async function openPicker(page, reach) {
   const input = await reach(page);
+  await pickerSettled(input);
   await input.focus();
   await page.keyboard.press('ArrowDown');
   await expect(input).toHaveAttribute('aria-expanded', 'true');

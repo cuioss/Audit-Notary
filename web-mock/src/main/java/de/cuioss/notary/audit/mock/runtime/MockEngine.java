@@ -141,6 +141,7 @@ public final class MockEngine implements AutoCloseable {
     private static final int PERSONS_LIMIT = 100;
     private static final String TEAM_PREFIX = "team:";
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
+    private static final Pattern BLANKS = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
 
     /** The requests answered during the first login (doc/specification/directory.adoc, AUN-DIR-2). */
     private static final Set<String> FIRST_LOGIN_ALLOWED = Set.of("GET /api/v1/directory/me",
@@ -366,8 +367,8 @@ public final class MockEngine implements AutoCloseable {
      * and says with {@code truncated} whether more matched.
      */
     private MockResponse directoryPersons(MockRequest request, JsonNode data) {
-        String text = request.queryParameter("q").map(String::strip).filter(value -> !value.isEmpty())
-                .map(MockEngine::folded).orElse(null);
+        String text = request.queryParameter("q").map(MockEngine::folded).filter(value -> !value.isEmpty())
+                .orElse(null);
         String team = request.queryParameter("team").map(String::strip).filter(value -> !value.isEmpty())
                 .orElse(null);
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
@@ -439,7 +440,7 @@ public final class MockEngine implements AutoCloseable {
      * @return the initials, empty for a blank name
      */
     static String initials(String name) {
-        String[] words = name.strip().split("\\s+");
+        String[] words = blanksCollapsed(name).split(" ");
         if (words.length == 0 || words[0].isEmpty()) {
             return "";
         }
@@ -451,10 +452,26 @@ public final class MockEngine implements AutoCloseable {
         return (first + last.substring(0, last.offsetByCodePoints(0, 1))).toUpperCase(Locale.ROOT);
     }
 
-    /** Text as it is compared: decomposed (NFD), the combining marks removed, lower case. */
+    /**
+     * Text as it is compared: decomposed (NFD), the combining marks removed, every run of blanks one space and none at
+     * the ends, lower case, as the web app's {@code foldedKey} compares it.
+     */
     private static String folded(String text) {
-        return COMBINING_MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("")
-                .toLowerCase(Locale.ROOT);
+        String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
+        return blanksCollapsed(COMBINING_MARKS.matcher(decomposed).replaceAll("")).toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Every run of blanks as one space and none at the ends. A blank is a Unicode white space, as the {@code \s} of
+     * JavaScript reads it (but for the byte-order mark), the no-break space and the em space included. The {@code \s}
+     * of a pattern without {@link Pattern#UNICODE_CHARACTER_CLASS} matches ASCII white space only
+     * (https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/regex/Pattern.html, "Predefined
+     * character classes" and "Unicode support"), and {@link String#strip()} follows
+     * {@link Character#isWhitespace(int)}, which is false for the no-break spaces
+     * (https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Character.html#isWhitespace(int)).
+     */
+    private static String blanksCollapsed(String text) {
+        return BLANKS.matcher(text).replaceAll(" ").strip();
     }
 
     /**
