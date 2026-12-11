@@ -2880,6 +2880,45 @@ test.describe('the bottom bar at 320 px', () => {
 });
 
 /**
+ * A table of five columns in the rendering of AsciiDoc at 320 px, the narrowest phone (`RenderedHtml.svelte`): the page
+ * has a container of 288 px there, and the table stands inside it. It has no scrolling box of its own, so a floor of the
+ * cells that the five of them cannot share would push it past the record's edge and scroll the page sideways. The
+ * report of the incident `card-data` has such a table (its notices).
+ */
+test.describe('a table of five columns in the report preview at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('stands inside its container, keeps the page from scrolling sideways, and gives every cell room for a word', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToIncident(page, CARD_DATA);
+    await page.getByTestId('report-toggle').click();
+    await expect(page.getByTestId('report-section')).toHaveCount(8);
+    const table = page.getByTestId('report-preview').locator('table:has(tr > :nth-child(5))');
+    await table.first().scrollIntoViewIfNeeded();
+    const drawn = await table.first().evaluate((element) => {
+      const frame = element.parentElement.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      const cells = [...element.querySelectorAll('th, td')];
+      return {
+        columns: element.querySelector('tr').children.length,
+        overhang: Math.max(box.right - frame.right, frame.left - box.left, 0),
+        narrowest: Math.min(...cells.map((cell) => cell.getBoundingClientRect().width)),
+        character: parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(drawn.columns).toBe(5);
+    expect(drawn.overhang).toBeLessThanOrEqual(0.5);
+    expect(drawn.sideways).toBeLessThanOrEqual(0);
+    // A cell is never narrower than three characters of its own size, so a word is not broken letter by letter.
+    expect(drawn.narrowest).toBeGreaterThanOrEqual(drawn.character * 1.5);
+  });
+});
+
+/**
  * The phone trigger is a narrow window or a coarse pointer (tokens.css): a tablet held at 1024 px keeps the rail, yet
  * its targets are 44 px, and the top bar keeps its height around them.
  */
