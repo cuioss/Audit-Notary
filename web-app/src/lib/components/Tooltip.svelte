@@ -53,6 +53,7 @@
 
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import { uniqueId } from './uniqueId';
 
   /**
@@ -134,7 +135,6 @@
   // The focus on the element that holds the trigger (`followFocus`), which is not the trigger's own focus.
   let holderIn = $state(false);
   let dismissed = $state(false);
-  let wrapper: HTMLSpanElement | undefined;
 
   // Without a wrapped trigger the tooltip explains an anchor, and the caller says when it shows.
   let external = $derived(children === undefined);
@@ -151,7 +151,7 @@
     '[tabindex]:not([tabindex="-1"])',
   ].join(', ');
 
-  /** Whether the holder shows a focus ring: the keyboard put it there, not a click (a browser without the selector says yes). */
+  /** Whether the holder shows a focus ring, as it does for the keyboard and not for a click (no selector: yes). */
   function focusedByKeyboard(holder: Element): boolean {
     try {
       return holder.matches(':focus-visible');
@@ -160,8 +160,14 @@
     }
   }
 
-  $effect(() => {
-    if (!followFocus || external || !wrapper) return;
+  /**
+   * Follows the keyboard focus of the element that holds the trigger (`followFocus`), for as long as the wrapper stands.
+   *
+   * @param wrapper the element that wraps the trigger
+   * @returns the clean-up, which also closes a tooltip that this focus opened
+   */
+  const holdFocus: Attachment<HTMLSpanElement> = (wrapper) => {
+    if (!followFocus) return;
     // The wrapper's parent and up: the wrapper itself holds the trigger and is no focus target.
     const holder = wrapper.parentElement?.closest(FOCUSABLE);
     if (!holder) return;
@@ -180,7 +186,7 @@
       holder.removeEventListener('blur', onblur);
       holderIn = false;
     };
-  });
+  };
 
   let placement: { top: number; left: number; side: TooltipSide } | null = $state(null);
 
@@ -271,9 +277,9 @@
   {@render bubble()}
 {:else}
   <span
-    bind:this={wrapper}
     class="tooltip-trigger"
     role="presentation"
+    {@attach holdFocus}
     onpointerenter={() => {
       pointerIn = true;
     }}

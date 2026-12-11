@@ -1866,6 +1866,13 @@ test.describe('the question before a repository is deleted (UC-OPS-4)', () => {
     await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await reviewDeletion(page, 'pilot-notes');
+    // The dialog puts the focus on its close act, and the tooltip of that act is shown by the focus. The first Escape is
+    // the tooltip's (WCAG 2.1 SC 1.4.13): it dismisses the tooltip and leaves the dialog open; the second closes the dialog.
+    const shownTip = page.locator('dialog[open] [role="tooltip"]:not([hidden])');
+    await expect(shownTip).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(shownTip).toHaveCount(0);
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     expect(await acts(request)).toEqual([]);
