@@ -81,6 +81,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
 - **PLAN-04** combobox and person picker — independent of the concepts; PLAN-07 and PLAN-08 reuse its combobox.
+  Shipped (#133, `fe2d086`, 2026-12-11); its declared surface left out `Dialog.svelte`, `PersonsView.svelte` and about
+  a dozen test and README files, so the gate under-counted its overlap with PLAN-09 and PLAN-13 (landings/PLAN-04.md, L1-2).
 - **PLAN-06** waits for PLAN-03 and its configuration-format plan as well (decision (v)): module catalogs and value
   labels are part of a module's complete configuration; its labels come from the configuration, never a message file.
 - **PLAN-05 to PLAN-08** — the implementation chain of WS-02 and WS-05, against the mock (mock first, then UI, per the
@@ -465,9 +467,35 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     fixture test widened to every rendered fixture, the two silent table limits named, and the phone cell width
     (`min-inline-size: 7ch`, the patch the lane prepared but could not commit). `## Expected Surface` 14 → 20 in the
     same edit; six deliverables on the owner's word.
+- 2026-12-11 — **PLAN-04 shipped** (#133, `fe2d086`, inbox `combobox-person-picker-007`, landing facts incomplete — see
+  Open Defects): the kit has a `Combobox`, the person picker is built on it, the REST rows (`team`, `initials`,
+  `PROVISIONAL`) and the mock (138 persons, three team levels) are in, and the design skill no longer states the
+  select-plus-field shape. The three-layer read found **no blocker and no major**: nine minors on layer 3, three
+  findings on layer 2, two on layer 1 (`landings/PLAN-04.md`). Settled: Escape on an open list closes only the list,
+  the second clears, the third reaches the dialog (the PLAN-01 Watch is closed); `blanksTrimmed` is linear; the
+  pseudonym is never shown on a shipped path. Open in the record: the Combobox announces nothing itself (the spec
+  said it would), the "why" of the sub-team and once-per-team decisions is not recorded, and the spec's Sonar
+  Done-when is unmet as written (`n/a`). The merge was the operator's exception to the merged-head review rule (Watch).
+  Slot 2 is free after PLAN-04's row is archived; PLAN-11 and PLAN-12 follow it.
+  - **PLAN-04's six candidate lessons** (`combobox-person-picker-001` to `-006`), each checked against the lessons
+    store first (34 lessons): **promoted** — `001` → `2026-12-11-07-001` (keep the last fix commits of a review round
+    small), `002` → `2026-12-11-07-002` (participation predicate against the merged-head rule), `003` →
+    `2026-12-11-07-003` (five script and gate frictions of one finalize), `004` → `2026-12-11-07-004` (`create-pr`
+    drops the outline's PR split). **Folded** (dedup, no surface: lessons, not specs) — `005` into `2026-12-06-19-008`
+    (the inventory gap, third recurrence: `.svelte`, `.properties`, scenario JSON, `.claude`), `006` into
+    `2026-12-06-22-009` (keyless dispatch-boundary rows, 25 now, plus the `blocked_user_review` label). The four
+    plan-marshall lessons are filed with `--allow-foreign-store`, as before.
 
 ## Open Defects
 
+- **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
+  `missing_keys`: `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled`, each
+  `unknown`; the lane says no finalize step records them yet). The landing was reconciled as far as its facts go. The
+  provider re-read (`review-gate` on #133) gives 0 unresolved threads and 0 review-body findings; the handled count is
+  not re-verified (the progress file is not readable from here), and `sonar_open_new_issues` is `n/a` (Sonar was not
+  composed into the manifest). Same producer gap as PLAN-10's entry below. Close when the landing producer emits the
+  facts (a plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-04.md)
+  - [keep: open_item — open until the landing producer emits the three facts or the owner accepts the gap]
 - **PLAN-10's landing facts incomplete** (inbox `asciidoc-preview-tables-018.md`, `landing-check` `complete: false`,
   `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues`, each
   `unknown`). The lane says no lifecycle step records them. The landing was reconciled as far as its facts go; the
@@ -509,14 +537,37 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing. (history.md:424-426)
-- **PLAN-04 and the dialog's Escape** (from PLAN-01's landing, L3-4): `Dialog.svelte:200` opens the discard question
-  on any Escape keydown inside a changed dialog and ignores `event.defaultPrevented`. A combobox that closes its list
-  on Escape inside an editor dialog (the person picker) would also open the question. PLAN-04 is running and rebases
-  over `8c9ac49`; check at its landing that Escape on an open list closes only the list. (landings/PLAN-01.md)
+- **Review-bot capacity and the merged-head rule** (from PLAN-04's landing, #133, 51 files, about 4,258 changed
+  lines): CodeRabbit never reviewed the merged head `6f9fede` (its last review is of `990e94d`; its check on the head
+  said "Review rate limited"), and Sourcery refused the diff over its 150,000-character cap. `AGENTS.md` (Git
+  Workflow, step 6) asks for a review of the merged head; the merge was the operator's explicit exception
+  ("having at least one CodeRabbit review is enough"), and the participation predicate recorded no merge
+  authorization, so the merge record reads as clean (lesson `2026-12-11-07-002`). The spec's size rule counts files
+  (100), the bots' limits count characters and quota, so a plan under 100 files can still exceed both. PLAN-09,
+  PLAN-13 and PLAN-15 face the same limits: at each landing, read whether the merged head was reviewed and record an
+  operator exception as one; for a plan near the size of #133, ask at its outline whether to split it. (landings/PLAN-04.md)
+- **PLAN-07 and PLAN-08 reuse the Combobox's multiple mode** (from PLAN-04's landing, L2-1 and L3-3): the component
+  announces nothing itself — the caller says the end states (the count, nobody matches), as `PersonPicker` does
+  (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
+  in development. Check at each outline that the tag caller announces and de-duplicates its values.
+  (landings/PLAN-04.md)
+  - [keep: open_item — armed until PLAN-07 and PLAN-08 have outlined their tag callers]
+- **The sweeps on `main` after #133** (from PLAN-04's landing): the PR left the full end-to-end run and the
+  accessibility and theming sweeps (`a11y-sweep.spec.js` changed) to CI after the merge, and no run on `main` was
+  observed from here. Run `/e2e-sweep-findings` once a run on `fe2d086` exists, before PLAN-11 or PLAN-12 start on
+  the same kit. (landings/PLAN-04.md)
+  - [keep: open_item — armed until a sweep run on `main` after #133 has been read]
+- **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
+  never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
+  into the next plan that touches `services.ts` only on the operator's word. (landings/PLAN-04.md)
+  - [keep: open_item — open until the operator decides to fold it or to accept it]
 - **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
   `Dialog.svelte:182-189` and `AppShell.svelte:62-72` and matches `event.key` only (a non-Latin layout is not
   covered, not shown by reading). PLAN-12's registry takes the key over; check at its outline that it keeps one
   predicate and decides key against code. (landings/PLAN-01.md)
+- Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
+  only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
+  (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).
 - Closed: *Catalog repository* — resolved by decisions (o) and (y): the organisation catalogs live where the placement
   map puts them; PLAN-18 writes the ADR (history.md:416-418).
 
