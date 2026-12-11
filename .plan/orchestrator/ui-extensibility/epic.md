@@ -537,6 +537,16 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (default profile: the operator's word applies one). **Archive drain:** refused, as always (no epic-wide quiescence
   signal). **Restart:** `not_ready` on `running_plans` (PLAN-09, PLAN-11, PLAN-15); the other signals ready once the
   worktree is committed.
+- 2026-12-11 — **`handle-open` at threshold 70** (per-run argument; the knob is 90): 12 open items (2 defects, 10
+  watches), no open operator question. **Decided (1):** the landing-facts defect, confidence 86 — PLAN-04's and PLAN-10's
+  entries merged into one, follow-up named and filed as the plan-marshall lesson `2026-12-11-12-001` (`emit-landing`
+  never sources the three review counts; `review-gate` computes them), no plan staged; the entry stays open. **Not
+  decided, owner or operator choice:** the mock route for `local`, `no-rights` and three more scenarios (confidence 66 in
+  the recommended proposal, capped because no specification says what a real server answers for a local account), the
+  account link's name and `aria-current` mark, and the `personName` pseudonym fallback. **Armed, nothing to decide now**
+  (trigger named in each entry): the library's contract (R1 to R5), R6 and R7, the German translation's quality, the
+  review-bot capacity rule, the Combobox multiple mode for PLAN-07 and PLAN-08, the sweeps on `main`, and the save key
+  for PLAN-12.
 
 ## Open Defects
 
@@ -545,19 +555,21 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `unknown`; the lane says no finalize step records them yet). The landing was reconciled as far as its facts go. The
   provider re-read (`review-gate` on #133) gives 0 unresolved threads and 0 review-body findings; the handled count is
   not re-verified (the progress file is not readable from here), and `sonar_open_new_issues` is `n/a` (Sonar was not
-  composed into the manifest). Same producer gap as PLAN-10's entry below. Close when the landing producer emits the
+  composed into the manifest). Same producer gap as PLAN-10's, merged below. Close when the landing producer emits the
   facts (a plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-04.md)
   **Recurred 2026-12-11** at PLAN-13's landing (`plan-13-user-name-links-profile-016.md`): `review_body_findings_total`
   and `review_body_findings_handled` `unknown` again (its thread count and Sonar count were measured, `0` and `0`; my
   re-read of Sonar is `undecidable` on a merged PR). Third landing in a row. (landings/PLAN-13.md)
-  - [keep: open_item — open until the landing producer emits the three facts or the owner accepts the gap]
-- **PLAN-10's landing facts incomplete** (inbox `asciidoc-preview-tables-018.md`, `landing-check` `complete: false`,
-  `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues`, each
-  `unknown`). The lane says no lifecycle step records them. The landing was reconciled as far as its facts go; the
-  provider re-read gives 0 unresolved threads and 0 review-body findings, and the `sonar-build` check passed. A manual
-  paste from that plan could still add the Sonar count. Close when the landing producer emits the three facts (a
-  plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-10.md)
-  - [keep: open_item — the same producer gap as PLAN-04's and PLAN-13's entries; open until it is fixed or accepted]
+  **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
+  with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
+  no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
+  `sonar-build` check passed; a manual paste from that plan could still have added the Sonar count. (landings/PLAN-10.md)
+  **Decided 2026-12-11 (orchestrator, confidence 86 against threshold 70, `## Decisions` entry of that date):** one entry
+  for the one gap — `emit-landing.md:299-303` has the counts only as placeholders and states no source, while
+  `runbook_lane.py:4910-4911` computes all three in the `review-gate` verdict. The follow-up is the plan-marshall lesson
+  `2026-12-11-12-001` (filed; no plan staged). The entry stays open until plan-marshall sources the counts at emit time
+  or the owner accepts the gap.
+  - [keep: open_item — one producer gap across PLAN-04, PLAN-10 and PLAN-13; open until it is fixed or accepted]
 
 ## Watches
 
@@ -626,14 +638,16 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `2026-12-11-09-006`): those users reach the profile only as "Something went wrong. Try again.", and a real server
   that also answers 404 for a local account would leave them in a retry loop. Owner decision: add the route to
   `local.json` and `no-rights.json`, or state in the specification what those users see; then a small plan.
-  (landings/PLAN-13.md)
+  Re-read 2026-12-11 (`handle-open`): a search of `web-mock/src/main/resources/scenarios/` finds a top-level
+  `GET /api/v1/directory/me` in eight scenarios and none in `degraded`, `local`, `login-trouble`, `no-rights` and
+  `release`, so the gap is five scenarios, not two (`login-trouble` has no signed-in profile to open). (landings/PLAN-13.md)
   - [keep: open_item — an owner decision, nothing staged]
 - **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
   never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
   into the next plan that touches `services.ts` only on the operator's word. (landings/PLAN-04.md)
   - [keep: open_item — open until the operator decides to fold it or to accept it]
 - **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
-  `Dialog.svelte:182-189` and `AppShell.svelte:62-72` and matches `event.key` only (a non-Latin layout is not
+  `Dialog.svelte:182-189` and `AppShell.svelte:64-75` (re-read 2026-12-11: same, lines moved) and matches `event.key` only (a non-Latin layout is not
   covered, not shown by reading). PLAN-12's registry takes the key over; check at its outline that it keeps one
   predicate and decides key against code. (landings/PLAN-01.md)
 - Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
