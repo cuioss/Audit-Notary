@@ -162,7 +162,8 @@ commit in the configuration's history, so that every step can be read and compar
 2026-12-10 between the two mechanisms in <<_alternatives_considered>>). Only the end of the chain is validated: the
 steps are computed in memory, the final result is validated against the running release's own rules, and the step
 commits are written only when it is valid, so no release ships the schemas of earlier ones; a stop between two step
-commits leaves an intermediate head that the application refuses and redoes from at the next fetch
+commits leaves an intermediate head that is not refused for being an intermediate result: the application migrates it
+with the remaining steps and writes their commits
 (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
 
 A configuration written by an `X-SNAPSHOT` build, before the release X, is migrated by release X's own migration step:

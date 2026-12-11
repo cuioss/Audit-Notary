@@ -420,10 +420,11 @@ earlier release is therefore migrated to the running release, the steps applying
   when the final result is valid does the application write the commits, one per step. When it is invalid, no step
   commit is written, the last applied configuration stays in force, and one `ERROR` record names the step that led to
   the invalid result, or the chain.
-* If the application stops between two step commits, the head is an intermediate result, which the running release
-  refuses as invalid: the application applies the last valid commit and redoes the chain at the next fetch. Redoing it
-  is safe because a step adds only what the configuration does not already hold, and renames or removes a key only
-  when the old key is present.
+* If the application stops between two step commits, the head is an intermediate result. It is not validated, so it is
+  not refused for that reason. The application migrates it with the remaining steps of the chain, as for any
+  configuration written by an earlier version, and writes their commits. The last applied configuration stays in force
+  until the final result is valid. Redoing it is safe because a step adds only what the configuration does not already
+  hold, and renames or removes a key only when the old key is present.
 * When the running version is the `X-SNAPSHOT` that precedes release X, the step that leads to X is applied like the
   steps before it, but its commit sets `application-version` to the running `X-SNAPSHOT` version, not to X, so that
   the running build can apply its own result. The SNAPSHOT build records the defaults it wrote in `snapshot-defaults`
@@ -472,9 +473,9 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
   it again, marked off. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the entries of
   the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker: `repositories`, the entries of `rights`, `step-up.acr`, `step-up.amr`,
-  `mcp.allowed-origins` and `mcp.authorization-servers`. Removing an entry of such a list removes it: the next write
-  does not list it again, and a repository removed from `repositories` is no longer served (<<AUN-CONF-2>>). A scalar
-  setting cannot be removed, and an unknown key is refused (<<_validation>>).
+  `mcp.allowed-origins`, `mcp.authorization-servers` and `directory.backstage.lifecycle`. Removing an entry of such a
+  list removes it: the next write does not list it again, and a repository removed from `repositories` is no longer
+  served (<<AUN-CONF-2>>). A scalar setting cannot be removed, and an unknown key is refused (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
 * Every save must set `application-version` to the running application's version, and must carry `snapshot-defaults`
   over unchanged from the applied configuration; only a `-SNAPSHOT` build writes or refreshes that key, so an editor
