@@ -12,6 +12,7 @@ import EmptyState from './EmptyState.svelte';
 import GapStrip from './GapStrip.svelte';
 import GridTable from './GridTable.svelte';
 import HistoryList from './HistoryList.svelte';
+import IconButton from './IconButton.svelte';
 import KindMark, { KIND_ICONS, type Kind } from './KindMark.svelte';
 import MaturitySeal, {
   arcPath,
@@ -58,6 +59,33 @@ describe('Avatar', () => {
       'title',
       'Noor Haddad',
     );
+  });
+});
+
+describe('IconButton', () => {
+  it('shows its name in the kit tooltip, never as a native title, and does not describe itself by it', async () => {
+    render(IconButton, { icon: 'act.close', label: 'Close', 'data-testid': 'close' });
+    const button = screen.getByRole('button', { name: 'Close' });
+    expect(button).not.toHaveAttribute('title');
+    expect(button).not.toHaveAttribute('aria-describedby');
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    expect(tip).toHaveTextContent('Close');
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(tip).not.toBeVisible();
+
+    await fireEvent.pointerEnter(button.parentElement!);
+    expect(tip).toBeVisible();
+    await fireEvent.pointerLeave(button.parentElement!);
+    expect(tip).not.toBeVisible();
+  });
+
+  it('keeps the attributes it is given and its pressed state on the button', () => {
+    render(IconButton, { icon: 'act.back', label: 'Show icons only', pressed: true, 'data-testid': 'toggle' });
+    const button = screen.getByTestId('toggle');
+    expect(button.tagName).toBe('BUTTON');
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(button).toHaveClass('icon-btn');
   });
 });
 

@@ -275,3 +275,43 @@ describe('the reviews of the ISMS', () => {
     expect(entryOf('Scope of the ISMS', 'de')).toHaveTextContent('Prüfung, ISMS');
   });
 });
+
+describe('the counts of the summary', () => {
+  const items: DueItem[] = [
+    { kind: 'review', lens: 'samm', title: 'Overdue review', address: '/samm/payments/2026-q4/release', due: '2026-12-08' },
+    { kind: 'review', lens: 'samm', title: 'Review today', address: '/samm/payments/2026-q3/release', due: '2026-12-10' },
+    { kind: 'review', lens: 'samm', title: 'Review in four days', address: '/samm/shop/2026-q4/release', due: '2026-12-14' },
+    { kind: 'review', lens: 'samm', title: 'Review next month', address: '/samm/shop/2026-q3/release', due: '2027-01-20' },
+  ];
+
+  it('says in text what it counts: the week it counts includes today, which has a group of its own', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDue').mockResolvedValue({ items });
+    render(DueView);
+    await screen.findByTestId('due-list');
+    const summary = screen.getByTestId('due-summary');
+    // Today and the day four days ahead are both counted for this week, though today has its own group.
+    expect(summary).toHaveTextContent('One entry is overdue. 2 more are due this week.');
+    expect(within(summary).getByTestId('due-summary-basis')).toHaveTextContent(
+      'The entries below are counted; this week means today and the next six days.',
+    );
+    expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument();
+    // A visible text, not a tooltip: nothing about the counts is hidden behind the pointer.
+    expect(within(summary).queryByRole('tooltip', { hidden: true })).toBeNull();
+  });
+
+  it('says it in German', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    await useProfile('workshop', 'de');
+    vi.spyOn(apiClient, 'getDue').mockResolvedValue({ items });
+    render(DueView);
+    await screen.findByTestId('due-list');
+    expect(screen.getByTestId('due-summary-basis')).toHaveTextContent(
+      'Gezählt werden die Einträge unten; diese Woche heißt heute und die nächsten sechs Tage.',
+    );
+  });
+});

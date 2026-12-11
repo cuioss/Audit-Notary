@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rulesOf, styleOf } from '../test/styles';
 import Dumbbell, { type DumbbellRow } from './Dumbbell.svelte';
 import MaturitySeal, { type SealFunction } from './MaturitySeal.svelte';
+import ScoreMeter from './ScoreMeter.svelte';
 import SeriesChart, { type Series } from './SeriesChart.svelte';
 import TrendLine from './TrendLine.svelte';
 
@@ -219,6 +220,76 @@ describe('SeriesChart', () => {
     expect(container.querySelectorAll('.chart__value')).toHaveLength(0);
   });
 
+  describe('point tooltips (WCAG 2.1 SC 1.4.13)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const renderChart = () =>
+      render(SeriesChart, {
+        series,
+        ticks,
+        domain: [0, 1],
+        max: 3,
+        label: 'Chart',
+        legendLabel: 'Series',
+        testId: 'chart',
+      });
+
+    it('names the series, the place on the axis and the value of a point under the pointer', async () => {
+      const { container } = renderChart();
+      const tip = screen.getByTestId('chart-tip');
+      expect(tip).toHaveRole('tooltip');
+      expect(tip).not.toBeVisible();
+      // One place to point at per point, over every line.
+      expect(container.querySelectorAll('.chart__hit')).toHaveLength(4);
+
+      await fireEvent.mouseEnter(container.querySelector('[data-point="0-0"]')!);
+      expect(tip).toBeVisible();
+      expect(tip).toHaveTextContent('Series a, First: 1');
+      await fireEvent.mouseEnter(container.querySelector('[data-point="1-1"]')!);
+      expect(tip).toHaveTextContent('Series b, Second: 1.2');
+    });
+
+    it('is for the pointer only: hidden from assistive technology, which reads the table', () => {
+      renderChart();
+      expect(screen.getByTestId('chart-tip')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByRole('img', { name: 'Chart' })).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('stays while the pointer crosses onto it and closes once the pointer has left both', async () => {
+      vi.useFakeTimers();
+      const { container } = renderChart();
+      const tip = screen.getByTestId('chart-tip');
+      const point = container.querySelector('[data-point="0-1"]')!;
+      await fireEvent.mouseEnter(point);
+      await fireEvent.mouseLeave(point);
+      expect(tip).toBeVisible();
+      await fireEvent.pointerEnter(tip);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(tip).toBeVisible();
+      await fireEvent.pointerLeave(tip);
+      expect(tip).not.toBeVisible();
+
+      await fireEvent.mouseEnter(point);
+      await fireEvent.mouseLeave(point);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(tip).not.toBeVisible();
+    });
+
+    it('is dismissed by Escape until the pointer comes to a point again', async () => {
+      const { container } = renderChart();
+      const tip = screen.getByTestId('chart-tip');
+      const point = container.querySelector('[data-point="0-0"]')!;
+      await fireEvent.mouseEnter(point);
+      await fireEvent.keyDown(window, { key: 'Escape' });
+      expect(tip).not.toBeVisible();
+      await fireEvent.mouseEnter(container.querySelector('[data-point="1-0"]')!);
+      expect(tip).toBeVisible();
+      expect(tip).toHaveTextContent('Series b, First: 1.1');
+    });
+  });
+
   it('uses a 0 to 1 scale for a top that is not positive', () => {
     const { container } = render(SeriesChart, {
       series,
@@ -229,6 +300,30 @@ describe('SeriesChart', () => {
       legendLabel: 'Series',
     });
     expect(container.querySelectorAll('.chart__grid')).toHaveLength(2);
+  });
+});
+
+describe('ScoreMeter explains its figure (WCAG 2.1 SC 1.4.13)', () => {
+  it('shows the basis of the figure in the kit tooltip under the pointer, which repeats its name', async () => {
+    // `target` is also an option of `render`: the props go under `props`.
+    render(ScoreMeter, {
+      props: { value: 1.5, target: 2, text: '1.5', label: '1.5 of 3, target 2' },
+    });
+    const meter = screen.getByRole('img', { name: '1.5 of 3, target 2' });
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    expect(tip).toHaveTextContent('1.5 of 3, target 2');
+    // The tooltip says what the name says: no description, hidden from assistive technology.
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(meter).not.toHaveAttribute('aria-describedby');
+    expect(tip).not.toBeVisible();
+
+    await fireEvent.pointerEnter(meter.parentElement!);
+    expect(tip).toBeVisible();
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    await fireEvent.pointerLeave(meter.parentElement!);
+    await fireEvent.pointerEnter(meter.parentElement!);
+    expect(tip).toBeVisible();
   });
 });
 
