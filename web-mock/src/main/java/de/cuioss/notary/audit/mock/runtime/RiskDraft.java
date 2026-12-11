@@ -61,10 +61,10 @@ final class RiskDraft {
     private static final String FRAGMENT = "([A-Za-z0-9][A-Za-z0-9._-]{0,63})";
 
     /** A gap origin: the document of the assessment and the practice. */
-    static final Pattern GAP = Pattern.compile("samm-assessments:assessment/" + DOCUMENT + "#" + FRAGMENT);
+    private static final Pattern GAP = Pattern.compile("samm-assessments:assessment/" + DOCUMENT + "#" + FRAGMENT);
 
     /** A threat origin: the document of the threat model and the id of the threat. */
-    static final Pattern THREAT = Pattern.compile("threat-models:threat-model/" + DOCUMENT + "#" + FRAGMENT);
+    private static final Pattern THREAT = Pattern.compile("threat-models:threat-model/" + DOCUMENT + "#" + FRAGMENT);
 
     /** The statuses of a threat the application knows; any other reads as {@code open}, as {@code treatmentOf} does. */
     private static final Set<String> TREATMENTS = Set.of("open", "mitigated", "accepted");
