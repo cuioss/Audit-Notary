@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-04",
+  "slug": "combobox-person-picker",
+  "workstream": "WS-04",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "combobox-person-picker",
+  "pr": "133",
+  "landing": "landings/PLAN-04.md",
+  "seq": 4
+}
