@@ -91,6 +91,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
 - **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key).
 - **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
+  Shipped (#137, `31b463b`, 2026-12-11); its declared surface left out `Avatar.svelte`, `AppShell.svelte`,
+  `+layout.svelte` and five test and mapping files, so the gate under-counted its overlap with PLAN-11 and PLAN-12
+  (landings/PLAN-13.md, L2-1). PLAN-11 and PLAN-12 now rebase over a changed top bar and a changed `Avatar`.
 - **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
   (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser; it
   puts the content-language key into the specification and the mock's fixtures and does not build the migration
@@ -477,6 +480,31 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   said it would), the "why" of the sub-team and once-per-team decisions is not recorded, and the spec's Sonar
   Done-when is unmet as written (`n/a`). The merge was the operator's exception to the merged-head review rule (Watch).
   Slot 2 is free after PLAN-04's row is archived; PLAN-11 and PLAN-12 follow it.
+- 2026-12-11 — **PLAN-13 shipped** (#137, `31b463b`, inbox `plan-13-user-name-links-profile-016`, landing facts
+  incomplete — see Open Defects): the avatar and the name in the top bar are one link to `/settings/profile`, named
+  "Your profile, signed in as {name}", current while the entry is open; the profile page serves the entry, the first-login
+  invitation, and a read failure with "Try again". The three-layer read found **no blocker and no major**: five minors
+  and two infos on layers 2 and 3, two on layer 1 (`landings/PLAN-13.md`). Settled: the spec's 1280 px was wrong (the
+  name hid below 1024 px at `9a4ceb5` too); the retry-and-focus path is scoped to its page instance; no session view
+  was added. Open in the record: the avatar's initials are not in the accessible name below 1024 px and nothing draws
+  the current state for a sighted user (Watch); the screenshot critique was not done before the merge (the standing
+  constraint, lesson `2026-12-11-09-005`); `local` and `no-rights` get only "Try again" because the mock answers no
+  `directory/me` (an owner decision, Watch). **PLAN-11 re-grounded**: its claim that the top bar's user uses a native
+  `title` is `contradicted` (`rescoped: yes`) and its text corrected in the same act. Slot 3 is free after PLAN-13's row
+  is archived.
+  - **PLAN-13's fifteen candidate lessons** (`plan-13-user-name-links-profile-001` to `-015`), each checked against the
+    lessons store first (38 lessons): **promoted** — `001` → `2026-12-11-09-001` (an `aria-label` that differs from the
+    visible text fails axe only in the e2e tier), `004` → `2026-12-11-09-002` (focus after an async act), `006` →
+    `2026-12-11-09-003` (tests delegate to the scenario mock), `012` → `2026-12-11-09-004` (cheap poll for the
+    rate-window wait), `014` → `2026-12-11-09-005` (the screenshot critique needs an owning step), `015` →
+    `2026-12-11-09-006` (survey the scenarios for every kind of user). **Folded** (dedup, no surface: lessons, not
+    specs) — `005` into `2026-12-11-09-002`; `007` and `008` into `2026-12-06-22-003` (invented or ill-placed script
+    verb and flag, now five occurrences); `009` into `2026-12-11-07-003` (`execute_commits_unrecorded`); `010` into
+    `2026-12-06-19-008` (the inventory gap, fourth, now `.properties` too); `011` into `2026-12-06-19-010` (the ~180 s
+    ceiling, with its 228,065-token cost); `013` into `2026-12-06-22-009` (step-id prefix mismatch). **Discarded** —
+    `002` (an outline's occurrence count drifted, accepted as info, one occurrence), `003` (the missing mapping row
+    is already added in the shipped PR). The `plan-marshall` lesson (`2026-12-11-09-004`) is filed with
+    `--allow-foreign-store`, as before.
   - **PLAN-04's six candidate lessons** (`combobox-person-picker-001` to `-006`), each checked against the lessons
     store first (34 lessons): **promoted** — `001` → `2026-12-11-07-001` (keep the last fix commits of a review round
     small), `002` → `2026-12-11-07-002` (participation predicate against the merged-head rule), `003` →
@@ -495,6 +523,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   not re-verified (the progress file is not readable from here), and `sonar_open_new_issues` is `n/a` (Sonar was not
   composed into the manifest). Same producer gap as PLAN-10's entry below. Close when the landing producer emits the
   facts (a plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-04.md)
+  **Recurred 2026-12-11** at PLAN-13's landing (`plan-13-user-name-links-profile-016.md`): `review_body_findings_total`
+  and `review_body_findings_handled` `unknown` again (its thread count and Sonar count were measured, `0` and `0`; my
+  re-read of Sonar is `undecidable` on a merged PR). Third landing in a row. (landings/PLAN-13.md)
   - [keep: open_item — open until the landing producer emits the three facts or the owner accepts the gap]
 - **PLAN-10's landing facts incomplete** (inbox `asciidoc-preview-tables-018.md`, `landing-check` `complete: false`,
   `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues`, each
@@ -502,6 +533,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   provider re-read gives 0 unresolved threads and 0 review-body findings, and the `sonar-build` check passed. A manual
   paste from that plan could still add the Sonar count. Close when the landing producer emits the three facts (a
   plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-10.md)
+  - [keep: open_item — the same producer gap as PLAN-04's and PLAN-13's entries; open until it is fixed or accepted]
 
 ## Watches
 
@@ -543,9 +575,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   Workflow, step 6) asks for a review of the merged head; the merge was the operator's explicit exception
   ("having at least one CodeRabbit review is enough"), and the participation predicate recorded no merge
   authorization, so the merge record reads as clean (lesson `2026-12-11-07-002`). The spec's size rule counts files
-  (100), the bots' limits count characters and quota, so a plan under 100 files can still exceed both. PLAN-09,
-  PLAN-13 and PLAN-15 face the same limits: at each landing, read whether the merged head was reviewed and record an
-  operator exception as one; for a plan near the size of #133, ask at its outline whether to split it. (landings/PLAN-04.md)
+  (100), the bots' limits count characters and quota, so a plan under 100 files can still exceed both. PLAN-13 (#137,
+  18 files) held the rule — CodeRabbit reviewed its merged head `d4abc4d` after the hourly window was waited out (the
+  lane's claim, not read here) — at a cost of 228,065 tokens for a backgrounded wait and about 1.1M for the cycle
+  (lessons `2026-12-11-09-004`, `2026-12-06-19-010`). PLAN-09 and PLAN-15 face the same limits: at each landing, read
+  whether the merged head was reviewed and record an operator exception as one; for a plan near the size of #133, ask
+  at its outline whether to split it. (landings/PLAN-04.md, landings/PLAN-13.md)
 - **PLAN-07 and PLAN-08 reuse the Combobox's multiple mode** (from PLAN-04's landing, L2-1 and L3-3): the component
   announces nothing itself — the caller says the end states (the count, nobody matches), as `PersonPicker` does
   (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
@@ -555,8 +590,20 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The sweeps on `main` after #133** (from PLAN-04's landing): the PR left the full end-to-end run and the
   accessibility and theming sweeps (`a11y-sweep.spec.js` changed) to CI after the merge, and no run on `main` was
   observed from here. Run `/e2e-sweep-findings` once a run on `fe2d086` exists, before PLAN-11 or PLAN-12 start on
-  the same kit. (landings/PLAN-04.md)
-  - [keep: open_item — armed until a sweep run on `main` after #133 has been read]
+  the same kit. PLAN-13 (#137, `31b463b`) left its sweeps to CI the same way, and its change reaches every view (the
+  top bar) and the shared `Avatar`, so read the run after `31b463b` too. (landings/PLAN-04.md, landings/PLAN-13.md)
+  - [keep: open_item — armed until a sweep run on `main` after #133 and #137 has been read]
+- **The account link's name and hover text** (from PLAN-13's landing, L3-1, L2-3): below 1024 px the account link is the
+  avatar alone; its accessible name does not contain the initials, the native `title` is gone, and nothing draws
+  `aria-current` for a sighted user. PLAN-11 (tooltips) has the avatar-only link in its re-grounded survey. A small fix
+  plan only on the operator's word. (landings/PLAN-13.md)
+  - [keep: open_item — armed until PLAN-11 has outlined its survey or the operator decides on a fix plan]
+- **The mock answers no `GET /api/v1/directory/me` for `local` and `no-rights`** (from PLAN-13's landing, L2-4, lesson
+  `2026-12-11-09-006`): those users reach the profile only as "Something went wrong. Try again.", and a real server
+  that also answers 404 for a local account would leave them in a retry loop. Owner decision: add the route to
+  `local.json` and `no-rights.json`, or state in the specification what those users see; then a small plan.
+  (landings/PLAN-13.md)
+  - [keep: open_item — an owner decision, nothing staged]
 - **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
   never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
   into the next plan that touches `services.ts` only on the operator's word. (landings/PLAN-04.md)
