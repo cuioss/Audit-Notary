@@ -553,12 +553,12 @@ function riskDraftAnswer(context: HandlerContext): Response {
     for (const address of answers.paths(GAP_ANSWERS)) {
       const read = answers.read(address);
       if (read === undefined) continue;
-      const found = asList(asObject(read).gaps).find((candidate) => candidate.reference === origin);
+      const gapAnswer = asObject(read);
+      const found = asList(gapAnswer.gaps).find((candidate) => candidate.reference === origin);
       if (found === undefined) continue;
       if (found.risk !== null && typeof found.risk === 'object') {
         return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk: found.risk } });
       }
-      const gapAnswer = asObject(read);
       const scopeId = asText(gapAnswer.scope);
       const assessment = asObject(gapAnswer.assessment);
       const assessmentTitle = asText(assessment.title);
