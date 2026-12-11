@@ -78,7 +78,11 @@ Decided against a lens; do not raise these again:
    one, and add one only with its test in `components.test.ts` or a test file beside it. A value found by typing is a
    `Combobox` (`Combobox.svelte`, its test `Combobox.test.ts` beside it): the held value as a chip, a listbox popup with
    groups, the initials in an avatar and a detail line; the caller hands in the options and says the end states, and
-   `PersonPicker` is built on it. `web-app/src/lib/views/documents/`
+   `PersonPicker` is built on it. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
+   `components.test.ts`; the rules are §3 Tooltips): it wraps its trigger and hands it the id for `aria-describedby`, or,
+   without a wrapped trigger, explains an `anchor` it does not hold with an `open` the caller controls (a lobe of
+   `MaturitySeal` inside its SVG); a text that only repeats the trigger's name takes `repeatsName`.
+   `web-app/src/lib/views/documents/`
    is the generic documents lens (`DocumentSheet`, `TransitionBar`, `ConflictPanel`, `RevisionPicker`,
    `NewDocumentSheet`, `DocumentListColumn`); a lens that edits a document uses the document controller
    (`web-app/src/lib/documents/`) and builds its sheet the same way. A lens that releases a document uses
@@ -315,6 +319,26 @@ it here)
   `--bar-height` high and grows with the font size; a sticky offset or a scroll padding uses the height the bar publishes
   (`--top-bar-height`, `--bottom-bar-height`, `shell/barHeight.ts`), never `--bar-height`.
 
+**Tooltips** (the kit `Tooltip`; the look and the behaviour are `doc/concepts/visual-design.adoc`, _Tooltips_, the requirement
+AUN-WEB-10)
+
+- A visible text wins where it fits: the counts of the Due list say what they count in a sentence (`due.summary.basis`),
+  not in a tooltip. A tooltip is for what has no room on the screen: the name of an icon-only control, the basis of a
+  figure (`ScoreMeter`), a point inside a chart line (`SeriesChart`), the figures of a lobe of the seal.
+- No tooltip where the trigger already shows it: a word beside a dot, a box, a point with its direct label, a column head
+  that says what the cells are.
+- A tooltip never carries the only name. The trigger is named by its own label (the visible text, an `aria-label`, the
+  `sr-only` label of a rail entry), and the tooltip describes it (`aria-describedby`). A text that only repeats the name
+  takes `repeatsName`: the trigger gets no reference and the tooltip is hidden from assistive technology, so the name is
+  not read twice (the owner's decision of 2026-12-11).
+- A tooltip is never the only way to the information on touch, where nothing is hovered: the same figures stand in the
+  page as well (the table beside the seal, the table under a chart, the label of a meter that is its name).
+- The text of a lobe of the seal is its accessible description and the row of its practice in the table, from one function
+  (`practiceFigures`, `samm/figures.ts`), so seal and table cannot disagree.
+- No native `title` attribute in a component or a view: the browser alone decides whether and when it shows, so it cannot
+  keep these rules. Two are left, a known follow-up (`Avatar` with `labelled`, the hidden levels of `GapStrip`); a change
+  adds none. A text of a tooltip is a catalogue key in both languages like every other text.
+
 **Motion**
 
 - Only in answer to an act, plus the one orchestrated moment: the seal pressed on a release (`--duration-seal`), the
@@ -419,6 +443,10 @@ below, which is what this app adds, before you hand a change over.
       act it is given), and the act stays a button the person can reach and click.
 - [ ] The accessible name contains the visible label (WCAG 2.5.3). A link whose visible text is an abbreviation gets
       the abbreviation out of the link, or into the start of its name.
+- [ ] A tooltip (§3 Tooltips) opens on hover and on keyboard focus, Escape closes it while the focus stays where it was,
+      and the pointer can move onto it without it closing (WCAG 2.1 SC 1.4.13). It is no trigger's only name, it is not
+      the only way to its information on touch, no visible text would have fitted in its place, and it repeats nothing the
+      trigger already shows. No native `title` is left in the change.
 - [ ] A change the person did not cause (a save by someone else, a new object) is announced politely; focus moves to
       a new object's heading.
 - [ ] A chart has a legend for two series or more, direct labels where few, and the same figures as a table.

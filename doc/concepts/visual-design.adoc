@@ -50,6 +50,16 @@ practice is a dashed arc across its two lobes, the hub states the overall score.
 mark (xref:brand.adoc#_the_mark[Name and Brand, The Mark]). It is navigation too: every practice is a link with its
 full accessible name, and the table beside it states the same figures.
 
+The seal explains itself (_Tooltips_). A practice under the pointer or the keyboard focus shows all its figures in a tooltip:
+its name and business function, the scores of stream A and stream B, the practice score, the target and the date it is due
+where one is set, and the change since the earlier assessment where one is compared. The same sentence is the practice's
+accessible description, while its accessible name stays the abbreviation drawn beside it followed by its name, score and
+target (WCAG 2.1 success criterion 2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]). The hub explains
+the overall score and the scale from 0 to 3, a swatch of the legend which lobes its colour marks. The figures of a practice
+come from one function (`practiceFigures` in `web-app/src/lib/samm/figures.ts`) that the table beside the seal reads too, so
+the tooltip and the row of the table cannot disagree. The tooltips of the lobes and the hub stand outside the drawing and
+are placed by the lobe or the hub they explain; only one shows at a time.
+
 Released, a scalloped ring of gold surrounds the rosette with the version on a tab: the seal is pressed into the
 sheet. That press is the application's one orchestrated motion; under reduced motion the seal simply stands. The seal
 gold appears nowhere else as a colour of state; a released document's state label wears a small gold seal, and a
@@ -619,6 +629,47 @@ announced: a text still waiting in its 50 ms pause when the dialog closes is wri
 dialog under it or the root layout's regions. The command palette keeps its search region besides
 (`search-live`).
 
+== Tooltips
+
+A record shows its information in words where they fit. A tooltip is the exception for what has no room on the screen: the
+name of a control that shows an icon only (`IconButton`, an entry of the collapsed rail), the basis of a figure (a
+`ScoreMeter` says "1.5", its tooltip "1.5 of 3, target 2"), a point inside a line of a `SeriesChart`, which carries no
+direct label of its own, and the figures of a lobe of the seal (_The Seal_). Where a sentence fits, it wins: the summary of
+the Due list says what its counts count in a muted line beside them, not in a tooltip. Where the trigger already shows the
+information (a word beside a dot, a box, a point with its label), no tooltip is added.
+
+*The look* is a note laid on the sheet, in the interface face: the raised ground (`--color-bg-raised`), a strong hairline
+border (`--color-border-strong`), the small radius (`--radius-sm`), the second shadow (`--shadow-2`), the text in ink at
+`--text-sm`, padded by `--space-2` and `--space-3`, at most 20 rem wide, and a line break of the text starting a new line. It
+stands on the layer of the menus (`--layer-menu`). It has no motion of its own: it appears and goes without a transition.
+Under forced colours the shadow is dropped like every shadow (_Accessibility_), and the border is drawn in `CanvasText`, so
+the note keeps its edge.
+
+*The placement* is measured, without a positioning library: the tooltip stands above its trigger when it fits there, below it
+when only that side has room, and otherwise on the side with more room; across, it is centred on the trigger and pushed back
+inside the window, 8 px from either edge, so it stays whole on a phone of 390 px. It is placed again when the window is
+resized or scrolled.
+
+*The behaviour* follows WCAG 2.1 success criterion 1.4.13
+(link:https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus[Content on Hover or Focus]): it opens when the pointer rests on
+its trigger and when the keyboard focus stands on it; Escape dismisses it without moving the pointer or the focus
+(dismissible); the pointer can move from the trigger onto the tooltip without it closing, across a transparent bridge
+between the two (hoverable); and it stays until both pointer and focus have left or the person dismissed it (persistent).
+A dismissed tooltip shows again once pointer and focus have left and come back.
+
+*For assistive technology* the tooltip is the WAI-ARIA `tooltip` role
+(link:https://www.w3.org/TR/wai-aria-1.2/#tooltip[WAI-ARIA 1.2, tooltip role]), and the trigger references it through
+`aria-describedby` (link:https://www.w3.org/TR/wai-aria-1.2/#aria-describedby[WAI-ARIA 1.2, `aria-describedby`]): its text
+describes the trigger and is never its accessible name, which stays the trigger's own label. A text that only repeats that
+name (an icon-only button, a collapsed rail entry, the label of a meter) would be read twice; such a tooltip is shown to the
+eye only: the trigger gets no reference and the tooltip is hidden from assistive technology (`repeatsName`, the owner's
+decision of 2026-12-11). Nothing is hovered on a touch screen, so a tooltip is never the only way to its information: the
+figures of a chart stand in the table under it, those of the seal in the table beside it.
+
+The component is `Tooltip` of the closed vocabulary. It wraps its trigger, or, for a trigger inside an SVG drawing where no
+HTML element can stand, explains an element it does not hold while its caller says when it shows (the lobes and the hub of
+the seal). Its texts are catalogue keys in both languages (xref:../specification/web-app.adoc#AUN-WEB-10[AUN-WEB-10]).
+
 == Accessibility
 
 * WCAG 2.1 AA in both themes, checked by `tokens.test.ts` and by axe-core on every view in `web-e2e`; no violation of
@@ -629,7 +680,12 @@ dialog under it or the root layout's regions. The command palette keeps its sear
 
 * The seal's practices are links whose accessible name starts with the abbreviation drawn beside them and goes on
   with the practice's name, score and target, so the visible label is part of the name (WCAG 2.1 success criterion
-  2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]).
+  2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]); all the figures of the practice are its
+  accessible description, the text of its tooltip.
+
+* What the screen hides is explained by a tooltip that meets success criterion 1.4.13 and is never the only name nor the
+  only way to its information (_Tooltips_); no native `title` attribute is added, as the browser alone decides whether and
+  when it shows.
 
 * Motion answers an act or marks the one release moment, and the colour answer to a pointer (hover, press) is allowed
   motion too, at `--duration-fast`; under `prefers-reduced-motion` it is off.
@@ -698,6 +754,12 @@ served as WebP with the PNG as the fallback.
 . A page that fills the margin column to its edge could still overflow it: its identifier part takes about 205 px of the
   column's 208 px, so a little more does not fit.
 
+. Two native `title` attributes are left, a known follow-up: the name behind the initials of an `Avatar` with `labelled`, and
+  the hidden levels of the `GapStrip`, whose tests assert the `title`; each should move to the kit `Tooltip` like the name of
+  an `IconButton` (_Tooltips_). The views of the lenses Documents, Threat models, Incidents, ISMS, Catalogs and Settings, and
+  the scope and practice sheets of SAMM, are still to be surveyed for information they hide; the first survey covered the
+  kit, the shell, the SAMM assessment, the Due list and the Reports charts.
+
 Decided provisionally with the completion of the web app (points 162 to 172 of
 xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:
 
@@ -722,4 +784,5 @@ For the owner: the questions of the points named above, and whether the accessib
 * xref:web-app.adoc[Web App]
 * xref:brand.adoc[Name and Brand]
 * xref:../specification/web-app.adoc#AUN-WEB-2[AUN-WEB-2: Visual Language and Accessibility]
+* xref:../specification/web-app.adoc#AUN-WEB-10[AUN-WEB-10: Guidance for Hidden Information]
 * `pm-mcp-clients/doc/design/web-app/` (the structure taken over)
