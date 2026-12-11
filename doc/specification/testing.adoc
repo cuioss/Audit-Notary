@@ -226,9 +226,10 @@ holds
 
 |Consistency
 |Every link the web app draws from a mock answer leads to a request the mock answers. `RiskOriginsTest` of `web-mock`
-checks it in every scenario and every state: each gap without a risk and each transferable threat that an answer offers
-must answer its draft (`GET /api/v1/isms/risks/draft?origin=`) with `200`, `403 FORBIDDEN` or one of the documented
-`409 ORIGIN_*` refusals, and the links of the gaps, of an `ORIGIN_HAS_RISK` refusal, of the Due list, of the risk register
+checks it in every scenario whose login starts a session and in every state of it that keeps the session: a scenario whose
+login starts none, and a state without a session, are counted in the reported population, not walked. Each gap without a
+risk and each transferable threat that an answer offers must answer its draft (`GET /api/v1/isms/risks/draft?origin=`)
+with `200`, `403 FORBIDDEN` or one of the documented `409 ORIGIN_*` refusals, and the links of the gaps, of an `ORIGIN_HAS_RISK` refusal, of the Due list, of the risk register
 as of a day or a tag, of the threat evaluation and of a transferred threat must answer the read their view makes with `200`
 or `403 FORBIDDEN`. A link it does not map to a read is counted in its reported population, not checked; the class Javadoc
 lists every link class with its outcome. A `404` or `422` that the user meets after following a link the mock itself
