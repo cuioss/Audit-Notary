@@ -1733,7 +1733,7 @@ test.describe('the expired repositories on the start page (UC-OPS-4, AUN-DP-4)',
     await useScenario(request, 'catalog-admin');
     await loginToStart(page);
     await expect(page.getByTestId('due-summary')).toHaveText(
-      '2 entries are overdue. Nothing else is due this week.',
+      '2 entries are overdue. Nothing else is due this week. The entries below are counted; this week means today and the next six days.',
     );
     const entries = page.locator('li[data-kind="expired"]');
     await expect(entries).toHaveCount(2);
@@ -1915,7 +1915,7 @@ test.describe('the deletion of an expired repository (UC-OPS-4, AUN-DP-4)', () =
     await expect(page.locator('li[data-kind="expired"]')).toHaveCount(1);
     await expect(page.getByTestId('due-list')).not.toContainText('isms-incidents-2018');
     await expect(page.getByTestId('due-summary')).toHaveText(
-      'One entry is overdue. Nothing else is due this week.',
+      'One entry is overdue. Nothing else is due this week. The entries below are counted; this week means today and the next six days.',
     );
     expect(reads(DUE_PATH)).toBe(1);
     const sent = await acts(request);
