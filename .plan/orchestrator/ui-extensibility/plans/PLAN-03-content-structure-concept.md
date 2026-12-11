@@ -251,30 +251,46 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - OBSERVED: `routes.ts` holds `LENSES` as a constant; `shell/nav.ts` derives `href`, `labelKey` (`lens.<id>`),
   `icon` (`lens.<id>`) and `testId` from the lens id and appends the generic `categories` lens to the work group only
   while `hasDocumentsLens` is true — read at `9a4ceb5` by the decompose leaf.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: routes.ts:11 LENSES; nav.ts derives href, labelKey, icon, testId; categories item only with hasDocumentsLens
 - OBSERVED: AUN-WEB-3 requires the lenses Due, SAMM, Threat models, Incidents, ISMS, Catalogs, Reports and Settings and
   one canonical address per object kind (`doc/specification/web-app.adoc:70-130` at `9a4ceb5`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web-app.adoc:77-78 lists the lenses and one canonical address (AUN-WEB-3 now :74-134)
 - OBSERVED: AUN-GEN-1 "Categories as Configuration": "the only code of a category is a named extension point for
   behaviour a schema cannot express"; "Adding a category must require no Java source change"
   (`doc/specification/architecture-and-modules.adoc:99-106`, read at `790da05`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: architecture-and-modules.adoc:99-106 (AUN-GEN-1) has both quotes
 - OBSERVED: UC-KND separates delivered categories ("ship in the `categories` module and are read-only in the
   application") from custom ones ("Configuration, never code"), and a copy of a delivered category is a valid custom
   category (`doc/use-cases/09-categories.adoc:39-53`, read at `790da05`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:39-53 delivered read-only, custom as configuration
 - OBSERVED: SAMM's repository configuration `samm.yaml` lists the pinned model versions
   (`doc/specification/category-samm.adoc:27`), and SAMM is "configuration [...] plus the `ScoreCalculator` extension
   point" (`:9`), read at `790da05`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-samm.adoc:9 and :19,:26-27 state samm.yaml and ScoreCalculator
 - OBSERVED: the German labels of the fixed lenses are `lens.due=Fällig`, `lens.catalogs=Kataloge`,
   `lens.reports=Berichte`, `lens.settings=Einstellungen` (`messages_de.properties:38-46`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: messages_de.properties:38,44,45,46 hold the four lens labels
 - OBSERVED: `audit-notary.yaml` lists `categories: [{id, exclude-kinds}]` (`doc/use-cases/09-categories.adoc:95-104`;
   `doc/specification/configuration.adoc` § _audit-notary.yaml_ from line 67) and is edited at `/settings/configuration`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:99-104 and configuration.adoc:67-95 list categories id and exclude-kinds; editor at /settings/configuration
 - OBSERVED: `NavRail.svelte:33` sets `title` only when the rail is collapsed; no tooltip component is in
   `web-app/src/lib/components/` (read by the decompose leaf).
-- HYPOTHESIS: the incident-reporting and ISMS specifications state tailorable settings (notification deadlines and
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: NavRail.svelte:33 title only when collapsed; no tooltip component in components/
+- HYPOTHESIS (re-grounded 2026-12-11 at `551779d`, cleanup: not borne out as written — AUN-IR-2
+  (`category-incident-reports.adoc:46-63`) makes the deadlines data of the delivered category's `workflow.yaml`, not a
+  module setting, the channels are a schema enum, and `category-isms.adoc:71` fixes the rating and treatments;
+  `configuration.adoc:67-144` has no key for them and `09-categories.adoc` makes a delivered category read-only, so a
+  tailored deadline would need a custom copy. The outline treats each as a question for the owner, as this claim
+  already says): the incident-reporting and ISMS specifications state tailorable settings (notification deadlines and
   channels; a risk scale and treatments). Confirm at outline (verify-at-outline); a candidate not found there is a
   question for the owner, not a module setting.
+  - verdict: contradicted | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: yes | evidence: AUN-IR-2 makes deadlines workflow data, channels a schema enum, ISMS rating fixed; no configuration key; claim text annotated in the spec
 - HYPOTHESIS: the category file format (`category.yaml`, `kinds.yaml`) is specified in
   `doc/specification/configuration.adoc` or `doc/use-cases/09-categories.adoc`. Confirm at outline (verify-at-outline).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category.yaml and kinds.yaml layout at 09-categories.adoc:70-73,406-408; configuration.adoc does not describe the files
 - Verify-first clause: the plan re-reads PLAN-15's ADR and terms page as merged, AUN-GEN-1, AUN-WEB-3, `nav.ts`, `routes.ts` and `canonical-addresses.json` at
   its base; a lens, module or address added since is placed in the design.
+  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on PLAN-15's ADR and terms page, not merged; the other named files exist
 
 ## Expected Surface
 

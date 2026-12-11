@@ -100,15 +100,21 @@ is answered.
 
 - OBSERVED: "the report is read on demand, by section, in English only" (`doc/concepts/category-incident-reports.adoc:263`)
   and open point (25) "a generated report in English only and its render limit" (`:249`), read at `790da05`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-incident-reports.adoc:263 and :249 hold both quotes
 - OBSERVED: AUN-IR-1 requires `report.adoc` to be generated reproducibly, checked in CI
   (`doc/specification/category-incident-reports.adoc:14-20`, read at `790da05`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-incident-reports.adoc:12-20 (AUN-IR-1) requires a reproducible report.adoc
 - OBSERVED: the mock holds 14 `incident-*-report.json` fixtures whose `adoc` is English, e.g.
   `incident-card-data-report.json` (`== Summary`, `|State |draft`), read at `790da05`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 14 incident-*-report.json fixtures with English adoc
 - OBSERVED: `getIncidentReport` requests `/api/v1/incidents/{year}/{incident}/report` (`web-app/src/lib/api/client.ts:1021-1034`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: client.ts:1041-1046 getIncidentReport (moved from 1021-1034), now with an optional at query
 - OBSERVED: `ReportPreview.svelte` states the report "is written in English whatever language the app shows" (`:17`),
   draws each section with a fixed `lang="en"` (`:72`) and shows the notice `incidents.report.english` (`:69`), read at
   `790da05`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: ReportPreview.svelte:17,69,72 state English, lang=en and the notice
 - Verify-first clause: the plan re-reads PLAN-14's merged setting and PLAN-06's state at its base.
+  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on PLAN-14's setting and PLAN-06's state, neither landed
 
 ## Expected Surface
 

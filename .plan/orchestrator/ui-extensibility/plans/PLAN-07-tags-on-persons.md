@@ -89,14 +89,23 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
 
 - OBSERVED: the own entry is `{pseudonym, name, memberships, confirmedAt, …}` and a change is `{name, memberships}`
   (`web-app/src/lib/api/types.ts:121-127`, `:279-282`); no person type carries tags (read at `9a4ceb5`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: api/types.ts:121-129 OwnEntry and :284-287 OwnEntryChange; no person type carries tags
 - OBSERVED: libraries-iteration-2 PLAN-19 adds `tags` to the person entry, the attested writes accept them, an erasure
   drops them, and `find(PersonQuery)` filters by `TagCriteria` (`git-document-repository`
   `.plan/orchestrator/libraries-iteration-2/plans/PLAN-19-person-search-and-labels.md` at `7a24435`); not landed on
   2026-12-08.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library 7a24435 PLAN-19 deliverables cover TagCriteria and tags; not landed at library HEAD 987712d
 - HYPOTHESIS: the first-login view (`views/access/WelcomeView.svelte` or similar) edits the own entry through
   `MembershipsEditor` — confirm at `web-app/src/lib/views/access/` (verify-at-outline).
+  Re-grounded 2026-12-11 at `551779d` (cleanup): refuted. `views/access/` holds only the login, no-rights, signed-out
+  and login-problem views; the first-login view is `web-app/src/lib/views/WelcomeView.svelte` (test `welcome.test.ts`),
+  which uses `Select`, `TextField` and `ChoiceGroup` and does not import `MembershipsEditor`. `MembershipsEditor` is used
+  by `views/directory/ProfileView.svelte:293` and `PersonsView.svelte:524` only. The outline decides whether the
+  first-login view gets a tag field at all.
+  - verdict: contradicted | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: yes | evidence: first-login view is views/WelcomeView.svelte, no MembershipsEditor; views/access holds only login views; claim and surface corrected
 - Verify-first clause: the plan re-grounds against PLAN-02's merged concept and rows, PLAN-04's `Combobox` and PLAN-05's
   catalogs before scoping, and reads the state of libraries-iteration-2 PLAN-19 (landed or not) and records it.
+  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on PLAN-02 and PLAN-05, not landed, and on library PLAN-19, not landed; Combobox exists
 
 ## Expected Surface
 
@@ -111,7 +120,7 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
 - OBSERVED: `web-app/src/lib/views/directory/persons.test.ts`
 - OBSERVED: `web-app/src/lib/forms/PersonPicker.svelte`
 - OBSERVED: `web-app/src/lib/forms/pickers.test.ts`
-- HYPOTHESIS: `web-app/src/lib/views/access/` (verify-at-outline: the first-login view)
+- HYPOTHESIS: `web-app/src/lib/views/WelcomeView.svelte` and `web-app/src/lib/views/welcome.test.ts` (verify-at-outline: the first-login view, only if the outline gives it a tag field; corrected 2026-12-11 from `views/access/`)
 - OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` [append]
 - OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties` [append]
 - OBSERVED: `web-mock/src/main/resources/scenarios/data/`

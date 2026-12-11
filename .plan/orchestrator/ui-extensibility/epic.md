@@ -93,7 +93,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
   Shipped (#137, `31b463b`, 2026-12-11); its declared surface left out `Avatar.svelte`, `AppShell.svelte`,
   `+layout.svelte` and five test and mapping files, so the gate under-counted its overlap with PLAN-11 and PLAN-12
-  (landings/PLAN-13.md, L2-1). PLAN-11 and PLAN-12 now rebase over a changed top bar and a changed `Avatar`.
+  (landings/PLAN-13.md, L2-1). PLAN-11 declares `TopBar.svelte` and now rebases over the changed top bar and the
+  changed `Avatar`; PLAN-12 does not declare `TopBar.svelte` (its overlap note "PLAN-13 (the top bar)" is historical),
+  so PLAN-11 and PLAN-12 overlap on `components.test.ts`, the docs, the design skill and the messages, not on the top bar.
 - **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
   (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser; it
   puts the content-language key into the specification and the mock's fixtures and does not build the migration
@@ -513,6 +515,28 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     (the inventory gap, third recurrence: `.svelte`, `.properties`, scenario JSON, `.claude`), `006` into
     `2026-12-06-22-009` (keyless dispatch-boundary rows, 25 now, plus the `blocked_user_review` label). The four
     plan-marshall lessons are filed with `--allow-foreign-store`, as before.
+- 2026-12-11 — **`cleanup` pass over the spec corpus** (HEAD `551779d`): 15 rows and 15 specs reconcile both ways; the
+  three running rows (PLAN-09, PLAN-11, PLAN-15) are enumerated and excluded from re-scoping. **Re-grounding:** one
+  read-only leaf corroborated the 71 claim labels of the twelve staged specs at HEAD (its headline said 73 and its
+  totals 52/4/17; its per-plan rows sum to 71 and my own tally is **54 corroborated, 4 contradicted, 13 unverifiable**);
+  the orchestrator re-read the four contradictions and persisted all 71 through `corpus set-verdict` (producer
+  `ui-extensibility/cleanup`; the corpus now holds 72 verdicts, 0 blocking, 0 stale). **The four contradictions, each
+  absorbed in the spec (`rescoped: yes`):** PLAN-03 hypothesis 8 (no module setting for deadlines, channels or the ISMS
+  scale; AUN-IR-2 makes deadlines workflow data of a read-only delivered category); PLAN-06 hypothesis 3 (the mock's
+  Java holds none of the literals, only `ReportsLensTest` does); PLAN-07 hypothesis 2 and its surface line (the
+  first-login view is `views/WelcomeView.svelte`, which does not use `MembershipsEditor`; `views/access/` holds only
+  the login views; the surface line now names `WelcomeView.svelte` and `welcome.test.ts`); PLAN-12 hypothesis 2
+  (PLAN-01 added a fourth window key listener, `AppShell.svelte:78`, and `Dialog.svelte` and `Combobox.svelte` handle
+  keys on their elements). The thirteen unverifiable claims depend on plans not landed (PLAN-02, -05, -06, -14, -15,
+  -18, libraries PLAN-19 and PLAN-20) or on external sources (owaspsamm.org, the GitHub API). **Declared surfaces:** all
+  15 are `declarative` (`indeterminate_count` 0); every declared `rewrite` or `append` path exists at HEAD except the
+  twelve files the plans create; the one understatement found is PLAN-07's `views/access/`. **Done-when lint:** 0
+  findings over 15 specs. **Skills declarations:** 12 of 12 declared, all emit-allowed. **Duplication:** no
+  supersession; the cross-check's three `source_origin_matches` are each running plan matching its own spec, and its 476
+  file overlaps are shared documents among plans already ordered by `Depends on`. **Distribution:** no fold proposed
+  (default profile: the operator's word applies one). **Archive drain:** refused, as always (no epic-wide quiescence
+  signal). **Restart:** `not_ready` on `running_plans` (PLAN-09, PLAN-11, PLAN-15); the other signals ready once the
+  worktree is committed.
 
 ## Open Defects
 

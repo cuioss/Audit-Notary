@@ -110,11 +110,18 @@ system, a screen reader or typing in a field.
 - OBSERVED: `CommandPalette.svelte:156` opens on Ctrl+K or Meta+K; `PracticeSheet.svelte` keeps the key hints in
   `audit_notary_key_hints` (`:70`) and listens on the window (`:337`); `StageTabs.svelte:86` moves on keys — read at
   `9a4ceb5`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: CommandPalette.svelte:156,173; PracticeSheet.svelte:70,337; StageTabs.svelte:86 unchanged
 - OBSERVED: `doc/concepts/visual-design.adoc:588-589` states "The keyboard reaches everything; the number keys are an
   addition, never the only way."
-- HYPOTHESIS: no other window-level key listener exists (`grep -rln keydown web-app/src/lib` lists the three files
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: visual-design.adoc:628 has the sentence verbatim (moved from 588-589)
+- HYPOTHESIS (re-grounded 2026-12-11 at `551779d`, cleanup: refuted — PLAN-01 added a fourth window-level key listener,
+  `shell/AppShell.svelte:78` `<svelte:window onkeydown={handleSaveKey}>`, and `components/Dialog.svelte:185-261` handles
+  the save key and Escape on its element; `Combobox.svelte:260,411` has element-level handlers; the registry replaces or
+  wraps all of them): no other window-level key listener exists (`grep -rln keydown web-app/src/lib` lists the three files
   above) — confirm at the plan's base, after PLAN-01 (verify-at-outline).
+  - verdict: contradicted | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: yes | evidence: AppShell.svelte:78 is a fourth window listener (PLAN-01 save key); Dialog.svelte:185-261 and Combobox element handlers; claim text annotated
 - Verify-first clause: the plan re-reads PLAN-01's merged save key and dialog contract before designing the registry.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: PLAN-01 merged as 8c9ac49 (#131); AppShell handleSaveKey and Dialog handleKeydown exist
 
 ## Expected Surface
 
