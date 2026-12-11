@@ -18,7 +18,12 @@
   import { currentLocale, t } from '../../i18n';
   import { historyEntries } from '../../samm/history';
   import { canEditSamm } from '../../samm/rights';
-  import { functionTip, overallTip, practiceFigures } from '../../samm/figures';
+  import {
+    functionTip,
+    overallTip,
+    practiceFigures,
+    type PracticeFigures,
+  } from '../../samm/figures';
   import { assessmentScore, formatScore, gapsOf } from '../../samm/scores';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -130,6 +135,17 @@
       }),
     }));
   });
+
+  /**
+   * @param practice the figures of a practice
+   * @returns the text of its target cell: the target and, when it has one, its due date (the seal's tooltip says the
+   *   same), or the word for a practice without a target
+   */
+  function targetCell(practice: PracticeFigures): string {
+    if (practice.target === null) return $t('samm.targets.none');
+    if (practice.due === null) return practice.target;
+    return $t('samm.targets.described-due', { target: practice.target, due: practice.due });
+  }
 
   let gaps = $derived(
     score && scope && assessment && assessment.state !== 'draft'
@@ -327,7 +343,7 @@
                   <td class="num">{practice.streams[0]}</td>
                   <td class="num">{practice.streams[1]}</td>
                   <td class="num num--strong">{practice.score}</td>
-                  <td class="num">{practice.target ?? $t('samm.targets.none')}</td>
+                  <td class="num">{targetCell(practice)}</td>
                   {#if comparison}
                     <td class="num">{practice.change ?? ''}</td>
                   {/if}
