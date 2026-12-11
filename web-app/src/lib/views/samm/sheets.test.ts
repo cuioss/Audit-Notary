@@ -615,6 +615,34 @@ describe('AssessmentSheet', () => {
     expect(screen.getByTestId('maturity-seal')).toBeInTheDocument();
   });
 
+  it('states in the tooltip of every lobe of the seal the figures of its row in the table', async () => {
+    const { scope, assessment, model } = await fixture('release');
+    const { container } = render(AssessmentSheet, { scope, assessment, model });
+    await screen.findByTestId('since-list');
+    const practices = model.functions.flatMap((fn) => fn.practices);
+    const tips = new Map<string, string>();
+    for (const practice of practices) {
+      const lobe = container.querySelector(`.seal__practice[data-practice="${practice.id}"]`)!;
+      const tip = document.getElementById(lobe.getAttribute('aria-describedby')!)!;
+      expect(lobe).toHaveAccessibleDescription(tip.textContent!);
+      tips.set(practice.id, tip.textContent!);
+    }
+
+    await fireEvent.click(screen.getByTestId('maturity-view-table'));
+    const table = screen.getByTestId('maturity-table');
+    for (const practice of practices) {
+      const row = table.querySelector(`tr[data-practice="${practice.id}"]`)!;
+      const [a, b, score, target, change] = [...row.querySelectorAll('td')].map(
+        (cell) => cell.textContent!.trim(),
+      );
+      const tip = tips.get(practice.id)!;
+      expect(tip).toContain(`Stream A ${a} of 3, stream B ${b} of 3.`);
+      expect(tip).toContain(`Practice score ${score} of 3`);
+      expect(tip).toContain(target === 'No target' ? 'No target set.' : `Target ${target}`);
+      expect(tip).toContain(`Change since the earlier assessment: ${change}.`);
+    }
+  });
+
   it('says in words that a practice has no target, never with a bare dash (UA-068)', async () => {
     const { scope, assessment, model } = await fixture('workshop');
     const practice = model.functions[0].practices[0];

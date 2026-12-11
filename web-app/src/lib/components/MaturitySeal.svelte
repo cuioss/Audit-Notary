@@ -12,6 +12,8 @@
     href: string | null;
     /** The accessible name: practice, score, target, worded by the view. */
     label: string;
+    /** The tooltip and accessible description: every figure of the practice, worded by the view. */
+    tip: string;
   }
 
   /** One business function: its practices and its legend entry. */
@@ -19,6 +21,8 @@
     id: string;
     name: string;
     scoreText: string;
+    /** The tooltip of its legend swatch. */
+    tip: string;
     practices: SealPractice[];
   }
 
@@ -113,6 +117,9 @@
 </script>
 
 <script lang="ts">
+  import Tooltip from './Tooltip.svelte';
+  import { uniqueId } from './uniqueId';
+
   /**
    * The maturity seal of a SAMM assessment (doc/concepts/visual-design.adoc, The Seal): the 15 practices of the five
    * business functions as a rosette of 30 lobes, one per stream, each as long as its stream score on the 0 to 3
@@ -121,6 +128,11 @@
    * abbreviation drawn beside it and goes on with its full name, score and target (WCAG 2.5.3), so the rosette is
    * navigation too; the legend names the functions with their scores, and a table states the same figures
    * (`AssessmentSheet`).
+   *
+   * The seal explains itself through the kit `Tooltip`: a practice under the pointer or the focus shows all its figures,
+   * which are also its accessible description; the hub explains the overall score and the scale, a legend swatch which
+   * lobes its colour marks. The tooltips of the lobes and the hub stand outside the SVG and are placed by the element
+   * they explain; only one shows at a time, and Escape dismisses it.
    *
    * Released, a scalloped seal of gold rings the rosette with the version: the only place the seal gold appears. With
    * `pressing`, the seal is pressed in once — the app's one orchestrated motion; under reduced motion it simply
@@ -135,6 +147,8 @@
     overallLabel: string;
     /** The scale's end, "of 3". */
     scaleLabel: string;
+    /** The tooltip of the hub: the overall score and the scale. */
+    hubTip: string;
     /** The accessible name of the whole figure. */
     label: string;
     /** The legend's accessible name. */
@@ -154,6 +168,7 @@
     overallText,
     overallLabel,
     scaleLabel,
+    hubTip,
     label,
     legendLabel,
     sealed = null,
@@ -173,6 +188,71 @@
       : (functions.flatMap((fn) => fn.practices).find((practice) => practice.id === hovered) ??
           null),
   );
+
+  // The tooltip follows what holds the interest: the pointer on a lobe or the hub, the pointer on the tooltip itself, a
+  // short grace while the pointer crosses from the lobe to its tooltip, else the focus. Escape dismisses the shown one
+  // until a new interest comes to it.
+  const HUB = '#hub';
+  const GRACE_MS = 300;
+  let pointedAt: string | null = $state(null);
+  let tipOver: string | null = $state(null);
+  let lingering: string | null = $state(null);
+  let dismissed: string | null = $state(null);
+  let lingerTimer: ReturnType<typeof setTimeout> | undefined;
+  let tipFor = $derived(pointedAt ?? tipOver ?? lingering ?? focused);
+  let shownTip = $derived(tipFor !== null && tipFor !== dismissed ? tipFor : null);
+
+  const tipPrefix = uniqueId('seal-tip');
+  const tipId = (id: string) => `${tipPrefix}-${id === HUB ? 'hub' : id}`;
+  // The figure, from which the element a tooltip explains is read when the tooltip is placed (a plain `let`: UA-120).
+  let figure: SVGSVGElement | undefined;
+  const anchorOf = (id: string) => () =>
+    figure?.querySelector(id === HUB ? '.seal__hub' : `[data-practice="${id}"]`) ?? null;
+
+  /** @param id the practice or the hub the pointer came to */
+  function enter(id: string): void {
+    clearTimeout(lingerTimer);
+    lingering = null;
+    pointedAt = id;
+    if (id !== HUB) pointed = id;
+    if (dismissed === id) dismissed = null;
+  }
+
+  /** @param id the practice or the hub the pointer left */
+  function leave(id: string): void {
+    if (pointedAt === id) pointedAt = null;
+    if (pointed === id) pointed = null;
+    lingering = id;
+    clearTimeout(lingerTimer);
+    lingerTimer = setTimeout(() => {
+      if (lingering === id) lingering = null;
+    }, GRACE_MS);
+  }
+
+  /** @param id the practice that took the focus */
+  function focusOn(id: string): void {
+    focused = id;
+    if (dismissed === id) dismissed = null;
+  }
+
+  /**
+   * @param id the practice or the hub whose tooltip the pointer entered or left
+   * @param inside whether the pointer is on the tooltip
+   */
+  function overTip(id: string, inside: boolean): void {
+    if (inside) {
+      // The pointer arrived: the tooltip now stays because the pointer is on it, no longer for the grace.
+      clearTimeout(lingerTimer);
+      lingering = null;
+      tipOver = id;
+    } else if (tipOver === id) {
+      tipOver = null;
+    }
+  }
+
+  function dismiss(): void {
+    dismissed = shownTip;
+  }
 
   const RINGS = [1, 2, 3];
   // The seal is a ring: the scalloped edge with the centre cut out (even-odd), so the rosette shows through.
@@ -196,6 +276,7 @@
 >
   <div class="seal__frame" bind:clientWidth={frameWidth}>
     <svg
+      bind:this={figure}
       class="seal__figure"
       viewBox="{-extent} {-extent} {extent * 2} {extent * 2}"
       role="group"
@@ -234,10 +315,11 @@
             class={['seal__practice', active && 'seal__practice--active']}
             href={practice.href}
             aria-label={`${practice.shortName}, ${practice.label}`}
+            aria-describedby={tipId(practice.id)}
             data-practice={practice.id}
-            onmouseenter={() => (pointed = practice.id)}
-            onmouseleave={() => (pointed = null)}
-            onfocus={() => (focused = practice.id)}
+            onmouseenter={() => enter(practice.id)}
+            onmouseleave={() => leave(practice.id)}
+            onfocus={() => focusOn(practice.id)}
             onblur={() => (focused = null)}
           >
             {@render lobes()}
@@ -247,9 +329,10 @@
             class={['seal__practice', active && 'seal__practice--active']}
             role="img"
             aria-label={`${practice.shortName}, ${practice.label}`}
+            aria-describedby={tipId(practice.id)}
             data-practice={practice.id}
-            onmouseenter={() => (pointed = practice.id)}
-            onmouseleave={() => (pointed = null)}
+            onmouseenter={() => enter(practice.id)}
+            onmouseleave={() => leave(practice.id)}
           >
             {@render lobes()}
           </g>
@@ -269,7 +352,13 @@
         {/each}
       </g>
 
-      <g class="seal__hub" aria-hidden="true">
+      <!-- The hub's tooltip is for the pointer: the figure's name already says the overall score. -->
+      <g
+        class="seal__hub"
+        aria-hidden="true"
+        onmouseenter={() => enter(HUB)}
+        onmouseleave={() => leave(HUB)}
+      >
         <circle class="seal__hub-disc" r={GEOMETRY.hub - 4} />
         {#if hoveredPractice}
           <text class="seal__hub-name" y="-14" text-anchor="middle"
@@ -298,13 +387,42 @@
         </g>
       {/if}
     </svg>
+
+    {#each functions as fn (fn.id)}
+      {#each fn.practices as practice (practice.id)}
+        <Tooltip
+          text={practice.tip}
+          id={tipId(practice.id)}
+          anchor={anchorOf(practice.id)}
+          open={shownTip === practice.id}
+          onhover={(inside) => overTip(practice.id, inside)}
+          ondismiss={dismiss}
+          testId="seal-tip-{practice.id}"
+        />
+      {/each}
+    {/each}
+    <Tooltip
+      text={hubTip}
+      id={tipId(HUB)}
+      repeatsName
+      anchor={anchorOf(HUB)}
+      open={shownTip === HUB}
+      onhover={(inside) => overTip(HUB, inside)}
+      ondismiss={dismiss}
+      testId="seal-tip-hub"
+    />
   </div>
 
   <figcaption class="seal__legend">
     <ul class="seal__legend-list" aria-label={legendLabel}>
       {#each functions as fn, index (fn.id)}
         <li class="seal__legend-item">
-          <span class="seal__swatch seal__lobe--fn{index}" aria-hidden="true"></span>
+          <!-- The swatch is for the eye; its name stands beside it, so the tooltip is no description. -->
+          <Tooltip text={fn.tip} repeatsName testId="seal-legend-tip-{fn.id}">
+            {#snippet children()}
+              <span class="seal__swatch seal__lobe--fn{index}" aria-hidden="true"></span>
+            {/snippet}
+          </Tooltip>
           <span class="seal__legend-name">{fn.name}</span>
           <span class="seal__legend-score">{fn.scoreText}</span>
         </li>

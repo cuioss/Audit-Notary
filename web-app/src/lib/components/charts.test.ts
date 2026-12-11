@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rulesOf, styleOf } from '../test/styles';
 import Dumbbell, { type DumbbellRow } from './Dumbbell.svelte';
 import MaturitySeal, { type SealFunction } from './MaturitySeal.svelte';
@@ -430,6 +430,7 @@ describe('MaturitySeal on a phone (UA-087)', () => {
       id: 'governance',
       name: 'Governance',
       scoreText: '1',
+      tip: 'The lobes of Governance are drawn in this colour.',
       practices: [
         {
           id: 'sm',
@@ -440,6 +441,7 @@ describe('MaturitySeal on a phone (UA-087)', () => {
           target: null,
           href: null,
           label: 'Strategy and Metrics: 1 of 3',
+          tip: 'Strategy and Metrics, business function Governance.',
         },
       ],
     },
@@ -449,6 +451,7 @@ describe('MaturitySeal on a phone (UA-087)', () => {
     overallText: '1',
     overallLabel: 'Overall',
     scaleLabel: 'of 3',
+    hubTip: 'Overall score 1 of 3.',
     label: 'Seal',
     legendLabel: 'Functions',
     format: (value: number) => String(value),
@@ -468,5 +471,121 @@ describe('MaturitySeal on a phone (UA-087)', () => {
     await measureAt(600);
     const svg = container.querySelector('svg.seal__figure') as SVGElement;
     expect(svg.style.getPropertyValue('--label-size')).toBe('11.00');
+  });
+});
+
+describe('MaturitySeal explains itself (WCAG 2.1 SC 1.4.13)', () => {
+  const tipOf = (id: string) => screen.getByTestId(`seal-tip-${id}`);
+  const functions: SealFunction[] = [
+    {
+      id: 'governance',
+      name: 'Governance',
+      scoreText: '1.5',
+      tip: 'The lobes of Governance are drawn in this colour.',
+      practices: [
+        {
+          id: 'sm',
+          shortName: 'SM',
+          name: 'Strategy and Metrics',
+          streams: [2, 1],
+          score: 1.5,
+          target: 2,
+          href: '/samm/payments/2026-q4/sm',
+          label: 'Strategy and Metrics: 1.5 of 3, target 2',
+          tip: 'Strategy and Metrics, business function Governance.\nTarget 2.',
+        },
+        {
+          id: 'pc',
+          shortName: 'PC',
+          name: 'Policy and Compliance',
+          streams: [0, 0],
+          score: 0,
+          target: null,
+          href: null,
+          label: 'Policy and Compliance: 0 of 3',
+          tip: 'Policy and Compliance, business function Governance.\nNo target set.',
+        },
+      ],
+    },
+  ];
+  const props = {
+    functions,
+    overallText: '0.75',
+    overallLabel: 'Overall',
+    scaleLabel: 'of 3',
+    hubTip: 'Overall score 0.75 of 3.',
+    label: 'Seal',
+    legendLabel: 'Functions',
+    format: (value: number) => String(value),
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('describes every practice by its tooltip and keeps the name "abbreviation, label"', () => {
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector('a[data-practice="sm"]')!;
+    expect(sm).toHaveAccessibleName('SM, Strategy and Metrics: 1.5 of 3, target 2');
+    expect(sm).toHaveAttribute('aria-describedby', tipOf('sm').id);
+    expect(tipOf('sm')).toHaveRole('tooltip');
+    expect(tipOf('sm')).toHaveTextContent('Strategy and Metrics, business function Governance.');
+    const pc = screen.getByRole('img', { name: 'PC, Policy and Compliance: 0 of 3' });
+    expect(pc).toHaveAttribute('aria-describedby', tipOf('pc').id);
+    expect(tipOf('sm')).not.toBeVisible();
+    expect(tipOf('pc')).not.toBeVisible();
+  });
+
+  it('opens a practice tooltip under the pointer and closes it after the pointer leaves', async () => {
+    vi.useFakeTimers();
+    const { container } = render(MaturitySeal, props);
+    const pc = container.querySelector('g[data-practice="pc"]')!;
+    await fireEvent.mouseEnter(pc);
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.mouseLeave(pc);
+    // The pointer may cross to the tooltip: it stays a moment, and stays while the pointer is on it.
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.pointerEnter(tipOf('pc'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.pointerLeave(tipOf('pc'));
+    expect(tipOf('pc')).not.toBeVisible();
+  });
+
+  it('opens the tooltip of a linked practice on focus and closes it on blur', async () => {
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector<HTMLAnchorElement>('a[data-practice="sm"]')!;
+    await fireEvent.focus(sm);
+    expect(tipOf('sm')).toBeVisible();
+    expect(tipOf('pc')).not.toBeVisible();
+    await fireEvent.blur(sm);
+    expect(tipOf('sm')).not.toBeVisible();
+  });
+
+  it('dismisses the shown tooltip on Escape until a new interest comes to it', async () => {
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector<HTMLAnchorElement>('a[data-practice="sm"]')!;
+    await fireEvent.focus(sm);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tipOf('sm')).not.toBeVisible();
+    await fireEvent.blur(sm);
+    await fireEvent.focus(sm);
+    expect(tipOf('sm')).toBeVisible();
+  });
+
+  it('explains the hub and the colour of a business function to the pointer', async () => {
+    const { container } = render(MaturitySeal, props);
+    const hub = tipOf('hub');
+    expect(hub).toHaveTextContent('Overall score 0.75 of 3.');
+    // The figure's name says the overall score already: the hub's tooltip is no description.
+    expect(hub).toHaveAttribute('aria-hidden', 'true');
+    await fireEvent.mouseEnter(container.querySelector('.seal__hub')!);
+    expect(hub).toBeVisible();
+
+    const legend = screen.getByTestId('seal-legend-tip-governance');
+    expect(legend).toHaveTextContent('The lobes of Governance are drawn in this colour.');
+    expect(legend).not.toBeVisible();
+    await fireEvent.pointerEnter(legend.parentElement!);
+    expect(legend).toBeVisible();
   });
 });

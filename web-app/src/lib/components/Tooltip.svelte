@@ -68,9 +68,9 @@
    * (`repeatsName`: an icon-only button, a collapsed rail entry) is no description, as it would be read twice: the
    * trigger gets no reference and the tooltip is hidden from assistive technology.
    *
-   * Two forms: it wraps its trigger (`children`, which receives the id to set as `aria-describedby`), or it explains an
-   * element it does not hold (`anchor` with a controlled `open`, for a trigger inside an SVG, where no HTML element can
-   * stand); then the caller wires the reference with `id`, follows the pointer and the focus, and hears of the pointer
+   * Two forms: it wraps its trigger (`children`, which receives the id to set as `aria-describedby`), or, without
+   * `children`, it explains an element it does not hold (`anchor` with a controlled `open`, for a trigger inside an SVG,
+   * where no HTML element can stand); then the caller wires the reference with `id`, follows the pointer and the focus, and hears of the pointer
    * on the tooltip (`onhover`) and of Escape (`ondismiss`).
    *
    * It is placed by measuring the trigger and itself, on the preferred side when it fits, else on the other one, and
@@ -88,8 +88,11 @@
     id?: string;
     /** The wrapped trigger; it receives the id to set as `aria-describedby`, or `undefined` for a repeated name. */
     children?: Snippet<[string | undefined]>;
-    /** An element the tooltip explains without holding it; with it, `open` is controlled by the caller. */
-    anchor?: Element | null;
+    /**
+     * The element a tooltip without `children` explains, or a getter of it, for an element bound after the tooltip is
+     * drawn; such a tooltip shows as `open` says.
+     */
+    anchor?: Element | null | (() => Element | null | undefined);
     /** Whether the tooltip of an `anchor` shows. */
     open?: boolean;
     /** Hears whether the pointer is on the tooltip of an `anchor`, so the caller keeps it open there. */
@@ -120,7 +123,8 @@
   let focusIn = $state(false);
   let dismissed = $state(false);
 
-  let external = $derived(anchor !== null);
+  // Without a wrapped trigger the tooltip explains an anchor, and the caller says when it shows.
+  let external = $derived(children === undefined);
   let shown = $derived(external ? open : (pointerIn || focusIn) && !dismissed);
 
   let placement: { top: number; left: number; side: TooltipSide } | null = $state(null);
@@ -129,7 +133,9 @@
   function place(): void {
     if (!tip) return;
     // The wrapped trigger is the first element of the wrapper, which holds the tooltip as well.
-    const target = external ? anchor : (tip.parentElement?.firstElementChild ?? null);
+    const target = external
+      ? ((typeof anchor === 'function' ? anchor() : anchor) ?? null)
+      : (tip.parentElement?.firstElementChild ?? null);
     if (!target) return;
     const box = tip.getBoundingClientRect();
     placement = placeTooltip(

@@ -729,6 +729,7 @@ describe('MaturitySeal', () => {
       id: 'governance',
       name: 'Governance',
       scoreText: '1.50',
+      tip: 'The lobes of Governance are drawn in this colour.',
       practices: [
         {
           id: 'sm',
@@ -739,6 +740,7 @@ describe('MaturitySeal', () => {
           target: 2,
           href: '/samm/payments/payments-2026-q4/sm',
           label: 'Strategy and Metrics, 1.5 of 3, target 2',
+          tip: 'Strategy and Metrics, business function Governance.\nTarget 2.',
         },
         {
           id: 'pc',
@@ -749,6 +751,7 @@ describe('MaturitySeal', () => {
           target: null,
           href: null,
           label: 'Policy and Compliance, 0 of 3',
+          tip: 'Policy and Compliance, business function Governance.\nNo target set.',
         },
       ],
     },
@@ -760,6 +763,7 @@ describe('MaturitySeal', () => {
       overallText: '0.75',
       overallLabel: 'Overall',
       scaleLabel: 'of 3',
+      hubTip: 'Overall score 0.75 of 3.',
       label: 'Maturity',
       legendLabel: 'Business functions',
       sealed,
@@ -772,17 +776,18 @@ describe('MaturitySeal', () => {
   it('links the practices, names the rest and states the overall score', () => {
     const { container } = renderSeal();
     expect(screen.getByRole('group', { name: 'Maturity' })).toBeInTheDocument();
-    expect(container.querySelector('a[data-practice="sm"]')).toHaveAttribute(
-      'aria-label',
-      'SM, Strategy and Metrics, 1.5 of 3, target 2',
-    );
-    expect(
-      screen.getByRole('img', { name: 'PC, Policy and Compliance, 0 of 3' }),
-    ).toBeInTheDocument();
+    const linked = container.querySelector('a[data-practice="sm"]');
+    expect(linked).toHaveAttribute('aria-label', 'SM, Strategy and Metrics, 1.5 of 3, target 2');
+    expect(linked).toHaveAccessibleDescription(functions[0].practices[0].tip);
+    const plain = screen.getByRole('img', { name: 'PC, Policy and Compliance, 0 of 3' });
+    expect(plain).toHaveAccessibleDescription(functions[0].practices[1].tip);
     expect(container.querySelectorAll('.seal__target')).toHaveLength(1);
     expect(container.querySelector('.seal__hub')).toHaveTextContent('0.75of 3Overall');
-    expect(screen.getByRole('list', { name: 'Business functions' })).toHaveTextContent(
-      'Governance 1.50',
+    expect(screen.getByTestId('seal-tip-hub')).toHaveTextContent('Overall score 0.75 of 3.');
+    const legend = screen.getByRole('list', { name: 'Business functions' });
+    expect(legend).toHaveTextContent('Governance 1.50');
+    expect(within(legend).getByTestId('seal-legend-tip-governance')).toHaveTextContent(
+      'The lobes of Governance are drawn in this colour.',
     );
     expect(screen.getByTestId('seal')).not.toHaveAttribute('data-sealed');
     expect(container.querySelector('.seal__impression')).toBeNull();
