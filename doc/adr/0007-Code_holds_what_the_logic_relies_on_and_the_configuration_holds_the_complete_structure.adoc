@@ -164,7 +164,12 @@ steps are computed in memory, the final result is validated against the running 
 commits are written only when it is valid, so no release ships the schemas of earlier ones; a stop between two step
 commits leaves an intermediate head that is not refused for being an intermediate result: the application migrates it
 with the remaining steps and writes their commits
-(xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
+(xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]). The migration starts
+from the version the configuration records, which a configuration administrator's commit declares: when an
+administrator commits on such an intermediate head and records the running version, the steps in between are not
+applied; the validation still refuses what a skipped step would have renamed or removed, and what it would only have
+added, or a default it would have changed, stays as the commit has it until the administrator adds it in the editor or
+in the file (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
 
 A configuration written by an `X-SNAPSHOT` build, before the release X, is migrated by release X's own migration step:
 the step that leads to X applies to a configuration that records `X-SNAPSHOT`, so a key that X renames or removes is
