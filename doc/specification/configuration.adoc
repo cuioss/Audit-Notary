@@ -437,9 +437,8 @@ earlier release is therefore migrated to the running release, the steps applying
   switched off or removed.
 * For a value an `X-SNAPSHOT` configuration was written with, the base of the three-way merge is the default the
   SNAPSHOT recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
-  administrator changed is kept and named in the commit message. When the configuration records no SNAPSHOT defaults,
-  the defaults release X wrote are the base. The step that leads to X removes `snapshot-defaults` from the
-  configuration it writes: after it, the recorded defaults are no longer needed as a base.
+  administrator changed is kept and named in the commit message. The step that leads to X removes
+  `snapshot-defaults` from the configuration it writes: after it, the recorded defaults are no longer needed as a base.
 * A step is read and compared as the one commit it is, and is not reverted: each step sets `application-version`, so a
   revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
   migration selects again. A correction is a further commit on top.
