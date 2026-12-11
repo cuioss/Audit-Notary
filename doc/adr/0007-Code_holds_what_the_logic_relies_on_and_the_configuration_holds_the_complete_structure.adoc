@@ -126,11 +126,14 @@ adapted").
   practice of the pinned model, each with its readable name beside its id. The same holds for the installation's own
   settings in `audit-notary.yaml`.
 * *Reconfiguring* is adapting a value or removing an entry, in the web app's editor or in the file.
-* *Removing.* An entry of a list or of a set of parts may be removed and then means _off_ or _left out_; the
-  application's next write lists it again, marked off, so the file stays complete. A removal made in the file before
-  that write is recognised by the migration through the base of its step, so the application's next write may follow
-  the migration instead of preceding it. A scalar setting cannot be removed: the validation names the missing key. An
-  unknown key is refused.
+* *Removing.* An entry that can be marked off, a category or an entry of a list or of a set of parts that a module
+  offers, may be removed and then means _off_ or _left out_; the application's next write lists it again, marked off,
+  so the file stays complete. A removal made in the file before that write is recognised by the migration through the
+  base of its step, so the application's next write may follow the migration instead of preceding it. The other lists
+  of `audit-notary.yaml`, such as `repositories` and `rights`, have no off marker: removing an entry removes it, the
+  next write does not list it again, and a removed repository is no longer served
+  (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). A scalar setting cannot be removed: the
+  validation names the missing key. An unknown key is refused.
 * *Update.* A release adapts the configuration as a migration, per release step, from the `application-version` the
   configuration records, whichever earlier release wrote it (ADR-0006,
   xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]). A step adds only what it introduces, with its
@@ -156,7 +159,11 @@ by the step that leads to the release the SNAPSHOT precedes
 by any earlier release can therefore be migrated to the running release: the application applies the steps in order,
 starting from the `application-version` the configuration records, and writes the result of each step as one signed
 commit in the configuration's history, so that every step can be read and compared on its own (the owner's choice of
-2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
+2026-12-10 between the two mechanisms in <<_alternatives_considered>>). Only the end of the chain is validated: the
+steps are computed in memory, the final result is validated against the running release's own rules, and the step
+commits are written only when it is valid, so no release ships the schemas of earlier ones; a stop between two step
+commits leaves an intermediate head that the application refuses and redoes from at the next fetch
+(xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
 
 A configuration written by an `X-SNAPSHOT` build, before the release X, is migrated by release X's own migration step:
 the step that leads to X applies to a configuration that records `X-SNAPSHOT`, so a key that X renames or removes is
@@ -169,7 +176,10 @@ administrator changed is kept and named in the commit message. The recorded SNAP
 which the step tells a removed entry from a new one. When the configuration records no SNAPSHOT defaults, the defaults
 release X wrote are the base; an entry that X introduced and the SNAPSHOT never wrote is then in the base, counts as
 removed and is not added. That gap is accepted, and a configuration administrator adds such an entry in the editor or
-in the file (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
+in the file (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]). A running
+`X-SNAPSHOT` build applies the step that leads to X as well, but writes its own `X-SNAPSHOT` version into that commit
+so that it can apply its result, and release X then migrates the configuration by its own step as above
+(xref:../specification/configuration.adoc#_migration[AUN-CONF-4]).
 
 A step is not reverted. Each step sets `application-version` to the version it leads to, so reverting an earlier step
 after a later one conflicts with it, and reverting only the latest step restores a version that the migration selects
@@ -185,6 +195,13 @@ again. A correction of a step is a further commit on top of the history, never a
   may share its repository with other content, so a human's key is scoped to that path; a commit that changes anything
   else is skipped, with one `ERROR` record naming it, and the application goes on with the next valid commit on top of
   it, so that a corrective commit or a save in the editor is the whole recovery.
+* A skipped commit, whether it changes anything outside the path or is unsigned or invalid, leaves its changes inside
+  the path in the tree of the next valid commit. A signature covers the whole tree of its commit, so the signer of that
+  commit answers for them; the one `ERROR` record names the skipped commit, and only the technical user and the
+  configuration administrators can push to `main` of the configuration repository. The consequence is accepted: an
+  unsigned change can come in under a signed commit that nobody examined, a risk limited to the people who may push
+  already (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
+  xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 * Everything else of xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] stands: every new commit is
   verified and validated, and an unsigned or invalid one is not applied.
 * The interim exception of xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5], the operator's own key
@@ -333,6 +350,8 @@ answers comes from its scenario and data files.
 
 * A configuration administrator's commit that touches content outside the configuration's path is skipped and logged;
   until the next valid commit lands on top of it, the installation runs on the configuration before it.
+* The in-path changes of a skipped commit take effect under the signature of the next valid commit, whose signer
+  answers for them without anyone having examined them (<<_two_writers>>).
 * A migration step that is wrong is written into every installation's history; it is repaired by a further step, not
   by rewriting the history.
 * Until the library checks allowed signers by path, the scope of the second writer to the configuration's path is not

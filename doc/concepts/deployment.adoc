@@ -103,8 +103,8 @@ The integration tests use the same topology with additional variants.
   (xref:../use-cases/10-operations.adoc#UC-OPS-2[UC-OPS-2]).
 . Protect `main` of every repository on the Git server so that nobody may force-push to it. On every repository but
   the configuration repository, only the technical user may push to `main`. `main` of the configuration repository
-  also accepts the pushes of the configuration administrators, whose commits the application verifies against
-  `audit-notary.signing.allowed-signers`. The application, not the protection of `main`, keeps such a commit to the
+  accepts the pushes of the technical user and of the configuration administrators and of no one else; the
+  application verifies the commits of the configuration administrators against `audit-notary.signing.allowed-signers`. The application, not the protection of `main`, keeps such a commit to the
   configuration's path: it skips a commit that changes anything outside it
   (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
   xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). That path scope is not enforced yet, because the

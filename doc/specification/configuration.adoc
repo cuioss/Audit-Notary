@@ -413,14 +413,28 @@ earlier release is therefore migrated to the running release, the steps applying
   still equal to that default takes the new one; a value an administrator changed is kept, and the commit message of
   the step names it ("kept; the release default changed to …").
 * Each step is one commit, signed with the commit-signing key, with `application-version` set to the version the step
-  leads to; a step that would make the configuration invalid is not written, the last applied configuration stays in
-  force, and one `ERROR` record names the step.
+  leads to. The application computes the steps of the chain in memory, in order, and validates only the final result,
+  against the running release's own rules (its schema and the unknown-key rule, <<_validation>>); an intermediate
+  result is not validated, so a key that a later step of the chain removes does not make an earlier step fail. No
+  release ships the schemas of earlier releases: it ships its steps and the written defaults of each release. Only
+  when the final result is valid does the application write the commits, one per step. When it is invalid, no step
+  commit is written, the last applied configuration stays in force, and one `ERROR` record names the step that led to
+  the invalid result, or the chain.
+* If the application stops between two step commits, the head is an intermediate result, which the running release
+  refuses as invalid: the application applies the last valid commit and redoes the chain at the next fetch. Redoing it
+  is safe because a step adds only what the configuration does not already hold, and renames or removes a key only
+  when the old key is present.
+* When the running version is the `X-SNAPSHOT` that precedes release X, the step that leads to X is applied like the
+  steps before it, but its commit sets `application-version` to the running `X-SNAPSHOT` version, not to X, so that
+  the running build can apply its own result. The SNAPSHOT build records the defaults it wrote in `snapshot-defaults`
+  (<<_audit_notary_yaml>>), so that commit keeps the key; it is removed when release X applies its own step (below).
 * A `-SNAPSHOT` version is no release. A configuration that records `X-SNAPSHOT`, written by a build before the release
   X, is migrated by release X's own step: the step that leads to X applies to it, followed by the steps from X to the
   running release, so a key that X renames or removes is handled when the running release is X as well as when it is a
-  later one. Applying that step is safe although the SNAPSHOT already carries part of what X introduces: a step adds
-  only what the configuration does not already hold, renames or removes a key only when the old key is present, and
-  never adds back an entry or a part an administrator switched off or removed.
+  later one. Applying that step is safe although the SNAPSHOT already carries part of what X introduces, also when the
+  SNAPSHOT already applied that step (the bullet above): a step adds only what the configuration does not already hold,
+  renames or removes a key only when the old key is present, and never adds back an entry or a part an administrator
+  switched off or removed.
 * For a value an `X-SNAPSHOT` configuration was written with, the base of the three-way merge is the default the
   SNAPSHOT recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
   administrator changed is kept and named in the commit message. When the configuration records no SNAPSHOT defaults,
@@ -455,8 +469,13 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
   for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
   the configuration does not show; the library keys that are not configurable (`anchor.releases`,
   `anchor.retry-interval`, `anchor.signed.max-clock-skew`) keep their library defaults, as the settings above state.
-* An entry of a list or of a set of parts may be removed and then means off or left out; the application's next write
-  lists it again, marked off. A scalar setting cannot be removed, and an unknown key is refused (<<_validation>>).
+* An entry that can be marked off may be removed and then means off or left out; the application's next write lists
+  it again, marked off. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the entries of
+  the lists and the parts that a module offers and its configuration marks off. Every other list of
+  `audit-notary.yaml` has no off marker: `repositories`, the entries of `rights`, `step-up.acr`, `step-up.amr`,
+  `mcp.allowed-origins` and `mcp.authorization-servers`. Removing an entry of such a list removes it: the next write
+  does not list it again, and a repository removed from `repositories` is no longer served (<<AUN-CONF-2>>). A scalar
+  setting cannot be removed, and an unknown key is refused (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
 * Every save must set `application-version` to the running application's version, and must carry `snapshot-defaults`
   over unchanged from the applied configuration; only a `-SNAPSHOT` build writes or refreshes that key, so an editor
@@ -498,7 +517,13 @@ commit that changes anything else is skipped. The application logs one `ERROR` r
 commit on top of it. The skipped commit itself is never applied, but a change it made inside the path is part of the tree
 of the next valid commit and takes effect with that commit, exactly as if it had been made there; the key is scoped to
 that path, so such a change is within the scope the key grants, and it is validated with the whole configuration of that
-commit (<<AUN-CONF-4>>). Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
+commit (<<AUN-CONF-4>>). The same holds for an unsigned or an invalid commit that is skipped (<<AUN-CONF-4>>): its
+changes inside the path are part of the tree of the next valid commit. A signature covers the whole tree of its commit,
+so the signer of that next commit answers for those changes as well; the one `ERROR` record names the skipped commit,
+so that the signer can see that it was skipped. Only the technical user and the configuration administrators can push
+to `main` of the configuration repository (xref:authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). The consequence is
+accepted: an unsigned change can come in under a signed commit that nobody examined, and the risk is limited to the
+people who may push already. Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
 enough, and the content of the skipped commit outside the path is part of no configuration the application reads.
 
 Scoping an allowed signer to a path is not a function of the library yet: its allowed signers hold no path
