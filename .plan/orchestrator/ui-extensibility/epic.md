@@ -547,6 +547,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (trigger named in each entry): the library's contract (R1 to R5), R6 and R7, the German translation's quality, the
   review-bot capacity rule, the Combobox multiple mode for PLAN-07 and PLAN-08, the sweeps on `main`, and the save key
   for PLAN-12.
+  - **Answered in the same run:** the mock route item, operator, proposal 1 (add the route to the mock scenarios with a
+    signed-in user, plus the scenario-coverage test, as one small plan; no specification row). Follow-up: a small plan,
+    not staged.
 
 ## Open Defects
 
@@ -641,7 +644,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   Re-read 2026-12-11 (`handle-open`): a search of `web-mock/src/main/resources/scenarios/` finds a top-level
   `GET /api/v1/directory/me` in eight scenarios and none in `degraded`, `local`, `login-trouble`, `no-rights` and
   `release`, so the gap is five scenarios, not two (`login-trouble` has no signed-in profile to open). (landings/PLAN-13.md)
-  - [keep: open_item — an owner decision, nothing staged]
+  **Decided 2026-12-11 (operator, proposal 1 of `handle-open`; `## Decisions` entry of that date):** add the route to the
+  mock scenarios that have a signed-in user (`local`, `no-rights`, probably `release` and `degraded`; `login-trouble`
+  stays out) with the scenario-coverage test lesson `2026-12-11-09-006` asks for, as one small plan. The specification row
+  for what a real server answers for a local account is NOT part of it. **Follow-up: a small plan, not yet staged** —
+  staging is the operator's word.
+  - [keep: open_item — decided, follow-up plan not yet staged; closes when that plan ships]
 - **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
   never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
   into the next plan that touches `services.ts` only on the operator's word. (landings/PLAN-04.md)
