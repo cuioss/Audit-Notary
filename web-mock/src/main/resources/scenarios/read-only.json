@@ -4295,16 +4295,7 @@
       }
     },
     "GET /api/v1/isms/risks/draft": {
-      "status": 422,
-      "body": {
-        "outcome": "VALIDATION",
-        "errors": [
-          {
-            "pointer": "/origin",
-            "code": "REQUIRED"
-          }
-        ]
-      },
+      "handler": "risk-draft",
       "requires": {
         "repository": "isms-register",
         "action": "edit"

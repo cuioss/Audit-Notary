@@ -44,6 +44,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -95,6 +96,7 @@ public final class MockEngine implements AutoCloseable {
     private static final String GET = "GET";
     private static final String POST = "POST";
     private static final String OUTCOME = "outcome";
+    private static final String ENTRIES = "entries";
     private static final String STATUS_ROUTE = GET + " " + API + "status";
     private static final String LOGIN_ROUTE = GET + " " + LOGIN_PATH;
     private static final String CALLBACK_ROUTE = GET + " " + CALLBACK_PATH;
@@ -372,6 +374,14 @@ public final class MockEngine implements AutoCloseable {
             case SEARCH_DOCUMENTS -> searchDocuments(request, route.body());
             case CATALOG_ENTRY -> catalogEntry(request, route.body(), captures.getOrDefault("id", ""));
             case DIRECTORY_PERSONS -> directoryPersons(request, route.body());
+            case RISK_DRAFT -> {
+                // No origin and an origin of blanks only are the same request, with the blanks of the web app's
+                // trim() as in the search above, so that the twin scenarioFetch.ts answers REQUIRED for both.
+                var origin = request.queryParameter("origin").filter(value -> !blanksTrimmed(value).isEmpty())
+                        .orElse(null);
+                var draft = RiskDraft.draft(origin, new CurrentAnswers());
+                yield json(draft.status(), draft.body());
+            }
         };
     }
 
@@ -515,6 +525,47 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
+     * What the handler {@code risk-draft} reads: the {@code GET} answers of the current state and the scenario, chosen as a
+     * request without query would choose them, and only those the user's rights let answer.
+     */
+    private final class CurrentAnswers implements RiskDraft.Answers {
+
+        @Override
+        public Optional<JsonNode> read(String path) {
+            return scenario.match(state, GET, path, Map.of()).filter(match -> permitted(match.route().requires()))
+                    .flatMap(match -> {
+                        var route = match.route();
+                        if (route.handler() == null) {
+                            return route.status() == 200 ? Optional.of(route.body()) : Optional.empty();
+                        }
+                        if (route.handler() == Handler.CATALOG_ENTRY) {
+                            String id = match.captures().getOrDefault("id", "");
+                            for (var entry : route.body().path(ENTRIES)) {
+                                if (id.equals(entry.path("id").asText())) {
+                                    return Optional.of(entry);
+                                }
+                            }
+                        }
+                        return Optional.empty();
+                    });
+        }
+
+        @Override
+        public List<String> paths(Pattern pattern) {
+            var paths = new TreeSet<String>();
+            String prefix = GET + " ";
+            for (var keys : List.of(state.routes().keySet(), scenario.routes().keySet())) {
+                for (String key : keys) {
+                    if (key.startsWith(prefix) && pattern.matcher(key.substring(prefix.length())).matches()) {
+                        paths.add(key.substring(prefix.length()));
+                    }
+                }
+            }
+            return List.copyOf(paths);
+        }
+    }
+
+    /**
      * The entry requests of one catalog over its data file (doc/specification/rest-api.adoc, <em>The Entries</em>):
      * {@code GET} reads the entry as the file holds it, {@code PUT} answers {@code SAVED} (a retired entry
      * {@code 409 RETIRED}), {@code POST .../retirement} answers {@code RETIRED}; an unknown id is
@@ -523,7 +574,7 @@ public final class MockEngine implements AutoCloseable {
     private MockResponse catalogEntry(MockRequest request, JsonNode data, String id) {
         String catalog = data.path("catalog").asText();
         JsonNode found = null;
-        for (var entry : data.path("entries")) {
+        for (var entry : data.path(ENTRIES)) {
             if (id.equals(entry.path("id").asText())) {
                 found = entry;
                 break;
@@ -573,7 +624,7 @@ public final class MockEngine implements AutoCloseable {
         scenario.rights().stream().filter(right -> right.actions().contains("read"))
                 .forEach(right -> readable.add(right.repository()));
         List<JsonNode> hits = new ArrayList<>();
-        index.path("entries").forEach(entry -> {
+        index.path(ENTRIES).forEach(entry -> {
             if (readable.contains(entry.path("repository").asText())
                     && (entry.path("title").asText().toLowerCase(Locale.ROOT).contains(needle)
                     || entry.path("id").asText().toLowerCase(Locale.ROOT).contains(needle))) {

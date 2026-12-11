@@ -1,0 +1,343 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.mock.runtime;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.UncheckedIOException;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The branches of {@link RiskDraft} over answers the test holds itself: the refusals and edge cases a scenario walk
+ * ({@code RiskOriginsTest}) never reaches because no scenario offers them.
+ */
+@DisplayName("The risk-draft handler")
+class RiskDraftTest {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String GAP_ORIGIN = "samm-assessments:assessment/organisation-2026-h1#sm";
+    private static final String THREAT_ORIGIN = "threat-models:threat-model/payments#T-01";
+    private static final String GAPS = "/api/v1/samm/organisation/gaps";
+    private static final String THREAT_MODEL = "/api/v1/documents/threat-models/payments";
+
+    /** The answers of a state, by path; a path in {@code unreadable} is listed and answers nothing. */
+    private static final class Fake implements RiskDraft.Answers {
+        private final Map<String, JsonNode> bodies = new LinkedHashMap<>();
+        private final Set<String> unreadable = new HashSet<>();
+
+        Fake with(String path, String json) {
+            try {
+                bodies.put(path, MAPPER.readTree(json));
+            } catch (JsonProcessingException e) {
+                throw new UncheckedIOException(e);
+            }
+            return this;
+        }
+
+        Fake unreadable(String path) {
+            unreadable.add(path);
+            return this;
+        }
+
+        @Override
+        public Optional<JsonNode> read(String path) {
+            return unreadable.contains(path) ? Optional.empty() : Optional.ofNullable(bodies.get(path));
+        }
+
+        @Override
+        public List<String> paths(Pattern pattern) {
+            Set<String> all = new HashSet<>(bodies.keySet());
+            all.addAll(unreadable);
+            return all.stream().filter(path -> pattern.matcher(path).matches()).sorted().toList();
+        }
+    }
+
+    private static String gapAnswer(String gap) {
+        return "{\"scope\":\"organisation\",\"assessment\":{\"id\":\"h1\",\"title\":\"Assessment H1\","
+                + "\"modelVersion\":\"v2\"},\"gaps\":[" + gap + "]}";
+    }
+
+    private static String openGap(String score, String target) {
+        return "{\"reference\":\"" + GAP_ORIGIN + "\",\"score\":" + score + ",\"target\":" + target + ",\"risk\":null}";
+    }
+
+    private static String threatModel(String threat, String mitigations, String service) {
+        return "{\"title\":\"Payments\",\"model\":\"v3\"," + service + "\"parts\":{\"model\":{\"value\":{\"threats\":["
+                + threat + "],\"mitigations\":[" + mitigations + "]}}}}";
+    }
+
+    private static String threat(String attributes) {
+        return "{\"id\":\"T-01\",\"name\":\"Tampering\",\"description\":\"Data is changed in transit\",\"attributes\":"
+                + attributes + "}";
+    }
+
+    private static final String SERVICE = "\"service\":{\"id\":\"payments\"},";
+
+    private static void assertRefused(RiskDraft.Answer answer, int status, String outcome) {
+        assertEquals(status, answer.status());
+        assertEquals(outcome, answer.body().path("outcome").asText());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @DisplayName("asks for the origin when there is none (the engine passes none for an origin of blanks)")
+    void shouldRequireTheOrigin(String origin) {
+        var answer = RiskDraft.draft(origin, new Fake());
+
+        assertRefused(answer, 422, "VALIDATION");
+        assertEquals("/origin", answer.body().at("/errors/0/pointer").asText());
+        assertEquals("REQUIRED", answer.body().at("/errors/0/code").asText());
+    }
+
+    @Test
+    @DisplayName("refuses an origin that is neither a gap nor a threat")
+    void shouldRefuseAnOriginOfNoKnownShape() {
+        var answer = RiskDraft.draft("isms-register:risk/r-1", new Fake());
+
+        assertRefused(answer, 422, "VALIDATION");
+        assertEquals("PATTERN", answer.body().at("/errors/0/code").asText());
+    }
+
+    @Test
+    @DisplayName("answers 404 for a gap no gap answer holds, and skips an answer it may not read")
+    void shouldNotFindAGapNobodyOffers() {
+        var fake = new Fake().unreadable("/api/v1/samm/closed/gaps")
+                .with(GAPS, gapAnswer("{\"reference\":\"samm-assessments:assessment/other#sm\",\"risk\":null}"));
+
+        assertRefused(RiskDraft.draft(GAP_ORIGIN, fake), 404, "NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("names the risk a gap already has")
+    void shouldRefuseAGapWithARisk() {
+        var fake = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + GAP_ORIGIN
+                + "\",\"risk\":{\"id\":\"R-004\",\"address\":\"/isms/risks/r-004\"}}"));
+
+        var answer = RiskDraft.draft(GAP_ORIGIN, fake);
+
+        assertRefused(answer, 409, "ORIGIN_HAS_RISK");
+        assertEquals("R-004", answer.body().at("/risk/id").asText());
+    }
+
+    @Test
+    @DisplayName("drafts a gap from the model, the scope and the team that owns the scope")
+    void shouldDraftAGapOfATeamScope() {
+        var fake = new Fake().with(GAPS, gapAnswer(openGap("1.0", "2.5")))
+                .with("/api/v1/samm/models/v2", "{\"functions\":[{\"practices\":[{\"id\":\"xx\",\"name\":\"Other\"},"
+                        + "{\"id\":\"sm\",\"name\":\"Strategy and Metrics\"}]}]}")
+                .with("/api/v1/samm/scopes/organisation",
+                        "{\"title\":\"Organisation\",\"subject\":{\"kind\":\"team\",\"id\":\"platform\"}}");
+
+        var answer = RiskDraft.draft(GAP_ORIGIN, fake);
+
+        assertEquals(200, answer.status());
+        var body = answer.body();
+        assertEquals(GAP_ORIGIN, body.at("/origin/ref").asText());
+        assertEquals("samm-gap", body.at("/origin/kind").asText());
+        assertEquals("Assessment H1, Strategy and Metrics", body.at("/origin/title").asText());
+        assertEquals("/samm/organisation/h1/sm", body.at("/origin/address").asText());
+        assertEquals("Strategy and Metrics of the Organisation scope is below its target",
+                body.at("/fields/~1title").asText());
+        assertEquals("The released assessment Assessment H1 scores 1 for Strategy and Metrics; the target of the scope"
+                + " is 2.5.", body.at("/fields/~1description").asText());
+        assertEquals("team:platform", body.at("/fields/~1owner").asText());
+        assertEquals("mitigate", body.at("/fields/~1treatment").asText());
+    }
+
+    @Test
+    @DisplayName("takes the owner of a service scope from the catalog and the scope from the list of scopes")
+    void shouldDraftAGapOfAServiceScope() {
+        var fake = new Fake().with(GAPS, gapAnswer(openGap("0", "1")))
+                .with("/api/v1/samm/scopes", "{\"scopes\":[{\"id\":\"other\",\"title\":\"Other\"},{\"id\":\"organisation\","
+                        + "\"title\":\"Payments\",\"subject\":{\"kind\":\"service\",\"id\":\"payments\"}}]}")
+                .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"team:billing\"}}}");
+
+        var answer = RiskDraft.draft(GAP_ORIGIN, fake);
+
+        assertEquals(200, answer.status());
+        assertEquals("team:billing", answer.body().at("/fields/~1owner").asText());
+        assertEquals("sm of the Payments scope is below its target", answer.body().at("/fields/~1title").asText());
+    }
+
+    @Test
+    @DisplayName("leaves the owner out when the service has none, the subject is of another kind or the scope is unknown")
+    void shouldDraftAGapWithoutAnOwner() {
+        var serviceWithoutOwner = new Fake().with(GAPS, gapAnswer(openGap("1", "2")))
+                .with("/api/v1/samm/scopes/organisation", "{\"subject\":{\"kind\":\"service\",\"id\":\"payments\"}}")
+                .with("/api/v1/catalogs/service/payments", "{\"value\":{}}");
+        var otherSubject = new Fake().with(GAPS, gapAnswer(openGap("1", "2")))
+                .with("/api/v1/samm/scopes/organisation", "{\"subject\":{\"kind\":\"person\",\"id\":\"a\"}}");
+        var unknownScope = new Fake().with(GAPS, gapAnswer(openGap("1", "2")))
+                .with("/api/v1/samm/scopes", "{\"scopes\":[{\"id\":\"other\"}]}");
+        var noScopeAtAll = new Fake().with(GAPS, gapAnswer(openGap("1", "2")));
+
+        for (var fake : List.of(serviceWithoutOwner, otherSubject, unknownScope, noScopeAtAll)) {
+            var answer = RiskDraft.draft(GAP_ORIGIN, fake);
+
+            assertEquals(200, answer.status());
+            assertTrue(answer.body().at("/fields/~1owner").isMissingNode());
+        }
+        assertEquals("sm of the organisation scope is below its target",
+                RiskDraft.draft(GAP_ORIGIN, noScopeAtAll).body().at("/fields/~1title").asText());
+    }
+
+    @Test
+    @DisplayName("answers 404 for a threat whose model is unreadable or lacks the threat")
+    void shouldNotFindAThreatNobodyOffers() {
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, new Fake()), 404, "NOT_FOUND");
+        var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{}").replace("T-01", "T-02"), "", SERVICE));
+
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, fake), 404, "NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("names the risk a transferred threat became, as the model holds it")
+    void shouldRefuseAThreatTransferredAsAnObject() {
+        var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{\"transferred\":{\"id\":\"R-009\"}}"), "", SERVICE));
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
+
+        assertRefused(answer, 409, "ORIGIN_HAS_RISK");
+        assertEquals("R-009", answer.body().at("/risk/id").asText());
+    }
+
+    @Test
+    @DisplayName("builds the risk of a threat transferred by reference, with the title of the register entry when there is one")
+    void shouldRefuseAThreatTransferredByReference() {
+        var model = threatModel(threat("{\"transferred\":\"isms-register:risk/R-010\"}"), "", SERVICE);
+        var titled = new Fake().with(THREAT_MODEL, model)
+                .with("/api/v1/documents/isms-register/R-010", "{\"title\":\"Tampering of payments\"}");
+        var lowerCaseKey = new Fake().with(THREAT_MODEL, model)
+                .with("/api/v1/documents/isms-register/r-010", "{\"title\":\"Not the key of the register\"}");
+        var untitled = new Fake().with(THREAT_MODEL, model);
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, titled);
+
+        assertRefused(answer, 409, "ORIGIN_HAS_RISK");
+        assertEquals("R-010", answer.body().at("/risk/id").asText());
+        assertEquals("r-010", answer.body().at("/risk/entry").asText());
+        assertEquals("Tampering of payments", answer.body().at("/risk/title").asText());
+        assertEquals("/isms/risks/r-010", answer.body().at("/risk/address").asText());
+        assertEquals("R-010", RiskDraft.draft(THREAT_ORIGIN, untitled).body().at("/risk/title").asText());
+        assertEquals("R-010", RiskDraft.draft(THREAT_ORIGIN, lowerCaseKey).body().at("/risk/title").asText());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"status\":\"mitigated\"}", "{\"status\":\"open\"}", "{\"status\":\"reviewed\"}",
+            "{\"status\":\"\"}"})
+    @DisplayName("refuses a threat that is not transferable, an unknown status reading as open")
+    void shouldRefuseAThreatThatIsNotTransferable(String attributes) {
+        var mitigations = "{\"attributes\":{\"threat\":\"T-01\"}}";
+        var fake = new Fake().with(THREAT_MODEL, threatModel(threat(attributes), mitigations, SERVICE));
+
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, fake), 409, "ORIGIN_NOT_TRANSFERABLE");
+    }
+
+    @Test
+    @DisplayName("drafts an open threat without a countermeasure, with no treatment and the owner of its service")
+    void shouldDraftAnOpenThreat() {
+        var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{}"), "{\"attributes\":{\"threat\":\"T-02\"}}", SERVICE))
+                .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"team:billing\"}}}");
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
+
+        assertEquals(200, answer.status());
+        var body = answer.body();
+        assertEquals("threat", body.at("/origin/kind").asText());
+        assertEquals("Payments: T-01", body.at("/origin/title").asText());
+        assertEquals("/threat-models/payments/v3", body.at("/origin/address").asText());
+        assertEquals("Tampering", body.at("/fields/~1title").asText());
+        assertEquals("Data is changed in transit", body.at("/fields/~1description").asText());
+        assertEquals("team:billing", body.at("/fields/~1owner").asText());
+        assertTrue(body.at("/fields/~1treatment").isMissingNode());
+    }
+
+    @Test
+    @DisplayName("drafts an accepted threat with the treatment accept, at the address the read names, and no owner without a service")
+    void shouldDraftAnAcceptedThreat() {
+        var model = threatModel(threat("{\"status\":\"accepted\"}"), "{\"attributes\":{\"threat\":\"T-01\"}}", "")
+                .replace("\"model\":\"v3\"", "\"model\":\"v3\",\"address\":\"/threat-models/payments/v4\"");
+        var fake = new Fake().with(THREAT_MODEL, model);
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
+
+        assertEquals(200, answer.status());
+        assertEquals("accept", answer.body().at("/fields/~1treatment").asText());
+        assertEquals("/threat-models/payments/v4", answer.body().at("/origin/address").asText());
+        assertTrue(answer.body().at("/fields/~1owner").isMissingNode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"status\":\"reviewed\"}", "{\"status\":\"\"}", "{\"status\":\"ACCEPTED\"}"})
+    @DisplayName("drafts a threat of a status the application does not know as an open one, without a treatment")
+    void shouldReadAnUnknownStatusAsOpen(String attributes) {
+        var fake = new Fake().with(THREAT_MODEL, threatModel(threat(attributes), "", SERVICE));
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
+
+        assertEquals(200, answer.status());
+        assertTrue(answer.body().at("/fields/~1treatment").isMissingNode());
+    }
+
+    @Test
+    @DisplayName("accepts the upper-case ids of the documents and answers a gap and a threat of them")
+    void shouldAcceptUpperCaseDocumentIds() {
+        String document = "01JZB1C3E5G7J9M1P3R5T7W9Y2";
+        String gapOrigin = "samm-assessments:assessment/" + document + "#sm";
+        String threatOrigin = "threat-models:threat-model/" + document + "#T-01";
+        var gaps = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + gapOrigin + "\",\"score\":1,\"target\":2,\"risk\":null}"));
+        var threats = new Fake().with("/api/v1/documents/threat-models/" + document, threatModel(threat("{}"), "", SERVICE));
+
+        assertEquals(200, RiskDraft.draft(gapOrigin, gaps).status());
+        assertEquals(200, RiskDraft.draft(threatOrigin, threats).status());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"T.1", "T_1", "threat.v2_a-b", "1"})
+    @DisplayName("accepts the dot and the underscore in the id of a threat, as the schema of the threat model does")
+    void shouldAcceptTheCharactersOfAThreatId(String id) {
+        String model = threatModel(threat("{}").replace("T-01", id), "", SERVICE);
+        var fake = new Fake().with(THREAT_MODEL, model);
+
+        var answer = RiskDraft.draft("threat-models:threat-model/payments#" + id, fake);
+
+        assertEquals(200, answer.status());
+        assertEquals("Payments: " + id, answer.body().at("/origin/title").asText());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"threat-models:threat-model/payments#", "threat-models:threat-model/payments#_a",
+            "threat-models:threat-model/.payments#T-01", "threat-models:threat-model/payments#T 01",
+            "threat-models:threat-model/payments#T-01/", "samm-assessments:assessment/x#"})
+    @DisplayName("refuses an origin whose segments are not of the form of the specification")
+    void shouldRefuseAnOriginOfAnotherForm(String origin) {
+        var answer = RiskDraft.draft(origin, new Fake());
+
+        assertRefused(answer, 422, "VALIDATION");
+        assertEquals("PATTERN", answer.body().at("/errors/0/code").asText());
+    }
+}

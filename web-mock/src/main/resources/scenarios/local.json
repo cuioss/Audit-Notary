@@ -1878,6 +1878,46 @@
         "action": "read"
       }
     },
+    "GET /api/v1/documents/isms-register/R-004": {
+      "status": 200,
+      "body_file": "risk-r-004.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004/revisions": {
+      "status": 200,
+      "body_file": "risk-r-004-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-004-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004?at=v2": {
+      "status": 200,
+      "body_file": "risk-r-004-at-v2.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-004?at=v3": {
+      "status": 200,
+      "body_file": "risk-r-004-at-v3.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
     "GET /api/v1/documents/isms-register/R-009": {
       "status": 200,
       "body_file": "risk-r-009.json",
@@ -1982,6 +2022,78 @@
         "action": "read"
       }
     },
+    "GET /api/v1/documents/isms-register/R-015": {
+      "status": 200,
+      "body_file": "risk-r-015.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-015/revisions": {
+      "status": 200,
+      "body_file": "risk-r-015-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-015?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-015-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-018": {
+      "status": 200,
+      "body_file": "risk-r-018.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-018/revisions": {
+      "status": 200,
+      "body_file": "risk-r-018-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-018?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-018-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-021": {
+      "status": 200,
+      "body_file": "risk-r-021.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-021/revisions": {
+      "status": 200,
+      "body_file": "risk-r-021-revisions.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/documents/isms-register/R-021?at=v1": {
+      "status": 200,
+      "body_file": "risk-r-021-at-v1.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
     "GET /api/v1/documents/isms-core/01JZB4F6H8K0N2Q4S6V8X0Z2C5": {
       "status": 200,
       "body_file": "isms-doc-isms-scope.json",
@@ -2020,6 +2132,23 @@
       "requires": {
         "repository": "samm-assessments",
         "action": "read"
+      }
+    },
+    "GET /api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q4%23sm": {
+      "status": 409,
+      "body": {
+        "outcome": "ORIGIN_NOT_RELEASED"
+      },
+      "requires": {
+        "repository": "isms-register",
+        "action": "edit"
+      }
+    },
+    "GET /api/v1/isms/risks/draft": {
+      "handler": "risk-draft",
+      "requires": {
+        "repository": "isms-register",
+        "action": "edit"
       }
     },
     "GET /api/v1/documents/isms-core/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v1": {

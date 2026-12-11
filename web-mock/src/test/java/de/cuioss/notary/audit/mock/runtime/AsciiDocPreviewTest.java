@@ -52,6 +52,23 @@ class AsciiDocPreviewTest {
                 AsciiDocPreview.render("* quarterly\n* before _every_ release"));
     }
 
+    // The ordered list syntax: https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/
+
+    @Test
+    @DisplayName("renders a block of lines starting with a dot and a space as an ordered list, in the shape of the test notes")
+    void shouldRenderOrderedLists() {
+        assertEquals("<ol><li>Open the login page</li><li>Enter a <code>valid</code> user</li><li>Submit the form</li></ol>",
+                AsciiDocPreview.render(". Open the login page\n. Enter a `valid` user\n. Submit the form"));
+        assertEquals("<ol><li>one</li><li>two</li></ol>", AsciiDocPreview.render(". one\n. two"));
+    }
+
+    @Test
+    @DisplayName("escapes a hostile source inside an item of an ordered list")
+    void shouldEscapeInsideAnOrderedList() {
+        assertEquals("<ol><li>&lt;script&gt;alert(1)&lt;/script&gt;</li><li>&lt;img src=x onerror=&#39;y&#39;&gt; &amp; <strong>&lt;b&gt;</strong></li></ol>",
+                AsciiDocPreview.render(". <script>alert(1)</script>\n. <img src=x onerror='y'> & *<b>*"));
+    }
+
     @Test
     @DisplayName("renders a block that is only partly a list as a paragraph")
     void shouldRenderAMixedBlockAsParagraph() {

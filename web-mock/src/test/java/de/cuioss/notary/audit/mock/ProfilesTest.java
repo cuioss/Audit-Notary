@@ -1431,6 +1431,29 @@ class ProfilesTest {
         }
 
         @Test
+        @DisplayName("workshop drafts a gap no route lists from the gap answer, titled after its assessment, and still refuses a request without origin")
+        void shouldDraftAGapOutsideTheListedOrigins() {
+            try (var client = MockClient.start("workshop").login()) {
+                var reference = "samm-assessments:assessment/organisation-2026-h1#sm";
+                var gaps = json(client.get("/api/v1/samm/organisation/gaps"));
+                var response = client.get("/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Forganisation-2026-h1%23sm");
+                var origin = json(response).path("origin");
+                assertAll(
+                        () -> assertTrue(gapOf(gaps, "sm").path("risk").isNull(), "the gap carries no risk"),
+                        () -> assertEquals(reference, gapOf(gaps, "sm").path("reference").asText()),
+                        () -> assertEquals(200, response.statusCode()),
+                        () -> assertEquals(reference, origin.path("ref").asText()),
+                        () -> assertEquals("samm-gap", origin.path("kind").asText()),
+                        () -> assertFalse(gaps.path("assessment").path("title").asText().isBlank()),
+                        () -> assertTrue(origin.path("title").asText().startsWith(gaps.path("assessment").path("title").asText() + ", "),
+                                origin.path("title").asText()),
+                        () -> assertEquals("mitigate", json(response).path("fields").path("/treatment").asText()));
+                assertGet(client, "/api/v1/isms/risks/draft", 422, "VALIDATION");
+                assertEquals("REQUIRED", json(client.get("/api/v1/isms/risks/draft")).path("errors").get(0).path("code").asText());
+            }
+        }
+
+        @Test
         @DisplayName("workshop saves, keeps a draft and refuses the submit of R-042 for its treatment and of the audit 2026 for its conclusion")
         void shouldSaveAndRefuseTheSubmit() {
             try (var client = MockClient.start("workshop").login()) {

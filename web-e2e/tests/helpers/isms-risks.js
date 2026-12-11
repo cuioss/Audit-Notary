@@ -255,6 +255,22 @@ export async function listedRisks(page) {
     );
 }
 
+/**
+ * Follows the "add risk" link of a gap or a threat and waits for what the address of the new risk draws: the form, or the
+ * view of a page that is not found.
+ *
+ * @param page the page
+ * @param link the locator of the link (`gap-create-<practice>` or `threat-transfer-<threat>`)
+ * @returns `form` when the form of the new risk is drawn, `not-found` when the not-found view is
+ */
+export async function followAddRisk(page, link) {
+  await link.click();
+  const form = page.getByTestId('new-document-sheet');
+  const notFound = page.getByTestId('not-found-view');
+  await expect(form.or(notFound)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
+  return (await form.isVisible()) ? 'form' : 'not-found';
+}
+
 /** Fills the three mandatory fields of the form of a risk that the first save needs, by the words of the options. */
 export async function fillNewRisk(page, title = 'Backups are kept on the production network') {
   await page.locator('[data-pointer="/title"]').getByRole('textbox').fill(title);

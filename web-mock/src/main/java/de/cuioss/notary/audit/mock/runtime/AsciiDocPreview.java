@@ -42,6 +42,8 @@ import java.util.regex.Pattern;
  * attribute list is optional);</li>
  * <li>outside a table, blocks are separated by blank lines;</li>
  * <li>a block whose every line starts with {@code "* "} is a list, one item per line;</li>
+ * <li>a block whose every line starts with {@code ". "} is an ordered list ({@code ol}), one item per line. Checked
+ * against https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/;</li>
  * <li>a block of one line that starts with {@code "== "} to {@code "====== "} is the heading {@code h2} to
  * {@code h6};</li>
  * <li>a block whose first line is a term, a text followed by {@code ::} and a space or the line end, is a description
@@ -55,10 +57,11 @@ import java.util.regex.Pattern;
  * Not supported: nested tables, cell and row spans, cell specifiers and styles, the {@code noheader} and
  * {@code footer} options, the CSV and DSV table formats and other cell separators, the description list markers
  * {@code :::}, {@code ::::} and {@code ;;}, nested description lists and horizontal description lists. Listing, literal
- * and other delimited blocks are not recognised as such, so a line {@code |===} inside one still opens a table. The
- * only elements
- * the renderer emits are {@code h2} to {@code h6}, {@code div}, {@code p}, {@code br}, {@code strong}, {@code em},
- * {@code code}, {@code ul}, {@code li}, {@code table}, {@code thead}, {@code tbody}, {@code tr}, {@code th}, {@code td},
+ * and other delimited blocks are not recognised as such, so a line {@code |===} inside one still opens a table. Two
+ * limits of the tables are silent: the text before the first {@code |} of a row line is dropped on the first line of a
+ * table (on a later line it joins the last cell), and an escaped pipe {@code \|} still splits the cell. Nested and numbered ordered lists ({@code ..}, {@code 1.}) are not recognised. The
+ * only elements the renderer emits are {@code h2} to {@code h6}, {@code div}, {@code p}, {@code br}, {@code strong},
+ * {@code em}, {@code code}, {@code ul}, {@code ol}, {@code li}, {@code table}, {@code thead}, {@code tbody}, {@code tr}, {@code th}, {@code td},
  * {@code dl}, {@code dt} and {@code dd}, none with an attribute.
  */
 final class AsciiDocPreview {
@@ -69,6 +72,7 @@ final class AsciiDocPreview {
     private static final Pattern HEADING = Pattern.compile("(={2,6}) (.*)");
     private static final Pattern INLINE = Pattern.compile("\\*([^*]+?)\\*|_([^_]+?)_|`([^`]+?)`");
     private static final String ITEM = "* ";
+    private static final String ORDERED_ITEM = ". ";
 
     private static final String TABLE_DELIMITER = "|===";
     private static final String CELL_SEPARATOR = "|";
@@ -152,9 +156,10 @@ final class AsciiDocPreview {
 
     private static String renderBlock(List<String> lines) {
         if (lines.stream().allMatch(line -> line.startsWith(ITEM))) {
-            var list = new StringBuilder("<ul>");
-            lines.forEach(line -> list.append("<li>").append(inline(line.substring(ITEM.length()))).append("</li>"));
-            return list.append("</ul>").toString();
+            return list("ul", ITEM, lines);
+        }
+        if (lines.stream().allMatch(line -> line.startsWith(ORDERED_ITEM))) {
+            return list("ol", ORDERED_ITEM, lines);
         }
         var heading = lines.size() == 1 ? HEADING.matcher(lines.getFirst()) : null;
         if (heading != null && heading.matches()) {
@@ -167,6 +172,13 @@ final class AsciiDocPreview {
         List<String> rendered = new ArrayList<>();
         lines.forEach(line -> rendered.add(inline(line)));
         return "<div><p>" + String.join("<br>", rendered) + "</p></div>";
+    }
+
+    /** A list of the element {@code tag}, one item per line, each line without its {@code marker}. */
+    private static String list(String tag, String marker, List<String> lines) {
+        var list = new StringBuilder("<").append(tag).append('>');
+        lines.forEach(line -> list.append("<li>").append(inline(line.substring(marker.length()))).append("</li>"));
+        return list.append("</").append(tag).append('>').toString();
     }
 
     // ------------------------------------------------------------------------------------------------------ tables

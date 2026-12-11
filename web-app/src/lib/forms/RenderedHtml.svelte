@@ -116,8 +116,10 @@
    * A table has the look of the kit's tables: the full width of the record, rows divided by hairlines, no boxes; the
    * head row in the small muted type of a column head. It never scrolls the page sideways: the cells are set a step
    * smaller than the running text, and a word too long for its column is hyphenated where the language allows and broken
-   * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. No scrolling box is drawn: it would
-   * need a focus of its own to be reached by keyboard, which the rendering's elements cannot carry.
+   * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. A cell keeps at least seven
+   * characters of width and a small gap after it, so a short word is not broken letter by letter; in a record narrower than
+   * 20 rem it keeps five (the last rule). No scrolling box is drawn: it would need a focus of its own to be reached by
+   * keyboard, which the rendering's elements cannot carry.
    */
   .asciidoc__rendered :global(table) {
     inline-size: 100%;
@@ -126,7 +128,10 @@
 
   .asciidoc__rendered :global(th),
   .asciidoc__rendered :global(td) {
-    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    /* The minimum counts the padding: seven characters of text and the gap after them. */
+    min-inline-size: calc(7ch + var(--space-2));
+    padding-block: var(--space-2);
+    padding-inline: 0 var(--space-2);
     border-block-end: 1px solid var(--color-border);
     text-align: start;
     vertical-align: top;
@@ -148,5 +153,21 @@
   .asciidoc__rendered :global(th:last-child),
   .asciidoc__rendered :global(td:last-child) {
     padding-inline-end: 0;
+  }
+
+  /*
+   * In a record narrower than 20 rem (320 px) the floor above is more than five columns can share, and the table has no
+   * scrolling box to take the rest, so it would stand past the edge of the record. Measured at a cell of 14 px, seven
+   * characters and the gap are 60 px, so five columns need 299 px; a phone of 320 px leaves the record 262 px, one of 360
+   * px 302 px and one of 390 px 332 px. Below 20 rem the floor is five characters and the gap, 45 px, so five columns need
+   * 225 px: a word of up to five characters stays whole, a longer one is hyphenated where the language allows and broken
+   * where it must. The record is asked, not the window (the `sheet` container, `Sheet.svelte`); outside a sheet the
+   * rule does not apply and the floor above holds.
+   */
+  @container sheet (max-width: 20rem) {
+    .asciidoc__rendered :global(th),
+    .asciidoc__rendered :global(td) {
+      min-inline-size: calc(5ch + var(--space-2));
+    }
   }
 </style>

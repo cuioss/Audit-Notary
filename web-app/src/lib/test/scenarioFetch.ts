@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
+import { THREAT_TREATMENTS } from '../api/types';
 
 /**
  * An in-memory `fetch` over the scenario files of `web-mock` (AUN-TEST-1, "Shared fixtures"): unit tests,
@@ -135,6 +136,9 @@ function renderInline(text: string): string {
 /** A list item line, as the mock's `ITEM`. */
 const ITEM = '* ';
 
+/** An ordered list item line, as the mock's `ORDERED_ITEM`. */
+const ORDERED_ITEM = '. ';
+
 /** The opening and closing line of a table, as the mock's `TABLE_DELIMITER`. */
 const TABLE_DELIMITER = '|===';
 
@@ -233,10 +237,7 @@ function hasHeaderOption(attributes: string): boolean {
  */
 function hasImplicitHeaderRow(content: string[], firstLineCells: number, columns: number): boolean {
   return (
-    content.length > 1 &&
-    !isBlank(content[0]) &&
-    firstLineCells === columns &&
-    isBlank(content[1])
+    content.length > 1 && !isBlank(content[0]) && firstLineCells === columns && isBlank(content[1])
   );
 }
 
@@ -317,12 +318,23 @@ function renderDescriptionList(lines: string[]): string {
 }
 
 /**
+ * @param tag `ul` or `ol`
+ * @param marker the marker every line starts with
+ * @param lines the lines of the block
+ * @returns the list, one item per line, each line without its marker, as the mock's `list`
+ */
+function renderList(tag: 'ul' | 'ol', marker: string, lines: string[]): string {
+  return `<${tag}>${lines.map((line) => `<li>${renderInline(line.slice(marker.length))}</li>`).join('')}</${tag}>`;
+}
+
+/**
  * @param lines the lines of a block outside a table
- * @returns the block: a list, a heading, a description list or a paragraph
+ * @returns the block: a list, an ordered list, a heading, a description list or a paragraph
  */
 function renderBlock(lines: string[]): string {
-  if (lines.every((line) => line.startsWith(ITEM))) {
-    return `<ul>${lines.map((line) => `<li>${renderInline(line.slice(ITEM.length))}</li>`).join('')}</ul>`;
+  if (lines.every((line) => line.startsWith(ITEM))) return renderList('ul', ITEM, lines);
+  if (lines.every((line) => line.startsWith(ORDERED_ITEM))) {
+    return renderList('ol', ORDERED_ITEM, lines);
   }
   const heading = lines.length === 1 ? /^(={2,6}) (.*)$/.exec(lines[0]) : null;
   if (heading) {
@@ -356,6 +368,8 @@ function renderBlock(lines: string[]): string {
  *   attribute list is optional).
  * - Outside a table, blocks are separated by blank lines.
  * - A block whose every line starts with `* ` is a list, one item per line.
+ * - A block whose every line starts with `. ` is an ordered list (`ol`), one item per line. Checked against
+ *   https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/.
  * - A block of one line that starts with `== ` to `====== ` is the heading `h2` to `h6`.
  * - A block whose first line is a term, a text followed by `::` and a space or the line end, is a description list
  *   (`dl`, `dt`, `dd`): each term line starts an entry, the text after `::` is its value, the `* ` lines below a term
@@ -367,8 +381,10 @@ function renderBlock(lines: string[]): string {
  * Not supported: nested tables, cell and row spans, cell specifiers and styles, the `noheader` and `footer` options,
  * the CSV and DSV table formats and other cell separators, the description list markers `:::`, `::::` and `;;`, nested
  * description lists and horizontal description lists. Listing, literal and other delimited blocks are not recognised as
- * such, so a line `|===` inside one still opens a table. The only elements the renderer emits are `h2` to `h6`, `div`,
- * `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`,
+ * such, so a line `|===` inside one still opens a table. Two limits of the tables are silent: the text before the first
+ * `|` of a row line is dropped on the first line of a table (on a later line it joins the last cell), and an escaped
+ * pipe `\|` still splits the cell. Nested and numbered ordered lists (`..`, `1.`) are not recognised. The only elements
+ * the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `ol`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`,
  * none with an attribute.
  *
  * @param source the AsciiDoc source
@@ -448,6 +464,195 @@ interface HandlerContext {
   data: unknown;
   captures: Record<string, string>;
   rights: { repository: string; actions: string[] }[];
+  /** The answers of the current state and the scenario, for a handler that builds on them. */
+  answers: Answers;
+}
+
+/** What a handler may read of the answers of the current state and the scenario, as the mock's `RiskDraft.Answers`. */
+interface Answers {
+  /**
+   * The body of `GET address` when a route answers it with `200` and the rights let it answer; for a route of the
+   * handler `catalog-entry`, the entry of its data file the address names.
+   */
+  read: (address: string) => unknown;
+  /** The paths of the `GET` routes of the state and the scenario that match a pattern of the whole path, sorted. */
+  paths: (pattern: RegExp) => string[];
+}
+
+/** A gap origin and a threat origin, the same as the mock's `RiskDraft.GAP` and `RiskDraft.THREAT`. */
+const GAP_ORIGIN =
+  /^samm-assessments:assessment\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})#([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+const THREAT_ORIGIN =
+  /^threat-models:threat-model\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})#([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+const GAP_ANSWERS = /^\/api\/v1\/samm\/[^/?{}]+\/gaps$/;
+
+/** A JSON object as the handler reads it. */
+type Json = Record<string, unknown>;
+
+/**
+ * @param value a value of an answer
+ * @returns it as an object, or an empty one
+ */
+function asObject(value: unknown): Json {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Json)
+    : {};
+}
+
+/**
+ * @param value a value of an answer
+ * @returns it as a list, or an empty one
+ */
+function asList(value: unknown): Json[] {
+  return Array.isArray(value) ? value.map(asObject) : [];
+}
+
+/**
+ * @param value a value of an answer
+ * @param fallback the text for no text
+ * @returns it as text
+ */
+function asText(value: unknown, fallback = ''): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return fallback;
+}
+
+/**
+ * @param answers the answers
+ * @param service the id of a service
+ * @returns the owning team of the service's catalog entry, or `undefined`
+ */
+function serviceOwner(answers: Answers, service: string): string | undefined {
+  const entry = asObject(answers.read(`/api/v1/catalogs/service/${service}`));
+  const team = asText(asObject(asObject(entry.value).owner).team);
+  return team === '' ? undefined : team;
+}
+
+/**
+ * The answer of `GET /api/v1/isms/risks/draft?origin=` by the rules of the mock's `risk-draft` handler
+ * (`RiskDraft.java`; rest-api.adoc, ISMS Origin): no `origin` is `422 REQUIRED`, one of neither form `422 PATTERN`; a gap
+ * is looked up by its reference among the gap answers, a threat by its id in the read of its model; a gap with a risk
+ * or a transferred threat is `409 ORIGIN_HAS_RISK`, a threat neither accepted nor open without a countermeasure
+ * `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held `404 NOT_FOUND`; else `200` with the draft.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function riskDraftAnswer(context: HandlerContext): Response {
+  const origin = context.url.searchParams.get('origin');
+  const invalid = (code: string): Response =>
+    answer({
+      status: 422,
+      body: { outcome: 'VALIDATION', errors: [{ pointer: '/origin', code }] },
+    });
+  const notFound = answer({ status: 404, body: { outcome: 'NOT_FOUND' } });
+  if (origin === null || origin.trim() === '') return invalid('REQUIRED');
+  const { answers } = context;
+  const gap = GAP_ORIGIN.exec(origin);
+  if (gap) {
+    const practice = gap[2];
+    for (const address of answers.paths(GAP_ANSWERS)) {
+      const read = answers.read(address);
+      if (read === undefined) continue;
+      const gapAnswer = asObject(read);
+      const found = asList(gapAnswer.gaps).find((candidate) => candidate.reference === origin);
+      if (found === undefined) continue;
+      if (found.risk !== null && typeof found.risk === 'object') {
+        return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk: found.risk } });
+      }
+      const scopeId = asText(gapAnswer.scope);
+      const assessment = asObject(gapAnswer.assessment);
+      const assessmentTitle = asText(assessment.title);
+      const model = asObject(
+        answers.read(`/api/v1/samm/models/${asText(assessment.modelVersion)}`),
+      );
+      const practiceEntry = asList(model.functions)
+        .flatMap((fn) => asList(fn.practices))
+        .find((candidate) => candidate.id === practice);
+      const practiceName = practiceEntry ? asText(practiceEntry.name, practice) : practice;
+      const scope =
+        answers.read(`/api/v1/samm/scopes/${scopeId}`) ??
+        asList(asObject(answers.read('/api/v1/samm/scopes')).scopes).find(
+          (candidate) => candidate.id === scopeId,
+        );
+      const scopeTitle = asText(asObject(scope).title, scopeId);
+      const subject = asObject(asObject(scope).subject);
+      const subjectId = asText(subject.id);
+      let owner: string | undefined;
+      if (subject.kind === 'team' && subjectId !== '') owner = `team:${subjectId}`;
+      else if (subject.kind === 'service' && subjectId !== '')
+        owner = serviceOwner(answers, subjectId);
+      return answer({
+        body: {
+          origin: {
+            ref: origin,
+            kind: 'samm-gap',
+            title: `${assessmentTitle}, ${practiceName}`,
+            address: `/samm/${scopeId}/${asText(assessment.id)}/${practice}`,
+          },
+          fields: {
+            '/title': `${practiceName} of the ${scopeTitle} scope is below its target`,
+            '/description': `The released assessment ${assessmentTitle} scores ${asText(found.score)} for ${practiceName}; the target of the scope is ${asText(found.target)}.`,
+            ...(owner === undefined ? {} : { '/owner': owner }),
+            '/treatment': 'mitigate',
+          },
+        },
+      });
+    }
+    return notFound;
+  }
+  const threat = THREAT_ORIGIN.exec(origin);
+  if (!threat) return invalid('PATTERN');
+  const [, document, id] = threat;
+  const read = answers.read(`/api/v1/documents/threat-models/${document}`);
+  if (read === undefined) return notFound;
+  const modelRead = asObject(read);
+  const model = asObject(asObject(asObject(modelRead.parts).model).value);
+  const found = asList(model.threats).find((candidate) => candidate.id === id);
+  if (found === undefined) return notFound;
+  const attributes = asObject(found.attributes);
+  const transferred = attributes.transferred;
+  if ((transferred !== null && typeof transferred === 'object') || asText(transferred) !== '') {
+    let risk: unknown = transferred;
+    if (typeof transferred === 'string') {
+      const riskId = transferred.slice(transferred.lastIndexOf('/') + 1);
+      const entry = riskId.toLowerCase();
+      // The register is read with the id as the reference writes it, upper case, as the mock's `RiskDraft.riskOf`.
+      const riskRead = answers.read(`/api/v1/documents/isms-register/${riskId}`);
+      const title = riskRead === undefined ? riskId : asText(asObject(riskRead).title, riskId);
+      risk = { id: riskId, entry, title, address: `/isms/risks/${entry}` };
+    }
+    return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
+  }
+  const countered = new Set(
+    asList(model.mitigations).map((mitigation) => asText(asObject(mitigation.attributes).threat)),
+  );
+  // A status the application does not know reads as `open`, as `treatmentOf` of `threats/model.ts` does.
+  const rawStatus = asText(attributes.status, 'open');
+  const status = (THREAT_TREATMENTS as readonly string[]).includes(rawStatus) ? rawStatus : 'open';
+  const accepted = status === 'accepted';
+  if (!accepted && !(status === 'open' && !countered.has(id))) {
+    return answer({ status: 409, body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' } });
+  }
+  const service = asText(asObject(modelRead.service).id);
+  const owner = service === '' ? undefined : serviceOwner(answers, service);
+  return answer({
+    body: {
+      origin: {
+        ref: origin,
+        kind: 'threat',
+        title: `${asText(modelRead.title)}: ${id}`,
+        address: asText(modelRead.address, `/threat-models/${service}/${asText(modelRead.model)}`),
+      },
+      fields: {
+        '/title': asText(found.name),
+        '/description': asText(found.description),
+        ...(owner === undefined ? {} : { '/owner': owner }),
+        ...(accepted ? { '/treatment': 'accept' } : {}),
+      },
+    },
+  });
 }
 
 /** The most hits of the search, as the mock's. */
@@ -662,6 +867,7 @@ export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response
   ['search-documents', searchAnswer],
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
+  ['risk-draft', riskDraftAnswer],
 ]);
 
 /**
@@ -835,6 +1041,48 @@ function holds(
   );
 }
 
+/**
+ * What the handler `risk-draft` reads, as the mock's `CurrentAnswers`: the `GET` answers of the current state and the
+ * scenario, chosen as a request without query would choose them, and only those the rights let answer.
+ *
+ * @param scenario the scenario
+ * @param current the current state
+ * @param rights the rights of the scenario
+ * @returns the answers
+ */
+function currentAnswers(
+  scenario: ScenarioFile,
+  current: StateDefinition,
+  rights: { repository: string; actions: string[] }[],
+): Answers {
+  return {
+    read: (address: string) => {
+      const url = new URL(address, 'http://localhost');
+      const found =
+        mostSpecific(Object.entries(current.routes ?? {}), 'GET', url, 'text') ??
+        mostSpecific(Object.entries(scenario.routes), 'GET', url, 'text');
+      if (found === undefined || !holds(found.entry.requires, rights)) return undefined;
+      const route = found.entry;
+      if (route.handler === undefined) {
+        return (route.status ?? 200) === 200 ? bodyOf(route) : undefined;
+      }
+      if (route.handler === 'catalog-entry' && route.data_file !== undefined) {
+        const data = bodyOf({ body_file: route.data_file }) as { entries: { id: string }[] };
+        return data.entries.find((entry) => entry.id === (found.captures.id ?? ''));
+      }
+      return undefined;
+    },
+    paths: (pattern: RegExp) => {
+      const keys = [...Object.keys(current.routes ?? {}), ...Object.keys(scenario.routes)];
+      const paths = keys
+        .filter((key) => key.startsWith('GET '))
+        .map((key) => key.slice('GET '.length))
+        .filter((candidate) => pattern.test(candidate));
+      return [...new Set(paths)].sort();
+    },
+  };
+}
+
 /** What `scenarioFetch` returns. */
 export interface ScenarioFetch {
   /** The fetch over the scenario. */
@@ -964,6 +1212,7 @@ export function scenarioFetch(reference: string): ScenarioFetch {
         data,
         captures: found?.captures ?? {},
         rights,
+        answers: currentAnswers(scenario, current, rights),
       });
     }
     if (route) return answer(route);

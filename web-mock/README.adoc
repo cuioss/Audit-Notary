@@ -641,11 +641,12 @@ the contribution of `web-app` when its resources are newer than the last build).
   file, a file that is no JSON, or `body` and `body_file` together fail the load.
 
 * A route (not a link) may instead name a built-in engine answer, `"handler": "render-asciidoc"`,
-  `"handler": "search-documents"`, `"handler": "catalog-entry"` or `"handler": "directory-persons"`; it then carries no
-  `body`, `body_file` or `status`, and an unknown handler name fails the load (see _Fixture Categories_, _Document
-  Lifecycle_ and _Directory and Catalogs_). The handlers `search-documents`, `catalog-entry` and `directory-persons`
-  need a `data_file`, the data file of their index, catalog or person list, read like a `body_file`; no other handler
-  has one.
+  `"handler": "search-documents"`, `"handler": "catalog-entry"`, `"handler": "directory-persons"` or
+  `"handler": "risk-draft"`; it then carries no `body`, `body_file` or `status`, and an unknown handler name fails the
+  load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_ and _ISMS_). The handlers
+  `search-documents`, `catalog-entry` and `directory-persons` need a `data_file`, the data file of their index, catalog
+  or person list, read like a `body_file`; no other handler has one: `risk-draft` reads the other answers of the
+  scenario.
 
 * The handler `directory-persons` answers `GET /api/v1/directory/persons?q=<text>&team=<id>` as the row of
   `doc/specification/rest-api.adoc` states it, over a data file `{"teams": [{"id", "parent", "retired"}], "persons": [...]}`:
@@ -918,6 +919,8 @@ line holds every cell of the first row and an empty line follows it, the implici
 `<tbody>` row of `<td>`.
 * *Blocks.* Outside a table, blocks are separated by blank lines.
 * *Lists.* A block whose every line starts with `*` and a space is a `<ul>` with one `<li>` per line.
+* *Ordered lists.* A block whose every line starts with `.` and a space is an `<ol>` with one `<li>` per line
+(https://docs.asciidoctor.org/asciidoc/latest/lists/ordered/[Ordered lists]).
 * *Headings.* A block of one line starting with `==` to `======` and a space is `<h2>` to `<h6>`.
 * *Description lists.* A block whose first line is a term, a text followed by `::` and a space or the line end, is a
 `<dl>` of `<dt>` and `<dd>`: each term line starts an entry, the text after `::` is its value, the lines below a term
@@ -928,15 +931,17 @@ blocks such as a list (https://docs.asciidoctor.org/asciidoc/latest/lists/descri
 * *Inline.* Inside a block or a cell, `*x*`, `_x_` and `` `x` `` become `<strong>`, `<em>` and `<code>` (non-greedy,
 not nested).
 
-The only elements the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `li`, `table`,
+The only elements the renderer emits are `h2` to `h6`, `div`, `p`, `br`, `strong`, `em`, `code`, `ul`, `ol`, `li`, `table`,
 `thead`, `tbody`, `tr`, `th`, `td`, `dl`, `dt` and `dd`, none with an attribute.
 
 *What it leaves unsupported.* These are limits of the mock: nested tables, cell and row spans, cell specifiers and
 styles, the options `noheader` and `footer`, the CSV and DSV table formats and other cell separators, the markers
 `:::`, `::::` and `;;` (in Asciidoctor the delimiters of nested description lists, same page as above), nested
 description lists and horizontal description lists. Listing, literal and other delimited blocks are not recognised as
-such, so a line `|===` inside one still opens a table. The renderer ignores such a construct or shows its source as
-text. An AsciiDoc fixture the mock renders must not use one (`doc/specification/testing.adoc`, AUN-TEST-1,
+such, so a line `|===` inside one still opens a table. Nested and numbered ordered lists (`..`, `1.`) are not
+recognised. The renderer ignores such a construct or shows its source as text. Two limits of the tables are silent: the
+text before the first `|` of the first line of a table is dropped (on a later line it continues the last cell), and an
+escaped pipe `\|` still splits the cell. An AsciiDoc fixture the mock renders must not use one (`doc/specification/testing.adoc`, AUN-TEST-1,
 _Shared fixtures_): change the fixture, or add the construct to the renderer.
 
 *The test twin.* The web unit tests render with `renderAsciiDocLikeTheMock` in `web-app/src/lib/test/scenarioFetch.ts`,
@@ -2149,7 +2154,7 @@ the same, `release` those of `isms-register`, `degraded` and `local` the lists, 
 |`isms-gaps-payments.json` (15 gaps, `st` carries `R-015`), `-shop` (15), `-organisation` (14, `sb` reaches its target and is none); `identity` (an assessment in review only) answers no assessment and no gap; an unknown scope (`mobile` before `create-scope` too) is `404 NOT_FOUND`
 
 |`GET /api/v1/isms/risks/draft?origin=<reference>` (`edit` on `isms-register`)
-|One keyed route for each origin (the `#` is written `%23`): the prefill `isms-draft-gap-sm.json`, `-threat-t02` and `-threat-t09`; `409` `ORIGIN_HAS_RISK` (`st`, `T-07`), `ORIGIN_NOT_TRANSFERABLE` (`T-03`, `T-04`), `ORIGIN_NOT_RELEASED`, `ORIGIN_NOT_A_GAP`; `404` for an unknown threat or assessment; `422 PATTERN` for `service:payment-api`, `422 REQUIRED` without an origin
+|The route without a query names the handler `risk-draft` (also in `read-only`, `degraded` and `local`): it builds the answer from the gap answers (`GET /api/v1/samm/<scope>/gaps`) and the threat-model reads (`GET /api/v1/documents/threat-models/<document>`) of the state and the scenario, with the practice name of the model the gap answer names and the owning team of the scope's subject or of the model's service. A gap or threat with a risk is `409 ORIGIN_HAS_RISK` with that risk, a threat that is neither accepted nor open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin those answers do not hold (or that the user may not read) `404 NOT_FOUND`, a malformed one `422 PATTERN`, none or only blanks `422 REQUIRED`; the rating is never prefilled. A route whose key lists the origin (the `#` is written `%23`) is more specific and overrides the handler for that origin, but only at the same level: a route of the current state is matched before any route of the scenario whatever their keys, so the keyed route and the `risk-draft` row both belong to the state, or both to the scenario. The keyed routes: the prefill `isms-draft-gap-sm.json`, `-threat-t02` and `-threat-t09`; `409` `ORIGIN_HAS_RISK` (`st`, `T-07`), `ORIGIN_NOT_TRANSFERABLE` (`T-03`, `T-04`), `ORIGIN_NOT_RELEASED` and `ORIGIN_NOT_A_GAP`, which the handler cannot derive (a gap answer does not tell them from an origin that does not exist); `404` for an unknown threat or assessment; `422 PATTERN` for `service:payment-api`
 
 |`POST …/save`, `PUT …/drafts/<repository>/<id>` (`edit`)
 |`200 SAVED` and `200 DRAFT_SAVED`, static, for `R-018`, `R-021`, the policy, the secure development policy and the audit 2026; `R-012` and `R-042` have the save as a link (below), a draft only
@@ -2286,7 +2291,7 @@ or another entry is `404 NOT_FOUND` (the repository is named by the rights; `MOC
 * *`?at=` and `from` of an unlisted value are not refused.* A key cannot say "any value but the listed ones", so that `?at=v8` answers the
 current state (_Query-Keyed Routes_); the explicit keys `v9` and `zzz` show the answers of the real server.
 
-* *`origin` of an unlisted value does not answer the current state.* It reaches the keyless `GET /api/v1/isms/risks/draft` route, which answers `422 VALIDATION` with `/origin` `REQUIRED`.
+* *`origin` of an unlisted value reaches the handler.* The keyless `GET /api/v1/isms/risks/draft` route is the handler `risk-draft`, so an origin no key lists is drafted from the gap and threat-model answers of the state, or refused as above; only a request without `origin`, or with an `origin` of blanks only (`?origin=%20` too), answers `422 VALIDATION` with `/origin` `REQUIRED`.
 
 * *The key of a link or a route lists the members it needs, not the ones that must be absent.* In `risk-release-changed-refused` the re-review is the read of `diff?from=released`; the
 same read with a `to` is that re-review too, because no key can require that `to` is missing.
@@ -2648,10 +2653,12 @@ records the path of a request with its query as sent, and `/mock/state` lists a 
 
 A key cannot say "this parameter is absent" or "any value but the listed ones", so a request whose query value no key lists
 reaches the key without query. This is visible where a fixed set of values has an explicit answer for the rest: an `at` that
-is no release of a risk or a document (a commit of a save or a submit, `v8`) answers the current state, not `404` or `422`, and
-`GET /api/v1/isms/risks/draft?origin=` with an origin that has no key answers `422 REQUIRED` as the request without `origin`
-does. The explicit keys (`v9` and `zzz` of R-004, the unknown threat `T-99`) show the answers of the real server; the mock
-does not claim the others. A change of the engine, not of a fixture, would be needed (an owner question).
+is no release of a risk or a document (a commit of a save or a submit, `v8`) answers the current state, not `404` or `422`.
+The explicit keys (`v9` and `zzz` of R-004, the unknown threat `T-99`) show the answers of the real server; the mock
+does not claim the others. A change of the engine, not of a fixture, would be needed (an owner question). The draft of a
+risk is the exception: its route without a query is the handler `risk-draft` (_ISMS_), so
+`GET /api/v1/isms/risks/draft?origin=` with an origin that has no key is drafted from the answers of the scenario, not
+answered `422 REQUIRED`.
 
 == Document Lifecycle
 
