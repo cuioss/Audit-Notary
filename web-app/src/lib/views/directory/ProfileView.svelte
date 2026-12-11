@@ -65,16 +65,35 @@
   /** While the entry waits for its confirmation and nothing was changed, the confirmation is the one act. */
   let confirmIsPrimary = $derived(due && !dirty);
 
+  /**
+   * Set once the page is left. Not reactive on purpose: it is read only by the focus of a read that was asked for earlier,
+   * which must not find the controls of a page that was opened again in the meantime.
+   */
+  let destroyed = false;
+
   onMount(() => {
     breadcrumb.set([{ label: $t('profile.title'), href: PROFILE_ADDRESS }]);
     void read();
-    return () => breadcrumb.set([]);
+    return () => {
+      destroyed = true;
+      breadcrumb.set([]);
+    };
   });
+
+  /**
+   * @param testId the test id of a control of this page
+   * @returns a getter that finds the control once the page is drawn again, and nothing once this page instance is gone
+   */
+  function control(testId: string): () => HTMLElement | null {
+    return () => (destroyed ? null : document.querySelector<HTMLElement>(`[data-testid="${testId}"]`));
+  }
 
   /**
    * Reads the entry with the teams and the roles. A read that fails says so in the place of the entry and offers to read
    * again; while it reads again the notice stays, with its act busy, so the focus stays on it. Once the entry is read the
-   * focus goes to its first field, once the read fails again it stays on the act.
+   * focus goes to its first field, once the read fails again it stays on the act, and once the read finds no entry it goes
+   * to the act of the invitation, which now stands where the retry was. The focus stays within this page instance: a read
+   * that ends after the person left the page moves no focus, not even to the controls of the page opened again.
    *
    * @param again whether the person asked to read again after a failed read
    */
@@ -93,11 +112,12 @@
       reading = false;
       loaded = true;
     }
-    if (again) {
-      void focusAfter(
-        () => document.querySelector<HTMLElement>('[data-testid="profile-name"]'),
-        () => document.querySelector<HTMLElement>('[data-testid="profile-retry"]'),
-      );
+    if (again && !destroyed) {
+      void focusAfter([
+        control('profile-name'),
+        control('profile-retry'),
+        control('profile-missing-act'),
+      ]);
     }
   }
 
@@ -225,7 +245,7 @@
       body={$t('profile.missing.body')}
     >
       {#snippet actions()}
-        <Link href="/welcome">{$t('profile.missing.act')}</Link>
+        <Link href="/welcome" data-testid="profile-missing-act">{$t('profile.missing.act')}</Link>
       {/snippet}
     </EmptyState>
   {:else}
