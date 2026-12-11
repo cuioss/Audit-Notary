@@ -55,10 +55,18 @@ pseudonym), the record of erasures and the record of deleted repositories
 |===
 
 Beside the cut, the repository `configuration` holds the configuration of the application: the list of these
-repositories, the rights, the categories, the custom ones included. It holds no personal data beyond the
-administrators' pseudonyms in its trailers, no secret, and is read and written only through the application: by the
-configuration administrators, and under `categories/` only also by the category administrators
-(xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+repositories, the rights, the categories, the document categories included. It holds no secret. It is read only through
+the application and has two writers: the application, through the web app's editor, for the configuration
+administrators and, under `categories/` only, for the category administrators; and a configuration administrator who
+pushes a commit signed with a key of their own, only under the configuration's path
+(xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
+xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer];
+xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+
+The repository holds no personal data beyond the administrators' pseudonyms in the trailers of the commits the
+application writes. A commit that a configuration administrator pushes carries, as author and committer, the identity
+that the administrator's Git configuration sets; that is personal data unless the administrator sets a pseudonymous
+author and committer identity, and that choice is what keeps the repository free of personal data.
 
 Drafts of every repository, confidential ones included, are never pushed: they stay in the application's local
 repositories on the persistent volume, which the operator backs up

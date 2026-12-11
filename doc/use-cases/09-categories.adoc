@@ -13,12 +13,12 @@ is one kind of document: a JSON Schema, a workflow, a template where it has gene
 lives in. The ISMS category has five document types (`policy`, `isms-scope`, `audit-report`, `management-review`,
 `risk`), SAMM two (`scope`, `assessment`). A schema is one file of a document type, not a level of its own.
 
-Audit Notary delivers four categories with the application. An organisation needs further ones, an exception
+Audit Notary brings four modules with the application. An organisation needs further categories, an exception
 approval, a supplier assessment, an access review, and should not need a release of the application for them. So
-categories come from two places: the *delivered* categories inside the application, and the *custom* categories of
-the organisation under `categories/` of the configuration repository
+categories come from two places: the *modules*, whose category definitions are inside the application, and the
+*document categories* of the organisation under `categories/` of the configuration repository
 (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]). The configuration says which categories, and which of their
-document types, are switched on. A category administrator creates and changes custom categories in an editor in the
+document types, are switched on. A category administrator creates and changes document categories in an editor in the
 web app; until the editor is built they are pushed there by hand, as the interim of
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] describes.
 
@@ -32,25 +32,25 @@ off while another that needs it is on.
 [#the-operator-switches]
 The configuration administrators switch:: Which categories and document types are on is part of the configuration
 (`audit-notary.yaml`), changed by a configuration administrator; the editor creates and changes categories, but a new
-custom category, and a document type new to an enabled one, stays off until a configuration administrator switches it
+document category, and a document type new to an enabled one, stays off until a configuration administrator switches it
 on. So no category reaches the users
 without that decision.
-[#delivery-apart-from-custom]
-Delivery apart from custom:: The delivered categories ship in the `categories` module and are read-only in the
-application; they change only with a release of the application. The custom categories live in the configuration
-repository, and only they can be created and changed at run time.
+[#modules-apart-from-document-categories]
+Modules apart from document categories:: The category definitions of the modules ship in the Maven module `categories`
+and are read-only in the application; they change only with a release of the application. The document categories
+live in the configuration repository, and only they can be created and changed at run time.
 [#add-never-override]
-A custom category adds, never overrides:: A custom category has its own id and its own document type ids; it never
-replaces or extends a delivered one, and no custom document type is added to a delivered category. To start from a
-delivered category, it is copied under a new id (<<UC-KND-2>>). This keeps the one rule of the configuration concept:
+A document category adds, never overrides:: A document category has its own id and its own document type ids; it
+never replaces or extends a module, and no document type of a document category is added to a module. To start from a
+module, its category definition is copied under a new id (<<UC-KND-2>>). This keeps the one rule of the configuration concept:
 there is no second layer of overrides
 (xref:../concepts/application-architecture.adoc#_configuration[Application Architecture, Configuration]).
 [#configuration-never-code]
-Configuration, never code:: A custom category consists of files only; it uses the generic document use cases and
+Configuration, never code:: A document category consists of files only; it uses the generic document use cases and
 cannot bring an extension point of its own. Whatever its schema cannot express it does not have.
 [#same-layout]
-One layout for both:: A custom category has the layout of a delivered one, so that a copied delivered category is a
-valid custom category as it is.
+One layout for both:: A document category has the layout of a module's category definition, so that a copied category
+definition of a module is a valid document category as it is.
 [#documents-survive]
 Documents survive:: Neither a change of a schema nor switching a document type off rewrites or deletes a document; a
 released document stays as it was released.
@@ -58,15 +58,15 @@ released document stays as it was released.
 [#layout]
 == Layout of a Category
 
-The layout is the same in the `categories` module (`categories/<category>/`) and in the configuration repository
+The layout is the same in the Maven module `categories` (`categories/<category>/`) and in the configuration repository
 (`categories/<category>/`):
 
 [source,text]
 ----
 categories/                       in the configuration repository, beside
                                   audit-notary.yaml
-  <category-id>/                  one directory per custom category; the id
-                                  differs from every delivered category id
+  <category-id>/                  one directory per document category; the
+                                  id differs from the id of every module
     category.yaml                 the category: which document types need
                                   which others (requires), so that they are
                                   switched together
@@ -92,24 +92,24 @@ like the drafts of every repository
 (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage
 Engine, Two Levels of Saving]).
 
-The switch is in `audit-notary.yaml`, one list for delivered and custom categories (<<UC-KND-5>>):
+The switch is in `audit-notary.yaml`, one list for modules and document categories (<<UC-KND-5>>):
 
 [source,yaml]
 ----
 categories:
-  - id: samm                          # delivered; all its document types
-  - id: isms                          # delivered; one document type off
+  - id: samm                          # module; all its document types
+  - id: isms                          # module; one document type off
     exclude-kinds: [management-review]
-  - id: supplier-assessment           # custom, from categories/
+  - id: supplier-assessment           # document category, from categories/
 ----
 
 [#UC-KND-1]
-== UC-KND-1: Supply a Custom Category at Run Time
+== UC-KND-1: Supply a Document Category at Run Time
 
 Status:: `DRAFT`
 Actor:: a category administrator (`administer-categories`) and a configuration administrator.
 Goal:: add a category the organisation wrote or received as files, without a new release of the application.
-Trigger:: the organisation needs document types the delivered categories do not have.
+Trigger:: the organisation needs document types the modules do not have.
 Preconditions:: the repository each of its document types names is in `repositories`; the application creates no
 repository (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 Flow::
@@ -124,9 +124,10 @@ Flow::
        │                       in categories of audit-notary.yaml
        │                       (UC-KND-5)
        ▼
-  [S] configuration.apply      every category of the list, delivered or
-       │                       custom, validated with its document
-       │                       types, then applied (AUN-CONF-4)
+  [S] configuration.apply      every category of the list, module or
+       │                       document category, validated with its
+       │                       document types, then applied
+       │                       (AUN-CONF-4)
        ├── a category invalid ─► nothing saved, one message per violation
        ▼
   [S] categories.ready         the enabled document types are known to
@@ -134,17 +135,17 @@ Flow::
   done                         the MCP tools
 ----
 Variations::
-* *What is checked*: every file against its meta-schema; an id that clashes with a delivered or another custom
-  category or document type; a repository alias that is not configured; a reference marker naming an unknown catalog;
+* *What is checked*: every file against its meta-schema; an id that clashes with a module, another document category
+  or a document type; a repository alias that is not configured; a reference marker naming an unknown catalog;
   messages missing in one of the two languages; a template that does not parse.
-* *Present but not listed*: a custom category under `categories/` that the list does not name is validated but not
+* *Present but not listed*: a document category under `categories/` that the list does not name is validated but not
   loaded; it is off.
 * *Offline*: `--validate-config` checks a checkout of the configuration repository with its categories, for example
   in the CI of the Git server.
 * *A change* takes effect when its commit is applied, without a restart; changes of a category in use go through the
   editor (<<UC-KND-4>>).
-* *No `categories/`*: the application runs with the delivered categories only.
-Outcome:: the custom category is on beside the delivered ones, and its documents are created, saved and released like
+* *No `categories/`*: the application runs with the modules only.
+Outcome:: the document category is on beside the modules, and its documents are created, saved and released like
 any other (xref:02-documents.adoc[UC-DOC]).
 Changes:: <<change-gen-1>>, <<change-conf-1>>, <<change-category-yaml>>, <<change-modules>>.
 Requirements:: xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1] (categories as
@@ -154,7 +155,7 @@ xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing); libr
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]
 (kinds as configuration, in a directory chosen by the application).
 Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
-Built: a category that is on is a lens of the web app or, for a custom one, a category of the lens *Documents*
+Built: a category that is on is a lens of the web app or, for a document category, an entry of the lens *Documents*
 (`/categories/<category>`). Mock: `workshop` (`category-two`, `category-switched-off`), `category-admin`.
 
 [#UC-KND-2]
@@ -163,29 +164,29 @@ Built: a category that is on is a lens of the web app or, for a custom one, a ca
 Status:: `DRAFT`
 Actor:: a category administrator (`administer-categories`), in the web app.
 Goal:: see how a category is defined, its document types with their schema, workflow, template and recipes, and start
-a custom category from it.
+a document category from it.
 Trigger:: the administrator wants to understand a category, or to build a similar one.
 Preconditions:: the user has `administer-categories`.
 Flow::
-. *The categories*: delivered and custom, each marked as such and as on or off, with its document types, each marked
-  on or off, the repository of each and the number of its documents.
-. *A document type*: its `schema.json`, `workflow.yaml` and `template.adoc`, read-only for a delivered category, with
-  the form the schema generates.
+. *The categories*: modules and document categories, each marked as such and as on or off, with its document types,
+  each marked on or off, the repository of each and the number of its documents.
+. *A document type*: its `schema.json`, `workflow.yaml` and `template.adoc`, read-only for a module, with the form the
+  schema generates.
 . *Copy*: a category is copied under a new id; every document type id gets the new id's prefix, and the copy opens in
-  the editor as an unactivated custom category (<<UC-KND-3>>).
+  the editor as an unactivated document category (<<UC-KND-3>>).
 Variations::
-* *A delivered category* can be read and copied, never changed.
+* *A module's category definition* can be read and copied, never changed.
 * *Off categories* are shown too, so that the administrator sees what exists before asking a configuration administrator
   to switch it on.
 Outcome:: the administrator knows the category's definition, or holds an unactivated copy of it.
 Changes:: <<change-auth-2>>, <<change-web-3>>.
 Requirements:: none yet.
 Design:: Built: the section *Definitions* of the lens *Documents* (`DefinitionsSection`), the read-only editor of a
-delivered category and the dialog *New category* with a copy (`NewCategoryDialog`). Mock: `category-admin` (`ready`,
+module's category definition and the dialog *New category* with a copy (`NewCategoryDialog`). Mock: `category-admin` (`ready`,
 `category-copied`, `category-id-taken`, `category-create-invalid`).
 
 [#UC-KND-3]
-== UC-KND-3: Create a Custom Category in the Editor
+== UC-KND-3: Create a Document Category in the Editor
 
 Status:: `DRAFT`
 Actor:: a category administrator (`administer-categories`), in the web app.
@@ -231,10 +232,10 @@ Variations::
 * *Sample data* lives only in the preview; it is never saved as a document.
 * *The workflow*: states, transitions, which transition requires step-up and the deadline rules are data; the
   editor checks them against the library's workflow format.
-* *A further document type* is added to a custom category in the same editor; a delivered category takes none. It
-  stays off until a configuration administrator switches it on (<<UC-KND-5>>).
+* *A further document type* is added to a document category in the same editor; a module takes none. It stays off
+  until a configuration administrator switches it on (<<UC-KND-5>>).
 * *An agent* cannot create or change a category.
-Outcome:: a new custom category, checked and previewed, waits for activation in the editor's drafts, or is activated
+Outcome:: a new document category, checked and previewed, waits for activation in the editor's drafts, or is activated
 and waits for a configuration administrator to switch it on.
 Open points:: <<open-points>>.
 Changes:: <<change-auth-2>>, <<change-web-3>>, <<change-web-7>>, <<change-gen-3>>, <<change-category-yaml>>.
@@ -246,15 +247,15 @@ form built in the browser, `OutputPreview`). Mock: `category-admin` (`category-d
 `category-preview-invalid`, `category-preview-unavailable`).
 
 [#UC-KND-4]
-== UC-KND-4: Change and Activate a Custom Category
+== UC-KND-4: Change and Activate a Document Category
 
 Status:: `DRAFT`
 Actor:: a category administrator (`administer-categories`), in the web app.
-Goal:: change a custom category that may be in use, a schema above all, and know before activating it what the change
+Goal:: change a document category that may be in use, a schema above all, and know before activating it what the change
 does to the documents that exist.
 Trigger:: a field is added, renamed or removed, a workflow or a template changes, or a new category is ready
 (<<UC-KND-3>>).
-Preconditions:: the user has `administer-categories`; the category is custom.
+Preconditions:: the user has `administer-categories`; the category is a document category.
 Flow::
 +
 [source,text]
@@ -295,7 +296,7 @@ Variations::
 * *An open draft* of a changed document type is validated against the new schema at its next save.
 * *A document type with documents* cannot be removed from the category's files, because its documents must stay
   readable; to stop using it, a configuration administrator switches it off (<<UC-KND-5>>).
-* *A delivered category* cannot be changed; copy it (<<UC-KND-2>>).
+* *A module's category definition* cannot be changed; copy it (<<UC-KND-2>>).
 Outcome:: the new version of the category is active, the change is on record, and no document was rewritten.
 Open points:: <<open-points>>.
 Changes:: <<change-auth-2>>, <<change-gen-1>>, <<change-gen-3>>.
@@ -313,10 +314,10 @@ Design:: Built: `ActivationView` at `/categories/<category>/activate` (the diff 
 
 Status:: `DRAFT`
 Actor:: a configuration administrator (`administer-configuration`), in the web app.
-Goal:: decide which categories, delivered or custom, and which of their document types the organisation uses.
-Trigger:: the application is set up; a custom category is ready (<<UC-KND-3>>); the organisation starts or stops
+Goal:: decide which modules and document categories, and which of their document types, the organisation uses.
+Trigger:: the application is set up; a document category is ready (<<UC-KND-3>>); the organisation starts or stops
 using a category or a document type, for example the ISMS without management reviews.
-Preconditions:: the categories to switch on exist, delivered or under `categories/` of the configuration
+Preconditions:: the categories to switch on exist, as modules or under `categories/` of the configuration
 repository.
 Flow::
 +
@@ -358,21 +359,21 @@ Built: `CategoryOverview` and the repository rows of the configuration editor at
 [#open-points]
 == Open Points
 
-. *Durable state outside Git.* Decided in xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: the custom categories live under `categories/` of the
+. *Durable state outside Git.* Decided in xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: the document categories live under `categories/` of the
   configuration repository; their activations are signed commits with the administrator in the trailers, and its
   history is the history of the category. There is no durable state outside Git.
 . *Schema evolution.* Documents saved under an earlier version of their schema, released ones above all, which are
   immutable. Whether each document records the version or checksum of the schema it was saved with, so that it can
   be shown and validated against that version, is open; the library has no notion of either.
-. *Where a custom category is shown.* xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] has a fixed list of
-  lenses and canonical addresses; a custom category needs a generic lens (for example *Documents*, category ›
+. *Where a document category is shown.* xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] has a fixed list of
+  lenses and canonical addresses; a document category needs a generic lens (for example *Documents*, category ›
   document type › document) and an address of its own. Decided provisionally with the document lifecycle: the lens
   *Documents* at `/categories/<category>` (the documents), `/categories/<category>/new` and
   `/categories/<category>/<document>`; the definition and the editor take `/categories/<category>/edit`
   (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]); the review of an activation takes
   `/categories/<category>/activate` and the configuration `/settings/configuration` (decided provisionally with the category editor,
   xref:../specification/rest-api.adoc#_category_addresses[REST API Register, Category and Configuration Requests]).
-. *What an agent may read.* Agents work on documents of custom document types through the generic tools; whether
+. *What an agent may read.* Agents work on the documents of document categories through the generic tools; whether
   they may also read a category's definition (a tool `read_category`) is open. They never change one.
 . *Blocking or confirming.* Whether a change that would make saved, unreleased documents invalid is refused, or
   activated after an explicit confirmation, as <<UC-KND-4>> proposes. Decided provisionally: confirmed, not blocked; released
@@ -392,15 +393,15 @@ Built: `CategoryOverview` and the repository rows of the configuration editor at
 
 Each change is the fix of a gap these use cases need; it is written into the specification once they are `AGREED`.
 
-[[change-gen-1]]AUN-GEN-1, two levels and two places:: Gap: a category comes only from the `categories` module, and
-the terms category and kind of document are not set apart. Fix: a category is a set of document types (`kind`), and
-the prose says "document type"; a category comes from the `categories` module (delivered, read-only) or from the
-configuration repository (custom, under `categories/`); a custom category has its own ids, never extends a delivered
-one, and has no extension point; the test category `test-note` also passes from `categories/`.
-[[change-conf-1]]AUN-CONF-1, the categories and their switch:: Gap: `categories` lists only delivered categories, by
-id, and the validation does not check categories. Fix: the custom categories are read from `categories/` of the
-configuration repository; `categories` is a list of `{id, exclude-kinds}` naming every enabled category,
-delivered or custom, and anything not listed is off; the validation and `--validate-config` check every listed
+[[change-gen-1]]AUN-GEN-1, two levels and two places:: Gap: a category comes only from the Maven module `categories`,
+and the terms category and kind of document are not set apart. Fix: a category is a set of document types (`kind`), and
+the prose says "document type"; a module's category definition comes from the Maven module `categories` (read-only), a
+document category from the configuration repository (under `categories/`); a document category has its own ids, never
+extends a module, and has no extension point; the test category `test-note` also passes from `categories/`.
+[[change-conf-1]]AUN-CONF-1, the categories and their switch:: Gap: `categories` lists only modules, by id, and the
+validation does not check categories. Fix: the document categories are read from `categories/` of the
+configuration repository; `categories` is a list of `{id, exclude-kinds}` naming every enabled category, module or
+document category, and anything not listed is off; the validation and `--validate-config` check every listed
 category with the rules of <<UC-KND-1>> and refuse an unknown id, an unknown document type in `exclude-kinds`, and a
 document type left out that an enabled one requires.
 [[change-category-yaml]]Category declaration, `category.yaml`:: Gap: the library's `kinds.yaml` describes each
@@ -409,16 +410,16 @@ owned by the application, with `requires` per document type; the library's `kind
 [[change-auth-2]]AUN-AUTH-2, a right for categories:: Gap: no action permits changing a category. Fix: the action
 `administer-categories`, not bound to a document repository, permitting changes under `categories/` of the
 configuration repository only (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
-[[change-web-3]]AUN-WEB-3, a lens for custom categories:: Gap: the lenses are fixed. Fix: a lens for the documents of
-custom categories, the canonical addresses `/categories/<category>` (the definition and the editor) and the documents'
-addresses (<<open-points>>, point 3); a lens of a switched-off delivered category is not shown.
-[[change-web-7]]AUN-WEB-7, texts of custom categories:: Gap: the message catalogue has one source, the `web-app`
+[[change-web-3]]AUN-WEB-3, a lens for document categories:: Gap: the lenses are fixed. Fix: a lens for the documents
+of document categories, the canonical addresses `/categories/<category>` (the definition and the editor) and the
+documents' addresses (<<open-points>>, point 3); a lens of a switched-off module is not shown.
+[[change-web-7]]AUN-WEB-7, texts of document categories:: Gap: the message catalogue has one source, the `web-app`
 JAR (xref:../specification/web-app.adoc#AUN-WEB-7[AUN-WEB-7]). Fix: the catalogue merges the messages of each enabled
-custom category under its own key prefix (`category.<id>.`); both languages hold the same keys.
-[[change-gen-3]]AUN-GEN-3, the custom categories in Git:: Gap: the editor's state had no place in Git. Fix: as decided
-in <<open-points>>, point 1, the custom categories are part of the configuration repository; AUN-GEN-3 names it beside
+document category under its own key prefix (`category.<id>.`); both languages hold the same keys.
+[[change-gen-3]]AUN-GEN-3, the document categories in Git:: Gap: the editor's state had no place in Git. Fix: as
+decided in <<open-points>>, point 1, the document categories are part of the configuration repository; AUN-GEN-3 names it beside
 the document repositories.
 [[change-modules]]Architecture and Modules, the run-time directory:: Gap: the open question of
 xref:../concepts/application-architecture.adoc#_open_questions[Application Architecture] whether the categories ship
-inside the application or as a mounted directory. Fix: both; the delivered ones inside, the custom ones in the
-configuration repository, as in <<layout>>.
+inside the application or as a mounted directory. Fix: both; the category definitions of the modules inside, the
+document categories in the configuration repository, as in <<layout>>.

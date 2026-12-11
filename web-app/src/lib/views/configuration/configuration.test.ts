@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error -- the file is plain JavaScript that SvelteKit ships without a declaration of its own
 import { get_router_options } from '../../../../node_modules/@sveltejs/kit/src/runtime/client/utils.js';
 import { apiClient } from '../../api/client';
-import type { ConfigurationSaved, DefinitionRow } from '../../api/types';
+import type { ConfigurationSaved, DefinitionRow, JsonObject } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -434,6 +434,32 @@ describe('reading the configuration', () => {
       expect(screen.getByTestId('category-overview-samm')).toHaveTextContent(text);
     },
   );
+
+  it('shows a listed category marked off as off, a listed one without the mark as on and an unlisted one as off', async () => {
+    await useProfile('config-admin', 'en');
+    const definitions = [
+      { id: 'samm', kinds: [{ id: 'scope', requires: [] }] },
+      { id: 'threat-models', kinds: [{ id: 'model', requires: [] }] },
+      { id: 'isms', kinds: [{ id: 'policy', requires: [] }] },
+      { id: 'incident-reports', kinds: [{ id: 'incident', requires: [] }] },
+    ] as unknown as DefinitionRow[];
+    const value: JsonObject = {
+      categories: [
+        { id: 'samm' },
+        { id: 'threat-models', off: true, 'exclude-kinds': ['model'] },
+        { id: 'isms', off: false },
+      ],
+    };
+    render(CategoryOverview, { definitions, value });
+    const state = (id: string) =>
+      screen
+        .getByTestId(`category-overview-${id}`)
+        .querySelector<HTMLElement>('td[data-label="State"]');
+    expect(state('samm')).toHaveTextContent(/^On$/);
+    expect(state('threat-models')).toHaveTextContent(/^Off$/);
+    expect(state('isms')).toHaveTextContent(/^On$/);
+    expect(state('incident-reports')).toHaveTextContent(/^Off$/);
+  });
 
   it('is read in German, with the words of the domain and no name of a right', async () => {
     await open('config-admin', undefined, 'de');

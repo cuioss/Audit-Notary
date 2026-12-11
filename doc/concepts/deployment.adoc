@@ -101,8 +101,16 @@ The integration tests use the same topology with additional variants.
 . Create the configuration repository, and the remote repository of every alias the configuration administrators
   add, the incident repository of each new year included; the application creates no repository on the Git server
   (xref:../use-cases/10-operations.adoc#UC-OPS-2[UC-OPS-2]).
-. Protect `main` of every repository on the Git server, the configuration repository included, so that only the
-  technical user may push to it and nobody may force-push; the application cannot verify this setting
+. Protect `main` of every repository on the Git server so that nobody may force-push to it. On every repository but
+  the configuration repository, only the technical user may push to `main`. `main` of the configuration repository
+  accepts the pushes of the technical user and of the configuration administrators and of no one else; the
+  application verifies the commits of the configuration administrators against `audit-notary.signing.allowed-signers`. The application, not the protection of `main`, keeps such a commit to the
+  configuration's path: it skips a commit that changes anything outside it
+  (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
+  xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). That path scope is not enforced yet, because the
+  library's allowed signers hold no path
+  (xref:../specification/configuration.adoc#_second_writer[Configuration, The Second Writer]). The application cannot
+  verify this setting
   (xref:authentication-and-identity.adoc#_the_git_credential[Authentication and Identity, The Git Credential]).
 . Watch the readiness probe (xref:../specification/deployment.adoc#AUN-OPS-2[Deployment, AUN-OPS-2]).
 . Register the commit-signing key with the bot account if the Git server shall show commits as "Verified".

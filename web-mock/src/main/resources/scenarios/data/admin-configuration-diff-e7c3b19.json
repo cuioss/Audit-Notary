@@ -42,6 +42,10 @@
             },
             {
               "id": "supplier-assessment"
+            },
+            {
+              "id": "meeting-minutes",
+              "off": true
             }
           ]
         }

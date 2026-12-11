@@ -162,7 +162,12 @@ with `administer-configuration`; a configuration administrator may do whatever i
 [#AUN-AUTH-3]
 == AUN-AUTH-3: Signed Commits and Identity Trailers
 
-* Every commit must be signed by the application; there must be no unsigned commit and no other kind of signature.
+* Every commit must be signed by the application; there must be no unsigned commit and no other kind of signature,
+  with one exception: a commit that a configuration administrator pushes under the configuration's path carries that
+  administrator's own signature, made with a key listed in `audit-notary.signing.allowed-signers`
+  (xref:configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer], and the section "Two Writers" of
+  xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]).
+  Every other commit stays signed by the application only.
 * Every commit of a user's save or release, an erasure included, must carry that user's pseudonym, never the `sub`,
   and the issuer, the authentication time and the authentication context in the library's trailers. Checkpoint
   commits, which the library writes without a user's action, carry no identity trailers.
@@ -237,8 +242,12 @@ user for every repository, the configuration repository included, an access toke
 (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-core.adoc#GDR-CORE-2[GDR-CORE-2] admits no SSH remote, so an SSH deploy key is not
 usable); there is no other kind of Git credential. A refused push returns `REJECTED` and the draft stays.
 
-Protecting `main` is a duty of the operator, not of the application: the operator configures the Git server so that
-only the technical user may push to `main` and nobody may force-push. The application cannot verify this setting.
+Protecting `main` is a duty of the operator, not of the application
+(xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]): the operator configures the Git
+server so that nobody may force-push to `main` of any repository, only the technical user may push to `main` of a
+repository other than the configuration repository, and `main` of the configuration repository accepts the pushes of
+the technical user and of the configuration administrators (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]) and of no
+one else. The application cannot verify this setting.
 
 [#AUN-AUTH-6]
 == AUN-AUTH-6: Local Users

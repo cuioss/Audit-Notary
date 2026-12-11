@@ -11,7 +11,8 @@
    * The categories at a glance (UC-KND-5; rest-api.adoc, decided provisionally, point 119): which categories the value being
    * edited switches on, which of their document types it leaves out, and what each document type needs, so that a switch is
    * made knowing what depends on it. The switches themselves are the rows of the list of categories in the form above; this
-   * reads them and writes nothing. A category that is not listed is off.
+   * reads them and writes nothing. A category that is not listed is off, and so is a listed category whose row is marked
+   * `"off": true` (rest-api.adoc, the category write schema); a row without that member is on.
    */
   interface Props {
     /** Every category of the installation. */
@@ -22,14 +23,20 @@
 
   let { definitions, value }: Props = $props();
 
-  /** The document types each listed category leaves out; a category that is not listed has no entry. */
+  /**
+   * What the value says of each listed category: the document types it leaves out and whether its row is marked off. A
+   * category that is not listed has no entry.
+   */
   let switched = $derived.by(() => {
-    const result = new Map<string, Set<string>>();
+    const result = new Map<string, { left: Set<string>; off: boolean }>();
     const rows = Array.isArray(value.categories) ? value.categories : [];
     for (const row of rows) {
       if (!isObject(row) || typeof row.id !== 'string') continue;
       const left = Array.isArray(row['exclude-kinds']) ? row['exclude-kinds'] : [];
-      result.set(row.id, new Set(left.filter((kind): kind is string => typeof kind === 'string')));
+      result.set(row.id, {
+        left: new Set(left.filter((kind): kind is string => typeof kind === 'string')),
+        off: row.off === true,
+      });
     }
     return result;
   });
@@ -76,8 +83,9 @@
       testId="category-overview-table"
     >
       {#each definitions as category (category.id)}
-        {@const left = switched.get(category.id)}
-        {@const on = switched.has(category.id)}
+        {@const listed = switched.get(category.id)}
+        {@const left = listed?.left}
+        {@const on = listed !== undefined && !listed.off}
         <tr data-testid="category-overview-{category.id}">
           <th scope="row">{categoryName($messagesStore, category.id)}</th>
           <td data-label={$t('configuration.categories.state')}>

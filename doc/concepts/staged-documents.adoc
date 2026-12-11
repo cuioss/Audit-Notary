@@ -27,9 +27,9 @@ and the process of information security incident management with its key activit
 assessment by the data protection officer. A process built into the code would be wrong for most of them, and would
 be wrong again with the next revision of a standard.
 
-So a document type declares its stages, and an organisation that needs other stages copies the delivered category
-under a new id and changes the declaration (xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2]); a custom
-category adds, it never overrides (xref:../use-cases/09-categories.adoc#add-never-override[Categories, Principles]).
+So a document type declares its stages, and an organisation that needs other stages copies the module's category
+definition under a new id and changes the declaration (xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2]); a
+document category adds, it never overrides (xref:../use-cases/09-categories.adoc#add-never-override[Categories, Principles]).
 
 == Building Blocks
 

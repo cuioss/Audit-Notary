@@ -252,7 +252,7 @@ Decided provisionally with the document lifecycle (UC-DOC-1, -2, -3, -4, -6, -7,
 xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions] (points 1 to 28); the owner may change each
 one:
 
-. A generic lens, *Documents*, shows the categories that have no lens of their own (custom categories and the test
+. A generic lens, *Documents*, shows the categories that have no lens of their own (document categories and the test
   category `test-note`); it is the ninth entry of the rail and appears only when such a category is switched on. Its
   addresses are `/categories/<category>` (the documents), `…/new`, `…/<document>` and `…/<document>/release`; the
   definition and the editor of a category take `…/edit` later.
@@ -425,8 +425,8 @@ recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categor
 to 126); the owner may change each one:
 
 . The lens *Documents* is also the lens of the category administrators: a category administrator sees the definitions of every
-  category, delivered and custom, switched on and off, in its first column, opens a definition at `/categories/<category>/edit`
-  (read-only for a delivered one, which can only be copied) and starts a new category from a dialog. The editor keeps its draft
+  category, of a module or a document category, switched on and off, in its first column, opens a definition at
+  `/categories/<category>/edit` (read-only for a module's, which can only be copied) and starts a new category from a dialog. The editor keeps its draft
   on the server, checks it while typing with the problems at their lines, builds the form from the typed schema, renders the
   output of the template on the server, and activates through a page of its own, `/categories/<category>/activate`, with the diff,
   the compatibility report and the step-up.
@@ -468,7 +468,7 @@ to 146); the owner may change each one:
 
 For the owner (category UI, points 127 to 146): a gutter of line numbers or a real code editor beside the text areas set as code, which
 would be a new dependency (129); the check when the editor opens (130); the review of an activation as a variant of the release flow
-(132); a box to tick instead of the server's question (133, 134); the review of a delivered category as not found (136); the diff of an
+(132); a box to tick instead of the server's question (133, 134); the review of a module's category as not found (136); the diff of an
 object in words (141); the form open in the editor (142); the commit in the result of an activation; one German verb for a personal draft
 (146).
 

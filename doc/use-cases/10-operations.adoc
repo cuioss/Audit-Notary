@@ -21,7 +21,9 @@ Goal:: run the application against the organisation's identity provider, Git ser
 the container that the configuration administrators can set themselves.
 Trigger:: a new installation, or a change of the service-level settings (a new client credential, a rotated key).
 Preconditions:: the configuration repository and the remote repositories exist on the Git server, with `main`
-protected so that only the technical user pushes; the identity provider has a confidential client for the
+protected against force-pushes and open to pushes of the technical user only, and on the configuration repository
+also of the configuration administrators
+(xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]); the identity provider has a confidential client for the
 application and a group for the configuration administrators; the secrets are mounted or in the KMS or Vault.
 Flow::
 +
@@ -87,7 +89,7 @@ Actor:: the operator on the Git server; then a configuration administrator (`adm
 app.
 Goal:: give the application a further repository, above all the incident repository of a new year before its first
 report, without a restart.
-Trigger:: a new year, a new custom category (xref:09-categories.adoc#UC-KND-1[UC-KND-1]), or a changed repository cut.
+Trigger:: a new year, a new document category (xref:09-categories.adoc#UC-KND-1[UC-KND-1]), or a changed repository cut.
 Preconditions:: the remote repository exists on the Git server of the configuration repository; the technical user
 may push to it.
 Flow::
@@ -264,14 +266,14 @@ Variations::
   corrected configuration on top of it.
 * *History*: the editor shows the history of the configuration, each commit with its author's pseudonym and time, and
   the difference to the one before.
-* *Custom categories*: a category administrator (`administer-categories`) changes files under `categories/` in the
+* *Document categories*: a category administrator (`administer-categories`) changes files under `categories/` in the
   same repository (xref:09-categories.adoc#UC-KND-1[UC-KND-1]); switching a category on stays with the configuration
   administrators (xref:09-categories.adoc#UC-KND-5[UC-KND-5]).
 * *A head written by a newer version* (after a rollback of the application): the editor shows it and says before
   the save that the change starts from the applied configuration and leaves out the newer version's changes, which
   stay in the history.
 * *Agents* neither read nor change the configuration; the MCP server has no tool for it.
-* *Until the editor is built*: the configuration, the custom categories included, is pushed by hand as commits
+* *Until the editor is built*: the configuration, the document categories included, is pushed by hand as commits
   signed with an operator's key that is listed in the allowed signers for that period only, each with
   `application-version` set to the version of the application that will apply it
   (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).

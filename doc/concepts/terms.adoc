@@ -1,0 +1,234 @@
+= Terms
+:toc: left
+:toclevels: 3
+:toc-title: Table of Contents
+:sectnums:
+:source-highlighter: highlight.js
+
+xref:../README.adoc[Audit Notary documentation] » Concepts
+
+The one set of names for the kinds of content, confirmed by the owner on 2026-12-09. The documentation, the
+specification and new code use these names. Where the line between code and structure runs is decided in
+xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007].
+
+Column _Defined in_ names one of the four places a thing is defined: *code* (the release), *structure* (the
+configuration), *content* (the content repositories) or *start setting* (the container's environment). The German word
+is the one the owner confirmed for the interface; where the interface does not carry it yet, it changes with the
+implementation of the modules' configuration (see _Clashes Checked_). *—* means the term has no word of its own in the
+interface.
+
+== The Terms
+
+[cols="2,2,5,3,2"]
+|===
+|Term |German (interface) |Meaning |Defined in |File
+
+|Code
+|—
+|The application as released: what its logic relies on
+|The release
+|—
+
+|Structure
+|Struktur
+|What decides which parts are used and shown, and how they are named
+|The configuration (which repository holds it is decided with the placement of the repositories)
+|`audit-notary.yaml` and the files beside it
+
+|Content
+|Inhalt
+|The documents
+|The content repositories
+|—
+
+|Start setting
+|Starteinstellung
+|What the container needs to start
+(xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
+xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3])
+|The environment
+|—
+
+|Fixed lens
+|— (its own name)
+|A rail entry of the code: Due, Catalogs, Reports, Settings
+|Code
+|—
+
+|Module
+|Modul
+|A complete area with code of its own: SAMM, Threat models, Incident reports, ISMS. An installation switches it on and
+sets it; it never defines one
+|Code (the contract) and structure (the settings)
+|—
+
+|Module part
+|Modulteil
+|A part of a module that can be switched on or hidden: one of its document types or one of its functions (for example
+SAMM's targets)
+|Code (that it exists) and structure (whether it is on and shown)
+|—
+
+|Module setting
+|Moduleinstellung
+|A value of a module's structure: a switch, a selection, a value, a list
+|Structure
+|—
+
+|Document category
+|Dokumentkategorie
+|A simple area customised by the installation: documents only, defined entirely as structure, shown in the generic
+documents view
+|Structure
+|`categories/<id>/`
+
+|Document type
+|Dokumenttyp
+|One type of document in a module or a document category; the library calls it a _kind_
+(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1])
+|A module's: code. A document category's: structure
+|`kinds.yaml`
+
+|Category definition
+|Kategoriedefinition
+|The files of `categories/<id>/`
+(xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1])
+|A module's: its contract in code. A document category's: structure
+|`categories/<id>/`
+
+|Content element
+|Inhaltselement
+|A module or a document category: what holds documents and has a rail entry
+|—
+|—
+
+|Module catalog
+|Modulkatalog
+|A catalog a module brings: _fixed_ (its ids are code) or _tailorable_ (its entries are structure)
+|Code or structure
+|—
+
+|Organisation catalog
+|Organisationskatalog
+|A catalog the organisation declares: teams, services, its own lists
+(xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4])
+|The declaration: structure. The entries: content (where they live is decided with the placement of the repositories)
+|—
+
+|Display descriptor
+|Darstellung
+|Label and description per language (the description is the tooltip), icon, colour
+|Structure
+|—
+
+|Rail group
+|Gruppe
+|A heading of the rail that holds content elements
+|Structure
+|—
+
+|Tailoring
+|Zuschnitt
+|The parts of a module's reference model an installation leaves out. For SAMM: business functions and security
+practices; leaving out a single question is a later extension
+|Structure
+|—
+
+|User language
+|Benutzersprache
+|The language of the interface, chosen per user
+(xref:../specification/web-app.adoc#AUN-WEB-7[AUN-WEB-7])
+|The user's choice
+|—
+
+|Content language
+|Inhaltssprache
+|The installation's binding language, in which every binding text is shown
+|Structure
+|—
+
+|Binding text
+|verbindlicher Text
+|A text that states what the organisation is measured against or bound by: SAMM's questions, answer options and
+quality criteria
+|The module's reference data
+|—
+|===
+
+== SAMM's Own Names
+
+SAMM keeps SAMM's proper names for its own parts. *Module* never names a part of SAMM: SAMM as a whole is a module, and
+its parts are business functions, security practices, streams and activities. The owner's message of 2026-12-09 called
+the business functions "modules"; this page does not.
+
+The names and examples below are read from the pinned model,
+`web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json` (SAMM 2.2.0). The German words are those of the
+interface (`web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties`). The German names of the
+business functions and security practices themselves are not translated here; they belong to the glossary of the
+translation of the reference texts.
+
+[cols="2,2,6"]
+|===
+|Term |German (interface) |Meaning and examples
+
+|Business function
+|Geschäftsfunktion
+|The top level of the model, five in all: Governance, Design, Implementation, Verification, Operations
+
+|Security practice
+|Praxis
+|Three per business function, for example Threat Assessment (Design) or Architecture Assessment (Verification)
+
+|Stream
+|Strang
+|Two per security practice, for example Threat Modeling and Application Risk Profile (Threat Assessment)
+
+|Activity and its question
+|Frage
+|One activity per stream and maturity level, with one question each, for example `ta-b-1`, the first level of Threat
+Modeling
+|===
+
+== Retired Words
+
+[cols="1,3"]
+|===
+|Retired word |Replacement
+
+|_delivered category_
+|*module*, where it means the capability (SAMM, threat models, incident reports, the ISMS); *the module's category
+definition*, where it means the files the release carries for it
+
+|_custom category_
+|*document category*
+
+|_configured aspect_
+|*module setting*
+
+|_content type_
+|*document category*
+
+|_kind_
+|Stays the library's term and the file name `kinds.yaml`. New prose about the application says *document type*; the
+existing pages are not changed for it, since most of them describe the library's format
+|===
+
+No page under `doc/` was left with a retired word for a later rewrite. ADR-0006 keeps its words: an accepted record is
+not reworded, and ADR-0007 names the change.
+
+== Clashes Checked
+
+* *Bereich* is SAMM's scope in the German interface (`kind.scope=Bereich`); no new term uses it.
+* *Dokumentkategorien* is the German title of the generic documents view (`documents.categories.title`); the new term
+  *Dokumentkategorie* matches it.
+* *Darstellung* is also the German label of the appearance settings (`settings.appearance=Darstellung`). The owner
+  chose it for the display descriptor because *Anzeige* also means a notice or an advertisement; the interface's words
+  change with the implementation of the modules' configuration, not on this page.
+
+== Related
+
+* xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]
+  -- the line between code and structure
+* xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]
+  -- the configuration repository
+* xref:brand.adoc[Name and Brand] -- the name of the application itself

@@ -434,6 +434,9 @@
                   "supplier-review"
                 ]
               }
+            },
+            "off": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false

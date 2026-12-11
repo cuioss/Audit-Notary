@@ -64,7 +64,7 @@ same-origin (xref:specification/web-app.adoc#AUN-WEB-1[AUN-WEB-1]), its visual l
 * [[changes]]*Changes*: a use case states what it needs. While it is `DRAFT`, the changes of the specification it
   needs are written in a _Changes to the Specification_ part of its module, each the fix of a gap, and named in its
   _Changes_; once it is `AGREED`, they are written into the concepts and specifications, and the part is removed.
-* *Terms*: a *category* (SAMM, ISMS, a custom one) is the unit that is switched on and shown as a lens; a *document
+* *Terms*: a *category* (SAMM, ISMS, a document category) is the unit that is switched on and shown as a lens; a *document
   type* (`kind` in identifiers and files, the library's term) is one kind of document of a category, with its schema,
   workflow and template; a schema is a file of a document type, not a level of its own
   (xref:use-cases/09-categories.adoc[Categories]).
@@ -115,7 +115,7 @@ Design:: the web-app sections that show it.
 `administer-catalogs`.
 
 |*Category administrator*
-|Creates and changes the custom categories of the organisation: the right `administer-categories`, which the
+|Creates and changes the document categories of the organisation: the right `administer-categories`, which the
 specification does not have yet (xref:use-cases/09-categories.adoc#changes-to-the-specification[Categories, Changes
 to the Specification]).
 
@@ -178,8 +178,8 @@ date.
 
 |`UC-KND`
 |xref:use-cases/09-categories.adoc[09-categories.adoc]
-|Categories and their document types as configuration: supplying a custom category at run time, inspecting and copying
-categories, creating and changing the schemas, workflows and templates of custom categories in the editor, and
+|Categories and their document types as configuration: supplying a document category at run time, inspecting and copying
+categories, creating and changing the schemas, workflows and templates of document categories in the editor, and
 switching categories and document types on or off.
 
 |`UC-OPS`
@@ -237,9 +237,9 @@ it as its releases arrive (xref:use-cases/01-access.adoc#change-session[Access, 
 |UC-ISMS-1 to UC-ISMS-3, then UC-SAMM-6 and UC-TM-3
 |The extension; once the register exists, SAMM gaps and threats are carried into it.
 
-|M9 Custom categories
+|M9 Document categories
 |UC-KND-1 to UC-KND-5
-|Needs the delivered categories as examples and the generated forms of M2.
+|Needs the category definitions of the modules as examples and the generated forms of M2.
 |===
 
 [#open-points]
@@ -278,7 +278,7 @@ in the concept's _Open Questions_. This section lists every one of them; it hold
 * `UC-AGT`: the protocol revisions besides 2026-07-28, Client ID Metadata Documents or pre-registered agents, and
   whether recipes are offered as MCP prompts (xref:use-cases/08-agents.adoc#UC-AGT-1[UC-AGT-1];
   xref:concepts/mcp-server.adoc#_open_questions[MCP Server, Open Questions]).
-* `UC-KND`: schema evolution of existing documents, the lens of a custom category, what an agent may read of a
+* `UC-KND`: schema evolution of existing documents, the lens of a document category, what an agent may read of a
   category, and whether a change that invalidates documents is refused or confirmed
   (xref:use-cases/09-categories.adoc#open-points[Categories, Open Points]).
 * `UC-OPS`: the rest of JGit in the native image (xref:use-cases/10-operations.adoc#UC-OPS-1[UC-OPS-1];

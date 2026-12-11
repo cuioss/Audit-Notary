@@ -9,10 +9,12 @@ xref:../README.adoc[Audit Notary documentation] » Specification
 Two levels. The *service level* holds only what the start cannot do without: the login, the application's origin,
 the configuration repository with the Git credential, and the secrets and trust anchors; it is set as environment
 variables or system properties of the container (<<AUN-CONF-3>>), beside the Quarkus runtime settings of
-`application.properties`. Everything else is in the *configuration repository* `configuration`, which only the
-application writes (<<AUN-CONF-5>>) and which takes effect when it has been fetched, verified and validated
-(<<AUN-CONF-4>>). Decision:
-xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006];
+`application.properties`. Everything else is in the *configuration repository* `configuration`, which the application
+writes and a configuration administrator may also write under the configuration's path (<<AUN-CONF-5>>), and which
+takes effect when it has been fetched, verified and validated (<<AUN-CONF-4>>). The configuration holds the complete
+structure, with no hidden default. Decisions:
+xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
+xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007];
 reasoning: xref:../concepts/application-architecture.adoc#_configuration[Application Architecture, Configuration].
 
 [#AUN-CONF-1]
@@ -60,7 +62,7 @@ The application sets these values; the column shows the application's value, not
 ----
 configuration/
   audit-notary.yaml               the policy (the keys below)
-  categories/<category>/          the custom categories, in the layout of a delivered one
+  categories/<category>/          the document categories, in the layout of a module's category definition
   texts/                          texts the application shows, such as the information text of the directory
 ----
 
@@ -77,6 +79,15 @@ Validated against `schema/audit-notary.schema.json` (bundled). Top-level keys:
 |The version of the application that saved this configuration, written by the application on every save and not
 editable in the editor (<<AUN-CONF-4>>, <<AUN-CONF-5>>)
 
+|`snapshot-defaults`
+|no
+|The defaults a `-SNAPSHOT` build wrote: a flat map from the key path, or the id of a list entry, to the default value
+that build wrote. The application writes or refreshes it only when the running version is a `-SNAPSHOT`, and copies it
+unchanged from the applied configuration on every other save. Like `application-version` it is read-only and not part
+of the editor's value (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the
+Form]). The migration step that leads to the release the SNAPSHOT precedes removes it (<<_migration>>). The name and
+the shape are a design detail chosen in this specification, not a value the owner specified
+
 |`repositories`
 |no
 |List of the document repositories (<<AUN-CONF-2>>); empty or absent, the application serves no documents
@@ -89,10 +100,13 @@ takes. The right `administer-configuration` is not among them: it comes only fro
 
 |`categories`
 |no
-|List of the enabled categories (`samm`, `threat-models`, `incident-reports`, `isms`); their behaviour comes from
-their definitions in the `categories` module and the named extension points
-(xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); the custom categories under `categories/` and the switch
-per document type are the change xref:../use-cases/09-categories.adoc#change-conf-1[UC-KND, AUN-CONF-1]
+|List of the enabled modules (`samm`, `threat-models`, `incident-reports`, `isms`); their behaviour comes from
+their category definitions in the Maven module `categories` and the named extension points
+(xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); the document categories under `categories/` and the switch
+per document type are the change xref:../use-cases/09-categories.adoc#change-conf-1[UC-KND, AUN-CONF-1]. A category
+that is switched off stays in the list, marked off (`off: true`), so that the file stays complete (<<AUN-CONF-5>>); the
+editor's value carries the same member (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the
+Shape of the Form])
 
 |`step-up`
 |no
@@ -143,8 +157,11 @@ the information text under `texts/`)
 xref:directory.adoc#AUN-DIR-6[AUN-DIR-6])
 |===
 
-No key but `application-version` is required; a repository without any commit is the empty configuration of a new
-installation (<<AUN-CONF-4>>). A value that depends on the deployment is a service-level setting, so the file has no placeholders;
+The schema requires no key but `application-version`; a repository without any commit is the empty configuration of a
+new installation (<<AUN-CONF-4>>). It allows `snapshot-defaults` as an optional object whose values are scalars, lists
+or maps, so the key is no unknown key. A configuration that a release build wrote and that still carries the key is
+not invalid: the key is stale, and the next migration step or save leaves it as <<_migration>> and <<AUN-CONF-5>>
+state. A value that depends on the deployment is a service-level setting, so the file has no placeholders;
 `${` in a string value is a violation, so that a placeholder never passes as a literal value.
 
 The library settings of https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#store-configuration[`git-store`, Configuration] come
@@ -171,7 +188,8 @@ violation produces one `ERROR` record. Besides the schema, the rules refuse what
 repositories with one alias, a repository with the alias `configuration`, a `rights` entry or
 `directory.persons.repository` naming an unknown alias (the reserved alias `configuration` is known in a `rights` entry with the
 action `administer-categories`, and with no other; any other unknown alias stays invalid), `administer-configuration` in `rights`, an
-`application-version` that is missing or no version, a `${` in a string value, an `mcp.canonical-uri` that is
+`application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the
+application wrote completely (the violation names the key), a `${` in a string value, an `mcp.canonical-uri` that is
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
 `web.information-text` that names no file under `texts/`. Against the service-level settings: with the login provider
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
@@ -345,9 +363,21 @@ of AUN-AUTH-6; it is no violation.
 * A configuration whose `application-version` is newer than the running application's must not be applied, even
   when it is valid: the application applies the newest commit of `main` that was written by its own or an earlier
   version, is signed and is valid, and logs one `WARN` record naming the skipped version and the applied commit.
-* Every version of the application must apply a configuration written by an earlier version.
-* At the start the application must apply the newest commit of `main` that is signed, valid and not written by a
-  newer version, and log a record when that is not the head. An empty repository, or one whose commits are all
+* Every version of the application must apply a configuration written by an earlier version, and must migrate it to
+  its own: it applies the migration steps its release ships, in order, for each release step from the
+  `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
+  of each step as one signed commit (<<_migration>>).
+* A commit that a configuration administrator signed and that changes anything outside the configuration's path
+  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must not be applied: the application
+  skips only that commit, logs one `ERROR` record naming it, and goes on with the next valid commit on top of it. The
+  skipped commit itself is never applied and is never the applied configuration. A change it made inside the path is
+  part of the tree of the next valid commit and takes effect with that commit, exactly as if it had been made in that
+  commit; the whole resulting configuration of that commit is validated as above, so an in-path change that makes it
+  invalid leaves the last applied configuration in force, and one `ERROR` record names the commit. The content of the
+  skipped commit outside the path is part of no configuration the application reads (<<AUN-CONF-5>>).
+* At the start the application must apply the newest commit of `main` that is signed, valid, not written by a
+  newer version and, when a configuration administrator signed it, changes nothing outside the configuration's path,
+  and log a record when that is not the head. An empty repository, or one whose commits are all
   unsigned, invalid or written by a newer version, is the empty configuration; in the second case one `ERROR` record
   names the head and why no commit was applied, and a configuration administrator repairs it with a save in the
   editor (<<AUN-CONF-5>>).
@@ -358,6 +388,68 @@ The version rule is what makes a rollback of the application safe: the older ver
 configuration written by a version it knows, instead of applying a configuration whose keys it may read differently,
 and returns to the newer configuration by itself once the newer version runs again. Versions are compared by their
 numbers (major, minor, patch); a `-SNAPSHOT` version sorts before its release.
+
+[#_migration]
+=== Migration per Release Step
+
+Each release ships a migration step for every release step since the first release: a declarative description of the
+keys the step adds, with their defaults, and of the keys it renames or moves. Beside the steps it ships the defaults
+each of those releases wrote. A `-SNAPSHOT` build, whose defaults no release ships, records the defaults it wrote in
+the key `snapshot-defaults` of the configuration it writes (<<_audit_notary_yaml>>). A configuration written by any
+earlier release is therefore migrated to the running release, the steps applying in order from the
+`application-version` it records.
+
+* A step adds only what it introduces and never adds back an entry or a part an administrator switched off or removed.
+  It tells a removed entry from a new one by comparing the configuration with the base of the step: the defaults the
+  step's starting release wrote, or, for a configuration written by an `X-SNAPSHOT` build, the recorded
+  `snapshot-defaults`. An entry that is in the base but absent from the configuration was removed by an administrator
+  and stays off: the step does not add it back. An entry that is not in the base is new, and the step adds it with its
+  defaults.
+* A configuration written by an `X-SNAPSHOT` build that records no `snapshot-defaults` has the defaults release X
+  wrote as its base (see the bullets below). An entry that release X introduced and the SNAPSHOT never wrote is in that
+  base, so it counts as removed and is not added. This gap is accepted: a configuration administrator adds such an
+  entry in the editor or in the file.
+* A default a release step changes is merged three ways against the default the step's starting release wrote: a value
+  still equal to that default takes the new one; a value an administrator changed is kept, and the commit message of
+  the step names it ("kept; the release default changed to …").
+* Each step is one commit, signed with the commit-signing key, with `application-version` set to the version the step
+  leads to. The application computes the steps of the chain in memory, in order, and validates only the final result,
+  against the running release's own rules (its schema and the unknown-key rule, <<_validation>>); an intermediate
+  result is not validated, so a key that a later step of the chain removes does not make an earlier step fail. No
+  release ships the schemas of earlier releases: it ships its steps and the written defaults of each release. Only
+  when the final result is valid does the application write the commits, one per step. When it is invalid, no step
+  commit is written, the last applied configuration stays in force, and one `ERROR` record names the step that led to
+  the invalid result, or the chain.
+* If the application stops between two step commits, the head is an intermediate result. It is not validated, so it is
+  not refused for that reason. The application migrates it with the remaining steps of the chain, as for any
+  configuration written by an earlier version, and writes their commits. The last applied configuration stays in force
+  until the final result is valid. Redoing it is safe because a step adds only what the configuration does not already
+  hold, and renames or removes a key only when the old key is present.
+* The migration starts from the `application-version` the configuration records, and a commit of a configuration
+  administrator declares it (<<_second_writer>>). When an administrator commits on such an intermediate head and
+  records the running version, the migration finds no step to apply from it, and the steps in between are not applied.
+  The validation against the running release's own rules still refuses what a skipped step would have renamed or
+  removed: a key the release no longer knows is refused as unknown, and a missing required scalar setting is named
+  (<<_validation>>). What a skipped step would only have added, and a default it would have changed, stay as the
+  commit has them; the configuration administrator adds them in the editor or in the file.
+* When the running version is the `X-SNAPSHOT` that precedes release X, the step that leads to X is applied like the
+  steps before it, but its commit sets `application-version` to the running `X-SNAPSHOT` version, not to X, so that
+  the running build can apply its own result. The SNAPSHOT build records the defaults it wrote in `snapshot-defaults`
+  (<<_audit_notary_yaml>>), so that commit keeps the key; it is removed when release X applies its own step (below).
+* A `-SNAPSHOT` version is no release. A configuration that records `X-SNAPSHOT`, written by a build before the release
+  X, is migrated by release X's own step: the step that leads to X applies to it, followed by the steps from X to the
+  running release, so a key that X renames or removes is handled when the running release is X as well as when it is a
+  later one. Applying that step is safe although the SNAPSHOT already carries part of what X introduces, also when the
+  SNAPSHOT already applied that step (the bullet above): a step adds only what the configuration does not already hold,
+  renames or removes a key only when the old key is present, and never adds back an entry or a part an administrator
+  switched off or removed.
+* For a value an `X-SNAPSHOT` configuration was written with, the base of the three-way merge is the default the
+  SNAPSHOT recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
+  administrator changed is kept and named in the commit message. The step that leads to X removes
+  `snapshot-defaults` from the configuration it writes: after it, the recorded defaults are no longer needed as a base.
+* A step is read and compared as the one commit it is, and is not reverted: each step sets `application-version`, so a
+  revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
+  migration selects again. A correction is a further commit on top.
 
 Applying a configuration changes, from the next request or operation on: the served repositories (<<AUN-CONF-2>>);
 the rights, which are mapped again from the groups of every open session, and against which every event of an open
@@ -375,10 +467,29 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
 [#AUN-CONF-5]
 == AUN-CONF-5: Changing the Configuration
 
-* The application must be the only writer of the configuration repository, apart from the interim below; the MCP
-  server must have no tool that reads or changes it.
+* The configuration must have two writers: the application, through the editor of the web app, and a configuration
+  administrator who pushes commits signed with a key listed in `audit-notary.signing.allowed-signers`, only under the
+  configuration's path: `audit-notary.yaml`, `categories/<category>/` and `texts/` (<<_second_writer>>). The MCP server
+  must have no tool that reads or changes it.
+* Switching a module on must write the module's complete configuration: every module setting with its value, every
+  module part, and every entry of a list the module offers, each with its readable name beside its id. The same holds
+  for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
+  the configuration does not show; the library keys that are not configurable (`anchor.releases`,
+  `anchor.retry-interval`, `anchor.signed.max-clock-skew`) keep their library defaults, as the settings above state.
+* An entry that can be marked off may be removed and then means off or left out; the application's next write lists
+  it again, marked off. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the entries of
+  the lists and the parts that a module offers and its configuration marks off. Every other list of
+  `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
+  inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. Which
+  lists the file has is stated by its shape
+  (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
+  entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`
+  is no longer served (<<AUN-CONF-2>>). A scalar setting cannot be removed, and an unknown key is refused
+  (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
-* Every save must set `application-version` to the running application's version.
+* Every save must set `application-version` to the running application's version, and must carry `snapshot-defaults`
+  over unchanged from the applied configuration; only a `-SNAPSHOT` build writes or refreshes that key, so an editor
+  save never drops or rewrites it (<<_audit_notary_yaml>>).
 * A change must be validated as the whole resulting configuration (<<_validation>>) and saved only when it is valid,
   as a commit signed with the commit-signing key and carrying the author's pseudonym in its trailers
   (xref:authentication.adoc#AUN-AUTH-3[AUN-AUTH-3]), and must require step-up when step-up is enabled
@@ -394,11 +505,7 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
   the history.
 
-The editor is part of the web app (xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]). Until it is built, the
-configuration, the custom categories included, is written by hand: the operator adds a key of their own, with a
-validity period, to `audit-notary.signing.allowed-signers` and pushes commits signed with it, each setting
-`application-version` to the version of the application that will apply it; the key is removed from the allowed
-signers once the editor is built. This is the only exception to the application as the only writer.
+The editor is part of the web app (xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]).
 
 Provisionally (decided with the configuration editor, xref:rest-api.adoc#_configuration_shape[REST API Register, The
 Configuration, the Shape of the Form]): the editor reads and saves the file as a JSON value in which `rights` is a list of rows
@@ -406,6 +513,32 @@ Configuration, the Shape of the Form]): the editor reads and saves the file as a
 carries the head of `main` the editor read, an overtaken head is refused with the new head, the whole value is validated before
 the step-up is asked, and a rejected head or a head written by a newer version is saved on top of. `administer-categories` is
 listed in `rights` on the reserved alias `configuration`.
+
+[#_second_writer]
+=== The Second Writer
+
+A configuration administrator may change the configuration, the document categories included, without the editor: a
+key of their own is listed in `audit-notary.signing.allowed-signers`, and they push commits signed with it, each
+setting `application-version` to the version of the application that will apply it. Every such commit is verified and
+validated like the application's own (<<AUN-CONF-4>>). The configuration's path is exactly three entries of the
+configuration repository, the layout of <<_the_configuration_repository>>: `audit-notary.yaml`, `categories/<category>/`
+and `texts/`. The configuration may share its repository with other content, so the key is scoped to that path: a
+commit that changes anything else is skipped. The application logs one `ERROR` record naming it and applies the next valid
+commit on top of it. The skipped commit itself is never applied, but a change it made inside the path is part of the tree
+of the next valid commit and takes effect with that commit, exactly as if it had been made there; the key is scoped to
+that path, so such a change is within the scope the key grants, and it is validated with the whole configuration of that
+commit (<<AUN-CONF-4>>). The same holds for an unsigned or an invalid commit that is skipped (<<AUN-CONF-4>>): its
+changes inside the path are part of the tree of the next valid commit. A signature covers the whole tree of its commit,
+so the signer of that next commit answers for those changes as well; the one `ERROR` record names the skipped commit,
+so that the signer can see that it was skipped. Only the technical user and the configuration administrators can push
+to `main` of the configuration repository (xref:authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). The consequence is
+accepted: an unsigned change can come in under a signed commit that nobody examined, and the risk is limited to the
+people who may push already. Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
+enough, and the content of the skipped commit outside the path is part of no configuration the application reads.
+
+Scoping an allowed signer to a path is not a function of the library yet: its allowed signers hold no path
+(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
+Audit Notary has asked for it as a requirement of the library; until it is there, the scope is not enforced.
 
 [#_bootstrap_state]
 == State of the Bootstrap
