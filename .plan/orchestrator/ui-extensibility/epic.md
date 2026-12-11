@@ -569,6 +569,30 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   --transition running` does not stamp `plan_marshall_plan_id`, and `inbox write --target-plan` accepts only that id
   (not `PLAN-NN`), so a first write fell through to the epic queue and had to be archived; both running rows are now
   stamped (lesson `2026-12-11-13-001`).
+- 2026-12-11 — **PLAN-09 landed** (`plan-09-risk-draft-for-every-origin`, PR #141 merged as `dd2c0b3`; the landing
+  message carries `pr=#139`, the closed predecessor): see `landings/PLAN-09.md` for the reconciliation. Inbox drain of
+  the plan's ten messages (`plan-09-risk-draft-for-every-origin-001` to `-010`).
+  - **PLAN-09's nine candidate lessons** (`-001` to `-009`), each checked against the lessons store first (46
+    lessons): **promoted** — `002` → `2026-12-11-17-002` (`review_completeness` ends in a bare traceback), `003` →
+    `2026-12-11-17-003` (a build timeout is not a verdict; one log line per poll), `004` → `2026-12-11-17-004` (an
+    invocation-error build row stays in the verdict tie), `005` → `2026-12-11-17-005` (step docs miss the accepted call
+    forms), `006` → `2026-12-11-17-001` (twin mock handlers derive their inputs from schema and app), `008` →
+    `2026-12-11-17-006` (duplicate dispatch-boundary rows, none for finalize). **Folded** (dedup, no surface: lessons,
+    not specs) — `001` into `2026-12-11-07-002` (participation credit against the merged-head rule, second, and the
+    `re-review` refusal `review_on_record_done`); `007` into `2026-12-06-19-010` (the ~180 s foreground window, now with
+    the tier-decision remedy); `009` into `2026-12-06-19-008` (the inventory gap, fifth: scenario JSON, views, TS).
+    **Discarded** — none. The five plan-marshall lessons are filed with `--allow-foreign-store`, as before.
+  - **Proactive emit, same session** (parallelization scope 3, in flight 2 — PLAN-11 and PLAN-15 — so one slot free):
+    the one staged plan that passes all four admission tests is PLAN-12 (dependency PLAN-01 shipped; 0 blocking
+    verdicts; skills declared, `emit_allowed`; surface declarative). Its weighted overlap with the running PLAN-11 is
+    12.0 (design skill, `visual-design.adoc`, `web-app.adoc`, `web-app/README.adoc`, `components.test.ts`,
+    `shell.test.ts`, `DueView.svelte`, `due.test.ts`, `AssessmentSheet.svelte`, `sheets.test.ts`, the two message files)
+    and with PLAN-15 1.0. **Overlap prompt answered by the operator: hold PLAN-12 back until PLAN-11 lands.** Nothing
+    emitted. The `emit-state` verdict `outstanding_emit: true` for PLAN-12 is the prose of the 2026-12-11T09:09 line
+    ("PLAN-12 is also admitted and waits"), which the `emit-record:` reader takes for an emit; PLAN-12 was never emitted.
+    Every other staged plan is blocked: PLAN-02 (depends on PLAN-15 at running, PLAN-18 at staged), PLAN-14 and PLAN-18
+    (PLAN-15 at running), PLAN-16 (PLAN-03 at staged); PLAN-03, -05, -06, -07, -08, -17 and -19 read `dependency
+    declaration unreadable` (Open Defect above), and each waits on a plan that has not landed anyway.
 
 ## Open Defects
 
@@ -582,6 +606,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   **Recurred 2026-12-11** at PLAN-13's landing (`plan-13-user-name-links-profile-016.md`): `review_body_findings_total`
   and `review_body_findings_handled` `unknown` again (its thread count and Sonar count were measured, `0` and `0`; my
   re-read of Sonar is `undecidable` on a merged PR). Third landing in a row. (landings/PLAN-13.md)
+  **Recurred 2026-12-11** at PLAN-09's landing (`plan-09-risk-draft-for-every-origin-010.md`, `landing-check`
+  `complete: false`, `missing_keys`: `review_body_findings_total` and `review_body_findings_handled`, both `unknown`;
+  the thread count `0` and the Sonar count `0` were measured). Provider re-read: `review-gate` on #141 gives 0 threads, 0
+  and 0 review-body findings, and the Sonar read at PR 141 gives 0 open issues with the quality gate `OK`. Fourth landing
+  in a row. (landings/PLAN-09.md)
   **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
   with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
   no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
@@ -592,6 +621,15 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `2026-12-11-12-001` (filed; no plan staged). The entry stays open until plan-marshall sources the counts at emit time
   or the owner accepts the gap.
   - [keep: open_item — one producer gap across PLAN-04, PLAN-10 and PLAN-13; open until it is fixed or accepted]
+- **`corpus dependencies` reads seven specs as unreadable** (found 2026-12-11 at PLAN-09's emit): PLAN-03, -05, -06,
+  -07, -08, -17 and -19 answer `dependency declaration unreadable` and are sequenced as `indeterminate`, although their
+  `- Depends on:` bullets are well formed. The seven are exactly the seven whose `## Claim Labels` hold a verdict
+  stamped by `ui-extensibility/cleanup` with evidence beginning "depends on PLAN-…" (`evidence:.*depends on` counts 1 in
+  each of them and 0 in the eight that parse); the reader's attempt rule is the likely mechanism (lesson
+  `2026-12-11-18-001`, plan-marshall). Nothing was wrongly admitted: each of the seven waits on a plan that has not
+  landed. It becomes a wrong reason once those land. Workaround, only on the operator's word: re-stamp the seven
+  verdicts with evidence that does not open with the label words. (`corpus dependencies`, `plans/PLAN-19-…md:117`)
+  - [keep: open_item — a plan-marshall reader defect; open until the reader is fixed or the seven evidence texts are re-stamped]
 
 ## Watches
 
@@ -639,6 +677,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (lessons `2026-12-11-09-004`, `2026-12-06-19-010`). PLAN-09 and PLAN-15 face the same limits: at each landing, read
   whether the merged head was reviewed and record an operator exception as one; for a plan near the size of #133, ask
   at its outline whether to split it. (landings/PLAN-04.md, landings/PLAN-13.md)
+  **PLAN-09 (#141, 23 files) is the second operator exception** (2026-12-11): CodeRabbit reviewed `0a56b7d` and never
+  the merged head `32da711` (rate limited again; the guarded re-review refused with `review_on_record_done`, and the
+  barrier logged "clean" regardless — lesson `2026-12-11-07-002`, now with the re-review refusal). The operator waived
+  the rule ("land and finalize"). PLAN-15 (#135) is the one plan left that faces it: at its landing read whether its
+  merged head was reviewed. (landings/PLAN-09.md)
 - **PLAN-07 and PLAN-08 reuse the Combobox's multiple mode** (from PLAN-04's landing, L2-1 and L3-3): the component
   announces nothing itself — the caller says the end states (the count, nobody matches), as `PersonPicker` does
   (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
@@ -649,8 +692,10 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   accessibility and theming sweeps (`a11y-sweep.spec.js` changed) to CI after the merge, and no run on `main` was
   observed from here. Run `/e2e-sweep-findings` once a run on `fe2d086` exists, before PLAN-11 or PLAN-12 start on
   the same kit. PLAN-13 (#137, `31b463b`) left its sweeps to CI the same way, and its change reaches every view (the
-  top bar) and the shared `Avatar`, so read the run after `31b463b` too. (landings/PLAN-04.md, landings/PLAN-13.md)
-  - [keep: open_item — armed until a sweep run on `main` after #133 and #137 has been read]
+  top bar) and the shared `Avatar`, so read the run after `31b463b` too. PLAN-09 (#141, `dd2c0b3`) left its sweeps to CI
+  the same way and changed `RenderedHtml.svelte` (the report preview's tables), so read the run after `dd2c0b3` as well.
+  (landings/PLAN-04.md, landings/PLAN-13.md, landings/PLAN-09.md)
+  - [keep: open_item — armed until a sweep run on `main` after #133, #137 and #141 has been read]
 - **The account link's name and hover text** (from PLAN-13's landing, L3-1, L2-3): below 1024 px the account link is the
   avatar alone; its accessible name does not contain the initials, the native `title` is gone, and nothing draws
   `aria-current` for a sighted user. PLAN-11 (tooltips) has the avatar-only link in its re-grounded survey. A small fix
@@ -688,6 +733,16 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   text area, `isComposing`, the save key in a removal question — and PLAN-13's layout hand-over test).
   (landings/PLAN-01.md)
   - [keep: open_item — folded into PLAN-12's spec; closes when PLAN-12 ships]
+- **PLAN-09's two minors worth a word** (from PLAN-09's landing, L3-1 and L3-5): `web-mock/README.adoc:2656-2663` says an
+  origin "that has no key is drafted from the answers, not answered `422 REQUIRED`", while a blank origin (`?origin=`)
+  has no key either and does answer `422 REQUIRED` (`README.adoc:2294`) — the one CodeRabbit comment the lane left
+  unfixed, verified by reading; and in a five-column report-preview table the header "Reference" breaks as "Referenc/e"
+  at 320 and 390 px (`RenderedHtml.svelte:132`: the floor keeps a short word whole, not a nine-character one). Both are
+  minors and stay in the landing record; a fix plan, or a fold into a staged spec that already declares the file
+  (`web-mock/README.adoc` is on PLAN-14 and PLAN-19; the report preview is PLAN-19's), only on the operator's word. The
+  other six minors (twin disagreement on odd data, the consistency test's population-wide non-vacuity, the 320 px
+  test, the unnamed plan in `testing.adoc:237`) are in `landings/PLAN-09.md` only. (landings/PLAN-09.md)
+  - [keep: open_item — armed until the operator folds the two into a plan or accepts them]
 - Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
   only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
   (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).

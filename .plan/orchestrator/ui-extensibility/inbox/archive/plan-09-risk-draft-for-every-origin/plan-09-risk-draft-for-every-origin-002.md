@@ -1,0 +1,18 @@
+envelope_version=1
+sender_type=plan
+sender_id=plan-09-risk-draft-for-every-origin
+epic=ui-extensibility
+kind=candidate-lesson
+created=2026-12-11T17:08:27Z
+
+## Context
+
+Plan plan-09-risk-draft-for-every-origin, phase 6-finalize, after automatic-review re-fired at head 0a56b7d of PR 139 (2026-12-11T13:14:36Z). Script: plan-marshall:automatic-review:review_completeness (installed version 0.1.2266).
+
+## What happened
+
+The script exited 1 with `failure_kind=script_internal_failure`: an uncaught Python traceback from `main()` (line 3036, `rc: int = args.func(args)`, called from line 3041). The work log keeps only the truncated head of the traceback, so the raising frame and exception type are not recorded there; the full text should be in the script-execution log of this plan. The run then stopped before branch-cleanup on the reviewed-head question (see the separate candidate on review-on-record versus merged head), so the crash did not change the outcome, but the completeness verdict for that head came from the orchestrator's own reading and not from the script.
+
+## Lesson candidate
+
+`review_completeness` must not end in a bare traceback: any unexpected state (for example a rate-limited bot whose newest notice is a refusal, not a review) should return a structured `status: error` TOON with a named cause, so the caller can tell "could not evaluate" from "incomplete". Reproduce against PR 139 head 0a56b7d (CodeRabbit check "Review rate limited", earlier review on 85c342f) and add a regression test for that state.
