@@ -15,7 +15,7 @@ The owner (2026-12-08): "In general we need a lot more tooltip / mouseover for u
 have to use it."
 
 Today (`9a4ceb5`) the kit has no tooltip component; a few places use the native `title` attribute (the collapsed rail,
-`shell/NavRail.svelte:33`; the top bar's user, `shell/TopBar.svelte:78`). The maturity seal
+`shell/NavRail.svelte:33`; the top bar's user, `shell/TopBar.svelte:78` — since PLAN-13 (#137, `31b463b`) the user is one link to the own entry and its native `title` is removed, so the name of the account link, hidden below 1024 px, has no hover text and is a place for the survey of deliverable 3). The maturity seal
 (`components/MaturitySeal.svelte`) draws one lobe per practice as a link whose accessible name is
 "abbreviation, label" (`:236`, `:249`); the stream scores, the target and the score of each practice are shown only in
 the table view of the same sheet (`views/samm/AssessmentSheet.svelte:291-344`, the `samm.maturity.table` switch). A
@@ -101,7 +101,9 @@ icon or a figure — with a sensible, not exhaustive, set of tooltips added.
 ## Claim Labels
 
 - OBSERVED: no file under `web-app/src/lib` names a tooltip; `title` attributes are used in `NavRail.svelte:33` and
-  `TopBar.svelte:78` (read at `9a4ceb5`).
+  `TopBar.svelte:78` (read at `9a4ceb5`). Re-grounded 2026-12-11: the `TopBar.svelte` use is gone since PLAN-13 (`31b463b`,
+  `title` removed from the account link); the rail's use stands.
+  - verdict: contradicted | checked_at: 31b463b | by: ui-extensibility/analyze | rescoped: yes | evidence: TopBar.svelte at 31b463b:82-96 draws the user as a Link with aria-label and no title attribute; the NavRail.svelte:33 use is not touched. The spec text was corrected in the same act.
 - OBSERVED: `MaturitySeal.svelte` gives each lobe the accessible name `` `${practice.shortName}, ${practice.label}` ``
   (`:236`, `:249`) and has no description; `AssessmentSheet.svelte` switches between the seal and a table
   (`:45`, `:266-270`) and draws the table at `:291-344`.
