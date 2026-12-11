@@ -96,6 +96,7 @@ public final class MockEngine implements AutoCloseable {
     private static final String GET = "GET";
     private static final String POST = "POST";
     private static final String OUTCOME = "outcome";
+    private static final String ENTRIES = "entries";
     private static final String STATUS_ROUTE = GET + " " + API + "status";
     private static final String LOGIN_ROUTE = GET + " " + LOGIN_PATH;
     private static final String CALLBACK_ROUTE = GET + " " + CALLBACK_PATH;
@@ -535,7 +536,7 @@ public final class MockEngine implements AutoCloseable {
                         }
                         if (route.handler() == Handler.CATALOG_ENTRY) {
                             String id = match.captures().getOrDefault("id", "");
-                            for (var entry : route.body().path("entries")) {
+                            for (var entry : route.body().path(ENTRIES)) {
                                 if (id.equals(entry.path("id").asText())) {
                                     return Optional.of(entry);
                                 }
@@ -569,7 +570,7 @@ public final class MockEngine implements AutoCloseable {
     private MockResponse catalogEntry(MockRequest request, JsonNode data, String id) {
         String catalog = data.path("catalog").asText();
         JsonNode found = null;
-        for (var entry : data.path("entries")) {
+        for (var entry : data.path(ENTRIES)) {
             if (id.equals(entry.path("id").asText())) {
                 found = entry;
                 break;
@@ -619,7 +620,7 @@ public final class MockEngine implements AutoCloseable {
         scenario.rights().stream().filter(right -> right.actions().contains("read"))
                 .forEach(right -> readable.add(right.repository()));
         List<JsonNode> hits = new ArrayList<>();
-        index.path("entries").forEach(entry -> {
+        index.path(ENTRIES).forEach(entry -> {
             if (readable.contains(entry.path("repository").asText())
                     && (entry.path("title").asText().toLowerCase(Locale.ROOT).contains(needle)
                     || entry.path("id").asText().toLowerCase(Locale.ROOT).contains(needle))) {

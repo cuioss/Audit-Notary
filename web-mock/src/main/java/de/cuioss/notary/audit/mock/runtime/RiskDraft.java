@@ -59,6 +59,7 @@ final class RiskDraft {
     private static final String OUTCOME = "outcome";
     private static final String TEAM = "team";
     private static final String TITLE = "title";
+    private static final String ADDRESS = "address";
     private static final String OWNER = "/owner";
     private static final String TREATMENT = "/treatment";
 
@@ -149,7 +150,7 @@ final class RiskDraft {
         ObjectNode body = object();
         body.putObject("origin").put("ref", origin).put("kind", "samm-gap")
                 .put(TITLE, assessmentTitle + ", " + practiceName)
-                .put("address", "/samm/" + scopeId + "/" + assessment.path("id").asText() + "/" + practice);
+                .put(ADDRESS, "/samm/" + scopeId + "/" + assessment.path("id").asText() + "/" + practice);
         ObjectNode fields = body.putObject("fields");
         fields.put("/title", practiceName + " of the " + scopeTitle + " scope is below its target");
         fields.put("/description", "The released assessment " + assessmentTitle + " scores " + number(gap.path("score"))
@@ -241,7 +242,7 @@ final class RiskDraft {
         ObjectNode body = object();
         body.putObject("origin").put("ref", origin).put("kind", "threat")
                 .put(TITLE, read.path(TITLE).asText() + ": " + id)
-                .put("address", read.path("address").asText("/threat-models/" + service + "/" + read.path("model")
+                .put(ADDRESS, read.path(ADDRESS).asText("/threat-models/" + service + "/" + read.path("model")
                         .asText()));
         ObjectNode fields = body.putObject("fields");
         fields.put("/title", threat.path("name").asText());
@@ -261,7 +262,7 @@ final class RiskDraft {
         String entry = id.toLowerCase(Locale.ROOT);
         String title = answers.read("/api/v1/documents/isms-register/" + entry).map(read -> read.path(TITLE).asText(id))
                 .orElse(id);
-        return object().put("id", id).put("entry", entry).put(TITLE, title).put("address", "/isms/risks/" + entry);
+        return object().put("id", id).put("entry", entry).put(TITLE, title).put(ADDRESS, "/isms/risks/" + entry);
     }
 
     /** A number as the description writes it: no trailing zeros, no exponent ({@code 1.0} is {@code 1}). */
