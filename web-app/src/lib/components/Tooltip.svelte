@@ -1,0 +1,284 @@
+<script lang="ts" module>
+  /** The side of its trigger a tooltip stands on. */
+  export type TooltipSide = 'above' | 'below';
+
+  /** A box in viewport coordinates, as `getBoundingClientRect` measures it. */
+  export interface TooltipRect {
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  }
+
+  /** The room a tooltip keeps from the edge of the window, in CSS pixels. */
+  export const TOOLTIP_EDGE = 8;
+
+  /**
+   * Places a tooltip beside its trigger, inside the window: on the preferred side when it fits there, on the other side
+   * when only that one has room, and else on the side with more room; across, centred on the trigger and pushed back
+   * inside the window at either edge.
+   *
+   * @param anchor the trigger's box
+   * @param tip the tooltip's size
+   * @param viewport the window's size
+   * @param preferred the side to take when it fits
+   * @returns the tooltip's top-left corner in viewport coordinates and the side it stands on
+   */
+  export function placeTooltip(
+    anchor: TooltipRect,
+    tip: { width: number; height: number },
+    viewport: { width: number; height: number },
+    preferred: TooltipSide = 'above',
+  ): { top: number; left: number; side: TooltipSide } {
+    const roomAbove = anchor.top - TOOLTIP_EDGE;
+    const roomBelow = viewport.height - (anchor.top + anchor.height) - TOOLTIP_EDGE;
+    const fits = (side: TooltipSide) => (side === 'above' ? roomAbove : roomBelow) >= tip.height;
+    const other: TooltipSide = preferred === 'above' ? 'below' : 'above';
+    let side: TooltipSide;
+    if (fits(preferred)) side = preferred;
+    else if (fits(other)) side = other;
+    else side = roomAbove >= roomBelow ? 'above' : 'below';
+
+    let top = side === 'above' ? anchor.top - tip.height : anchor.top + anchor.height;
+    top = Math.max(TOOLTIP_EDGE, Math.min(top, viewport.height - TOOLTIP_EDGE - tip.height));
+
+    const centred = anchor.left + anchor.width / 2 - tip.width / 2;
+    const left = Math.max(
+      TOOLTIP_EDGE,
+      Math.min(centred, viewport.width - TOOLTIP_EDGE - tip.width),
+    );
+    return { top, left, side };
+  }
+</script>
+
+<script lang="ts">
+  import { tick, type Snippet } from 'svelte';
+  import { uniqueId } from './uniqueId';
+
+  /**
+   * The kit's tooltip: a short text that explains its trigger, shown while the pointer rests on the trigger or the
+   * keyboard focus stands on it.
+   *
+   * It meets WCAG 2.1 SC 1.4.13 Content on Hover or Focus (https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus):
+   * Escape dismisses it without moving the pointer or the focus; the pointer can move onto the tooltip without it
+   * closing (a transparent bridge joins it to its trigger); it stays until pointer and focus have both left or the
+   * person dismisses it. It is the WAI-ARIA `tooltip` role (https://www.w3.org/TR/wai-aria-1.2/#tooltip), and the
+   * trigger references it through `aria-describedby` (https://www.w3.org/TR/wai-aria-1.2/#aria-describedby): the
+   * text describes the trigger and is never its accessible name. A text that only repeats the trigger's name
+   * (`repeatsName`: an icon-only button, a collapsed rail entry) is no description, as it would be read twice: the
+   * trigger gets no reference and the tooltip is hidden from assistive technology.
+   *
+   * Two forms: it wraps its trigger (`children`, which receives the id to set as `aria-describedby`), or it explains an
+   * element it does not hold (`anchor` with a controlled `open`, for a trigger inside an SVG, where no HTML element can
+   * stand); then the caller wires the reference with `id`, follows the pointer and the focus, and hears of the pointer
+   * on the tooltip (`onhover`) and of Escape (`ondismiss`).
+   *
+   * It is placed by measuring the trigger and itself, on the preferred side when it fits, else on the other one, and
+   * kept inside the window down to 390 px; no positioning library. It has no motion of its own, and under forced colours
+   * its border stays in the system's text colour.
+   */
+  interface Props {
+    /** The text; a line break starts a new line. */
+    text: string;
+    /** Whether the text only repeats the trigger's accessible name. */
+    repeatsName?: boolean;
+    /** The side to take when it fits. */
+    side?: TooltipSide;
+    /** The id of the tooltip, for the trigger's `aria-describedby`. */
+    id?: string;
+    /** The wrapped trigger; it receives the id to set as `aria-describedby`, or `undefined` for a repeated name. */
+    children?: Snippet<[string | undefined]>;
+    /** An element the tooltip explains without holding it; with it, `open` is controlled by the caller. */
+    anchor?: Element | null;
+    /** Whether the tooltip of an `anchor` shows. */
+    open?: boolean;
+    /** Hears whether the pointer is on the tooltip of an `anchor`, so the caller keeps it open there. */
+    onhover?: (inside: boolean) => void;
+    /** Hears that Escape dismissed the tooltip of an `anchor`. */
+    ondismiss?: () => void;
+    /** A test id. */
+    testId?: string;
+  }
+
+  let {
+    text,
+    repeatsName = false,
+    side = 'above',
+    id = uniqueId('tooltip'),
+    children,
+    anchor = null,
+    open = false,
+    onhover,
+    ondismiss,
+    testId,
+  }: Props = $props();
+
+  let tip: HTMLSpanElement | undefined;
+
+  // The wrapped form follows pointer and focus itself; a dismissal holds until both have left.
+  let pointerIn = $state(false);
+  let focusIn = $state(false);
+  let dismissed = $state(false);
+
+  let external = $derived(anchor !== null);
+  let shown = $derived(external ? open : (pointerIn || focusIn) && !dismissed);
+
+  let placement: { top: number; left: number; side: TooltipSide } | null = $state(null);
+
+  /** Measures trigger and tooltip and places the tooltip; it stays invisible until placed. */
+  function place(): void {
+    if (!tip) return;
+    // The wrapped trigger is the first element of the wrapper, which holds the tooltip as well.
+    const target = external ? anchor : (tip.parentElement?.firstElementChild ?? null);
+    if (!target) return;
+    const box = tip.getBoundingClientRect();
+    placement = placeTooltip(
+      target.getBoundingClientRect(),
+      { width: box.width, height: box.height },
+      {
+        width: document.documentElement.clientWidth || window.innerWidth,
+        height: window.innerHeight,
+      },
+      side,
+    );
+  }
+
+  $effect(() => {
+    if (!shown) {
+      placement = null;
+      return;
+    }
+    // Read the anchor so that a tooltip that moves to another trigger is placed again.
+    void anchor;
+    void text;
+    tick().then(place);
+  });
+
+  function settle(): void {
+    if (!pointerIn && !focusIn) dismissed = false;
+  }
+
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || !shown) return;
+    if (external) ondismiss?.();
+    else dismissed = true;
+  }
+
+  function reposition(): void {
+    if (shown) place();
+  }
+</script>
+
+<svelte:window {onkeydown} onresize={reposition} onscrollcapture={reposition} />
+
+{#snippet bubble()}
+  <span
+    bind:this={tip}
+    {id}
+    class={[
+      'tooltip',
+      placement === null ? 'tooltip--measuring' : `tooltip--${placement.side}`,
+    ]}
+    role="tooltip"
+    aria-hidden={repeatsName ? 'true' : undefined}
+    hidden={!shown}
+    data-testid={testId}
+    style:--tooltip-top={placement ? `${placement.top}px` : undefined}
+    style:--tooltip-left={placement ? `${placement.left}px` : undefined}
+    onpointerenter={() => {
+      if (external) onhover?.(true);
+    }}
+    onpointerleave={() => {
+      if (external) onhover?.(false);
+    }}
+  >
+    <span class="tooltip__box">{text}</span>
+  </span>
+{/snippet}
+
+{#if external}
+  {@render bubble()}
+{:else}
+  <span
+    class="tooltip-trigger"
+    role="presentation"
+    onpointerenter={() => {
+      pointerIn = true;
+    }}
+    onpointerleave={() => {
+      pointerIn = false;
+      settle();
+    }}
+    onfocusin={() => {
+      focusIn = true;
+    }}
+    onfocusout={(event) => {
+      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      focusIn = false;
+      settle();
+    }}
+  >
+    {@render children?.(repeatsName ? undefined : id)}
+    {@render bubble()}
+  </span>
+{/if}
+
+<style>
+  .tooltip-trigger {
+    display: inline-flex;
+    max-inline-size: 100%;
+  }
+
+  .tooltip {
+    display: block;
+    position: fixed;
+    inset-block-start: var(--tooltip-top, 0);
+    inset-inline-start: var(--tooltip-left, 0);
+    z-index: var(--layer-menu);
+    /* The transparent bridge on the trigger's side: the pointer crosses it onto the tooltip without leaving it. */
+    padding-block: var(--space-1);
+    max-inline-size: min(20rem, calc(100vw - 2 * var(--space-2)));
+    inline-size: max-content;
+  }
+
+  .tooltip[hidden] {
+    display: none;
+  }
+
+  /* Measured with the bridge on one side only, so it is as high as it will be placed. */
+  .tooltip--measuring {
+    visibility: hidden;
+    padding-block-start: 0;
+  }
+
+  .tooltip--above {
+    padding-block-start: 0;
+  }
+
+  .tooltip--below {
+    padding-block-end: 0;
+  }
+
+  .tooltip__box {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-raised);
+    box-shadow: var(--shadow-2);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+    line-height: var(--line-height-sm);
+    text-align: start;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  @media (forced-colors: active) {
+    .tooltip__box {
+      border-color: CanvasText;
+    }
+  }
+</style>

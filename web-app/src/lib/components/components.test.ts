@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { parse } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -27,6 +28,7 @@ import Notice from './Notice.svelte';
 import Select from './Select.svelte';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
+import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
 
 /**
  * The directories of the kit below `src/lib`, as the design concept names them (_The kit_; `src/styles/` holds no
@@ -292,6 +294,169 @@ describe('IconButton', () => {
       'aria-pressed',
       'true',
     );
+  });
+});
+
+/**
+ * The kit's tooltip (WCAG 2.1 SC 1.4.13): it opens on hover and on focus, Escape dismisses it without moving the focus,
+ * the pointer can rest on it, and it describes its trigger without naming it.
+ */
+describe('Tooltip', () => {
+  /**
+   * @param name the trigger's accessible name (test data)
+   * @returns a trigger that sets the id it receives as its `aria-describedby`
+   */
+  const trigger = (name: string) =>
+    createRawSnippet((describedBy: () => string | undefined) => ({
+      render: () => {
+        const id = describedBy();
+        const reference = id ? ` aria-describedby="${id}"` : '';
+        return `<button type="button" aria-label="${name}"${reference}>${name.charAt(0)}</button>`;
+      },
+    }));
+
+  const TEXT = 'Kept in the archive since 2024';
+
+  function renderTip(props: Record<string, unknown> = {}) {
+    const view = render(Tooltip, { text: TEXT, children: trigger('Archive'), ...props });
+    const button = screen.getByRole('button', { name: 'Archive' });
+    const wrapper = view.container.querySelector('.tooltip-trigger') as HTMLElement;
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    return { button, wrapper, tip };
+  }
+
+  it('stays closed until the pointer or the focus comes to its trigger', () => {
+    const { tip } = renderTip();
+    expect(tip).toHaveAttribute('hidden');
+    expect(tip).toHaveTextContent(TEXT);
+  });
+
+  it('opens while the pointer rests on its trigger and closes when it leaves', async () => {
+    const { wrapper, tip } = renderTip();
+    await fireEvent.pointerEnter(wrapper);
+    expect(tip).not.toHaveAttribute('hidden');
+    await fireEvent.pointerLeave(wrapper);
+    expect(tip).toHaveAttribute('hidden');
+  });
+
+  it('opens while the keyboard focus stands on its trigger and closes when it leaves', async () => {
+    const { button, tip } = renderTip();
+    button.focus();
+    await fireEvent.focusIn(button);
+    expect(tip).not.toHaveAttribute('hidden');
+    button.blur();
+    await fireEvent.focusOut(button, { relatedTarget: null });
+    expect(tip).toHaveAttribute('hidden');
+  });
+
+  it('closes on Escape and leaves the focus on its trigger, until the focus comes back', async () => {
+    const { button, tip } = renderTip();
+    button.focus();
+    await fireEvent.focusIn(button);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tip).toHaveAttribute('hidden');
+    expect(document.activeElement).toBe(button);
+    // A dismissal holds while the focus stays; it ends once pointer and focus have left.
+    await fireEvent.focusOut(button, { relatedTarget: null });
+    await fireEvent.focusIn(button);
+    expect(tip).not.toHaveAttribute('hidden');
+  });
+
+  it('stays open while the pointer moves from its trigger onto it', async () => {
+    const { wrapper, tip } = renderTip();
+    await fireEvent.pointerEnter(wrapper);
+    // The tooltip stands inside the trigger's wrapper: the pointer on it has not left the wrapper.
+    expect(wrapper.contains(tip)).toBe(true);
+    await fireEvent.pointerEnter(tip);
+    expect(tip).not.toHaveAttribute('hidden');
+  });
+
+  it('describes its trigger by its id and leaves the accessible name alone', () => {
+    const { button, tip } = renderTip();
+    expect(tip.id).not.toBe('');
+    expect(button).toHaveAttribute('aria-describedby', tip.id);
+    expect(button).toHaveAccessibleName('Archive');
+    expect(button).toHaveAccessibleDescription(TEXT);
+  });
+
+  it('gives a text that only repeats the name no reference and hides it from assistive technology', () => {
+    const { button, tip } = renderTip({ text: 'Archive', repeatsName: true });
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(button).toHaveAccessibleName('Archive');
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows for an anchor it does not hold as the caller says, and reports the pointer and Escape', async () => {
+    const anchor = document.createElement('span');
+    document.body.append(anchor);
+    const onhover = vi.fn();
+    const ondismiss = vi.fn();
+    // `anchor` is also an option of `render`, so the props stand under `props`.
+    const { rerender } = render(Tooltip, {
+      props: { text: TEXT, anchor, open: false, id: 'tip-of-anchor', onhover, ondismiss },
+    });
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    expect(tip.id).toBe('tip-of-anchor');
+    expect(tip).toHaveAttribute('hidden');
+    await rerender({ open: true });
+    expect(tip).not.toHaveAttribute('hidden');
+    await fireEvent.pointerEnter(tip);
+    expect(onhover).toHaveBeenLastCalledWith(true);
+    await fireEvent.pointerLeave(tip);
+    expect(onhover).toHaveBeenLastCalledWith(false);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(ondismiss).toHaveBeenCalledTimes(1);
+    anchor.remove();
+  });
+
+  describe('placement in a phone window of 390 by 844 pixels', () => {
+    const PHONE = { width: 390, height: 844 };
+    const TIP = { width: 240, height: 64 };
+
+    /** @returns whether the placed tooltip stands inside the window, its edge kept */
+    const inside = (place: { top: number; left: number }, tip = TIP) =>
+      place.left >= TOOLTIP_EDGE &&
+      place.left + tip.width <= PHONE.width - TOOLTIP_EDGE &&
+      place.top >= TOOLTIP_EDGE &&
+      place.top + tip.height <= PHONE.height - TOOLTIP_EDGE;
+
+    it('stands above a trigger at the right and bottom edges and is pushed back inside', () => {
+      const place = placeTooltip({ top: 810, left: 362, width: 24, height: 24 }, TIP, PHONE);
+      expect(place.side).toBe('above');
+      expect(place.top).toBe(810 - TIP.height);
+      expect(place.left).toBe(PHONE.width - TOOLTIP_EDGE - TIP.width);
+      expect(inside(place)).toBe(true);
+    });
+
+    it('flips below a trigger at the top edge, and above one at the bottom edge when below is preferred', () => {
+      const below = placeTooltip({ top: 10, left: 4, width: 24, height: 24 }, TIP, PHONE);
+      expect(below.side).toBe('below');
+      expect(below.top).toBe(34);
+      expect(below.left).toBe(TOOLTIP_EDGE);
+      expect(inside(below)).toBe(true);
+      const above = placeTooltip(
+        { top: 800, left: 180, width: 24, height: 24 },
+        TIP,
+        PHONE,
+        'below',
+      );
+      expect(above.side).toBe('above');
+      expect(inside(above)).toBe(true);
+    });
+
+    it('takes the side with more room and stays inside when neither side fits', () => {
+      const tall = { width: 240, height: 600 };
+      const place = placeTooltip({ top: 300, left: 180, width: 24, height: 24 }, tall, PHONE);
+      expect(place.side).toBe('below');
+      expect(inside(place, tall)).toBe(true);
+    });
+  });
+
+  it('has no motion of its own and keeps its border under forced colours', () => {
+    expect(styleOf('components/Tooltip.svelte')).not.toMatch(/transition|animation/);
+    expect(
+      declarationsOf('components/Tooltip.svelte', '.tooltip__box', '@media (forced-colors: active)'),
+    ).toEqual({ 'border-color': 'CanvasText' });
   });
 });
 
