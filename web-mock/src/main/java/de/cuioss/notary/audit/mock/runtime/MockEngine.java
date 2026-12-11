@@ -381,7 +381,6 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-<<<<<<< HEAD
      * {@code GET /api/v1/directory/persons?q=<text>&team=<id>} over its data file
      * {@code {"teams": [{"id", "parent", "retired"}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of
      * the request): {@code q} keeps the persons whose name contains the text or whose initials start with it, upper
