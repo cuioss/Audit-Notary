@@ -89,6 +89,12 @@
     /** The wrapped trigger; it receives the id to set as `aria-describedby`, or `undefined` for a repeated name. */
     children?: Snippet<[string | undefined]>;
     /**
+     * Whether a wrapped tooltip also shows while the keyboard focus stands on the nearest focusable element that holds
+     * the trigger (the row link around a figure that cannot take the focus itself). Off by default; a trigger with no
+     * such element is unchanged.
+     */
+    followFocus?: boolean;
+    /**
      * The element a tooltip without `children` explains, or a getter of it, for an element bound after the tooltip is
      * drawn; such a tooltip shows as `open` says.
      */
@@ -109,6 +115,7 @@
     side = 'above',
     id = uniqueId('tooltip'),
     children,
+    followFocus = false,
     anchor = null,
     open = false,
     onhover,
@@ -124,11 +131,56 @@
   // The wrapped form follows pointer and focus itself; a dismissal holds until both have left.
   let pointerIn = $state(false);
   let focusIn = $state(false);
+  // The focus on the element that holds the trigger (`followFocus`), which is not the trigger's own focus.
+  let holderIn = $state(false);
   let dismissed = $state(false);
+  let wrapper: HTMLSpanElement | undefined;
 
   // Without a wrapped trigger the tooltip explains an anchor, and the caller says when it shows.
   let external = $derived(children === undefined);
-  let shown = $derived(external ? open : (pointerIn || focusIn) && !dismissed);
+  let shown = $derived(external ? open : (pointerIn || focusIn || holderIn) && !dismissed);
+
+  // A focusable element that can hold the trigger: a link, a control, or an element made focusable.
+  const FOCUSABLE = [
+    'a[href]',
+    'button',
+    'input',
+    'select',
+    'textarea',
+    'summary',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(', ');
+
+  /** Whether the holder shows a focus ring: the keyboard put it there, not a click (a browser without the selector says yes). */
+  function focusedByKeyboard(holder: Element): boolean {
+    try {
+      return holder.matches(':focus-visible');
+    } catch {
+      return true;
+    }
+  }
+
+  $effect(() => {
+    if (!followFocus || external || !wrapper) return;
+    // The wrapper's parent and up: the wrapper itself holds the trigger and is no focus target.
+    const holder = wrapper.parentElement?.closest(FOCUSABLE);
+    if (!holder) return;
+    // `focus` and `blur` do not bubble: only the holder itself counts, not a focusable inside it.
+    const onfocus = () => {
+      holderIn = focusedByKeyboard(holder);
+    };
+    const onblur = () => {
+      holderIn = false;
+      settle();
+    };
+    holder.addEventListener('focus', onfocus);
+    holder.addEventListener('blur', onblur);
+    return () => {
+      holder.removeEventListener('focus', onfocus);
+      holder.removeEventListener('blur', onblur);
+      holderIn = false;
+    };
+  });
 
   let placement: { top: number; left: number; side: TooltipSide } | null = $state(null);
 
@@ -164,7 +216,7 @@
   });
 
   function settle(): void {
-    if (!pointerIn && !focusIn) dismissed = false;
+    if (!pointerIn && !focusIn && !holderIn) dismissed = false;
   }
 
   /**
@@ -219,6 +271,7 @@
   {@render bubble()}
 {:else}
   <span
+    bind:this={wrapper}
     class="tooltip-trigger"
     role="presentation"
     onpointerenter={() => {

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
@@ -476,6 +476,55 @@ describe('ScoreMeter', () => {
       ),
     ).toBe('100%');
     expect(container.querySelector('.meter__target')).toBeNull();
+  });
+});
+
+describe('ScoreMeter inside a row link (WCAG 2.1 SC 1.4.13)', () => {
+  const props = { value: 1.5, target: 2, text: '1.5', label: '1.5 of 3, target 2' };
+
+  it('shows its basis while the keyboard focus is on the link around it, and not as a description', async () => {
+    const link = document.createElement('a');
+    link.href = '/practice';
+    document.body.append(link);
+    try {
+      // `target` is also an option of `render`: the props go under `props`.
+      render(ScoreMeter, { target: link, props });
+      const meter = screen.getByRole('img', { name: props.label });
+      const tip = screen.getByRole('tooltip', { hidden: true });
+      expect(tip).not.toBeVisible();
+
+      link.focus();
+      await tick();
+      expect(tip).toBeVisible();
+      expect(tip).toHaveTextContent(props.label);
+      // The tooltip still repeats the name: hidden from assistive technology, no reference, the meter not focusable.
+      expect(tip).toHaveAttribute('aria-hidden', 'true');
+      expect(meter).not.toHaveAttribute('aria-describedby');
+      expect(meter).not.toHaveAttribute('tabindex');
+
+      await fireEvent.keyDown(link, { key: 'Escape' });
+      expect(tip).not.toBeVisible();
+      expect(document.activeElement).toBe(link);
+
+      link.blur();
+      await tick();
+      link.focus();
+      await tick();
+      expect(tip).toBeVisible();
+      link.blur();
+      await tick();
+      expect(tip).not.toBeVisible();
+    } finally {
+      link.remove();
+    }
+  });
+
+  it('never opens on focus where it stands outside every focusable element', async () => {
+    render(ScoreMeter, { props });
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    document.body.focus();
+    await tick();
+    expect(tip).not.toBeVisible();
   });
 });
 

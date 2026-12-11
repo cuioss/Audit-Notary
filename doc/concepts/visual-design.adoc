@@ -657,6 +657,12 @@ its trigger and when the keyboard focus stands on it; Escape dismisses it withou
 between the two (hoverable); and it stays until both pointer and focus have left or the person dismissed it (persistent).
 A dismissed tooltip shows again once pointer and focus have left and come back.
 
+A figure that stands inside a row link, such as the `ScoreMeter`, cannot take the focus itself: a focusable element inside a
+link is not allowed, and the figure is already visible text with its basis as the accessible name. The tooltip of such a
+trigger shows while the keyboard focus is on the link around it (`followFocus`), so the person who tabs through the rows
+sees the basis that the person with a pointer sees; it closes when the focus leaves the link, and Escape dismisses it as
+every tooltip. A click that focuses the link does not open it, as no focus ring shows then (`:focus-visible`).
+
 *For assistive technology* the tooltip is the WAI-ARIA `tooltip` role
 (link:https://www.w3.org/TR/wai-aria-1.2/#tooltip[WAI-ARIA 1.2, tooltip role]), and the trigger references it through
 `aria-describedby` (link:https://www.w3.org/TR/wai-aria-1.2/#aria-describedby[WAI-ARIA 1.2, `aria-describedby`]): its text

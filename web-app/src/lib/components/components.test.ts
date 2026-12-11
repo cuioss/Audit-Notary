@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { parse } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -396,6 +396,79 @@ describe('Tooltip', () => {
     } finally {
       document.body.removeEventListener('keydown', dialogLevel);
     }
+  });
+
+  describe('on the focus of the element that holds its trigger (followFocus)', () => {
+    /** A figure that cannot take the focus itself, as the meter inside a row link. */
+    const figure = createRawSnippet(() => ({ render: () => '<span>Figure</span>' }));
+
+    /**
+     * @param props the props of the tooltip besides its text and its trigger
+     * @returns the link that holds the tooltip, the tooltip and a way to take the link away again
+     */
+    function renderInLink(props: Record<string, unknown> = {}) {
+      const link = document.createElement('a');
+      link.href = '/row';
+      document.body.append(link);
+      // `target` is an option of `render`, not a prop: the link is where the tooltip is mounted.
+      render(Tooltip, { target: link, props: { text: TEXT, children: figure, ...props } });
+      const tip = screen.getByRole('tooltip', { hidden: true });
+      return { link, tip };
+    }
+
+    it('opens while the keyboard focus stands on the holder and closes when it leaves', async () => {
+      const { link, tip } = renderInLink({ followFocus: true });
+      try {
+        expect(tip).toHaveAttribute('hidden');
+        link.focus();
+        await tick();
+        expect(tip).not.toHaveAttribute('hidden');
+        link.blur();
+        await tick();
+        expect(tip).toHaveAttribute('hidden');
+      } finally {
+        link.remove();
+      }
+    });
+
+    it('closes on Escape, leaves the focus on the holder and returns once the focus comes back', async () => {
+      const { link, tip } = renderInLink({ followFocus: true });
+      try {
+        link.focus();
+        await tick();
+        const reachedDefault = await fireEvent.keyDown(link, { key: 'Escape', cancelable: true });
+        expect(reachedDefault).toBe(false);
+        expect(tip).toHaveAttribute('hidden');
+        expect(document.activeElement).toBe(link);
+        link.blur();
+        await tick();
+        link.focus();
+        await tick();
+        expect(tip).not.toHaveAttribute('hidden');
+      } finally {
+        link.remove();
+      }
+    });
+
+    it('stays closed on the focus of the holder unless it asks to follow it', async () => {
+      const { link, tip } = renderInLink();
+      try {
+        link.focus();
+        await tick();
+        expect(tip).toHaveAttribute('hidden');
+      } finally {
+        link.remove();
+      }
+    });
+
+    it('is unchanged where no focusable element holds its trigger', async () => {
+      const { wrapper, tip } = renderTip({ followFocus: true });
+      expect(tip).toHaveAttribute('hidden');
+      await fireEvent.pointerEnter(wrapper);
+      expect(tip).not.toHaveAttribute('hidden');
+      await fireEvent.pointerLeave(wrapper);
+      expect(tip).toHaveAttribute('hidden');
+    });
   });
 
   it('stays open while the pointer moves from its trigger onto it', async () => {
