@@ -228,7 +228,7 @@
   {/if}
   {#if !loaded}
     <p class="profile__loading">{$t('common.loading')}</p>
-  {:else if readFailure && entry === null}
+  {:else if readFailure}
     <div data-testid="profile-read-failed">
       <Notice tone="danger" title={$t(readFailure)} live>
         {#snippet actions()}
