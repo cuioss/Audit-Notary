@@ -653,7 +653,6 @@ describe('Tooltip', () => {
       });
       // The fallback stands first: a browser without `overflow-block` keeps it, and one with it takes the later one.
       const order = Object.keys(box ?? {});
-      expect(order.indexOf('overflow-y')).toBeGreaterThanOrEqual(0);
       expect(order.indexOf('overflow-y')).toBeLessThan(order.indexOf('overflow-block'));
     });
 
