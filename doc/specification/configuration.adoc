@@ -79,6 +79,15 @@ Validated against `schema/audit-notary.schema.json` (bundled). Top-level keys:
 |The version of the application that saved this configuration, written by the application on every save and not
 editable in the editor (<<AUN-CONF-4>>, <<AUN-CONF-5>>)
 
+|`snapshot-defaults`
+|no
+|The defaults a `-SNAPSHOT` build wrote: a flat map from the key path, or the id of a list entry, to the default value
+that build wrote. The application writes or refreshes it only when the running version is a `-SNAPSHOT`, and copies it
+unchanged from the applied configuration on every other save. Like `application-version` it is read-only and not part
+of the editor's value (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the
+Form]). The migration step that leads to the release the SNAPSHOT precedes removes it (<<_migration>>). The name and
+the shape are a design detail chosen in this specification, not a value the owner specified
+
 |`repositories`
 |no
 |List of the document repositories (<<AUN-CONF-2>>); empty or absent, the application serves no documents
@@ -149,7 +158,10 @@ xref:directory.adoc#AUN-DIR-6[AUN-DIR-6])
 |===
 
 The schema requires no key but `application-version`; a repository without any commit is the empty configuration of a
-new installation (<<AUN-CONF-4>>). A value that depends on the deployment is a service-level setting, so the file has no placeholders;
+new installation (<<AUN-CONF-4>>). It allows `snapshot-defaults` as an optional object whose values are scalars, lists
+or maps, so the key is no unknown key. A configuration that a release build wrote and that still carries the key is
+not invalid: the key is stale, and the next migration step or save leaves it as <<_migration>> and <<AUN-CONF-5>>
+state. A value that depends on the deployment is a service-level setting, so the file has no placeholders;
 `${` in a string value is a violation, so that a placeholder never passes as a literal value.
 
 The library settings of https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#store-configuration[`git-store`, Configuration] come
@@ -382,11 +394,21 @@ numbers (major, minor, patch); a `-SNAPSHOT` version sorts before its release.
 
 Each release ships a migration step for every release step since the first release: a declarative description of the
 keys the step adds, with their defaults, and of the keys it renames or moves. Beside the steps it ships the defaults
-each of those releases wrote. A `-SNAPSHOT` build, whose defaults no release ships, records the defaults it wrote in the
-same form with the configuration it writes, beside `application-version`. A configuration written by any earlier release is therefore migrated to the running
-release, the steps applying in order from the `application-version` it records.
+each of those releases wrote. A `-SNAPSHOT` build, whose defaults no release ships, records the defaults it wrote in
+the key `snapshot-defaults` of the configuration it writes (<<_audit_notary_yaml>>). A configuration written by any
+earlier release is therefore migrated to the running release, the steps applying in order from the
+`application-version` it records.
 
 * A step adds only what it introduces and never adds back an entry or a part an administrator switched off or removed.
+  It tells a removed entry from a new one by comparing the configuration with the base of the step: the defaults the
+  step's starting release wrote, or, for a configuration written by an `X-SNAPSHOT` build, the recorded
+  `snapshot-defaults`. An entry that is in the base but absent from the configuration was removed by an administrator
+  and stays off: the step does not add it back. An entry that is not in the base is new, and the step adds it with its
+  defaults.
+* A configuration written by an `X-SNAPSHOT` build that records no `snapshot-defaults` has the defaults release X
+  wrote as its base (see the bullets below). An entry that release X introduced and the SNAPSHOT never wrote is in that
+  base, so it counts as removed and is not added. This gap is accepted: a configuration administrator adds such an
+  entry in the editor or in the file.
 * A default a release step changes is merged three ways against the default the step's starting release wrote: a value
   still equal to that default takes the new one; a value an administrator changed is kept, and the commit message of
   the step names it ("kept; the release default changed to …").
@@ -402,7 +424,8 @@ release, the steps applying in order from the `application-version` it records.
 * For a value an `X-SNAPSHOT` configuration was written with, the base of the three-way merge is the default the
   SNAPSHOT recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
   administrator changed is kept and named in the commit message. When the configuration records no SNAPSHOT defaults,
-  the defaults release X wrote are the base.
+  the defaults release X wrote are the base. The step that leads to X removes `snapshot-defaults` from the
+  configuration it writes: after it, the recorded defaults are no longer needed as a base.
 * A step is read and compared as the one commit it is, and is not reverted: each step sets `application-version`, so a
   revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
   migration selects again. A correction is a further commit on top.
@@ -435,7 +458,9 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
 * An entry of a list or of a set of parts may be removed and then means off or left out; the application's next write
   lists it again, marked off. A scalar setting cannot be removed, and an unknown key is refused (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
-* Every save must set `application-version` to the running application's version.
+* Every save must set `application-version` to the running application's version, and must carry `snapshot-defaults`
+  over unchanged from the applied configuration; only a `-SNAPSHOT` build writes or refreshes that key, so an editor
+  save never drops or rewrites it (<<_audit_notary_yaml>>).
 * A change must be validated as the whole resulting configuration (<<_validation>>) and saved only when it is valid,
   as a commit signed with the commit-signing key and carrying the author's pseudonym in its trailers
   (xref:authentication.adoc#AUN-AUTH-3[AUN-AUTH-3]), and must require step-up when step-up is enabled

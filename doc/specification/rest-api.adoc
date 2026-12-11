@@ -1182,8 +1182,8 @@ history; `422 UNREADABLE` for a commit that cannot be read as a configuration; `
 |`{"head", "value", "password"}`: `head` is the commit the editor read as the head of `main` (`null` when there was none),
 `value` the whole configuration in the editing shape; with step-up by password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at", "applicationVersion"}`: the whole configuration validated, saved as a commit
-signed with the commit-signing key and applied; the application sets `application-version` itself
-(<<_configuration_save>>)
+signed with the commit-signing key and applied; the application sets `application-version` itself and carries
+`snapshot-defaults` over from the applied configuration (<<_configuration_save>>)
 |`409 OVERTAKEN` with `head`; `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
 `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `409 NO_CHANGES`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5],
@@ -5738,9 +5738,12 @@ The configuration is the file `audit-notary.yaml` (AUN-CONF-1), validated as a w
 `{repository, actions}`, and the form kit has no map, so the editing shape is a list of rows, *one row per group and
 repository*: `{"group", "repository", "actions"}`. The server converts in both directions; the order of the rows is the
 order of the file. `application-version` is not part of the value: it is read-only and the application sets it to the running
-version at every save (AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
+version at every save (AUN-CONF-5). `snapshot-defaults`, the defaults a `-SNAPSHOT` build recorded (AUN-CONF-1), is not part
+of the value either: it is read-only, and the server carries it over unchanged from the applied configuration at every save
+(AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
 `save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`; no key is required and no other key is allowed (every object of
-the schema has `additionalProperties` `false`, so `application-version` and a misspelled key are refused with `UNKNOWN_PROPERTY`).
+the schema has `additionalProperties` `false`, so `application-version`, `snapshot-defaults` and a misspelled key are refused
+with `UNKNOWN_PROPERTY`).
 A period is the shape of ISO 8601 with at least one amount after `P` and after `T`; zero and size are the server's
 (`PERIOD`, <<_configuration_codes>>).
 
@@ -8029,7 +8032,8 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   administrator switches it on.
 
 . *The configuration is edited in a shape of rows.* The form kit has no map, so `rights` of the editing shape is one row per group
-  and repository; the server converts it to the map of the file. `application-version` is not part of the value. The schema of
+  and repository; the server converts it to the map of the file. `application-version` and `snapshot-defaults` are not part of
+  the value: the server sets the one and carries the other over at every save. The schema of
   the form comes with the read, generated every time, so that `categories[].id` and `exclude-kinds` offer the categories and
   document types that exist; the labels are `category.configuration.audit-notary.field.<path>`. Every section of AUN-CONF-1 is
   in it, and no key is required.

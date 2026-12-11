@@ -127,12 +127,17 @@ adapted").
   settings in `audit-notary.yaml`.
 * *Reconfiguring* is adapting a value or removing an entry, in the web app's editor or in the file.
 * *Removing.* An entry of a list or of a set of parts may be removed and then means _off_ or _left out_; the
-  application's next write lists it again, marked off, so the file stays complete. A scalar setting cannot be removed:
-  the validation names the missing key. An unknown key is refused.
+  application's next write lists it again, marked off, so the file stays complete. A removal made in the file before
+  that write is recognised by the migration through the base of its step, so the application's next write may follow
+  the migration instead of preceding it. A scalar setting cannot be removed: the validation names the missing key. An
+  unknown key is refused.
 * *Update.* A release adapts the configuration as a migration, per release step, from the `application-version` the
   configuration records, whichever earlier release wrote it (ADR-0006,
   xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]). A step adds only what it introduces, with its
-  defaults, renames or moves keys, and never adds back what an administrator switched off or removed.
+  defaults, renames or moves keys, and never adds back what an administrator switched off or removed: it compares the
+  configuration with the base of the step, and an entry in the base but absent from the configuration stays off, while
+  an entry not in the base is new and added
+  (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
 * *A changed default.* When a release changes a default it wrote before (a corrected label, a new icon, a better
   description), the migration merges three ways, in the step that changes it, against the default that the step's
   starting release wrote: a value still equal to that default takes the new one; a value an administrator changed is
@@ -143,9 +148,12 @@ adapted").
 Each release ships a *migration step* for every release step since the first release: a declarative description of
 what the step adds (with its defaults), renames and moves. Beside the steps it ships the written defaults of each of
 those releases, the base of the three-way merge in the step that starts from it. A `-SNAPSHOT` build, whose defaults no
-release ships, records the defaults it wrote in the same form with the configuration it writes, beside
-`application-version`. A configuration written by any
-earlier release can therefore be migrated to the running release: the application applies the steps in order,
+release ships, records the defaults it wrote in the key `snapshot-defaults`
+(xref:../specification/configuration.adoc#_audit_notary_yaml[AUN-CONF-1, audit-notary.yaml]): a server-owned key
+beside `application-version`, read-only and not part of the editor's value, carried over by every save, and removed
+by the step that leads to the release the SNAPSHOT precedes
+(xref:../specification/configuration.adoc#_migration[AUN-CONF-4]). A configuration written
+by any earlier release can therefore be migrated to the running release: the application applies the steps in order,
 starting from the `application-version` the configuration records, and writes the result of each step as one signed
 commit in the configuration's history, so that every step can be read and compared on its own (the owner's choice of
 2026-12-10 between the two mechanisms in <<_alternatives_considered>>).
@@ -157,9 +165,11 @@ SNAPSHOT already carries part of what X introduces: a step adds only what the co
 renames or removes a key only when the old key is present, and never adds back an entry or a part an administrator
 switched off or removed. For a value the SNAPSHOT wrote, the base of the three-way merge is the default the SNAPSHOT
 recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
-administrator changed is kept and named in the commit message. When the configuration records no SNAPSHOT defaults, the
-defaults release X wrote are the base
-(xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
+administrator changed is kept and named in the commit message. The recorded SNAPSHOT defaults are also the base against
+which the step tells a removed entry from a new one. When the configuration records no SNAPSHOT defaults, the defaults
+release X wrote are the base; an entry that X introduced and the SNAPSHOT never wrote is then in the base, counts as
+removed and is not added. That gap is accepted, and a configuration administrator adds such an entry in the editor or
+in the file (xref:../specification/configuration.adoc#_migration[AUN-CONF-4, Migration per Release Step]).
 
 A step is not reverted. Each step sets `application-version` to the version it leads to, so reverting an earlier step
 after a later one conflicts with it, and reverting only the latest step restores a version that the migration selects
