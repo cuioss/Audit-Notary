@@ -178,6 +178,9 @@
     };
     holder.addEventListener('focus', onfocus);
     holder.addEventListener('blur', onblur);
+    // A holder that already has the keyboard focus when this is attached (a row kept across a refresh) fires no `focus`
+    // event again, so its state is read once here; a holder with no focus, or focused by a click, stays out.
+    holderIn = holder.ownerDocument.activeElement === holder && focusedByKeyboard(holder);
     return () => {
       holder.removeEventListener('focus', onfocus);
       holder.removeEventListener('blur', onblur);
@@ -343,6 +346,9 @@
   .tooltip__box {
     display: block;
     min-block-size: 0;
+    /* `overflow-y` first: the fallback for a browser without `overflow-block` (see its compatibility table at
+       https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-block); where both are known the later one wins. */
+    overflow-y: auto;
     overflow-block: auto;
     overscroll-behavior: contain;
     padding: var(--space-2) var(--space-3);

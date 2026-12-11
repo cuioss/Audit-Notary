@@ -450,6 +450,83 @@ describe('Tooltip', () => {
       }
     });
 
+    describe('attached while the holder already has the focus', () => {
+      /**
+       * @param props the props of the tooltip besides its text and its trigger
+       * @param focusFirst whether the holder takes the focus before the tooltip is attached, as a kept row does
+       * @param byKeyboard whether the holder shows a focus ring; false stands for a focus that a click gave
+       * @returns the link that holds the tooltip and the tooltip
+       */
+      async function attachInto(
+        props: Record<string, unknown>,
+        focusFirst: boolean,
+        byKeyboard = true,
+      ) {
+        const link = document.createElement('a');
+        link.href = '/row';
+        document.body.append(link);
+        if (!byKeyboard) {
+          const matches = link.matches.bind(link);
+          Object.defineProperty(link, 'matches', {
+            configurable: true,
+            value: (selector: string) => (selector === ':focus-visible' ? false : matches(selector)),
+          });
+        }
+        if (focusFirst) link.focus();
+        render(Tooltip, { target: link, props: { text: TEXT, children: figure, ...props } });
+        await tick();
+        return { link, tip: screen.getByRole('tooltip', { hidden: true }) };
+      }
+
+      it('shows at once, closes on blur and on Escape, and returns with the focus', async () => {
+        const { link, tip } = await attachInto({ followFocus: true }, true);
+        try {
+          expect(tip).not.toHaveAttribute('hidden');
+          const reachedDefault = await fireEvent.keyDown(link, { key: 'Escape', cancelable: true });
+          expect(reachedDefault).toBe(false);
+          expect(tip).toHaveAttribute('hidden');
+          link.blur();
+          await tick();
+          link.focus();
+          await tick();
+          expect(tip).not.toHaveAttribute('hidden');
+          link.blur();
+          await tick();
+          expect(tip).toHaveAttribute('hidden');
+        } finally {
+          link.remove();
+        }
+      });
+
+      it('stays hidden when the holder has no focus', async () => {
+        const { link, tip } = await attachInto({ followFocus: true }, false);
+        try {
+          expect(tip).toHaveAttribute('hidden');
+        } finally {
+          link.remove();
+        }
+      });
+
+      it('stays hidden when a click gave the holder its focus', async () => {
+        const { link, tip } = await attachInto({ followFocus: true }, true, false);
+        try {
+          expect(document.activeElement).toBe(link);
+          expect(tip).toHaveAttribute('hidden');
+        } finally {
+          link.remove();
+        }
+      });
+
+      it('stays hidden for a tooltip that does not ask to follow the focus', async () => {
+        const { link, tip } = await attachInto({}, true);
+        try {
+          expect(tip).toHaveAttribute('hidden');
+        } finally {
+          link.remove();
+        }
+      });
+    });
+
     it('stays closed on the focus of the holder unless it asks to follow it', async () => {
       const { link, tip } = renderInLink();
       try {
@@ -568,10 +645,16 @@ describe('Tooltip', () => {
       expect(declarationsOf('components/Tooltip.svelte', '.tooltip')?.['max-block-size']).toBe(
         'calc(100dvh - 2 * var(--tooltip-edge, 8px))',
       );
-      expect(declarationsOf('components/Tooltip.svelte', '.tooltip__box')).toMatchObject({
+      const box = declarationsOf('components/Tooltip.svelte', '.tooltip__box');
+      expect(box).toMatchObject({
         'min-block-size': '0',
+        'overflow-y': 'auto',
         'overflow-block': 'auto',
       });
+      // The fallback stands first: a browser without `overflow-block` keeps it, and one with it takes the later one.
+      const order = Object.keys(box ?? {});
+      expect(order.indexOf('overflow-y')).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf('overflow-y')).toBeLessThan(order.indexOf('overflow-block'));
     });
 
     it('takes the edge room of the limit from the same constant the placement keeps', () => {
