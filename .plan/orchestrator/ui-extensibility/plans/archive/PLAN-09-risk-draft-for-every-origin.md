@@ -137,15 +137,20 @@ the incident reports only. The phone cell-width fix PLAN-10's screenshot critiqu
 ## Claim Labels
 
 - OBSERVED: `canonical-addresses.json:21` admits the owner's `origin`; `:58` admits `origin` on `/isms/risks/new`.
+  - verdict: corroborated | checked_at: dd2c0b3 | by: ui-extensibility/analyze | rescoped: n/a | evidence: canonical-addresses.json:21 admits origin ids [A-Za-z0-9][A-Za-z0-9._-]{0,127}#...{0,63}; RiskDraft DOCUMENT/FRAGMENT and the TS twin carry the same patterns (read at dd2c0b3)
 - OBSERVED: `workshop.json` answers the draft request for 12 origins; the gap answers of the same scenario offer about
   85 gap references without a risk — counted by a script over the scenario and the six `isms-gaps-*.json` files at
   `9a4ceb5`.
+  - verdict: unverifiable | checked_at: dd2c0b3 | by: ui-extensibility/analyze | rescoped: n/a | evidence: the 12 keyed draft rows of workshop.json (4329-4445) and the static keyless 422 are read at the base; the 'about 85 gap references' count was not re-measured by reading
 - OBSERVED: `ProfilesTest.java:1418-1419` asserts `ORIGIN_NOT_RELEASED` for `payments-2026-q4#sm` and
   `ORIGIN_NOT_A_GAP` for `organisation-2026-h1#sb`; no test walks the offered origins.
+  - verdict: corroborated | checked_at: dd2c0b3 | by: ui-extensibility/analyze | rescoped: n/a | evidence: ProfilesTest.java:1418-1419 asserts ORIGIN_NOT_RELEASED for payments-2026-q4#sm and ORIGIN_NOT_A_GAP for organisation-2026-h1#sb, read at dd2c0b3
 - OBSERVED: `integration-tests/` holds `CsrfIT`, `HealthIT`, `LogoutIT`, `ReturnAddressIT`, `WebAppServingIT`,
   `WebLoginIT`; neither `audit-notary/src` nor `integration-tests/src` names the draft request.
+  - verdict: corroborated | checked_at: dd2c0b3 | by: ui-extensibility/analyze | rescoped: n/a | evidence: git grep for risks/draft finds nothing in integration-tests at the base or at dd2c0b3
 - HYPOTHESIS: the threat-model answers offer transferable threats beyond the six of the table — confirm at the
   threat-model fixtures (verify-at-outline).
+  - verdict: corroborated | checked_at: dd2c0b3 | by: ui-extensibility/analyze | rescoped: n/a | evidence: 14 transferable threats over the six threat models (payment T-01 T-02 T-09, identity T-01..T-03, portal T-01 T-02 T-06, db T-05, reporting T-04, notification T-01..T-03), more than the six keyed rows
 - Verify-first clause: the plan re-reads the scenario files and the draft handling at its base; if the table was
   completed meanwhile, the tests are still written and the fix is re-scoped.
 
