@@ -94,15 +94,20 @@ called a version).
   `release.check.freeze`, `release.done.intro`, `release.done.body`, `documents.release.intro`,
   `documents.release.done.intro`, `documents.release.check.tag`, `reports.risk.lede`, `reports.risk.asof*`
   (`messages_en.properties` lines 123 to 1097 at `9a4ceb5`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: all named keys exist in messages_en.properties :123 to :1108 and say tag for a Git version
 - OBSERVED: `DocumentListColumn.svelte` filters by state (`WORKFLOW_STATES`) and title in a `Disclosure` (read by the
   decompose leaf at `9a4ceb5`); no list shows tags.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: DocumentListColumn.svelte:13,43,137-155 state filter in a Disclosure; no list shows tags
 - OBSERVED: libraries-iteration-2 PLAN-20 adds the `gdr-tag` format, one library index entry with tags and
   `find(DocumentQuery)` (`git-document-repository` `.plan/orchestrator/libraries-iteration-2/plans/PLAN-20-document-search-and-labels.md`
   at `7a24435`); not landed on 2026-12-08.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library 7a24435 PLAN-20 deliverables 1-3; not landed at library HEAD
 - HYPOTHESIS: the threat-model and incident lists are `views/threats/ServiceColumn.svelte` / `ThreatModelsView.svelte`
   and `views/incidents/YearColumn.svelte` — confirm at outline (verify-at-outline).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: ServiceColumn.svelte, ThreatModelsView.svelte and incidents/YearColumn.svelte exist
 - Verify-first clause: the plan re-grounds against PLAN-02's concept, PLAN-04's `Combobox`, PLAN-05's catalogs and
   PLAN-06's references before scoping, and records the state of libraries-iteration-2 PLAN-20.
+  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on PLAN-02, PLAN-05, PLAN-06 and library PLAN-20, none landed; Combobox exists
 
 ## Expected Surface
 

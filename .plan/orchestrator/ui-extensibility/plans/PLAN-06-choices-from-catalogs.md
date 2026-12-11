@@ -109,15 +109,22 @@ message file of the release.
 - OBSERVED: the four constants are used by `api/types.ts`, `isms/risks.ts`, `threats/model.ts`,
   `views/documents/DocumentListColumn.svelte`, `views/isms/RiskListColumn.svelte`,
   `views/threats/CountermeasureEditor.svelte` and `views/threats/ThreatTable.svelte` (a search at `9a4ceb5`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: the four constants are used in exactly the seven named files
 - OBSERVED: the mock's category schemas hold about 20 string `enum`s (listed in PLAN-02's Claim Labels, read by a JSON
   walk at `9a4ceb5`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: JSON walk of the four mock schemas finds 24 enum nodes in 11 distinct sets
 - OBSERVED: `NewScopeSheet.svelte` offers the subject kinds team, service and organisation as a literal list (read by
   the decompose leaf at `9a4ceb5`).
-- HYPOTHESIS: the reports and evaluations count threats, risks and incidents by these literal values in the mock's Java
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: NewScopeSheet.svelte:47,240-242 offers team, service, organisation as a literal list
+- HYPOTHESIS (re-grounded 2026-12-11 at `551779d`, cleanup: refuted for `web-mock/src/main/java` — it serves static JSON
+  fixtures and holds none of these literals; only the tests `ReportsLensTest.java:156,784` use rating literals):
+  the reports and evaluations count threats, risks and incidents by these literal values in the mock's Java
   (`web-mock/src/main/java/...`) as well as in the app — confirm at the mock's report fixtures and `ReportsLensTest`
   (verify-at-outline).
+  - verdict: contradicted | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: yes | evidence: web-mock/src/main/java holds none of the literals; only ReportsLensTest.java:156,784 use rating literals; claim text annotated
 - Verify-first clause: the plan re-grounds against PLAN-02's merged inventory and PLAN-05's merged catalogs before
   scoping; a row added or dropped there is followed.
+  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on PLAN-02's concept and PLAN-05's catalogs, neither landed
 
 ## Expected Surface
 

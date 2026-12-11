@@ -50,6 +50,9 @@ system, a screen reader or typing in a field.
    2.1.4 rule. The command palette, the number keys, the stage tabs and PLAN-01's save key (in dialogs, with its
    app-wide prevention of the browser's "save page") move into the registry with their behaviour unchanged (owner,
    2026-12-09, decision (ad)), so the help lists them all.
+   **Carried from PLAN-01's landing (L3-3, operator 2026-12-11):** the save-key predicate, today written twice
+   (`Dialog.svelte:182-189` and `AppShell.svelte:64-75`) and matching `event.key` only, lives once in the registry; the
+   plan decides key against code for a non-Latin layout and says why.
    - Skills: pm-dev-frontend:javascript, plan-marshall:ref-code-quality
    - Persona: implementer
 3. **The bindings and their hints.** The set of deliverable 1 implemented through the registry; every act with a
@@ -64,7 +67,11 @@ system, a screen reader or typing in a field.
    setting — the plan decides with the design skill and says why.
    - Skills: pm-dev-frontend:javascript
    - Persona: implementer
-5. **Tests and documentation.** Registry tests (scope, no firing in a text field without a modifier, no reserved
+5. **Tests and documentation.** (Carried from the landings of PLAN-01 and PLAN-13, operator 2026-12-11: tests for Return
+   in a text area and for the `isComposing` guard of `Dialog.svelte`, for the save key inside a removal question, and
+   for what the root layout hands the shell — `profileOpen` reaches the account link as `aria-current`, in
+   `shell.test.ts` mounting `AppShell`, so the mapping row `web-app/src/lib/` to `web-app/src/routes/` is borne out.)
+   Registry tests (scope, no firing in a text field without a modifier, no reserved
    combination, the platform hint, turning a character key off), one test per binding that it runs its act, the help's
    content against the registry; an end-to-end check that drives one workday path by keyboard only (open search, go to a
    lens, create, save, close). Documentation: `doc/concepts/visual-design.adoc` (the keyboard section: the table of
@@ -110,11 +117,18 @@ system, a screen reader or typing in a field.
 - OBSERVED: `CommandPalette.svelte:156` opens on Ctrl+K or Meta+K; `PracticeSheet.svelte` keeps the key hints in
   `audit_notary_key_hints` (`:70`) and listens on the window (`:337`); `StageTabs.svelte:86` moves on keys — read at
   `9a4ceb5`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: CommandPalette.svelte:156,173; PracticeSheet.svelte:70,337; StageTabs.svelte:86 unchanged
 - OBSERVED: `doc/concepts/visual-design.adoc:588-589` states "The keyboard reaches everything; the number keys are an
   addition, never the only way."
-- HYPOTHESIS: no other window-level key listener exists (`grep -rln keydown web-app/src/lib` lists the three files
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: visual-design.adoc:628 has the sentence verbatim (moved from 588-589)
+- HYPOTHESIS (re-grounded 2026-12-11 at `551779d`, cleanup: refuted — PLAN-01 added a fourth window-level key listener,
+  `shell/AppShell.svelte:78` `<svelte:window onkeydown={handleSaveKey}>`, and `components/Dialog.svelte:185-261` handles
+  the save key and Escape on its element; `Combobox.svelte:260,411` has element-level handlers; the registry replaces or
+  wraps all of them): no other window-level key listener exists (`grep -rln keydown web-app/src/lib` lists the three files
   above) — confirm at the plan's base, after PLAN-01 (verify-at-outline).
+  - verdict: contradicted | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: yes | evidence: AppShell.svelte:78 is a fourth window listener (PLAN-01 save key); Dialog.svelte:185-261 and Combobox element handlers; claim text annotated
 - Verify-first clause: the plan re-reads PLAN-01's merged save key and dialog contract before designing the registry.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: PLAN-01 merged as 8c9ac49 (#131); AppShell handleSaveKey and Dialog handleKeydown exist
 
 ## Expected Surface
 

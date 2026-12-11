@@ -93,7 +93,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
   Shipped (#137, `31b463b`, 2026-12-11); its declared surface left out `Avatar.svelte`, `AppShell.svelte`,
   `+layout.svelte` and five test and mapping files, so the gate under-counted its overlap with PLAN-11 and PLAN-12
-  (landings/PLAN-13.md, L2-1). PLAN-11 and PLAN-12 now rebase over a changed top bar and a changed `Avatar`.
+  (landings/PLAN-13.md, L2-1). PLAN-11 declares `TopBar.svelte` and now rebases over the changed top bar and the
+  changed `Avatar`; PLAN-12 does not declare `TopBar.svelte` (its overlap note "PLAN-13 (the top bar)" is historical),
+  so PLAN-11 and PLAN-12 overlap on `components.test.ts`, the docs, the design skill and the messages, not on the top bar.
 - **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
   (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser; it
   puts the content-language key into the specification and the mock's fixtures and does not build the migration
@@ -513,6 +515,60 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     (the inventory gap, third recurrence: `.svelte`, `.properties`, scenario JSON, `.claude`), `006` into
     `2026-12-06-22-009` (keyless dispatch-boundary rows, 25 now, plus the `blocked_user_review` label). The four
     plan-marshall lessons are filed with `--allow-foreign-store`, as before.
+- 2026-12-11 — **`cleanup` pass over the spec corpus** (HEAD `551779d`): 15 rows and 15 specs reconcile both ways; the
+  three running rows (PLAN-09, PLAN-11, PLAN-15) are enumerated and excluded from re-scoping. **Re-grounding:** one
+  read-only leaf corroborated the 71 claim labels of the twelve staged specs at HEAD (its headline said 73 and its
+  totals 52/4/17; its per-plan rows sum to 71 and my own tally is **54 corroborated, 4 contradicted, 13 unverifiable**);
+  the orchestrator re-read the four contradictions and persisted all 71 through `corpus set-verdict` (producer
+  `ui-extensibility/cleanup`; the corpus now holds 72 verdicts, 0 blocking, 0 stale). **The four contradictions, each
+  absorbed in the spec (`rescoped: yes`):** PLAN-03 hypothesis 8 (no module setting for deadlines, channels or the ISMS
+  scale; AUN-IR-2 makes deadlines workflow data of a read-only delivered category); PLAN-06 hypothesis 3 (the mock's
+  Java holds none of the literals, only `ReportsLensTest` does); PLAN-07 hypothesis 2 and its surface line (the
+  first-login view is `views/WelcomeView.svelte`, which does not use `MembershipsEditor`; `views/access/` holds only
+  the login views; the surface line now names `WelcomeView.svelte` and `welcome.test.ts`); PLAN-12 hypothesis 2
+  (PLAN-01 added a fourth window key listener, `AppShell.svelte:78`, and `Dialog.svelte` and `Combobox.svelte` handle
+  keys on their elements). The thirteen unverifiable claims depend on plans not landed (PLAN-02, -05, -06, -14, -15,
+  -18, libraries PLAN-19 and PLAN-20) or on external sources (owaspsamm.org, the GitHub API). **Declared surfaces:** all
+  15 are `declarative` (`indeterminate_count` 0); every declared `rewrite` or `append` path exists at HEAD except the
+  twelve files the plans create; the one understatement found is PLAN-07's `views/access/`. **Done-when lint:** 0
+  findings over 15 specs. **Skills declarations:** 12 of 12 declared, all emit-allowed. **Duplication:** no
+  supersession; the cross-check's three `source_origin_matches` are each running plan matching its own spec, and its 476
+  file overlaps are shared documents among plans already ordered by `Depends on`. **Distribution:** no fold proposed
+  (default profile: the operator's word applies one). **Archive drain:** refused, as always (no epic-wide quiescence
+  signal). **Restart:** `not_ready` on `running_plans` (PLAN-09, PLAN-11, PLAN-15); the other signals ready once the
+  worktree is committed.
+- 2026-12-11 — **`handle-open` at threshold 70** (per-run argument; the knob is 90): 12 open items (2 defects, 10
+  watches), no open operator question. **Decided (1):** the landing-facts defect, confidence 86 — PLAN-04's and PLAN-10's
+  entries merged into one, follow-up named and filed as the plan-marshall lesson `2026-12-11-12-001` (`emit-landing`
+  never sources the three review counts; `review-gate` computes them), no plan staged; the entry stays open. **Not
+  decided, owner or operator choice:** the mock route for `local`, `no-rights` and three more scenarios (confidence 66 in
+  the recommended proposal, capped because no specification says what a real server answers for a local account), the
+  account link's name and `aria-current` mark, and the `personName` pseudonym fallback. **Armed, nothing to decide now**
+  (trigger named in each entry): the library's contract (R1 to R5), R6 and R7, the German translation's quality, the
+  review-bot capacity rule, the Combobox multiple mode for PLAN-07 and PLAN-08, the sweeps on `main`, and the save key
+  for PLAN-12.
+  - **Answered in the same run:** the mock route item, operator, proposal 1 (add the route to the mock scenarios with a
+    signed-in user, plus the scenario-coverage test; no specification row). The operator then asked for such items to go
+    into plans already working in the area, and for a collector plan only if needed: see the next entry.
+
+- 2026-12-11 — **Open items routed into existing plans** (operator: "why not adding to an existing plan working in that
+  area? ... if necessary create a follow-up plan for collecting multiple open items"). Rule applied: a staged spec is
+  edited in place (Expected Surface lines added and read back through `corpus surfaces`, `indeterminate_count` 0,
+  Done-when lint 0); a running plan's spec is never edited, so it gets a `finding` in its mailbox; a collector plan only
+  for what fits nowhere — **none was needed**. **PLAN-07** (staged, owns `ProfileView`, the prefilled persons and
+  `PersonPicker`): the mock's `GET /api/v1/directory/me` in every scenario with a signed-in user plus a scenario-list
+  test (deliverables 1 and 4); the failed-again read announced, the unbound entry, one name for "profile" and "entry"
+  (deliverable 2); `personName` no longer falls back to the pseudonym (deliverable 3); one Done-when bullet; seven surface
+  lines. No deliverable was added, so PLAN-07 stays at five and the scope guard is not triggered. **PLAN-12** (staged,
+  the keyboard registry): the save-key predicate once in the registry and key-against-code decided (deliverable 2); the
+  keyboard test gaps of PLAN-01's landing and the layout hand-over test of PLAN-13's (deliverable 5). **PLAN-11**
+  (running): the account link's hover text, current mark and name-against-label as a finding in its mailbox.
+  **PLAN-15** (running, rewrites `doc/concepts/web-app.adoc`): the stale "user menu" alt text, as a finding in its
+  mailbox. **Left in the landing records, not routed:** the info-level minors of PLAN-01 and PLAN-04 (an orphan draft
+  after discard, a native `disabled` act that cannot take focus, the `a11y.js` wait). **Process finding:** `queue
+  --transition running` does not stamp `plan_marshall_plan_id`, and `inbox write --target-plan` accepts only that id
+  (not `PLAN-NN`), so a first write fell through to the epic queue and had to be archived; both running rows are now
+  stamped (lesson `2026-12-11-13-001`).
 
 ## Open Defects
 
@@ -521,19 +577,21 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `unknown`; the lane says no finalize step records them yet). The landing was reconciled as far as its facts go. The
   provider re-read (`review-gate` on #133) gives 0 unresolved threads and 0 review-body findings; the handled count is
   not re-verified (the progress file is not readable from here), and `sonar_open_new_issues` is `n/a` (Sonar was not
-  composed into the manifest). Same producer gap as PLAN-10's entry below. Close when the landing producer emits the
+  composed into the manifest). Same producer gap as PLAN-10's, merged below. Close when the landing producer emits the
   facts (a plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-04.md)
   **Recurred 2026-12-11** at PLAN-13's landing (`plan-13-user-name-links-profile-016.md`): `review_body_findings_total`
   and `review_body_findings_handled` `unknown` again (its thread count and Sonar count were measured, `0` and `0`; my
   re-read of Sonar is `undecidable` on a merged PR). Third landing in a row. (landings/PLAN-13.md)
-  - [keep: open_item — open until the landing producer emits the three facts or the owner accepts the gap]
-- **PLAN-10's landing facts incomplete** (inbox `asciidoc-preview-tables-018.md`, `landing-check` `complete: false`,
-  `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, `sonar_open_new_issues`, each
-  `unknown`). The lane says no lifecycle step records them. The landing was reconciled as far as its facts go; the
-  provider re-read gives 0 unresolved threads and 0 review-body findings, and the `sonar-build` check passed. A manual
-  paste from that plan could still add the Sonar count. Close when the landing producer emits the three facts (a
-  plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-10.md)
-  - [keep: open_item — the same producer gap as PLAN-04's and PLAN-13's entries; open until it is fixed or accepted]
+  **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
+  with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
+  no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
+  `sonar-build` check passed; a manual paste from that plan could still have added the Sonar count. (landings/PLAN-10.md)
+  **Decided 2026-12-11 (orchestrator, confidence 86 against threshold 70, `## Decisions` entry of that date):** one entry
+  for the one gap — `emit-landing.md:299-303` has the counts only as placeholders and states no source, while
+  `runbook_lane.py:4910-4911` computes all three in the `review-gate` verdict. The follow-up is the plan-marshall lesson
+  `2026-12-11-12-001` (filed; no plan staged). The entry stays open until plan-marshall sources the counts at emit time
+  or the owner accepts the gap.
+  - [keep: open_item — one producer gap across PLAN-04, PLAN-10 and PLAN-13; open until it is fixed or accepted]
 
 ## Watches
 
@@ -596,22 +654,40 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The account link's name and hover text** (from PLAN-13's landing, L3-1, L2-3): below 1024 px the account link is the
   avatar alone; its accessible name does not contain the initials, the native `title` is gone, and nothing draws
   `aria-current` for a sighted user. PLAN-11 (tooltips) has the avatar-only link in its re-grounded survey. A small fix
-  plan only on the operator's word. (landings/PLAN-13.md)
-  - [keep: open_item — armed until PLAN-11 has outlined its survey or the operator decides on a fix plan]
+  plan only on the operator's word. **Routed 2026-12-11 (operator: attach to a plan working in the area):** PLAN-11 is
+  running and has `TopBar.svelte` open, so its spec is not edited; the three points went to its mailbox as a finding
+  (`inbox/to/plan-11-tooltips-and-guidance/ui-extensibility-001.md`), for its deliverable 3 or to be named in its
+  landing. The one-name question (profile or entry) went to PLAN-07 deliverable 2. (landings/PLAN-13.md)
+  - [keep: open_item — armed until PLAN-11 lands and says what it took; then a fix plan only on the operator's word]
 - **The mock answers no `GET /api/v1/directory/me` for `local` and `no-rights`** (from PLAN-13's landing, L2-4, lesson
   `2026-12-11-09-006`): those users reach the profile only as "Something went wrong. Try again.", and a real server
   that also answers 404 for a local account would leave them in a retry loop. Owner decision: add the route to
   `local.json` and `no-rights.json`, or state in the specification what those users see; then a small plan.
-  (landings/PLAN-13.md)
-  - [keep: open_item — an owner decision, nothing staged]
+  Re-read 2026-12-11 (`handle-open`): a search of `web-mock/src/main/resources/scenarios/` finds a top-level
+  `GET /api/v1/directory/me` in eight scenarios and none in `degraded`, `local`, `login-trouble`, `no-rights` and
+  `release`, so the gap is five scenarios, not two (`login-trouble` has no signed-in profile to open). (landings/PLAN-13.md)
+  **Decided 2026-12-11 (operator, proposal 1 of `handle-open`; `## Decisions` entry of that date):** add the route to the
+  mock scenarios that have a signed-in user (`local`, `no-rights`, probably `release` and `degraded`; `login-trouble`
+  stays out) with the scenario-coverage test lesson `2026-12-11-09-006` asks for, as one small plan. The specification row
+  for what a real server answers for a local account is NOT part of it. **Routed (operator, 2026-12-11): no plan of its
+  own — folded into PLAN-07** (deliverable 1 for the fixtures, deliverable 4 for the scenario-list test; surface lines
+  for `local`, `no-rights`, `release` and `degraded` added).
+  - [keep: open_item — folded into PLAN-07's spec; closes when PLAN-07 ships the route and its test]
 - **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
   never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
-  into the next plan that touches `services.ts` only on the operator's word. (landings/PLAN-04.md)
-  - [keep: open_item — open until the operator decides to fold it or to accept it]
+  into the next plan that touches `services.ts` only on the operator's word. **Folded 2026-12-11 (operator: attach to a
+  plan working in the area):** into PLAN-07 deliverable 3 (it edits `PersonPicker.svelte`; `forms/services.ts` and
+  `pickers.test.ts` are on its surface); re-read at `services.ts:180-182`, still `person.name ?? person.pseudonym`.
+  (landings/PLAN-04.md)
+  - [keep: open_item — folded into PLAN-07's spec; closes when PLAN-07 ships]
 - **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
-  `Dialog.svelte:182-189` and `AppShell.svelte:62-72` and matches `event.key` only (a non-Latin layout is not
+  `Dialog.svelte:182-189` and `AppShell.svelte:64-75` (re-read 2026-12-11: same, lines moved) and matches `event.key` only (a non-Latin layout is not
   covered, not shown by reading). PLAN-12's registry takes the key over; check at its outline that it keeps one
-  predicate and decides key against code. (landings/PLAN-01.md)
+  predicate and decides key against code. **Folded 2026-12-11 into PLAN-12's spec** (deliverable 2: one predicate in the
+  registry, key against code decided and said; deliverable 5: the keyboard test gaps of PLAN-01's landing — Return in a
+  text area, `isComposing`, the save key in a removal question — and PLAN-13's layout hand-over test).
+  (landings/PLAN-01.md)
+  - [keep: open_item — folded into PLAN-12's spec; closes when PLAN-12 ships]
 - Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
   only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
   (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).

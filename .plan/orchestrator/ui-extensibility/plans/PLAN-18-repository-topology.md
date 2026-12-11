@@ -214,27 +214,34 @@ the owner has reviewed it.
   registry of several repositories stays as an escape hatch for Git-level confidentiality and retention; catalogs in
   `content`" (`git-document-repository` `.plan/orchestrator/libraries-iteration-2/epic.md` § Decisions, read at
   `0f7c7f8` on 2026-12-09); its PLAN-18 D11: "Catalogs live in `content`, not in `persons`".
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library 0f7c7f8 libraries-iteration-2 epic.md:215-218 and PLAN-18 D11 :123 hold the quotes
 - OBSERVED: the library grants no read restriction per path and leaves it to repositories: "None of the five
   documents a read restriction per path"; "The application enforces the rights per repository; the Git server sees
   only the technical user"; "it deletes nothing. After the period the operator deletes the repository as a whole"
   (`git-document-repository` `doc/concepts/data-protection.adoc` § Repositories per Confidentiality and Retention
   Class, read at `0f7c7f8`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library 0f7c7f8 data-protection.adoc:143,149,153-154 hold the quotes
 - OBSERVED: a library link is `<alias>:<kind>/<id>` (`git-document-repository` `doc/requirements/git-forms.adoc:121`,
   `doc/concepts/schema-driven-documents.adoc:165`), and a document type names one repository of the registry
   (`schema-driven-documents.adoc:25`), read at `0f7c7f8`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library 0f7c7f8 git-forms.adoc:121 and schema-driven-documents.adoc:165,25 give the link grammar and registry
 - OBSERVED: AUN-DP-1 sets six default repositories, `isms-incidents-<year>` with `P5Y` "a default; an organisation sets
   its own with its data protection officer", and leaves open "How the one kind `incident` addresses a repository per
   year" (`doc/specification/data-protection.adoc:14-38`); the incident concept keeps personal details out of the report
   ("they stay in the ticket system", `doc/concepts/category-incident-reports.adoc:101-103`), read at `790da05`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: data-protection.adoc:14-38 (AUN-DP-1); category-incident-reports.adoc:102 keeps details in the ticket system
 - OBSERVED: AUN-DIR-4 places the catalogs "all in the `directory` repository" (`doc/specification/directory.adoc:88-91`);
   `rights` maps a group to `{repository, actions}` (`doc/specification/configuration.adoc`, `audit-notary.yaml`), read
   at `790da05`.
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: directory.adoc:79-90 (AUN-DIR-4); configuration.adoc:86 rights map
 - OBSERVED: AUN-CONF-4: "An unsigned or invalid configuration must not be applied: the last applied one stays in
   force, and each violation is one `ERROR` record naming the commit" (`doc/specification/configuration.adoc`, read at
   `790da05`).
+  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:343-344 (AUN-CONF-4) quotes verbatim
 - Verify-first clause: the plan re-reads the libraries' topology, their link grammar and their answer to R6 and R7 at
   its start; if the libraries changed or reversed a decision since `0f7c7f8`, the plan stops and reports to the owner
   before writing the ADR.
+  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: R6 and R7 appear nowhere in the libraries' epic or PLAN-18 at library HEAD; docs rewritten since 0f7c7f8
 
 ## Expected Surface
 
