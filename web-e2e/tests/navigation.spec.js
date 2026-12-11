@@ -250,6 +250,33 @@ test('the rail offers the nine lenses and marks the current one', async ({ page 
   await expect(page).toHaveURL('/');
 });
 
+/*
+ * The user in the top bar is one link to the own entry: the avatar and the name at the width of a desk, the avatar alone on a
+ * phone. While the entry is shown the link is the current page.
+ */
+for (const { width, height, name } of [
+  { width: 1440, height: 900, name: true },
+  { width: 390, height: 844, name: false },
+]) {
+  test.describe(`the user in the top bar at ${width} px`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('opens the own entry and marks the link as the current page', async ({ page }) => {
+      await login(page, '/');
+      await expect(page.getByTestId('due-view')).toBeVisible();
+      const link = page.getByRole('link', { name: 'Your profile, signed in as Alex Example' });
+      await expect(link).toBeVisible();
+      await expect(link).not.toHaveAttribute('aria-current');
+      if (name) await expect(link.getByText('Alex Example', { exact: true })).toBeVisible();
+      else await expect(link.getByText('Alex Example', { exact: true })).toBeHidden();
+      await link.click();
+      await expect(page).toHaveURL('/settings/profile');
+      await expect(page.getByTestId('profile-view')).toBeVisible();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+    });
+  });
+}
+
 /**
  * The height of the shell (tokens.css, `--bar-height`; AppShell and NavRail, `100dvh`): at 1024 px the rail is as high
  * as the window, the shell at least as high, and the top bar 56 px.

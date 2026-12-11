@@ -33,6 +33,12 @@ second, so a test and the component it covers can land in different modules.
 under `web-app/src/lib/` belong to `audit-notary-web-app-npm`. A component and its texts, changed in one task, therefore
 lie in different modules by design.
 
+|`web-app/src/lib/`
+|`web-app/src/routes/`
+|A unit test of the shell covers what the root layout under `web-app/src/routes/` hands to it (the account link of the top bar
+is the current page while the own entry is shown). The architecture data resolves the two trees of the web app to its two
+modules, so the test and the layout it covers lie in different modules.
+
 |`web-e2e/tests/`
 |`web-app/src/lib/views/`
 |An end-to-end spec drives a view of the web app. The suite and the web app are different modules

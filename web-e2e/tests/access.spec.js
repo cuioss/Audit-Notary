@@ -13,6 +13,11 @@ const NO_RIGHTS_NOTICE = 'Your organisation has not granted you access yet';
 const RELEASE = '/samm/payments/2026-q4/release';
 const RELEASE_ENDPOINT = '/api/v1/releases/samm-assessments/payments-2026-q4';
 
+/** @returns the link of the top bar to the own entry, by the name it is announced with */
+function profileLink(page) {
+  return page.getByRole('link', { name: 'Your profile, signed in as Alex Example' });
+}
+
 /** @returns the notice of the page that carries the given title */
 function noticeTitled(page, title) {
   return page.getByTestId('notice').filter({ hasText: title });
@@ -35,7 +40,7 @@ test.describe('login with local test accounts (UC-ACC-1, UC-ACC-7)', () => {
     await page.getByTestId('login-submit').click();
     await expect(page).toHaveURL('/samm/payments/2026-q4');
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
-    await expect(page.getByTestId('user-name')).toHaveText('Signed in as Alex Example');
+    await expect(profileLink(page)).toBeVisible();
     const cookies = await page.context().cookies();
     expect(cookies.map((cookie) => cookie.name)).toEqual([SESSION_COOKIE]);
     expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: 'Strict' });
@@ -125,7 +130,7 @@ test.describe('login with the identity provider (UC-ACC-1)', () => {
     await start;
     await expect(page).toHaveURL('/samm');
     await expect(page.getByTestId('samm-overview')).toBeVisible();
-    await expect(page.getByTestId('user-name')).toHaveText('Signed in as Alex Example');
+    await expect(profileLink(page)).toBeVisible();
     await expect(page.getByTestId('login-username')).toHaveCount(0);
     await expect(noticeTitled(page, LOCAL_NOTICE)).toHaveCount(0);
   });
@@ -300,7 +305,7 @@ test.describe('logout (UC-ACC-2)', () => {
     await act.click();
     await expect(page).toHaveURL('/');
     await expect(page.getByTestId('due-view')).toBeVisible();
-    await expect(page.getByTestId('user-name')).toHaveText('Signed in as Alex Example');
+    await expect(profileLink(page)).toBeVisible();
   });
 });
 
@@ -326,7 +331,7 @@ test.describe('the session changes under an open tab (UC-ACC-6)', () => {
     await reloaded;
     await expect(page).toHaveURL('/samm/payments/2026-q4');
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
-    await expect(page.getByTestId('user-name')).toHaveText('Signed in as Alex Example');
+    await expect(profileLink(page)).toBeVisible();
     expect(await page.evaluate(() => window.__beforeReplacement)).toBeUndefined();
     const after = await csrfToken(page);
     expect(after).not.toBe(before);

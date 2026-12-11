@@ -18,13 +18,15 @@ vi.mock('$app/navigation', () => ({
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { bodyOf, loadScenario, mockMessages } from '../../test/scenarioFetch';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ProfileView from './ProfileView.svelte';
 
 /**
- * The own directory entry (UC-ACC-5, `/settings/profile`) against the `workshop`, `read-only`, `empty` and `first-login`
- * profiles of the scenario mock (AUN-TEST-1): reading and changing the entry, "Is this still right?" once the
- * confirmation is due, a saved change as a confirmation, the refusals, and the page left with unsaved changes.
+ * The own directory entry (UC-ACC-5, `/settings/profile`) against the `workshop`, `read-only`, `first-login`, `local` and
+ * `no-rights` profiles of the scenario mock (AUN-TEST-1): reading and changing the entry, "Is this still right?" once the
+ * confirmation is due, a saved change as a confirmation, the refusals, a read that fails and is tried again, and the page
+ * left with unsaved changes.
  */
 beforeEach(() => {
   navigation.callback = null;
@@ -203,6 +205,90 @@ describe('the entry', () => {
     render(ProfileView);
     expect(await screen.findByText('You have no right for this action.')).toBeInTheDocument();
     expect(screen.queryByText('You have no entry yet')).toBeNull();
+  });
+});
+
+describe('every kind of user', () => {
+  const reads = (kit: Kit) =>
+    kit.requests.filter((request) => request === 'GET /api/v1/directory/me').length;
+  const unexpected = mockMessages('en')['error.unexpected'];
+  /**
+   * The answers of `workshop` for the reads of the page, which the profiles `local` and `no-rights` do not hold: every
+   * GET route of the scenario that has a body of its own (the routes answered by a handler of the mock compute their
+   * answer from the request and have none). Derived from the scenario, so that it follows what the page reads. The
+   * session is not a route of the scenario: the session of the profile stays.
+   */
+  const workshopReads = () =>
+    Object.fromEntries(
+      Object.entries(loadScenario('workshop').routes)
+        .filter(([key, route]) => key.startsWith('GET ') && route.handler === undefined)
+        .map(([key, route]) => [key, bodyOf(route)]),
+    );
+  const forbidden = () =>
+    new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
+
+  it('a local user whose entry cannot be read is told so and can read it again', async () => {
+    const kit = await useProfile('local');
+    render(ProfileView);
+    const failed = await screen.findByTestId('profile-read-failed');
+    expect(failed).toHaveTextContent(unexpected);
+    expect(screen.queryByText('You have no entry yet')).toBeNull();
+    expect(screen.queryByTestId('profile-name')).toBeNull();
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    expect(reads(kit)).toBe(1);
+    await fireEvent.click(retry);
+    await waitFor(() => expect(reads(kit)).toBe(2));
+    // The read fails again: the notice and its act stay, and the focus stays on the act.
+    await waitFor(() => expect(screen.getByTestId('profile-retry')).toHaveFocus());
+    expect(screen.getByTestId('profile-read-failed')).toHaveTextContent(unexpected);
+  });
+
+  it('a user without rights reaches the page, and once the entry is read sees it', async () => {
+    const kit = await useProfile('no-rights');
+    expect(get(session)?.rights).toEqual([]);
+    render(ProfileView);
+    const failed = await screen.findByTestId('profile-read-failed');
+    // The read is the shell's own request: it is not refused for want of a right.
+    expect(failed).toHaveTextContent(unexpected);
+    expect(screen.queryByText('You have no right for this action.')).toBeNull();
+    expect(kit.requests).toContain('GET /api/v1/directory/me');
+    await useProfile('no-rights', 'en', workshopReads());
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(screen.getByTestId('profile-name')).toHaveFocus());
+    expect(screen.getByTestId('profile-name')).toHaveValue('Alex Example');
+    expect(screen.queryByTestId('profile-read-failed')).toBeNull();
+  });
+
+  it('puts the focus on the act of the invitation when the read again finds no entry', async () => {
+    await useProfile('first-login', 'en', { 'GET /api/v1/directory/me': forbidden() });
+    render(ProfileView);
+    await screen.findByTestId('profile-read-failed');
+    // The retry is the one act that stands: after it the invitation stands where it was, and the focus goes there.
+    await useProfile('first-login');
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(screen.getByTestId('profile-missing-act')).toHaveFocus());
+    expect(screen.queryByTestId('profile-read-failed')).toBeNull();
+    expect(screen.getByTestId('profile-missing-act')).toHaveAttribute('href', '/welcome');
+  });
+
+  it('moves no focus for a read again that ends after the page was left and opened again', async () => {
+    await useProfile('no-rights');
+    render(ProfileView);
+    await screen.findByTestId('profile-read-failed');
+    await useProfile('no-rights', 'en', workshopReads());
+    const release = hold('GET', '/api/v1/directory/me');
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(screen.getByTestId('profile-retry')).toHaveAttribute('data-busy'));
+    // The person leaves the page while the read waits, and opens it again: the new page reads at once.
+    cleanup();
+    await useProfile('no-rights', 'en', workshopReads());
+    render(ProfileView);
+    const name = await screen.findByTestId('profile-name');
+    release();
+    // The old read ends now, with the entry: it must not take the focus to the field of the page that stands now.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(name).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
   });
 });
 

@@ -80,7 +80,12 @@
 {#if outside && ($bootPhase === 'outside' || $bootPhase === 'ready')}
   {@render children()}
 {:else if $bootPhase === 'ready'}
-  <AppShell activeLens={route === null ? null : lensOf(route)} {titleKey} onnavigate={navigate}>
+  <AppShell
+    activeLens={route === null ? null : lensOf(route)}
+    {titleKey}
+    profileOpen={route === 'settings.profile'}
+    onnavigate={navigate}
+  >
     {#snippet notices()}
       <AccessNotices />
       <ConfirmationNotice {route} />

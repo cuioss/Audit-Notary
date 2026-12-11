@@ -21,6 +21,8 @@
     activeLens: Lens | null;
     /** The catalogue key of the current view's title. */
     titleKey: string;
+    /** Whether the own entry is the view shown: the account link of the top bar is then the current page. */
+    profileOpen?: boolean;
     /** Opens an address inside the app. */
     onnavigate: (href: string) => void;
     /** The notices above the view, such as the degraded state. */
@@ -29,7 +31,7 @@
     content: Snippet;
   }
 
-  let { activeLens, titleKey, onnavigate, notices, content }: Props = $props();
+  let { activeLens, titleKey, profileOpen = false, onnavigate, notices, content }: Props = $props();
 
   let collapsed = $state(readRailCollapsed());
   let searching = $state(false);
@@ -83,6 +85,7 @@
       {titleKey}
       lensHref={activeLens ? lensAddress(activeLens) : null}
       lensKey={activeLens ? `lens.${activeLens}` : null}
+      {profileOpen}
       onSearch={() => (searching = true)}
     />
     {#if notices}

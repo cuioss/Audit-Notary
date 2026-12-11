@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import type { Action } from '../api/types';
 import { session, streamState } from '../stores/app';
@@ -155,23 +155,94 @@ describe('NavRail with the documents lens', () => {
 });
 
 describe('TopBar', () => {
-  it('shows the view title, the user and signs out', async () => {
-    const logout = vi.spyOn(apiClient, 'logout').mockResolvedValue();
+  const signedIn = () =>
     session.set({
       user: { pseudonym: 'p', name: 'Alex Example' },
       rights: [],
       csrfToken: 't',
       firstLoginRequired: false,
     });
+
+  afterEach(() => {
+    session.set(null);
+    vi.restoreAllMocks();
+  });
+
+  it('shows the view title, opens the search and signs out', async () => {
+    const logout = vi.spyOn(apiClient, 'logout').mockResolvedValue();
+    signedIn();
     const onSearch = vi.fn();
     render(TopBar, { titleKey: 'lens.samm', onSearch });
     expect(screen.getByTestId('view-title')).toHaveTextContent('SAMM');
-    expect(screen.getByTestId('user-name')).toHaveTextContent('Signed in as Alex Example');
     await fireEvent.click(screen.getByTestId('search-open'));
     expect(onSearch).toHaveBeenCalled();
     await fireEvent.click(screen.getByTestId('sign-out'));
     expect(logout).toHaveBeenCalled();
-    session.set(null);
+  });
+
+  it('links the avatar and the name to the own entry, named so that the name contains the visible name', () => {
+    signedIn();
+    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    const link = screen.getByRole('link', { name: 'Your profile, signed in as Alex Example' });
+    expect(link).toBe(screen.getByTestId('user-profile'));
+    expect(link).toHaveAttribute('href', '/settings/profile');
+    expect(link).toHaveTextContent('Alex Example');
+    expect(link).not.toHaveAttribute('title');
+    expect(link).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps the visible text of the link inside its name: the avatar adds no text of its own (WCAG 2.1 SC 2.5.3)', () => {
+    signedIn();
+    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    const link = screen.getByTestId('user-profile');
+    const visible = (link.textContent ?? '').replace(/\s+/g, ' ').trim();
+    expect(visible).toBe('Alex Example');
+    expect(link).toHaveAccessibleName('Your profile, signed in as Alex Example');
+    expect(link.getAttribute('aria-label')).toContain(visible);
+    expect(link.querySelector('.avatar')).toHaveAttribute('data-initials', 'AE');
+  });
+
+  it('marks the link as the current page while the own entry is open', () => {
+    signedIn();
+    render(TopBar, { titleKey: 'lens.settings', profileOpen: true, onSearch: () => {} });
+    expect(screen.getByTestId('user-profile')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps sign-out a separate act beside the link', () => {
+    signedIn();
+    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    expect(screen.getByTestId('user-profile')).not.toContainElement(
+      screen.getByTestId('sign-out'),
+    );
+  });
+
+  it('gives the link a target of its own, hides the name below 1024 px and keeps the avatar link on the phone', () => {
+    signedIn();
+    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    expect(screen.getByTestId('user-profile')).toHaveClass(
+      'link--quiet',
+      'link--target',
+      'link--target-square',
+    );
+    expect(declarationsOf('shell/TopBar.svelte', '.top-bar__user')?.['--link-quiet-hover-color']).toBe(
+      'var(--color-text-primary)',
+    );
+    expect(
+      declarationsOf('shell/TopBar.svelte', '.top-bar__user-name', '@media (max-width: 1023px)')
+        ?.display,
+    ).toBe('none');
+    const hidden = rulesOf(styleOf('shell/TopBar.svelte')).filter(
+      (rule) => rule.selector.includes('.top-bar__user') && rule.declarations.display === 'none',
+    );
+    expect(hidden.map((rule) => [rule.selector, rule.within])).toEqual([
+      ['.top-bar__user-name', '@media (max-width: 1023px)'],
+    ]);
+  });
+
+  it('shows no account without a session', () => {
+    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    expect(screen.queryByTestId('user-profile')).toBeNull();
+    expect(screen.queryByTestId('sign-out')).toBeNull();
   });
 });
 

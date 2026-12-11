@@ -4,6 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
   import { apiClient } from '../api/client';
+  import { PROFILE_ADDRESS } from '../directory/directory';
   import { t } from '../i18n';
   import { session } from '../stores/app';
   import { breadcrumb } from '../stores/breadcrumb';
@@ -11,8 +12,11 @@
 
   /**
    * The top bar: where the user is — the lens and the path below it, the page's one breadcrumb — the search and the
-   * account. The state of the event stream is not shown (owner's decision): saves by others and the degraded state
-   * still arrive over it and speak where they matter.
+   * account. The account is one link to the own entry (the avatar and the name; the avatar alone below 1024 px), named
+   * so that its name contains the visible name (WCAG 2.1 SC 2.5.3): the avatar draws its initials as generated content,
+   * so the name is the link's only visible text. Signing out is a separate act beside it. The state
+   * of the event stream is not shown (owner's decision): saves by others and the degraded state still arrive over it
+   * and speak where they matter.
    */
   interface Props {
     /** The catalogue key of the current view's title. */
@@ -21,11 +25,13 @@
     lensHref?: string | null;
     /** The catalogue key of the lens's name, the first step of the path below the lens. */
     lensKey?: string | null;
+    /** Whether the own entry is the page shown: the account link is then the current page. */
+    profileOpen?: boolean;
     /** Opens the search (the command palette). */
     onSearch: () => void;
   }
 
-  let { titleKey, lensHref = null, lensKey = null, onSearch }: Props = $props();
+  let { titleKey, lensHref = null, lensKey = null, profileOpen = false, onSearch }: Props = $props();
 
   let signingOut = $state(false);
 
@@ -73,15 +79,20 @@
       </Button>
     </span>
     {#if $session}
-      <span
-        class="top-bar__user"
-        title={$t('shell.user.signed-in-as', { name: $session.user.name })}
-      >
-        <Avatar name={$session.user.name} size="sm" />
-        <span class="top-bar__user-name" aria-hidden="true">{$session.user.name}</span>
-        <span class="sr-only" data-testid="user-name">
-          {$t('shell.user.signed-in-as', { name: $session.user.name })}
-        </span>
+      <span class="top-bar__user">
+        <Link
+          href={PROFILE_ADDRESS}
+          quiet
+          touchTarget="square"
+          aria-label={$t('shell.user.profile', { name: $session.user.name })}
+          aria-current={profileOpen ? 'page' : undefined}
+          data-testid="user-profile"
+        >
+          <span class="top-bar__user-link">
+            <Avatar name={$session.user.name} size="sm" />
+            <span class="top-bar__user-name">{$session.user.name}</span>
+          </span>
+        </Link>
       </span>
       <Button variant="ghost" busy={signingOut} onclick={signOut} data-testid="sign-out">
         {$t('shell.user.logout')}
@@ -167,12 +178,18 @@
     gap: var(--space-3);
   }
 
+  /* The account link: the secondary ink of the bar, the primary ink under the pointer (the custom property of `Link`). */
   .top-bar__user {
+    display: inline-flex;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    --link-quiet-hover-color: var(--color-text-primary);
+  }
+
+  .top-bar__user-link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    color: var(--color-text-secondary);
-    font-size: var(--text-sm);
   }
 
   .top-bar__user-name {
@@ -198,10 +215,6 @@
   @media (max-width: 767px) {
     .top-bar {
       padding-inline: var(--inset-phone);
-    }
-
-    .top-bar__user {
-      display: none;
     }
 
     .crumbs__step--lens:not(:only-child) {

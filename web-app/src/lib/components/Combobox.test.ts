@@ -125,7 +125,7 @@ describe('Combobox roles and states', () => {
     const { input } = setup();
     await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
     const zoe = screen.getByRole('option', { name: /Zoë Müller/ });
-    expect(zoe.querySelector('.avatar')).toHaveTextContent('ZM');
+    expect(zoe.querySelector('.avatar')).toHaveAttribute('data-initials', 'ZM');
     expect(zoe).toHaveTextContent('Lead');
   });
 

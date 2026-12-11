@@ -39,10 +39,15 @@ import Stepper from './Stepper.svelte';
 import TrendLine from './TrendLine.svelte';
 
 describe('Avatar', () => {
-  it('shows the initials and hides them from assistive technology beside a name', () => {
+  it('draws the initials as generated content and hides them from assistive technology beside a name', () => {
     const { container } = render(Avatar, { name: 'Alex Example', size: 'sm' });
     const avatar = container.querySelector('.avatar') as HTMLElement;
-    expect(avatar).toHaveTextContent('AE');
+    expect(avatar).toHaveAttribute('data-initials', 'AE');
+    // No text of its own: inside a link beside the name it adds nothing the link's name lacks (WCAG 2.1 SC 2.5.3).
+    expect(avatar.textContent).toBe('');
+    expect(declarationsOf('components/Avatar.svelte', '.avatar::before')?.content).toBe(
+      'attr(data-initials)',
+    );
     expect(avatar).toHaveClass('avatar--sm');
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
   });
