@@ -74,7 +74,7 @@
    * where no HTML element can stand); then the caller wires the reference with `id`, follows the pointer and the focus, and hears of the pointer
    * on the tooltip (`onhover`) and of Escape (`ondismiss`).
    *
-   * It is placed by measuring the trigger and itself, on the preferred side when it fits, else on the other one, and
+   * It is placed by measuring the trigger and itself, above the trigger when it fits, else below it, and
    * kept inside the window down to 390 px; no positioning library. It has no motion of its own, and under forced colours
    * its border stays in the system's text colour.
    */
@@ -83,8 +83,6 @@
     text: string;
     /** Whether the text only repeats the trigger's accessible name. */
     repeatsName?: boolean;
-    /** The side to take when it fits. */
-    side?: TooltipSide;
     /** The id of the tooltip, for the trigger's `aria-describedby`. */
     id?: string;
     /** The wrapped trigger; it receives the id to set as `aria-describedby`, or `undefined` for a repeated name. */
@@ -113,7 +111,6 @@
   let {
     text,
     repeatsName = false,
-    side = 'above',
     id = uniqueId('tooltip'),
     children,
     followFocus = false,
@@ -206,7 +203,6 @@
         width: document.documentElement.clientWidth || window.innerWidth,
         height: window.innerHeight,
       },
-      side,
     );
   }
 
