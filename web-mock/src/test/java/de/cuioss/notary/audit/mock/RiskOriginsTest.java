@@ -19,6 +19,7 @@ import org.junit.jupiter.api.TestReporter;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +38,7 @@ import java.util.regex.Pattern;
 import static de.cuioss.notary.audit.mock.IsmsTest.endpoints;
 import static de.cuioss.notary.audit.mock.IsmsTest.fieldNames;
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -51,12 +53,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * gaps section of a scope);</li>
  * <li>{@code threat-models:threat-model/{document}#{threat}} of every transferable threat of a
  * {@code GET /api/v1/documents/threat-models/{document}} read: not transferred, and accepted or open without a
- * countermeasure, the rule of {@code isTransferable} in {@code web-app/src/lib/threats/model.ts}.</li>
+ * countermeasure, the rule of {@code isTransferable} in {@code web-app/src/lib/threats/model.ts}, where a status the
+ * application does not know reads as {@code open}.</li>
  * </ul>
  * An origin is answered when the draft is {@code 200} with the origin's reference and its title (the assessment's title for
- * a gap, {@code <model title>: <threat id>} for a threat) in {@code origin.title}, {@code 403 FORBIDDEN}, or one of the refusals
- * {@code 409 ORIGIN_HAS_RISK}, {@code ORIGIN_NOT_RELEASED}, {@code ORIGIN_NOT_A_GAP}, {@code ORIGIN_NOT_TRANSFERABLE}.
+ * a gap, {@code <model title>: <threat id>} for a threat) in {@code origin.title}, {@code 403 FORBIDDEN}, or, only for an
+ * origin that a route of the scenario lists in its key (a keyed row such as the {@code ORIGIN_NOT_RELEASED} of an assessment
+ * that is a draft), one of the refusals {@code 409 ORIGIN_HAS_RISK}, {@code ORIGIN_NOT_RELEASED},
+ * {@code ORIGIN_NOT_A_GAP}, {@code ORIGIN_NOT_TRANSFERABLE}. Every offered origin without such a row has to answer its
+ * draft, so a flow that refuses everything fails; the walk also needs a draft for a gap and for a threat at least.
  * Every other answer ({@code 404}, {@code 422}, {@code MOCK_NO_ROUTE}) is a link the app draws that leads nowhere.
+ * <p>
+ * A state that ends the session ({@code session-ended}) is walked after a new login; a scenario whose login cannot be
+ * repeated in the state is listed in the population as not walkable, and its answers are not silently dropped.
  * <p>
  * The same walk checks the other links the app draws from a mock answer whose target the mock answers only from fixed
  * rows. A link is answered when the read its view makes first is {@code 200}, or {@code 403 FORBIDDEN} for a person
@@ -85,6 +94,8 @@ class RiskOriginsTest {
     private static final String DRAFT = "/api/v1/isms/risks/draft?origin=";
     private static final Pattern GAPS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
     private static final Pattern THREAT_MODEL = Pattern.compile("/api/v1/documents/threat-models/([^/?{}]+)");
+    /** The statuses of a threat the application knows ({@code THREAT_TREATMENTS} in {@code web-app/src/lib/api/types.ts}). */
+    private static final Set<String> TREATMENTS = Set.of("open", "mitigated", "accepted");
     private static final Set<String> REFUSALS = Set.of("ORIGIN_HAS_RISK", "ORIGIN_NOT_RELEASED", "ORIGIN_NOT_A_GAP", "ORIGIN_NOT_TRANSFERABLE");
     /** The answers whose links are checked: the Due lens, the register as of a day or a tag, the threat evaluation. */
     private static final Pattern LINK_ANSWERS = Pattern.compile("/api/v1/due|/api/v1/isms/risks(\\?as-of=[^&{}]+)?|/api/v1/reports/threat-evaluation");
@@ -106,17 +117,21 @@ class RiskOriginsTest {
         private int gapAnswers;
         private int threatAnswers;
         private int originsChecked;
+        private int gapDrafts;
+        private int threatDrafts;
         private int linkAnswers;
         private int linksChecked;
         private final List<String> withoutSession = new ArrayList<>();
+        private final List<String> notWalkable = new ArrayList<>();
         private final Set<String> unmapped = new TreeSet<>();
 
         @Override
         public String toString() {
             return "population: " + scenarios + " scenarios, " + states + " states, " + gapAnswers + " gap answers, "
                     + threatAnswers + " threat-model answers, " + linkAnswers + " due, register and evaluation answers, "
-                    + originsChecked + " origins checked, " + linksChecked + " links checked; scenarios whose login starts no session: "
-                    + withoutSession + "; links not mapped to a read: " + unmapped;
+                    + originsChecked + " origins checked (" + gapDrafts + " gap drafts, " + threatDrafts + " threat drafts), "
+                    + linksChecked + " links checked; scenarios whose login starts no session: " + withoutSession
+                    + "; states without a session after a new login: " + notWalkable + "; links not mapped to a read: " + unmapped;
         }
     }
 
@@ -134,6 +149,24 @@ class RiskOriginsTest {
                 + population + "):\n" + String.join("\n", unanswered));
         assertTrue(population.originsChecked > 0, "the walk found no origin at all (" + population + ")");
         assertTrue(population.linksChecked > 0, "the walk found no link at all (" + population + ")");
+        assertTrue(population.gapDrafts > 0, "no gap origin was answered with a draft (" + population + ")");
+        assertTrue(population.threatDrafts > 0, "no threat origin was answered with a draft (" + population + ")");
+    }
+
+    @Test
+    @DisplayName("asks for the origin when it is missing or only blanks, as the trim() of the web app's fake does")
+    void shouldRequireTheOrigin() {
+        var scenario = IsmsTest.scenario("workshop");
+        try (var client = MockClient.start("workshop")) {
+            assertTrue(login(client, scenario), "the login of the workshop starts a session");
+            for (String query : List.of("", "?origin=", "?origin=%20%20", "?origin=%C2%A0", "?origin=%E3%80%80")) {
+                var answer = client.get("/api/v1/isms/risks/draft" + query);
+                assertEquals(422, answer.statusCode(), query);
+                var body = json(answer);
+                assertEquals("/origin", body.at("/errors/0/pointer").asText(), query);
+                assertEquals("REQUIRED", body.at("/errors/0/code").asText(), query);
+            }
+        }
     }
 
     private static List<String> scenarioNames() {
@@ -149,8 +182,12 @@ class RiskOriginsTest {
         Set<String> gapPaths = new TreeSet<>();
         Set<String> threatModelPaths = new TreeSet<>();
         Set<String> linkPaths = new TreeSet<>();
+        Map<String, Set<String>> keyedOrigins = new LinkedHashMap<>();
         for (Endpoint endpoint : endpoints(scenario)) {
-            if ("GET".equals(endpoint.method()) && GAPS.matcher(endpoint.path()).matches()) {
+            if ("GET".equals(endpoint.method()) && endpoint.path().startsWith(DRAFT)) {
+                keyedOrigins.computeIfAbsent(endpoint.state(), key -> new HashSet<>())
+                        .add(URLDecoder.decode(endpoint.path().substring(DRAFT.length()), StandardCharsets.UTF_8));
+            } else if ("GET".equals(endpoint.method()) && GAPS.matcher(endpoint.path()).matches()) {
                 gapPaths.add(endpoint.path());
             } else if ("GET".equals(endpoint.method()) && THREAT_MODEL.matcher(endpoint.path()).matches()) {
                 threatModelPaths.add(endpoint.path());
@@ -168,6 +205,10 @@ class RiskOriginsTest {
                 var moved = client.send("POST", "/mock/goto/" + state, null, Map.of());
                 if (moved.statusCode() != 200) {
                     unanswered.add(name + "#" + state + ": the state cannot be reached (" + moved.statusCode() + ")");
+                    continue;
+                }
+                if (!hasSession(client, scenario)) {
+                    population.notWalkable.add(name + "#" + state);
                     continue;
                 }
                 Map<String, Origin> origins = new LinkedHashMap<>();
@@ -199,15 +240,29 @@ class RiskOriginsTest {
                         answerLinks(json(answer), path, links);
                     }
                 }
+                Set<String> keyed = new HashSet<>(keyedOrigins.getOrDefault("", Set.of()));
+                keyed.addAll(keyedOrigins.getOrDefault(state, Set.of()));
                 for (Origin origin : origins.values()) {
                     population.originsChecked++;
-                    check(client, name + "#" + state, origin, links, unanswered);
+                    check(client, name + "#" + state, origin, keyed, links, population, unanswered);
                 }
                 for (var entry : links.entrySet()) {
                     open(client, name + "#" + state, entry.getKey(), entry.getValue(), population, unanswered);
                 }
             }
         }
+    }
+
+    /**
+     * Whether the client has a session in the state it just entered. A state that ends the session clears every session,
+     * and the reads that keep only a {@code 200} would then drop their answers without a word, so the walk logs in again;
+     * a login only starts a session and never leaves the state ({@code MockEngine.login} does not enter a state).
+     */
+    private static boolean hasSession(MockClient client, JsonNode scenario) {
+        if (client.get("/api/v1/session").statusCode() == 200) {
+            return true;
+        }
+        return login(client, scenario) && client.get("/api/v1/session").statusCode() == 200;
     }
 
     /** Adds an address an answer links to, with the answer it came from. */
@@ -341,8 +396,11 @@ class RiskOriginsTest {
         for (var threat : model.path("threats")) {
             var attributes = threat.path("attributes");
             String id = threat.path("id").asText();
-            String status = attributes.path("status").asText("open");
-            boolean transferred = attributes.hasNonNull("transferred") && !attributes.path("transferred").asText().isEmpty();
+            // A status the application does not know counts as open (treatmentOf in web-app/src/lib/threats/model.ts).
+            String raw = attributes.path("status").asText("open");
+            String status = TREATMENTS.contains(raw) ? raw : "open";
+            var mark = attributes.path("transferred");
+            boolean transferred = mark.isObject() || mark.isTextual() && !mark.asText().isEmpty();
             boolean transferable = !transferred && ("accepted".equals(status) || "open".equals(status) && !countered.contains(id));
             if (transferable) {
                 String reference = "threat-models:threat-model/" + document + "#" + id;
@@ -351,7 +409,8 @@ class RiskOriginsTest {
         }
     }
 
-    private static void check(MockClient client, String where, Origin origin, Map<String, String> links, List<String> unanswered) {
+    private static void check(MockClient client, String where, Origin origin, Set<String> keyed, Map<String, String> links,
+            Population population, List<String> unanswered) {
         String request = DRAFT + URLEncoder.encode(origin.reference(), StandardCharsets.UTF_8);
         var answer = client.get(request);
         int status = answer.statusCode();
@@ -362,12 +421,18 @@ class RiskOriginsTest {
         if (status == 200) {
             var drafted = body.path("origin");
             if (origin.reference().equals(drafted.path("ref").asText()) && drafted.path("title").asText().contains(origin.title())) {
+                if (origin.reference().startsWith("samm-assessments:")) {
+                    population.gapDrafts++;
+                } else {
+                    population.threatDrafts++;
+                }
                 return;
             }
             unanswered.add(where + " " + origin.reference() + ": 200 with origin " + drafted + ", expected the title \"" + origin.title() + "\"");
             return;
         }
-        if (status == 403 && "FORBIDDEN".equals(outcome) || status == 409 && REFUSALS.contains(outcome)) {
+        if (status == 403 && "FORBIDDEN".equals(outcome)
+                || status == 409 && REFUSALS.contains(outcome) && keyed.contains(origin.reference())) {
             return;
         }
         unanswered.add(where + " " + origin.reference() + ": " + status + " " + outcome);

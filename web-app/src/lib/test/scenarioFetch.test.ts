@@ -244,7 +244,9 @@ describe('scenarioFetch', () => {
             },
           },
         },
-        '/api/v1/documents/isms-register/r-009': { title: 'Replay' },
+        // The register is read under the key as the reference writes it, upper case, never the lower case entry.
+        '/api/v1/documents/isms-register/R-009': { title: 'Replay' },
+        '/api/v1/documents/isms-register/r-009': { title: 'Not the key of the register' },
       });
       expect(threat).toEqual({
         status: 409,
@@ -285,6 +287,87 @@ describe('scenarioFetch', () => {
       });
       expect((await handle('service:payment-api', {})).body.errors[0].code).toBe('PATTERN');
     });
+
+    /** The read of a threat model with one threat and the given countermeasures. */
+    const modelRead = (threat: Record<string, unknown>, mitigations: unknown[] = []) => ({
+      title: 'Payments',
+      model: 'v3',
+      service: { id: 'payments' },
+      parts: { model: { value: { threats: [threat], mitigations } } },
+    });
+
+    it.each(['reviewed', '', 'ACCEPTED', 'open'])(
+      'reads the status %j of a threat with no countermeasure as the application does: open, drafted',
+      async (status) => {
+        const answer = await handle('threat-models:threat-model/m-1#T-1', {
+          '/api/v1/documents/threat-models/m-1': modelRead({
+            id: 'T-1',
+            name: 'Tampering',
+            attributes: { status },
+          }),
+        });
+        expect(answer.status).toBe(200);
+        expect(answer.body.fields).not.toHaveProperty('/treatment');
+      },
+    );
+
+    it.each(['reviewed', '', 'mitigated', 'open'])(
+      'refuses a threat of the status %j with a countermeasure as not transferable',
+      async (status) => {
+        const answer = await handle('threat-models:threat-model/m-1#T-1', {
+          '/api/v1/documents/threat-models/m-1': modelRead(
+            { id: 'T-1', name: 'Tampering', attributes: { status } },
+            [{ attributes: { threat: 'T-1' } }],
+          ),
+        });
+        expect(answer).toEqual({ status: 409, body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' } });
+      },
+    );
+
+    it('accepts the upper-case ids of the documents, the dot and the underscore in the id of a threat', async () => {
+      const document = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
+      const gap = `samm-assessments:assessment/${document}#sm`;
+      expect(
+        (
+          await handle(gap, {
+            '/api/v1/samm/organisation/gaps': {
+              scope: 'organisation',
+              assessment: { id: 'h1', title: 'H1', modelVersion: 'v2' },
+              gaps: [{ reference: gap, score: 1, target: 2, risk: null }],
+            },
+          })
+        ).status,
+      ).toBe(200);
+      for (const id of ['T.1', 'T_1', 'threat.v2_a-b', '1']) {
+        const answer = await handle(`threat-models:threat-model/${document}#${id}`, {
+          [`/api/v1/documents/threat-models/${document}`]: modelRead({
+            id,
+            name: 'Tampering',
+            attributes: {},
+          }),
+        });
+        expect(answer.status, id).toBe(200);
+        expect(answer.body.origin.title, id).toBe(`Payments: ${id}`);
+      }
+    });
+
+    it.each([
+      'threat-models:threat-model/payments#',
+      'threat-models:threat-model/payments#_a',
+      'threat-models:threat-model/.payments#T-01',
+      'threat-models:threat-model/payments#T 01',
+      'threat-models:threat-model/payments#T-01/',
+      'samm-assessments:assessment/x#',
+    ])('refuses the origin %j of another form than the specification', async (origin) => {
+      expect((await handle(origin, {})).body.errors[0].code).toBe('PATTERN');
+    });
+
+    it.each(['', '  ', '\u00a0', '\u3000', '\ufeff'])(
+      'asks for the origin %j when it is only blanks, as the mock does',
+      async (origin) => {
+        expect((await handle(origin, {})).body.errors[0].code).toBe('REQUIRED');
+      },
+    );
 
     it('lets a route whose key lists the origin override the handler for that one origin', async () => {
       const workshop = scenarioFetch('workshop');

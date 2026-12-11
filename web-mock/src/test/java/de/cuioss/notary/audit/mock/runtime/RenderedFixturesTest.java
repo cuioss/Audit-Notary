@@ -66,8 +66,53 @@ class RenderedFixturesTest {
     /** A text without inline marks or characters the renderer escapes, so it stands in the HTML as in the source. */
     private static final Pattern PLAIN = Pattern.compile("[\\p{L}\\p{N} .,:;()/+-]+");
     private static final String BODY_FILE = "body_file";
+    /**
+     * The tags of the rendering that open a text of their own, so that an ordered-list item left as source stands right
+     * behind one of them. {@link #shouldKnowEveryTagTheRenderingEmits()} fails when the preview emits a tag that is in
+     * none of the three lists, so this list cannot fall behind the renderer.
+     */
+    private static final List<String> TEXT_TAGS = List.of("p", "br", "li", "dt", "dd", "th", "td");
+    /** The tags of the rendering that hold other tags and no text of their own. */
+    private static final List<String> STRUCTURE_TAGS = List.of("div", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table",
+            "thead", "tbody", "tr", "dl");
+    /** The tags of the rendering inside a text, after which a dot and a space are a sentence and no list item. */
+    private static final List<String> INLINE_TAGS = List.of("strong", "em", "code");
     /** A line of the rendered HTML that starts with a dot and a space: an ordered-list item left as source. */
-    private static final Pattern ORDERED_ITEM_SOURCE = Pattern.compile("(^|<p>|<br>|<li>|<dd>|<td>)\\. ");
+    private static final Pattern ORDERED_ITEM_SOURCE = Pattern
+            .compile("(^|<" + String.join(">|<", TEXT_TAGS) + ">)\\. ");
+    private static final Pattern OPENING_TAG = Pattern.compile("<([a-z][a-z0-9]*)>");
+    /** A source with every construct the renderer knows, so that its rendering holds every tag it can emit. */
+    private static final String EVERY_CONSTRUCT = """
+            == Heading
+
+            === H3
+
+            ==== H4
+
+            ===== H5
+
+            ====== H6
+
+            A *strong*, _em_ and `code` text
+            on two lines
+
+            * a
+            * b
+
+            . one
+            . two
+
+            Term:: value
+            Actions::
+            * done
+
+            [%header]
+            |===
+            |Head |Other
+
+            |cell |cell
+            |===
+            """;
 
     /** What a section's source holds outside a listing, literal, comment or passthrough block; empty texts are none. */
     private record Structure(boolean table, boolean descriptionList, String firstCell, String firstTerm,
@@ -213,6 +258,32 @@ class RenderedFixturesTest {
                 () -> assertFalse(html.contains("[cols="), place),
                 () -> assertFalse(TERM_MARKER.matcher(html).find(), place),
                 () -> assertFalse(ORDERED_ITEM_SOURCE.matcher(html).find(), "an ordered-list item stays source: " + place));
+    }
+
+    @Test
+    @DisplayName("knows every tag the rendering emits, so the boundary of an ordered-list item cannot fall behind it")
+    void shouldKnowEveryTagTheRenderingEmits() {
+        String html = AsciiDocPreview.render(EVERY_CONSTRUCT);
+        SortedSet<String> emitted = new TreeSet<>();
+        Matcher tag = OPENING_TAG.matcher(html);
+        while (tag.find()) {
+            emitted.add(tag.group(1));
+        }
+        SortedSet<String> known = new TreeSet<>(TEXT_TAGS);
+        known.addAll(STRUCTURE_TAGS);
+        known.addAll(INLINE_TAGS);
+        assertEquals(known, emitted, "the tags of the lists of this test and the tags of the rendering of every construct: "
+                + html);
+    }
+
+    @Test
+    @DisplayName("flags a dot and a space behind every tag that opens a text, but not behind an inline tag")
+    void shouldFlagAnOrderedItemLeftAsSourceBehindATextTag() {
+        for (String tag : TEXT_TAGS) {
+            assertTrue(ORDERED_ITEM_SOURCE.matcher("<table><tr><" + tag + ">. item</" + tag + ">").find(), tag);
+        }
+        assertTrue(ORDERED_ITEM_SOURCE.matcher(". item").find());
+        assertFalse(ORDERED_ITEM_SOURCE.matcher(AsciiDocPreview.render("It is *so*. Done, `x`. Next, _y_. End")).find());
     }
 
     /**

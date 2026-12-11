@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
+import { THREAT_TREATMENTS } from '../api/types';
 
 /**
  * An in-memory `fetch` over the scenario files of `web-mock` (AUN-TEST-1, "Shared fixtures"): unit tests,
@@ -479,9 +480,10 @@ interface Answers {
 }
 
 /** A gap origin and a threat origin, the same as the mock's `RiskDraft.GAP` and `RiskDraft.THREAT`. */
-const GAP_ORIGIN = /^samm-assessments:assessment\/([a-z0-9][a-z0-9-]*)#([a-z][a-z0-9-]*)$/;
+const GAP_ORIGIN =
+  /^samm-assessments:assessment\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})#([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 const THREAT_ORIGIN =
-  /^threat-models:threat-model\/([a-z0-9][a-z0-9-]*)#([A-Za-z0-9][A-Za-z0-9-]*)$/;
+  /^threat-models:threat-model\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})#([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 const GAP_ANSWERS = /^\/api\/v1\/samm\/[^/?{}]+\/gaps$/;
 
 /** A JSON object as the handler reads it. */
@@ -616,7 +618,8 @@ function riskDraftAnswer(context: HandlerContext): Response {
     if (typeof transferred === 'string') {
       const riskId = transferred.slice(transferred.lastIndexOf('/') + 1);
       const entry = riskId.toLowerCase();
-      const riskRead = answers.read(`/api/v1/documents/isms-register/${entry}`);
+      // The register is read with the id as the reference writes it, upper case, as the mock's `RiskDraft.riskOf`.
+      const riskRead = answers.read(`/api/v1/documents/isms-register/${riskId}`);
       const title = riskRead === undefined ? riskId : asText(asObject(riskRead).title, riskId);
       risk = { id: riskId, entry, title, address: `/isms/risks/${entry}` };
     }
@@ -625,7 +628,9 @@ function riskDraftAnswer(context: HandlerContext): Response {
   const countered = new Set(
     asList(model.mitigations).map((mitigation) => asText(asObject(mitigation.attributes).threat)),
   );
-  const status = asText(attributes.status, 'open');
+  // A status the application does not know reads as `open`, as `treatmentOf` of `threats/model.ts` does.
+  const rawStatus = asText(attributes.status, 'open');
+  const status = (THREAT_TREATMENTS as readonly string[]).includes(rawStatus) ? rawStatus : 'open';
   const accepted = status === 'accepted';
   if (!accepted && !(status === 'open' && !countered.has(id))) {
     return answer({ status: 409, body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' } });

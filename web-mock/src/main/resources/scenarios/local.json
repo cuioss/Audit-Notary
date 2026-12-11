@@ -2134,6 +2134,16 @@
         "action": "read"
       }
     },
+    "GET /api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q4%23sm": {
+      "status": 409,
+      "body": {
+        "outcome": "ORIGIN_NOT_RELEASED"
+      },
+      "requires": {
+        "repository": "isms-register",
+        "action": "edit"
+      }
+    },
     "GET /api/v1/isms/risks/draft": {
       "handler": "risk-draft",
       "requires": {

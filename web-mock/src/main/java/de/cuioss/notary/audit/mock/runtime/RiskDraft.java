@@ -44,16 +44,30 @@ import java.util.regex.Pattern;
  * </ul>
  * {@code ORIGIN_NOT_RELEASED} and {@code ORIGIN_NOT_A_GAP} are not derived: a gap answer cannot tell them apart from an
  * origin that does not exist, so a scenario answers them by a route whose key lists the origin, which is more specific than
- * the route of this handler. The rating is never prefilled.
+ * the route of this handler, but only at the same level: a route of the current state is matched before any route of the
+ * scenario whatever their keys, so the refusal and the {@code risk-draft} row both belong to the state, or both to the
+ * scenario. The rating is never prefilled.
  */
 final class RiskDraft {
 
+    /**
+     * The document of the origin: the ids of the documents are ULIDs, upper case, or an address segment, so both cases
+     * are allowed, as in the query value {@code origin} of doc/specification/rest-api.adoc (the list of the query values
+     * of <em>ISMS Origin</em>).
+     */
+    private static final String DOCUMENT = "([A-Za-z0-9][A-Za-z0-9._-]{0,127})";
+
+    /** The fragment of the origin, the practice or the threat id, as the same query value allows it. */
+    private static final String FRAGMENT = "([A-Za-z0-9][A-Za-z0-9._-]{0,63})";
+
     /** A gap origin: the document of the assessment and the practice. */
-    static final Pattern GAP = Pattern.compile("samm-assessments:assessment/([a-z0-9][a-z0-9-]*)#([a-z][a-z0-9-]*)");
+    static final Pattern GAP = Pattern.compile("samm-assessments:assessment/" + DOCUMENT + "#" + FRAGMENT);
 
     /** A threat origin: the document of the threat model and the id of the threat. */
-    static final Pattern THREAT = Pattern
-            .compile("threat-models:threat-model/([a-z0-9][a-z0-9-]*)#([A-Za-z0-9][A-Za-z0-9-]*)");
+    static final Pattern THREAT = Pattern.compile("threat-models:threat-model/" + DOCUMENT + "#" + FRAGMENT);
+
+    /** The statuses of a threat the application knows; any other reads as {@code open}, as {@code treatmentOf} does. */
+    private static final Set<String> TREATMENTS = Set.of("open", "mitigated", "accepted");
 
     private static final Pattern GAP_ANSWERS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
     private static final String OUTCOME = "outcome";
@@ -99,12 +113,14 @@ final class RiskDraft {
     /**
      * Answers the draft request.
      *
-     * @param origin  the decoded value of the query {@code origin}, or {@code null} when the request has none
+     * @param origin  the decoded value of the query {@code origin}, or {@code null} when the request has none or only
+     *                blanks: the engine decides that with the blanks of the web app (not {@link String#isBlank()}, which
+     *                leaves U+00A0), so that this handler and its twin {@code scenarioFetch.ts} answer the same
      * @param answers what the scenario answers in the current state
      * @return the answer
      */
     static Answer draft(@Nullable String origin, Answers answers) {
-        if (origin == null || origin.isBlank()) {
+        if (origin == null || origin.isEmpty()) {
             return invalid("REQUIRED");
         }
         Matcher gap = GAP.matcher(origin);
@@ -233,7 +249,8 @@ final class RiskDraft {
         Set<String> countered = new HashSet<>();
         model.path("mitigations").forEach(mitigation -> countered.add(mitigation.path("attributes").path("threat")
                 .asText()));
-        String status = attributes.path("status").asText("open");
+        String raw = attributes.path("status").asText("open");
+        String status = TREATMENTS.contains(raw) ? raw : "open";
         boolean accepted = "accepted".equals(status);
         if (!accepted && !("open".equals(status) && !countered.contains(id))) {
             return new Answer(409, object().put(OUTCOME, "ORIGIN_NOT_TRANSFERABLE"));
@@ -256,11 +273,15 @@ final class RiskDraft {
         return new Answer(200, body);
     }
 
-    /** The risk a reference {@code isms-register:risk/<id>} names, as {@code {id, entry, title, address}}. */
+    /**
+     * The risk a reference {@code isms-register:risk/<id>} names, as {@code {id, entry, title, address}}. The register
+     * is read with the id as the reference writes it, upper case ({@code R-009}), which is the key of its documents and
+     * the request of the web app; the {@code entry} and the address take the lower case.
+     */
     private static JsonNode riskOf(String reference, Answers answers) {
         String id = reference.substring(reference.lastIndexOf('/') + 1);
         String entry = id.toLowerCase(Locale.ROOT);
-        String title = answers.read("/api/v1/documents/isms-register/" + entry).map(read -> read.path(TITLE).asText(id))
+        String title = answers.read("/api/v1/documents/isms-register/" + id).map(read -> read.path(TITLE).asText(id))
                 .orElse(id);
         return object().put("id", id).put("entry", entry).put(TITLE, title).put(ADDRESS, "/isms/risks/" + entry);
     }

@@ -375,7 +375,11 @@ public final class MockEngine implements AutoCloseable {
             case CATALOG_ENTRY -> catalogEntry(request, route.body(), captures.getOrDefault("id", ""));
             case DIRECTORY_PERSONS -> directoryPersons(request, route.body());
             case RISK_DRAFT -> {
-                var draft = RiskDraft.draft(request.queryParameter("origin").orElse(null), new CurrentAnswers());
+                // No origin and an origin of blanks only are the same request, with the blanks of the web app's
+                // trim() as in the search above, so that the twin scenarioFetch.ts answers REQUIRED for both.
+                var origin = request.queryParameter("origin").filter(value -> !blanksTrimmed(value).isEmpty())
+                        .orElse(null);
+                var draft = RiskDraft.draft(origin, new CurrentAnswers());
                 yield json(draft.status(), draft.body());
             }
         };

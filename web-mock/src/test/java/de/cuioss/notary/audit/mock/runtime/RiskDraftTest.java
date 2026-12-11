@@ -104,8 +104,7 @@ class RiskDraftTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"  "})
-    @DisplayName("asks for the origin when there is none")
+    @DisplayName("asks for the origin when there is none (the engine passes none for an origin of blanks)")
     void shouldRequireTheOrigin(String origin) {
         var answer = RiskDraft.draft(origin, new Fake());
 
@@ -231,7 +230,9 @@ class RiskDraftTest {
     void shouldRefuseAThreatTransferredByReference() {
         var model = threatModel(threat("{\"transferred\":\"isms-register:risk/R-010\"}"), "", SERVICE);
         var titled = new Fake().with(THREAT_MODEL, model)
-                .with("/api/v1/documents/isms-register/r-010", "{\"title\":\"Tampering of payments\"}");
+                .with("/api/v1/documents/isms-register/R-010", "{\"title\":\"Tampering of payments\"}");
+        var lowerCaseKey = new Fake().with(THREAT_MODEL, model)
+                .with("/api/v1/documents/isms-register/r-010", "{\"title\":\"Not the key of the register\"}");
         var untitled = new Fake().with(THREAT_MODEL, model);
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, titled);
@@ -242,11 +243,13 @@ class RiskDraftTest {
         assertEquals("Tampering of payments", answer.body().at("/risk/title").asText());
         assertEquals("/isms/risks/r-010", answer.body().at("/risk/address").asText());
         assertEquals("R-010", RiskDraft.draft(THREAT_ORIGIN, untitled).body().at("/risk/title").asText());
+        assertEquals("R-010", RiskDraft.draft(THREAT_ORIGIN, lowerCaseKey).body().at("/risk/title").asText());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{\"status\":\"mitigated\"}", "{\"status\":\"open\"}"})
-    @DisplayName("refuses a threat that is not transferable")
+    @ValueSource(strings = {"{\"status\":\"mitigated\"}", "{\"status\":\"open\"}", "{\"status\":\"reviewed\"}",
+            "{\"status\":\"\"}"})
+    @DisplayName("refuses a threat that is not transferable, an unknown status reading as open")
     void shouldRefuseAThreatThatIsNotTransferable(String attributes) {
         var mitigations = "{\"attributes\":{\"threat\":\"T-01\"}}";
         var fake = new Fake().with(THREAT_MODEL, threatModel(threat(attributes), mitigations, SERVICE));
@@ -286,5 +289,55 @@ class RiskDraftTest {
         assertEquals("accept", answer.body().at("/fields/~1treatment").asText());
         assertEquals("/threat-models/payments/v4", answer.body().at("/origin/address").asText());
         assertTrue(answer.body().at("/fields/~1owner").isMissingNode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"status\":\"reviewed\"}", "{\"status\":\"\"}", "{\"status\":\"ACCEPTED\"}"})
+    @DisplayName("drafts a threat of a status the application does not know as an open one, without a treatment")
+    void shouldReadAnUnknownStatusAsOpen(String attributes) {
+        var fake = new Fake().with(THREAT_MODEL, threatModel(threat(attributes), "", SERVICE));
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
+
+        assertEquals(200, answer.status());
+        assertTrue(answer.body().at("/fields/~1treatment").isMissingNode());
+    }
+
+    @Test
+    @DisplayName("accepts the upper-case ids of the documents and answers a gap and a threat of them")
+    void shouldAcceptUpperCaseDocumentIds() {
+        String document = "01JZB1C3E5G7J9M1P3R5T7W9Y2";
+        String gapOrigin = "samm-assessments:assessment/" + document + "#sm";
+        String threatOrigin = "threat-models:threat-model/" + document + "#T-01";
+        var gaps = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + gapOrigin + "\",\"score\":1,\"target\":2,\"risk\":null}"));
+        var threats = new Fake().with("/api/v1/documents/threat-models/" + document, threatModel(threat("{}"), "", SERVICE));
+
+        assertEquals(200, RiskDraft.draft(gapOrigin, gaps).status());
+        assertEquals(200, RiskDraft.draft(threatOrigin, threats).status());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"T.1", "T_1", "threat.v2_a-b", "1"})
+    @DisplayName("accepts the dot and the underscore in the id of a threat, as the schema of the threat model does")
+    void shouldAcceptTheCharactersOfAThreatId(String id) {
+        String model = threatModel(threat("{}").replace("T-01", id), "", SERVICE);
+        var fake = new Fake().with(THREAT_MODEL, model);
+
+        var answer = RiskDraft.draft("threat-models:threat-model/payments#" + id, fake);
+
+        assertEquals(200, answer.status());
+        assertEquals("Payments: " + id, answer.body().at("/origin/title").asText());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"threat-models:threat-model/payments#", "threat-models:threat-model/payments#_a",
+            "threat-models:threat-model/.payments#T-01", "threat-models:threat-model/payments#T 01",
+            "threat-models:threat-model/payments#T-01/", "samm-assessments:assessment/x#"})
+    @DisplayName("refuses an origin whose segments are not of the form of the specification")
+    void shouldRefuseAnOriginOfAnotherForm(String origin) {
+        var answer = RiskDraft.draft(origin, new Fake());
+
+        assertRefused(answer, 422, "VALIDATION");
+        assertEquals("PATTERN", answer.body().at("/errors/0/code").asText());
     }
 }
