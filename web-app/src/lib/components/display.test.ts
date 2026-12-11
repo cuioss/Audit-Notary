@@ -840,6 +840,29 @@ describe('MaturitySeal', () => {
     expect(hub).toHaveTextContent('Overall');
   });
 
+  it('states the overall score in the hub while the pointer is on it, whatever practice holds the focus', async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = renderSeal();
+      const hub = container.querySelector('.seal__hub') as Element;
+      const linked = container.querySelector('a[data-practice="sm"]') as Element;
+      await fireEvent.focus(linked);
+      expect(hub).toHaveTextContent('SM1.50');
+      // The hub's tooltip says the overall score: the hub says it too, not the focused practice's score.
+      await fireEvent.mouseEnter(hub);
+      expect(screen.getByTestId('seal-tip-hub')).toBeVisible();
+      expect(hub).toHaveTextContent('0.75of 3Overall');
+      expect(hub).not.toHaveTextContent('SM');
+      expect(linked).toHaveClass('seal__practice--active');
+      // Once the pointer has left and the grace is over, only the focus is active: its practice is stated again.
+      await fireEvent.mouseLeave(hub);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(hub).toHaveTextContent('SM1.50');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rings a released assessment with the seal and its version', () => {
     const { container } = renderSeal('v1');
     const seal = screen.getByTestId('seal');

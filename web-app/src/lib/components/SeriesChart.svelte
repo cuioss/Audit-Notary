@@ -33,8 +33,9 @@
    * size on a phone.
    *
    * A point under the pointer names its series, its place on the axis and its value in the kit `Tooltip`, so a point
-   * inside a line reads without the table. The tooltip is for the pointer only: on touch and for assistive technology the
-   * table under the chart states the same figures, so the tooltip is hidden from assistive technology.
+   * inside a line reads without the table; where several series have a point at the same position, the tooltip names
+   * each of them, one line per series in series order. The tooltip is for the pointer only: on touch and for assistive
+   * technology the table under the chart states the same figures, so the tooltip is hidden from assistive technology.
    */
   interface Props {
     /** The series, one to five. */
@@ -123,18 +124,49 @@
   /** The key of a point: the place of its series in the chart and its place in the series. */
   const keyOf = (index: number, at: number) => `${index}-${at}`;
 
-  /** The text of the point a key names: series, place on the axis and value. */
-  let tipText = $derived.by(() => {
-    if (active === null) return '';
-    const [index, at] = active.split('-').map(Number);
-    const line = series[index];
-    const point = line?.points[at];
-    if (!line || !point) return '';
-    return $t('chart.point.tip', {
-      series: line.label,
-      position: ticks.find((tick) => tick.x === point.x)?.label ?? '',
-      value: point.text,
+  /** A place the pointer finds points by: the points that are drawn at one position, in series order. */
+  interface Place {
+    /** The key of the first point of the place, which is the key of the place. */
+    key: string;
+    cx: number;
+    cy: number;
+    members: { line: Series; point: SeriesPoint }[];
+  }
+
+  /**
+   * The places of the chart. Points of different series that are drawn at the same position (two business functions with
+   * the same score at one assessment) share a place, so the pointer finds all of them there and not only the one drawn
+   * last. The position is the drawn one, never a guess from the order of the series.
+   */
+  let places = $derived.by(() => {
+    const found: Place[] = [];
+    series.forEach((line, index) => {
+      line.points.forEach((point, at) => {
+        const cx = x(point.x);
+        const cy = y(point.value);
+        const place = found.find(
+          (other) => Math.abs(other.cx - cx) < 0.01 && Math.abs(other.cy - cy) < 0.01,
+        );
+        if (place) place.members.push({ line, point });
+        else found.push({ key: keyOf(index, at), cx, cy, members: [{ line, point }] });
+      });
     });
+    return found;
+  });
+
+  /** The text of the place a key names: one line for each series that has a point there, in series order. */
+  let tipText = $derived.by(() => {
+    const place = places.find((other) => other.key === active);
+    if (!place) return '';
+    return place.members
+      .map(({ line, point }) =>
+        $t('chart.point.tip', {
+          series: line.label,
+          position: ticks.find((tick) => tick.x === point.x)?.label ?? '',
+          value: point.text,
+        }),
+      )
+      .join('\n');
   });
 
   // The figure, from which the point a tooltip explains is read when the tooltip is placed (a plain `let`: UA-120).
@@ -250,19 +282,17 @@
     {/each}
     <!-- The places the pointer finds a point by, over the marks; for the pointer only, as the table states every value. -->
     <g class="chart__hits">
-      {#each series as line, index (line.id)}
-        {#each line.points as point, at (at)}
-          <circle
-            class={['chart__hit', active === keyOf(index, at) && 'chart__hit--active']}
-            role="presentation"
-            data-point={keyOf(index, at)}
-            cx={x(point.x)}
-            cy={y(point.value)}
-            r="10"
-            onmouseenter={() => enter(keyOf(index, at))}
-            onmouseleave={() => leave(keyOf(index, at))}
-          />
-        {/each}
+      {#each places as place (place.key)}
+        <circle
+          class={['chart__hit', active === place.key && 'chart__hit--active']}
+          role="presentation"
+          data-point={place.key}
+          cx={place.cx}
+          cy={place.cy}
+          r="10"
+          onmouseenter={() => enter(place.key)}
+          onmouseleave={() => leave(place.key)}
+        />
       {/each}
     </g>
   </svg>

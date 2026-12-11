@@ -251,6 +251,59 @@ describe('SeriesChart', () => {
       expect(tip).toHaveTextContent('Series b, Second: 1.2');
     });
 
+    it('names every series that has a point where the pointer is, and keeps one line for a point nobody shares', async () => {
+      // Series a and c have the same score at the first place: their points are drawn on top of each other.
+      const coincident = [
+        line('a', 1, [
+          [0, 1],
+          [1, 2],
+        ]),
+        line('b', 2, [
+          [0, 1.1],
+          [1, 1.2],
+        ]),
+        line('c', 3, [
+          [0, 1],
+          [1, 0.5],
+        ]),
+      ];
+      const { container } = render(SeriesChart, {
+        series: coincident,
+        ticks,
+        domain: [0, 1],
+        max: 3,
+        label: 'Chart',
+        legendLabel: 'Series',
+        testId: 'chart',
+      });
+      const tip = screen.getByTestId('chart-tip');
+      // One place to point at for the two points at one position, and one for each of the other four.
+      expect(container.querySelectorAll('.chart__hit')).toHaveLength(5);
+      const shared = container.querySelector('[data-point="0-0"]')!;
+      await fireEvent.mouseEnter(shared);
+      expect(tip).toBeVisible();
+      // One line for each series, in series order, each as the single-point tooltip words it.
+      expect(tip.textContent).toBe('Series a, First: 1\nSeries c, First: 1');
+      // A point nobody shares its position with keeps the single line.
+      await fireEvent.mouseEnter(container.querySelector('[data-point="2-1"]')!);
+      expect(tip.textContent).toBe('Series c, Second: 0.5');
+      await fireEvent.mouseEnter(container.querySelector('[data-point="1-0"]')!);
+      expect(tip.textContent).toBe('Series b, First: 1.1');
+    });
+
+    it('does not take points of different positions for one place, however close the series are', () => {
+      const { container } = render(SeriesChart, {
+        series: [line('a', 1, [[0, 1]]), line('b', 2, [[0, 1.05]])],
+        ticks: [{ x: 0, label: 'First' }],
+        domain: [0, 0],
+        max: 3,
+        label: 'Chart',
+        legendLabel: 'Series',
+        testId: 'chart',
+      });
+      expect(container.querySelectorAll('.chart__hit')).toHaveLength(2);
+    });
+
     it('is for the pointer only: hidden from assistive technology, which reads the table', () => {
       renderChart();
       expect(screen.getByTestId('chart-tip')).toHaveAttribute('aria-hidden', 'true');
@@ -663,6 +716,30 @@ describe('MaturitySeal explains itself (WCAG 2.1 SC 1.4.13)', () => {
     await fireEvent.focus(sm);
     await fireEvent.keyDown(window, { key: 'Escape' });
     expect(tipOf('sm')).not.toBeVisible();
+    await fireEvent.blur(sm);
+    await fireEvent.focus(sm);
+    expect(tipOf('sm')).toBeVisible();
+  });
+
+  it('keeps a dismissal per practice: dismissing another does not bring the focused one back', async () => {
+    vi.useFakeTimers();
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector<HTMLAnchorElement>('a[data-practice="sm"]')!;
+    const pc = container.querySelector('g[data-practice="pc"]')!;
+    await fireEvent.focus(sm);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tipOf('sm')).not.toBeVisible();
+    // The pointer comes to another practice and dismisses its tooltip as well ...
+    await fireEvent.mouseEnter(pc);
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tipOf('pc')).not.toBeVisible();
+    // ... and when the pointer has left and the grace is over, the focused practice stays dismissed.
+    await fireEvent.mouseLeave(pc);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(tipOf('sm')).not.toBeVisible();
+    expect(tipOf('pc')).not.toBeVisible();
+    // Renewed interest in the focused practice shows it again.
     await fireEvent.blur(sm);
     await fireEvent.focus(sm);
     expect(tipOf('sm')).toBeVisible();

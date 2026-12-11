@@ -197,10 +197,15 @@
   let pointedAt: string | null = $state(null);
   let tipOver: string | null = $state(null);
   let lingering: string | null = $state(null);
-  let dismissed: string | null = $state(null);
+  // The dismissals are kept per practice (and the hub): dismissing one tooltip does not give back another's, and a
+  // dismissal ends only when its own practice receives renewed interest.
+  let dismissed: string[] = $state([]);
   let lingerTimer: ReturnType<typeof setTimeout> | undefined;
   let tipFor = $derived(pointedAt ?? tipOver ?? lingering ?? focused);
-  let shownTip = $derived(tipFor !== null && tipFor !== dismissed ? tipFor : null);
+  let shownTip = $derived(tipFor !== null && !dismissed.includes(tipFor) ? tipFor : null);
+  // While the hub holds the interest, its tooltip says the overall score and so does the hub; the focused practice
+  // is stated in the hub only when the focus alone is active.
+  let hubPractice = $derived(tipFor === HUB ? null : hoveredPractice);
 
   const tipPrefix = uniqueId('seal-tip');
   const tipId = (id: string) => `${tipPrefix}-${id === HUB ? 'hub' : id}`;
@@ -215,7 +220,12 @@
     lingering = null;
     pointedAt = id;
     if (id !== HUB) pointed = id;
-    if (dismissed === id) dismissed = null;
+    renew(id);
+  }
+
+  /** @param id the practice or the hub that received renewed interest: its dismissal ends */
+  function renew(id: string): void {
+    if (dismissed.includes(id)) dismissed = dismissed.filter((other) => other !== id);
   }
 
   /** @param id the practice or the hub the pointer left */
@@ -232,7 +242,7 @@
   /** @param id the practice that took the focus */
   function focusOn(id: string): void {
     focused = id;
-    if (dismissed === id) dismissed = null;
+    renew(id);
   }
 
   /**
@@ -251,7 +261,7 @@
   }
 
   function dismiss(): void {
-    dismissed = shownTip;
+    if (shownTip !== null) dismissed = [...dismissed, shownTip];
   }
 
   const RINGS = [1, 2, 3];
@@ -360,12 +370,10 @@
         onmouseleave={() => leave(HUB)}
       >
         <circle class="seal__hub-disc" r={GEOMETRY.hub - 4} />
-        {#if hoveredPractice}
-          <text class="seal__hub-name" y="-14" text-anchor="middle"
-            >{hoveredPractice.shortName}</text
-          >
+        {#if hubPractice}
+          <text class="seal__hub-name" y="-14" text-anchor="middle">{hubPractice.shortName}</text>
           <text class="seal__hub-figure seal__hub-figure--small" y="14" text-anchor="middle"
-            >{format(hoveredPractice.score)}</text
+            >{format(hubPractice.score)}</text
           >
         {:else}
           <text class="seal__hub-figure" y="6" text-anchor="middle">{overallText}</text>

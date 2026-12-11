@@ -362,6 +362,42 @@ describe('Tooltip', () => {
     expect(tip).not.toHaveAttribute('hidden');
   });
 
+  it('consumes Escape before a dialog above it sees the key, and only while it is shown', async () => {
+    const { button, tip } = renderTip();
+    // What a dialog does: it listens in the bubble phase on an element that holds the trigger.
+    const dialogLevel = vi.fn();
+    document.body.addEventListener('keydown', dialogLevel);
+    try {
+      button.focus();
+      await fireEvent.focusIn(button);
+      // The tooltip is shown: its Escape is the one that counts, cancelled so the browser takes no close request either.
+      const reachedDefault = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
+      expect(reachedDefault).toBe(false);
+      expect(dialogLevel).not.toHaveBeenCalled();
+      expect(tip).toHaveAttribute('hidden');
+      // Nothing is shown any more: the next Escape goes its way to the dialog.
+      const second = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
+      expect(second).toBe(true);
+      expect(dialogLevel).toHaveBeenCalledTimes(1);
+    } finally {
+      document.body.removeEventListener('keydown', dialogLevel);
+    }
+  });
+
+  it('leaves every other key alone, shown or not', async () => {
+    const { button } = renderTip();
+    const dialogLevel = vi.fn();
+    document.body.addEventListener('keydown', dialogLevel);
+    try {
+      button.focus();
+      await fireEvent.focusIn(button);
+      await fireEvent.keyDown(button, { key: 'Tab' });
+      expect(dialogLevel).toHaveBeenCalledTimes(1);
+    } finally {
+      document.body.removeEventListener('keydown', dialogLevel);
+    }
+  });
+
   it('stays open while the pointer moves from its trigger onto it', async () => {
     const { wrapper, tip } = renderTip();
     await fireEvent.pointerEnter(wrapper);
@@ -449,6 +485,33 @@ describe('Tooltip', () => {
       const place = placeTooltip({ top: 300, left: 180, width: 24, height: 24 }, tall, PHONE);
       expect(place.side).toBe('below');
       expect(inside(place, tall)).toBe(true);
+    });
+  });
+
+  describe('a tooltip taller than a short or zoomed window', () => {
+    const SHORT = { width: 390, height: 100 };
+
+    it('is limited to the window less the edge room, and scrolls inside', () => {
+      expect(declarationsOf('components/Tooltip.svelte', '.tooltip')?.['max-block-size']).toBe(
+        'calc(100dvh - 2 * var(--tooltip-edge, 8px))',
+      );
+      expect(declarationsOf('components/Tooltip.svelte', '.tooltip__box')).toMatchObject({
+        'min-block-size': '0',
+        'overflow-block': 'auto',
+      });
+    });
+
+    it('takes the edge room of the limit from the same constant the placement keeps', () => {
+      const { tip } = renderTip({ text: 'A long text' });
+      expect(tip.style.getPropertyValue('--tooltip-edge')).toBe(`${TOOLTIP_EDGE}px`);
+    });
+
+    it('is placed from the limited height inside a window of 100 pixels', () => {
+      // 112 pixels of text in a window of 100: the limit leaves 100 - 2 * 8 = 84, which the placement can keep inside.
+      const limited = { width: 240, height: SHORT.height - 2 * TOOLTIP_EDGE };
+      const place = placeTooltip({ top: 40, left: 180, width: 24, height: 24 }, limited, SHORT);
+      expect(place.top).toBe(TOOLTIP_EDGE);
+      expect(place.top + limited.height).toBe(SHORT.height - TOOLTIP_EDGE);
     });
   });
 

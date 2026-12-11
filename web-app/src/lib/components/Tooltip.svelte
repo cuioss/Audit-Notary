@@ -118,6 +118,9 @@
 
   let tip: HTMLSpanElement | undefined;
 
+  // The edge room as a length, for the height limit in the style: the placement keeps the same room.
+  const EDGE = `${TOOLTIP_EDGE}px`;
+
   // The wrapped form follows pointer and focus itself; a dismissal holds until both have left.
   let pointerIn = $state(false);
   let focusIn = $state(false);
@@ -164,8 +167,17 @@
     if (!pointerIn && !focusIn) dismissed = false;
   }
 
-  function onkeydown(event: KeyboardEvent): void {
+  /**
+   * Escape dismisses a shown tooltip before anything else sees the key. It is heard in the capture phase on the window
+   * and cancelled there, so a dialog that holds the focus (the close button of a dialog has a tooltip) neither closes
+   * nor asks to discard its changes for the Escape that only meant the tooltip; with no tooltip shown it does nothing
+   * and the key goes its way. Cancelling the keydown also keeps the browser from taking Escape as a close request (HTML,
+   * 6.10.1 Close requests, https://html.spec.whatwg.org/multipage/interaction.html#close-requests).
+   */
+  function onkeydowncapture(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || !shown) return;
+    event.preventDefault();
+    event.stopPropagation();
     if (external) ondismiss?.();
     else dismissed = true;
   }
@@ -175,7 +187,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} onresize={reposition} onscrollcapture={reposition} />
+<svelte:window {onkeydowncapture} onresize={reposition} onscrollcapture={reposition} />
 
 {#snippet bubble()}
   <span
@@ -189,6 +201,7 @@
     aria-hidden={repeatsName ? 'true' : undefined}
     hidden={!shown}
     data-testid={testId}
+    style:--tooltip-edge={EDGE}
     style:--tooltip-top={placement ? `${placement.top}px` : undefined}
     style:--tooltip-left={placement ? `${placement.left}px` : undefined}
     onpointerenter={() => {
@@ -236,7 +249,8 @@
   }
 
   .tooltip {
-    display: block;
+    display: flex;
+    flex-direction: column;
     position: fixed;
     inset-block-start: var(--tooltip-top, 0);
     inset-inline-start: var(--tooltip-left, 0);
@@ -244,6 +258,12 @@
     /* The transparent bridge on the trigger's side: the pointer crosses it onto the tooltip without leaving it. */
     padding-block: var(--space-1);
     max-inline-size: min(20rem, calc(100vw - 2 * var(--space-2)));
+    /*
+     * The height is limited to the window less the edge room kept on both sides, before the tooltip is measured, so the
+     * measured height is the limited one and the placement can keep the whole tooltip inside the window; the text
+     * beyond the limit scrolls inside the box (short or zoomed windows).
+     */
+    max-block-size: calc(100dvh - 2 * var(--tooltip-edge, 8px));
     inline-size: max-content;
   }
 
@@ -267,6 +287,9 @@
 
   .tooltip__box {
     display: block;
+    min-block-size: 0;
+    overflow-block: auto;
+    overscroll-behavior: contain;
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
