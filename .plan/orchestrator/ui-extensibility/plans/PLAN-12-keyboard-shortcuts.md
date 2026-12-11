@@ -50,6 +50,9 @@ system, a screen reader or typing in a field.
    2.1.4 rule. The command palette, the number keys, the stage tabs and PLAN-01's save key (in dialogs, with its
    app-wide prevention of the browser's "save page") move into the registry with their behaviour unchanged (owner,
    2026-12-09, decision (ad)), so the help lists them all.
+   **Carried from PLAN-01's landing (L3-3, operator 2026-12-11):** the save-key predicate, today written twice
+   (`Dialog.svelte:182-189` and `AppShell.svelte:64-75`) and matching `event.key` only, lives once in the registry; the
+   plan decides key against code for a non-Latin layout and says why.
    - Skills: pm-dev-frontend:javascript, plan-marshall:ref-code-quality
    - Persona: implementer
 3. **The bindings and their hints.** The set of deliverable 1 implemented through the registry; every act with a
@@ -64,7 +67,11 @@ system, a screen reader or typing in a field.
    setting — the plan decides with the design skill and says why.
    - Skills: pm-dev-frontend:javascript
    - Persona: implementer
-5. **Tests and documentation.** Registry tests (scope, no firing in a text field without a modifier, no reserved
+5. **Tests and documentation.** (Carried from the landings of PLAN-01 and PLAN-13, operator 2026-12-11: tests for Return
+   in a text area and for the `isComposing` guard of `Dialog.svelte`, for the save key inside a removal question, and
+   for what the root layout hands the shell — `profileOpen` reaches the account link as `aria-current`, in
+   `shell.test.ts` mounting `AppShell`, so the mapping row `web-app/src/lib/` to `web-app/src/routes/` is borne out.)
+   Registry tests (scope, no firing in a text field without a modifier, no reserved
    combination, the platform hint, turning a character key off), one test per binding that it runs its act, the help's
    content against the registry; an end-to-end check that drives one workday path by keyboard only (open search, go to a
    lens, create, save, close). Documentation: `doc/concepts/visual-design.adoc` (the keyboard section: the table of
