@@ -5749,7 +5749,9 @@ A period is the shape of ISO 8601 with at least one amount after `P` and after `
 
 The schema of the form is the answer's member `schema`, in the vocabulary of the form kit (<<_form_kit_requests>>), generated at
 every read: the two enumerations of `categories` (`id`, `exclude-kinds`) hold the categories and document types that exist, so that
-the form offers only those (the file below shows a placeholder). The labels are the catalogue keys
+the form offers only those (the file below shows a placeholder). The bound `maxItems` of `categories` is generated with them: the
+number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
+installation with fewer than 100 categories. The labels are the catalogue keys
 `category.configuration.audit-notary.field.<path>` (the form kit given the category `configuration` and the document type
 `audit-notary`, as the catalogs are given `catalog`). The fields `repositories[].alias` and `rights[].repository` are free text:
 a repository may be added in the same edit, and the server decides.
@@ -8063,7 +8065,9 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
 . *The switches and the repository entries are the same value.* `categories` (id, `exclude-kinds` and `off` per category, a
   module's or a document category) and `repositories` are saved with the rest. A category that is switched off stays in the
   saved value, marked `"off": true`, so that the file stays complete (AUN-CONF-5); a category left out of the value is off as
-  well, and the next save lists it again, marked off. The member `off` is provisional like the rest of the body. The form shows the categories with what each
+  well, and the next save lists it again, marked off. The saved list therefore holds every category that exists, and the bound
+  `maxItems` of `categories` in the schema of the form is generated as that number, never below 100 (100 for an installation with
+  fewer categories), so that the complete list always passes it. The member `off` is provisional like the rest of the body. The form shows the categories with what each
   document type needs and refuses `KIND_REQUIRED`, `UNKNOWN_KIND`, `UNKNOWN_CATEGORY` and `REPOSITORY_NOT_CONFIGURED` in words
   that name both sides. A repository whose remote is missing or not reachable is applied and shows `NOT_YET_SERVED`; the remote is
   not checked at the save.
