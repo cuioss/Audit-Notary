@@ -70,7 +70,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
   catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
 - **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
-  names and its line between code and structure (decisions (i), (j)).
+  names and its line between code and structure (decisions (i), (j)). **Shipped 2026-12-11 as #135** (`233aea2`,
+  ADR-0007 and `terms.adoc`; landings/PLAN-15.md).
 - **PLAN-18** repository placement (decisions (o), (x), (y), (z)) — documents only, ADR: the placement map (each
   content element to a repository and a path, two repositories by default, the administrator decides), rights per
   content element, path-scoped human signers, the REST-style form of links and addresses; right after PLAN-15, before
@@ -593,6 +594,37 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     Every other staged plan is blocked: PLAN-02 (depends on PLAN-15 at running, PLAN-18 at staged), PLAN-14 and PLAN-18
     (PLAN-15 at running), PLAN-16 (PLAN-03 at staged); PLAN-03, -05, -06, -07, -08, -17 and -19 read `dependency
     declaration unreadable` (Open Defect above), and each waits on a plan that has not landed anyway.
+- 2026-12-11 — **PLAN-15 landed** (`plan-15-code-structure-and-names`, PR #135 merged as `233aea2`; the landing message
+  `plan-15-code-structure-and-names-009.md` arrived while the PLAN-09 pass was running and was drained in a second pass):
+  see `landings/PLAN-15.md`. Documents plan (ADR-0007, `terms.adoc`, AUN-GEN-1 and AUN-GEN-7, AUN-CONF-4 and AUN-CONF-5,
+  the inventory), 40 files, six review rounds. The three-layer read (one level-3 leaf, points re-read) found no blocker
+  and three majors:
+  - **The premise "documents only" was false** (layer 1): `ConfigurationAdminTest.shouldBeTheBlockOfTheRegister`
+    compares the `rest-api.adoc` schema block with the mock's schema file, so the review fix that added the member `off`
+    changed 19 mock fixtures, `CategoryOverview.svelte` and its test. The spec is terminal; the correction is lesson
+    `2026-12-11-19-003`. The five claim labels are persisted `corroborated`.
+  - **The inventory is not complete** (layer 2, Done-when (d)): the repository aliases fixed in the web app
+    (`SAMM_REPOSITORY`, `THREAT_REPOSITORY`, `DOCUMENTS_REPOSITORY`, `REGISTER_REPOSITORY`, `isms-incidents-${year}`)
+    are structure held in code and are neither listed nor marked `unplanned`.
+  - **A stale rule survives** (layer 3): `09-categories.adoc:21-23` and `10-operations.adoc:276-279` still describe the
+    interim writer that ADR-0007 makes permanent. Reported to the operator in the same turn; Open Defect.
+  - Surface: 14 declared paths, all touched, plus 26 undeclared (five pages swept for the new rules, the web-app view and
+    its test, 19 fixtures); spec count "5 of 5" against four deliverables is the lane's.
+  - **Merge:** the merged head `b52494b` was never reviewed by CodeRabbit (the owner decided to merge): the third
+    operator exception after #133 and #141. The provider's `review-gate` read after the merge: 0 threads, **3 review-body
+    findings, 0 handled** (`merge_allowed: false`, `body_findings_undisposed`), where the lane recorded `unknown`; Sonar 0
+    and the gate `OK`. Their content was not read (third-party text).
+  - **PLAN-15's eight candidate lessons**, each checked against the lessons store first (53 lessons): **promoted** —
+    `002` → `2026-12-11-19-001` (type mixed-optional fixtures; svelte-check at task level), `003` →
+    `2026-12-11-19-002` (a project-wide rule needs a sweep deliverable), `005` → `2026-12-11-19-003` (check a
+    documents-only outline against the tests that read the pages). **Folded** (recurrences, no surface) — `001` into
+    `2026-12-06-19-004` (scope-creep check, third), `004` into `2026-12-11-17-005`, `2026-12-06-22-003` and
+    `2026-12-10-15-004` (the 17 `script_failure` lines read at the source: 13 invented or misplaced verbs and flags, 2
+    `malformed_bot_flag`, 2 ledger refusals), `006` into `2026-12-06-19-011` (the commit step must write the ledger row),
+    `007` into `2026-12-06-22-001` (the pre-push tie needs test-compile and module tests beyond `verify -Ppre-commit`),
+    `008` into `2026-12-11-07-001` (the review quota, third waiver). **Discarded** — none.
+  - **Slots after PLAN-15:** only PLAN-11 is running (R=1, two slots free). PLAN-14 and PLAN-18 lose their dependency
+    on PLAN-15; PLAN-02 still waits on PLAN-18. The emit decision of the entry above ("hold PLAN-12") stands.
 
 ## Open Defects
 
@@ -611,6 +643,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   the thread count `0` and the Sonar count `0` were measured). Provider re-read: `review-gate` on #141 gives 0 threads, 0
   and 0 review-body findings, and the Sonar read at PR 141 gives 0 open issues with the quality gate `OK`. Fourth landing
   in a row. (landings/PLAN-09.md)
+  **Recurred 2026-12-11** at PLAN-15's landing (`plan-15-code-structure-and-names-009.md`, `landing-check` `complete:
+  false`, `missing_keys`: `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled`, all
+  `unknown`; the lane says "no finalize step records them yet" and that the merge went through the plan's own pre-merge
+  gate, not the runbook lane's `review-gate`). Fifth landing in a row, and the first where the provider's reading differs
+  from "nothing": `review-gate` on #135 reads 3 review-body findings, 0 handled. (landings/PLAN-15.md)
   **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
   with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
   no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
@@ -630,6 +667,26 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   landed. It becomes a wrong reason once those land. Workaround, only on the operator's word: re-stamp the seven
   verdicts with evidence that does not open with the label words. (`corpus dependencies`, `plans/PLAN-19-…md:117`)
   - [keep: open_item — a plan-marshall reader defect; open until the reader is fixed or the seven evidence texts are re-stamped]
+- **The interim writer rule survives in two use-case pages** (from PLAN-15's landing, L3-1, major; reported to the
+  operator 2026-12-11): `doc/use-cases/09-categories.adoc:21-23` ("until the editor is built they are pushed there by
+  hand, as the interim of AUN-CONF-5 describes") and `doc/use-cases/10-operations.adoc:276-279` (an operator's key "listed
+  in the allowed signers for that period only") describe the interim that `ADR-0007:213-214` makes the permanent rule;
+  AUN-CONF-5 no longer carries an interim paragraph, so the xref promises text that is gone. A fix plan, or a fold (a
+  candidate: PLAN-03, whose Expected Surface carries `09-categories.adoc` and not `10-operations.adoc`), only on the
+  operator's word. (landings/PLAN-15.md)
+  - [keep: open_item — armed until the operator folds it into a plan or has it fixed]
+- **ADR-0007's inventory of structure held in code is incomplete** (from PLAN-15's landing, layer 2, major; Done-when (d)):
+  the repository aliases of the web app — `SAMM_REPOSITORY` (`samm/rights.ts:8`), `THREAT_REPOSITORY`
+  (`threats/model.ts:24`), `DOCUMENTS_REPOSITORY` and `REGISTER_REPOSITORY` (`isms/model.ts:16,19`), the pattern
+  `isms-incidents-${year}` (`incidents/model.ts:40`), the literal `'samm-assessments'` in SAMM views — are `repositories`
+  entries of `audit-notary.yaml` held in code, and the hard-coded module category ids are the leaf's further lead (not
+  re-read). A candidate home is PLAN-18, which places that default cut (one inventory row and a deliverable line), only on
+  the operator's word. (landings/PLAN-15.md)
+  - [keep: open_item — armed until the operator folds it into PLAN-18 or accepts it]
+- **The stale "user menu" alt text** (`doc/concepts/web-app.adoc:57`): routed 2026-12-11 into PLAN-15's mailbox; PLAN-15
+  shipped without acting on it and the line still reads "user menu" (profile link plus a separate sign-out button since
+  PLAN-13). A one-line documentation fix; fold only on the operator's word. (landings/PLAN-15.md)
+  - [keep: open_item — armed until the line is fixed in a plan that touches the page]
 
 ## Watches
 
@@ -680,8 +737,16 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   **PLAN-09 (#141, 23 files) is the second operator exception** (2026-12-11): CodeRabbit reviewed `0a56b7d` and never
   the merged head `32da711` (rate limited again; the guarded re-review refused with `review_on_record_done`, and the
   barrier logged "clean" regardless — lesson `2026-12-11-07-002`, now with the re-review refusal). The operator waived
-  the rule ("land and finalize"). PLAN-15 (#135) is the one plan left that faces it: at its landing read whether its
-  merged head was reviewed. (landings/PLAN-09.md)
+  the rule ("land and finalize"). (landings/PLAN-09.md)
+  **PLAN-15 (#135, 40 files) is the third operator exception** (2026-12-11): the merged head `b52494b` was never reviewed
+  (CodeRabbit refused the trigger for its review limit; the check on the head reads `SKIPPED`; the last review covers
+  `e3cb371`); the owner decided to merge, as the rule intends ("the plan stops and reports"). It also spent the whole
+  loop-back budget (6 of 6, three rounds granted) and 60 percent of its tokens in finalize (lesson `2026-12-11-07-001`).
+  After the merge the provider reads **three CodeRabbit review-body findings, none handled** (`review-gate`:
+  `body_findings_undisposed`). Their text is third-party and was not ingested: reading them (through the reader and
+  `validate_struct`) needs the operator's word. No staged plan faces the rule now; PLAN-11 is the next landing to read.
+  (landings/PLAN-15.md)
+  - [keep: open_item — armed until PLAN-11's landing has been read against the merged-head rule and the three review-body findings of #135 are read or accepted]
 - **PLAN-07 and PLAN-08 reuse the Combobox's multiple mode** (from PLAN-04's landing, L2-1 and L3-3): the component
   announces nothing itself — the caller says the end states (the count, nobody matches), as `PersonPicker` does
   (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
@@ -693,9 +758,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   observed from here. Run `/e2e-sweep-findings` once a run on `fe2d086` exists, before PLAN-11 or PLAN-12 start on
   the same kit. PLAN-13 (#137, `31b463b`) left its sweeps to CI the same way, and its change reaches every view (the
   top bar) and the shared `Avatar`, so read the run after `31b463b` too. PLAN-09 (#141, `dd2c0b3`) left its sweeps to CI
-  the same way and changed `RenderedHtml.svelte` (the report preview's tables), so read the run after `dd2c0b3` as well.
-  (landings/PLAN-04.md, landings/PLAN-13.md, landings/PLAN-09.md)
-  - [keep: open_item — armed until a sweep run on `main` after #133, #137 and #141 has been read]
+  the same way and changed `RenderedHtml.svelte` (the report preview's tables), so read the run after `dd2c0b3` as well. PLAN-15 (#135, `233aea2`) changed `CategoryOverview.svelte` (a displayed state)
+  and the configuration editor's generated form (the `off` member), and its lane ran neither the e2e specs nor the design
+  critique in execute (CI covered the e2e run), so read the run after `233aea2` too.
+  (landings/PLAN-04.md, landings/PLAN-13.md, landings/PLAN-09.md, landings/PLAN-15.md)
+  - [keep: open_item — armed until a sweep run on `main` after #133, #137, #141 and #135 has been read]
 - **The account link's name and hover text** (from PLAN-13's landing, L3-1, L2-3): below 1024 px the account link is the
   avatar alone; its accessible name does not contain the initials, the native `title` is gone, and nothing draws
   `aria-current` for a sighted user. PLAN-11 (tooltips) has the avatar-only link in its re-grounded survey. A small fix
@@ -743,6 +810,17 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   other six minors (twin disagreement on odd data, the consistency test's population-wide non-vacuity, the 320 px
   test, the unnamed plan in `testing.adoc:237`) are in `landings/PLAN-09.md` only. (landings/PLAN-09.md)
   - [keep: open_item — armed until the operator folds the two into a plan or accepts them]
+- **PLAN-15's minors worth a word** (from PLAN-15's landing): the schema member `off` makes the generated configuration
+  editor show a boolean per category row, and the label key `category.configuration.audit-notary.field.categories.off`
+  does not exist in `messages_en.properties` or `messages_de.properties` (re-read: 0 matches; the sibling keys `.id` and
+  `.exclude-kinds` exist), so the editor shows the raw name `off` where a label is missing (the leaf's reading of
+  `forms/texts.ts:4,33`, not re-read). A small message-file fix; PLAN-11 and PLAN-12 both carry the message files, and a
+  fold needs the operator's word. Beside it, the specification contradicts itself on the path scope of an
+  administrator's commit (enforced by the application, and "not enforced until the library has it"), leaves "written
+  completely" undefined, and leaves the bare word *category* without a ruling; AUN-GEN-7 names no verification. All
+  minors, kept in `landings/PLAN-15.md`. PLAN-02 and PLAN-03 rewrite those pages and are the natural place to settle
+  the three wording points. (landings/PLAN-15.md)
+  - [keep: open_item — armed until the operator folds the label key into a plan or accepts it, and PLAN-02 and PLAN-03 outline]
 - Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
   only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
   (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).

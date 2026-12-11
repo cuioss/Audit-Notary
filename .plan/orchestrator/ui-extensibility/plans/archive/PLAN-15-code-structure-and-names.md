@@ -263,17 +263,22 @@ either.
   `configuration`, which only the application writes", and names durable state outside Git as what AUN-GEN-3 excludes
   (`doc/adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc`, _Context_ and
   _Decision_, read at `790da05`).
+  - verdict: corroborated | checked_at: 233aea2 | by: ui-extensibility/analyze | rescoped: n/a | evidence: ADR-0006 l.58 'which only the application writes', l.34-35 durable state outside Git; ADR-0006 unchanged by 233aea2
 - OBSERVED: AUN-GEN-1 "Categories as Configuration": "the only code of a category is a named extension point";
   "Adding a category must require no Java source change" (`doc/specification/architecture-and-modules.adoc:99-106`, read
   at `790da05`).
+  - verdict: corroborated | checked_at: 233aea2 | by: ui-extensibility/analyze | rescoped: n/a | evidence: AUN-GEN-1 at 790da05 carried both phrases; rewritten at 233aea2 architecture-and-modules.adoc:99ff
 - OBSERVED: the SAMM concept cites the SAMM core team's advice against changing the calculation for activities declared
   not applicable (`doc/concepts/category-samm.adoc:78-81`, read at `790da05`).
+  - verdict: corroborated | checked_at: 233aea2 | by: ui-extensibility/analyze | rescoped: n/a | evidence: category-samm.adoc:79-82 cites the SAMM core team's advice against changing the calculation (2023-02-28 post); text holds
 - OBSERVED: the German interface uses `kind.scope=Bereich`, `kind.category=Kategorie`,
   `documents.categories.title=Dokumentkategorien`, `documents.categories.types=Dokumenttypen: {types}`
   (`web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties:103,405,407,408`, read at
   `790da05`).
+  - verdict: corroborated | checked_at: 233aea2 | by: ui-extensibility/analyze | rescoped: n/a | evidence: text holds; line numbers drifted: kind.scope l.103, kind.category l.411, documents.categories.title l.413, types l.414 (claim said 103,405,407,408)
 - HYPOTHESIS: there is no terms or glossary page under `doc/` yet (a search for "glossary" at `790da05` found only a
   history note in `rest-api.adoc`). Confirm at outline (verify-at-outline).
+  - verdict: corroborated | checked_at: 233aea2 | by: ui-extensibility/analyze | rescoped: n/a | evidence: 233aea2^ has no terms or glossary page under doc/; ADR-0007 is the next free number
 - Verify-first clause: the plan re-reads ADR-0006, AUN-GEN-1 and AUN-GEN-3 at its base. If an ADR or requirement added
   since decides part of this, it is cited and not repeated.
 

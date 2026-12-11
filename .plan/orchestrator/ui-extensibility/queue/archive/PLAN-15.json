@@ -2,10 +2,10 @@
   "id": "PLAN-15",
   "slug": "code-structure-and-names",
   "workstream": "WS-03",
-  "status": "running",
+  "status": "shipped",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "plan-15-code-structure-and-names",
-  "pr": "",
-  "landing": "",
+  "pr": "135",
+  "landing": "landings/PLAN-15.md",
   "seq": 15
 }
