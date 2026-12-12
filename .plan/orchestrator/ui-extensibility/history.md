@@ -425,3 +425,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing.
 <!-- end-condense-generation: 1 -->
+
+## PLAN-04 and the dialog's Escape (closed watch)
+
+- Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
+  only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
+  (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).

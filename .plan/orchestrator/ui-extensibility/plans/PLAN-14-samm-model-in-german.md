@@ -155,28 +155,28 @@ of an English installation the reverse.
 
 - OBSERVED: the model fixture's `attribution` reads "OWASP SAMM core model v2.2.0 by the OWASP SAMM project, converted
   from YAML to JSON without changes to the texts"; its licence field is CC BY-SA 4.0 — read at `9a4ceb5`.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: samm-model-v2.2.0.json:5-6 carries CC BY-SA 4.0 and the attribution text
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: samm-model-v2.2.0.json:6 attribution reads exactly as claimed; :5 licence CC BY-SA 4.0
 - OBSERVED: `getSammModel(version)` requests `/api/v1/samm/models/{version}` with no language (`client.ts:741-742`);
   `getThreatRecipes(lang)` sends `?lang=` (`:900-903`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: client.ts:752-753 getSammModel without lang; :911-914 getThreatRecipes sends ?lang=
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: client.ts:752-753 getSammModel(version) requests /api/v1/samm/models/{version} without lang; getThreatRecipes(lang) :911-914 sends ?lang= (also :929)
 - OBSERVED (2026-12-08, GitHub API): the repositories of the `owaspsamm` organisation include `i18n-NL`, `i18n-FR`,
   `i18n-IT`, `i18n-CS`, `i18n-RU`, `i18n-pt-BR`, `i18n-es-ES`, `i18n-zh-TW` and no German one; `owaspsamm/core`
   `crowdin.yml` maps `/model/**/*.yml` to `/%two_letters_code%/%original_file_name%`.
-  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: a GitHub API read of the owaspsamm organisation on 2026-12-08; an external source not readable here
+  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web fact (GitHub API) not checkable by reading the repository
 - OBSERVED: the interface language comes from `GET /api/v1/messages?lang=en|de`, cached per application version in
   `src/lib/i18n` (`doc/specification/web-app.adoc`, AUN-WEB-7, read at `790da05`); `audit-notary.yaml`'s top-level
   keys have no language (`doc/specification/configuration.adoc` from line 67, read at `790da05`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web-app.adoc:485-489 (AUN-WEB-7) and configuration.adoc:69-144 hold the cache rule and no language key
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web-app.adoc AUN-WEB-7 (:482-491) states messages?lang=en|de and cache per application version; i18n/index.ts caches per locale@version; audit-notary.yaml top-level keys (configuration.adoc:69-150) have no language
 - HYPOTHESIS: the bundled schema `audit-notary.schema.json` that `configuration.adoc` names is not in the repository
   yet (a search at `790da05` found none) — the plan updates the specification and whatever the configuration page's
   model reads (`web-app/src/lib/configuration/model.ts`) (verify-at-outline).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: no audit-notary.schema.json in the tree; configuration.adoc:69 names it; model.ts exists
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: no audit-notary.schema.json in the tree; configuration.adoc:71 names it as bundled; web-app/src/lib/configuration/model.ts exists
 - HYPOTHESIS: the threat recipes and the delivered categories' message files already hold German texts, so the sweep
   finds the mix mainly in the SAMM model — confirm in the sweep (verify-at-outline).
-  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: no categories module exists to read; only the mock shows German recipe fixtures; decidable in the sweep
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: threat recipes have German fixtures (threat-model-recipe-*-de.json; recipes-de.json); mock scenarios messages_de.properties holds 85 category.* keys; no categories module yet
 - Verify-first clause: the plan re-checks for an official German SAMM translation at its start (an `i18n-DE` repository
   or a German Crowdin build); if one exists then, the plan stops and reports to the owner before translating.
-  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: asks the plan to check an i18n-DE repository or a Crowdin build, external to the repository
+  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 

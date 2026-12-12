@@ -92,16 +92,16 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
 - OBSERVED: `CATALOGS` (`api/types.ts:155`) is the only list of catalogs in the app; `CatalogPicker.svelte` reads
   `GET /api/v1/catalogs/{catalog}` through `services.catalog`, hides retired entries unless held, and groups by catalog
   — read at `9a4ceb5` by the decompose leaf.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: CATALOGS at api/types.ts:160 is the only list; CatalogPicker reads services.catalog, hides retired unless held
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: CATALOGS types.ts:160 is the only list (used by catalogs.ts; CatalogListColumn; CatalogsView); forms/CatalogPicker.svelte reads services.catalog; offers only non-retired and marks a held retired one; groups when several catalogs
 - OBSERVED: the entry list of `GET /api/v1/catalogs/{catalog}` stays `{id, name, retired}` for the pickers
   (`doc/specification/rest-api.adoc:6495`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:6494 and :6736 keep {id, name, retired} for the pickers
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:6745 (moved from 6495) says GET catalogs/{catalog} stays {id; name; retired} for the pickers; team entries also carry parent (:254-258)
 - OBSERVED: `isCatalog` is defined over `CATALOGS` in `catalogs/catalogs.ts:29-30` and used by `refAddress` (`:83`);
   `routes.ts` does not reference `CATALOGS` or `isCatalog` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: catalogs.ts:29-30 isCatalog over CATALOGS, :83 in refAddress; routes.ts has neither
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: isCatalog defined catalogs/catalogs.ts:29-30 over CATALOGS; used by refAddress :83; routes.ts has no reference to CATALOGS or isCatalog
 - Verify-first clause: the plan re-grounds this spec against PLAN-02's merged concept and REST rows before scoping; a
   deliverable the concept moved or dropped is re-scoped and named in the pull request.
-  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on PLAN-02's merged concept and rows; PLAN-02 has not landed
+  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 

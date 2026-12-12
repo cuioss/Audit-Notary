@@ -119,16 +119,16 @@ its pull request.
 - OBSERVED: the category switches are edited today in `CategoryOverview` on the configuration page
   (`/settings/configuration`, UC-KND; `audit-notary.yaml` `categories: [{id, exclude-kinds}]`,
   `doc/use-cases/09-categories.adoc:95-104`, read at `790da05`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: CategoryOverview.svelte exists, rendered at ConfigurationView.svelte:355; 09-categories.adoc:99-104
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/configuration/CategoryOverview.svelte exists; 09-categories.adoc:356 says built at /settings/configuration; yaml at :99-102
 - OBSERVED: AUN-CONF-5 permits changes under `categories/` to the action `administer-categories` as well as to the
   configuration administrators (`doc/specification/configuration.adoc:387-390`, read at `790da05`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:387-390 (AUN-CONF-5) permits administer-categories
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-CONF-5 now at configuration.adoc:497-501 (moved from 387-390): categories/ changes also permitted to administer-categories
 - OBSERVED: UC-OPS-6 is the use case in which "the administrators write or repair" the configuration
   (`doc/use-cases/10-operations.adoc:12,46,104`, read at `790da05`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 10-operations.adoc:46 says the administrators write or repair it (UC-OPS-6)
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 10-operations.adoc UC-OPS-6 now cited at :12; :48 ("administrators write or repair it"); :106; definition :226
 - Verify-first clause: the plan re-reads PLAN-03's, PLAN-16's and PLAN-18's merged pages at its base; a setting, part,
   right or address they changed is followed, and the difference is named in the pull request.
-  - verdict: unverifiable | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: depends on the merged pages of PLAN-03, PLAN-16 and PLAN-18, none landed
+  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 

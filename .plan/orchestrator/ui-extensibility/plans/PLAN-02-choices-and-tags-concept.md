@@ -169,21 +169,21 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 - OBSERVED: `CATALOGS = ['team','role','service','system','external']` (`api/types.ts:155`), `WORKFLOW_STATES`
   (`:434`), `THREAT_TREATMENTS` (`:1189`), `STRIDE_CATEGORIES` (`:1195`), `MITIGATION_STATUSES` (`:1205`) are
   constants — read at `9a4ceb5`.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: constants at api/types.ts:160,439,1200,1206,1216 (lines moved, values unchanged)
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: constants at web-app/src/lib/api/types.ts: CATALOGS :160; WORKFLOW_STATES :439; THREAT_TREATMENTS :1200; STRIDE_CATEGORIES :1206; MITIGATION_STATUSES :1216 (lines moved)
 - OBSERVED: AUN-DP-2 says a catalog reference field carries `"x-catalog"` "naming the catalog its target must belong
   to" (`doc/specification/data-protection.adoc:53-56`); the library's GDR-FORMS-8 checks only that a link target exists
   (`git-document-repository` `doc/requirements/git-forms.adoc:118-128` at `7a24435`) and knows no `x-catalog`.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: data-protection.adoc:54-55 carries x-catalog; library 7a24435 GDR-FORMS-8 checks only link existence
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-DP-2 x-catalog at data-protection.adoc:54-55; local git-document-repository GDR-FORMS-8 (git-forms.adoc:112-120) only checks target existence; x-catalog restriction is planned R1 in library ADR-0013
 - OBSERVED: the threat status (`open`, `mitigated`, `accepted`) is stated in AUN-TM-4
   (`doc/specification/category-threat-models.adoc:102`) and stored in the OTM file (`:99`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-threat-models.adoc:102 (AUN-TM-4) gives open, mitigated, accepted
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-threat-models.adoc:102 states AUN-TM-4 status (open; mitigated; accepted) as attributes of the threat in OTM model.yaml (:99-100)
 - OBSERVED: the service catalog's `lifecycle` is an enum (`planned`, `active`, `deprecated`) —
   `doc/specification/directory.adoc:107`.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: directory.adoc:107 gives lifecycle planned, active, deprecated
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: directory.adoc:107 lifecycle is planned; active; deprecated
 - OBSERVED: the library's catalog entry has `id`, `name`, `description`, `retired`; PLAN-19 of libraries-iteration-2
   adds `color` and `icon` and lists a catalog in id order; no localised name exists
   (`git-document-repository` `doc/concepts/directory-and-catalogs.adoc:48-93` at `7a24435`).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library 7a24435 directory-and-catalogs.adoc lists id, name, description, retired; no localised name
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: local library CatalogEntry has catalog; id; name; description; retired; parent; fields; no color/icon/localised name; ADR-0013 adds them via PLAN-19/20
 - OBSERVED: the category schemas exist only as the mock's data today (no `schema.json` outside
   `web-mock/src/main/resources/scenarios/data/` at `9a4ceb5`), and they hold string `enum`s beyond the constants:
   `categories-incident-reports-schema.json` — `triage.categories` (security-incident, personal-data-breach),
@@ -193,14 +193,14 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
   `treatment` (mitigate, accept, transfer, avoid); `categories-threat-models-schema.json` — `components[].type`, the
   STRIDE `categories`, threat `attributes.status`, mitigation `attributes.status`; `catalog-schema-service.json` —
   `lifecycle` and the three `protection-needs` levels (normal, high, very-high). Read by a JSON walk of those files.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: schema JSON only under web-mock scenarios/data; JSON walk gives the listed enums (24 nodes)
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: no schema json outside mock data dir; the listed enums exist in the four mock schemas (incident 13; isms 3; threat-models 4; service lifecycle plus 3 protection levels)
 - HYPOTHESIS: the specifications state the same value sets (`doc/specification/category-*.adoc`,
   `doc/specification/directory.adoc`); a value set the mock and the specification disagree on is reported, not
   guessed (verify-at-outline).
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: value sets are stated in rest-api.adoc and directory.adoc and match the mock; category-*.adoc state few
+  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: value sets agree where stated; but they are stated mostly in rest-api.adoc (3097; 3154; 3645; 3715ff; 3821) and only partly in category-*.adoc (isms:72; tm:102) and directory.adoc:107-111; no disagreement found
 - Verify-first clause: the inventory is re-derived at the plan's base; a row listed here that no longer exists is
   dropped and named, a new one is added.
-  - verdict: corroborated | checked_at: 551779d | by: ui-extensibility/cleanup | rescoped: n/a | evidence: every inventory row still exists at HEAD (lines moved); an instruction for the plan
+  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 
