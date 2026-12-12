@@ -73,7 +73,14 @@ Every request can end with these outcomes (xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9
 |`404`
 |`NOT_FOUND`
 |The addressed object does not exist, or the user may not read it (PROVISIONAL: xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]
-reports a reference into a repository the user may not read as not found; the form kit's requests use the outcome)
+reports a reference into a content element the user may not read as not found; the form kit's requests use the outcome)
+
+|`409`
+|`REPOSITORY_FROZEN`
+|PROVISIONAL: a write to an element placed in a repository that a configuration administrator's out-of-path commit
+froze, the configuration editor's save included; nothing is written and a draft stays. Not built yet: depends on the
+library requirement R6 (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository],
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008])
 
 |`422`
 |`VALIDATION`
@@ -420,7 +427,9 @@ renderer cannot run (the form then shows no preview and goes on); a user without
 |`{"references": [{"ref", "found", "title", "address", "retired"}]}`, one entry per `ref`, in the order asked. For a
 reference that resolves: `found` `true`, the `title` of the target (the name of a catalog entry), its canonical
 `address` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]) or `null` when the target has none, `retired` `true` for a retired catalog entry. For one that
-does not, or that points into a repository the user may not read: `found` `false` and `title`, `address` `null`
+does not, or that points into a content element the user may not read (also when the repository holds another element
+the user may read): `found` `false` and `title`, `address` `null`. A reference the user may read keeps its result in
+the same batch
 |`422 VALIDATION` with the pointer `/ref` and the code `REQUIRED` for no `ref` or `TOO_MANY` for more than 50
 |xref:data-protection.adoc#AUN-DP-2[AUN-DP-2],
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
@@ -6167,7 +6176,7 @@ retention ended:
 `basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year) and `CREATION` for another repository
 (`startedOn` the day it was created); `end = startedOn + retention`. `address` is `null`: the item has no page, it opens a
 dialog on the start page. The user needs `administer-catalogs` on `directory`; a repository with `retention: unlimited` is never
-listed. The daily job of AUN-DP-4 is the server's.
+listed, and neither is a repository that a placement entry, in force or from a later date, still names (AUN-DP-4). The daily job of AUN-DP-4 is the server's.
 
 `POST /api/v1/repositories/isms-incidents-2018/deletion` is the confirmed deletion. The web app asks first, in a dialog that
 names the repository, says that its documents leave the application, and that the remote repository and the backups are the
@@ -6185,7 +6194,9 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
   configuration administrator removes the entry (UC-OPS-4, UC-OPS-6); the Due list no longer holds the item.
 
 * `409 NOT_EXPIRED` `{"outcome": "NOT_EXPIRED", "endsOn": "2026-12-31"}` for a repository whose retention has not ended (the
-  server does not rely on the list); `404 NOT_FOUND` for an alias that is not served or was deleted.
+  server does not rely on the list); `409 STILL_PLACED` `{"outcome": "STILL_PLACED"}` (PROVISIONAL) for a repository that
+  a placement entry, in force or from a later date, still names: the check is made again when the deletion commits
+  (AUN-DP-4); `404 NOT_FOUND` for an alias that is not served or was deleted.
 
 * The deletion of the remote and of the backups is the operator's (UC-OPS-4); no request.
 

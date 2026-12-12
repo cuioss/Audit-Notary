@@ -7,25 +7,38 @@
 xref:../README.adoc[Audit Notary documentation] » Specification
 
 Two levels. The *service level* holds only what the start cannot do without: the login, the application's origin,
-the configuration repository with the Git credential, and the secrets and trust anchors; it is set as environment
-variables or system properties of the container (<<AUN-CONF-3>>), beside the Quarkus runtime settings of
-`application.properties`. Everything else is in the *configuration repository* `configuration`, which the application
-writes and a configuration administrator may also write under the configuration's path (<<AUN-CONF-5>>), and which
-takes effect when it has been fetched, verified and validated (<<AUN-CONF-4>>). The configuration holds the complete
-structure, with no hidden default. Decisions:
+the place of the configuration (a remote and a path) with the Git credential, and the secrets and trust anchors; it is
+set as environment variables or system properties of the container (<<AUN-CONF-3>>), beside the Quarkus runtime
+settings of `application.properties`. Everything else is in the *configuration area*, the path of a repository that the
+start settings name, which the application writes and a configuration administrator may also write (<<AUN-CONF-5>>),
+and which takes effect when it has been fetched, verified and validated (<<AUN-CONF-4>>). The configuration holds the
+complete structure, with no hidden default, and places every content element, the catalogs and the person entries by
+its placement map (<<_placement>>). Decisions:
 xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
-xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007];
+xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007],
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], which amends both;
 reasoning: xref:../concepts/application-architecture.adoc#_configuration[Application Architecture, Configuration].
+
+[NOTE]
+====
+Not built yet: the placement map, the configuration area at a path, rights per content element and the frozen
+repository (ADR-0008). Until they are, the application follows the layout of ADR-0006: a repository of its own for the
+configuration and rights per repository (<<_bootstrap_state>>).
+====
 
 [#AUN-CONF-1]
 == AUN-CONF-1: Configuration
 
-* The policy configuration must be the file `audit-notary.yaml` at the root of the configuration repository, one YAML
-  document validated against a bundled JSON Schema and the rules of <<_validation>>.
-* The configuration repository must hold no secret and no reference to one; every secret and every trust anchor is a
+* The policy configuration must be the file `audit-notary.yaml` in the configuration area, the path that
+  `audit-notary.configuration.path` names in the repository that `audit-notary.configuration.remote` names
+  (<<AUN-CONF-3>>), one YAML document validated against a bundled JSON Schema and the rules of <<_validation>>.
+* `audit-notary.yaml` must hold the placement map (<<_placement>>), written complete with its defaults, like every
+  other part of the configuration.
+* The configuration area must hold no secret and no reference to one; every secret and every trust anchor is a
   service-level setting (<<AUN-CONF-3>>).
-* `--validate-config <dir>` must validate a checkout of the configuration repository offline, against the
-  service-level settings of its own environment, and exit with `0` for a valid and `1` for an invalid configuration.
+* `--validate-config <dir>` must validate a checkout of the configuration area offline, against the service-level
+  settings of its own environment, and exit with `0` for a valid and `1` for an invalid configuration; the one rule it
+  can skip is stated in <<_validation>>.
 
 === application.properties
 
@@ -53,18 +66,22 @@ The application sets these values; the column shows the application's value, not
 
 |`audit-notary.data.dir`
 |`/app/data`
-|The persistent volume: the local repositories, the configuration repository's included, and the drafts
+|The persistent volume: the local repositories, the one holding the configuration area included, and the drafts
 |===
 
-=== The Configuration Repository
+[#_the_configuration_area]
+=== The Configuration Area
 
 [source,text]
 ----
-configuration/
+<configuration.path>/             default configuration
   audit-notary.yaml               the policy (the keys below)
   categories/<category>/          the document categories, in the layout of a module's category definition
   texts/                          texts the application shows, such as the information text of the directory
 ----
+
+The configuration area may share its repository with other content elements; by default it lies beside the catalogs
+and the documents (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
 === audit-notary.yaml
 
@@ -90,13 +107,21 @@ the shape are a design detail chosen in this specification, not a value the owne
 
 |`repositories`
 |no
-|List of the document repositories (<<AUN-CONF-2>>); empty or absent, the application serves no documents
+|The registry of repositories (<<AUN-CONF-2>>), the one holding the configuration area included; empty or absent,
+the application serves no documents
+
+|`placement`
+|no
+|The placement map (<<_placement>>): for every content element, the configuration area, the catalogs and `persons`, a
+repository of `repositories` and a path in it; written complete with its defaults
 
 |`rights`
 |no
-|Map of identity-provider group (or role of the users file) → list of `{repository, actions}`; actions from `read`,
-`edit`, `approve`, `administer-catalogs`, and `administer-categories`, which only the reserved alias `configuration`
-takes. The right `administer-configuration` is not among them: it comes only from the service level (<<AUN-CONF-3>>)
+|Map of identity-provider group (or role of the users file) → list of `{element, actions}`, where `element` is the id
+of a content element (a module or a document category), `configuration` or `catalogs`; actions from `read`, `edit`,
+`approve`, `administer-catalogs`, which only `catalogs` takes, and `administer-categories`, which only `configuration`
+takes. A repository grants no right. The right `administer-configuration` is not among them: it comes only from the
+service level (<<AUN-CONF-3>>)
 
 |`categories`
 |no
@@ -153,8 +178,8 @@ the information text under `texts/`)
 |`directory`
 |no
 |The person directory (xref:directory.adoc#AUN-DIR-1[Directory, AUN-DIR-1]): `persons.provider` (default `git`),
-`persons.repository` (default `directory`), `confirmation-interval` (default `P12M`), `backstage` (the import of
-xref:directory.adoc#AUN-DIR-6[AUN-DIR-6])
+`confirmation-interval` (default `P12M`), `backstage` (the import of xref:directory.adoc#AUN-DIR-6[AUN-DIR-6]); the
+repository of the person entries is the `persons` entry of `placement`
 |===
 
 The schema requires no key but `application-version`; a repository without any commit is the empty configuration of a
@@ -180,14 +205,49 @@ differs from the library's (`anchor.provider`, `fetch.interval`, `directory.conf
 application's applies; the library keys not listed here (`anchor.releases`, `anchor.retry-interval`,
 `anchor.signed.max-clock-skew`) are not configurable and keep their library defaults.
 
+[#_placement]
+=== Placement
+
+`placement` has one entry for every content element, one for the configuration area (`configuration`), one for the
+organisation catalogs (`catalogs`) and one for `persons`; a document type may have an entry of its own,
+`<element>/<type>`, that overrides its element's. Each entry names a repository of `repositories` by its alias and a
+path in it, which defaults to the element's id.
+
+[source,yaml]
+----
+placement:
+  configuration:    { repository: content, path: configuration }
+  catalogs:         { repository: content, path: catalogs }
+  persons:          { repository: persons }
+  samm:             { repository: content, path: samm }
+  threat-models:    { repository: content, path: threat-models }
+  incident-reports: { repository: content, path: incident-reports }
+  isms:             { repository: content, path: isms }
+----
+
+* `persons` names a repository only: the library keeps its own layout there
+  (xref:directory.adoc#AUN-DIR-1[AUN-DIR-1]).
+* The `configuration` entry is written by the application from `audit-notary.configuration.remote` and
+  `audit-notary.configuration.path` (<<AUN-CONF-3>>) and cannot be changed in the file or the editor.
+* `catalogs` holds the entries of the catalogs and `repository-deletions.yaml`
+  (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
+* An entry may name a further repository and path from a date on, the rollover of
+  xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008).
+
+The defaults and the administrator's choices (two repositories, one, or more) are in
+xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
+
 [#_validation]
 === Validation
 
-Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`; each
+Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the one exception below; each
 violation produces one `ERROR` record. Besides the schema, the rules refuse what the schema cannot see: two
-repositories with one alias, a repository with the alias `configuration`, a `rights` entry or
-`directory.persons.repository` naming an unknown alias (the reserved alias `configuration` is known in a `rights` entry with the
-action `administer-categories`, and with no other; any other unknown alias stays invalid), `administer-configuration` in `rights`, an
+repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
+that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
+two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
+`persons`, and a `configuration` entry that differs from the start settings; a `rights` entry naming an unknown element,
+`administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
+`administer-configuration` in `rights`, an
 `application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the
 application wrote completely (the violation names the key), a `${` in a string value, an `mcp.canonical-uri` that is
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
@@ -196,17 +256,26 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
-in the configuration repository never stops the boot (<<AUN-CONF-4>>).
+in the configuration area never stops the boot (<<AUN-CONF-4>>).
+
+One rule cannot run in every offline check. The rule on a deleted alias reads `repository-deletions.yaml` at the path of
+the `catalogs` entry, and a checkout holds only the repository of the configuration area. When `catalogs` is placed in
+that repository, the rule runs on the file of the checkout, a missing file being an empty record. When `catalogs` is
+placed in another repository, the offline run skips this one rule and logs one `WARN` record that names it; the skip is
+no violation and does not change the exit code. The offline run is therefore a check that can pass a placement the
+server refuses: the server applies every rule, this one included, before it applies or saves a configuration.
 
 [#AUN-CONF-2]
 == AUN-CONF-2: Repositories and Refresh
 
-* Every repository must have a remote on the Git server of the configuration repository; a single-server setup uses
-  local bare repositories as remotes.
-* Every repository must declare its confidentiality class and its retention period, and nothing else may declare a
-  retention period.
-* The application must refresh every repository, the configuration repository included, by a periodic fetch, at one
-  interval for all repositories (`fetch.interval`, default `PT5M`), and after its own saves.
+* Every repository must have a remote on the Git server of the configuration area's repository; a single-server setup
+  uses local bare repositories as remotes.
+* Every repository must declare its confidentiality class and its retention period, and nothing else; nothing else may
+  declare a retention period, and a repository grants no right (rights are per content element, <<AUN-CONF-1>>).
+* The repository of the configuration area must be listed in `repositories` under an alias with the remote of
+  `audit-notary.configuration.remote` (<<_placement>>).
+* The application must refresh every repository, the one holding the configuration area included, by a periodic fetch,
+  at one interval for all repositories (`fetch.interval`, default `PT5M`), and after its own saves.
 * A repository added to `repositories` must be cloned and served once the configuration is applied, without a
   restart; a repository removed from it is no longer served, and its local copy stays until the operator deletes it
   (xref:../use-cases/10-operations.adoc#UC-OPS-4[UC-OPS-4]).
@@ -217,21 +286,24 @@ in the configuration repository never stops the boot (<<AUN-CONF-4>>).
 
 |`alias`
 |yes
-|Stable alias used in references (`isms-register`); `isms-incidents-<year>` names one repository per year;
-`configuration` is reserved
+|Stable alias the placement map names (`content`, `persons`)
 
 |`remote`
 |yes
 |URL of the remote: HTTPS, or `file:` for a local bare repository
+
 |`confidentiality`
 |yes
 |`public-internal`, `restricted`, `strongly-restricted`
 
 |`retention`
 |yes
-|`unlimited` or an ISO 8601 period, counted from the repository's creation (for `isms-incidents-<year>` from the end
-of that year)
+|`unlimited` or an ISO 8601 period, counted from the repository's creation, or, for a repository an element rolled over
+from, from the date of the rollover (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4])
 |===
+
+Not built yet: the alias of the configuration area's repository in this list and the retention from a rollover
+(ADR-0008); the application reads the configuration from a repository of its own.
 
 Every repository is reached with the one Git credential of the technical user, `audit-notary.git.credential-ref`
 (<<AUN-CONF-3>>); no repository names a credential of its own.
@@ -239,10 +311,10 @@ Every repository is reached with the one Git credential of the technical user, `
 [#AUN-CONF-3]
 == AUN-CONF-3: Service-Level Settings
 
-* The service level must consist of the login, the application's origin, the configuration repository with the Git
-  credential, and the secrets and trust anchors, and nothing else.
+* The service level must consist of the login, the application's origin, the place of the configuration area (remote
+  and path) with the Git credential, and the secrets and trust anchors, and nothing else.
 * Each setting must be a configuration property under `audit-notary.`, set as an environment variable or as a system
-  property of the container; it must never be read from the configuration repository.
+  property of the container; it must never be read from a repository.
 * Secret values must not be representable: a key ending in `-ref` accepts only a reference to a secret.
 * A missing or invalid service-level setting must stop the boot with one record per violation.
 
@@ -298,11 +370,15 @@ document
 |The application's own origin, an absolute `https` URI without path: the `Origin` check of
 xref:web-app.adoc#AUN-WEB-8[AUN-WEB-8] compares with it, and the login callback is `<origin>/api/v1/auth/callback`
 
-3+|*The configuration repository*
+3+|*The configuration area*
 
 |`audit-notary.configuration.remote` (`AUDIT_NOTARY_CONFIGURATION_REMOTE`)
 |yes
-|URL of the configuration repository's remote: HTTPS, or `file:` for a local bare repository
+|URL of the remote of the repository that holds the configuration area: HTTPS, or `file:` for a local bare repository
+
+|`audit-notary.configuration.path` (`AUDIT_NOTARY_CONFIGURATION_PATH`)
+|no
+|The path of the configuration area in that repository, default `configuration`; not built yet (ADR-0008)
 
 |`audit-notary.git.credential-ref` (`AUDIT_NOTARY_GIT_CREDENTIAL_REF`)
 |for HTTPS
@@ -354,8 +430,9 @@ of AUN-AUTH-6; it is no violation.
 [#AUN-CONF-4]
 == AUN-CONF-4: Applying the Configuration
 
-* After every fetch of the configuration repository, the application must verify the signature of every new commit of
-  `main` against `audit-notary.signing.allowed-signers` and validate the configuration of the newest one.
+* After every fetch of the repository holding the configuration area, the application must verify the signature of
+  every new commit of `main` against `audit-notary.signing.allowed-signers` and validate the configuration of the
+  newest one.
 * A signed and valid configuration must be applied at once and as a whole; no request sees a mix of two
   configurations.
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
@@ -367,17 +444,15 @@ of AUN-AUTH-6; it is no violation.
   its own: it applies the migration steps its release ships, in order, for each release step from the
   `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
   of each step as one signed commit (<<_migration>>).
-* A commit that a configuration administrator signed and that changes anything outside the configuration's path
-  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must not be applied: the application
-  skips only that commit, logs one `ERROR` record naming it, and goes on with the next valid commit on top of it. The
-  skipped commit itself is never applied and is never the applied configuration. A change it made inside the path is
-  part of the tree of the next valid commit and takes effect with that commit, exactly as if it had been made in that
-  commit; the whole resulting configuration of that commit is validated as above, so an in-path change that makes it
-  invalid leaves the last applied configuration in force, and one `ERROR` record names the commit. The content of the
-  skipped commit outside the path is part of no configuration the application reads (<<AUN-CONF-5>>).
+* A commit that a configuration administrator signed and that changes anything outside the configuration area's path
+  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must freeze the repository: the
+  application reads every element placed in it, the configuration included, at the last valid commit before it, logs
+  one `ERROR` record naming the commit, and refuses every save to that repository (<<_frozen_repository>>). The
+  repository stays frozen while its tree outside the configuration area's path differs from that of the last valid
+  commit; the commit that restores it ends the stop, and the application goes on from there. This depends on the
+  library requirement R6 (ADR-0008).
 * At the start the application must apply the newest commit of `main` that is signed, valid, not written by a
-  newer version and, when a configuration administrator signed it, changes nothing outside the configuration's path,
-  and log a record when that is not the head. An empty repository, or one whose commits are all
+  newer version and not behind a commit that froze the repository, and log a record when that is not the head. An empty repository, or one whose commits are all
   unsigned, invalid or written by a newer version, is the empty configuration; in the second case one `ERROR` record
   names the head and why no commit was applied, and a configuration administrator repairs it with a save in the
   editor (<<AUN-CONF-5>>).
@@ -451,26 +526,45 @@ earlier release is therefore migrated to the running release, the steps applying
   revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
   migration selects again. A correction is a further commit on top.
 
-Applying a configuration changes, from the next request or operation on: the served repositories (<<AUN-CONF-2>>);
+Applying a configuration changes, from the next request or operation on: the served repositories (<<AUN-CONF-2>>) and
+the placement (<<_placement>>);
 the rights, which are mapped again from the groups of every open session, and against which every event of an open
-event stream is checked before it is delivered, so that a user who lost read access to a repository receives none of
-its events (xref:../use-cases/01-access.adoc#change-events[UC-ACC, AUN-WEB-5]); the enabled categories
+event stream is checked before it is delivered, so that a user who lost read access to a content element receives none
+of its events (xref:../use-cases/01-access.adoc#change-events[UC-ACC, AUN-WEB-5]); the enabled categories
 (xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]); the session lifetimes of open sessions; the periodic fetch
 from its next run; and every library setting. A configuration is never applied in part.
 
 With the empty configuration the application serves no documents and grants no right but
 `administer-configuration`; the configuration administrators write the first configuration
 (xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]). While the Git server cannot be reached, the last applied
-configuration stays; a first start without a local copy of the configuration repository is not ready until it has
-one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
+configuration stays; a first start without a local copy of the repository holding the configuration area is not ready
+until it has one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
+
+[#_frozen_repository]
+=== The Frozen Repository
+
+_Depends on R6; not built yet (ADR-0008)._ While a repository is frozen:
+
+* reads of every element placed in it serve the last valid commit;
+* every save to an element placed in it, a save in the configuration editor included, is refused with the outcome
+  `REPOSITORY_FROZEN`, an outcome of `save` for the web app and the MCP server alike
+  (xref:architecture-and-modules.adoc#operation-outcomes[Architecture and Modules, Operation Outcomes];
+  xref:rest-api.adoc#_common_refusals[REST API Register, Common Refusals]), and the page says that
+  the repository is stopped until a configuration administrator repairs it;
+* the configuration page shows the configuration administrators the stop and the offending commit.
+
+A configuration administrator repairs it with a revert of the offending commit. How the library reports the offending
+commit and treats the revert is its answer to R6; if it differs, this section follows the answer.
 
 [#AUN-CONF-5]
 == AUN-CONF-5: Changing the Configuration
 
 * The configuration must have two writers: the application, through the editor of the web app, and a configuration
   administrator who pushes commits signed with a key listed in `audit-notary.signing.allowed-signers`, only under the
-  configuration's path: `audit-notary.yaml`, `categories/<category>/` and `texts/` (<<_second_writer>>). The MCP server
-  must have no tool that reads or changes it.
+  configuration area's path: `audit-notary.yaml`, `categories/<category>/` and `texts/` (<<_second_writer>>). The MCP
+  server must have no tool that reads or changes it.
+* Switching a module on or adding a document category must write its entry of `placement` with the default path
+  (<<_placement>>).
 * Switching a module on must write the module's complete configuration: every module setting with its value, every
   module part, and every entry of a list the module offers, each with its readable name beside its id. The same holds
   for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
@@ -480,7 +574,9 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
   it again, marked off. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the entries of
   the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
-  inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. Which
+  inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. The
+  entries of `placement` cannot be removed: every content element, the configuration area, the catalogs and `persons`
+  have one. Which
   lists the file has is stated by its shape
   (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
   entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`
@@ -496,11 +592,11 @@ one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
   (xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]).
 * The right `administer-configuration` must permit every change and be held only by the members of
   `audit-notary.configuration.administrators`. Changes under `categories/` are also permitted to the action
-  `administer-categories`, which AUN-AUTH-2 gains with the categories use cases
+  `administer-categories` on the element `configuration`, which AUN-AUTH-2 gains with the categories use cases
   (xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND, AUN-AUTH-2]); it permits nothing outside
   `categories/`.
-* A save that is overtaken by another change of the repository must be refused, not merged, and offered again on the
-  new state.
+* A save that is overtaken by another change of the configuration area must be refused, not merged, and offered again
+  on the new state. A save while the repository is frozen is refused (<<_frozen_repository>>).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
   the history.
@@ -509,10 +605,11 @@ The editor is part of the web app (xref:../use-cases/10-operations.adoc#UC-OPS-6
 
 Provisionally (decided with the configuration editor, xref:rest-api.adoc#_configuration_shape[REST API Register, The
 Configuration, the Shape of the Form]): the editor reads and saves the file as a JSON value in which `rights` is a list of rows
-`{group, repository, actions}`, one per group and repository, which the server converts to and from the map of the file; the save
+`{group, element, actions}`, one per group and element, which the server converts to and from the map of the file; the save
 carries the head of `main` the editor read, an overtaken head is refused with the new head, the whole value is validated before
 the step-up is asked, and a rejected head or a head written by a newer version is saved on top of. `administer-categories` is
-listed in `rights` on the reserved alias `configuration`.
+listed in `rights` on the element `configuration`. The editor and the register still carry rows per repository until
+the rights per element are built (ADR-0008).
 
 [#_second_writer]
 === The Second Writer
@@ -520,25 +617,26 @@ listed in `rights` on the reserved alias `configuration`.
 A configuration administrator may change the configuration, the document categories included, without the editor: a
 key of their own is listed in `audit-notary.signing.allowed-signers`, and they push commits signed with it, each
 setting `application-version` to the version of the application that will apply it. Every such commit is verified and
-validated like the application's own (<<AUN-CONF-4>>). The configuration's path is exactly three entries of the
-configuration repository, the layout of <<_the_configuration_repository>>: `audit-notary.yaml`, `categories/<category>/`
-and `texts/`. The configuration may share its repository with other content, so the key is scoped to that path: a
-commit that changes anything else is skipped. The application logs one `ERROR` record naming it and applies the next valid
-commit on top of it. The skipped commit itself is never applied, but a change it made inside the path is part of the tree
-of the next valid commit and takes effect with that commit, exactly as if it had been made there; the key is scoped to
-that path, so such a change is within the scope the key grants, and it is validated with the whole configuration of that
-commit (<<AUN-CONF-4>>). The same holds for an unsigned or an invalid commit that is skipped (<<AUN-CONF-4>>): its
-changes inside the path are part of the tree of the next valid commit. A signature covers the whole tree of its commit,
-so the signer of that next commit answers for those changes as well; the one `ERROR` record names the skipped commit,
-so that the signer can see that it was skipped. Only the technical user and the configuration administrators can push
-to `main` of the configuration repository (xref:authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). The consequence is
-accepted: an unsigned change can come in under a signed commit that nobody examined, and the risk is limited to the
-people who may push already. Recovery needs no special action: an ordinary corrective commit or a save in the editor on top of it is
-enough, and the content of the skipped commit outside the path is part of no configuration the application reads.
+validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly three entries, the
+layout of <<_the_configuration_area>>: `audit-notary.yaml`, `categories/<category>/` and `texts/`. By default the
+configuration area shares its repository with the catalogs and the documents, so the key is scoped to that path: a
+commit signed with it that changes anything else freezes the repository at the last valid commit until a revert
+restores the tree outside the path (<<_frozen_repository>>). A skip would let the out-of-path change become part of the
+tree the application reads as documents, which is why ADR-0008 replaces the skip of ADR-0007 for this case.
+
+An unsigned or an invalid commit is skipped (<<AUN-CONF-4>>): its changes inside the path are part of the tree of the
+next valid commit, and take effect with it, exactly as if they had been made there. A signature covers the whole tree of
+its commit, so the signer of that next commit answers for those changes as well; the one `ERROR` record names the
+skipped commit, so that the signer can see that it was skipped. Only the technical user and the configuration
+administrators can push to `main` of the repository holding the configuration area
+(xref:authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). The consequence is accepted: an unsigned change can come in under a
+signed commit that nobody examined, and the risk is limited to the people who may push already. Recovery needs no
+special action: an ordinary corrective commit or a save in the editor on top of it is enough.
 
 Scoping an allowed signer to a path is not a function of the library yet: its allowed signers hold no path
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
-Audit Notary has asked for it as a requirement of the library; until it is there, the scope is not enforced.
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
+Audit Notary has asked for it as the library requirement R6; until it is answered, the scope is not enforced and no
+repository is frozen.
 
 [#_bootstrap_state]
 == State of the Bootstrap
@@ -547,5 +645,8 @@ The bootstrap does not yet follow this page: it reads `audit-notary.yaml` from t
 `audit-notary.config.dir` at the start, resolves `${NAME:-default}` placeholders from the environment, reads `oidc`,
 `web.origin` and `credential-ref` per repository from that file, and validates `repositories`, `rights`, `oidc`, `web`
 and `fetch`; until the Vault adapter is built, `file:` is the only reference form it accepts. It has no local login, no
-configuration repository, no run-time application of a changed configuration and no editor. The JSON Schema and the
-rules of `anchor`, `mcp` and `directory`, and the signing keys, apply once their modules are built.
+configuration area, no placement map, no rights per content element, no run-time application of a changed
+configuration and no editor; its `rights` are per repository. The JSON Schema and the rules of `anchor`, `mcp` and
+`directory`, and the signing keys, apply once their modules are built. The placement of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] is built by the plans
+its section _Implementation Order_ names.
