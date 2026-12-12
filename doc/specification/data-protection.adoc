@@ -126,17 +126,22 @@ type `managed-by-source` and names no person.
 
 A daily job computes `end = start + retention`, where `start` is the repository's creation or, for a repository an
 element rolled over from, the date of the rollover, the last day a new document could be written there; it lists
-expired repositories in the *Due* lens, a rolled-over one with the date of the rollover and the documents it holds. A
-repository an element rolled over from is listed only when no placement entry names it any longer, whether the entry is
-in force or takes effect from a later date: while the configuration area, the organisation catalogs, `persons` or an
-element is still placed in it, or a later entry places one there, it is not listed, since a confirmed deletion would
-remove them too, or would leave the later entry without its repository. A
+expired repositories in the *Due* lens, a rolled-over one with the date of the rollover and the documents it holds. An
+expired repository is listed only when no placement entry names it any longer, whether the entry is in force or takes
+effect from a later date, and this holds for every repository, one an element rolled over from and one that never
+rolled over alike: while the configuration area, the organisation catalogs, `persons` or an element is still placed in
+it, or a later entry places one there, it is not listed, since a confirmed deletion would remove them too, or would
+leave the later entry without its repository. A repository that is still placed when its retention ends is therefore
+listed from the day the last entry that names it is gone, by a move or a rollover, and not before. A
 confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
 the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
 repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active. The deletion
 does not rely on the list: when it commits, the application checks again that no placement entry, in force or from a
 later date, names the repository, and refuses the deletion otherwise, so that a change of the map between the listing
-and the confirmation cannot remove a repository that holds an element.
+and the confirmation cannot remove a repository that holds an element. After the deletion the alias stays in
+`repositories` and the repository is no longer served, so configuration validation refuses every placement entry that
+names it, in force or from a later date (xref:configuration.adoc#_validation[Configuration, Validation]); otherwise a
+later entry could place an element in a repository that is gone.
 
 *The rollover.* A placement entry may name a further repository and path from a date on: new documents of the element
 are written to the entry in force on the day of their creation, and the earlier ones stay where they are, stay

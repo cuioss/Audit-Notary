@@ -241,7 +241,8 @@ xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
 
 Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`; each
 violation produces one `ERROR` record. Besides the schema, the rules refuse what the schema cannot see: two
-repositories with one alias; a `placement` entry naming an unknown alias, a content element missing from `placement`,
+repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
+that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
 `persons`, and a `configuration` entry that differs from the start settings; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,

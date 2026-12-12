@@ -370,9 +370,11 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   document; the index is built per repository at the start anyway (AUN-GEN-3).
 * *Retention*: the list of AUN-DP-4 shows a repository an element rolled over from with the date of the rollover and
   the documents it holds; its retention period counts from that date, the last day a new document could be written
-  there. It is listed only when no entry names it any longer, whether in force or from a later date: a repository that
-  still holds the configuration area, the catalogs, `persons` or an element, or that a later entry names, is not listed,
-  since a confirmed deletion would remove them too or leave the later entry without its repository.
+  there. Every expired repository, one that was never rolled over from as well, is listed only when no entry names it
+  any longer, whether in force or from a later date: a repository that still holds the configuration area, the
+  catalogs, `persons` or an element, or that a later entry names, is not listed, since a confirmed deletion would
+  remove them too or leave the later entry without its repository. After a deletion the alias stays in `repositories`,
+  and the validation of the configuration refuses every entry that names it (AUN-CONF-1, Validation).
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.

@@ -6176,7 +6176,7 @@ retention ended:
 `basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year) and `CREATION` for another repository
 (`startedOn` the day it was created); `end = startedOn + retention`. `address` is `null`: the item has no page, it opens a
 dialog on the start page. The user needs `administer-catalogs` on `directory`; a repository with `retention: unlimited` is never
-listed. The daily job of AUN-DP-4 is the server's.
+listed, and neither is a repository that a placement entry, in force or from a later date, still names (AUN-DP-4). The daily job of AUN-DP-4 is the server's.
 
 `POST /api/v1/repositories/isms-incidents-2018/deletion` is the confirmed deletion. The web app asks first, in a dialog that
 names the repository, says that its documents leave the application, and that the remote repository and the backups are the
