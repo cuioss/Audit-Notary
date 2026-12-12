@@ -703,7 +703,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   until blur (L3-2). Only `configuration.spec.js` was adapted; any other suite that presses Escape with an `IconButton`
   focused is exposed, and that is not shown by reading. A fix plan, or a fold (a candidate: PLAN-12, held, whose surface
   carries `Dialog.svelte`, `Button.svelte` and the Escape rule), only on the operator's word. (landings/PLAN-11.md)
-  - [keep: open_item — armed until the operator folds it into a plan or has it fixed]
+  **Folded 2026-12-12 (operator, "Fold"):** into PLAN-12. PLAN-12 was already running when the word came, so its spec is
+  not edited; the defect, the two files and the expected tests went to its mailbox as a finding
+  (`inbox/to/plan-12-keyboard-shortcuts/ui-extensibility-001.md`) with the surface to add (`Tooltip.svelte`,
+  `components.test.ts`, `configuration.spec.js`).
+  - [keep: open_item — folded into PLAN-12; closes when PLAN-12 lands and says it fixed it]
 
 ## Watches
 
@@ -854,9 +858,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   minors, kept in `landings/PLAN-15.md`. PLAN-02 and PLAN-03 rewrite those pages and are the natural place to settle
   the three wording points. (landings/PLAN-15.md)
   - [keep: open_item — armed until the operator folds the label key into a plan or accepts it, and PLAN-02 and PLAN-03 outline]
-- Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
-  only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
-  (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).
+> ↪ Archived to history.md § "PLAN-04 and the dialog's Escape (closed watch)" — settled at PLAN-04's landing; PLAN-04 is shipped and its Escape rule is covered by the Chromium e2e. (The open IconButton Escape defect is the Open Defects entry, folded into PLAN-12.)
 - Closed: *Catalog repository* — resolved by decisions (o) and (y): the organisation catalogs live where the placement
   map puts them; PLAN-18 writes the ADR (history.md:416-418).
 
