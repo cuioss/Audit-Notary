@@ -123,6 +123,9 @@
 
   let tip: HTMLSpanElement | undefined;
 
+  // The edge room as a length, for the height limit in the style: the placement keeps the same room.
+  const EDGE = `${TOOLTIP_EDGE}px`;
+
   // The wrapped form follows pointer and focus itself; a dismissal holds until both have left.
   let pointerIn = $state(false);
   let focusIn = $state(false);
@@ -260,7 +263,7 @@
     aria-hidden={repeatsName ? 'true' : undefined}
     hidden={!shown}
     data-testid={testId}
-    style:--tooltip-edge="{TOOLTIP_EDGE}px"
+    style:--tooltip-edge={EDGE}
     style:--tooltip-top={placement ? `${placement.top}px` : undefined}
     style:--tooltip-left={placement ? `${placement.left}px` : undefined}
     onpointerenter={() => {
