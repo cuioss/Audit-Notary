@@ -121,12 +121,9 @@
   let active: string | null = $derived(pointedAt ?? lingering);
   let tipShown = $derived(active !== null && !dismissed);
 
-  /** The key of a point: the place of its series in the chart and its place in the series. */
-  const keyOf = (index: number, at: number) => `${index}-${at}`;
-
   /** A place the pointer finds points by: the points that are drawn at one position, in series order. */
   interface Place {
-    /** The key of the first point of the place, which is the key of the place. */
+    /** The key of the place: series index and point index of its first point, as `0-2`. */
     key: string;
     cx: number;
     cy: number;
@@ -148,7 +145,7 @@
           (other) => Math.abs(other.cx - cx) < 0.01 && Math.abs(other.cy - cy) < 0.01,
         );
         if (place) place.members.push({ line, point });
-        else found.push({ key: keyOf(index, at), cx, cy, members: [{ line, point }] });
+        else found.push({ key: `${index}-${at}`, cx, cy, members: [{ line, point }] });
       });
     });
     return found;
