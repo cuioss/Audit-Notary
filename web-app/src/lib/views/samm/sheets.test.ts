@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammComparison, SammModel, SammScope, Status } from '../../api/types';
+import { formatDate } from '../../format';
+import { formatScore } from '../../samm/scores';
 import { clearModels, loadModel } from '../../samm/store';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session, status } from '../../stores/app';
@@ -615,6 +617,34 @@ describe('AssessmentSheet', () => {
     expect(screen.getByTestId('maturity-seal')).toBeInTheDocument();
   });
 
+  it('states in the tooltip of every lobe of the seal the figures of its row in the table', async () => {
+    const { scope, assessment, model } = await fixture('release');
+    const { container } = render(AssessmentSheet, { scope, assessment, model });
+    await screen.findByTestId('since-list');
+    const practices = model.functions.flatMap((fn) => fn.practices);
+    const tips = new Map<string, string>();
+    for (const practice of practices) {
+      const lobe = container.querySelector(`.seal__practice[data-practice="${practice.id}"]`)!;
+      const tip = document.getElementById(lobe.getAttribute('aria-describedby')!)!;
+      expect(lobe).toHaveAccessibleDescription(tip.textContent!);
+      tips.set(practice.id, tip.textContent!);
+    }
+
+    await fireEvent.click(screen.getByTestId('maturity-view-table'));
+    const table = screen.getByTestId('maturity-table');
+    for (const practice of practices) {
+      const row = table.querySelector(`tr[data-practice="${practice.id}"]`)!;
+      const [a, b, score, target, change] = [...row.querySelectorAll('td')].map(
+        (cell) => cell.textContent!.trim(),
+      );
+      const tip = tips.get(practice.id)!;
+      expect(tip).toContain(`Stream A ${a} of 3, stream B ${b} of 3.`);
+      expect(tip).toContain(`Practice score ${score} of 3`);
+      expect(tip).toContain(target === 'No target' ? 'No target set.' : `Target ${target}`);
+      expect(tip).toContain(`Change since the earlier assessment: ${change}.`);
+    }
+  });
+
   it('says in words that a practice has no target, never with a bare dash (UA-068)', async () => {
     const { scope, assessment, model } = await fixture('workshop');
     const practice = model.functions[0].practices[0];
@@ -631,6 +661,42 @@ describe('AssessmentSheet', () => {
     );
     expect(dashes).toHaveLength(0);
   });
+
+  it.each([
+    ['en', 'No target', 'due by'],
+    ['de', 'Kein Ziel', 'fällig bis'],
+  ] as const)(
+    'shows the due date beside a dated target in the table and the target alone for an undated one, in %s',
+    async (lang, none, byWord) => {
+      const { scope, assessment, model } = await fixture('workshop');
+      const [dated, undated, missing] = model.functions[0].practices;
+      const targets = {
+        ...scope.targets,
+        [dated.id]: { target: 2, due: '2026-12-31' },
+        [undated.id]: { target: 1 },
+      };
+      delete targets[missing.id];
+      currentLocale.set(lang);
+      messagesStore.set(mockMessages(lang));
+      try {
+        render(AssessmentSheet, { scope: { ...scope, targets }, assessment, model });
+        await fireEvent.click(screen.getByTestId('maturity-view-table'));
+        const table = screen.getByTestId('maturity-table');
+        const targetOf = (name: string) =>
+          [...within(table).getByRole('link', { name }).closest('tr')!.querySelectorAll('td')][3];
+        const date = formatDate('2026-12-31', lang);
+        expect(targetOf(dated.name).textContent!.trim()).toBe(
+          `${formatScore(2, lang)}, ${byWord} ${date}`,
+        );
+        // An undated target stays as it was: the figure alone, with no date word.
+        expect(targetOf(undated.name).textContent!.trim()).toBe(formatScore(1, lang));
+        expect(targetOf(missing.name).textContent!.trim()).toBe(none);
+      } finally {
+        currentLocale.set('en');
+        messagesStore.set(mockMessages('en'));
+      }
+    },
+  );
 
   it('offers the review of an assessment in review and compares it with the last release', async () => {
     const { scope, assessment, model } = await fixture('release');

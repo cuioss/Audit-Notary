@@ -205,6 +205,17 @@ listbox popup with options in groups, the initials of a person in an avatar and 
 that narrows the list instead of being held (a team). The focus stays in the input; the caller hands in the options and says
 the end states; the component neither filters nor announces. `PersonPicker` is built on it
 
+|`Tooltip`
+|The explanation of what the screen hides (AUN-WEB-10): opens on hover and on focus, Escape dismisses it, the pointer can move
+onto it, and it stays until pointer and focus have left (WCAG 2.1 SC 1.4.13); the `tooltip` role, referenced by the trigger's
+`aria-describedby`, never its name. It wraps its trigger, or explains an `anchor` it does not hold with a controlled `open`
+(the lobes and the hub of `MaturitySeal`, whose figures come from `samm/figures.ts`, as the table's do); `repeatsName` shows a
+text that only repeats the trigger's name to the eye alone (`IconButton`, the collapsed rail, `ScoreMeter`). A trigger that
+cannot take the focus itself, such as the meter inside a row link, asks with `followFocus` that the tooltip also shows while
+the keyboard focus is on the nearest focusable element around it (the link); a trigger with no such element, and every
+tooltip without the prop, is unchanged. It places itself above or below the trigger inside the window, without a positioning
+library
+
 |`focusAfter` (`focus.ts`)
 |The focus after an act that removes or replaces the focused element: after the page is drawn again, the first given element
 that still stands in the page, else the fallback, else nothing

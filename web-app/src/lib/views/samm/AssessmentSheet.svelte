@@ -18,7 +18,13 @@
   import { currentLocale, t } from '../../i18n';
   import { historyEntries } from '../../samm/history';
   import { canEditSamm } from '../../samm/rights';
-  import { assessmentScore, formatDelta, formatScore, gapsOf } from '../../samm/scores';
+  import {
+    functionTip,
+    overallTip,
+    practiceFigures,
+    type PracticeFigures,
+  } from '../../samm/figures';
+  import { assessmentScore, formatScore, gapsOf } from '../../samm/scores';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { now } from '../../stores/clock';
@@ -92,38 +98,54 @@
     };
   });
 
+  // One set of formatted figures feeds both the seal's tooltips and the table, so the two cannot disagree.
+  let figures = $derived(
+    model && score && scope
+      ? practiceFigures(model, score, scope.targets, comparison, $currentLocale, $t)
+      : [],
+  );
+
   let functions: SealFunction[] = $derived.by(() => {
-    if (!model || !score || !scope) return [];
-    return model.functions.map((fn, fnIndex) => ({
+    if (!score || !scope) return [];
+    return figures.map((fn, fnIndex) => ({
       id: fn.id,
       name: fn.name,
-      scoreText: formatScore(score.functions[fnIndex].score, $currentLocale),
+      scoreText: fn.score,
+      tip: functionTip(fn.name, $t),
       practices: fn.practices.map((practice, index) => {
         const own = score.functions[fnIndex].practices[index];
-        const target = scope.targets[practice.id]?.target ?? null;
         return {
           id: practice.id,
           shortName: practice.shortName,
           name: practice.name,
           streams: own.streams,
           score: own.score,
-          target,
+          target: scope.targets[practice.id]?.target ?? null,
           href: `${base}/${practice.id}`,
           label:
-            target === null
-              ? $t('samm.seal.practice', {
-                  name: practice.name,
-                  score: formatScore(own.score, $currentLocale),
-                })
+            practice.target === null
+              ? $t('samm.seal.practice', { name: practice.name, score: practice.score })
               : $t('samm.seal.practice-target', {
                   name: practice.name,
-                  score: formatScore(own.score, $currentLocale),
-                  target: formatScore(target, $currentLocale),
+                  score: practice.score,
+                  target: practice.target,
                 }),
+          tip: practice.tip,
         };
       }),
     }));
   });
+
+  /**
+   * @param practice the figures of a practice
+   * @returns the text of its target cell: the target and, when it has one, its due date (the seal's tooltip says the
+   *   same), or the word for a practice without a target
+   */
+  function targetCell(practice: PracticeFigures): string {
+    if (practice.target === null) return $t('samm.targets.none');
+    if (practice.due === null) return practice.target;
+    return $t('samm.targets.described-due', { target: practice.target, due: practice.due });
+  }
 
   let gaps = $derived(
     score && scope && assessment && assessment.state !== 'draft'
@@ -277,6 +299,7 @@
           overallText={formatScore(score.overall, $currentLocale)}
           overallLabel={$t('samm.seal.overall')}
           scaleLabel={$t('samm.seal.scale')}
+          hubTip={overallTip(formatScore(score.overall, $currentLocale), $t)}
           label={$t('samm.seal.label', {
             title: assessment.title,
             score: formatScore(score.overall, $currentLocale),
@@ -302,40 +325,27 @@
               {#if comparison}<th scope="col" class="num">{$t('samm.change')}</th>{/if}
             </tr>
           </thead>
-          {#each model.functions as fn, fnIndex (fn.id)}
+          {#each figures as fn (fn.id)}
             <tbody>
               <tr class="scores__function">
                 <th scope="rowgroup">{fn.name}</th>
                 <td></td>
                 <td></td>
-                <td class="num">{formatScore(score.functions[fnIndex].score, $currentLocale)}</td>
+                <td class="num">{fn.score}</td>
                 <td></td>
                 {#if comparison}
-                  <td class="num"
-                    >{formatDelta(comparison.functions[fnIndex].delta, $currentLocale)}</td
-                  >
+                  <td class="num">{fn.change ?? ''}</td>
                 {/if}
               </tr>
-              {#each fn.practices as practice, index (practice.id)}
-                {@const own = score.functions[fnIndex].practices[index]}
-                {@const target = scope.targets[practice.id]?.target}
-                <tr>
+              {#each fn.practices as practice (practice.id)}
+                <tr data-practice={practice.id}>
                   <th scope="row"><Link href="{base}/{practice.id}">{practice.name}</Link></th>
-                  <td class="num">{formatScore(own.streams[0], $currentLocale)}</td>
-                  <td class="num">{formatScore(own.streams[1], $currentLocale)}</td>
-                  <td class="num num--strong">{formatScore(own.score, $currentLocale)}</td>
-                  <td class="num"
-                    >{target === undefined
-                      ? $t('samm.targets.none')
-                      : formatScore(target, $currentLocale)}</td
-                  >
+                  <td class="num">{practice.streams[0]}</td>
+                  <td class="num">{practice.streams[1]}</td>
+                  <td class="num num--strong">{practice.score}</td>
+                  <td class="num">{targetCell(practice)}</td>
                   {#if comparison}
-                    <td class="num">
-                      {formatDelta(
-                        comparison.functions[fnIndex].practices[index].delta,
-                        $currentLocale,
-                      )}
-                    </td>
+                    <td class="num">{practice.change ?? ''}</td>
                   {/if}
                 </tr>
               {/each}

@@ -1,7 +1,12 @@
 <script lang="ts">
+  import Tooltip from './Tooltip.svelte';
+
   /**
    * A maturity score on its 0 to 3 scale, with the target as a tick: a thin bar for a row of a list or a table. The
-   * figure stands beside it in text; the bar only repeats it.
+   * figure stands beside it in text; the bar only repeats it. The basis of the figure (of 3, the target) is its
+   * accessible name and, under the pointer, its kit `Tooltip`: the tooltip repeats the name, so it is no description.
+   * The meter takes no focus of its own, as it stands inside a row link; the tooltip also shows while the keyboard
+   * focus is on that link (`followFocus`), so a keyboard user sees the basis the pointer user sees.
    */
   interface Props {
     /** The score, 0 to 3. */
@@ -25,15 +30,19 @@
   );
 </script>
 
-<span class="meter meter--{tone}" role="img" aria-label={label}>
-  <span class="meter__track" aria-hidden="true">
-    <span class="meter__fill" style:--meter-fill={fill}></span>
-    {#if tick}
-      <span class="meter__target" style:--meter-target={tick}></span>
-    {/if}
-  </span>
-  <span class="meter__text" aria-hidden="true">{text}</span>
-</span>
+<Tooltip text={label} repeatsName followFocus>
+  {#snippet children()}
+    <span class="meter meter--{tone}" role="img" aria-label={label}>
+      <span class="meter__track" aria-hidden="true">
+        <span class="meter__fill" style:--meter-fill={fill}></span>
+        {#if tick}
+          <span class="meter__target" style:--meter-target={tick}></span>
+        {/if}
+      </span>
+      <span class="meter__text" aria-hidden="true">{text}</span>
+    </span>
+  {/snippet}
+</Tooltip>
 
 <style>
   .meter {

@@ -30,7 +30,8 @@
    * The start page (lens *Due*, UC-DOC-9): the person's daybook. Deadlines, reviews and releases waiting for them,
    * grouped into overdue, today, this week and later, one day after the other with the day in the gutter, as a
    * register's daybook is kept. An overdue entry carries a box, because it needs the person; every other entry says
-   * its day quietly. The grouping follows the clock, so "today" becomes "overdue" without a reload.
+   * its day quietly. The grouping follows the clock, so "today" becomes "overdue" without a reload. The summary above
+   * the list says in text what its counts count, as the week it counts includes today, which has a group of its own.
    *
    * A release request (UC-DOC-8) shows who asked and the comment on its entry, the requester's `release` item and the
    * approvers' `review` item alike, so the comment is read before the document is opened. The list is read again when
@@ -229,8 +230,10 @@
       <EmptyState title={$t('due.empty')} body={$t('due.empty.body')} />
     </div>
   {:else}
+    <!-- What the counts count is said in text beside them: the week of the summary includes today, its group does not. -->
     <p class="due__summary" data-testid="due-summary">
       {$t('due.summary', { overdue, week })}
+      <span class="due__basis" data-testid="due-summary-basis">{$t('due.summary.basis')}</span>
     </p>
     <div class="due__sheet">
       <Sheet testId="due-list">
@@ -357,6 +360,11 @@
     margin-block-start: calc(var(--space-2) * -1);
     color: var(--color-text-primary);
     font-weight: var(--weight-medium);
+  }
+
+  .due__basis {
+    color: var(--color-text-secondary);
+    font-weight: var(--weight-regular);
   }
 
   .due__calm {

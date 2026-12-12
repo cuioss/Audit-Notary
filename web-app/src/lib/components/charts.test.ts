@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rulesOf, styleOf } from '../test/styles';
 import Dumbbell, { type DumbbellRow } from './Dumbbell.svelte';
 import MaturitySeal, { type SealFunction } from './MaturitySeal.svelte';
+import ScoreMeter from './ScoreMeter.svelte';
 import SeriesChart, { type Series } from './SeriesChart.svelte';
 import TrendLine from './TrendLine.svelte';
 
@@ -219,6 +220,129 @@ describe('SeriesChart', () => {
     expect(container.querySelectorAll('.chart__value')).toHaveLength(0);
   });
 
+  describe('point tooltips (WCAG 2.1 SC 1.4.13)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const renderChart = () =>
+      render(SeriesChart, {
+        series,
+        ticks,
+        domain: [0, 1],
+        max: 3,
+        label: 'Chart',
+        legendLabel: 'Series',
+        testId: 'chart',
+      });
+
+    it('names the series, the place on the axis and the value of a point under the pointer', async () => {
+      const { container } = renderChart();
+      const tip = screen.getByTestId('chart-tip');
+      expect(tip).toHaveRole('tooltip');
+      expect(tip).not.toBeVisible();
+      // One place to point at per point, over every line.
+      expect(container.querySelectorAll('.chart__hit')).toHaveLength(4);
+
+      await fireEvent.mouseEnter(container.querySelector('[data-point="0-0"]')!);
+      expect(tip).toBeVisible();
+      expect(tip).toHaveTextContent('Series a, First: 1');
+      await fireEvent.mouseEnter(container.querySelector('[data-point="1-1"]')!);
+      expect(tip).toHaveTextContent('Series b, Second: 1.2');
+    });
+
+    it('names every series that has a point where the pointer is, and keeps one line for a point nobody shares', async () => {
+      // Series a and c have the same score at the first place: their points are drawn on top of each other.
+      const coincident = [
+        line('a', 1, [
+          [0, 1],
+          [1, 2],
+        ]),
+        line('b', 2, [
+          [0, 1.1],
+          [1, 1.2],
+        ]),
+        line('c', 3, [
+          [0, 1],
+          [1, 0.5],
+        ]),
+      ];
+      const { container } = render(SeriesChart, {
+        series: coincident,
+        ticks,
+        domain: [0, 1],
+        max: 3,
+        label: 'Chart',
+        legendLabel: 'Series',
+        testId: 'chart',
+      });
+      const tip = screen.getByTestId('chart-tip');
+      // One place to point at for the two points at one position, and one for each of the other four.
+      expect(container.querySelectorAll('.chart__hit')).toHaveLength(5);
+      const shared = container.querySelector('[data-point="0-0"]')!;
+      await fireEvent.mouseEnter(shared);
+      expect(tip).toBeVisible();
+      // One line for each series, in series order, each as the single-point tooltip words it.
+      expect(tip.textContent).toBe('Series a, First: 1\nSeries c, First: 1');
+      // A point nobody shares its position with keeps the single line.
+      await fireEvent.mouseEnter(container.querySelector('[data-point="2-1"]')!);
+      expect(tip.textContent).toBe('Series c, Second: 0.5');
+      await fireEvent.mouseEnter(container.querySelector('[data-point="1-0"]')!);
+      expect(tip.textContent).toBe('Series b, First: 1.1');
+    });
+
+    it('does not take points of different positions for one place, however close the series are', () => {
+      const { container } = render(SeriesChart, {
+        series: [line('a', 1, [[0, 1]]), line('b', 2, [[0, 1.05]])],
+        ticks: [{ x: 0, label: 'First' }],
+        domain: [0, 0],
+        max: 3,
+        label: 'Chart',
+        legendLabel: 'Series',
+        testId: 'chart',
+      });
+      expect(container.querySelectorAll('.chart__hit')).toHaveLength(2);
+    });
+
+    it('is for the pointer only: hidden from assistive technology, which reads the table', () => {
+      renderChart();
+      expect(screen.getByTestId('chart-tip')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByRole('img', { name: 'Chart' })).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('stays while the pointer crosses onto it and closes once the pointer has left both', async () => {
+      vi.useFakeTimers();
+      const { container } = renderChart();
+      const tip = screen.getByTestId('chart-tip');
+      const point = container.querySelector('[data-point="0-1"]')!;
+      await fireEvent.mouseEnter(point);
+      await fireEvent.mouseLeave(point);
+      expect(tip).toBeVisible();
+      await fireEvent.pointerEnter(tip);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(tip).toBeVisible();
+      await fireEvent.pointerLeave(tip);
+      expect(tip).not.toBeVisible();
+
+      await fireEvent.mouseEnter(point);
+      await fireEvent.mouseLeave(point);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(tip).not.toBeVisible();
+    });
+
+    it('is dismissed by Escape until the pointer comes to a point again', async () => {
+      const { container } = renderChart();
+      const tip = screen.getByTestId('chart-tip');
+      const point = container.querySelector('[data-point="0-0"]')!;
+      await fireEvent.mouseEnter(point);
+      await fireEvent.keyDown(window, { key: 'Escape' });
+      expect(tip).not.toBeVisible();
+      await fireEvent.mouseEnter(container.querySelector('[data-point="1-0"]')!);
+      expect(tip).toBeVisible();
+      expect(tip).toHaveTextContent('Series b, First: 1.1');
+    });
+  });
+
   it('uses a 0 to 1 scale for a top that is not positive', () => {
     const { container } = render(SeriesChart, {
       series,
@@ -229,6 +353,30 @@ describe('SeriesChart', () => {
       legendLabel: 'Series',
     });
     expect(container.querySelectorAll('.chart__grid')).toHaveLength(2);
+  });
+});
+
+describe('ScoreMeter explains its figure (WCAG 2.1 SC 1.4.13)', () => {
+  it('shows the basis of the figure in the kit tooltip under the pointer, which repeats its name', async () => {
+    // `target` is also an option of `render`: the props go under `props`.
+    render(ScoreMeter, {
+      props: { value: 1.5, target: 2, text: '1.5', label: '1.5 of 3, target 2' },
+    });
+    const meter = screen.getByRole('img', { name: '1.5 of 3, target 2' });
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    expect(tip).toHaveTextContent('1.5 of 3, target 2');
+    // The tooltip says what the name says: no description, hidden from assistive technology.
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(meter).not.toHaveAttribute('aria-describedby');
+    expect(tip).not.toBeVisible();
+
+    await fireEvent.pointerEnter(meter.parentElement!);
+    expect(tip).toBeVisible();
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    await fireEvent.pointerLeave(meter.parentElement!);
+    await fireEvent.pointerEnter(meter.parentElement!);
+    expect(tip).toBeVisible();
   });
 });
 
@@ -430,6 +578,7 @@ describe('MaturitySeal on a phone (UA-087)', () => {
       id: 'governance',
       name: 'Governance',
       scoreText: '1',
+      tip: 'The lobes of Governance are drawn in this colour.',
       practices: [
         {
           id: 'sm',
@@ -440,6 +589,7 @@ describe('MaturitySeal on a phone (UA-087)', () => {
           target: null,
           href: null,
           label: 'Strategy and Metrics: 1 of 3',
+          tip: 'Strategy and Metrics, business function Governance.',
         },
       ],
     },
@@ -449,6 +599,7 @@ describe('MaturitySeal on a phone (UA-087)', () => {
     overallText: '1',
     overallLabel: 'Overall',
     scaleLabel: 'of 3',
+    hubTip: 'Overall score 1 of 3.',
     label: 'Seal',
     legendLabel: 'Functions',
     format: (value: number) => String(value),
@@ -468,5 +619,145 @@ describe('MaturitySeal on a phone (UA-087)', () => {
     await measureAt(600);
     const svg = container.querySelector('svg.seal__figure') as SVGElement;
     expect(svg.style.getPropertyValue('--label-size')).toBe('11.00');
+  });
+});
+
+describe('MaturitySeal explains itself (WCAG 2.1 SC 1.4.13)', () => {
+  const tipOf = (id: string) => screen.getByTestId(`seal-tip-${id}`);
+  const functions: SealFunction[] = [
+    {
+      id: 'governance',
+      name: 'Governance',
+      scoreText: '1.5',
+      tip: 'The lobes of Governance are drawn in this colour.',
+      practices: [
+        {
+          id: 'sm',
+          shortName: 'SM',
+          name: 'Strategy and Metrics',
+          streams: [2, 1],
+          score: 1.5,
+          target: 2,
+          href: '/samm/payments/2026-q4/sm',
+          label: 'Strategy and Metrics: 1.5 of 3, target 2',
+          tip: 'Strategy and Metrics, business function Governance.\nTarget 2.',
+        },
+        {
+          id: 'pc',
+          shortName: 'PC',
+          name: 'Policy and Compliance',
+          streams: [0, 0],
+          score: 0,
+          target: null,
+          href: null,
+          label: 'Policy and Compliance: 0 of 3',
+          tip: 'Policy and Compliance, business function Governance.\nNo target set.',
+        },
+      ],
+    },
+  ];
+  const props = {
+    functions,
+    overallText: '0.75',
+    overallLabel: 'Overall',
+    scaleLabel: 'of 3',
+    hubTip: 'Overall score 0.75 of 3.',
+    label: 'Seal',
+    legendLabel: 'Functions',
+    format: (value: number) => String(value),
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('describes every practice by its tooltip and keeps the name "abbreviation, label"', () => {
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector('a[data-practice="sm"]')!;
+    expect(sm).toHaveAccessibleName('SM, Strategy and Metrics: 1.5 of 3, target 2');
+    expect(sm).toHaveAttribute('aria-describedby', tipOf('sm').id);
+    expect(tipOf('sm')).toHaveRole('tooltip');
+    expect(tipOf('sm')).toHaveTextContent('Strategy and Metrics, business function Governance.');
+    const pc = screen.getByRole('img', { name: 'PC, Policy and Compliance: 0 of 3' });
+    expect(pc).toHaveAttribute('aria-describedby', tipOf('pc').id);
+    expect(tipOf('sm')).not.toBeVisible();
+    expect(tipOf('pc')).not.toBeVisible();
+  });
+
+  it('opens a practice tooltip under the pointer and closes it after the pointer leaves', async () => {
+    vi.useFakeTimers();
+    const { container } = render(MaturitySeal, props);
+    const pc = container.querySelector('g[data-practice="pc"]')!;
+    await fireEvent.mouseEnter(pc);
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.mouseLeave(pc);
+    // The pointer may cross to the tooltip: it stays a moment, and stays while the pointer is on it.
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.pointerEnter(tipOf('pc'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.pointerLeave(tipOf('pc'));
+    expect(tipOf('pc')).not.toBeVisible();
+  });
+
+  it('opens the tooltip of a linked practice on focus and closes it on blur', async () => {
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector<HTMLAnchorElement>('a[data-practice="sm"]')!;
+    await fireEvent.focus(sm);
+    expect(tipOf('sm')).toBeVisible();
+    expect(tipOf('pc')).not.toBeVisible();
+    await fireEvent.blur(sm);
+    expect(tipOf('sm')).not.toBeVisible();
+  });
+
+  it('dismisses the shown tooltip on Escape until a new interest comes to it', async () => {
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector<HTMLAnchorElement>('a[data-practice="sm"]')!;
+    await fireEvent.focus(sm);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tipOf('sm')).not.toBeVisible();
+    await fireEvent.blur(sm);
+    await fireEvent.focus(sm);
+    expect(tipOf('sm')).toBeVisible();
+  });
+
+  it('keeps a dismissal per practice: dismissing another does not bring the focused one back', async () => {
+    vi.useFakeTimers();
+    const { container } = render(MaturitySeal, props);
+    const sm = container.querySelector<HTMLAnchorElement>('a[data-practice="sm"]')!;
+    const pc = container.querySelector('g[data-practice="pc"]')!;
+    await fireEvent.focus(sm);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tipOf('sm')).not.toBeVisible();
+    // The pointer comes to another practice and dismisses its tooltip as well ...
+    await fireEvent.mouseEnter(pc);
+    expect(tipOf('pc')).toBeVisible();
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tipOf('pc')).not.toBeVisible();
+    // ... and when the pointer has left and the grace is over, the focused practice stays dismissed.
+    await fireEvent.mouseLeave(pc);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(tipOf('sm')).not.toBeVisible();
+    expect(tipOf('pc')).not.toBeVisible();
+    // Renewed interest in the focused practice shows it again.
+    await fireEvent.blur(sm);
+    await fireEvent.focus(sm);
+    expect(tipOf('sm')).toBeVisible();
+  });
+
+  it('explains the hub and the colour of a business function to the pointer', async () => {
+    const { container } = render(MaturitySeal, props);
+    const hub = tipOf('hub');
+    expect(hub).toHaveTextContent('Overall score 0.75 of 3.');
+    // The figure's name says the overall score already: the hub's tooltip is no description.
+    expect(hub).toHaveAttribute('aria-hidden', 'true');
+    await fireEvent.mouseEnter(container.querySelector('.seal__hub')!);
+    expect(hub).toBeVisible();
+
+    const legend = screen.getByTestId('seal-legend-tip-governance');
+    expect(legend).toHaveTextContent('The lobes of Governance are drawn in this colour.');
+    expect(legend).not.toBeVisible();
+    await fireEvent.pointerEnter(legend.parentElement!);
+    expect(legend).toBeVisible();
   });
 });

@@ -12,6 +12,7 @@
   } from '../../api/types';
   import { formatDateTime } from '../../format';
   import { currentLocale, t } from '../../i18n';
+  import { functionTip, overallTip, practiceFigures } from '../../samm/figures';
   import { assessmentScore, findPractice, formatScore } from '../../samm/scores';
   import { loadModel } from '../../samm/store';
   import { session } from '../../stores/app';
@@ -154,38 +155,39 @@
   let complete = $derived(score ? score.answered === score.questions : false);
   let submitted = $derived(assessment?.history.find((line) => line.kind === 'submit') ?? null);
 
+  // The seal's tooltips read the same formatted figures as the assessment sheet's table (`samm/figures.ts`).
   let functions: SealFunction[] = $derived.by(() => {
     const targets = scope?.targets;
     if (!model || !score || !targets) return [];
-    return model.functions.map((fn, fnIndex) => ({
-      id: fn.id,
-      name: fn.name,
-      scoreText: formatScore(score.functions[fnIndex].score, $currentLocale),
-      practices: fn.practices.map((practice, index) => {
-        const own = score.functions[fnIndex].practices[index];
-        const target = targets[practice.id]?.target ?? null;
-        return {
-          id: practice.id,
-          shortName: practice.shortName,
-          name: practice.name,
-          streams: own.streams,
-          score: own.score,
-          target,
-          href: null,
-          label:
-            target === null
-              ? $t('samm.seal.practice', {
-                  name: practice.name,
-                  score: formatScore(own.score, $currentLocale),
-                })
-              : $t('samm.seal.practice-target', {
-                  name: practice.name,
-                  score: formatScore(own.score, $currentLocale),
-                  target: formatScore(target, $currentLocale),
-                }),
-        };
+    return practiceFigures(model, score, targets, comparison, $currentLocale, $t).map(
+      (fn, fnIndex) => ({
+        id: fn.id,
+        name: fn.name,
+        scoreText: fn.score,
+        tip: functionTip(fn.name, $t),
+        practices: fn.practices.map((practice, index) => {
+          const own = score.functions[fnIndex].practices[index];
+          return {
+            id: practice.id,
+            shortName: practice.shortName,
+            name: practice.name,
+            streams: own.streams,
+            score: own.score,
+            target: targets[practice.id]?.target ?? null,
+            href: null,
+            label:
+              practice.target === null
+                ? $t('samm.seal.practice', { name: practice.name, score: practice.score })
+                : $t('samm.seal.practice-target', {
+                    name: practice.name,
+                    score: practice.score,
+                    target: practice.target,
+                  }),
+            tip: practice.tip,
+          };
+        }),
       }),
-    }));
+    );
   });
 
   let unavailable = $derived.by(() => {
@@ -282,6 +284,7 @@
       overallText={formatScore(score.overall, $currentLocale)}
       overallLabel={$t('samm.seal.overall')}
       scaleLabel={$t('samm.seal.scale')}
+      hubTip={overallTip(formatScore(score.overall, $currentLocale), $t)}
       label={$t('samm.seal.label', {
         title: assessment.title,
         score: formatScore(score.overall, $currentLocale),

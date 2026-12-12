@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
@@ -12,6 +12,7 @@ import EmptyState from './EmptyState.svelte';
 import GapStrip from './GapStrip.svelte';
 import GridTable from './GridTable.svelte';
 import HistoryList from './HistoryList.svelte';
+import IconButton from './IconButton.svelte';
 import KindMark, { KIND_ICONS, type Kind } from './KindMark.svelte';
 import MaturitySeal, {
   arcPath,
@@ -58,6 +59,33 @@ describe('Avatar', () => {
       'title',
       'Noor Haddad',
     );
+  });
+});
+
+describe('IconButton', () => {
+  it('shows its name in the kit tooltip, never as a native title, and does not describe itself by it', async () => {
+    render(IconButton, { icon: 'act.close', label: 'Close', 'data-testid': 'close' });
+    const button = screen.getByRole('button', { name: 'Close' });
+    expect(button).not.toHaveAttribute('title');
+    expect(button).not.toHaveAttribute('aria-describedby');
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    expect(tip).toHaveTextContent('Close');
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(tip).not.toBeVisible();
+
+    await fireEvent.pointerEnter(button.parentElement!);
+    expect(tip).toBeVisible();
+    await fireEvent.pointerLeave(button.parentElement!);
+    expect(tip).not.toBeVisible();
+  });
+
+  it('keeps the attributes it is given and its pressed state on the button', () => {
+    render(IconButton, { icon: 'act.back', label: 'Show icons only', pressed: true, 'data-testid': 'toggle' });
+    const button = screen.getByTestId('toggle');
+    expect(button.tagName).toBe('BUTTON');
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(button).toHaveClass('icon-btn');
   });
 });
 
@@ -451,6 +479,55 @@ describe('ScoreMeter', () => {
   });
 });
 
+describe('ScoreMeter inside a row link (WCAG 2.1 SC 1.4.13)', () => {
+  const props = { value: 1.5, target: 2, text: '1.5', label: '1.5 of 3, target 2' };
+
+  it('shows its basis while the keyboard focus is on the link around it, and not as a description', async () => {
+    const link = document.createElement('a');
+    link.href = '/practice';
+    document.body.append(link);
+    try {
+      // `target` is also an option of `render`: the props go under `props`.
+      render(ScoreMeter, { target: link, props });
+      const meter = screen.getByRole('img', { name: props.label });
+      const tip = screen.getByRole('tooltip', { hidden: true });
+      expect(tip).not.toBeVisible();
+
+      link.focus();
+      await tick();
+      expect(tip).toBeVisible();
+      expect(tip).toHaveTextContent(props.label);
+      // The tooltip still repeats the name: hidden from assistive technology, no reference, the meter not focusable.
+      expect(tip).toHaveAttribute('aria-hidden', 'true');
+      expect(meter).not.toHaveAttribute('aria-describedby');
+      expect(meter).not.toHaveAttribute('tabindex');
+
+      await fireEvent.keyDown(link, { key: 'Escape' });
+      expect(tip).not.toBeVisible();
+      expect(document.activeElement).toBe(link);
+
+      link.blur();
+      await tick();
+      link.focus();
+      await tick();
+      expect(tip).toBeVisible();
+      link.blur();
+      await tick();
+      expect(tip).not.toBeVisible();
+    } finally {
+      link.remove();
+    }
+  });
+
+  it('never opens on focus where it stands outside every focusable element', async () => {
+    render(ScoreMeter, { props });
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    document.body.focus();
+    await tick();
+    expect(tip).not.toBeVisible();
+  });
+});
+
 describe('Sheet', () => {
   it('renders status, record and margin once, in source order, while narrow', () => {
     const { container } = render(Sheet, {
@@ -729,6 +806,7 @@ describe('MaturitySeal', () => {
       id: 'governance',
       name: 'Governance',
       scoreText: '1.50',
+      tip: 'The lobes of Governance are drawn in this colour.',
       practices: [
         {
           id: 'sm',
@@ -739,6 +817,7 @@ describe('MaturitySeal', () => {
           target: 2,
           href: '/samm/payments/payments-2026-q4/sm',
           label: 'Strategy and Metrics, 1.5 of 3, target 2',
+          tip: 'Strategy and Metrics, business function Governance.\nTarget 2.',
         },
         {
           id: 'pc',
@@ -749,6 +828,7 @@ describe('MaturitySeal', () => {
           target: null,
           href: null,
           label: 'Policy and Compliance, 0 of 3',
+          tip: 'Policy and Compliance, business function Governance.\nNo target set.',
         },
       ],
     },
@@ -760,6 +840,7 @@ describe('MaturitySeal', () => {
       overallText: '0.75',
       overallLabel: 'Overall',
       scaleLabel: 'of 3',
+      hubTip: 'Overall score 0.75 of 3.',
       label: 'Maturity',
       legendLabel: 'Business functions',
       sealed,
@@ -772,17 +853,18 @@ describe('MaturitySeal', () => {
   it('links the practices, names the rest and states the overall score', () => {
     const { container } = renderSeal();
     expect(screen.getByRole('group', { name: 'Maturity' })).toBeInTheDocument();
-    expect(container.querySelector('a[data-practice="sm"]')).toHaveAttribute(
-      'aria-label',
-      'SM, Strategy and Metrics, 1.5 of 3, target 2',
-    );
-    expect(
-      screen.getByRole('img', { name: 'PC, Policy and Compliance, 0 of 3' }),
-    ).toBeInTheDocument();
+    const linked = container.querySelector('a[data-practice="sm"]');
+    expect(linked).toHaveAttribute('aria-label', 'SM, Strategy and Metrics, 1.5 of 3, target 2');
+    expect(linked).toHaveAccessibleDescription(functions[0].practices[0].tip);
+    const plain = screen.getByRole('img', { name: 'PC, Policy and Compliance, 0 of 3' });
+    expect(plain).toHaveAccessibleDescription(functions[0].practices[1].tip);
     expect(container.querySelectorAll('.seal__target')).toHaveLength(1);
     expect(container.querySelector('.seal__hub')).toHaveTextContent('0.75of 3Overall');
-    expect(screen.getByRole('list', { name: 'Business functions' })).toHaveTextContent(
-      'Governance 1.50',
+    expect(screen.getByTestId('seal-tip-hub')).toHaveTextContent('Overall score 0.75 of 3.');
+    const legend = screen.getByRole('list', { name: 'Business functions' });
+    expect(legend).toHaveTextContent('Governance 1.50');
+    expect(within(legend).getByTestId('seal-legend-tip-governance')).toHaveTextContent(
+      'The lobes of Governance are drawn in this colour.',
     );
     expect(screen.getByTestId('seal')).not.toHaveAttribute('data-sealed');
     expect(container.querySelector('.seal__impression')).toBeNull();
@@ -805,6 +887,29 @@ describe('MaturitySeal', () => {
     expect(hub).toHaveTextContent('PC0.00');
     await fireEvent.mouseLeave(plain);
     expect(hub).toHaveTextContent('Overall');
+  });
+
+  it('states the overall score in the hub while the pointer is on it, whatever practice holds the focus', async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = renderSeal();
+      const hub = container.querySelector('.seal__hub') as Element;
+      const linked = container.querySelector('a[data-practice="sm"]') as Element;
+      await fireEvent.focus(linked);
+      expect(hub).toHaveTextContent('SM1.50');
+      // The hub's tooltip says the overall score: the hub says it too, not the focused practice's score.
+      await fireEvent.mouseEnter(hub);
+      expect(screen.getByTestId('seal-tip-hub')).toBeVisible();
+      expect(hub).toHaveTextContent('0.75of 3Overall');
+      expect(hub).not.toHaveTextContent('SM');
+      expect(linked).toHaveClass('seal__practice--active');
+      // Once the pointer has left and the grace is over, only the focus is active: its practice is stated again.
+      await fireEvent.mouseLeave(hub);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(hub).toHaveTextContent('SM1.50');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('rings a released assessment with the seal and its version', () => {

@@ -20,7 +20,9 @@
 </script>
 
 <script lang="ts">
+  import { t } from '../i18n';
   import { placeLabels, thinTicks, type AxisTick } from '../reports/chart';
+  import Tooltip from './Tooltip.svelte';
 
   /**
    * Several measures over time or over assessments as lines on one fixed scale: the scopes of the trend report, the five
@@ -29,6 +31,11 @@
    * legend names every series, and the page states every figure again as a table (dataviz method: thin lines, markers of
    * at least 8 px, recessive grid, at most five series). The chart is drawn at the width it has, so its text keeps its
    * size on a phone.
+   *
+   * A point under the pointer names its series, its place on the axis and its value in the kit `Tooltip`, so a point
+   * inside a line reads without the table; where several series have a point at the same position, the tooltip names
+   * each of them, one line per series in series order. The tooltip is for the pointer only: on touch and for assistive
+   * technology the table under the chart states the same figures, so the tooltip is hidden from assistive technology.
    */
   interface Props {
     /** The series, one to five. */
@@ -101,6 +108,95 @@
     line.points
       .map((point, index) => `${index === 0 ? 'M' : 'L'}${x(point.x)} ${y(point.value)}`)
       .join(' ');
+
+  // The point whose tooltip shows: the one under the pointer, the one whose tooltip the pointer is on, or for a short
+  // grace the one the pointer just left on its way to the tooltip. Escape dismisses it until the pointer comes to a point.
+  const GRACE_MS = 300;
+  let pointedAt = $state<string | null>(null);
+  let tipOver = $state(false);
+  let lingering = $state<string | null>(null);
+  let dismissed = $state(false);
+  let lingerTimer: ReturnType<typeof setTimeout> | undefined;
+  // The grace keeps the point the pointer left while the pointer is on its tooltip.
+  let active: string | null = $derived(pointedAt ?? lingering);
+  let tipShown = $derived(active !== null && !dismissed);
+
+  /** A place the pointer finds points by: the points that are drawn at one position, in series order. */
+  interface Place {
+    /** The key of the place: series index and point index of its first point, as `0-2`. */
+    key: string;
+    cx: number;
+    cy: number;
+    members: { line: Series; point: SeriesPoint }[];
+  }
+
+  /**
+   * The places of the chart. Points of different series that are drawn at the same position (two business functions with
+   * the same score at one assessment) share a place, so the pointer finds all of them there and not only the one drawn
+   * last. The position is the drawn one, never a guess from the order of the series.
+   */
+  let places = $derived.by(() => {
+    const found: Place[] = [];
+    series.forEach((line, index) => {
+      line.points.forEach((point, at) => {
+        const cx = x(point.x);
+        const cy = y(point.value);
+        const place = found.find(
+          (other) => Math.abs(other.cx - cx) < 0.01 && Math.abs(other.cy - cy) < 0.01,
+        );
+        if (place) place.members.push({ line, point });
+        else found.push({ key: `${index}-${at}`, cx, cy, members: [{ line, point }] });
+      });
+    });
+    return found;
+  });
+
+  /** The text of the place a key names: one line for each series that has a point there, in series order. */
+  let tipText = $derived.by(() => {
+    const place = places.find((other) => other.key === active);
+    if (!place) return '';
+    return place.members
+      .map(({ line, point }) =>
+        $t('chart.point.tip', {
+          series: line.label,
+          position: ticks.find((tick) => tick.x === point.x)?.label ?? '',
+          value: point.text,
+        }),
+      )
+      .join('\n');
+  });
+
+  // The figure, from which the point a tooltip explains is read when the tooltip is placed (a plain `let`: UA-120).
+  let figure: SVGSVGElement | undefined;
+  const anchor = () =>
+    active === null ? null : (figure?.querySelector(`[data-point="${active}"]`) ?? null);
+
+  /** @param key the point the pointer came to */
+  function enter(key: string): void {
+    clearTimeout(lingerTimer);
+    lingering = null;
+    dismissed = false;
+    pointedAt = key;
+  }
+
+  /** @param key the point the pointer left */
+  function leave(key: string): void {
+    if (pointedAt === key) pointedAt = null;
+    lingering = key;
+    clearTimeout(lingerTimer);
+    lingerTimer = setTimeout(() => {
+      if (lingering === key && !tipOver) lingering = null;
+    }, GRACE_MS);
+  }
+
+  /** @param inside whether the pointer is on the tooltip */
+  function overTip(inside: boolean): void {
+    tipOver = inside;
+    if (inside) clearTimeout(lingerTimer);
+    else if (pointedAt === null) lingering = null;
+  }
+
+  $effect(() => () => clearTimeout(lingerTimer));
 </script>
 
 {#snippet mark(slot: number, cx: number, cy: number)}
@@ -128,7 +224,13 @@
       </li>
     {/each}
   </ul>
-  <svg class="chart__figure" viewBox="0 0 {W} {H}" role="img" aria-label={label}>
+  <svg
+    bind:this={figure}
+    class="chart__figure"
+    viewBox="0 0 {W} {H}"
+    role="img"
+    aria-label={label}
+  >
     {#each yTicks as tick (tick)}
       <line class="chart__grid" x1={PAD.left} x2={W - PAD.right} y1={y(tick)} y2={y(tick)} />
       <text
@@ -175,7 +277,31 @@
         {/if}
       </g>
     {/each}
+    <!-- The places the pointer finds a point by, over the marks; for the pointer only, as the table states every value. -->
+    <g class="chart__hits">
+      {#each places as place (place.key)}
+        <circle
+          class={['chart__hit', active === place.key && 'chart__hit--active']}
+          role="presentation"
+          data-point={place.key}
+          cx={place.cx}
+          cy={place.cy}
+          r="10"
+          onmouseenter={() => enter(place.key)}
+          onmouseleave={() => leave(place.key)}
+        />
+      {/each}
+    </g>
   </svg>
+  <Tooltip
+    text={tipText}
+    repeatsName
+    {anchor}
+    open={tipShown}
+    onhover={overTip}
+    ondismiss={() => (dismissed = true)}
+    testId={testId ? `${testId}-tip` : 'chart-tip'}
+  />
 </figure>
 
 <style>
@@ -269,6 +395,17 @@
     stroke-width: 1.5;
   }
 
+  .chart__hit {
+    fill: transparent;
+    stroke: none;
+  }
+
+  /* The point whose tooltip shows is ringed, so the eye finds which point the tooltip names. */
+  .chart__hit--active {
+    stroke: var(--color-text-primary);
+    stroke-width: 1.5;
+  }
+
   .chart__value {
     fill: var(--color-text-primary);
     font-family: var(--font-serif);
@@ -322,6 +459,10 @@
 
     .chart__mark :global(.mark-cross) {
       stroke: CanvasText;
+    }
+
+    .chart__hit--active {
+      stroke: Highlight;
     }
   }
 </style>

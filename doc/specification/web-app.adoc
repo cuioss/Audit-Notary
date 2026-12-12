@@ -233,11 +233,13 @@ The row editor and the other dialogs that edit keep the rules of `Dialog` for th
   (link:https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts[WAI-ARIA 1.2, `aria-keyshortcuts`]). Of stacked dialogs (a
   row editor inside a row editor, the discard question over an editor) only the one on top acts. Return is never taken: a
   form in a dialog still submits on it. A dialog with a danger act or a confirmation has no save act.
+
 * *The browser's default.* The key's default, saving the page, is cancelled with
   link:https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault[`Event.preventDefault()`] inside every open
   dialog, with or without a save act, and outside dialogs by one listener of the shell, which runs no act. The three pages
   outside the shell (`/login`, `/signed-out`, `/login-problem`) and the boot screen hold nothing to save and keep the
   browser's default.
+
 * *The discard question.* A dialog whose host says it holds changes asks "Discard your changes?" before Escape, its close
   button or the host's *Cancel* closes it; *Keep editing* is the default and takes the focus, *Discard changes* closes it.
   The host is told synchronously when the person chooses *Discard changes* (`ondiscard`), before the question and the
@@ -617,3 +619,56 @@ The login callback (xref:authentication.adoc#AUN-AUTH-1[AUN-AUTH-1]) answers a p
 `<meta http-equiv="refresh" content="0;url=<return>">`, so the page needs no script and passes the policy of
 <<AUN-WEB-8>> unchanged. `POST /api/v1/auth/logout` answers `{"redirect"}`, the address the web app navigates to
 (the provider's `end_session_endpoint`).
+
+[#AUN-WEB-10]
+== AUN-WEB-10: Guidance for Hidden Information
+
+* Where a view hides information the person needs to read it — the name of a control that shows an icon only, the basis
+  of a figure, a value inside a chart, the figures of a lobe of the maturity seal — the web app must explain it: in a
+  visible text where one fits, otherwise in a tooltip.
+
+* A tooltip must open on pointer hover and on keyboard focus of its trigger, be dismissible with Escape without moving the
+  pointer or the focus, stay open while the pointer moves onto it, and stay until pointer and focus have left or the person
+  dismissed it (WCAG 2.1 success criterion 1.4.13,
+  link:https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus[Content on Hover or Focus]).
+
+* A tooltip must never be the trigger's only accessible name, and never the only way to its information on a touch screen.
+* Every text of a tooltip must be a catalogue key in English and German (<<AUN-WEB-7>>).
+
+The kit component is `Tooltip` (`web-app/src/lib/components/Tooltip.svelte`); its look and the rules of when to use it are in
+xref:../concepts/visual-design.adoc#_tooltips[Visual Design, Tooltips].
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Role
+|The tooltip element has the WAI-ARIA role `tooltip` (link:https://www.w3.org/TR/wai-aria-1.2/#tooltip[WAI-ARIA 1.2, tooltip
+role]) and a unique id.
+
+|Description
+|The trigger references the tooltip through `aria-describedby`
+(link:https://www.w3.org/TR/wai-aria-1.2/#aria-describedby[WAI-ARIA 1.2, `aria-describedby`]); its accessible name stays its
+own label and contains its visible label (<<AUN-WEB-2>>).
+
+|Repeated name
+|A text that only repeats the trigger's accessible name (`repeatsName`) is not referenced and is hidden from assistive
+technology (`aria-hidden`), so the name is not read twice.
+
+|Trigger inside a drawing
+|A trigger inside an SVG drawing (a lobe or the hub of the maturity seal) is explained by a tooltip outside the drawing,
+placed by the trigger's box; the trigger references it the same way.
+
+|Placement
+|Above the trigger where it fits, else below; inside the window, 8 px from its edges, down to a width of 390 px; measured
+with `getBoundingClientRect`, without a positioning library.
+
+|Native title
+|No component and no view sets a native `title` attribute in place of a tooltip. Two are still left in the kit, `Avatar`
+and `GapStrip` (xref:../concepts/visual-design.adoc#_open_questions[Visual Design, Open Questions]).
+
+|Maturity seal
+|The tooltip of a practice is its accessible description and states the scores of both streams, the practice score, the
+target with its due date where set and the change since the earlier assessment where compared; the table beside the seal
+reads the same figures from the same function (`practiceFigures`, `src/lib/samm/figures.ts`).
+|===

@@ -100,10 +100,31 @@ describe('NavRail', () => {
     expect(onToggle).toHaveBeenCalled();
   });
 
-  it('names the home link and each lens when collapsed', () => {
+  it('names the home link and each lens when collapsed, and shows the name in the kit tooltip, not a native title', async () => {
     render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
     expect(screen.getByRole('link', { name: 'Open the start page' })).toBeInTheDocument();
-    expect(screen.getByTestId('nav-isms')).toHaveAttribute('title', 'ISMS');
+    const link = screen.getByTestId('nav-isms');
+    expect(link).not.toHaveAttribute('title');
+    const tip = screen.getByTestId('rail-tip-nav-isms');
+    expect(tip).toHaveRole('tooltip');
+    expect(tip).toHaveTextContent('ISMS');
+    // The tooltip repeats the link's name: it is no description, so it is not referenced and hidden from assistive technology.
+    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(link).toHaveAccessibleName('ISMS');
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(tip).not.toBeVisible();
+    link.focus();
+    await tick();
+    expect(tip).toBeVisible();
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    expect(link).toHaveFocus();
+  });
+
+  it('draws no tooltip for an entry whose name the rail shows', () => {
+    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
+    expect(screen.queryByTestId('rail-tip-nav-isms')).toBeNull();
+    expect(screen.getByTestId('nav-isms')).not.toHaveAttribute('title');
   });
 
   it('keeps the label of a collapsed lens for assistive technology, drawn for nobody (UA-109)', () => {

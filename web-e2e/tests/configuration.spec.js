@@ -1733,7 +1733,7 @@ test.describe('the expired repositories on the start page (UC-OPS-4, AUN-DP-4)',
     await useScenario(request, 'catalog-admin');
     await loginToStart(page);
     await expect(page.getByTestId('due-summary')).toHaveText(
-      '2 entries are overdue. Nothing else is due this week.',
+      '2 entries are overdue. Nothing else is due this week. The entries below are counted; this week means today and the next six days.',
     );
     const entries = page.locator('li[data-kind="expired"]');
     await expect(entries).toHaveCount(2);
@@ -1866,6 +1866,13 @@ test.describe('the question before a repository is deleted (UC-OPS-4)', () => {
     await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await reviewDeletion(page, 'pilot-notes');
+    // The dialog puts the focus on its close act, and the tooltip of that act is shown by the focus. The first Escape is
+    // the tooltip's (WCAG 2.1 SC 1.4.13): it dismisses the tooltip and leaves the dialog open; the second closes the dialog.
+    const shownTip = page.locator('dialog[open] [role="tooltip"]:not([hidden])');
+    await expect(shownTip).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(shownTip).toHaveCount(0);
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     expect(await acts(request)).toEqual([]);
@@ -1915,7 +1922,7 @@ test.describe('the deletion of an expired repository (UC-OPS-4, AUN-DP-4)', () =
     await expect(page.locator('li[data-kind="expired"]')).toHaveCount(1);
     await expect(page.getByTestId('due-list')).not.toContainText('isms-incidents-2018');
     await expect(page.getByTestId('due-summary')).toHaveText(
-      'One entry is overdue. Nothing else is due this week.',
+      'One entry is overdue. Nothing else is due this week. The entries below are counted; this week means today and the next six days.',
     );
     expect(reads(DUE_PATH)).toBe(1);
     const sent = await acts(request);

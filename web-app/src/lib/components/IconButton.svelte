@@ -1,9 +1,12 @@
 <script lang="ts">
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './Icon.svelte';
+  import Tooltip from './Tooltip.svelte';
 
   /**
-   * An act shown as an icon alone; `label` is its accessible name and its advisory.
+   * An act shown as an icon alone; `label` is its accessible name, and the kit `Tooltip` shows it to the eye under the
+   * pointer and the focus. The tooltip only repeats the name, so it is no description: it is not referenced and stays
+   * hidden from assistive technology.
    */
   interface Props extends HTMLButtonAttributes {
     /** The icon name. */
@@ -17,16 +20,19 @@
   let { icon, label, pressed, type = 'button', ...rest }: Props = $props();
 </script>
 
-<button
-  {...rest}
-  {type}
-  class="icon-btn"
-  aria-label={label}
-  title={label}
-  aria-pressed={pressed === undefined ? undefined : pressed}
->
-  <Icon name={icon} size={20} />
-</button>
+<Tooltip text={label} repeatsName>
+  {#snippet children()}
+    <button
+      {...rest}
+      {type}
+      class="icon-btn"
+      aria-label={label}
+      aria-pressed={pressed === undefined ? undefined : pressed}
+    >
+      <Icon name={icon} size={20} />
+    </button>
+  {/snippet}
+</Tooltip>
 
 <style>
   .icon-btn {

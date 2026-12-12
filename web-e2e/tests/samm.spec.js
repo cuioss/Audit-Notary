@@ -25,6 +25,35 @@ test('the seal links every practice and the table states the same scores', async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Threat Assessment');
 });
 
+test('a lobe of the seal explains its figures under the pointer and on focus, and Escape closes it', async ({
+  page,
+  request,
+}) => {
+  await useScenario(request, 'workshop');
+  await login(page, '/samm/payments/2026-q4');
+  const lobe = page.getByTestId('maturity-seal').locator('a[data-practice="sm"]');
+  const tip = page.getByTestId('seal-tip-sm');
+  const name = await lobe.getAttribute('aria-label');
+  await expect(tip).toBeHidden();
+
+  await lobe.hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText('Stream A');
+  await expect(tip).toContainText('Practice score');
+  // The pointer leaves the lobe and the tooltip both: the tooltip closes after its short grace.
+  await page.mouse.move(0, 0);
+  await expect(tip).toBeHidden();
+
+  await lobe.focus();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  await expect(lobe).toBeFocused();
+  // The tooltip describes the lobe; the lobe's name stays what it was.
+  await expect(lobe).toHaveAttribute('aria-label', name ?? '');
+  await expect(lobe).toHaveAttribute('aria-describedby', (await tip.getAttribute('id')) ?? '');
+});
+
 test('a workshop answers with the number keys, keeps a draft and saves for everyone', async ({
   page,
   request,

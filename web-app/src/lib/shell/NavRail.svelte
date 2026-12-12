@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
+  import Tooltip from '../components/Tooltip.svelte';
   import Wordmark from '../brand/Wordmark.svelte';
   import { t } from '../i18n';
   import type { Lens } from '../routes';
@@ -8,7 +9,8 @@
 
   /**
    * The navigation rail: the mark with the name, the lenses in two groups, Settings at the foot.
-   * Collapsible to icons; hidden on the phone, where the bottom bar takes over.
+   * Collapsible to icons, where the kit `Tooltip` shows each entry's name under the pointer and the focus; hidden on the
+   * phone, where the bottom bar takes over.
    */
   interface Props {
     /** The lens of the current view, or `null`. */
@@ -24,19 +26,31 @@
   let { activeLens, collapsed, onToggle, documents = false }: Props = $props();
 </script>
 
+{#snippet link(item: NavItem)}
+  <a
+    class={['rail__item', item.lens === activeLens && 'rail__item--active']}
+    href={item.href}
+    aria-current={item.lens === activeLens ? 'page' : undefined}
+    data-testid={item.testId}
+  >
+    <Icon name={item.icon} size={20} />
+    <!-- Collapsed, the label is still the link's name for assistive technology; only the drawing drops it. -->
+    <span class={['rail__label', collapsed && 'sr-only']}>{$t(item.labelKey)}</span>
+  </a>
+{/snippet}
+
 {#snippet entry(item: NavItem)}
   <li>
-    <a
-      class={['rail__item', item.lens === activeLens && 'rail__item--active']}
-      href={item.href}
-      aria-current={item.lens === activeLens ? 'page' : undefined}
-      title={collapsed ? $t(item.labelKey) : undefined}
-      data-testid={item.testId}
-    >
-      <Icon name={item.icon} size={20} />
-      <!-- Collapsed, the label is still the link's name for assistive technology; only the drawing drops it. -->
-      <span class={['rail__label', collapsed && 'sr-only']}>{$t(item.labelKey)}</span>
-    </a>
+    {#if collapsed}
+      <!-- The tooltip shows the eye the name the drawing dropped; it repeats the link's name, so it is no description. -->
+      <Tooltip text={$t(item.labelKey)} repeatsName testId="rail-tip-{item.testId}">
+        {#snippet children()}
+          {@render link(item)}
+        {/snippet}
+      </Tooltip>
+    {:else}
+      {@render link(item)}
+    {/if}
   </li>
 {/snippet}
 

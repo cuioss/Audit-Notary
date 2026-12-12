@@ -485,3 +485,49 @@ test.describe('the person picker, its list open', () => {
     });
   }
 });
+
+/**
+ * The kit tooltip in the state no address shows, open: a lobe of the seal, whose tooltip describes it, and an entry of the
+ * collapsed rail, whose tooltip repeats its name. Each is opened by the focus, the way a keyboard opens it.
+ */
+const OPEN_TOOLTIPS = [
+  [
+    'the tooltip of a seal lobe',
+    '/samm/payments/2026-q4',
+    'samm-view',
+    async (page) => {
+      await page.getByTestId('maturity-seal').locator('a[data-practice="sm"]').focus();
+      await expect(page.getByTestId('seal-tip-sm')).toBeVisible();
+    },
+  ],
+  [
+    'the tooltip of a collapsed rail entry',
+    '/',
+    'due-view',
+    async (page) => {
+      // The collapsed rail is remembered across the reloads of the passes: collapse it only when it is open.
+      const toggle = page.getByTestId('rail-toggle');
+      if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await page.getByTestId('nav-isms').focus();
+      await expect(page.getByTestId('rail-tip-nav-isms')).toBeVisible();
+    },
+  ],
+];
+
+test.describe('an open tooltip', () => {
+  for (const [name, address, view, reveal] of OPEN_TOOLTIPS) {
+    test(`${name}: axe in both themes and both languages`, async ({ page, request }) => {
+      await openRow(page, request, {
+        row: [name, '', 'workshop', address, view, undefined, reveal],
+        outside: false,
+      });
+      for (const language of LANGUAGES) {
+        for (const theme of THEMES) {
+          await choose(page, view, undefined, theme, language, reveal);
+          await expectNoSeriousViolations(page, `${name} (${theme}, ${language})`);
+        }
+      }
+    });
+  }
+});
