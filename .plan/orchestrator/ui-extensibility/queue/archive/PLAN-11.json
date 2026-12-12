@@ -2,10 +2,10 @@
   "id": "PLAN-11",
   "slug": "tooltips-and-guidance",
   "workstream": "WS-07",
-  "status": "running",
+  "status": "shipped",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "plan-11-tooltips-and-guidance",
-  "pr": "",
-  "landing": "",
+  "pr": "143",
+  "landing": "landings/PLAN-11.md",
   "seq": 11
 }
