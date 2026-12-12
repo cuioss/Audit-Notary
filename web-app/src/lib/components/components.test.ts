@@ -15,6 +15,7 @@ import { dialogName, openDialogsNamed } from '../test/dialogs';
 import DialogWithSaveAct from '../test/DialogWithSaveAct.svelte';
 import { textSnippet } from '../test/snippets';
 import { declarationsOf, rulesOf, styleOf } from '../test/styles';
+import TooltipWithMovingAnchor from '../test/TooltipWithMovingAnchor.svelte';
 import Avatar from './Avatar.svelte';
 import Button from './Button.svelte';
 import ChoiceGroup from './ChoiceGroup.svelte';
@@ -593,6 +594,40 @@ describe('Tooltip', () => {
     await fireEvent.keyDown(window, { key: 'Escape' });
     expect(ondismiss).toHaveBeenCalledTimes(1);
     anchor.remove();
+  });
+
+  it('is placed against the new element when the getter of its anchor returns another one', async () => {
+    // A chart passes one stable getter that reads its active point: with the text and `open` unchanged, the reference of
+    // the getter never changes, so only what the getter reads can tell the tooltip that it stands elsewhere.
+    const first = document.createElement('span');
+    const second = document.createElement('span');
+    document.body.append(first, second);
+    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({
+      top: 300,
+      left: 100,
+      width: 20,
+      height: 20,
+    } as DOMRect);
+    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue({
+      top: 500,
+      left: 400,
+      width: 20,
+      height: 20,
+    } as DOMRect);
+    try {
+      const { component } = render(TooltipWithMovingAnchor, {
+        props: { text: TEXT, anchors: [first, second] },
+      });
+      const tip = screen.getByRole('tooltip');
+      await vi.waitFor(() => expect(tip.style.getPropertyValue('--tooltip-top')).toBe('300px'));
+      expect(tip.style.getPropertyValue('--tooltip-left')).toBe('110px');
+      component.moveTo(1);
+      await vi.waitFor(() => expect(tip.style.getPropertyValue('--tooltip-top')).toBe('500px'));
+      expect(tip.style.getPropertyValue('--tooltip-left')).toBe('410px');
+    } finally {
+      first.remove();
+      second.remove();
+    }
   });
 
   describe('placement in a phone window of 390 by 844 pixels', () => {

@@ -190,13 +190,16 @@
 
   let placement: { top: number; left: number; side: TooltipSide } | null = $state(null);
 
+  /** @returns the element the tooltip of an `anchor` explains: the element itself, or what its getter returns now */
+  function anchorElement(): Element | null {
+    return (typeof anchor === 'function' ? anchor() : anchor) ?? null;
+  }
+
   /** Measures trigger and tooltip and places the tooltip; it stays invisible until placed. */
   function place(): void {
     if (!tip) return;
     // The wrapped trigger is the first element of the wrapper, which holds the tooltip as well.
-    const target = external
-      ? ((typeof anchor === 'function' ? anchor() : anchor) ?? null)
-      : (tip.parentElement?.firstElementChild ?? null);
+    const target = external ? anchorElement() : (tip.parentElement?.firstElementChild ?? null);
     if (!target) return;
     const box = tip.getBoundingClientRect();
     placement = placeTooltip(
@@ -214,8 +217,10 @@
       placement = null;
       return;
     }
-    // Read the anchor so that a tooltip that moves to another trigger is placed again.
-    void anchor;
+    // Resolve the anchor here, while the effect runs, so that a tooltip that moves to another trigger is placed again:
+    // a getter that reads reactive state (the active point of a chart) is tracked only inside the effect, and `place`
+    // below runs after `tick()` outside it. `place` asks the getter once more, as it also runs on resize and scroll.
+    if (external) anchorElement();
     void text;
     tick().then(place);
   });
