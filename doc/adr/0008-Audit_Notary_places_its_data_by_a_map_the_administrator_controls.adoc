@@ -447,7 +447,8 @@ repository the start setting names
 |The later epic, the mock
 |===
 
-PLAN-02 (choices and catalogs) writes its catalogs against the organisation catalogs' entry.
+PLAN-02 (choices and catalogs) writes its catalogs against the organisation catalogs' entry. The plans of the later
+epic and their order are in <<_implementation_order>>.
 
 == Consequences
 
@@ -506,6 +507,72 @@ It would keep human writes apart from the documents. *Rejected because* the owne
 
 A repository name such as `incidents-<year>` for yearly incident repositories. *Rejected because* the rollover serves
 yearly deletion for any element, without a variable in a repository's name.
+
+[#_implementation_order]
+== Implementation Order
+
+The later epic builds this record in the plans below, in this order. This record proposes the plans and their order;
+the orchestrator of the later epic stages them and may split or regroup them. Each plan changes fewer than 100 files;
+a plan that would grow beyond that is split before it is staged, along the lines its row names. Each plan names the
+requirements it builds, as this record's plan rewrote them; a requirement marked _not built yet_ loses the mark with
+the plan that builds it.
+
+[cols="1,3,3"]
+|===
+|Plan |What it builds |Requirements it builds
+
+|1. The mock
+|The placement map, the default layout of two repositories, `persons` and one repository for everything else, and
+rights per content element, in the mock and its fixtures, so that the web app is built against the target before the
+server is. It takes the mock's pages of <<_pages_left_to_later_plans>>: xref:../specification/testing.adoc[Testing],
+`web-mock/README.adoc`, the mock's repository aliases and fixtures
+|xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`placement`, `rights` per element),
+xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository without rights),
+xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1],
+xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]
+(the places of the person entries and the catalogs), as the mock serves them
+
+|2. The server's repository handling and the rights
+|The placement map in the application: the configuration area at the path the start settings name, the validation of
+the map, `persons` and the organisation catalogs at their entries, the index that records the element and the
+repository of each document, and `repository-deletions.yaml` under the catalogs' path. Then the rights per content
+element and the filter by element on every reading path of <<_rights_per_content_element>>, with the pages that plan
+the rights in <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
+staged first and the rights second
+|AUN-CONF-1, AUN-CONF-2, xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
+xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
+xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen
+repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; AUN-DIR-1, AUN-DIR-4; AUN-DP-1;
+xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4] (the place of `repository-deletions.yaml`); and, for the
+rights, xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (a reference into an element the user may not
+read is not found) and the filter of xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], which this plan
+rewrites to the content element
+
+|3. Links and addresses, after R7
+|The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
+address form that PLAN-03 states in AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>)
+|AUN-DP-2 (the reference form)
+
+|4. The path-scoped signer and the frozen repository, after R6
+|A configuration administrator's key counted only under the configuration area's path, the stop of the repository at
+the last valid commit, the refusal of every save while it lasts, the configuration page's report of the stop, and the
+end of the stop by the revert (<<_the_path_scoped_human_signer_and_the_frozen_repository>>)
+|AUN-CONF-4 and AUN-CONF-5 (the frozen repository), AUN-GEN-3 (the applied configuration not behind a commit that froze
+the repository), `REPOSITORY_FROZEN` of xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common
+Refusals]
+
+|5. The move
+|The change of an element's placement as one operation of the application, with the notice to the administrator before
+it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations.adoc[UC-OPS], which this plan writes
+|AUN-CONF-1 (`placement`), AUN-DP-1
+
+|6. The rollover, with the move or after R7
+|A placement entry that names a further repository and path from a date on, the index that finds each document's
+repository, and the retention counted from the date of the rollover (<<_the_rollover>>). It joins the plan of the move
+when R7 is answered by then, and is a plan of its own after R7 otherwise
+|AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
+and the list of expired repositories)
+|===
 
 [#_references]
 == References
