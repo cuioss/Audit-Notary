@@ -20,8 +20,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
   placement map in a repository and a path (xref:configuration.adoc#_placement[Configuration, Placement]).
 * The default configuration must contain two repositories: `persons`, with the personal data, and one repository for
   everything else.
-* Personal data must be placed with `persons` only: the person entries with their memberships and the tags set on a
-  person, the inbox and `erasures.yaml`. Everything else refers to a person by pseudonym (<<AUN-DP-5>>).
+* Identifying data must be placed with `persons` only: the person entries with their memberships and the tags set on a
+  person, the inbox and `erasures.yaml`. Everything else refers to a person by pseudonym (<<AUN-DP-5>>). The pseudonym
+  is personal data while `persons` can attribute it; it may appear outside `persons`
+  (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_what_is_personal_data[ADR-0008,
+  What Is Personal Data]).
 
 [cols="1,1,1,2"]
 |===
@@ -124,6 +127,9 @@ type `managed-by-source` and names no person.
 A daily job computes `end = start + retention`, where `start` is the repository's creation or, for a repository an
 element rolled over from, the date of the rollover, the last day a new document could be written there; it lists
 expired repositories in the *Due* lens, a rolled-over one with the date of the rollover and the documents it holds. A
+repository an element rolled over from is listed only when no placement entry in force names it any longer: while the
+configuration area, the organisation catalogs, `persons` or another element is still placed in it, it is not listed,
+since a confirmed deletion would remove them too. A
 confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
 the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
 repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active.

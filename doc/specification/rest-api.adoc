@@ -427,7 +427,9 @@ renderer cannot run (the form then shows no preview and goes on); a user without
 |`{"references": [{"ref", "found", "title", "address", "retired"}]}`, one entry per `ref`, in the order asked. For a
 reference that resolves: `found` `true`, the `title` of the target (the name of a catalog entry), its canonical
 `address` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]) or `null` when the target has none, `retired` `true` for a retired catalog entry. For one that
-does not, or that points into a repository the user may not read: `found` `false` and `title`, `address` `null`
+does not, or that points into a content element the user may not read (also when the repository holds another element
+the user may read): `found` `false` and `title`, `address` `null`. A reference the user may read keeps its result in
+the same batch
 |`422 VALIDATION` with the pointer `/ref` and the code `REQUIRED` for no `ref` or `TOO_MANY` for more than 50
 |xref:data-protection.adoc#AUN-DP-2[AUN-DP-2],
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]

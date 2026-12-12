@@ -370,7 +370,8 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   document; the index is built per repository at the start anyway (AUN-GEN-3).
 * *Retention*: the list of AUN-DP-4 shows a repository an element rolled over from with the date of the rollover and
   the documents it holds; its retention period counts from that date, the last day a new document could be written
-  there.
+  there. It is listed only when no entry in force names it any longer: a repository that still holds the configuration
+  area, the catalogs, `persons` or another element is not listed, since a confirmed deletion would remove them too.
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.
@@ -538,7 +539,9 @@ the map, `persons` and the organisation catalogs at their entries, the index tha
 repository of each document, and `repository-deletions.yaml` under the catalogs' path. Then the rights per content
 element and the filter by element on every reading path of <<_rights_per_content_element>>, with the pages that plan
 the rights in <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
-staged first and the rights second
+staged first and the rights second; the layout in which elements share a repository then stays out of use until the
+filter by element is in, because rights per repository would show one element's documents to a user who may read
+another element of the same repository
 |AUN-CONF-1, AUN-CONF-2, xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen

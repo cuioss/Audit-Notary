@@ -538,7 +538,9 @@ _Depends on R6; not built yet (ADR-0008)._ While a repository is frozen:
 
 * reads of every element placed in it serve the last valid commit;
 * every save to an element placed in it, a save in the configuration editor included, is refused with the outcome
-  `REPOSITORY_FROZEN` (xref:rest-api.adoc#_common_refusals[REST API Register, Common Refusals]), and the page says that
+  `REPOSITORY_FROZEN`, an outcome of `save` for the web app and the MCP server alike
+  (xref:architecture-and-modules.adoc#operation-outcomes[Architecture and Modules, Operation Outcomes];
+  xref:rest-api.adoc#_common_refusals[REST API Register, Common Refusals]), and the page says that
   the repository is stopped until a configuration administrator repairs it;
 * the configuration page shows the configuration administrators the stop and the offending commit.
 

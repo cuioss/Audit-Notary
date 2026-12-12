@@ -24,8 +24,9 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
   inbox and `erasures.yaml`, in the library's layout; the catalogs are not placed there (<<AUN-DIR-4>>,
   xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
-Not built yet: the `persons` entry of the placement map (ADR-0008); the bootstrap reads
-`directory.persons.repository`, default `directory`.
+Not built yet: the `persons` entry of the placement map (ADR-0008), and the person directory's configuration. The
+bootstrap's configuration loader reads no `directory` section and no person provider, so `directory.persons.repository`
+and its default are not applied by any code.
 
 [cols="1,2"]
 |===
@@ -97,12 +98,15 @@ its file and schema: `catalog/services/<id>.yaml` (one file per entry), `catalog
 `catalog/external.yaml` (lists), all under the path of the organisation catalogs' entry of the placement map
 (`catalogs`, xref:configuration.adoc#_placement[Configuration, Placement]), by default in the repository beside the
 configuration area and the documents; the library's catalogs of roles and teams lie there too. The catalogs hold no
-personal data and are not placed with `persons` (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
+personal data and by default are not placed with `persons` (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]); an
+installation that keeps everything in one repository places them at a path that overlaps neither the person entries nor
+another entry (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_default_and_the_administrators_choice[ADR-0008,
+The Default and the Administrator's Choice]).
 `PUT /api/v1/catalogs/{catalog}/{id}` requires `administer-catalogs` on the element `catalogs`; `DELETE` is not
 offered; retiring sets `retired: true`.
 
-Not built yet: the organisation catalogs' entry and the right on `catalogs` (ADR-0008); the bootstrap and the mock keep
-the catalogs in the `directory` repository.
+Not built yet: the organisation catalogs' entry and the right on `catalogs` (ADR-0008). The bootstrap has no catalog
+placement; the mock answers the catalog requests from the fixture data of its catalogs, not from a repository.
 
 [#AUN-DIR-5]
 == AUN-DIR-5: Service Catalog
