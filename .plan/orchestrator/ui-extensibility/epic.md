@@ -90,6 +90,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   owner's rule of 2026-11-25: at most 100 files per pull request).
 - **PLAN-09, PLAN-10** (WS-06 defects) — test first; independent of everything else, may start at once.
 - **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
+  Shipped (#143, `07ad3f4`, 2026-12-12); its declared surface named `TopBar.svelte`, which it did not touch, and left out
+  `IconButton.svelte`, `display.test.ts`, `figures.ts` and its test, `SammReleaseView.svelte`, `DueView.svelte` and
+  `configuration.spec.js` (27 files in the diff), so its footprint was wider than its claim on the kit (landings/PLAN-11.md).
 - **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key).
 - **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
   Shipped (#137, `31b463b`, 2026-12-11); its declared surface left out `Avatar.svelte`, `AppShell.svelte`,
@@ -648,6 +651,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `unknown`; the lane says "no finalize step records them yet" and that the merge went through the plan's own pre-merge
   gate, not the runbook lane's `review-gate`). Fifth landing in a row, and the first where the provider's reading differs
   from "nothing": `review-gate` on #135 reads 3 review-body findings, 0 handled. (landings/PLAN-15.md)
+  **Recurred 2026-12-12** at PLAN-11's landing (`plan-11-tooltips-and-guidance-021.md`, `landing-check` `complete:
+  false`, `missing_keys`: `effort`, `unresolved_review_threads`, `review_body_findings_total`,
+  `review_body_findings_handled`; the first three review keys `unknown` again, and `effort` `unknown` because the plan's
+  status carries no effort stamp). Sixth landing in a row. Provider re-read: `review-gate` on #143 gives 0 unresolved
+  threads, 0 review-body findings, `merge_allowed: true`; the handled count is not re-verified. (landings/PLAN-11.md)
   **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
   with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
   no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
@@ -687,6 +695,15 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   shipped without acting on it and the line still reads "user menu" (profile link plus a separate sign-out button since
   PLAN-13). A one-line documentation fix; fold only on the operator's word. (landings/PLAN-15.md)
   - [keep: open_item — armed until the line is fixed in a plan that touches the page]
+- **A dialog whose first focus is an `IconButton` needs two Escapes** (from PLAN-11's landing, L3-1, major; reported to the
+  operator 2026-12-12; re-read at `Tooltip.svelte:239-245` and `:294-296` at `07ad3f4`): the tooltip's `onfocusin` sets
+  `focusIn` for any focus, with no `:focus-visible` test (the followFocus holder has one at `:152`), so the close
+  `IconButton` of a freshly opened dialog shows its tooltip; the capture-phase Escape handler then cancels the key, and the
+  dialog closes (or asks to discard) only on the second Escape. A click or tap on an `IconButton` leaves the tooltip open
+  until blur (L3-2). Only `configuration.spec.js` was adapted; any other suite that presses Escape with an `IconButton`
+  focused is exposed, and that is not shown by reading. A fix plan, or a fold (a candidate: PLAN-12, held, whose surface
+  carries `Dialog.svelte`, `Button.svelte` and the Escape rule), only on the operator's word. (landings/PLAN-11.md)
+  - [keep: open_item — armed until the operator folds it into a plan or has it fixed]
 
 ## Watches
 
@@ -744,9 +761,13 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   loop-back budget (6 of 6, three rounds granted) and 60 percent of its tokens in finalize (lesson `2026-12-11-07-001`).
   After the merge the provider reads **three CodeRabbit review-body findings, none handled** (`review-gate`:
   `body_findings_undisposed`). Their text is third-party and was not ingested: reading them (through the reader and
-  `validate_struct`) needs the operator's word. No staged plan faces the rule now; PLAN-11 is the next landing to read.
-  (landings/PLAN-15.md)
-  - [keep: open_item — armed until PLAN-11's landing has been read against the merged-head rule and the three review-body findings of #135 are read or accepted]
+  `validate_struct`) needs the operator's word.
+  **PLAN-11 (#143, 27 files) read 2026-12-12:** the landing says CodeRabbit reviewed the merged head `ea90b58` (the lane's
+  claim, not checked at the provider here); the merge went through the merge queue (`pr queue-state`: merged as `07ad3f4`,
+  `merge_group` run `success`) and `review-gate` reads 0 threads and 0 review-body findings, so no operator exception is
+  recorded. It spent three review rounds and four loop-backs from finalize (about 53 percent of its measured tokens; lesson
+  `2026-12-12-16-001`). No staged plan faces the rule now; PLAN-18, running, is the next one. (landings/PLAN-15.md, landings/PLAN-11.md)
+  - [keep: open_item — armed until the three review-body findings of #135 are read or accepted and PLAN-18's landing is read against the merged-head rule]
 - **PLAN-07 and PLAN-08 reuse the Combobox's multiple mode** (from PLAN-04's landing, L2-1 and L3-3): the component
   announces nothing itself — the caller says the end states (the count, nobody matches), as `PersonPicker` does
   (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
@@ -760,9 +781,10 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   top bar) and the shared `Avatar`, so read the run after `31b463b` too. PLAN-09 (#141, `dd2c0b3`) left its sweeps to CI
   the same way and changed `RenderedHtml.svelte` (the report preview's tables), so read the run after `dd2c0b3` as well. PLAN-15 (#135, `233aea2`) changed `CategoryOverview.svelte` (a displayed state)
   and the configuration editor's generated form (the `off` member), and its lane ran neither the e2e specs nor the design
-  critique in execute (CI covered the e2e run), so read the run after `233aea2` too.
+  critique in execute (CI covered the e2e run), so read the run after `233aea2` too. PLAN-11 (#143, `07ad3f4`) left its sweeps to CI the same way and changed `IconButton`, the rail and the maturity seal
+  (every view), and added open-tooltip rows to `a11y-sweep.spec.js`, so read the run after `07ad3f4` as well.
   (landings/PLAN-04.md, landings/PLAN-13.md, landings/PLAN-09.md, landings/PLAN-15.md)
-  - [keep: open_item — armed until a sweep run on `main` after #133, #137, #141 and #135 has been read]
+  - [keep: open_item — armed until a sweep run on `main` after #133, #137, #141, #135 and #143 has been read]
 - **The account link's name and hover text** (from PLAN-13's landing, L3-1, L2-3): below 1024 px the account link is the
   avatar alone; its accessible name does not contain the initials, the native `title` is gone, and nothing draws
   `aria-current` for a sighted user. PLAN-11 (tooltips) has the avatar-only link in its re-grounded survey. A small fix
@@ -770,7 +792,18 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   running and has `TopBar.svelte` open, so its spec is not edited; the three points went to its mailbox as a finding
   (`inbox/to/plan-11-tooltips-and-guidance/ui-extensibility-001.md`), for its deliverable 3 or to be named in its
   landing. The one-name question (profile or entry) went to PLAN-07 deliverable 2. (landings/PLAN-13.md)
-  - [keep: open_item — armed until PLAN-11 lands and says what it took; then a fix plan only on the operator's word]
+  **Read 2026-12-12 at PLAN-11's landing (#143):** its diff (27 files) touches neither `TopBar.svelte` nor `Avatar.svelte`,
+  and its landing names `Avatar` (native `title`) as a follow-up, so it took none of the three points; the mailbox message
+  was not acted on. (landings/PLAN-11.md)
+  - [keep: open_item — PLAN-11 took none of the three points; armed until a plan touches the top bar or `Avatar`, or the operator asks for a fix plan]
+- **PLAN-11's unfinished sweep** (from its landing, L1-3, L2): about 20 lens views were not surveyed for hidden information
+  (Welcome, Scope and Practice sheets, Gaps, Documents, Threat models, Incidents, ISMS, Risks, Catalogs, Reports, Compare,
+  Risk register, Configuration, Persons, Profile); the native `title` remains on `Avatar.svelte` (`labelled`) and
+  `GapStrip.svelte` (its tests assert the native `title`); the seal-versus-table test runs on one fixture in English only,
+  and the end-to-end check runs on `/samm/payments/2026-q4`, not the `/samm/shop/2026-q4` the spec names. A follow-up
+  survey is a plan only on the operator's word; PLAN-07, PLAN-08 and PLAN-12 each add controls that may need the tooltip.
+  (landings/PLAN-11.md)
+  - [keep: open_item — armed until the operator stages a survey plan or accepts the gap]
 - **The mock answers no `GET /api/v1/directory/me` for `local` and `no-rights`** (from PLAN-13's landing, L2-4, lesson
   `2026-12-11-09-006`): those users reach the profile only as "Something went wrong. Try again.", and a real server
   that also answers 404 for a local account would leave them in a retry loop. Owner decision: add the route to
