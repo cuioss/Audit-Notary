@@ -32,7 +32,7 @@ interface.
 |Structure
 |Struktur
 |What decides which parts are used and shown, and how they are named
-|The configuration (which repository holds it is decided with the placement of the repositories)
+|The configuration, in the configuration area the placement map places
 |`audit-notary.yaml` and the files beside it
 
 |Content
@@ -112,7 +112,31 @@ documents view
 |Organisationskatalog
 |A catalog the organisation declares: teams, services, its own lists
 (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4])
-|The declaration: structure. The entries: content (where they live is decided with the placement of the repositories)
+|The declaration: structure. The entries: content, at the organisation catalogs' entry of the placement map
+|—
+
+|Placement map
+|—
+|The key `placement` of `audit-notary.yaml`: for every content element, the configuration area, the organisation
+catalogs and `persons`, a repository and a path in it
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008],
+xref:../specification/configuration.adoc#_placement[Configuration, Placement])
+|Structure
+|`audit-notary.yaml`
+
+|Configuration area
+|—
+|The path that holds `audit-notary.yaml`, the document categories and the texts; its repository and path are start
+settings
+|Start setting
+|—
+
+|Persons
+|—
+|The repository of the person entries with their memberships and tags, the inbox and the record of erasures: the only
+place of personal data, rotated on erasure
+(xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1])
+|Structure (its repository)
 |—
 
 |Display descriptor
@@ -231,4 +255,6 @@ not reworded, and ADR-0007 names the change.
   -- the line between code and structure
 * xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]
   -- the configuration repository
+* xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
+  -- the placement map, the configuration area and `persons`
 * xref:brand.adoc[Name and Brand] -- the name of the application itself

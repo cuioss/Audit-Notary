@@ -143,7 +143,8 @@ Every further dependency is a decision of the owner.
 == Configuration
 
 The configuration has two levels, and the line between them is what the start cannot do without
-(xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+(xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
+amended by xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]).
 
 The *service level* is set as environment variables or system properties of the container, beside the Quarkus runtime
 settings of `application.properties` (ports, management interface, TLS, logging), which follow API Sheriff:
@@ -151,32 +152,39 @@ settings of `application.properties` (ports, management interface, TLS, logging)
 * the login: the identity provider (or the local users file), and the group whose members administer the
   configuration;
 * the application's own origin;
-* the remote of the configuration repository and the one Git credential of the technical user;
+* the place of the configuration area, a remote and a path, and the one Git credential of the technical user;
 * the secrets and trust anchors: the signing and anchor keys with their allowed signers, the trust of a timestamp
   authority.
 
-Everything else is the policy of the organisation and lives in the *configuration repository* `configuration`, as
-`audit-notary.yaml` validated against a bundled JSON Schema, with the document categories and the texts beside it:
+Everything else is the policy of the organisation and lives in the *configuration area*, as `audit-notary.yaml`
+validated against a bundled JSON Schema, with the document categories and the texts beside it:
 
 * the repositories with alias, remote, confidentiality and retention period;
+* the placement map, which places every content element, the configuration area, the catalogs and the person entries
+  in a repository and a path; by default there are two repositories, `persons` and one for everything else
+  (xref:data-protection-and-repository-layout.adoc#_the_placement_map[Data Protection and Repository Layout, The
+  Placement Map]);
 * one fetch interval for all repositories (`fetch.interval`);
-* the mapping from identity-provider groups to rights per repository;
+* the mapping from identity-provider groups to rights per content element;
 * the enabled categories, whose behaviour comes from their definitions alone; there is no second layer of overrides;
 * the one step-up setting (accepted `acr` and `amr`, maximum age) for every transition whose workflow requires
   step-up;
 * the person directory provider, the anchor policy, the session lifetimes and the MCP settings.
 
-The repository holds no secret. It has two writers. The usual one is the application: an administrator changes the
-configuration in the web app, the application validates the whole result and saves it as a signed commit. The other is
-a configuration administrator who pushes a commit signed with a key of their own, only under the configuration's path
+The configuration area holds no secret, and by default it shares its repository with the catalogs and the documents.
+It has two writers. The usual one is the application: an administrator changes the configuration in the web app, the
+application validates the whole result and saves it as a signed commit. The other is a configuration administrator who
+pushes a commit signed with a key of their own, only under the configuration area's path; a commit with such a key
+that changes anything else freezes the repository until it is reverted
 (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
-xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). Either way the history of the configuration is a Git
+amended by ADR-0008; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The placement map, the
+configuration area at a path and the frozen repository are not built yet. Either way the history of the configuration is a Git
 history like that of every document. After every fetch the application verifies the signatures
 of the new commits and validates the newest; a valid configuration takes effect at once and as a whole, an invalid or
 unsigned one never, and the last valid one stays. Each configuration records the version of the application that
 saved it; after a rollback the older version goes back to the newest configuration written by a version it knows. The right to administer the configuration comes only from the
-service level, so no change of the configuration can lock the administrators out. A checkout of the repository can be
-validated offline (`--validate-config <dir>`), for example in the CI of the Git server.
+service level, so no change of the configuration can lock the administrators out. A checkout of the configuration area
+can be validated offline (`--validate-config <dir>`), for example in the CI of the Git server.
 
 == Run-Time State
 
