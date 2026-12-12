@@ -73,7 +73,14 @@ Every request can end with these outcomes (xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9
 |`404`
 |`NOT_FOUND`
 |The addressed object does not exist, or the user may not read it (PROVISIONAL: xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]
-reports a reference into a repository the user may not read as not found; the form kit's requests use the outcome)
+reports a reference into a content element the user may not read as not found; the form kit's requests use the outcome)
+
+|`409`
+|`REPOSITORY_FROZEN`
+|PROVISIONAL: a write to an element placed in a repository that a configuration administrator's out-of-path commit
+froze, the configuration editor's save included; nothing is written and a draft stays. Not built yet: depends on the
+library requirement R6 (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository],
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008])
 
 |`422`
 |`VALIDATION`
