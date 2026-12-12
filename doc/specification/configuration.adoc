@@ -37,7 +37,8 @@ configuration and rights per repository (<<_bootstrap_state>>).
 * The configuration area must hold no secret and no reference to one; every secret and every trust anchor is a
   service-level setting (<<AUN-CONF-3>>).
 * `--validate-config <dir>` must validate a checkout of the configuration area offline, against the service-level
-  settings of its own environment, and exit with `0` for a valid and `1` for an invalid configuration.
+  settings of its own environment, and exit with `0` for a valid and `1` for an invalid configuration; the one rule it
+  can skip is stated in <<_validation>>.
 
 === application.properties
 
@@ -239,7 +240,7 @@ xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
 [#_validation]
 === Validation
 
-Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`; each
+Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the one exception below; each
 violation produces one `ERROR` record. Besides the schema, the rules refuse what the schema cannot see: two
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
@@ -256,6 +257,13 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
+
+One rule cannot run in every offline check. The rule on a deleted alias reads `repository-deletions.yaml` at the path of
+the `catalogs` entry, and a checkout holds only the repository of the configuration area. When `catalogs` is placed in
+that repository, the rule runs on the file of the checkout, a missing file being an empty record. When `catalogs` is
+placed in another repository, the offline run skips this one rule and logs one `WARN` record that names it; the skip is
+no violation and does not change the exit code. The offline run is therefore a check that can pass a placement the
+server refuses: the server applies every rule, this one included, before it applies or saves a configuration.
 
 [#AUN-CONF-2]
 == AUN-CONF-2: Repositories and Refresh
