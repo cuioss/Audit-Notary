@@ -6194,7 +6194,9 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
   configuration administrator removes the entry (UC-OPS-4, UC-OPS-6); the Due list no longer holds the item.
 
 * `409 NOT_EXPIRED` `{"outcome": "NOT_EXPIRED", "endsOn": "2026-12-31"}` for a repository whose retention has not ended (the
-  server does not rely on the list); `404 NOT_FOUND` for an alias that is not served or was deleted.
+  server does not rely on the list); `409 STILL_PLACED` `{"outcome": "STILL_PLACED"}` (PROVISIONAL) for a repository that
+  a placement entry, in force or from a later date, still names: the check is made again when the deletion commits
+  (AUN-DP-4); `404 NOT_FOUND` for an alias that is not served or was deleted.
 
 * The deletion of the remote and of the backups is the operator's (UC-OPS-4); no request.
 

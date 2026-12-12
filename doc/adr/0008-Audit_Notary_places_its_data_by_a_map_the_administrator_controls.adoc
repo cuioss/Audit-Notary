@@ -370,8 +370,9 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   document; the index is built per repository at the start anyway (AUN-GEN-3).
 * *Retention*: the list of AUN-DP-4 shows a repository an element rolled over from with the date of the rollover and
   the documents it holds; its retention period counts from that date, the last day a new document could be written
-  there. It is listed only when no entry in force names it any longer: a repository that still holds the configuration
-  area, the catalogs, `persons` or another element is not listed, since a confirmed deletion would remove them too.
+  there. It is listed only when no entry names it any longer, whether in force or from a later date: a repository that
+  still holds the configuration area, the catalogs, `persons` or an element, or that a later entry names, is not listed,
+  since a confirmed deletion would remove them too or leave the later entry without its repository.
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.
@@ -473,7 +474,14 @@ epic and their order are in <<_implementation_order>>.
 
 === Risks
 
-* Until the library answers R6, the path scope of a configuration administrator's key is not enforced.
+* Until the library answers R6, the path scope of a configuration administrator's key is not enforced. Where the
+  configuration area shares a repository with documents, a commit that an administrator signs outside the
+  configuration path can therefore end up in document reads. The decision accepts this for the interval before R6: the
+  exposure is limited to the people who may push to that repository already, the same kind of consequence that ADR-0007
+  accepts for a skipped commit
+  (xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]).
+  An installation in which the people who may push to the configuration are not trusted for the documents keeps the
+  configuration area in a repository of its own until R6 is enforced.
 * Until the library answers R7, a link still names a repository alias, and a move or a rollover would break it.
 * A further repository added for a boundary is a boundary only if the Git server limits who besides the technical
   user reads it; the configuration cannot check that.
@@ -541,7 +549,8 @@ element and the filter by element on every reading path of <<_rights_per_content
 the rights in <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
 staged first and the rights second; the layout in which elements share a repository then stays out of use until the
 filter by element is in, because rights per repository would show one element's documents to a user who may read
-another element of the same repository
+another element of the same repository. The layout in which the configuration area shares a repository with documents
+carries the interval risk of <<_risks>> until R6 is enforced
 |AUN-CONF-1, AUN-CONF-2, xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen

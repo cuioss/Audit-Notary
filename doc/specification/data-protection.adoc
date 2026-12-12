@@ -127,12 +127,16 @@ type `managed-by-source` and names no person.
 A daily job computes `end = start + retention`, where `start` is the repository's creation or, for a repository an
 element rolled over from, the date of the rollover, the last day a new document could be written there; it lists
 expired repositories in the *Due* lens, a rolled-over one with the date of the rollover and the documents it holds. A
-repository an element rolled over from is listed only when no placement entry in force names it any longer: while the
-configuration area, the organisation catalogs, `persons` or another element is still placed in it, it is not listed,
-since a confirmed deletion would remove them too. A
+repository an element rolled over from is listed only when no placement entry names it any longer, whether the entry is
+in force or takes effect from a later date: while the configuration area, the organisation catalogs, `persons` or an
+element is still placed in it, or a later entry places one there, it is not listed, since a confirmed deletion would
+remove them too, or would leave the later entry without its repository. A
 confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
 the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
-repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active.
+repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active. The deletion
+does not rely on the list: when it commits, the application checks again that no placement entry, in force or from a
+later date, names the repository, and refuses the deletion otherwise, so that a change of the map between the listing
+and the confirmation cannot remove a repository that holds an element.
 
 *The rollover.* A placement entry may name a further repository and path from a date on: new documents of the element
 are written to the entry in force on the day of their creation, and the earlier ones stay where they are, stay
@@ -147,7 +151,8 @@ name the deletion of the remote repository and require backup expiry to match th
 Provisionally (decided with the operations, xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an
 expired repository is an item of the kind `expired` in the lens *Due*, its deletion is the confirmed request `POST
 /api/v1/repositories/<alias>/deletion`, which asks for the step-up when it is enabled and refuses a repository whose retention has
-not ended; the entry stays in the configuration, marked deleted, until a configuration administrator removes it.
+not ended or that a placement entry still names; the entry stays in the configuration, marked deleted, until a
+configuration administrator removes it.
 
 [#AUN-DP-5]
 == AUN-DP-5: No Personal Details in Documents
