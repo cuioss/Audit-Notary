@@ -676,6 +676,158 @@ The component is `Tooltip` of the closed vocabulary. It wraps its trigger, or, f
 HTML element can stand, explains an element it does not hold while its caller says when it shows (the lobes and the hub of
 the seal). Its texts are catalogue keys in both languages (xref:../specification/web-app.adoc#AUN-WEB-10[AUN-WEB-10]).
 
+== Keyboard
+
+The keyboard reaches every act through the tab order; a shortcut is an addition for the act a person repeats many times a
+day, never the only way to it. Every binding is declared in one registry of the kit (`web-app/src/lib/components/shortcuts.ts`),
+and an act that has one shows it: the act carries `aria-keyshortcuts` and a tooltip naming its keys
+(xref:../specification/web-app.adoc#AUN-WEB-11[AUN-WEB-11]).
+
+=== The Assessment
+
+Every lens and every act a person repeats in daily work was weighed: how often it is taken, how much harm a key pressed by
+mistake does, and whether the act is already one key away in the tab order. The table is the record of the verdicts; a new
+act is weighed against it and gets a row (the project skill `audit-notary-design`). Cmd stands for the Command key on macOS,
+Ctrl for the Control key elsewhere.
+
+[cols="2,2,2,4"]
+|===
+|Act |Place |Shortcut |Why
+
+|Open search
+|Everywhere in the shell
+|Cmd/Ctrl+K (exists)
+|The command palette is the fastest way to any object and any lens; taken many times a day. A modified key, so it also works
+while the focus is in a text field.
+
+|Help
+|Everywhere in the shell
+|`?`
+|Lists the bindings of the current place (_The Help_). A single character: it can be switched off in Settings (_The
+Rules_), and the command palette opens the help as well, so it is never the only way.
+
+|Go to a lens
+|Everywhere in the shell
+|`g`, then the digit 1 to 9 of the item's position in the rail
+|Changing the lens is frequent, and the rail is far from the record in the tab order. The digit follows the rail's
+configured items (`railGroups` and `allItems` of `nav.ts`), not a fixed list, so the keys are the same in English and
+German; an item past the ninth has no sequence. A sequence of character keys: it can be switched off.
+
+|Create
+|A lens that has a create act
+|`n`
+|Creating is frequent on the lenses that have it. A single character, active only on that lens, and it can be switched
+off.
+
+|Save
+|A document sheet
+|Cmd/Ctrl+S
+|"Save for everyone" is the act of every session of work. The key saves only when the sheet holds changes; without changes
+it moves the focus to the save act, which says why it is not available. It never runs a status act. The owner's decision,
+recorded, not weighed.
+
+|Save in a dialog
+|A dialog with a save act
+|Cmd/Ctrl+S (exists)
+|Unchanged: the key runs the save act of the dialog on top, or moves the focus to it while it is not available.
+
+|Answer a question
+|The practice sheet
+|1 to 4 (exists)
+|Answering is the act of a SAMM workshop (_Workshop Speed_). Active only while the focus is in the practice sheet, outside
+a text field.
+
+|Next or previous question
+|The practice sheet
+|J, K (exists)
+|As the answer keys, and with the same focus rule.
+
+|Next or previous practice
+|The practice sheet
+|Shift+J, Shift+K
+|A workshop walks through the practices one after the other. Active only while the focus is in the practice sheet.
+
+|Choose a stage
+|The stage tabs
+|Arrow keys, Home, End (exists)
+|The keys of the tab pattern
+(link:https://www.w3.org/WAI/ARIA/apg/patterns/tabs/[ARIA Authoring Practices Guide, Tabs Pattern]), active only while the
+focus is in the tab list.
+
+|Status acts (submit for review, release, a transition)
+|A document sheet
+|None
+|Consequential, signed and rare: a key pressed by mistake would cost more than the key saves.
+
+|Next or previous in a document list
+|A list column
+|None
+|The rows are links in the tab order, so Tab already moves to the next.
+
+|Switch the view
+|A lens
+|None
+|Rare; the switch is one act in the tab order.
+
+|Close or go back
+|A dialog; a sheet
+|Escape in a dialog (exists); none on a sheet
+|A dialog closes on Escape as it always did. A sheet is a page with its own address, and the browser's Back returns from
+it.
+|===
+
+=== The Rules
+
+* No binding fires while the focus is in a text field — an `input` of a text type, a `textarea`, a `select` or an element
+  that is `contenteditable` — unless it carries Cmd/Ctrl or Alt. Typing always types.
+
+* A binding of a single character, or a sequence of them (`g` then a digit), is absent, can be switched off, or is active
+  only while its component has the focus. That is WCAG 2.1 success criterion 2.1.4
+  (link:https://www.w3.org/TR/WCAG21/#character-key-shortcuts[Character Key Shortcuts]), which counts letters in upper and
+  lower case, punctuation, numbers and symbols as character keys, so Shift+J falls under it as J does. One general setting in
+  Settings switches the help key, the go-to-lens sequence and the create key off; the keys of the practice sheet and of the
+  stage tabs are active only on focus.
+
+* No binding takes a combination the browser or the operating system keeps for itself. The registry refuses one at
+  declaration, from a constant list: with Cmd/Ctrl the keys N, Shift+N, T, Shift+T, W, Shift+W, Tab, Shift+Tab, the digits
+  1 to 9, L, F, G, P, R, D, H, J, O, U and the zoom keys (`+`, `-`, `0`); Alt+F4, Alt with the arrow keys and Alt+Home; on macOS Cmd+M,
+  Cmd+H, Cmd+Q, Cmd+Tab, Cmd+Space and Cmd with `[` or `]`. They were read at the keyboard shortcuts of Chrome
+  (link:https://support.google.com/chrome/answer/157179[Chrome keyboard shortcuts], Windows, Linux and Mac) and of macOS
+  (link:https://support.apple.com/en-us/102650[Mac keyboard shortcuts]). Cmd/Ctrl+K and Cmd/Ctrl+S are browser shortcuts
+  too (search from anywhere, save the page, the same Chrome page); the web app takes these two over on purpose, the first
+  since the command palette exists, the second by the owner's decision.
+
+* A key is matched by `KeyboardEvent.key` first, the character the key produces under the current layout, so a binding
+  follows the letter printed on the key on every Latin layout. Only when a modifier is held and `key` is not a Latin letter
+  (a Cyrillic, Greek or other non-Latin layout) is `KeyboardEvent.code` used, which names the physical key and is not
+  affected by the layout (link:https://www.w3.org/TR/uievents/#dom-keyboardevent-key[UI Events, `key`],
+  link:https://www.w3.org/TR/uievents/#dom-keyboardevent-code[UI Events, `code`]; the values are those of
+  link:https://www.w3.org/TR/uievents-key/[UI Events KeyboardEvent key Values] and
+  link:https://www.w3.org/TR/uievents-code/[UI Events KeyboardEvent code Values]). So Cmd/Ctrl+S saves on a Russian layout,
+  while `?` stays the key that types a question mark. A key pressed while an input method composes
+  (link:https://www.w3.org/TR/uievents/#dom-keyboardevent-iscomposing[UI Events, `isComposing`]) is never a shortcut.
+
+* `aria-keyshortcuts` names the keys in the notation of WAI-ARIA 1.2
+  (link:https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts[WAI-ARIA 1.2, `aria-keyshortcuts`]): modifiers first, `Meta`
+  for Cmd and `Control` for Ctrl, alternatives separated by a space (`Meta+S Control+S`). The attribute names keys pressed
+  together, so the go-to-lens sequence has none; its tooltip and the help name it. The tooltip names the keys of the
+  person's platform, Cmd on macOS and Ctrl elsewhere.
+
+* One listener per scope: global, lens, sheet and dialog. When scopes overlap, the topmost handles the key — an open dialog
+  before the sheet, the sheet before the lens, the lens before the global scope — so a dialog's save key never saves the
+  sheet under it. A binding of an act that is not available only moves the focus to the act, where its reason stands.
+
+=== The Help
+
+The help is a kit `Dialog` that lists every binding active at the current place, read from the registry and grouped by scope
+— global, the lens, the sheet, the dialog — each with its label and its keys in the platform's notation. It opens with `?`
+and from the command palette (*Keyboard shortcuts*), which also shows the go-to-lens sequence beside each lens. While the
+single-character keys are switched off, the help lists them as off and `?` does not open it; the palette still does.
+
+Settings holds the two general settings of the keyboard: the switch that turns the single-character and sequence bindings
+off (_The Rules_), and the key hints. The key hints are one setting: the toggle in the margin of the practice sheet writes the
+same setting as Settings does.
+
 == Accessibility
 
 * WCAG 2.1 AA in both themes, checked by `tokens.test.ts` and by axe-core on every view in `web-e2e`; no violation of
@@ -791,4 +943,5 @@ For the owner: the questions of the points named above, and whether the accessib
 * xref:brand.adoc[Name and Brand]
 * xref:../specification/web-app.adoc#AUN-WEB-2[AUN-WEB-2: Visual Language and Accessibility]
 * xref:../specification/web-app.adoc#AUN-WEB-10[AUN-WEB-10: Guidance for Hidden Information]
+* xref:../specification/web-app.adoc#AUN-WEB-11[AUN-WEB-11: Keyboard Shortcuts]
 * `pm-mcp-clients/doc/design/web-app/` (the structure taken over)

@@ -672,3 +672,69 @@ and `GapStrip` (xref:../concepts/visual-design.adoc#_open_questions[Visual Desig
 target with its due date where set and the change since the earlier assessment where compared; the table beside the seal
 reads the same figures from the same function (`practiceFigures`, `src/lib/samm/figures.ts`).
 |===
+
+[#AUN-WEB-11]
+== AUN-WEB-11: Keyboard Shortcuts
+
+* Every keyboard shortcut of the web app must be declared in one registry of the kit and bound only through it; the acts it
+  binds and the acts it leaves unbound are the assessment of
+  xref:../concepts/visual-design.adoc#_keyboard[Visual Design, Keyboard].
+
+* A shortcut must be an addition: every act it reaches must also be reachable through the tab order.
+* No shortcut may fire while the focus is in a text field unless it carries Cmd/Ctrl or Alt, and none may take a combination
+  the browser or the operating system keeps for itself.
+
+* A shortcut of character keys alone must be absent, switchable off, or active only while its component has the focus
+  (WCAG 2.1 success criterion 2.1.4, link:https://www.w3.org/TR/WCAG21/#character-key-shortcuts[Character Key Shortcuts]).
+
+* Every act that has a shortcut must name its keys in `aria-keyshortcuts`
+  (link:https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts[WAI-ARIA 1.2, `aria-keyshortcuts`]) where the keys are pressed
+  together, and in a tooltip (<<AUN-WEB-10>>).
+
+* One help must list the shortcuts active at the current place, grouped by scope; its texts are catalogue keys in English
+  and German (<<AUN-WEB-7>>).
+
+The rules, the reserved combinations with their sources and the key-versus-code decision are in
+xref:../concepts/visual-design.adoc#_the_rules[Visual Design, The Rules].
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Registry
+|`web-app/src/lib/components/shortcuts.ts`: every binding with its id, its scope (`global`, `lens`, `sheet`, `dialog`), its
+keys and the catalogue key of its label. It matches a key by `KeyboardEvent.key` and falls back to `KeyboardEvent.code` only
+with a modifier held and a non-Latin `key`; ignores a key while `isComposing`; refuses a binding without Cmd/Ctrl or Alt
+while the focus is in a text field; refuses a reserved combination at declaration. No hotkey library.
+
+|Scopes
+|One keydown listener per mounted scope. Where scopes overlap the topmost handles the key: an open dialog, then the sheet,
+then the lens, then the global scope.
+
+|Acts
+|An act takes a binding by its id (the `shortcut` prop of `Button` and `Link`). The binding activates the act as a click
+does; while the act is not available (`disabled` or `aria-disabled`) it only moves the focus to it.
+
+|Hint
+|The act carries the registry's `aria-keyshortcuts` (`Meta` for Cmd, `Control` for Ctrl, alternatives separated by a space)
+and is wrapped in the kit `Tooltip` naming the keys in the platform's notation, Cmd on macOS and Ctrl elsewhere. A sequence
+(`g` then a digit) has no `aria-keyshortcuts`; its tooltip and the help name it.
+
+|Help
+|`web-app/src/lib/shell/ShortcutHelp.svelte`, a kit `Dialog`: the bindings of the current place read from the registry,
+grouped by scope (global, the lens, the sheet, the dialog), each with its label and its keys. It opens with `?` and from the
+command palette.
+
+|Switch
+|One general setting in Settings turns the single-character and sequence bindings off (success criterion 2.1.4); the help
+then lists them as off. It is stored in `localStorage`, as the key hints are; the key-hints toggle in the margin of the
+practice sheet writes the same general setting as Settings.
+
+|Tests
+|`shortcuts.test.ts` (scopes, the text-field rule, `isComposing`, the reserved list, the platform hint, the
+`aria-keyshortcuts` string, the switch, the `code` fallback for a non-Latin layout, an unavailable act taking the focus, one
+listener per scope); `shortcutHelp.test.ts` (the help's content, `?` inside and outside a text field, the palette entry, the
+switch); one unit test per binding in the tests of the component, the shell, the sheet or the lens it belongs to;
+`web-e2e/tests/keyboard.spec.js`, a path through search, a lens, create, save and close with the keyboard only, with the
+axe audit of the help.
+|===
