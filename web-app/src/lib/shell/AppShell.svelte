@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { hasNoRights } from '../access/access';
+  import { shortcutScope } from '../components/shortcuts';
   import { clearCategories, hasDocumentsLens, refreshCategories } from '../documents/categories';
   import { t } from '../i18n';
   import { lensAddress, type Lens } from '../routes';
@@ -58,24 +59,13 @@
   }
 
   /**
-   * The save key outside every dialog: Meta+S or Ctrl+S (without Alt and Shift) runs no act here, it only keeps the
-   * browser from saving the page. Inside an open dialog the dialog has handled the key already (`Dialog.svelte`).
+   * The save key outside every dialog and sheet that saves: it runs no act here. The registry cancels the keydown of
+   * every key a binding handles, which keeps the browser from taking its own default for it, saving the page (MDN,
+   * Event: preventDefault(), https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault). An open dialog's
+   * own save binding is above this scope and acts instead (`Dialog.svelte`).
    */
-  function handleSaveKey(event: KeyboardEvent) {
-    if (
-      (event.key === 's' || event.key === 'S') &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.altKey &&
-      !event.shiftKey
-    ) {
-      // Cancelling the keydown keeps the browser from taking its own default for the key, saving the page (MDN,
-      // Event: preventDefault(), https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault).
-      event.preventDefault();
-    }
-  }
+  $effect(() => shortcutScope('global', { 'page-save': () => {} }));
 </script>
-
-<svelte:window onkeydown={handleSaveKey} />
 
 <a class="skip" href="#main">{$t('shell.skip-to-content')}</a>
 <div class="app-shell" data-stream={$streamState}>

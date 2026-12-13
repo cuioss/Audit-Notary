@@ -11,6 +11,7 @@
   import Sheet from '../../components/Sheet.svelte';
   import SheetHead from '../../components/SheetHead.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import { shortcutScope } from '../../components/shortcuts';
   import Toggle from '../../components/Toggle.svelte';
   import type {
     ConflictField,
@@ -294,33 +295,43 @@
     ),
   );
 
-  function handleKeydown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null;
-    if (!target || !questionElements[0]?.closest('[data-practice-sheet]')?.contains(target)) return;
-    if (target.closest('textarea, input[type="text"], [contenteditable], dialog')) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+  /** @param digit the key 1 to 4: answers the question in focus with that answer */
+  function answerByKey(digit: number) {
     const question = questions[active];
-    if (/^[1-4]$/.test(event.key) && question && !locked) {
-      const option = question.answers[Number(event.key) - 1];
-      if (option) {
-        event.preventDefault();
-        setAnswer(question.id, option.value);
-      }
-    } else if (event.key === 'j' || event.key === 'k') {
-      event.preventDefault();
-      const next = Math.max(
-        0,
-        Math.min(questions.length - 1, active + (event.key === 'j' ? 1 : -1)),
-      );
-      active = next;
-      const element = questionElements[next];
-      const radio =
-        element?.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
-        element?.querySelector<HTMLInputElement>('input[type="radio"]');
-      radio?.focus();
-      element?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
-    }
+    const option = question?.answers[digit - 1];
+    if (question && option) setAnswer(question.id, option.value);
   }
+
+  /** @param step one question on (`j`) or back (`k`): moves the focus to its answer */
+  function moveQuestion(step: number) {
+    const next = Math.max(0, Math.min(questions.length - 1, active + step));
+    active = next;
+    const element = questionElements[next];
+    const radio =
+      element?.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
+      element?.querySelector<HTMLInputElement>('input[type="radio"]');
+    radio?.focus();
+    element?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+  }
+
+  // The keys of the sheet are the registry's sheet scope, bound to the sheet: they act only while the focus is in it,
+  // outside a text field and an open dialog, and without Ctrl, Cmd or Alt (`shortcuts.ts`). The answer keys rest while
+  // the sheet cannot be changed.
+  $effect(() => {
+    if (!sheetEl) return;
+    return shortcutScope(
+      'sheet',
+      () =>
+        questions.length === 0
+          ? {}
+          : {
+              answer: locked ? undefined : (_event, digit) => answerByKey(digit ?? 0),
+              'question-next': () => moveQuestion(1),
+              'question-previous': () => moveQuestion(-1),
+            },
+      sheetEl,
+    );
+  });
 
   let order = $derived(model ? practicesInOrder(model) : []);
   let position = $derived(order.findIndex((item) => item.practice.id === practiceId));
@@ -333,8 +344,6 @@
   // Closing the sheet keeps every unsaved change as a draft, whether or not a draft timer is still running.
   onDestroy(() => controller.destroy());
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 {#if !assessment || !model || !practice || !entry || !score}
   <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>

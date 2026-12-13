@@ -1531,6 +1531,39 @@ describe('Dialog', () => {
       expect(onsave).toHaveBeenCalledTimes(1);
     });
 
+    it('leaves Return to a text area of the dialog', async () => {
+      const { dialog, onsave } = await openEditor({ changed: true });
+      const area = document.createElement('textarea');
+      screen.getByTestId('harness-field').after(area);
+      expect(await fireEvent.keyDown(area, { key: 'Enter' })).toBe(true);
+      await settle();
+      expect(onsave).not.toHaveBeenCalled();
+      expect(dialog).toHaveAttribute('open');
+      expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+      area.remove();
+    });
+
+    it('leaves the save key to an input method that composes a character', async () => {
+      const { field, onsave } = await openEditor();
+      expect(await fireEvent.keyDown(field, { ...SAVE_KEY, isComposing: true })).toBe(true);
+      expect(onsave).not.toHaveBeenCalled();
+      await fireEvent.keyDown(field, SAVE_KEY);
+      expect(onsave).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs no act of the dialog below on the save key inside the discard question', async () => {
+      // The question holds a danger act and so passes no save act: the key only keeps the browser from saving the page.
+      const { dialog, onsave } = await openEditor({ changed: true });
+      await fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      const keep = within(question).getByRole('button', { name: 'Keep editing' });
+      expect(await fireEvent.keyDown(keep, SAVE_KEY)).toBe(false);
+      await settle();
+      expect(onsave).not.toHaveBeenCalled();
+      expect(question).toHaveAttribute('open');
+      expect(dialog).toHaveAttribute('open');
+    });
+
     /** The ways a person asks to close a dialog, other than the save act. */
     const closeRequests: [string, (editor: Awaited<ReturnType<typeof openEditor>>) => Promise<unknown>][] = [
       ['Escape', ({ field }) => fireEvent.keyDown(field, { key: 'Escape' })],

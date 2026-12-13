@@ -740,6 +740,25 @@ describe('AppShell', () => {
     expect(palette()?.hasAttribute('open')).toBe(true);
   });
 
+  it('hands profileOpen to the top bar: the account link is the current page', () => {
+    // A session without rights reads no categories, so the test makes no request.
+    session.set({
+      user: { pseudonym: 'p', name: 'Alex Example' },
+      rights: [],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    render(AppShell, {
+      activeLens: null,
+      titleKey: 'lens.settings',
+      profileOpen: true,
+      onnavigate: () => {},
+      content: textSnippet('content'),
+    });
+    expect(screen.getByTestId('user-profile')).toHaveAttribute('aria-current', 'page');
+    session.set(null);
+  });
+
   it('shows no connection state, but keeps it as a data attribute for the end-to-end suite', () => {
     streamState.set('connected');
     const { container } = render(AppShell, {

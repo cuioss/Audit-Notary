@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
+  import { shortcutScope } from '../components/shortcuts';
   import { apiClient } from '../api/client';
   import { isApiError } from '../api/errors';
   import type { SearchResult } from '../api/types';
@@ -152,12 +153,14 @@
     else all[at - 1].focus();
   }
 
-  function handleGlobalKeydown(event: KeyboardEvent) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      open = true;
-    }
-  }
+  // Ctrl+K or Cmd+K opens the search from anywhere: the registry's binding of the shell (`shortcuts.ts`).
+  $effect(() =>
+    shortcutScope('global', {
+      search: () => {
+        open = true;
+      },
+    }),
+  );
 
   /** @returns the name of the category of a hit: its own text, or the name of the lens of a delivered category */
   function kindOf(category: string): string {
@@ -169,8 +172,6 @@
       : categoryName($messagesStore, category);
   }
 </script>
-
-<svelte:window onkeydown={handleGlobalKeydown} />
 
 <Dialog
   bind:open
