@@ -78,6 +78,15 @@ async function rowIds(page, list, prefix) {
     );
 }
 
+/**
+ * @param sent the requests the mock received
+ * @returns the requests that wrote something, as `changes` lists them, without the preview render of an AsciiDoc field of
+ *   the sheet: the render writes nothing, and the page sends it at no fixed moment after the sheet is drawn
+ */
+function writes(sent) {
+  return changes(sent).filter((act) => act !== 'POST /api/v1/render/asciidoc');
+}
+
 /** @returns the status of every stage of a row of the list of a year, in the order shown */
 async function rowStatuses(page, incident) {
   return page
@@ -1385,10 +1394,8 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
       loginProvider: 'local',
       stepUp: 'password',
     }));
-    // The preview of an AsciiDoc field of the sheet asks the mock to render it and writes nothing; the page sends it at no
-    // fixed moment after it is drawn, so it is no write of the completion.
-    const written = async () =>
-      changes(await acts(request)).filter((act) => act !== 'POST /api/v1/render/asciidoc');
+    // The preview render of an AsciiDoc field of the sheet is no write of the completion (`writes`).
+    const written = async () => writes(await acts(request));
     await loginToSheet(page, CREDENTIAL_STUFFING, 'review');
     await page.getByTestId('stage-complete').click();
     const dialog = page.getByRole('dialog');
@@ -1452,7 +1459,8 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
       'Complete these stages first: Review.',
     );
     await submit.click({ force: true });
-    expect(changes(await acts(request))).toEqual([]);
+    // The review of the credential stuffing holds AsciiDoc text, whose preview render is no write (`writes`).
+    expect(writes(await acts(request))).toEqual([]);
     await page.goto(incidentAddress(CARD_DATA));
     await expect(page.getByTestId('transition-bar')).toContainText(
       'Complete these stages first: Privacy assessment, Response, Notifications, and Review.',
