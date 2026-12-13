@@ -387,6 +387,10 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   2026-12-13). The cases the rule covers, among them an entry inserted between the two, a chain of rollovers, a
   repository that several elements used and a move of the catalogs that would lose the record of deleted aliases, and
   its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
+* *The catalogs do not roll over.* The `catalogs` entry has no `from` date, so that the record of deleted repositories
+  has one place and one commit at a time. A move of the catalogs takes effect at once and is refused unless the record at
+  the new place already holds every alias of the record at the old place; the first placement map is refused unless the
+  record at its `catalogs` place already holds every alias of the record in `directory` (AUN-DP-4).
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.

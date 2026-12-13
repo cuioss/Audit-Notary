@@ -143,8 +143,7 @@ it, or a later entry places one there, it is not listed, since a confirmed delet
 leave the later entry without its repository. A repository that is still placed when its retention ends is therefore
 listed from the day the last entry that names it is gone, by a move or a rollover, and not before. A
 confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
-the organisation catalogs, and, while a later `catalogs` entry exists, under its path as well
-(xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
+the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
 repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active. The deletion
 does not rely on the list: when it commits, the application checks again that no placement entry, in force or from a
 later date, names the repository, and refuses the deletion otherwise, so that a change of the map between the listing
@@ -159,7 +158,8 @@ later entry could place an element in a repository that is gone.
 *The rollover.* A placement entry may name a further repository and path from a date on: new documents of the element
 are written to the entry in force on the day of their creation, and the earlier ones stay where they are, stay
 readable and keep their references (<<AUN-DP-2>>). The application's index records the repository that holds each
-document. The rollover does not repeat by itself: the operator creates each new repository and a configuration
+document. The `catalogs` entry has no `from` date, so that the record of deleted repositories has one place and one
+commit at a time (_The placement history_, below). The rollover does not repeat by itself: the operator creates each new repository and a configuration
 administrator adds the entry. The entry that the new one replaces is no longer in force and does not count as naming
 its repository (<<AUN-DP-4>>); it is called superseded once the `from` date of the entry that replaced it has been
 reached, and it stays in the map, because the day before that `from` date is the end of its placement.
@@ -172,15 +172,11 @@ that is superseded in the applied configuration and whose repository exists, tha
 way, to change the `from` date of the entry that replaced it, and to put another entry between the two. The
 repository and the path of the entry that replaced it may change by a move. It also refuses a `from` date, new or
 changed, that has been reached on the day of the check: a rollover is entered ahead of its date, so that no entry is
-inserted into the past. It refuses as well a move of the catalogs, a changed repository or path of the `catalogs` entry or a
-new `catalogs` entry from a later `from` date that names another repository or path,
-unless `repository-deletions.yaml` at the new place holds the same content as at the old one in the applied
-configuration (a missing file being an empty record), so that no record of a deleted alias is lost by the move. For a
-move from a later `from` date the record at the new place may hold fewer aliases than the old one, but not one that the
-old one lacks. The record is checked again, and the aliases it lacks are committed there, when the move takes effect,
-which is the day of the `from` date and under the lock of AUN-CONF-5; the old entry stays in force until that commit has
-been made. A deletion that is confirmed while the later entry exists appends to the record at both places, and is
-refused when it cannot, so that the record at the new place is not stale when the date arrives. For
+inserted into the past. It refuses as well a `from` date on the `catalogs` entry, which has none, and a move of the
+catalogs, a changed repository or path of the `catalogs` entry, unless `repository-deletions.yaml` at the new place
+already holds every alias that the record at the old place holds in the applied configuration (a missing file being an
+empty record), so that no record of a deleted alias is lost by the move. A move of the catalogs takes effect at once, with
+the application of the configuration, so that the record has one place and one commit at a time. For
 rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and
 C while B exists, so the entry of B stays while either exists; a repository that several elements used keeps the
 entries of all of them. When a repository is deleted, the pair that it holds is released, and a configuration
@@ -188,7 +184,9 @@ administrator removes the entry once no other pair of an existing repository hol
 yearly deletion of its incident reports rolls them over each year and deletes the old repository when its retention
 period ends. _Depends on the library requirement R7; not built
 yet_ (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008,
-The Rollover]); until it is built, the record of deletions lies in the `directory` repository. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
+The Rollover]); until it is built, the record of deletions lies in the `directory` repository, and the first placement
+map is refused unless the record at the place of its `catalogs` entry already holds every alias that the record in
+`directory` holds. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
 name the deletion of the remote repository and require backup expiry to match the period.
 
 Provisionally (decided with the operations, xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an

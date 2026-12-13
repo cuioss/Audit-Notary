@@ -235,7 +235,10 @@ placement:
 * `catalogs` holds the entries of the catalogs and `repository-deletions.yaml`
   (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An entry may name a further repository and path from a date on, the rollover of
-  xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008).
+  xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008). The `catalogs`
+  entry is the exception: it is one entry without a `from` date, and validation refuses a `from` date or a list on it.
+  A move of the catalogs takes effect at once and is refused unless the record at the new place already holds every
+  alias of the record at the old place (AUN-DP-4, the placement history).
 
 The defaults and the administrator's choices (two repositories, one, or more) are in
 xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
@@ -248,7 +251,8 @@ violation produces one `ERROR` record. Besides the schema, the rules refuse what
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
-`persons`, and a `configuration` entry that differs from the start settings; a `rights` entry naming an unknown element,
+`persons`, a `configuration` entry that differs from the start settings, and a `catalogs` entry with a `from` date or as a
+list; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
 `administer-configuration` in `rights`, an
 `application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the

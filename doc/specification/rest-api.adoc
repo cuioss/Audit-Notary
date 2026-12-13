@@ -6199,8 +6199,10 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 ----
 
 * The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository, the interim location until
-  the placement map is built; its target is the path of the organisation catalogs' entry, `catalogs`, which the offline check
-  of `--validate-config` reads, so a record in `directory` is not read there when `catalogs` is placed in another repository
+  the placement map is built, and the first placement map is refused unless the record at the place of its `catalogs` entry
+  already holds every alias that the record in `directory` holds; its target is the path of the organisation catalogs'
+  entry, `catalogs`, which the offline check of `--validate-config` reads, so a record in `directory` is not read there
+  when `catalogs` is placed in another repository
   (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4], xref:configuration.adoc#_validation[Configuration, Validation]) (a commit,
   anchored at the next checkpoint when an anchor provider is active); the local repository is removed and the repository is no longer served
   or fetched, also after a restart. The configuration still lists it, as `DELETED` in <<_configuration_read>>, until a
