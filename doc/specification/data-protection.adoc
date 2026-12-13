@@ -173,9 +173,14 @@ way, to change the `from` date of the entry that replaced it, and to put another
 repository and the path of the entry that replaced it may change by a move. It also refuses a `from` date, new or
 changed, that has been reached on the day of the check: a rollover is entered ahead of its date, so that no entry is
 inserted into the past. It refuses as well a `from` date on the `catalogs` entry, which has none, and a move of the
-catalogs, a changed repository or path of the `catalogs` entry, unless `repository-deletions.yaml` at the new place
-already holds every alias that the record at the old place holds in the applied configuration (a missing file being an
-empty record), so that no record of a deleted alias is lost by the move. A move of the catalogs takes effect at once, with
+catalogs, a changed repository or path of the `catalogs` entry, unless two things hold at the new place. First,
+`repository-deletions.yaml` there holds every alias of the record at the old place in the applied configuration with its
+date, each with the same date (a missing file being an empty record; an alias that the two records hold with different
+dates is not held), so that no record of a deleted alias and no date is lost by the move. Second, the new path already
+holds the same catalog files as the old path holds in the applied configuration, that is, every file under the old path
+other than `repository-deletions.yaml`, with the same content: the catalogs are files under the path, a move takes effect
+at once and the application copies none of them, so that the operator has copied them first and no reference to a
+catalog entry stops resolving. A move of the catalogs takes effect at once, with
 the application of the configuration, so that the record has one place and one commit at a time. For
 rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and
 C while B exists, so the entry of B stays while either exists; a repository that several elements used keeps the
@@ -185,8 +190,9 @@ yearly deletion of its incident reports rolls them over each year and deletes th
 period ends. _Depends on the library requirement R7; not built
 yet_ (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008,
 The Rollover]); until it is built, the record of deletions lies in the `directory` repository, and the first placement
-map is refused unless the record at the place of its `catalogs` entry already holds every alias that the record in
-`directory` holds. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
+map is refused unless the record at the place of its `catalogs` entry already holds every alias with its date, each
+with the same date, that the record in `directory` holds, and that place already holds the same catalog files as
+`directory` holds, if it holds any (the rule of a move of the catalogs, above). The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
 name the deletion of the remote repository and require backup expiry to match the period.
 
 Provisionally (decided with the operations, xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an

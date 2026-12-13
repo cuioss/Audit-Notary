@@ -238,7 +238,8 @@ placement:
   xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008). The `catalogs`
   entry is the exception: it is one entry without a `from` date, and validation refuses a `from` date or a list on it.
   A move of the catalogs takes effect at once and is refused unless the record at the new place already holds every
-  alias of the record at the old place (AUN-DP-4, the placement history).
+  alias of the record at the old place with the same date, and the new path already holds the same catalog files as the
+  old path, which the operator has copied first (AUN-DP-4, the placement history).
 
 The defaults and the administrator's choices (two repositories, one, or more) are in
 xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
