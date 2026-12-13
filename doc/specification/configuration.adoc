@@ -237,9 +237,9 @@ placement:
 * An entry may name a further repository and path from a date on, the rollover of
   xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008). The `catalogs`
   entry is the exception: it is one entry without a `from` date, and validation refuses a `from` date or a list on it.
-  A move of the catalogs takes effect at once and is refused unless the record at the new place already holds every
-  alias of the record at the old place with the same date, and the new path already holds the same catalog files as the
-  old path, which the operator has copied first (AUN-DP-4, the placement history).
+  Once the placement map is applied, a configuration does not change it: validation on save and on apply refuses a
+  configuration whose `catalogs` entry, its repository or its path, differs from the applied one (AUN-DP-4, the
+  placement history). A move of the catalogs is an open point of ADR-0008.
 
 The defaults and the administrator's choices (two repositories, one, or more) are in
 xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
@@ -278,7 +278,8 @@ server refuses: the server applies every rule, this one included, before it appl
 The second is the rule on the placement history, stated once in the paragraph _The placement history_ of
 xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]. It compares a configuration with the one that is
 applied and reads `repository-deletions.yaml`, so it cannot run offline at all: the offline run skips it with one `WARN`
-record that names it, in every layout, and the skip is no violation. Both rules are applied under the lock of a
+record that names it, in every layout, and the skip is no violation. The refusal of a `catalogs` entry that differs
+from the applied one is part of this rule and is skipped offline with it. Both rules are applied under the lock of a
 confirmed deletion (<<AUN-CONF-5>>).
 
 [#AUN-CONF-2]

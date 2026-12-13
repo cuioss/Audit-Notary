@@ -385,15 +385,12 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   entry the repository would count from its creation. The validation on save and on apply therefore protects the
   entry, the entry that replaced it and that date for as long as the repository exists (the owner chose this on
   2026-12-13). The cases the rule covers, among them an entry inserted between the two, a chain of rollovers, a
-  repository that several elements used and a move of the catalogs that would lose the record of deleted aliases, and
-  its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
-* *The catalogs do not roll over.* The `catalogs` entry has no `from` date, so that the record of deleted repositories
-  has one place and one commit at a time. A move of the catalogs takes effect at once and is refused unless the record at
-  the new place already holds every alias of the record at the old place with the same date, and the new path already
-  holds the same catalog files as the old path: the operator copies them first, the application copies nothing, so that
-  no reference stops resolving. The first placement map is refused unless the record at its `catalogs` place already
-  holds every alias, with its date, of the record in `directory`, and that place already holds the same catalog files as
-  `directory` holds, if it holds any (AUN-DP-4).
+  repository that several elements used, and its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
+* *The catalogs do not roll over and do not move.* The `catalogs` entry has no `from` date, so that the record of
+  deleted repositories has one place and one commit at a time, and once the placement map is applied a configuration
+  that changes the repository or the path of the entry is refused, on save and on apply. A move of the catalogs is not a
+  supported change of this record (<<_open_points>>). The first placement map is refused unless the record at its
+  `catalogs` place already holds every alias, with its date, of the record in `directory` (AUN-DP-4).
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.
@@ -506,6 +503,21 @@ epic and their order are in <<_implementation_order>>.
 * Until the library answers R7, a link still names a repository alias, and a move or a rollover would break it.
 * A further repository added for a boundary is a boundary only if the Git server limits who besides the technical
   user reads it; the configuration cannot check that.
+
+[#_open_points]
+=== Open Points
+
+* *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
+  the placement map is built, and the first map is checked only against the record of deleted repositories. The plan
+  that builds the placement map settles, with its preconditions: how the record of deleted repositories
+  (`repository-deletions.yaml`) and the catalog files are carried to the new place, and by whom, since the application
+  copies nothing, only the technical user may push to `main` of a repository other than the configuration repository
+  (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]), and a commit that a configuration
+  administrator signs outside the configuration path freezes the repository; under
+  which lock, since a catalog save can commit between the check and the switch and the lock of AUN-CONF-5 covers the
+  configuration and the deletion of a repository, not a catalog save; and what happens when the record at the new place
+  holds an alias that the old record lacks, since an alias that names a repository that is not deleted keeps it out of
+  the periodic fetch.
 
 [#_alternatives_considered]
 == Alternatives Considered
