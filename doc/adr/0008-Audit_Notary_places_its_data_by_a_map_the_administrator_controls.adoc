@@ -388,7 +388,8 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   repository that several elements used, and its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
 * *The catalogs do not roll over and do not move.* The `catalogs` entry has no `from` date, so that the record of
   deleted repositories has one place and one commit at a time, and once the placement map is applied a configuration
-  that changes the repository or the path of the entry is refused, on save and on apply. A move of the catalogs is not a
+  that changes the repository or the path of the entry, or the `remote` of the repository entry its alias names, is
+  refused, on save and on apply. A move of the catalogs is not a
   supported change of this record (<<_open_points>>). The first placement map is refused unless the record at its
   `catalogs` place already holds every alias, with its date, of the record in `directory` (AUN-DP-4).
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
