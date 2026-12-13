@@ -713,7 +713,7 @@ export function runAct(id: string): boolean {
 export function activate(act: HTMLElement): void {
   const unavailable =
     act.getAttribute('aria-disabled') === 'true' ||
-    ((act instanceof HTMLButtonElement || act instanceof HTMLInputElement) && act.disabled);
+    (act instanceof HTMLButtonElement && act.disabled);
   if (unavailable) void focusAfter(act);
   else act.click();
 }
