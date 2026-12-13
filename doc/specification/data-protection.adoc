@@ -129,7 +129,9 @@ basis that gave it and the documents it holds. `start` is the last day any new d
 the retention period of no document ends before it is due: the latest of the repository's creation (or the end of the
 year its name carries) and the end of every placement that named it. A placement ends on the day before the `from` date
 of the entry that replaces it (a rollover), and, for an entry that a move changes to name another repository or path, on
-the day the application first applied a configuration that holds the changed entry, which it records
+the day the application applied a configuration that holds the changed entry, which it records for every such
+application: a reapplication after a rollback of the application is another one, and the latest of these days counts,
+since documents may have been written to the old place in between
 (xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]); not the day of the commit, since a configuration that was pushed takes
 effect only after it is fetched, verified and validated, and until then the old entry still receives new documents.
 Several elements may have lain in one repository, and a repository may have seen both a rollover and a move: every end
@@ -141,7 +143,8 @@ it, or a later entry places one there, it is not listed, since a confirmed delet
 leave the later entry without its repository. A repository that is still placed when its retention ends is therefore
 listed from the day the last entry that names it is gone, by a move or a rollover, and not before. A
 confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
-the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
+the organisation catalogs, and, while a later `catalogs` entry exists, under its path as well
+(xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
 repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active. The deletion
 does not rely on the list: when it commits, the application checks again that no placement entry, in force or from a
 later date, names the repository, and refuses the deletion otherwise, so that a change of the map between the listing
@@ -169,9 +172,15 @@ that is superseded in the applied configuration and whose repository exists, tha
 way, to change the `from` date of the entry that replaced it, and to put another entry between the two. The
 repository and the path of the entry that replaced it may change by a move. It also refuses a `from` date, new or
 changed, that has been reached on the day of the check: a rollover is entered ahead of its date, so that no entry is
-inserted into the past. It refuses as well a move of the catalogs, a changed repository or path of the `catalogs` entry,
+inserted into the past. It refuses as well a move of the catalogs, a changed repository or path of the `catalogs` entry or a
+new `catalogs` entry from a later `from` date that names another repository or path,
 unless `repository-deletions.yaml` at the new place holds the same content as at the old one in the applied
-configuration (a missing file being an empty record), so that no record of a deleted alias is lost by the move. For
+configuration (a missing file being an empty record), so that no record of a deleted alias is lost by the move. For a
+move from a later `from` date the record at the new place may hold fewer aliases than the old one, but not one that the
+old one lacks. The record is checked again, and the aliases it lacks are committed there, when the move takes effect,
+which is the day of the `from` date and under the lock of AUN-CONF-5; the old entry stays in force until that commit has
+been made. A deletion that is confirmed while the later entry exists appends to the record at both places, and is
+refused when it cannot, so that the record at the new place is not stale when the date arrives. For
 rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and
 C while B exists, so the entry of B stays while either exists; a repository that several elements used keeps the
 entries of all of them. When a repository is deleted, the pair that it holds is released, and a configuration

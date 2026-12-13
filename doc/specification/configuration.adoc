@@ -449,8 +449,10 @@ of AUN-AUTH-6; it is no violation.
   newest one.
 * A signed and valid configuration must be applied at once and as a whole; no request sees a mix of two
   configurations. Its validation and its application hold the lock that a confirmed deletion of a repository holds
-  (<<AUN-CONF-5>>). The application records the day on which it first applies each configuration, which the end of a
-  move's placement counts from (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
+  (<<AUN-CONF-5>>). The application records the day of every application of a configuration that changes the
+  repository or the path of a placement entry, which ends the placement of the entry it replaces; a reapplication after
+  a rollback of the application is another such application, and the end of a move's placement counts from the latest
+  of these days (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
   is one `ERROR` record naming the commit.
 * A configuration whose `application-version` is newer than the running application's must not be applied, even
