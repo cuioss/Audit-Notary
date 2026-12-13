@@ -77,7 +77,12 @@
 
   <div class="column__acts" data-testid="catalog-new">
     {#if canAdminister}
-      <Link href="/catalogs/{catalog}/new" look="primary" data-testid="new-entry">
+      <Link
+        href="/catalogs/{catalog}/new"
+        look="primary"
+        shortcut="create"
+        data-testid="new-entry"
+      >
         {$t('catalogs.new', { kind })}
       </Link>
     {:else}
@@ -85,6 +90,7 @@
         icon="act.next"
         disabledReason={$t('catalogs.no-right')}
         reasonAlign="start"
+        shortcut="create"
         data-testid="new-entry"
       >
         {$t('catalogs.new', { kind })}

@@ -123,7 +123,7 @@
 
   <div class="column__acts" data-testid="risk-new">
     {#if canCreate}
-      <Link href={newRiskAddress()} look="primary" data-testid="new-risk">
+      <Link href={newRiskAddress()} look="primary" shortcut="create" data-testid="new-risk">
         {$t('isms.register.new')}
       </Link>
     {:else}
@@ -132,6 +132,7 @@
         icon="act.next"
         disabledReason={$t('isms.register.new.no-right')}
         reasonAlign="start"
+        shortcut="create"
       >
         {$t('isms.register.new')}
       </Button>

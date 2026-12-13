@@ -4,7 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
+import { setCharacterKeys } from '../components/shortcuts';
 import type { Action } from '../api/types';
+import { currentLocale, messagesStore } from '../i18n';
+import { loadMessages } from '../../test/catalogue-fixture';
 import { session, streamState } from '../stores/app';
 import { breadcrumb } from '../stores/breadcrumb';
 import { textSnippet } from '../test/snippets';
@@ -88,6 +91,15 @@ describe('nav', () => {
   });
 });
 
+/** Presses G, then the digit, as two keydowns that bubble from the page's body to the window. */
+function pressSequence(digit: string): void {
+  for (const key of ['g', digit]) {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+  }
+}
+
 describe('NavRail', () => {
   it('marks the active lens and labels every lens from the catalogue', async () => {
     const onToggle = vi.fn();
@@ -101,6 +113,8 @@ describe('NavRail', () => {
   });
 
   it('names the home link and each lens when collapsed, and shows the name in the kit tooltip, not a native title', async () => {
+    // Without the single-key shortcuts the tooltip shows only the name; with them it names the keys too (below).
+    setCharacterKeys(false);
     render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
     expect(screen.getByRole('link', { name: 'Open the start page' })).toBeInTheDocument();
     const link = screen.getByTestId('nav-isms');
@@ -121,10 +135,86 @@ describe('NavRail', () => {
     expect(link).toHaveFocus();
   });
 
-  it('draws no tooltip for an entry whose name the rail shows', () => {
+  it('names the lens and its go-to-lens keys in the tooltip of a collapsed entry, as its description', () => {
+    render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
+    const link = screen.getByTestId('nav-isms');
+    const tip = screen.getByTestId('rail-tip-nav-isms');
+    expect(tip.textContent).toBe('ISMS\nG then 5');
+    expect(link).toHaveAttribute('aria-describedby', tip.id);
+    expect(tip).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('draws no tooltip for an entry whose name the rail shows while the single-key shortcuts are off', () => {
+    setCharacterKeys(false);
     render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
     expect(screen.queryByTestId('rail-tip-nav-isms')).toBeNull();
     expect(screen.getByTestId('nav-isms')).not.toHaveAttribute('title');
+  });
+
+  it('names the go-to-lens keys of an expanded entry in a tooltip that describes the link', () => {
+    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
+    const link = screen.getByTestId('nav-isms');
+    const tip = screen.getByTestId('rail-keys-nav-isms');
+    expect(tip.textContent).toBe('G then 5');
+    expect(link).toHaveAttribute('aria-describedby', tip.id);
+    expect(link).toHaveAccessibleName('ISMS');
+  });
+
+  it('goes to the lens at the place of the digit pressed after G, counted over the rail', () => {
+    const onnavigate = vi.fn();
+    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {}, onnavigate });
+    pressSequence('5');
+    expect(onnavigate).toHaveBeenCalledTimes(1);
+    expect(onnavigate).toHaveBeenCalledWith(allItems(false)[4].href);
+    expect(allItems(false)[4].lens).toBe('isms');
+    pressSequence('1');
+    expect(onnavigate).toHaveBeenLastCalledWith(allItems(false)[0].href);
+  });
+
+  it('counts the documents lens only while it exists: G then 6 is the documents lens with it, Catalogs without it', async () => {
+    const onnavigate = vi.fn();
+    const { rerender } = render(NavRail, {
+      activeLens: null,
+      collapsed: false,
+      onToggle: () => {},
+      documents: true,
+      onnavigate,
+    });
+    expect(screen.getByTestId('rail-keys-nav-categories').textContent).toBe('G then 6');
+    expect(screen.getByTestId('rail-keys-nav-catalogs').textContent).toBe('G then 7');
+    pressSequence('6');
+    expect(onnavigate).toHaveBeenLastCalledWith(allItems(true)[5].href);
+    expect(allItems(true)[5].lens).toBe('categories');
+    await rerender({ documents: false });
+    expect(screen.getByTestId('rail-keys-nav-catalogs').textContent).toBe('G then 6');
+    pressSequence('6');
+    expect(onnavigate).toHaveBeenLastCalledWith(allItems(false)[5].href);
+    expect(allItems(false)[5].lens).toBe('catalogs');
+  });
+
+  it('gives the ninth place the last entry of a rail of nine, and goes nowhere for a digit past the last entry', () => {
+    const onnavigate = vi.fn();
+    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {}, onnavigate });
+    // Without the documents lens the rail holds eight entries, Settings the eighth.
+    expect(screen.getByTestId('rail-keys-nav-settings').textContent).toBe('G then 8');
+    pressSequence('9');
+    expect(onnavigate).not.toHaveBeenCalled();
+  });
+
+  it('goes nowhere by the sequence while the single-key shortcuts are off', () => {
+    setCharacterKeys(false);
+    const onnavigate = vi.fn();
+    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {}, onnavigate });
+    pressSequence('5');
+    expect(onnavigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same keys in German, where only the joining word changes', async () => {
+    currentLocale.set('de');
+    messagesStore.set(loadMessages('de'));
+    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
+    await tick();
+    expect(screen.getByTestId('rail-keys-nav-isms').textContent).toBe('G dann 5');
   });
 
   it('keeps the label of a collapsed lens for assistive technology, drawn for nobody (UA-109)', () => {
@@ -647,6 +737,36 @@ describe('AppShell', () => {
     categoryList.set(null);
   });
 
+  it('goes to the documents lens by G then 6 while a generic category exists, and to Catalogs once none does', async () => {
+    const list = vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
+      categories: [{ id: 'test-note', generic: true, kinds: [{ id: 'note', repository: 'x' }] }],
+    });
+    const signedIn = (actions: Action[]) => ({
+      user: { pseudonym: 'p', name: 'Alex Example' },
+      rights: [{ repository: 'x', actions }],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    session.set(signedIn(['read']));
+    const onnavigate = vi.fn();
+    render(AppShell, {
+      activeLens: 'due',
+      titleKey: 'lens.due',
+      onnavigate,
+      content: textSnippet('content'),
+    });
+    await screen.findByTestId('nav-categories');
+    pressSequence('6');
+    expect(onnavigate).toHaveBeenLastCalledWith(allItems(true)[5].href);
+    list.mockResolvedValue({ categories: [] });
+    session.set(signedIn(['read', 'edit']));
+    await vi.waitFor(() => expect(screen.queryByTestId('nav-categories')).toBeNull());
+    pressSequence('6');
+    expect(onnavigate).toHaveBeenLastCalledWith(allItems(false)[5].href);
+    session.set(null);
+    categoryList.set(null);
+  });
+
   it('asks for no category where the server would refuse it: a session without a right, a first login', async () => {
     const list = vi.spyOn(apiClient, 'listCategories').mockResolvedValue({ categories: [] });
     categoryList.set({
@@ -738,6 +858,25 @@ describe('AppShell', () => {
     expect(palette()?.hasAttribute('open')).toBe(false);
     await fireEvent.keyDown(main, { key: 'k', ctrlKey: true });
     expect(palette()?.hasAttribute('open')).toBe(true);
+  });
+
+  it('hands profileOpen to the top bar: the account link is the current page', () => {
+    // A session without rights reads no categories, so the test makes no request.
+    session.set({
+      user: { pseudonym: 'p', name: 'Alex Example' },
+      rights: [],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    render(AppShell, {
+      activeLens: null,
+      titleKey: 'lens.settings',
+      profileOpen: true,
+      onnavigate: () => {},
+      content: textSnippet('content'),
+    });
+    expect(screen.getByTestId('user-profile')).toHaveAttribute('aria-current', 'page');
+    session.set(null);
   });
 
   it('shows no connection state, but keeps it as a data attribute for the end-to-end suite', () => {

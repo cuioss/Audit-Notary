@@ -772,6 +772,7 @@
           reasonAlign="start"
           busy={lead.saveState === 'saving'}
           onclick={() => void save()}
+          shortcut="save"
           disabledReason={open > 0
             ? $t('documents.save.resolve-first', { count: open })
             : busy !== null && lead.saveState !== 'saving'

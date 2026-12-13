@@ -143,6 +143,30 @@ describe('the register as a list', () => {
     );
   });
 
+  it('follows New risk on the create key N, and names the key at the link', async () => {
+    await open();
+    const act = await screen.findByTestId('new-risk');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    act.addEventListener('click', clicks);
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(screen.getByTestId('new-risk-keys')).toHaveTextContent('N');
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('only moves the focus to New risk on N for a person who may only read', async () => {
+    await open('read-only');
+    await screen.findByTestId('risk-list');
+    const act = within(screen.getByTestId('risk-new')).getByRole('button');
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(act).toHaveFocus());
+  });
+
   it('is written in German', async () => {
     await open('workshop', 'de');
     await screen.findByTestId('risk-list');

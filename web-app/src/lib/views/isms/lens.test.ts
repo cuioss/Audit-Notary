@@ -234,6 +234,30 @@ describe('the documents of a type, the second column', () => {
     );
   });
 
+  it('follows New document on the create key N, and names the key at the link', async () => {
+    await open('workshop', 'isms.documents', { kind: 'policy' });
+    const act = await screen.findByTestId('new-document');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    act.addEventListener('click', clicks);
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(screen.getByTestId('new-document-keys')).toHaveTextContent('N');
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('only moves the focus to New document on N for a person who may not create', async () => {
+    await open('read-only', 'isms.documents', { kind: 'policy' });
+    await screen.findByTestId('document-list');
+    const act = screen.getByRole('button', { name: /New document/ });
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(act).toHaveFocus());
+  });
+
   it('refuses the list to a person who may not read the repository, in the place of the list', async () => {
     await open('release', 'isms.documents', { kind: 'policy' });
     expect(await screen.findAllByTestId('isms-forbidden')).toHaveLength(2);

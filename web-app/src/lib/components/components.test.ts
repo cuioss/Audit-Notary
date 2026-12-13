@@ -27,6 +27,7 @@ import IconButton from './IconButton.svelte';
 import Link from './Link.svelte';
 import Notice from './Notice.svelte';
 import Select from './Select.svelte';
+import { activeBindings, setCharacterKeys } from './shortcuts';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
 import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
@@ -37,6 +38,26 @@ import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
  * by another.
  */
 const KIT_DIRS = ['brand', 'components', 'forms', 'shell', 'templates'];
+
+/**
+ * Gives an element the focus and says how it came: jsdom draws no focus ring, so whether the focus matches
+ * `:focus-visible` (Selectors Level 4, https://www.w3.org/TR/selectors-4/#the-focus-visible-pseudo) is stated here, as
+ * the browser answers it for the keyboard (yes) and for a click or a focus a script sets after one (no).
+ *
+ * @param element the element to focus
+ * @param byKeyboard whether the focus is keyboard focus
+ */
+function focusAs(element: HTMLElement, byKeyboard: boolean): void {
+  const matches = element.matches.bind(element);
+  Object.defineProperty(element, 'matches', {
+    configurable: true,
+    value: (selector: string) =>
+      selector === ':focus-visible'
+        ? byKeyboard && element.ownerDocument.activeElement === element
+        : matches(selector),
+  });
+  element.focus();
+}
 
 describe('Button', () => {
   it('acts on click and names its variant', async () => {
@@ -255,6 +276,160 @@ describe('Button', () => {
   });
 });
 
+/** @returns a keydown that bubbles from the page's body to the window, cancelable as a real one is */
+function pressKey(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+  document.body.dispatchEvent(event);
+  return event;
+}
+
+describe('an act of a binding (shortcut)', () => {
+  it('carries the save binding’s aria-keyshortcuts and a tooltip that names the keys as its description', () => {
+    render(Button, { shortcut: 'save', 'data-testid': 'save', children: textSnippet('Save') });
+    const button = screen.getByRole('button', { name: 'Save' });
+    const tip = screen.getByTestId('save-keys');
+    expect(button).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S');
+    expect(tip.textContent).toBe('Ctrl+S');
+    expect(button.getAttribute('aria-describedby')?.split(' ')).toContain(tip.id);
+    expect(tip).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('runs as a click does when its keys are pressed, and keeps the browser from its own default', () => {
+    const onclick = vi.fn();
+    render(Button, { shortcut: 'save', onclick, children: textSnippet('Save') });
+    const event = pressKey('s', { ctrlKey: true });
+    expect(event.defaultPrevented).toBe(true);
+    expect(onclick).toHaveBeenCalledTimes(1);
+    pressKey('s', { metaKey: true });
+    expect(onclick).toHaveBeenCalledTimes(2);
+  });
+
+  it('only takes the focus while it cannot be taken now, its reason read beside it', async () => {
+    const onclick = vi.fn();
+    render(Button, {
+      shortcut: 'save',
+      onclick,
+      disabledReason: 'Nothing changed.',
+      children: textSnippet('Save'),
+    });
+    const button = screen.getByRole('button', { name: 'Save' });
+    pressKey('s', { ctrlKey: true });
+    await vi.waitFor(() => expect(button).toHaveFocus());
+    expect(onclick).not.toHaveBeenCalled();
+    expect(button).toHaveAccessibleDescription(expect.stringContaining('Nothing changed.'));
+  });
+
+  it('keeps the caller’s own description beside the keys', () => {
+    render(Button, {
+      shortcut: 'save',
+      'aria-describedby': 'own-note',
+      'data-testid': 'save',
+      children: textSnippet('Save'),
+    });
+    const ids = screen.getByRole('button', { name: 'Save' }).getAttribute('aria-describedby');
+    expect(ids?.split(' ')).toEqual(['own-note', screen.getByTestId('save-keys').id]);
+  });
+
+  it('runs no more once it is gone', () => {
+    const onclick = vi.fn();
+    const { unmount } = render(Button, { shortcut: 'save', onclick, children: textSnippet('Save') });
+    unmount();
+    const event = pressKey('s', { ctrlKey: true });
+    expect(onclick).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('runs the act drawn last when two acts hold one binding, and that one once', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(Button, { shortcut: 'create', onclick: first, children: textSnippet('New scope') });
+    render(Button, { shortcut: 'create', onclick: second, children: textSnippet('New report') });
+    pressKey('n');
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries no keys, no tooltip and runs on no key of a single-key binding while those are switched off', () => {
+    setCharacterKeys(false);
+    const onclick = vi.fn();
+    render(Button, {
+      shortcut: 'create',
+      onclick,
+      'data-testid': 'new',
+      children: textSnippet('New'),
+    });
+    const button = screen.getByRole('button', { name: 'New' });
+    expect(button).not.toHaveAttribute('aria-keyshortcuts');
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByTestId('new-keys')).toBeNull();
+    pressKey('n');
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it('keeps its keys for a binding with a modifier while the single-key shortcuts are off', () => {
+    setCharacterKeys(false);
+    render(Button, { shortcut: 'save', children: textSnippet('Save') });
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+  });
+
+  it('takes no key while the focus is in a text field, for a single-key binding', () => {
+    const onclick = vi.fn();
+    render(Button, { shortcut: 'create', onclick, children: textSnippet('New') });
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+    expect(onclick).not.toHaveBeenCalled();
+    field.remove();
+  });
+
+  it('as a link, carries the create binding’s key and its tooltip, and follows the key as a click does', () => {
+    const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
+    render(Link, {
+      href: '/samm/new',
+      look: 'primary',
+      shortcut: 'create',
+      onclick,
+      'data-testid': 'new-scope',
+      children: textSnippet('New scope'),
+    });
+    const link = screen.getByRole('link', { name: 'New scope' });
+    const tip = screen.getByTestId('new-scope-keys');
+    expect(link).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(tip.textContent).toBe('N');
+    expect(link).toHaveAttribute('aria-describedby', tip.id);
+    pressKey('n');
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+
+  it('as a link of a binding that holds on focus only, names its keys but mounts no scope of its own', () => {
+    const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
+    render(Link, {
+      href: '/samm/payments/sm',
+      shortcut: 'practice-next',
+      onclick,
+      'data-testid': 'next',
+      children: textSnippet('Next: Strategy and Metrics'),
+    });
+    expect(screen.getByRole('link', { name: 'Next: Strategy and Metrics' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Shift+J',
+    );
+    expect(screen.getByTestId('next-keys').textContent).toBe('Shift+J');
+    pressKey('J', { shiftKey: true });
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it('as a link without a binding, keeps no tooltip and no keys', () => {
+    render(Link, { href: '/samm', children: textSnippet('SAMM') });
+    const link = screen.getByRole('link', { name: 'SAMM' });
+    expect(link).not.toHaveAttribute('aria-keyshortcuts');
+    expect(link).not.toHaveAttribute('aria-describedby');
+  });
+});
+
 describe('Icon', () => {
   it('paints a known icon, decorative or named', () => {
     const { container } = render(Icon, { name: 'lens.due', size: 16 });
@@ -342,7 +517,7 @@ describe('Tooltip', () => {
 
   it('opens while the keyboard focus stands on its trigger and closes when it leaves', async () => {
     const { button, tip } = renderTip();
-    button.focus();
+    focusAs(button, true);
     await fireEvent.focusIn(button);
     expect(tip).not.toHaveAttribute('hidden');
     button.blur();
@@ -352,7 +527,7 @@ describe('Tooltip', () => {
 
   it('closes on Escape and leaves the focus on its trigger, until the focus comes back', async () => {
     const { button, tip } = renderTip();
-    button.focus();
+    focusAs(button, true);
     await fireEvent.focusIn(button);
     await fireEvent.keyDown(window, { key: 'Escape' });
     expect(tip).toHaveAttribute('hidden');
@@ -369,7 +544,7 @@ describe('Tooltip', () => {
     const dialogLevel = vi.fn();
     document.body.addEventListener('keydown', dialogLevel);
     try {
-      button.focus();
+      focusAs(button, true);
       await fireEvent.focusIn(button);
       // The tooltip is shown: its Escape is the one that counts, cancelled so the browser takes no close request either.
       const reachedDefault = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
@@ -390,13 +565,43 @@ describe('Tooltip', () => {
     const dialogLevel = vi.fn();
     document.body.addEventListener('keydown', dialogLevel);
     try {
-      button.focus();
+      focusAs(button, true);
       await fireEvent.focusIn(button);
       await fireEvent.keyDown(button, { key: 'Tab' });
       expect(dialogLevel).toHaveBeenCalledTimes(1);
     } finally {
       document.body.removeEventListener('keydown', dialogLevel);
     }
+  });
+
+  it('shows nothing on a focus that is no keyboard focus, and leaves Escape to what holds it', async () => {
+    const { button, tip } = renderTip();
+    const dialogLevel = vi.fn();
+    document.body.addEventListener('keydown', dialogLevel);
+    try {
+      focusAs(button, false);
+      await fireEvent.focusIn(button);
+      expect(document.activeElement).toBe(button);
+      expect(tip).toHaveAttribute('hidden');
+      const reachedDefault = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
+      expect(reachedDefault).toBe(true);
+      expect(dialogLevel).toHaveBeenCalledTimes(1);
+    } finally {
+      document.body.removeEventListener('keydown', dialogLevel);
+    }
+  });
+
+  it('leaves no tooltip open after a click on its trigger once the pointer has gone', async () => {
+    const { button, wrapper, tip } = renderTip();
+    await fireEvent.pointerEnter(wrapper);
+    expect(tip).not.toHaveAttribute('hidden');
+    // A click focuses the button without a focus ring: the focus that stays keeps no tooltip open.
+    focusAs(button, false);
+    await fireEvent.focusIn(button);
+    await fireEvent.click(button);
+    await fireEvent.pointerLeave(wrapper);
+    expect(document.activeElement).toBe(button);
+    expect(tip).toHaveAttribute('hidden');
   });
 
   describe('on the focus of the element that holds its trigger (followFocus)', () => {
@@ -1367,6 +1572,52 @@ describe('Dialog', () => {
     field.remove();
   });
 
+  describe('whose first focus is its close act', () => {
+    /**
+     * @param props what the test sets on the dialog
+     * @param byKeyboard whether the close act's focus is keyboard focus; false stands for the focus the dialog's own
+     *   opening gives after a click
+     * @returns the dialog, its close act, the close act's tooltip and the spy of `onclose`
+     */
+    async function openOnClose(props: Record<string, unknown>, byKeyboard: boolean) {
+      const rendered = renderDialog(props);
+      await rendered.rerender({ open: true });
+      const close = screen.getByRole('button', { name: 'Close' });
+      focusAs(close, byKeyboard);
+      await fireEvent.focusIn(close);
+      const tip = rendered.dialog.querySelector('.dialog__header [role="tooltip"]') as HTMLElement;
+      return { ...rendered, close, tip };
+    }
+
+    it("shows no tooltip, so one Escape is the dialog's own and goes on as its close request", async () => {
+      const { close, tip, dialog } = await openOnClose({}, false);
+      expect(tip).toHaveAttribute('hidden');
+      const reachedDefault = await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      // Not cancelled: the browser takes the key as the close request and the unchanged dialog closes at once.
+      expect(reachedDefault).toBe(true);
+      expect(tip).toHaveAttribute('hidden');
+      expect(dialog.hasAttribute('open')).toBe(true);
+    });
+
+    it('asks about the changes on the first Escape of a changed dialog', async () => {
+      const { close, tip } = await openOnClose({ changed: true }, false);
+      expect(tip).toHaveAttribute('hidden');
+      await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(await screen.findByTestId('dialog-discard-keep')).toBeInTheDocument();
+    });
+
+    it('shows the tooltip on keyboard focus and lets the first Escape close only the tooltip', async () => {
+      const { close, tip } = await openOnClose({ changed: true }, true);
+      expect(tip).not.toHaveAttribute('hidden');
+      const first = await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(first).toBe(false);
+      expect(tip).toHaveAttribute('hidden');
+      expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+      await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(await screen.findByTestId('dialog-discard-keep')).toBeInTheDocument();
+    });
+  });
+
   it('asks a getter for the element only once the dialog is open', async () => {
     const field = document.createElement('input');
     const initialFocus = vi.fn(() => field);
@@ -1515,6 +1766,31 @@ describe('Dialog', () => {
       expect(await fireEvent.keyDown(target, { key: 's', ctrlKey: true })).toBe(false);
     });
 
+    /** @returns whether the help would list the save key of a dialog now */
+    function saveKeyListed(): boolean {
+      return activeBindings().some((entry) => entry.id === 'dialog-save');
+    }
+
+    it('is not listed in the help for a dialog without a save act, open or closed', async () => {
+      const { rerender } = renderDialog();
+      expect(saveKeyListed()).toBe(false);
+      await rerender({ open: true });
+      expect(saveKeyListed()).toBe(false);
+    });
+
+    it('is listed in the help while the dialog is open with a save act, and no more once it closed', async () => {
+      const { rerender } = await openEditor();
+      expect(saveKeyListed()).toBe(true);
+      await rerender({ open: false });
+      await settle();
+      expect(saveKeyListed()).toBe(false);
+    });
+
+    it('is listed in the help for a save act that cannot be taken now, as the key then gives it the focus', async () => {
+      await openEditor({ disabledReason: 'Enter a name first.' });
+      expect(saveKeyListed()).toBe(true);
+    });
+
     it('runs only the save act of the topmost of two stacked dialogs', async () => {
       const { onsave, onstackedsave } = await openEditor({ stacked: true });
       await fireEvent.keyDown(screen.getByTestId('harness-stacked-field'), SAVE_KEY);
@@ -1529,6 +1805,39 @@ describe('Dialog', () => {
       expect(dialog).toHaveAttribute('open');
       await fireEvent.keyDown(field, SAVE_KEY);
       expect(onsave).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves Return to a text area of the dialog', async () => {
+      const { dialog, onsave } = await openEditor({ changed: true });
+      const area = document.createElement('textarea');
+      screen.getByTestId('harness-field').after(area);
+      expect(await fireEvent.keyDown(area, { key: 'Enter' })).toBe(true);
+      await settle();
+      expect(onsave).not.toHaveBeenCalled();
+      expect(dialog).toHaveAttribute('open');
+      expect(openDialogsNamed(QUESTION)).toHaveLength(0);
+      area.remove();
+    });
+
+    it('leaves the save key to an input method that composes a character', async () => {
+      const { field, onsave } = await openEditor();
+      expect(await fireEvent.keyDown(field, { ...SAVE_KEY, isComposing: true })).toBe(true);
+      expect(onsave).not.toHaveBeenCalled();
+      await fireEvent.keyDown(field, SAVE_KEY);
+      expect(onsave).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs no act of the dialog below on the save key inside the discard question', async () => {
+      // The question holds a danger act and so passes no save act: the key only keeps the browser from saving the page.
+      const { dialog, onsave } = await openEditor({ changed: true });
+      await fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+      const question = await openQuestion();
+      const keep = within(question).getByRole('button', { name: 'Keep editing' });
+      expect(await fireEvent.keyDown(keep, SAVE_KEY)).toBe(false);
+      await settle();
+      expect(onsave).not.toHaveBeenCalled();
+      expect(question).toHaveAttribute('open');
+      expect(dialog).toHaveAttribute('open');
     });
 
     /** The ways a person asks to close a dialog, other than the save act. */

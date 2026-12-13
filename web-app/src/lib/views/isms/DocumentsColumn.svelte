@@ -54,7 +54,12 @@
 
   <div class="column__acts" data-testid="document-new">
     {#if canCreate}
-      <Link href={newDocumentAddress(kind)} look="primary" data-testid="new-document">
+      <Link
+        href={newDocumentAddress(kind)}
+        look="primary"
+        shortcut="create"
+        data-testid="new-document"
+      >
         {$t('documents.new')}
       </Link>
     {:else}
@@ -63,6 +68,7 @@
         icon="act.next"
         disabledReason={$t('documents.list.new.no-right')}
         reasonAlign="start"
+        shortcut="create"
       >
         {$t('documents.new')}
       </Button>

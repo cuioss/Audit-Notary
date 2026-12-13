@@ -7,8 +7,12 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import type { HTMLButtonAttributes } from 'svelte/elements';
+  import { t } from '../i18n';
   import Icon from './Icon.svelte';
+  import Tooltip from './Tooltip.svelte';
+  import { ariaKeyshortcuts, bindAct, bindingOn, bindingText, characterKeys } from './shortcuts';
   import { uniqueId } from './uniqueId';
 
   /**
@@ -23,6 +27,12 @@
    * the status of a sheet; `fill="reason"` only while it says why it cannot be taken), `wrap` lets a long label take
    * further lines inside its room, `reasonSize` sets the reason as large as the text beside it, and `row` sets the act
    * as a row of a list of places to jump to.
+   *
+   * `shortcut` names a binding of the registry (`shortcuts.ts`): while mounted the act is that binding's act, so its keys
+   * run it as a click does, or only move the focus to it while it cannot be taken now (its reason stands beside it). It
+   * carries the binding's `aria-keyshortcuts` and a kit `Tooltip` naming the keys in the notation of the person's
+   * platform, which describes the act its label already names. While the general switch has the single-key shortcuts off,
+   * an act of such a binding carries neither.
    */
   interface Props extends Omit<HTMLButtonAttributes, 'children'> {
     /** The variant. */
@@ -70,6 +80,8 @@
      * (a section). Meant for `ghost`, which gives the row its quiet ground under the pointer.
      */
     row?: false | 'text' | 'link';
+    /** The id of the registry's binding whose act this is (`save`, `create`). */
+    shortcut?: string;
     /** The label. */
     children: Snippet;
   }
@@ -85,6 +97,7 @@
     wrap = false,
     reasonSize = 'xs',
     row = false,
+    shortcut,
     type = 'button',
     disabled = false,
     onclick,
@@ -93,11 +106,31 @@
   }: Props = $props();
 
   const reasonId = uniqueId('reason');
-  /** The caller's own description, kept, with the reason appended while there is one. */
-  let describedBy = $derived(
-    [rest['aria-describedby'], disabledReason ? reasonId : null].filter(Boolean).join(' ') ||
-      undefined,
+
+  /** Whether the act's binding acts now: a binding the general switch turns off has no keys while it is off. */
+  let keysOn = $derived(shortcut ? bindingOn(shortcut, $characterKeys) : false);
+  let keyshortcuts = $derived(
+    shortcut && keysOn ? (ariaKeyshortcuts(shortcut) ?? undefined) : undefined,
   );
+  /** The text of the tooltip: the binding's keys as the person's keyboard names them. */
+  let hint = $derived(shortcut && keysOn ? bindingText(shortcut, $t) : null);
+
+  /** Makes the button its binding's act while it is mounted. */
+  const actBinding: Attachment<HTMLButtonElement> = (element) => {
+    if (shortcut) return bindAct(shortcut, element);
+  };
+
+  /**
+   * @param tooltipId the id of the tooltip that names the keys, if one wraps the button
+   * @returns the caller's own description, kept, with the keys and the reason appended while there are some
+   */
+  function describedBy(tooltipId: string | undefined): string | undefined {
+    return (
+      [rest['aria-describedby'], tooltipId, disabledReason ? reasonId : null]
+        .filter(Boolean)
+        .join(' ') || undefined
+    );
+  }
 
   function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) {
     if (busy || disabledReason) {
@@ -108,20 +141,10 @@
   }
 </script>
 
-<!--
-  One structure whether or not a reason is shown, so the button is never rebuilt when the reason comes or goes and
-  keeps the keyboard focus.
--->
-<span
-  class={[
-    'btn-frame',
-    disabledReason && 'btn-with-reason',
-    disabledReason && reasonAlign === 'start' && 'btn-with-reason--start',
-    disabledReason && fill && 'btn-with-reason--fill',
-  ]}
->
+{#snippet act(tooltipId: string | undefined)}
   <button
     {...rest}
+    {@attach actBinding}
     {type}
     class={[
       'btn',
@@ -135,7 +158,8 @@
     ]}
     disabled={disabled || undefined}
     aria-disabled={busy || disabledReason ? 'true' : undefined}
-    aria-describedby={describedBy}
+    aria-describedby={describedBy(tooltipId)}
+    aria-keyshortcuts={keyshortcuts ?? rest['aria-keyshortcuts']}
     data-busy={busy ? 'true' : undefined}
     onclick={handleClick}
   >
@@ -146,6 +170,30 @@
     {/if}
     <span>{@render children()}</span>
   </button>
+{/snippet}
+
+<!--
+  One structure whether or not a reason is shown, so the button is never rebuilt when the reason comes or goes and
+  keeps the keyboard focus.
+-->
+<span
+  class={[
+    'btn-frame',
+    disabledReason && 'btn-with-reason',
+    disabledReason && reasonAlign === 'start' && 'btn-with-reason--start',
+    disabledReason && fill && 'btn-with-reason--fill',
+  ]}
+>
+  {#if hint}
+    <!-- The keys describe the act its label names (Tooltip.svelte); the tooltip is placed at the button it wraps. -->
+    <Tooltip text={hint} fill={fill === true} testId={rest['data-testid'] ? `${rest['data-testid']}-keys` : undefined}>
+      {#snippet children(id)}
+        {@render act(id)}
+      {/snippet}
+    </Tooltip>
+  {:else}
+    {@render act(undefined)}
+  {/if}
   {#if disabledReason}
     <span class={['btn__reason', reasonSize === 'sm' && 'btn__reason--sm']} id={reasonId}
       >{disabledReason}</span

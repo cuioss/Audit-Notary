@@ -405,6 +405,59 @@ describe('the steps of the workflow', () => {
   });
 });
 
+describe('the save key (Cmd+S or Ctrl+S)', () => {
+  /** Presses Ctrl+S on the element, as the person does where the focus stands. */
+  function pressSave(target: Element): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  it('marks the save act with its keys', async () => {
+    await open();
+    expect(screen.getByTestId('save-everyone')).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+  });
+
+  it('saves the changed model for everyone and runs no step of the workflow', async () => {
+    const kit = await open('workshop#threat-model-reopened');
+    await screen.findByTestId('transition-bar');
+    expect(screen.getByTestId('transition-threat-model.submit')).not.toHaveAttribute(
+      'aria-keyshortcuts',
+    );
+    await choose('threat-status-T-01', 'accepted');
+    expect(pressSave(screen.getByTestId('threat-status-T-01')).defaultPrevented).toBe(true);
+    await vi.waitFor(() => expect(saved(kit)).not.toBeNull());
+    expect(kit.requests.filter((request) => request.includes('/transitions/'))).toHaveLength(0);
+  });
+
+  it('only moves the focus to the save act while nothing changed', async () => {
+    const kit = await open();
+    pressSave(document.body);
+    const save = screen.getByTestId('save-everyone');
+    await vi.waitFor(() => expect(save).toHaveFocus());
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    expect(kit.requests).not.toContain(SAVE);
+  });
+
+  it('saves only, and runs no step, while the sheet asks to save first', async () => {
+    const kit = await open('workshop#threat-model-reopened');
+    await choose('threat-status-T-01', 'accepted');
+    await fireEvent.click(await screen.findByTestId('transition-threat-model.submit'));
+    await screen.findByTestId('save-first');
+    pressSave(document.body);
+    await vi.waitFor(() => expect(kit.requests).toContain(SAVE));
+    expect(kit.requests.filter((request) => request.includes('/transitions/'))).toHaveLength(0);
+  });
+});
+
 describe('the live refresh', () => {
   const MODEL_READ = 'GET /api/v1/threat-models/payment-api/checkout-flow';
   const EVALUATION_READ = 'GET /api/v1/reports/threat-evaluation';

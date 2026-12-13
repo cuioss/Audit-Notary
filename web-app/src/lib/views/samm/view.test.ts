@@ -279,6 +279,35 @@ describe('SammView', () => {
     expect(screen.queryByTestId('new-scope-link')).not.toBeInTheDocument();
   });
 
+  it('follows one New scope on the create key N, though the column and the overview both offer it', async () => {
+    await useProfile('workshop');
+    render(SammView, { params: {} });
+    const column = await screen.findByTestId('new-scope-link');
+    const overview = await screen.findByTestId('new-scope');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    for (const act of [column, overview]) {
+      expect(act).toHaveAttribute('href', '/samm/new');
+      expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+      act.addEventListener('click', clicks);
+    }
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('only moves the focus to New scope on N for a reader, whose reason stands beside it', async () => {
+    await useProfile('read-only');
+    render(SammView, { params: {} });
+    await screen.findByTestId('samm-overview');
+    const act = await screen.findByTestId('new-scope');
+    expect(act).toHaveAttribute('aria-disabled', 'true');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(act).toHaveFocus());
+  });
+
   it('reads the scopes again when one was created elsewhere, and the open scope with them', async () => {
     await useProfile('workshop');
     const scopes = vi.spyOn(apiClient, 'getSammScopes');

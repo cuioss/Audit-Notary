@@ -102,11 +102,17 @@
           icon="act.next"
           disabledReason={$t('documents.list.new.no-right')}
           reasonAlign="start"
+          shortcut="create"
         >
           {$t('documents.new')}
         </Button>
       {:else if category.kinds.length === 1}
-        <Link href="/categories/{category.id}/new" look="primary" data-testid="new-document">
+        <Link
+          href="/categories/{category.id}/new"
+          look="primary"
+          shortcut="create"
+          data-testid="new-document"
+        >
           {$t('documents.new')}
         </Link>
       {:else}

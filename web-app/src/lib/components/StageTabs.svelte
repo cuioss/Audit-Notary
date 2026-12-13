@@ -28,6 +28,7 @@
 
 <script lang="ts">
   import ReasonBadge from './ReasonBadge.svelte';
+  import { shortcutAttachment } from './shortcuts';
   import StatusLabel from './StatusLabel.svelte';
 
   /**
@@ -60,21 +61,25 @@
   // Read by the key handler only, never by the template or a rune: a plain reference.
   let list: HTMLElement | undefined;
 
-  /** Moves the focus along the tabs with the arrow keys; the selection stays where it is until the person chooses. */
-  function move(event: KeyboardEvent) {
-    const buttons = [...(list?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
-    const at = buttons.indexOf(event.target as HTMLElement);
-    if (at < 0) return;
-    let next = at;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (at + 1) % buttons.length;
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
-      next = (at - 1 + buttons.length) % buttons.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = buttons.length - 1;
-    else return;
-    event.preventDefault();
-    buttons[next].focus();
+  /**
+   * @param to the index of the tab to go to from the index of the tab that has the focus, among this many tabs
+   * @returns the handler that moves the focus there; the selection stays where it is until the person chooses
+   */
+  function move(to: (at: number, count: number) => number) {
+    return (event: KeyboardEvent) => {
+      const buttons = [...(list?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
+      const at = buttons.indexOf(event.target as HTMLElement);
+      if (at >= 0) buttons[to(at, buttons.length)].focus();
+    };
   }
+
+  // The arrow keys, Home and End are the registry's tab bindings, bound to this tab list (`shortcuts.ts`).
+  const keys = shortcutAttachment('sheet', {
+    'tab-next': move((at, count) => (at + 1) % count),
+    'tab-previous': move((at, count) => (at - 1 + count) % count),
+    'tab-first': move(() => 0),
+    'tab-last': move((_at, count) => count - 1),
+  });
 </script>
 
 <div
@@ -83,7 +88,7 @@
   aria-label={label}
   tabindex="-1"
   bind:this={list}
-  onkeydown={move}
+  {@attach keys}
   data-testid={testId}
 >
   {#each tabs as tab (tab.id)}

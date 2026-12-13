@@ -219,6 +219,56 @@ describe('the document list', () => {
     expect(screen.getByTestId('new-document-memo')).toHaveTextContent('New Memo');
   });
 
+  describe('the create key N', () => {
+    /** @returns the keydown of N, pressed on the page outside any field */
+    function pressN(): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+      document.body.dispatchEvent(event);
+      return event;
+    }
+
+    it('follows New of a category with one document type, which names the key', async () => {
+      await useProfile();
+      render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+      const link = await screen.findByTestId('new-document');
+      const clicks = vi.fn((event: Event) => event.preventDefault());
+      link.addEventListener('click', clicks);
+      expect(link).toHaveAttribute('aria-keyshortcuts', 'N');
+      expect(screen.getByTestId('new-document-keys')).toHaveTextContent('N');
+      expect(pressN().defaultPrevented).toBe(true);
+      expect(clicks).toHaveBeenCalledTimes(1);
+    });
+
+    it('only moves the focus to New for a person who may not create, whose reason stands beside it', async () => {
+      await useProfile('read-only');
+      render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+      await screen.findByTestId('document-list');
+      const act = screen.getByRole('button', { name: 'New document' });
+      expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+      pressN();
+      await vi.waitFor(() => expect(act).toHaveFocus());
+      expect(act).toHaveAccessibleDescription(
+        expect.stringContaining('Creating a document needs the edit right.'),
+      );
+    });
+
+    it('binds no key where a New per document type leaves no single act to take', async () => {
+      await useProfile('workshop', 'en', {
+        'GET /api/v1/categories': categories({
+          ...TEST_NOTE,
+          kinds: [
+            { id: 'note', repository: REPOSITORY },
+            { id: 'memo', repository: REPOSITORY },
+          ],
+        }),
+      });
+      render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+      const note = await screen.findByTestId('new-document-note');
+      expect(note).not.toHaveAttribute('aria-keyshortcuts');
+      expect(pressN().defaultPrevented).toBe(false);
+    });
+  });
+
   it('waits for the documents, then says there are none', async () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/documents/test-notes': {

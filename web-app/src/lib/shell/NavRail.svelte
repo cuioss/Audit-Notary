@@ -2,15 +2,27 @@
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
   import Tooltip from '../components/Tooltip.svelte';
+  import {
+    binding,
+    characterKeys,
+    SEQUENCE_JOIN_KEY,
+    shortcutScope,
+    strokeText,
+  } from '../components/shortcuts';
   import Wordmark from '../brand/Wordmark.svelte';
   import { t } from '../i18n';
   import type { Lens } from '../routes';
-  import { RAIL_FOOT, railGroups, type NavItem } from './nav';
+  import { allItems, RAIL_FOOT, railGroups, type NavItem } from './nav';
 
   /**
    * The navigation rail: the mark with the name, the lenses in two groups, Settings at the foot.
    * Collapsible to icons, where the kit `Tooltip` shows each entry's name under the pointer and the focus; hidden on the
    * phone, where the bottom bar takes over.
+   *
+   * The rail holds the registry's go-to-lens sequence (`shortcuts.ts`): G, then the digit of an entry's place in the rail,
+   * 1 to 9, counted over the rail's configured items (`allItems`), so the keys follow the rail and are the same in English
+   * and German; an entry past the ninth has none. Each entry with a sequence names it in a tooltip, while the general
+   * switch has the single-key shortcuts on. The sequence holds while the rail is hidden on the phone as well.
    */
   interface Props {
     /** The lens of the current view, or `null`. */
@@ -21,16 +33,46 @@
     onToggle: () => void;
     /** Whether the generic documents lens exists, which adds its entry between ISMS and Catalogs. */
     documents?: boolean;
+    /** Opens an address inside the app, for the go-to-lens sequence. */
+    onnavigate?: (href: string) => void;
   }
 
-  let { activeLens, collapsed, onToggle, documents = false }: Props = $props();
+  let { activeLens, collapsed, onToggle, documents = false, onnavigate }: Props = $props();
+
+  /** The rail's entries in their order, which the digit of the go-to-lens sequence counts. */
+  let items = $derived(allItems(documents));
+  const goToLens = binding('go-to-lens');
+
+  /** @returns the digit of the entry's go-to-lens sequence, its place in the rail, or `null` past the ninth */
+  function digitOf(item: NavItem): number | null {
+    const place = items.findIndex((other) => other.lens === item.lens) + 1;
+    const [first, last] = goToLens.keys[1].digits ?? [1, 9];
+    return place >= first && place <= last ? place : null;
+  }
+
+  /** @returns the entry's sequence as the keyboard names it ("G then 2"), or `null` while it has none */
+  function keysOf(item: NavItem): string | null {
+    const digit = digitOf(item);
+    if (digit === null || !$characterKeys) return null;
+    return `${strokeText(goToLens.keys[0], $t)} ${$t(SEQUENCE_JOIN_KEY)} ${digit}`;
+  }
+
+  $effect(() =>
+    shortcutScope('global', {
+      'go-to-lens': (_event, digit) => {
+        const item = items[(digit ?? 0) - 1];
+        if (item) onnavigate?.(item.href);
+      },
+    }),
+  );
 </script>
 
-{#snippet link(item: NavItem)}
+{#snippet link(item: NavItem, describedby: string | undefined)}
   <a
     class={['rail__item', item.lens === activeLens && 'rail__item--active']}
     href={item.href}
     aria-current={item.lens === activeLens ? 'page' : undefined}
+    aria-describedby={describedby}
     data-testid={item.testId}
   >
     <Icon name={item.icon} size={20} />
@@ -40,16 +82,31 @@
 {/snippet}
 
 {#snippet entry(item: NavItem)}
+  {@const keys = keysOf(item)}
   <li>
-    {#if collapsed}
+    {#if collapsed && keys}
+      <!-- The name the drawing dropped and the keys of the entry; with the keys it is more than the name, a description. -->
+      <Tooltip text={`${$t(item.labelKey)}\n${keys}`} testId="rail-tip-{item.testId}">
+        {#snippet children(id)}
+          {@render link(item, id)}
+        {/snippet}
+      </Tooltip>
+    {:else if collapsed}
       <!-- The tooltip shows the eye the name the drawing dropped; it repeats the link's name, so it is no description. -->
       <Tooltip text={$t(item.labelKey)} repeatsName testId="rail-tip-{item.testId}">
         {#snippet children()}
-          {@render link(item)}
+          {@render link(item, undefined)}
+        {/snippet}
+      </Tooltip>
+    {:else if keys}
+      <!-- The keys of the entry describe the link its words name. -->
+      <Tooltip text={keys} fill testId="rail-keys-{item.testId}">
+        {#snippet children(id)}
+          {@render link(item, id)}
         {/snippet}
       </Tooltip>
     {:else}
-      {@render link(item)}
+      {@render link(item, undefined)}
     {/if}
   </li>
 {/snippet}

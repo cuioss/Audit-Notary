@@ -48,9 +48,12 @@
   >
     {#snippet actions()}
       {#if reason}
-        <Button disabledReason={reason} data-testid="new-scope">{$t('samm.new.scope.act')}</Button>
+        <Button disabledReason={reason} shortcut="create" data-testid="new-scope"
+          >{$t('samm.new.scope.act')}</Button
+        >
       {:else}
-        <Link href="/samm/new" look="primary" data-testid="new-scope">
+        <!-- The same act as the scope column's link: the create key follows either, both open the form of a new scope. -->
+        <Link href="/samm/new" look="primary" shortcut="create" data-testid="new-scope">
           {$t('samm.new.scope.act')}
         </Link>
       {/if}

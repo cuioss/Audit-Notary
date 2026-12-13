@@ -279,6 +279,12 @@ which the lint does not check.)
 - Navigation that is the screen's act is a `Link look="primary"`.
 - A step of a workflow acts on the saved document: with unsaved changes the sheet says so and offers "Save for everyone,
   then <step>"; a step is never sent over changes only the person has. The step that is the release reads "Release".
+- A new act is assessed against the keyboard table of `doc/concepts/visual-design.adoc` (_Keyboard_) before it lands. It
+  gets a key only through the registry, `web-app/src/lib/components/shortcuts.ts`: the binding is declared there with its
+  scope, and the act takes it by the `shortcut` prop of `Button` or `Link` (or its component mounts the scope), never by a
+  test of `event.key` of its own. The rules of the table hold: no combination the browser or the system keeps, a key without a
+  modifier or a sequence only where the general setting switches it off (WCAG 2.1 SC 2.1.4), and a disabled act only takes the
+  focus. The act then carries `aria-keyshortcuts` and names its key in its tooltip, and its row is added to the table.
 - Destructive acts live behind a confirmation. The two kinds keep their own words: *retire* (a catalog entry stays for
   what refers to it; German *stilllegen*) and *erase* (a person's entry is gone; German *löschen*). A row of a table
   offers such an act as a quiet button (`variant="ghost"`): the confirmation is the weight of the decision.
@@ -441,6 +447,8 @@ below, which is what this app adds, before you hand a change over.
       addition, never the only way.
 - [ ] The save act of a dialog that edits names its key in `aria-keyshortcuts` (`Meta+S Control+S`, set by `Dialog` on the
       act it is given), and the act stays a button the person can reach and click.
+- [ ] A new act was assessed against the keyboard table (§3 Acts): a key it takes is a binding of `shortcuts.ts` given by the
+      `shortcut` prop, the act carries `aria-keyshortcuts` and names the key in its tooltip, and the table has its row.
 - [ ] The accessible name contains the visible label (WCAG 2.5.3). A link whose visible text is an abbreviation gets
       the abbreviation out of the link, or into the start of its name.
 - [ ] A tooltip (§3 Tooltips) opens on hover and on keyboard focus, Escape closes it while the focus stays where it was,

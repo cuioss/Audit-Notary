@@ -192,6 +192,47 @@ describe('the entries of a catalog', () => {
     },
   );
 
+  it('follows New on the create key N with the right to administer, and names the key at the link', async () => {
+    await useProfile('catalog-admin');
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    const act = await screen.findByTestId('new-entry');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    act.addEventListener('click', clicks);
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(screen.getByTestId('new-entry-keys')).toHaveTextContent('N');
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('only moves the focus to New on N without the right, whose reason stands beside it', async () => {
+    await useProfile('workshop');
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    const act = await screen.findByTestId('new-entry');
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(act).toHaveFocus());
+    expect(act).toHaveAccessibleDescription(
+      expect.stringContaining('Changing the catalogs needs the right to administer them.'),
+    );
+  });
+
+  it('takes no create key while the focus is in the filter, where N is typed', async () => {
+    await useProfile('catalog-admin');
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    const act = await screen.findByTestId('new-entry');
+    await screen.findByTestId('entry-list');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    act.addEventListener('click', clicks);
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    screen.getByLabelText('Filter by name').dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
   it('says that a catalog is empty, and invites the first entry only to a person who may add it', async () => {
     await useProfile('empty');
     const admin = render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });

@@ -60,6 +60,11 @@
    * The kit's tooltip: a short text that explains its trigger, shown while the pointer rests on the trigger or the
    * keyboard focus stands on it.
    *
+   * Focus shows it only when it is keyboard focus: the focused element matches `:focus-visible` (Selectors Level 4,
+   * https://www.w3.org/TR/selectors-4/#the-focus-visible-pseudo), the heuristic by which the browser draws a focus ring
+   * for the keyboard and not for a click. A focus that a script sets after a click or a pointer (the first focus of a
+   * dialog opened by a click, on its close act) shows no tooltip, so the first Escape is the dialog's own.
+   *
    * It meets WCAG 2.1 SC 1.4.13 Content on Hover or Focus (https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus):
    * Escape dismisses it without moving the pointer or the focus; the pointer can move onto the tooltip without it
    * closing (a transparent bridge joins it to its trigger); it stays until pointer and focus have both left or the
@@ -94,6 +99,11 @@
      */
     followFocus?: boolean;
     /**
+     * Lets the wrapped trigger fill the width of its room, as an act that fills its column (`Button fill`) or an entry of
+     * a list (a rail entry) does without a tooltip. Off by default: the wrapper is as wide as its trigger.
+     */
+    fill?: boolean;
+    /**
      * The element a tooltip without `children` explains, or a getter of it, for an element bound after the tooltip is
      * drawn; such a tooltip shows as `open` says.
      */
@@ -114,6 +124,7 @@
     id = uniqueId('tooltip'),
     children,
     followFocus = false,
+    fill = false,
     anchor = null,
     open = false,
     onhover,
@@ -281,7 +292,7 @@
   {@render bubble()}
 {:else}
   <span
-    class="tooltip-trigger"
+    class={['tooltip-trigger', fill && 'tooltip-trigger--fill']}
     role="presentation"
     {@attach holdFocus}
     onpointerenter={() => {
@@ -291,8 +302,9 @@
       pointerIn = false;
       settle();
     }}
-    onfocusin={() => {
-      focusIn = true;
+    onfocusin={(event) => {
+      // Only keyboard focus shows the tooltip, as for the holder of `followFocus`.
+      focusIn = event.target instanceof Element && focusedByKeyboard(event.target);
     }}
     onfocusout={(event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
@@ -309,6 +321,17 @@
   .tooltip-trigger {
     display: inline-flex;
     max-inline-size: 100%;
+  }
+
+  /* A trigger that fills its room (`fill`): the wrapper takes the width and hands it to the trigger. */
+  .tooltip-trigger.tooltip-trigger--fill {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  .tooltip-trigger--fill > :global(:first-child) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
   }
 
   .tooltip {

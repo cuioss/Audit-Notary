@@ -11,6 +11,7 @@
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import IconButton from './IconButton.svelte';
+  import { activate, ariaKeyshortcuts, shortcutScope } from './shortcuts';
   import { uniqueId } from './uniqueId';
 
   /**
@@ -81,12 +82,6 @@
     children,
   }: Props = $props();
 
-  /**
-   * The keys of the save act in the notation of `aria-keyshortcuts`: the alternatives separated by a space, the modifiers
-   * named `Meta` and `Control` (WAI-ARIA 1.2, aria-keyshortcuts, https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts).
-   */
-  const SAVE_KEYS = 'Meta+S Control+S';
-
   const titleId = uniqueId('dialog-title');
   let element: HTMLDialogElement | undefined = $state();
   /** The live regions of the dialog: the page under it is inert, so what is announced while it is open is said here. */
@@ -125,10 +120,30 @@
     return act?.isConnected ? act : null;
   }
 
-  /** Marks the save act with its keys, so that assistive technology names them with the act. */
+  /**
+   * Marks the save act with its keys in the notation of `aria-keyshortcuts` the registry writes (`Meta+S Control+S`), so
+   * that assistive technology names them with the act.
+   */
   function markSaveAct() {
-    currentSaveAct()?.setAttribute('aria-keyshortcuts', SAVE_KEYS);
+    const keys = ariaKeyshortcuts('dialog-save');
+    if (keys) currentSaveAct()?.setAttribute('aria-keyshortcuts', keys);
   }
+
+  // The save key is the registry's dialog scope, bound to this dialog: it acts only for a key whose target lies in this
+  // dialog and in no dialog stacked inside it, ignores a key that composes a character in an input method, and cancels
+  // the browser's default of the key (saving the page) in every open dialog, with or without a save act. The help lists
+  // the key only where it acts: while this dialog is open and has a save act, an unavailable one included, as the key
+  // then gives it the focus.
+  $effect(() => {
+    const dialog = element;
+    if (!dialog) return;
+    return shortcutScope(
+      'dialog',
+      { 'dialog-save': runSaveAct },
+      dialog,
+      () => dialog.open && currentSaveAct() !== null,
+    );
+  });
 
   /** Closes the element; the `close` event it fires calls `handleClose`. */
   function closeElement() {
@@ -179,25 +194,11 @@
     return event.target instanceof Element && event.target.closest('dialog') === element;
   }
 
-  function isSaveKey(event: KeyboardEvent): boolean {
-    return (
-      (event.key === 's' || event.key === 'S') &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.altKey &&
-      !event.shiftKey
-    );
-  }
-
   function handleKeydown(event: KeyboardEvent) {
     // A key that composes a character in an input method belongs to the composition (MDN, Element: keydown event,
     // "keydown events with IME", https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event).
     if (event.isComposing || !isOwnKey(event)) return;
-    if (isSaveKey(event)) {
-      // Cancelling the keydown keeps the browser from taking its own default for the key, saving the page (MDN,
-      // Event: preventDefault(), https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault).
-      event.preventDefault();
-      runSaveAct();
-    } else if (
+    if (
       event.key === 'Escape' &&
       changed &&
       !event.defaultPrevented &&
@@ -219,12 +220,7 @@
   /** Runs the save act as activating it does, so its own checks run; an act that cannot be taken now takes the focus. */
   function runSaveAct() {
     const act = currentSaveAct();
-    if (!act) return;
-    const unavailable =
-      act.getAttribute('aria-disabled') === 'true' ||
-      (act instanceof HTMLButtonElement && act.disabled);
-    if (unavailable) void focusAfter(act);
-    else act.click();
+    if (act) activate(act);
   }
 
   /**

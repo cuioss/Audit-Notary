@@ -221,6 +221,31 @@ describe('a service', () => {
     expect(screen.queryByTestId('new-threat-model-link')).toBeNull();
   });
 
+  /** @returns the keydown of N, pressed on the page outside any field */
+  function pressN(): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    return event;
+  }
+
+  it('follows New threat model on the create key N, and names the key at the link', async () => {
+    await open('workshop', 'threat-models.service', { service: 'payment-api' });
+    await screen.findByTestId('model-checkout-flow');
+    const link = screen.getByTestId('new-threat-model-link');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', clicks);
+    expect(link).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(screen.getByTestId('new-threat-model-link-keys')).toHaveTextContent('N');
+    expect(pressN().defaultPrevented).toBe(true);
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no create key for a retired service, which offers no new model', async () => {
+    await open('workshop', 'threat-models.service', { service: 'ledger' });
+    await screen.findByTestId('service-retired');
+    expect(pressN().defaultPrevented).toBe(false);
+  });
+
   it('is the not-found view for a service that is in no catalog', async () => {
     await open('workshop', 'threat-models.service', { service: 'nowhere' });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
