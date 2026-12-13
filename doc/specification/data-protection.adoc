@@ -12,49 +12,86 @@ contract: https://github.com/cuioss/git-document-repository/blob/main/doc/specif
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-1[GDR-STORE-1: Repository Registry].
 
 [#AUN-DP-1]
-== AUN-DP-1: Repository Cut
+== AUN-DP-1: Repositories and Placement
 
-* The repository cut must be configurable; every repository declares exactly one confidentiality class and one
-  retention period (xref:configuration.adoc#AUN-CONF-2[AUN-CONF-2]).
-* The default configuration must contain `isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`,
-  `threat-models` and `directory`.
+* The repositories of an installation must be configurable; every repository declares exactly one confidentiality
+  class and one retention period (xref:configuration.adoc#AUN-CONF-2[AUN-CONF-2]).
+* Every content element, the configuration area, the organisation catalogs and `persons` must be placed by the
+  placement map in a repository and a path (xref:configuration.adoc#_placement[Configuration, Placement]).
+* The default configuration must contain two repositories: `persons`, with the personal data, and one repository for
+  everything else.
+* Identifying data must be placed with `persons` only: the person entries with their memberships and the tags set on a
+  person, the inbox and `erasures.yaml`. Everything else refers to a person by pseudonym (<<AUN-DP-5>>). The pseudonym
+  is personal data while `persons` can attribute it; it may appear outside `persons`
+  (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_what_is_personal_data[ADR-0008,
+  What Is Personal Data]).
 
 [cols="1,1,1,2"]
 |===
 |Alias |Confidentiality |Retention |Content
 
-|`isms-core` |`public-internal` |`unlimited` |ISMS documents
-|`isms-register` |`restricted` |`unlimited` |Risk register
-|`isms-incidents-<year>` |`strongly-restricted` |`P5Y` |Incident reports of one year
-|`samm-assessments` |`public-internal` |`unlimited` |SAMM
-|`threat-models` |`restricted` |`unlimited` |Threat models
-|`directory` |`public-internal` |`unlimited` |Catalogs, person entries under pseudonyms, records of erasures and of deleted repositories
+|`persons` |`restricted` |`unlimited` |Person entries under pseudonyms with their memberships and tags, the inbox,
+`erasures.yaml`; rotated on erasure
+|`content` |`restricted` |`unlimited` |The configuration area, the organisation catalogs with
+`repository-deletions.yaml`, and every content element
 |===
 
-The incident period of `P5Y` is a default; an organisation sets its own with its data protection officer. A kind
-names its repository in the `kinds.yaml` of its category. The application creates no repository on a Git server: the
-operator creates the remote repository of each year and a configuration administrator adds it to `repositories`
-(xref:configuration.adoc#AUN-CONF-2[AUN-CONF-2]) before the year's first report. How the one kind `incident`
-addresses a repository per year is an open question of
-xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data Protection and Repository Layout].
+The administrator decides how many repositories the installation has, and the configuration page states the
+consequence of each choice:
+
+* *One repository for everything.* The validation accepts it. `persons` is then not rotated, since a rotation would
+  rewrite the signed history of the documents
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7]): an
+  erasure removes the entry from the current state, and its earlier versions stay in the history (<<AUN-DP-3>>). The
+  configuration page and the erasure dialog say so.
+* *More repositories.* A content element or a document type placed in a repository of its own draws a confidentiality
+  or retention boundary at the level of Git, since the Git server grants read access per repository, never per path
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_per_confidentiality_and_retention_class[Data
+  Protection, Repositories per Confidentiality and Retention Class]).
+
+The default classes and retention periods are defaults; an organisation sets its own with its data protection officer.
+The application creates no repository on a Git server: the operator creates each remote repository and a configuration
+administrator adds it to `repositories` (xref:configuration.adoc#AUN-CONF-2[AUN-CONF-2]).
+
+Not built yet: the placement map and the default of two repositories
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]). Until they are, a
+kind names its repository in the `kinds.yaml` of its category, and the mock and the bootstrap use the repositories
+`isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`, `threat-models` and `directory`.
 
 [#AUN-DP-2]
-== AUN-DP-2: Cross-Repository References
+== AUN-DP-2: References
 
-* A save containing a reference to another repository's entry must be rejected when the target does not exist.
+* A save containing a reference to a document or a catalog entry must be rejected when the target does not exist.
+* A reference must name the content element, never the repository: `<element>/<type>/<id>`, nested by further
+  `/<type>/<id>` pairs only where one thing lives inside another, the first segment resolved through the placement map
+  (xref:configuration.adoc#_placement[Configuration, Placement]). A move or a rollover of an element keeps every
+  reference.
 
-Reference forms, as defined by the library: `<alias>:<kind>/<id>` for a document (`isms-register:risk/R-042`,
-`samm-assessments:assessment/<ulid>`), and `<catalog>:<id>` for a catalog entry (`service:payment-api`, `role:ciso`).
-The application uses the library's optional `#<fragment>` to name a part of the target document (a practice, a
-threat); the existence check applies to the document
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
+[cols="1,1"]
+|===
+|Target |Reference
+
+|A risk |`isms/risk/R-042`
+|A practice of a SAMM assessment |`samm/scope/<scope>/assessment/<ulid>/practice/sm`
+|A team of the catalogs |`catalogs/team/platform`
+|A person |`persons/person/p-…`
+|===
+
+The id segment of a document is the id its specification gives it, for a SAMM assessment its ULID
+(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]). _Depends on the library requirement R7; not built yet_
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
+One Form for Links and Addresses]). Until it is answered, the reference forms are the library's:
+`<alias>:<kind>/<id>` for a document (`isms-register:risk/R-042`, `samm-assessments:assessment/<ulid>`), and
+`<catalog>:<id>` for a catalog entry (`service:payment-api`, `role:ciso`). The application uses the library's optional
+`#<fragment>` to name a part of the target document (a practice, a threat); the existence check applies to the document
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
 
 Schema markers: every reference field carries the library's `"format": "gdr-link"`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]); a field holding a catalog reference carries in
 addition `"x-catalog": "<catalog>"`, naming the catalog its target must belong to (for example
 `"x-catalog": "service"`). There is no other reference marker. On save every reference field is resolved, a document
 reference against the index and a catalog reference against the catalog; an unresolved reference is a field error
-`REFERENCE_NOT_FOUND`. A reference into a repository the user may not read is reported as not found.
+`REFERENCE_NOT_FOUND`. A reference into a content element the user may not read is reported as not found.
 
 [#AUN-DP-3]
 == AUN-DP-3: Erasure
@@ -84,17 +121,80 @@ type `managed-by-source` and names no person.
   repository and exclude it from the periodic fetch (xref:configuration.adoc#AUN-CONF-2[AUN-CONF-2]), also after a
   restart, until a configuration administrator removes it from the configuration; the remote repository and backup
   copies are deleted by the operator.
+* Retention must stay per repository; yearly deletion of an element's documents must be reached by the rollover of its
+  placement entry, never by a retention per document or per path.
 
-A daily job computes `end = created + retention` (for `isms-incidents-<year>`: 31 December of the year + retention)
-and lists expired repositories in the *Due* lens. A confirmed deletion is a commit that appends the alias and the date
-to `repository-deletions.yaml` in the `directory` repository; this record keeps the repository excluded after a
-restart, and the next checkpoint anchors it when an anchor provider is active. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
+A daily job computes `end = start + retention` and lists expired repositories in the *Due* lens, each with `start`, the
+basis that gave it and the documents it holds. `start` is the last day any new document could be written there, so that
+the retention period of no document ends before it is due: the latest of the repository's creation (or the end of the
+year its name carries) and the end of every placement that named it. A placement ends on the day before the `from` date
+of the entry that replaces it (a rollover), and, for an entry that a move changes to name another repository or path, on
+the day the application applied a configuration that holds the changed entry, which it records for every such
+application: a reapplication after a rollback of the application is another one, and the latest of these days counts,
+since documents may have been written to the old place in between
+(xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]); not the day of the commit, since a configuration that was pushed takes
+effect only after it is fetched, verified and validated, and until then the old entry still receives new documents.
+Several elements may have lain in one repository, and a repository may have seen both a rollover and a move: every end
+counts and the latest gives `start`. The basis the list reports is the one that gave that date (`YEAR_END`, `CREATION`, `ROLLOVER` or `MOVE`). An
+expired repository is listed only when no placement entry names it any longer, whether the entry is in force or takes
+effect from a later date, and this holds for every repository, one an element rolled over from and one that never
+rolled over alike: while the configuration area, the organisation catalogs, `persons` or an element is still placed in
+it, or a later entry places one there, it is not listed, since a confirmed deletion would remove them too, or would
+leave the later entry without its repository. A repository that is still placed when its retention ends is therefore
+listed from the day the last entry that names it is gone, by a move or a rollover, and not before. A
+confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
+the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Placement]); this record keeps the
+repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active. The deletion
+does not rely on the list: when it commits, the application checks again that no placement entry, in force or from a
+later date, names the repository, and refuses the deletion otherwise, so that a change of the map between the listing
+and the confirmation cannot remove a repository that holds an element. The deletion, the save of a configuration and the
+validation and application of a configuration that a configuration administrator pushed run one at a time, under one lock
+of the application (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), so that neither can commit or apply a placement
+that names the repository after the deletion has checked. After the deletion the alias stays in
+`repositories` and the repository is no longer served, so configuration validation refuses every placement entry that
+names it, in force or from a later date (xref:configuration.adoc#_validation[Configuration, Validation]); otherwise a
+later entry could place an element in a repository that is gone.
+
+*The rollover.* A placement entry may name a further repository and path from a date on: new documents of the element
+are written to the entry in force on the day of their creation, and the earlier ones stay where they are, stay
+readable and keep their references (<<AUN-DP-2>>). The application's index records the repository that holds each
+document. The `catalogs` entry has no `from` date, so that the record of deleted repositories has one place and one
+commit at a time (_The placement history_, below). The rollover does not repeat by itself: the operator creates each new repository and a configuration
+administrator adds the entry. The entry that the new one replaces is no longer in force and does not count as naming
+its repository (<<AUN-DP-4>>); it is called superseded once the `from` date of the entry that replaced it has been
+reached, and it stays in the map, because the day before that `from` date is the end of its placement.
+
+*The placement history.* The dates that give `start` come from the entries and from the days the application applied a
+configuration, so a configuration must not change them while the repository exists. On save and on apply, validation compares the
+configuration with the applied one (xref:configuration.adoc#_validation[Configuration, Validation]). For every entry
+that is superseded in the applied configuration and whose repository exists, that is, whose alias is not in
+`repository-deletions.yaml`, it refuses to remove the entry or the entry that replaced it, to change the entry in any
+way, to change the `from` date of the entry that replaced it, and to put another entry between the two. The
+repository and the path of the entry that replaced it may change by a move. It also refuses a `from` date, new or
+changed, that has been reached on the day of the check: a rollover is entered ahead of its date, so that no entry is
+inserted into the past. It refuses as well a `from` date on the `catalogs` entry, which has none, and any
+change of the repository or the path of the `catalogs` entry, or of the `remote` of the repository entry that its alias
+names, once the placement map is applied: the placement of the catalogs is fixed, so that the record of deleted repositories has one place and one commit at a time. A move of the
+catalogs is not a supported change; it is an open point of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_open_points[ADR-0008, Open Points]. For
+rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and
+C while B exists, so the entry of B stays while either exists; a repository that several elements used keeps the
+entries of all of them. When a repository is deleted, the pair that it holds is released, and a configuration
+administrator removes the entry once no other pair of an existing repository holds it. An organisation that wants
+yearly deletion of its incident reports rolls them over each year and deletes the old repository when its retention
+period ends. _Depends on the library requirement R7; not built
+yet_ (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008,
+The Rollover]); until it is built, the record of deletions lies in the `directory` repository, and the first placement
+map is refused unless the record at the place of its `catalogs` entry already holds every alias with its date, each
+with the same date, that the record in `directory` holds; the carry-over of the record and of the catalog files is an
+open point of ADR-0008. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
 name the deletion of the remote repository and require backup expiry to match the period.
 
 Provisionally (decided with the operations, xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an
 expired repository is an item of the kind `expired` in the lens *Due*, its deletion is the confirmed request `POST
 /api/v1/repositories/<alias>/deletion`, which asks for the step-up when it is enabled and refuses a repository whose retention has
-not ended; the entry stays in the configuration, marked deleted, until a configuration administrator removes it.
+not ended or that a placement entry still names; the entry stays in the configuration, marked deleted, until a
+configuration administrator removes it.
 
 [#AUN-DP-5]
 == AUN-DP-5: No Personal Details in Documents

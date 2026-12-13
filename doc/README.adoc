@@ -44,8 +44,8 @@ In reading order:
 . xref:concepts/service-catalog.adoc[Service Catalog] -- services, protection needs, alignment with Backstage
 . xref:concepts/authentication-and-identity.adoc[Authentication and Identity] -- login through Token Sheriff, claims,
   first login, rights, the Git credential, step-up
-. xref:concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout] -- repository cut,
-  personal data per category, person directory, erasure, what is agreed with the DPO
+. xref:concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout] -- the placement map
+  and the two default repositories, personal data per category, person directory, erasure, what is agreed with the DPO
 . xref:concepts/application-architecture.adoc[Application Architecture] -- shape, technology at a glance, modules,
   configuration, run-time state, native image, testing
 . xref:concepts/web-app.adoc[Web App] -- what is taken from `pm-web-app`, structure, what differs, page security
@@ -88,8 +88,8 @@ layout and commands in its own `README.adoc`.
 
 |xref:specification/configuration.adoc[Configuration]
 |`AUN-CONF`
-|Service-level settings, the configuration repository and `audit-notary.yaml`, validation, applying and changing the
-configuration, repositories and refresh
+|Service-level settings, the configuration area and `audit-notary.yaml`, the placement map, validation, applying and
+changing the configuration, the frozen repository, repositories and refresh
 
 |xref:specification/deployment.adoc[Deployment]
 |`AUN-OPS`
@@ -134,7 +134,7 @@ decisions of every area, numbered, with the questions for the owner
 
 |xref:specification/data-protection.adoc[Data Protection]
 |`AUN-DP`
-|Repository cut, references, erasure, retention, personal details, read-access events
+|Repositories and placement, references, erasure, retention and the rollover, personal details, read-access events
 
 |xref:specification/testing.adoc[Testing]
 |`AUN-TEST`, `AUN-NFR`
@@ -177,6 +177,11 @@ service-level
 |Code holds what the logic relies on; the configuration holds the complete structure, with no hidden default; extends
 ADR-0006
 |Accepted
+
+|xref:adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
+|Audit Notary places its data by a map the administrator controls: two repositories by default, rights per content
+element, references that name the element; amends ADR-0006 and ADR-0007
+|Proposed
 |===
 
 [#_development]

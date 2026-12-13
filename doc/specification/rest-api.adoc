@@ -73,7 +73,15 @@ Every request can end with these outcomes (xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9
 |`404`
 |`NOT_FOUND`
 |The addressed object does not exist, or the user may not read it (PROVISIONAL: xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]
-reports a reference into a repository the user may not read as not found; the form kit's requests use the outcome)
+reports a reference into a content element the user may not read as not found; the form kit's requests use the outcome)
+
+|`409`
+|`REPOSITORY_FROZEN`
+|PROVISIONAL: a write to an element placed in a repository that a configuration administrator's signed commit froze
+because its tree outside the configuration area's path differs from the last valid commit's, the configuration editor's
+save included; nothing is written and a draft stays. Not built yet: depends on the
+library requirement R6 (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository],
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008])
 
 |`422`
 |`VALIDATION`
@@ -139,7 +147,7 @@ lenses of the rail, `categories` for the documents of the generic lens (<<_the_d
 deadline of an incident (<<_incident_deadlines>>) has the member `deadline` `{"rule", "status"}` (PROVISIONAL). The item of
 the review of a released ISMS document or risk (<<_isms_due>>) is `kind` `review`, lens `isms` (PROVISIONAL). The item of a
 repository whose retention has ended (<<_expired_repositories>>) is `kind` `expired`, lens `settings`, with `address` `null` and
-the members `repository`, `retention`, `basis` and `startedOn`; only a user with `administer-catalogs` on `directory` gets it
+the members `repository`, `retention`, `basis` and `startedOn`; only a user with `administer-catalogs` on `directory` (on `catalogs` once ADR-0008 is built) gets it
 (PROVISIONAL)
 |none
 |xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
@@ -420,7 +428,10 @@ renderer cannot run (the form then shows no preview and goes on); a user without
 |`{"references": [{"ref", "found", "title", "address", "retired"}]}`, one entry per `ref`, in the order asked. For a
 reference that resolves: `found` `true`, the `title` of the target (the name of a catalog entry), its canonical
 `address` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]) or `null` when the target has none, `retired` `true` for a retired catalog entry. For one that
-does not, or that points into a repository the user may not read: `found` `false` and `title`, `address` `null`
+does not, or that points into a content element the user may not read (also when the repository holds another element
+the user may read): `found` `false`, `title` and `address` `null`, `retired` `false`, so that the answer does not show the
+status of a target the user may not read. A reference the user may read keeps its result in
+the same batch
 |`422 VALIDATION` with the pointer `/ref` and the code `REQUIRED` for no `ref` or `TOO_MANY` for more than 50
 |xref:data-protection.adoc#AUN-DP-2[AUN-DP-2],
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
@@ -1198,7 +1209,7 @@ method, path, bodies and the codes `PROVISIONAL`
 also after a restart; it stays in the configuration until a configuration administrator removes it
 (<<_expired_repositories>>)
 |`409 NOT_EXPIRED` with `endsOn`; `404 NOT_FOUND` for an alias that is not served or was deleted; `STEP_UP_REQUIRED`;
-`INVALID_CREDENTIALS`; `403 FORBIDDEN` without `administer-catalogs` on `directory`; `REJECTED`; `GIT_UNAVAILABLE`
+`INVALID_CREDENTIALS`; `403 FORBIDDEN` without `administer-catalogs` on `directory` (on `catalogs` once ADR-0008 is built); `REJECTED`; `GIT_UNAVAILABLE`
 |xref:data-protection.adoc#AUN-DP-4[AUN-DP-4], xref:../use-cases/10-operations.adoc#UC-OPS-4[UC-OPS-4]
 |`SPECIFIED` for the effects (record, removal, no longer served); the request, its body and the step-up `PROVISIONAL`
 |===
@@ -3981,8 +3992,9 @@ an `open` stage; `[]` for the others
 ----
 
 `open` counts the incidents that are not released, `withMissedDeadline` those with a deadline `MISSED` at the time of the
-list (in a released one, at its release, <<_incident_deadlines>>). `retentionEnd` is 31 December of the year plus the retention
-of the repository (`P5Y` by default, AUN-DP-1, AUN-DP-4). The years are those of the repositories the user may read,
+list (in a released one, at its release, <<_incident_deadlines>>). `retentionEnd` is the `start` of the repository
+(31 December of the year, or a later date that a rollover or a move gave, AUN-DP-4) plus its retention (`P5Y` by
+default, AUN-DP-1), the day that `due` of the Due item names (<<_expired_repositories>>). The years are those of the repositories the user may read,
 `isms-incidents-<year>` with a year of four digits, newest first. `"years": []` is an installation without an incident
 repository (the empty state tells the person to ask for it, UC-OPS-2). When no year is `current`, the repository of the
 year of today is not configured: the lens shows the older years and says so, and offers no *New incident*; the web app
@@ -5333,7 +5345,7 @@ rights and the form of the configuration. Every body is PROVISIONAL unless a row
 
 * *Which right permits what.* A configuration administrator may change everything in the repository (AUN-CONF-5), so
   `administer-configuration` permits every request of this section but the deletion of a repository, which needs
-  `administer-catalogs` on `directory` (AUN-DP-4). `administer-categories` permits the requests on categories and none on the
+  `administer-catalogs` on `directory` (on `catalogs` once ADR-0008 is built; AUN-DP-4). `administer-categories` permits the requests on categories and none on the
   configuration. A request without its right answers `403 FORBIDDEN`.
 
 * *The path `/api/v1/admin/`.* The administration is apart from the reads that every user makes: `GET /api/v1/categories`
@@ -6164,10 +6176,17 @@ retention ended:
   "repository": "isms-incidents-2018", "retention": "P7Y", "basis": "YEAR_END", "startedOn": "2018-12-31" }
 ----
 
-`basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year) and `CREATION` for another repository
-(`startedOn` the day it was created); `end = startedOn + retention`. `address` is `null`: the item has no page, it opens a
-dialog on the start page. The user needs `administer-catalogs` on `directory`; a repository with `retention: unlimited` is never
-listed. The daily job of AUN-DP-4 is the server's.
+`basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year), `ROLLOVER` for a repository that an
+element rolled over from (`startedOn` the date of the rollover, the last day a new document could be written there; PROVISIONAL,
+not built yet: depends on the library requirement R7, AUN-DP-4), `MOVE` for a repository that the last move of an element left
+(`startedOn` the day of the move, PROVISIONAL, not built yet) and `CREATION` for another repository (`startedOn` the day it
+was created); `end = startedOn + retention`. Where more than one date applies to a repository, such as `YEAR_END` and
+`ROLLOVER` for `isms-incidents-2026` when an element also rolled over from it after the end of 2026, `startedOn` is the
+latest of them and `basis` names the one that gave it (AUN-DP-4). `address` is `null`: the item has no page, it opens a
+dialog on the start page. The user needs `administer-catalogs` on `directory`, the right of the bootstrap and the mock; with the
+placement map built it is `administer-catalogs` on the element `catalogs`, the one place the placement model grants it
+(xref:configuration.adoc#_validation[Configuration, Validation]); a repository with `retention: unlimited` is never
+listed, and neither is a repository that a placement entry, in force or from a later date, still names (AUN-DP-4). The daily job of AUN-DP-4 is the server's.
 
 `POST /api/v1/repositories/isms-incidents-2018/deletion` is the confirmed deletion. The web app asks first, in a dialog that
 names the repository, says that its documents leave the application, and that the remote repository and the backups are the
@@ -6179,13 +6198,22 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 { "outcome": "DELETED", "alias": "isms-incidents-2018", "deletedOn": "2026-11-26", "record": "repository-deletions.yaml" }
 ----
 
-* The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository (a commit, anchored at the
-  next checkpoint when an anchor provider is active); the local repository is removed and the repository is no longer served
+* The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository, the interim location until
+  the placement map is built, and the first placement map is refused unless the record at the place of its `catalogs` entry
+  already holds every alias, with its date, that the record in `directory` holds; its target is the path of the
+  organisation catalogs' entry, `catalogs`. The offline check of `--validate-config` reads a record at that path only
+  when `catalogs` is in the repository of the configuration area; when it is in another repository, the offline check
+  skips the rule on a deleted alias with one `WARN` and reads no record
+  (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4], xref:configuration.adoc#_validation[Configuration, Validation]) (a commit,
+  anchored at the next checkpoint when an anchor provider is active); the local repository is removed and the repository is no longer served
   or fetched, also after a restart. The configuration still lists it, as `DELETED` in <<_configuration_read>>, until a
   configuration administrator removes the entry (UC-OPS-4, UC-OPS-6); the Due list no longer holds the item.
 
 * `409 NOT_EXPIRED` `{"outcome": "NOT_EXPIRED", "endsOn": "2026-12-31"}` for a repository whose retention has not ended (the
-  server does not rely on the list); `404 NOT_FOUND` for an alias that is not served or was deleted.
+  server does not rely on the list); `409 STILL_PLACED` `{"outcome": "STILL_PLACED"}` (PROVISIONAL) for a repository that
+  a placement entry, in force or from a later date, still names: the check is made again when the deletion commits, under
+  the lock that a save of the configuration takes as well, so that a configuration never names a deleted repository
+  (AUN-DP-4, xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]); `404 NOT_FOUND` for an alias that is not served or was deleted.
 
 * The deletion of the remote and of the backups is the operator's (UC-OPS-4); no request.
 
@@ -7978,7 +8006,7 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   row of the configuration may name `configuration` only with `administer-categories` (AUN-AUTH-2 said "not bound to a
   repository"); `administer-configuration` stays out of `rights` and comes from the service-level groups. A configuration
   administrator may do whatever a category administrator may (AUN-CONF-5: "permit every change"); a category administrator
-  reads and changes no configuration. The deletion of a repository is `administer-catalogs` on `directory` (AUN-DP-4) and no
+  reads and changes no configuration. The deletion of a repository is `administer-catalogs` on `directory` (on `catalogs` once ADR-0008 is built; AUN-DP-4) and no
   right of the other two.
 
 . *The administration is under `/api/v1/admin/`;* `GET /api/v1/categories` (the categories the documents lens shows, which its row
@@ -8082,8 +8110,8 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   may read a repository of the category and to the administrators, so that an open form reads its schema again.
 
 . *An expired repository is a Due item of the kind `expired`,* with the lens `settings`, `address` `null` and the members
-  `repository`, `retention`, `basis` (`YEAR_END`, `CREATION`) and `startedOn`; `due` is the day the retention ended. It is shown to
-  a user with `administer-catalogs` on `directory` only (AUN-DP-4). The item opens a dialog on the start page, not a page.
+  `repository`, `retention`, `basis` (`YEAR_END`, `CREATION`, and `ROLLOVER` and `MOVE` once the rollover and the move are built) and `startedOn`; `due` is the day the retention ended. It is shown to
+  a user with `administer-catalogs` on `directory` only (on `catalogs` once ADR-0008 is built; AUN-DP-4). The item opens a dialog on the start page, not a page.
 
 . *The deletion is a confirmed request that asks the step-up.* `POST /api/v1/repositories/{alias}/deletion` writes the record and
   removes the local copy; the dialog names the repository, says that its documents leave the application and that the remote

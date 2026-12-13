@@ -17,16 +17,24 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 == AUN-DIR-1: Person Directory
 
 * The person directory provider must be configurable; the default must be `git`, with the person entries in the
-  `directory` repository or in another configured repository.
-* Boot validation must refuse a persons' repository that is not configured in `repositories`.
+  repository that the `persons` entry of the placement map names
+  (xref:configuration.adoc#_placement[Configuration, Placement]), by default `persons`.
+* The validation must refuse a `persons` entry naming a repository that is not configured in `repositories`.
+* The repository of `persons` must hold the person entries with their memberships and the tags set on a person, the
+  inbox and `erasures.yaml`, in the library's layout; the catalogs are not placed there (<<AUN-DIR-4>>,
+  xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
+
+Not built yet: the `persons` entry of the placement map (ADR-0008), and the person directory's configuration. The
+bootstrap's configuration loader reads no `directory` section and no person provider, so `directory.persons.repository`
+and its default are not applied by any code.
 
 [cols="1,2"]
 |===
 |`directory.persons.provider` |Behaviour
 
 |`git` (default)
-|Entries `persons/<pseudonym>.yaml` in the repository named by `directory.persons.repository` (default `directory`),
-saved on `main` and signed like every commit; first login and own-entry changes as below
+|Entries `persons/<pseudonym>.yaml` in the repository of `persons`, saved on `main` and signed like every commit; first
+login and own-entry changes as below
 
 |the id of a provider for the organisation's own source
 |Names and memberships from that source; no first-login form; erasure in that source
@@ -53,7 +61,7 @@ saved on `main` and signed like every commit; first login and own-entry changes 
   every `/api/v1` request outside the allow-list below with `FIRST_LOGIN_REQUIRED`, until the entry is saved. A
   pseudonym is kept only once the entry is saved; a user who leaves the form unsaved gets a new one at the next login.
 . `GET /api/v1/directory/me` returns the prefill: `name` from the token, `team` candidates from the groups.
-. The form shows the text that `web.information-text` names in the configuration repository
+. The form shows the text that `web.information-text` names in the configuration area
   (xref:configuration.adoc#_audit_notary_yaml[Configuration, audit-notary.yaml]).
 . `PUT /api/v1/directory/me` validates team and role against the catalogs. For a user with a mapped right, without
   the field `binding` and with binding candidates, it saves nothing and answers `BINDING_CANDIDATES` with their
@@ -87,8 +95,18 @@ confirmation date.
 
 The three catalogs are declared to the library's catalog mechanism as resources of the `categories` module, each with
 its file and schema: `catalog/services/<id>.yaml` (one file per entry), `catalog/systems.yaml` and
-`catalog/external.yaml` (lists), all in the `directory` repository. `PUT /api/v1/catalogs/{catalog}/{id}` requires
-`administer-catalogs`; `DELETE` is not offered; retiring sets `retired: true`.
+`catalog/external.yaml` (lists), all under the path of the organisation catalogs' entry of the placement map
+(`catalogs`, xref:configuration.adoc#_placement[Configuration, Placement]), by default in the repository beside the
+configuration area and the documents; the library's catalogs of roles and teams lie there too. The catalogs hold no
+personal data and by default are not placed with `persons` (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]); an
+installation that keeps everything in one repository places them at a path that overlaps neither the person entries nor
+another entry (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_default_and_the_administrators_choice[ADR-0008,
+The Default and the Administrator's Choice]).
+`PUT /api/v1/catalogs/{catalog}/{id}` requires `administer-catalogs` on the element `catalogs`; `DELETE` is not
+offered; retiring sets `retired: true`.
+
+Not built yet: the organisation catalogs' entry and the right on `catalogs` (ADR-0008). The bootstrap has no catalog
+placement; the mock answers the catalog requests from the fixture data of its catalogs, not from a repository.
 
 [#AUN-DIR-5]
 == AUN-DIR-5: Service Catalog
