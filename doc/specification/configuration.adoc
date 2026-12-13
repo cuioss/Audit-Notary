@@ -273,7 +273,10 @@ the `catalogs` entry, and a checkout holds only the repository of the configurat
 that repository, the rule runs on the file of the checkout, a missing file being an empty record. When `catalogs` is
 placed in another repository, the offline run skips this one rule and logs one `WARN` record that names it; the skip is
 no violation and does not change the exit code. The offline run is therefore a check that can pass a placement the
-server refuses: the server applies every rule, this one included, before it applies or saves a configuration.
+server refuses: the server applies every rule, this one included, before it applies or saves a configuration. On the
+server a missing `repository-deletions.yaml` is an empty record as well, because it holds the confirmed deletions
+and none has happened yet; a file that cannot be read or parsed makes the server refuse the save or the apply with a violation that names
+the file.
 
 The second is the rule on the placement history, stated once in the paragraph _The placement history_ of
 xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]. It compares a configuration with the one that is
