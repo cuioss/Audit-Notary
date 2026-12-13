@@ -2165,3 +2165,69 @@ Prepared 2026-12-06 (the `cleanup` pass after the lessons sweep), so that the cl
 > ↪ Archived to history.md § "The Maven Build run of #124 is red — PLAN-22 (retired 2026-12-08)" — the red `deploy-snapshot` of `9f5eabe` was a Maven Central 429; Maven Build `48135093508` on `5913f1a` is green including `deploy-snapshot`
 > ↪ Archived to history.md § "The shell tests have no CI job — PLAN-20 (routed to ui-extensibility 2026-12-13)" — routed to the epic ui-extensibility as inbox message `quality-improvements-016.md`; this epic no longer owns it
 <!-- end-condense-generation: 3 -->
+
+## Freeze — epic closed 2026-12-13
+
+Written by `close` after the ledger was landed (#151, `e8858ab`) and `cleanup restart-check` read `ready` (6 of 6). `epic.md` stays on disk as it stands; the full narrative is the generation blocks above (the last one is `history.md:1647-2167`).
+
+### The vision as pursued
+
+A standing quality-improvement epic for Audit Notary, first sourced from the UI audit of 2026-11-29 (124 findings, 19 design questions). Delivered through three workstreams (WS-01 foundations, WS-02 views, WS-03 build-duration): the shared kit and logic modules, the views, validation timing, build, unit-test and end-to-end duration work, the kit-API sweep, the screenshot critique, the documentation consolidation, the default end-to-end target on every push, the phone pass under touch, the development start and stop scripts, and the residue fixes of the last landings. The vision is in generation 3 of this file (`## Vision`).
+
+### Terminal queue state (rendered by `resume-summary` at the close)
+
+```text
+**Phase**: orchestrating (set to closed by this verb)
+**Inbox (derived)**: 0 queued, 188 archived
+**Archived**: 23 rows in queue/archive/, 23 files in plans/archive/ and 3 charters in workstreams/archive/
+**Queue** (staged, in order):
+- (empty)
+
+| # | Plan | Workstream | Status | Surface (expected) | Lane |
+|---|------|------------|--------|--------------------|------|
+| — | (empty) | — | — | — | — |
+```
+
+### Queue outcome per plan (read from `queue/archive/`, 23 rows, one snapshot)
+
+Shipped: 21. Closed unshipped: 2. Parked: 0.
+
+| Plan | Slug | Workstream | Status | PR | Landing |
+|------|------|------------|--------|----|---------|
+| PLAN-01 | shared-kit | WS-01 | shipped | 87 | landings/PLAN-01.md |
+| PLAN-02 | logic-modules | WS-01 | shipped | 81 | landings/PLAN-02.md |
+| PLAN-03 | views-documents-directory | WS-02 | shipped | 94 | landings/PLAN-03.md |
+| PLAN-04 | views-samm-incidents-threats | WS-02 | shipped | 98 | landings/PLAN-04.md |
+| PLAN-05 | validation-timing | WS-01 | shipped | 93 | landings/PLAN-05.md |
+| PLAN-06 | build-pipeline-duration | WS-03 | shipped | 73 | landings/PLAN-06.md |
+| PLAN-07 | unit-test-duration | WS-03 | superseded | — | — |
+| PLAN-08 | e2e-duration | WS-03 | shipped | 78 | landings/PLAN-08.md |
+| PLAN-09 | slow-tests-under-load | WS-03 | shipped | 79 | landings/PLAN-09.md |
+| PLAN-10 | rights-test-under-load | WS-03 | shipped | 88 | landings/PLAN-10.md |
+| PLAN-11 | residue-collector | WS-01 | shipped | 101 | landings/PLAN-11.md |
+| PLAN-12 | kit-api-sweep | WS-01 | shipped | 112 | landings/PLAN-12.md |
+| PLAN-13 | screenshot-critique | WS-01 | shipped | 113 | landings/PLAN-13.md |
+| PLAN-14 | functional-docs | WS-01 | shipped | 111 | landings/PLAN-14.md |
+| PLAN-15 | docs-consolidation | WS-01 | shipped | 115 | landings/PLAN-15.md |
+| PLAN-16 | e2e-default-on-push | WS-01 | shipped | 117 | landings/PLAN-16.md |
+| PLAN-17 | sweep-phone-touch | WS-01 | shipped | 118 | landings/PLAN-17.md |
+| PLAN-18 | vitest-slow-tests | WS-01 | shipped | 116 | landings/PLAN-18.md |
+| PLAN-19 | docs-corrections | WS-01 | retired | — | — |
+| PLAN-20 | dev-start-stop | WS-01 | shipped | 121 | landings/PLAN-20.md |
+| PLAN-21 | dev-scripts-fixes | WS-01 | shipped | 123 | landings/PLAN-21.md |
+| PLAN-22 | docs-and-config-fold | WS-01 | shipped | 124 | landings/PLAN-22.md |
+| PLAN-23 | residue-fixes | WS-01 | shipped | 125 | landings/PLAN-23.md |
+
+PLAN-07 `superseded` by PLAN-06 deliverable 6; PLAN-19 `retired`, staged on a misreading of the operator's word and never launched (spec `plans/archive/PLAN-19-docs-corrections.md`).
+
+### The decision record
+
+The curated record is `## Decisions` in generation 3 (`history.md:1703-2090`), verbatim, with the 2026-12-13 entry of this close preparation at its top; the authoritative append-only record is `logs/decision.log`.
+
+### Unresolved defects and watches — carried forward as leads
+
+None are open in this epic. On 2026-12-13 every open Open Defect, Watch and operator question was routed to the epic `ui-extensibility` as inbox messages `quality-improvements-001` to `-017` (stream closed by `-018`), each carrying the entry verbatim; the entries sit verbatim in this file under the headings marked `(routed to ui-extensibility 2026-12-13)`. One Watch (the phone pass does not assert the coarse pointer) was retired on a positive account (#125). Carried leads: 17 routed items, 1 retired item.
+
+### Closing rationale
+
+Every accepted finding of the first source shipped or was decided, every plan is terminal and archived, the queue holds no live row, no plan is running, the inbox is empty, and the ledger worktree is landed and clean. What remained open went to `ui-extensibility`, which owns it from now on. The 80 KB knob on `epic.md` was not met (`## Decisions`, about 110 KB, is kept verbatim by rule); closing freezes it as it stands. The `lessons` sweep owed to plan-marshall was not run here (the operator's act) and is carried in message `-017`.

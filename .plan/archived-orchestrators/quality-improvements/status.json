@@ -1,7 +1,7 @@
 {
   "kind": "orchestrator",
   "title": "Quality improvements",
-  "phase": "orchestrating",
+  "phase": "closed",
   "workstreams": [
     {
       "id": "WS-01",
