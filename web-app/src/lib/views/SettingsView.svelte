@@ -1,6 +1,9 @@
 <script lang="ts">
   import ChoiceGroup from '../components/ChoiceGroup.svelte';
   import Link from '../components/Link.svelte';
+  import Toggle from '../components/Toggle.svelte';
+  import { characterKeys, keyHints, setCharacterKeys, setKeyHints } from '../components/shortcuts';
+  import { uniqueId } from '../components/uniqueId';
   import { canConfigure, configurationAddress } from '../configuration/model';
   import { PROFILE_ADDRESS } from '../directory/directory';
   import { currentLocale, isLocale, setLocale, t } from '../i18n';
@@ -19,7 +22,13 @@
    * Settings of this browser: theme and language, and the way to the own directory entry (AUN-DIR-3), which has its own
    * page, `/settings/profile`. A person who administers the configuration also finds the way to it, `/settings/configuration`.
    * The theme control shows the stored choice: a theme chosen in another tab moves it as well.
+   *
+   * The keyboard section holds two general settings of the shortcut registry (`shortcuts.ts`): the switch that turns the
+   * single-key shortcuts off (WCAG 2.1 success criterion 2.1.4, https://www.w3.org/TR/WCAG21/#character-key-shortcuts)
+   * and the switch of the key hints, which the practice sheet's margin writes as well.
    */
+  const characterKeysNoteId = uniqueId('settings-character-keys');
+  const keyHintsNoteId = uniqueId('settings-key-hints');
   let theme: ThemeChoice = $state(readThemeChoice());
 
   $effect(() =>
@@ -66,6 +75,31 @@
       ]}
     />
   </section>
+  <section class="settings__section" data-testid="settings-keyboard-section">
+    <h2 class="settings__heading">{$t('settings.keyboard')}</h2>
+    <div class="settings__switch">
+      <Toggle
+        label={$t('settings.keyboard.character-keys')}
+        checked={$characterKeys}
+        onchange={setCharacterKeys}
+        describedby={characterKeysNoteId}
+        testId="settings-character-keys"
+      />
+      <p class="settings__note" id={characterKeysNoteId}>
+        {$t('settings.keyboard.character-keys.body')}
+      </p>
+    </div>
+    <div class="settings__switch">
+      <Toggle
+        label={$t('settings.keyboard.key-hints')}
+        checked={$keyHints}
+        onchange={setKeyHints}
+        describedby={keyHintsNoteId}
+        testId="settings-key-hints"
+      />
+      <p class="settings__note" id={keyHintsNoteId}>{$t('settings.keyboard.key-hints.body')}</p>
+    </div>
+  </section>
   <section class="settings__section">
     <h2 class="settings__heading">{$t('settings.profile')}</h2>
     <p class="settings__note">{$t('settings.profile.body')}</p>
@@ -97,6 +131,13 @@
 
   .settings__heading {
     font-size: var(--text-lg);
+  }
+
+  .settings__switch {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
   }
 
   .settings__note {

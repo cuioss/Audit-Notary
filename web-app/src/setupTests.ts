@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { beforeEach, vi } from 'vitest';
+import { reloadCharacterKeys, reloadKeyHints } from './lib/components/shortcuts';
 import { currentLocale, messagesStore } from './lib/i18n';
 import { loadMessages } from './test/catalogue-fixture';
 
@@ -77,6 +78,9 @@ const english = loadMessages('en');
 
 beforeEach(() => {
   storage.clear();
+  // The keyboard settings are stores read from the storage once; they follow the cleared storage in every test.
+  reloadCharacterKeys();
+  reloadKeyHints();
   currentLocale.set('en');
   messagesStore.set(english);
   vi.restoreAllMocks();

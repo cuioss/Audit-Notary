@@ -291,24 +291,53 @@ export function strokeParts(stroke: Stroke, apple = isApplePlatform()): KeyPart[
   return parts;
 }
 
+/**
+ * @param stroke a stroke of a binding
+ * @param translate the catalogue of the interface's language
+ * @param apple whether to name the keys of an Apple platform
+ * @returns the stroke as one text, its parts joined by `+` ("Ctrl+K", "Shift+J")
+ */
+export function strokeText(
+  stroke: Stroke,
+  translate: (key: string) => string,
+  apple = isApplePlatform(),
+): string {
+  return strokeParts(stroke, apple)
+    .map((part) => ('labelKey' in part ? translate(part.labelKey) : part.text))
+    .join('+');
+}
+
 /** The storage key of the general setting that switches the character and sequence bindings on or off. */
 export const CHARACTER_KEYS_KEY = 'audit_notary_character_keys';
 
-function readCharacterKeys(): boolean {
+/** The storage key of the general setting that shows or hides the key hints at the acts (the practice sheet's numbers). */
+export const KEY_HINTS_KEY = 'audit_notary_key_hints';
+
+/** @returns the stored value of a setting of this browser that is on unless it was switched off */
+function readSwitch(storageKey: string): boolean {
   try {
     if (typeof window === 'undefined') return true;
-    return window.localStorage.getItem(CHARACTER_KEYS_KEY) !== 'off';
+    return window.localStorage.getItem(storageKey) !== 'off';
   } catch {
     return true;
   }
 }
 
-const characterKeysStore = writable(readCharacterKeys());
+/** Stores a setting of this browser that is on or off. */
+function writeSwitch(storageKey: string, on: boolean): void {
+  try {
+    window.localStorage.setItem(storageKey, on ? 'on' : 'off');
+  } catch {
+    // Storage refused: the choice holds for this visit.
+  }
+}
+
+const characterKeysStore = writable(readSwitch(CHARACTER_KEYS_KEY));
 
 /** Whether the character and sequence bindings are on (WCAG 2.1 success criterion 2.1.4, Turn off). */
 export const characterKeys: Readable<boolean> = { subscribe: characterKeysStore.subscribe };
 
-let characterKeysOn = readCharacterKeys();
+let characterKeysOn = readSwitch(CHARACTER_KEYS_KEY);
 characterKeysStore.subscribe((value) => {
   characterKeysOn = value;
 });
@@ -316,16 +345,31 @@ characterKeysStore.subscribe((value) => {
 /** @param on whether the character and sequence bindings are on; stored for this browser */
 export function setCharacterKeys(on: boolean): void {
   characterKeysStore.set(on);
-  try {
-    window.localStorage.setItem(CHARACTER_KEYS_KEY, on ? 'on' : 'off');
-  } catch {
-    // Storage refused: the choice holds for this visit.
-  }
+  writeSwitch(CHARACTER_KEYS_KEY, on);
 }
 
 /** Reads the stored setting again, as after a change in another tab or a reset in a test. */
 export function reloadCharacterKeys(): void {
-  characterKeysStore.set(readCharacterKeys());
+  characterKeysStore.set(readSwitch(CHARACTER_KEYS_KEY));
+}
+
+const keyHintsStore = writable(readSwitch(KEY_HINTS_KEY));
+
+/**
+ * Whether the key hints are shown at the acts: one general setting of Settings, which the practice sheet's margin
+ * toggle writes as well.
+ */
+export const keyHints: Readable<boolean> = { subscribe: keyHintsStore.subscribe };
+
+/** @param on whether the key hints are shown; stored for this browser */
+export function setKeyHints(on: boolean): void {
+  keyHintsStore.set(on);
+  writeSwitch(KEY_HINTS_KEY, on);
+}
+
+/** Reads the stored key-hints setting again, as after a reset in a test. */
+export function reloadKeyHints(): void {
+  keyHintsStore.set(readSwitch(KEY_HINTS_KEY));
 }
 
 /**

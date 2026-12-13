@@ -1,6 +1,16 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  CHARACTER_KEYS_KEY,
+  characterKeys,
+  KEY_HINTS_KEY,
+  keyHints,
+  reloadCharacterKeys,
+  reloadKeyHints,
+  setKeyHints,
+} from '../../components/shortcuts';
 import { THEME_STORAGE_KEY } from '../../theme';
 import { resetKit, useProfile } from '../documents/testkit';
 import SettingsView from '../SettingsView.svelte';
@@ -37,6 +47,65 @@ describe('the settings', () => {
     await useProfile('config-admin', 'de');
     render(SettingsView);
     expect(screen.getByTestId('settings-configuration')).toHaveTextContent('Konfiguration öffnen');
+  });
+});
+
+describe('the keyboard settings', () => {
+  it('turn the single-key shortcuts off and on, stored for this browser (WCAG 2.1 SC 2.1.4)', async () => {
+    await useProfile('workshop');
+    render(SettingsView);
+    const toggle = screen.getByTestId('settings-character-keys');
+    expect(toggle).toHaveAttribute('role', 'switch');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(toggle).toHaveAccessibleName('Single-key shortcuts');
+    expect(toggle).toHaveAccessibleDescription(
+      expect.stringContaining('Switch them off when they get in the way'),
+    );
+    await fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(get(characterKeys)).toBe(false);
+    expect(localStorage.getItem(CHARACTER_KEYS_KEY)).toBe('off');
+    await fireEvent.click(toggle);
+    expect(get(characterKeys)).toBe(true);
+    expect(localStorage.getItem(CHARACTER_KEYS_KEY)).toBe('on');
+  });
+
+  it('show the stored choice when the page opens', async () => {
+    localStorage.setItem(CHARACTER_KEYS_KEY, 'off');
+    localStorage.setItem(KEY_HINTS_KEY, 'off');
+    reloadCharacterKeys();
+    reloadKeyHints();
+    await useProfile('workshop');
+    render(SettingsView);
+    expect(screen.getByTestId('settings-character-keys')).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('settings-key-hints')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('switch the key hints, the one setting the practice sheet writes as well', async () => {
+    await useProfile('workshop');
+    render(SettingsView);
+    const toggle = screen.getByTestId('settings-key-hints');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(toggle).toHaveAccessibleDescription(
+      expect.stringContaining('The switch in the margin of the sheet is the same setting.'),
+    );
+    await fireEvent.click(toggle);
+    expect(get(keyHints)).toBe(false);
+    expect(localStorage.getItem(KEY_HINTS_KEY)).toBe('off');
+    // The practice sheet's margin writes the same store: Settings follows it.
+    setKeyHints(true);
+    await tick();
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('are read in German', async () => {
+    await useProfile('workshop', 'de');
+    render(SettingsView);
+    expect(screen.getByTestId('settings-keyboard-section')).toHaveTextContent('Tastatur');
+    expect(screen.getByTestId('settings-character-keys')).toHaveAccessibleName(
+      'Kürzel aus einzelnen Tasten',
+    );
+    expect(screen.getByTestId('settings-key-hints')).toHaveAccessibleName('Tastenhinweise zeigen');
   });
 });
 

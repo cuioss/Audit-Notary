@@ -3,7 +3,14 @@
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
-  import { shortcutScope } from '../components/shortcuts';
+  import {
+    ariaKeyshortcuts,
+    binding,
+    characterKeys,
+    SEQUENCE_JOIN_KEY,
+    shortcutScope,
+    strokeText,
+  } from '../components/shortcuts';
   import { apiClient } from '../api/client';
   import { isApiError } from '../api/errors';
   import type { SearchResult } from '../api/types';
@@ -19,15 +26,21 @@
    * reached. Ctrl+K or Cmd+K opens it from anywhere. Enter opens the first match, views before documents; the arrow keys
    * move through the matches, each of which is an ordinary button or link, so Tab reaches them too. A document opens at
    * the address the server names. A search that cannot be made costs the documents only: the views stay.
+   *
+   * Beside the views stands the command *Keyboard shortcuts*, which opens the help (`ShortcutHelp.svelte`). Each view
+   * and the command show their keys from the registry (`shortcuts.ts`): a view the go-to-lens sequence of its place in
+   * the rail, the command the help key; while the single-key shortcuts are switched off, no keys are shown, as none act.
    */
   interface Props {
     /** Whether the palette is open, bindable. */
     open?: boolean;
     /** Opens an address inside the app. */
     onnavigate: (href: string) => void;
+    /** Opens the keyboard shortcuts. */
+    onhelp?: () => void;
   }
 
-  let { open = $bindable(false), onnavigate }: Props = $props();
+  let { open = $bindable(false), onnavigate, onhelp }: Props = $props();
 
   /** The fewest characters, after trimming, that search the documents (rest-api.adoc, decided provisionally). */
   const MIN_LENGTH = 2;
@@ -59,6 +72,29 @@
     );
   });
   let hits = $derived(documents.state === 'found' ? documents.results : []);
+
+  /** Whether the command that opens the keyboard shortcuts matches what is typed. */
+  let helpMatches = $derived(
+    $t('shortcut.help.command').toLowerCase().includes(needle.toLowerCase()),
+  );
+
+  const goToLens = binding('go-to-lens');
+  const help = binding('help');
+
+  /**
+   * @param item a view
+   * @returns the second key of its go-to-lens sequence, its place in the rail (1 to 9), or `null` past the ninth
+   */
+  function lensDigit(item: NavItem): string | null {
+    const [first, last] = goToLens.keys[1].digits ?? [0, -1];
+    const place = allItems($hasDocumentsLens).findIndex((other) => other.lens === item.lens) + 1;
+    return place >= first && place <= last ? String(place) : null;
+  }
+
+  function openHelp() {
+    open = false;
+    onhelp?.();
+  }
 
   /** The number of the latest search; the answer of an older one is dropped. */
   let latest = 0;
@@ -124,6 +160,9 @@
       if (matches.length > 0) {
         event.preventDefault();
         choose(matches[0]);
+      } else if (helpMatches) {
+        event.preventDefault();
+        openHelp();
       } else if (hits.length > 0) {
         event.preventDefault();
         openDocument(hits[0]);
@@ -190,14 +229,16 @@
     data-testid="search-input"
   />
   <div class="palette__results" role="presentation" bind:this={list} onkeydown={handleListKeydown}>
-    {#if searching}
+    <!-- The heading of the views stands over a list or over the sentence that none matches, never over nothing. -->
+    {#if searching && (matches.length > 0 || !helpMatches)}
       <h3 class="palette__group" id="palette-views">{$t('shell.search.group.views')}</h3>
     {/if}
-    {#if matches.length === 0}
+    {#if matches.length === 0 && !helpMatches}
       <p class="palette__empty">{$t('shell.search.empty')}</p>
-    {:else}
+    {:else if matches.length > 0}
       <ul class="palette__list" aria-labelledby={searching ? 'palette-views' : undefined}>
         {#each matches as item (item.lens)}
+          {@const digit = $characterKeys ? lensDigit(item) : null}
           <li>
             <button
               class="palette__item"
@@ -207,10 +248,42 @@
               data-testid="search-result-{item.lens}"
             >
               <Icon name={item.icon} size={20} />
-              <span>{$t(item.labelKey)}</span>
+              <span class="palette__name">{$t(item.labelKey)}</span>
+              {#if digit}
+                <span class="palette__keys" data-testid="search-result-keys-{item.lens}">
+                  <kbd class="palette__key">{strokeText(goToLens.keys[0], $t)}</kbd>
+                  <span>{$t(SEQUENCE_JOIN_KEY)}</span>
+                  <kbd class="palette__key">{digit}</kbd>
+                </span>
+              {/if}
             </button>
           </li>
         {/each}
+      </ul>
+    {/if}
+    {#if helpMatches}
+      {#if searching}
+        <h3 class="palette__group" id="palette-commands">{$t('shell.search.group.commands')}</h3>
+      {/if}
+      <ul class="palette__list" aria-labelledby={searching ? 'palette-commands' : undefined}>
+        <li>
+          <button
+            class="palette__item"
+            type="button"
+            onclick={openHelp}
+            aria-keyshortcuts={$characterKeys ? ariaKeyshortcuts('help') : undefined}
+            data-palette-item
+            data-testid="search-command-help"
+          >
+            <Icon name="state.keyboard" size={20} />
+            <span class="palette__name">{$t('shortcut.help.command')}</span>
+            {#if $characterKeys}
+              <span class="palette__keys" data-testid="search-command-help-keys">
+                <kbd class="palette__key">{strokeText(help.keys[0], $t)}</kbd>
+              </span>
+            {/if}
+          </button>
+        </li>
       </ul>
     {/if}
 
@@ -312,6 +385,29 @@
 
   .palette__item:hover {
     background-color: var(--color-bg-subtle);
+  }
+
+  .palette__name {
+    flex: 1 1 auto;
+  }
+
+  /* The keys of a view or a command stand at the end of its line, quieter than its name. */
+  .palette__keys {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .palette__key {
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
   }
 
   .palette__title {

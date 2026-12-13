@@ -1,7 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import {
+  KEY_HINTS_KEY,
+  keyHints,
+  reloadKeyHints,
+  setKeyHints,
+} from '../../components/shortcuts';
 import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammComparison, SammModel, SammScope, Status } from '../../api/types';
 import { formatDate } from '../../format';
@@ -1181,20 +1188,35 @@ describe('PracticeSheet', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Everything is saved for everyone.');
   });
 
-  it('switches the key hints off and remembers it', async () => {
+  it('switches the key hints off in the general setting and remembers it', async () => {
     const { scope, assessment, model } = await fixture('workshop');
     const { container } = render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
     expect(container.querySelector('kbd')).not.toBeNull();
     await fireEvent.click(screen.getByTestId('key-hints'));
-    expect(localStorage.getItem('audit_notary_key_hints')).toBe('off');
+    expect(localStorage.getItem(KEY_HINTS_KEY)).toBe('off');
+    expect(get(keyHints)).toBe(false);
     expect(container.querySelector('kbd')).toBeNull();
   });
 
   it('starts without key hints when they were switched off', async () => {
-    localStorage.setItem('audit_notary_key_hints', 'off');
+    localStorage.setItem(KEY_HINTS_KEY, 'off');
+    reloadKeyHints();
     const { scope, assessment, model } = await fixture('workshop');
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
     expect(screen.getByTestId('key-hints')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('follows the key-hints switch of Settings while it is open, as one setting', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    const { container } = render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    setKeyHints(false);
+    await tick();
+    expect(screen.getByTestId('key-hints')).toHaveAttribute('aria-checked', 'false');
+    expect(container.querySelector('kbd')).toBeNull();
+    setKeyHints(true);
+    await tick();
+    expect(screen.getByTestId('key-hints')).toHaveAttribute('aria-checked', 'true');
+    expect(container.querySelector('kbd')).not.toBeNull();
   });
 
   it('is read only without the edit right', async () => {

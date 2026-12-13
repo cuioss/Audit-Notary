@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
+import { setCharacterKeys } from '../components/shortcuts';
 import { categoryList } from '../documents/categories';
 import { N1, N4, resetKit, useProfile, type Kit } from '../views/documents/testkit';
 import CommandPalette from './CommandPalette.svelte';
@@ -349,5 +350,68 @@ describe('the keyboard', () => {
     await open('rotation');
     await fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(screen.getByTestId('search-input')).toHaveValue('rotation');
+  });
+});
+
+describe('the keyboard shortcuts in the palette', () => {
+  it('lists the command that opens the help, with its key, and opens it', async () => {
+    const onhelp = vi.fn();
+    await useProfile('workshop');
+    render(CommandPalette, { open: true, onnavigate: vi.fn(), onhelp });
+    const command = screen.getByTestId('search-command-help');
+    expect(command).toHaveAccessibleName(expect.stringContaining('Keyboard shortcuts'));
+    expect(command).toHaveAttribute('aria-keyshortcuts', '?');
+    expect(screen.getByTestId('search-command-help-keys')).toHaveTextContent('?');
+    await fireEvent.click(command);
+    expect(onhelp).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('search-input').closest('dialog')).not.toHaveAttribute('open');
+  });
+
+  it('opens the help on Enter when the command is the only match, under its own heading', async () => {
+    const onhelp = vi.fn();
+    await useProfile('workshop');
+    render(CommandPalette, { open: true, onnavigate: vi.fn(), onhelp });
+    await type('keyboard');
+    expect(screen.getByRole('heading', { name: 'Commands' })).toBeInTheDocument();
+    // No view matches, and the heading of the views stands over nothing: it is not drawn.
+    expect(screen.queryByRole('heading', { name: 'Views' })).toBeNull();
+    expect(screen.queryByText('No view matches.')).toBeNull();
+    await fireEvent.keyDown(screen.getByTestId('search-input'), { key: 'Enter' });
+    expect(onhelp).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the go-to-lens sequence of each view, its place in the rail as configured', async () => {
+    categoryList.set(null);
+    await useProfile('workshop');
+    render(CommandPalette, { open: true, onnavigate: vi.fn() });
+    expect(screen.getByTestId('search-result-keys-due')).toHaveTextContent('G then 1');
+    expect(screen.getByTestId('search-result-keys-samm')).toHaveTextContent('G then 2');
+    expect(screen.getByTestId('search-result-keys-catalogs')).toHaveTextContent('G then 6');
+    expect(screen.getByTestId('search-result-keys-settings')).toHaveTextContent('G then 8');
+    expect(screen.queryByTestId('search-result-categories')).toBeNull();
+  });
+
+  it('moves the places after the documents lens while it exists', async () => {
+    await open();
+    expect(screen.getByTestId('search-result-keys-categories')).toHaveTextContent('G then 6');
+    expect(screen.getByTestId('search-result-keys-catalogs')).toHaveTextContent('G then 7');
+    expect(screen.getByTestId('search-result-keys-settings')).toHaveTextContent('G then 9');
+  });
+
+  it('shows no keys while the single-key shortcuts are switched off, as none of them acts', async () => {
+    setCharacterKeys(false);
+    await open();
+    expect(screen.getByTestId('search-result-samm')).toBeInTheDocument();
+    expect(screen.queryByTestId('search-result-keys-samm')).toBeNull();
+    expect(screen.queryByTestId('search-command-help-keys')).toBeNull();
+    expect(screen.getByTestId('search-command-help')).not.toHaveAttribute('aria-keyshortcuts');
+  });
+
+  it('is read in German', async () => {
+    await open('', 'workshop', 'de');
+    expect(screen.getByTestId('search-result-keys-samm')).toHaveTextContent('G dann 2');
+    expect(screen.getByTestId('search-command-help')).toHaveTextContent('Tastenkürzel');
+    await type('tasten');
+    expect(screen.getByRole('heading', { name: 'Befehle' })).toBeInTheDocument();
   });
 });

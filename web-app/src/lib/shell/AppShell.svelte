@@ -9,6 +9,7 @@
   import BottomBar from './BottomBar.svelte';
   import CommandPalette from './CommandPalette.svelte';
   import NavRail from './NavRail.svelte';
+  import ShortcutHelp from './ShortcutHelp.svelte';
   import TopBar from './TopBar.svelte';
   import { readRailCollapsed, writeRailCollapsed } from './nav';
 
@@ -36,6 +37,7 @@
 
   let collapsed = $state(readRailCollapsed());
   let searching = $state(false);
+  let helping = $state(false);
 
   // The rail offers *Documents* only while the server lists a generic category: read it again whenever the rights of the
   // session change (the first login, a new session). A session without a right and a first login are refused the
@@ -62,9 +64,17 @@
    * The save key outside every dialog and sheet that saves: it runs no act here. The registry cancels the keydown of
    * every key a binding handles, which keeps the browser from taking its own default for it, saving the page (MDN,
    * Event: preventDefault(), https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault). An open dialog's
-   * own save binding is above this scope and acts instead (`Dialog.svelte`).
+   * own save binding is above this scope and acts instead (`Dialog.svelte`). The help binding opens the keyboard
+   * shortcuts of the current place (`ShortcutHelp.svelte`).
    */
-  $effect(() => shortcutScope('global', { 'page-save': () => {} }));
+  $effect(() =>
+    shortcutScope('global', {
+      'page-save': () => {},
+      help: () => {
+        helping = true;
+      },
+    }),
+  );
 </script>
 
 <a class="skip" href="#main">{$t('shell.skip-to-content')}</a>
@@ -85,7 +95,8 @@
     <BottomBar {activeLens} documents={$hasDocumentsLens} />
   </div>
 </div>
-<CommandPalette bind:open={searching} {onnavigate} />
+<CommandPalette bind:open={searching} {onnavigate} onhelp={() => (helping = true)} />
+<ShortcutHelp bind:open={helping} />
 
 <style>
   .skip {

@@ -11,7 +11,7 @@
   import Sheet from '../../components/Sheet.svelte';
   import SheetHead from '../../components/SheetHead.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import { shortcutScope } from '../../components/shortcuts';
+  import { keyHints, setKeyHints, shortcutScope } from '../../components/shortcuts';
   import Toggle from '../../components/Toggle.svelte';
   import type {
     ConflictField,
@@ -68,12 +68,9 @@
 
   let { scope, assessment, model, practiceId, onsaved, onrefresh }: Props = $props();
 
-  const HINTS_KEY = 'audit_notary_key_hints';
-
   let sheetEl: HTMLElement | undefined = $state();
   let statusEl: HTMLElement | undefined = $state();
   let changedBy: Record<string, string> = $state({});
-  let hints = $state(readHints());
   let questionElements: HTMLElement[] = $state([]);
   let active = $state(0);
 
@@ -149,23 +146,6 @@
   let locked = $derived(readonly || controller.leaving);
   let target = $derived(scope?.targets[practiceId]?.target ?? null);
   let dirty = $derived(controller.dirty);
-
-  function readHints(): boolean {
-    try {
-      return localStorage.getItem(HINTS_KEY) !== 'off';
-    } catch {
-      return true;
-    }
-  }
-
-  function setHints(value: boolean) {
-    hints = value;
-    try {
-      localStorage.setItem(HINTS_KEY, value ? 'on' : 'off');
-    } catch {
-      // Storage refused: the choice holds for this visit.
-    }
-  }
 
   /** The answer a question shows: the own change, else what was saved for everyone, else what was loaded. */
   function answerOf(id: string): number | null {
@@ -442,7 +422,7 @@
                     value={answerOf(question.id)}
                     onchange={(value) => setAnswer(question.id, value)}
                     readonly={locked}
-                    hints={hints && active === index}
+                    hints={$keyHints && active === index}
                     error={fieldErrors[`${question.id}/answer`] ?? null}
                     testId="answer-{question.id}"
                   />
@@ -650,8 +630,8 @@
             <p class="margin__note">{$t('practice.keys.body')}</p>
             <Toggle
               label={$t('practice.keys.show')}
-              checked={hints}
-              onchange={setHints}
+              checked={$keyHints}
+              onchange={setKeyHints}
               testId="key-hints"
             />
           </section>
