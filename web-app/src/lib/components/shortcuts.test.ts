@@ -448,4 +448,30 @@ describe('the bindings of the current place', () => {
     mount('lens', { create: () => {} });
     expect(activeBindings().map((entry) => entry.id)).toEqual(['search', 'help', 'create']);
   });
+
+  it('leaves out a binding its scope does not list now, and lists it once the scope does', () => {
+    let hasAct = false;
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    mount('global', { search: () => {} });
+    mount('dialog', { 'dialog-save': () => {} }, dialog, () => hasAct);
+    expect(activeBindings().map((entry) => entry.id)).toEqual(['search']);
+    hasAct = true;
+    expect(activeBindings().map((entry) => entry.id)).toEqual(['search', 'dialog-save']);
+  });
+
+  it('still handles a key it does not list: the default of the key is prevented', () => {
+    const save = vi.fn();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    const field = document.createElement('input');
+    dialog.append(field);
+    document.body.append(dialog);
+    mount('dialog', { 'dialog-save': save }, dialog, () => false);
+    expect(activeBindings()).toEqual([]);
+    const event = press(field, 's', { ctrlKey: true });
+    expect(event.defaultPrevented).toBe(true);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

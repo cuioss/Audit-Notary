@@ -61,8 +61,24 @@ test('the keyboard alone opens the help and the search, goes to a lens, creates 
   await expect(page.getByTestId('new-document-sheet')).toBeVisible();
   await field(page, '/title').getByRole('textbox').fill('Keyboard drill notes');
   await field(page, '/noted').locator('input').fill('2026-11-26T09:30:00');
-  await field(page, '/status').getByRole('combobox').selectOption({ label: 'Open' });
-  await page.getByTestId('save-everyone').press('Enter');
+  const status = field(page, '/status').getByRole('combobox');
+  await status.selectOption({ label: 'Open' });
+  // The save act is reached by the keyboard from the field last set. The status band of the sheet stands before the record
+  // in the page (Sheet.svelte), so the act lies behind the fields above the status: Shift+Tab walks back to it. The walk
+  // is bounded, and the focus assertion after it fails when the act was not reached.
+  await status.focus();
+  const saveAct = page.getByTestId('save-everyone');
+  const MAX_TAB_STOPS = 20;
+  for (
+    let presses = 0;
+    presses < MAX_TAB_STOPS &&
+    !(await saveAct.evaluate((element) => element === document.activeElement));
+    presses += 1
+  ) {
+    await page.keyboard.press('Shift+Tab');
+  }
+  await expect(saveAct).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(noteAddress(NOTES.N10));
   await expect(page.getByTestId('document-sheet')).toBeVisible();
   expect(sentTo(await acts(request), CREATE_PATH, 'POST')).toHaveLength(1);

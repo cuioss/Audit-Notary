@@ -4,7 +4,6 @@
   import Link from '../components/Link.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
   import {
-    ariaKeyshortcuts,
     binding,
     characterKeys,
     SEQUENCE_JOIN_KEY,
@@ -30,6 +29,8 @@
    * Beside the views stands the command *Keyboard shortcuts*, which opens the help (`ShortcutHelp.svelte`). Each view
    * and the command show their keys from the registry (`shortcuts.ts`): a view the go-to-lens sequence of its place in
    * the rail, the command the help key; while the single-key shortcuts are switched off, no keys are shown, as none act.
+   * The keys shown act from the page, not inside the open palette, whose dialog refuses an unmodified global key: so no
+   * item carries `aria-keyshortcuts`, which would claim the key for the focused item.
    */
   interface Props {
     /** Whether the palette is open, bindable. */
@@ -271,7 +272,6 @@
             class="palette__item"
             type="button"
             onclick={openHelp}
-            aria-keyshortcuts={$characterKeys ? ariaKeyshortcuts('help') : undefined}
             data-palette-item
             data-testid="search-command-help"
           >

@@ -9,8 +9,10 @@ import {
 } from '../components/shortcuts';
 import { currentLocale, messagesStore } from '../i18n';
 import { loadMessages } from '../../test/catalogue-fixture';
+import DialogWithSaveAct from '../test/DialogWithSaveAct.svelte';
 import { textSnippet } from '../test/snippets';
 import AppShell from './AppShell.svelte';
+import ShortcutHelp from './ShortcutHelp.svelte';
 
 /**
  * The keyboard-shortcut help (AUN-WEB-11): its list is the registry's bindings of the place it is opened at, grouped by
@@ -132,6 +134,33 @@ describe('the shortcut help', () => {
     // A binding with Ctrl or Cmd is no single-key shortcut and stays on.
     expect(screen.queryByTestId('shortcut-help-off-search')).toBeNull();
     expect(screen.queryByTestId('shortcut-help-off-page-save')).toBeNull();
+  });
+
+  it('lists no save key of a dialog where no open dialog has a save act', async () => {
+    shell();
+    await pressHelpKey();
+    // The help is itself an open dialog without a save act, and the palette's dialog is closed.
+    expect(screen.queryByTestId('shortcut-help-group-dialog')).toBeNull();
+    expect(screen.queryByTestId('shortcut-help-dialog-save')).toBeNull();
+  });
+
+  it('lists the save key of a dialog where an open dialog has a save act', async () => {
+    const editor = render(DialogWithSaveAct, {
+      text: {
+        title: 'Edit the row',
+        field: 'Name',
+        save: 'Apply changes',
+        cancel: 'Cancel',
+        stackedTitle: 'Pick a person',
+        stackedField: 'Person',
+        stackedSave: 'Add',
+        close: 'Close',
+      },
+    });
+    await editor.rerender({ open: true });
+    render(ShortcutHelp, { open: true });
+    const group = screen.getByTestId('shortcut-help-group-dialog');
+    expect(within(group).getByTestId('shortcut-help-dialog-save')).toHaveTextContent('Save');
   });
 
   it('reads the place again at every opening', async () => {

@@ -360,7 +360,9 @@ describe('the keyboard shortcuts in the palette', () => {
     render(CommandPalette, { open: true, onnavigate: vi.fn(), onhelp });
     const command = screen.getByTestId('search-command-help');
     expect(command).toHaveAccessibleName(expect.stringContaining('Keyboard shortcuts'));
-    expect(command).toHaveAttribute('aria-keyshortcuts', '?');
+    // The key opens the help from the page; inside the open palette the dialog refuses it, so the focused command claims
+    // no shortcut, while its visible key mark still names the key.
+    expect(command).not.toHaveAttribute('aria-keyshortcuts');
     expect(screen.getByTestId('search-command-help-keys')).toHaveTextContent('?');
     await fireEvent.click(command);
     expect(onhelp).toHaveBeenCalledTimes(1);

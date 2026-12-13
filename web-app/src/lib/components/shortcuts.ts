@@ -439,6 +439,12 @@ export type HandlerMap = Readonly<Record<string, Handler | undefined>>;
 /** The handlers of a scope, or a getter that reads them when a key is pressed. */
 export type Handlers = HandlerMap | (() => HandlerMap);
 
+/**
+ * Whether the help lists a binding of a scope now, read when the help opens. A scope may handle a key it does not list:
+ * a dialog without a save act still cancels the browser's save of the page, but its save key acts on nothing.
+ */
+export type Listed = (id: string) => boolean;
+
 /** A binding a key presses in a scope, with what to run and the digit of a `digits` stroke. */
 interface Found {
   binding: Binding;
@@ -451,6 +457,8 @@ interface MountedScope {
   handlers: Handlers;
   /** The element the scope is bound to; a key counts for it only when its target lies inside. */
   element: Element | null;
+  /** Which of its bindings with a handler the help lists; without one, all of them. */
+  listed: Listed | null;
   /** The first stroke of a sequence pressed, and when. */
   pending: { id: string; at: number } | null;
 }
@@ -569,15 +577,28 @@ function listener(entry: MountedScope): (event: Event) => void {
 /**
  * Mounts a scope: exactly one keydown listener, on `element` when given (the scope holds only for keys inside it), else
  * on the window. Of overlapping scopes the topmost handles a key (an open dialog, then the sheet, then the lens, then the
- * shell); a key a binding handles has its default prevented.
+ * shell); a key a binding handles has its default prevented. The help lists every binding with a handler, unless
+ * `listed` says which of them act on something now.
  *
  * @param scope the scope
  * @param handlers what each binding of the scope does, by binding id
  * @param element the element the scope is bound to, for a dialog, a sheet that holds keys only on focus, a tab list
+ * @param listed which of the bindings with a handler the help lists, read when the help opens
  * @returns the cleanup that removes the listener
  */
-export function shortcutScope(scope: Scope, handlers: Handlers, element?: Element): () => void {
-  const entry: MountedScope = { scope, handlers, element: element ?? null, pending: null };
+export function shortcutScope(
+  scope: Scope,
+  handlers: Handlers,
+  element?: Element,
+  listed?: Listed,
+): () => void {
+  const entry: MountedScope = {
+    scope,
+    handlers,
+    element: element ?? null,
+    listed: listed ?? null,
+    pending: null,
+  };
   const target: EventTarget = element ?? window;
   const handle = listener(entry);
   mounted.push(entry);
@@ -718,12 +739,15 @@ export function activate(act: HTMLElement): void {
   else act.click();
 }
 
-/** @returns the bindings of the scopes now mounted, from the bottom scope to the top, for the help */
+/**
+ * @returns the bindings of the scopes now mounted, from the bottom scope to the top, for the help: each one with a
+ *   handler that its scope lists
+ */
 export function activeBindings(): Binding[] {
   const present = new Set(
     mounted.flatMap((entry) =>
       Object.entries(handlersOf(entry))
-        .filter(([, handler]) => handler)
+        .filter(([id, handler]) => handler && (entry.listed?.(id) ?? true))
         .map(([id]) => `${entry.scope}:${id}`),
     ),
   );

@@ -131,10 +131,18 @@
 
   // The save key is the registry's dialog scope, bound to this dialog: it acts only for a key whose target lies in this
   // dialog and in no dialog stacked inside it, ignores a key that composes a character in an input method, and cancels
-  // the browser's default of the key (saving the page) in every open dialog, with or without a save act.
+  // the browser's default of the key (saving the page) in every open dialog, with or without a save act. The help lists
+  // the key only where it acts: while this dialog is open and has a save act, an unavailable one included, as the key
+  // then takes it the focus.
   $effect(() => {
-    if (!element) return;
-    return shortcutScope('dialog', { 'dialog-save': runSaveAct }, element);
+    const dialog = element;
+    if (!dialog) return;
+    return shortcutScope(
+      'dialog',
+      { 'dialog-save': runSaveAct },
+      dialog,
+      () => dialog.open && currentSaveAct() !== null,
+    );
   });
 
   /** Closes the element; the `close` event it fires calls `handleClose`. */

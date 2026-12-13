@@ -27,7 +27,7 @@ import IconButton from './IconButton.svelte';
 import Link from './Link.svelte';
 import Notice from './Notice.svelte';
 import Select from './Select.svelte';
-import { setCharacterKeys } from './shortcuts';
+import { activeBindings, setCharacterKeys } from './shortcuts';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
 import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
@@ -1764,6 +1764,31 @@ describe('Dialog', () => {
       await rerender({ open: true });
       const target = within(dialog).getByText('content');
       expect(await fireEvent.keyDown(target, { key: 's', ctrlKey: true })).toBe(false);
+    });
+
+    /** @returns whether the help would list the save key of a dialog now */
+    function saveKeyListed(): boolean {
+      return activeBindings().some((entry) => entry.id === 'dialog-save');
+    }
+
+    it('is not listed in the help for a dialog without a save act, open or closed', async () => {
+      const { rerender } = renderDialog();
+      expect(saveKeyListed()).toBe(false);
+      await rerender({ open: true });
+      expect(saveKeyListed()).toBe(false);
+    });
+
+    it('is listed in the help while the dialog is open with a save act, and no more once it closed', async () => {
+      const { rerender } = await openEditor();
+      expect(saveKeyListed()).toBe(true);
+      await rerender({ open: false });
+      await settle();
+      expect(saveKeyListed()).toBe(false);
+    });
+
+    it('is listed in the help for a save act that cannot be taken now, as the key then gives it the focus', async () => {
+      await openEditor({ disabledReason: 'Enter a name first.' });
+      expect(saveKeyListed()).toBe(true);
     });
 
     it('runs only the save act of the topmost of two stacked dialogs', async () => {
