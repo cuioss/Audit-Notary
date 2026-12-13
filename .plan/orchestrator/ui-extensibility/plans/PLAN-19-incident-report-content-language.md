@@ -18,8 +18,8 @@ term), because a notification to an authority is binding text in the sense of de
 Today the report is "read on demand, by section, in English only" (`doc/concepts/category-incident-reports.adoc:263`),
 a provisional decision the concept lists for the owner as open point (25) ("a generated report in English only and its
 render limit", `:249`), and the server writes the prefill of a risk drawn from an incident as "English text written by
-the server, as the report of an incident" (`doc/specification/rest-api.adoc:5035`). The request
-`GET /api/v1/incidents/{year}/{incident}/report` (`rest-api.adoc:809`) answers the AsciiDoc of the report; the mock
+the server, as the report of an incident" (`doc/specification/rest-api.adoc:5188`). The request
+`GET /api/v1/incidents/{year}/{incident}/report` (`rest-api.adoc:835`) answers the AsciiDoc of the report; the mock
 answers it from 14 fixtures `incident-*-report.json` whose `adoc` is English (read at `790da05`).
 
 After this plan the report — its headings, its fixed labels and the generated sentences — is in the content language
@@ -45,7 +45,7 @@ is answered.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
 2. **The request.** The row of `GET /api/v1/incidents/{year}/{incident}/report` (`PROVISIONAL`) names the language of
-   the answer; the risk prefill of `rest-api.adoc:5035` follows the same rule. The rows are updated BEFORE the mock and
+   the answer; the risk prefill of `rest-api.adoc:5188` follows the same rule. The rows are updated BEFORE the mock and
    the app use them.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
@@ -68,6 +68,7 @@ is answered.
 
 ## Standing Constraints
 
+- **Re-grounded 2026-12-13 at `e44322c` (cleanup):** the line cites of `rest-api.adoc` above were moved by PLAN-18 (report request row `:835`, prefill text `:5188`). ADR-0008 takes `isms-incidents-<year>` out of the default layout and replaces it by the rollover; this plan is unaffected, it changes the language of the report, not where a report lives.
 - **Design skill first** (`/audit-notary-design`) before any `.svelte` edit.
 - **The terms are PLAN-15's** (content language, binding text) and the setting is PLAN-14's; this plan adds neither.
 - Every statement about a law or an authority's reporting form cites the page it was read at; the plan adds no legal
@@ -100,21 +101,21 @@ is answered.
 
 - OBSERVED: "the report is read on demand, by section, in English only" (`doc/concepts/category-incident-reports.adoc:263`)
   and open point (25) "a generated report in English only and its render limit" (`:249`), read at `790da05`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: doc/concepts/category-incident-reports.adoc:263 ("read on demand; by section; in English only") and open point (25) at :249
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; category-incident-reports.adoc:249 and :263
 - OBSERVED: AUN-IR-1 requires `report.adoc` to be generated reproducibly, checked in CI
   (`doc/specification/category-incident-reports.adoc:14-20`, read at `790da05`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-IR-1 in specification/category-incident-reports.adoc:14-20 requires reproducible report.adoc and a CI check
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; category-incident-reports.adoc:14-20
 - OBSERVED: the mock holds 14 `incident-*-report.json` fixtures whose `adoc` is English, e.g.
   `incident-card-data-report.json` (`== Summary`, `|State |draft`), read at `790da05`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 14 incident-*-report.json fixtures in mock data dir; incident-card-data-report.json has English adoc (== Summary; |State |draft)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: `getIncidentReport` requests `/api/v1/incidents/{year}/{incident}/report` (`web-app/src/lib/api/client.ts:1021-1034`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: client.ts:1041-1047 getIncidentReport requests /api/v1/incidents/{year}/{incident}/report (moved from 1021-1034)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; client.ts:1041-1047
 - OBSERVED: `ReportPreview.svelte` states the report "is written in English whatever language the app shows" (`:17`),
   draws each section with a fixed `lang="en"` (`:72`) and shows the notice `incidents.report.english` (`:69`), read at
   `790da05`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: ReportPreview.svelte: English comment :17; notice incidents.report.english :69; section lang="en" :72
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; ReportPreview.svelte:17, :69, :72
 - Verify-first clause: the plan re-reads PLAN-14's merged setting and PLAN-06's state at its base.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan; PLAN-14 and PLAN-06 are staged at fb315d6 so there is nothing merged to read yet
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 

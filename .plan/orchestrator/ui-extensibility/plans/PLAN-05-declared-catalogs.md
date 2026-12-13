@@ -60,6 +60,7 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
 
 ## Standing Constraints
 
+- **Re-grounded 2026-12-13 at `e44322c` (cleanup, after PLAN-18):** two things the pages now say that this plan must not lock in. The edit right of the catalogs still reads `right.repository === 'directory'` (`catalogs.ts:20,41`), which the pages call the right of the bootstrap and the mock; it becomes `administer-catalogs` on the element `catalogs` once ADR-0008 is built (`rest-api.adoc:6190-6196`, `directory.adoc:104-105`), so keep the check as it is and do not hard-code the repository name anew. The reference form `catalogs/<catalog>/<id>` is written in AUN-DP-2 (`data-protection.adoc:64-84`) and depends on library R7; the interim form stays `<catalog>:<id>`.
 - **PLAN-02's concept is the authority.** Where this spec and the merged concept differ, the concept wins and the
   pull request names the difference.
 - **Design skill first** (`/audit-notary-design` with its lenses) before any `.svelte` edit; the screenshot critique
@@ -92,16 +93,16 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
 - OBSERVED: `CATALOGS` (`api/types.ts:155`) is the only list of catalogs in the app; `CatalogPicker.svelte` reads
   `GET /api/v1/catalogs/{catalog}` through `services.catalog`, hides retired entries unless held, and groups by catalog
   — read at `9a4ceb5` by the decompose leaf.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: CATALOGS types.ts:160 is the only list (used by catalogs.ts; CatalogListColumn; CatalogsView); forms/CatalogPicker.svelte reads services.catalog; offers only non-retired and marks a held retired one; groups when several catalogs
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands (CATALOGS now types.ts:160)
 - OBSERVED: the entry list of `GET /api/v1/catalogs/{catalog}` stays `{id, name, retired}` for the pickers
-  (`doc/specification/rest-api.adoc:6495`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:6745 (moved from 6495) says GET catalogs/{catalog} stays {id; name; retired} for the pickers; team entries also carry parent (:254-258)
+  (`doc/specification/rest-api.adoc:6773`).
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:6773 GET /api/v1/catalogs/{catalog} stays {id, name, retired}; the spec cite :6495 is a stale line number
 - OBSERVED: `isCatalog` is defined over `CATALOGS` in `catalogs/catalogs.ts:29-30` and used by `refAddress` (`:83`);
   `routes.ts` does not reference `CATALOGS` or `isCatalog` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: isCatalog defined catalogs/catalogs.ts:29-30 over CATALOGS; used by refAddress :83; routes.ts has no reference to CATALOGS or isCatalog
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - Verify-first clause: the plan re-grounds this spec against PLAN-02's merged concept and REST rows before scoping; a
   deliverable the concept moved or dropped is re-scoped and named in the pull request.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan; the PLAN-02 concept is not merged yet
 
 ## Expected Surface
 

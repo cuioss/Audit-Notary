@@ -205,8 +205,13 @@ implementation plans are cut from the concept and staged by the orchestrator aft
      custom category" (`doc/UseCases.adoc` lines 281 to 283) is answered.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+4. The configuration can still be saved when the address of the Git server changes (residue of PLAN-18's landing, layer 3 major, re-read at c0cf02f): doc/specification/configuration.adoc:240-242 (and data-protection.adoc:175-177, ADR-0008:389-392) make save and apply refuse a configuration in which the remote of the repository entry that the catalogs alias names differs from the applied one, while the configuration area sits in that same repository and shares its remote (configuration.adoc:295-296), so a changed Git server address can neither be saved nor applied and no way out is specified; the same page keeps the stale wording 'the configuration repository included' (configuration.adoc:160). What a changed remote of that repository means is a design question: asked at the plan's outline, not settled here
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+
 ## Standing Constraints
 
+- **Re-grounded 2026-12-13 at `e44322c` (cleanup, after PLAN-18):** (1) Vocabulary: ADR-0008 splits "the configuration repository" into the *configuration area* (a path in the repository the `configuration` entry of the placement map names) and the repositories; this spec's title, Objective and constraints say "configuration repository" and mean the area, and the concept writes "configuration area" (`terms.adoc:35,127`, `configuration.adoc:34-36,75-87`); pages still saying "configuration repository": `09-categories.adoc:19,41,61,66,90,120,143`, `deployment.adoc:55,84,111,143,150`, `authentication.adoc:150,159,241,248`, `rest-api.adoc:1153,5481,5686,6163`, `configuration.adoc:160` (the last is deliverable 4's). (2) AUN-CONF-1 and AUN-CONF-5 already require the complete placement map and a `placement` entry when a module is switched on or a category added (`configuration.adoc:34-38,597-603`); deliverable 3 extends them with the groups, the order file and the module registry and does not restate them. (3) The first segment of an address is "a content element, `catalogs` or `persons`, resolved through the map" (ADR-0008:316-318,340-342), narrower than "a fixed lens, a module or a document category" below: the concept aligns the wording and the list of reserved segments with the ADR.
 - **Documents only.** No code, no mock, no test. No test verifies a document.
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`), and read the project skill
@@ -244,43 +249,43 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - AUN-WEB-3, AUN-CONF-1, the category format and the four module specifications state the configurable
   structure; the serving requests are `PROVISIONAL` rows; UC-KND's open point is answered.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The pages state what happens when the remote of the repository that holds the catalogs and the configuration area changes, including how a changed address is applied; no page says the configuration repository where it means the configuration area; the AsciiDoc validation and link check report no new finding on the changed files
 
 ## Claim Labels
 
 - OBSERVED: `routes.ts` holds `LENSES` as a constant; `shell/nav.ts` derives `href`, `labelKey` (`lens.<id>`),
   `icon` (`lens.<id>`) and `testId` from the lens id and appends the generic `categories` lens to the work group only
   while `hasDocumentsLens` is true — read at `9a4ceb5` by the decompose leaf.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: routes.ts:11 LENSES const; shell/nav.ts item() derives href; labelKey lens.<id>; icon; testId nav-<id>; railGroups(documents) appends categories lens to work group (index 0)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: AUN-WEB-3 requires the lenses Due, SAMM, Threat models, Incidents, ISMS, Catalogs, Reports and Settings and
   one canonical address per object kind (`doc/specification/web-app.adoc:70-130` at `9a4ceb5`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-WEB-3 in web-app.adoc (from ~:74) requires the eight lenses and one canonical address per object kind; it now also adds a provisional ninth lens Documents
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED (re-grounded 2026-12-12 at `fb315d6`, cleanup: PLAN-15 rewrote it, as the verify-first clause expects):
   AUN-GEN-1 is now "Modules and Document Categories" (`doc/specification/architecture-and-modules.adoc:99-112`): a
   document category "is defined entirely as structure" and "Adding one must require no Java source change"; a module
   "may carry code, and only in two places", its implementation and its contract, and the named extension points. Before
   PLAN-15 it read "Categories as Configuration": "the only code of a category is a named extension point for behaviour a
   schema cannot express" (read at `790da05`).
-  - verdict: contradicted | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: yes | evidence: AUN-GEN-1 is now Modules and Document Categories (architecture-and-modules.adoc:99-112); claim rewritten in the spec to the PLAN-15 wording
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: architecture-and-modules.adoc:99-112 still states the module and document category rule; ADR-0008 hunks do not touch it
 - OBSERVED: UC-KND separates delivered categories ("ship in the `categories` module and are read-only in the
   application") from custom ones ("Configuration, never code"), and a copy of a delivered category is a valid custom
   category (`doc/use-cases/09-categories.adoc:39-53`, read at `790da05`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:39-53 module categories ship in Maven module categories and are read-only; "Configuration; never code" and "One layout for both" present; wording now module vs document category not custom
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: SAMM's repository configuration `samm.yaml` lists the pinned model versions
   (`doc/specification/category-samm.adoc:27`), and SAMM is "configuration [...] plus the `ScoreCalculator` extension
   point" (`:9`), read at `790da05`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-samm.adoc:9 states configuration plus ScoreCalculator extension point; :26-27 samm.yaml lists pinned model versions
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: the German labels of the fixed lenses are `lens.due=Fällig`, `lens.catalogs=Kataloge`,
   `lens.reports=Berichte`, `lens.settings=Einstellungen` (`messages_de.properties:38-46`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: messages_de.properties:38 lens.due=Fällig; :44 lens.catalogs=Kataloge; :45 lens.reports=Berichte; :46 lens.settings=Einstellungen
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: `audit-notary.yaml` lists `categories: [{id, exclude-kinds}]` (`doc/use-cases/09-categories.adoc:95-104`;
   `doc/specification/configuration.adoc` § _audit-notary.yaml_ from line 67) and is edited at `/settings/configuration`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:99-102 shows categories list with id and exclude-kinds; configuration.adoc § audit-notary.yaml now at :69 (categories row :103-108 adds off:true); editor at /settings/configuration (09:356)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:95-104 unchanged; configuration.adoc audit-notary.yaml section moved to :89, categories row :129-137
 - OBSERVED (re-grounded 2026-12-12 at `fb315d6`, cleanup: PLAN-11 replaced it, as of #143): `NavRail.svelte` wraps each
   entry in the kit `Tooltip` (`components/Tooltip.svelte`, imported at `NavRail.svelte:4`, used at `:46-50`) and sets no
   `title`; before it, `NavRail.svelte:33` set `title` only when the rail was collapsed and no tooltip component existed
   (read by the decompose leaf).
-  - verdict: contradicted | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: yes | evidence: NavRail.svelte wraps entries in the kit Tooltip since PLAN-11 (:46-50) and has no title; claim rewritten in the spec
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - HYPOTHESIS (re-grounded 2026-12-11 at `551779d`, cleanup: not borne out as written — AUN-IR-2
   (`category-incident-reports.adoc:46-63`) makes the deadlines data of the delivered category's `workflow.yaml`, not a
   module setting, the channels are a schema enum, and `category-isms.adoc:71` fixes the rating and treatments;
@@ -289,13 +294,13 @@ implementation plans are cut from the concept and staged by the orchestrator aft
   already says): the incident-reporting and ISMS specifications state tailorable settings (notification deadlines and
   channels; a risk scale and treatments). Confirm at outline (verify-at-outline); a candidate not found there is a
   question for the owner, not a module setting.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: stated reason holds: AUN-IR-2 category-incident-reports.adoc:46-63 deadlines are workflow data; category-isms.adoc:71-72 fixes rating and treatments; configuration.adoc keys (:69-150) have none; 09-categories:39 delivered read-only
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:97-185 holds no deadline, channel or risk-scale key; AUN-IR-2 and category-isms.adoc:71-72 unchanged
 - HYPOTHESIS: the category file format (`category.yaml`, `kinds.yaml`) is specified in
   `doc/specification/configuration.adoc` or `doc/use-cases/09-categories.adoc`. Confirm at outline (verify-at-outline).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category.yaml and kinds.yaml are specified in 09-categories.adoc:66-75 and :407-409; configuration.adoc does not mention them
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:66-75 and :407 still specify category.yaml and kinds.yaml; configuration.adoc has neither
 - Verify-first clause: the plan re-reads PLAN-15's ADR and terms page as merged, AUN-GEN-1, AUN-WEB-3, `nav.ts`, `routes.ts` and `canonical-addresses.json` at
   its base; a lens, module or address added since is placed in the design.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 
@@ -314,6 +319,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - OBSERVED: `doc/UseCases.adoc`
 - OBSERVED: `doc/adr/`
 - OBSERVED: `doc/README.adoc` [append]
+- OBSERVED: `doc/specification/data-protection.adoc` [append]
 
 ## Dependencies and Sequencing
 

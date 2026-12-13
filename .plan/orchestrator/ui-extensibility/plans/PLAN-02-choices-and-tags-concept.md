@@ -88,7 +88,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
      roles, services, systems, external parties, tag catalogs, declaration and entries — sit where PLAN-18's placement
      map puts them (by default the repository beside `persons`), and a module catalog goes with its module's
      configuration. PLAN-18 (merged before this plan) states the map; the concept follows it, writes "the repository
-     the map assigns" instead of naming one, and rewrites AUN-DIR-4, which still names `directory`. Structure or
+     the map assigns" instead of naming one, and takes AUN-DIR-4 as PLAN-18 rewrote it (the `catalogs` entry of the placement
+     map, `directory.adoc:96-106`; re-grounded 2026-12-13 at `e44322c`: the rewrite is already done, so what this plan adds
+     is the declared and delivered catalogs, the descriptor and the tag catalogs). Structure or
      content decides who writes a catalog and how it is checked: a module catalog is structure (part of the module's
      complete configuration, PLAN-15); the entries of an organisation catalog are organisation data, edited with
      *administer catalogs*.
@@ -98,13 +100,16 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
    - **The form of a reference** (owner, 2026-12-09, decision (z)): the target form is the REST-style path of PLAN-18's
      ADR, `catalogs/<catalog>/<id>` (for example `catalogs/team/platform`, today `team:platform`). The concept writes
      the target form and marks `<catalog>:<id>` as the stored form until the later topology epic builds the new one
-     (it depends on library requirement R7).
+     (it depends on library requirement R7). Re-grounded 2026-12-13: PLAN-18 already wrote the target form and the interim
+     marking in AUN-DP-2 (`data-protection.adoc:65-87`, ADR-0008:309-341); the concept states it and re-decides nothing.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-narrative-styles, pm-documents:ref-asciidoc, pm-documents:ref-svg-diagrams
    - Persona: documenter
 2. **Requirements.** "Must" statements in `doc/specification/web-app.adoc` (AUN-WEB-4: the component rules for a
    choice by its source; a new requirement for the tag field and the tag filter), `doc/specification/directory.adoc`
    (AUN-DIR-4 amended: declared catalogs, delivered catalogs, read-only catalogs, the descriptor, tag catalogs; a new
-   AUN-DIR requirement for tags on persons), `doc/specification/data-protection.adoc` (AUN-DP-2: the catalog a
+   AUN-DIR requirement for tags on persons: where they live is already stated, `persons` holds the tags set on a person
+   (`directory.adoc:23-26`, `data-protection.adoc:23-24`), so the requirement states the behaviour only: who sets them,
+   that an erasure drops them, personal data in logs), `doc/specification/data-protection.adoc` (AUN-DP-2: the catalog a
    reference must belong to is checked on save — by the library once the requirement sent on 2026-12-08 lands, until
    then by the application — and a person's tags in AUN-DP-5's sense), and the category specifications whose fields
    change (`category-threat-models.adoc`, `category-samm.adoc`, `category-incident-reports.adoc`,
@@ -123,6 +128,9 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 4. **Use cases.** `doc/use-cases/03-catalogs.adoc` (maintain a tag catalog; tag a person) and the documents module
    (`doc/use-cases/02-documents.adoc`: tag a document; filter by tags), with ids at the next free number and their
    rows in `doc/UseCases.adoc`.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
+5. Erasure, history and the placement pages say one thing (residue of PLAN-18's landing, layer 3 major and false claims, re-read at c0cf02f): AUN-DP-3 says an erasure must not rewrite history and that the history keeps the earlier versions (doc/specification/data-protection.adoc:101-111; doc/concepts/data-protection-and-repository-layout.adoc:167 and :179), while the AUN-DP-1 table (data-protection.adoc:33-34), terms.adoc:136-138 and ADR-0008:150-153 rotate persons on erasure so that erased entries leave the history; doc/concepts/service-catalog.adoc:20 says the catalogs lie in the directory repository, against AUN-DIR-4 (directory.adoc:95-105); the register row of POST /api/v1/repositories/{alias}/deletion (rest-api.adoc:1211-1212) omits the outcome 409 STILL_PLACED that AUN-DP-4 and the text below the row define; ADR-0008 :200 says erasures.yaml holds the memberships the person held where AUN-DP-3 says pseudonym and date only, and the header of its reading-path table (:251) says 'The requirement that states the filter' where no requirement states it (:273 admits it). What an erasure promises while rotation is a manual task of the operator (ADR-0008:66-67) is a design question: asked at the plan's outline, not settled here
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
 
@@ -157,33 +165,33 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 - The concept states the rule with the enum-or-catalog criterion, the full inventory (every row with its source, its
   target and the reason by the criterion; every module row marked fixed by the module or tailored by the installation),
   delivered and declared catalogs, the descriptor with the colour mapping,
-  tags and the vocabulary, and where the catalogs live as decision (o) and PLAN-18 state it (AUN-DIR-4 no longer names
-  `directory`); every owner question it raised is answered in it.
+  tags and the vocabulary, and where the catalogs live as decision (o) and PLAN-18 state it (the concept and AUN-DIR-4 agree
+  on where the catalogs live, the `catalogs` entry of the map); every owner question it raised is answered in it.
 - The requirements and use cases carry new or amended ids; every REST row the implementation plans need exists and is
   marked `PROVISIONAL`.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; AUN-DP-3, the AUN-DP-1 table, the concept page and ADR-0008 state one rule for what an erasure does to the history of persons, and name the rotation as the operator's duty; service-catalog.adoc names no directory repository for the catalogs; the deletion row of the register lists 409 STILL_PLACED; the erasures.yaml row of ADR-0008 agrees with AUN-DP-3 and the header of its reading-path table claims no requirement that does not exist; the AsciiDoc validation and link check report no new finding on the changed files
 
 ## Claim Labels
 
 - OBSERVED: `CATALOGS = ['team','role','service','system','external']` (`api/types.ts:155`), `WORKFLOW_STATES`
   (`:434`), `THREAT_TREATMENTS` (`:1189`), `STRIDE_CATEGORIES` (`:1195`), `MITIGATION_STATUSES` (`:1205`) are
   constants — read at `9a4ceb5`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: constants at web-app/src/lib/api/types.ts: CATALOGS :160; WORKFLOW_STATES :439; THREAT_TREATMENTS :1200; STRIDE_CATEGORIES :1206; MITIGATION_STATUSES :1216 (lines moved)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: AUN-DP-2 says a catalog reference field carries `"x-catalog"` "naming the catalog its target must belong
   to" (`doc/specification/data-protection.adoc:53-56`); the library's GDR-FORMS-8 checks only that a link target exists
   (`git-document-repository` `doc/requirements/git-forms.adoc:118-128` at `7a24435`) and knows no `x-catalog`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-DP-2 x-catalog at data-protection.adoc:54-55; local git-document-repository GDR-FORMS-8 (git-forms.adoc:112-120) only checks target existence; x-catalog restriction is planned R1 in library ADR-0013
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: data-protection.adoc:89-92 x-catalog still names the catalog the target must belong to; :83-85 keeps <catalog>:<id> until R7
 - OBSERVED: the threat status (`open`, `mitigated`, `accepted`) is stated in AUN-TM-4
   (`doc/specification/category-threat-models.adoc:102`) and stored in the OTM file (`:99`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-threat-models.adoc:102 states AUN-TM-4 status (open; mitigated; accepted) as attributes of the threat in OTM model.yaml (:99-100)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: the service catalog's `lifecycle` is an enum (`planned`, `active`, `deprecated`) —
   `doc/specification/directory.adoc:107`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: directory.adoc:107 lifecycle is planned; active; deprecated
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: directory.adoc:125 lifecycle is planned, active, deprecated; AUN-DIR-5 table unchanged
 - OBSERVED: the library's catalog entry has `id`, `name`, `description`, `retired`; PLAN-19 of libraries-iteration-2
   adds `color` and `icon` and lists a catalog in id order; no localised name exists
   (`git-document-repository` `doc/concepts/directory-and-catalogs.adoc:48-93` at `7a24435`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: local library CatalogEntry has catalog; id; name; description; retired; parent; fields; no color/icon/localised name; ADR-0013 adds them via PLAN-19/20
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands (the library lies outside the repository)
 - OBSERVED: the category schemas exist only as the mock's data today (no `schema.json` outside
   `web-mock/src/main/resources/scenarios/data/` at `9a4ceb5`), and they hold string `enum`s beyond the constants:
   `categories-incident-reports-schema.json` — `triage.categories` (security-incident, personal-data-breach),
@@ -193,14 +201,14 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
   `treatment` (mitigate, accept, transfer, avoid); `categories-threat-models-schema.json` — `components[].type`, the
   STRIDE `categories`, threat `attributes.status`, mitigation `attributes.status`; `catalog-schema-service.json` —
   `lifecycle` and the three `protection-needs` levels (normal, high, very-high). Read by a JSON walk of those files.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: no schema json outside mock data dir; the listed enums exist in the four mock schemas (incident 13; isms 3; threat-models 4; service lifecycle plus 3 protection levels)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - HYPOTHESIS: the specifications state the same value sets (`doc/specification/category-*.adoc`,
   `doc/specification/directory.adoc`); a value set the mock and the specification disagree on is reported, not
   guessed (verify-at-outline).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: value sets agree where stated; but they are stated mostly in rest-api.adoc (3097; 3154; 3645; 3715ff; 3821) and only partly in category-*.adoc (isms:72; tm:102) and directory.adoc:107-111; no disagreement found
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: value-set text unchanged: rest-api.adoc:2836-2837, :3145, :2886-2887, directory.adoc:125; no disagreement
 - Verify-first clause: the inventory is re-derived at the plan's base; a row listed here that no longer exists is
   dropped and named, a new one is added.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 
@@ -219,6 +227,8 @@ filters). PLAN-05 to PLAN-08 implement it against the mock.
 - OBSERVED: `doc/use-cases/02-documents.adoc` [append]
 - OBSERVED: `doc/UseCases.adoc` [append]
 - OBSERVED: `doc/README.adoc` [append]
+- OBSERVED: `doc/concepts/data-protection-and-repository-layout.adoc` [append]
+- OBSERVED: `doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc` [append]
 
 ## Dependencies and Sequencing
 

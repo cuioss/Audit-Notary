@@ -431,3 +431,18 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - Closed: *PLAN-04 and the dialog's Escape* — settled at PLAN-04's landing (2026-12-11): Escape on an open list closes
   only the list (`Combobox.svelte:301-306`, `Dialog.svelte:203`); the Chromium e2e covers it
   (`documents.spec.js:353-362`), Firefox and WebKit are not shown (landings/PLAN-04.md, L3-1).
+
+## PLAN-15 landing: ADR-0007's inventory of structure held in code (closed defect)
+
+- **Closed 2026-12-13: ADR-0007's inventory of structure held in code was incomplete** (from PLAN-15's landing, layer
+  2, major): the repository aliases of the web app (`SAMM_REPOSITORY`, `THREAT_REPOSITORY`, `DOCUMENTS_REPOSITORY`,
+  `REGISTER_REPOSITORY`, `isms-incidents-${year}`, the literal `'samm-assessments'`) were neither listed nor marked
+  `unplanned`. ADR-0008 answers it for the class: its table _What Follows for Today's Places_ (`:399-423`, re-read)
+  turns the repository aliases `isms-core`, `isms-register`, `samm-assessments`, `threat-models` and
+  `isms-incidents-<year>` into entries of the placement map, and its Implementation Order carries the move of the code;
+  PLAN-18 landed as #149 (landings/PLAN-18.md). The leaf's lead about hard-coded module category ids was never re-read.
+
+## Catalog repository (closed question)
+
+- Closed: *Catalog repository* — resolved by decisions (o) and (y): the organisation catalogs live where the placement
+  map puts them; PLAN-18 writes the ADR (history.md:416-418).
