@@ -1,0 +1,17 @@
+envelope_version=1
+sender_type=orchestrator
+sender_id=quality-improvements
+epic=ui-extensibility
+kind=finding
+created=2026-12-13T18:04:50Z
+
+# Routed from quality-improvements: PLAN-23 residue
+
+The epic `quality-improvements` is being closed (operator's word, 2026-12-13: move all open issues to the inbox of `ui-extensibility`). This item was still open there and is handed to `ui-extensibility` to own from now on. The sender stages nothing; the receiving epic disposes of it under its own rules (Decisions (ak)).
+
+Source: `quality-improvements/epic.md` § Watches, lines 611,612, verbatim below. After the close the full text is also in `quality-improvements/history.md`; the landing records cited below are under `.plan/orchestrator/quality-improvements/landings/` (after the archive: `.plan/archived-orchestrators/quality-improvements/landings/`). Plan ids such as PLAN-NN in the text are quality-improvements' plans, not this epic's.
+
+## The entry
+
+- PLAN-23 residue (2026-12-08, #125, `landings/PLAN-23.md`; reported to the operator in the turn, layers 1 to 3): minors and infos that earn no plan under the `default` profile. (a) L3-1, `SchemaField.svelte:99-113`: the old effect rebuilt `knownProblems` on every run, also while unfolded; the guarded one returns first, so a field whose `folded` changes after mount (the form context reads `foldSections`, `headingLevel` and `untitled` through getters, and `untitled` depends on `fields.length`) starts from an empty set and opens for standing problems, and a folded-unfolded-folded sequence leaves the set stale; no current caller reaches it (`ConfigurationView.svelte:347-349` passes constants). (b) L1-1 and L3-2, `SchemaForm.svelte:272-276`: the comment says the `flushSync` page names no place the function may not be called from; Svelte does forbid it inside an effect (`web-app/node_modules/svelte/src/internal/client/errors.js:272-282`, `flush_sync_in_effect`, `https://svelte.dev/e/flush_sync_in_effect`), `focusField` is exported with 11 call sites, and only `ConfigurationView.jump` folds anything (from a button handler); the premise that the page carries the restriction was my spec's and unverified. (c) L3-3, `Disclosure.svelte:47`: with `expanded = $bindable(open)` a later change of `open` resets an unbound choice (the old `expanded ?? toggled ?? open` ignored `open` after a toggle), and `bind:expanded={undefined}` throws `props_invalid_value`; the comment names the second, not the first; no heading user passes a dynamic `open`. (d) `web-e2e/README.adoc:14` says '1,234 tests' for the sweeps project (undated; 1,242 at `9f5eabe`, 1,244 expected at `5913f1a`), and `doc/development/README.adoc:777` says 'The two sweeps are 1,234 of the 2,239 tests' in a paragraph dated 2026-12-01. (e) New documentation lines of about 150 columns (`README.adoc:865-866`, `visual-design.adoc:258`). (f) Sourcery's `openSection` read-then-click race (`helpers/configuration.js:244`), unchanged from `9f5eabe`, answered and resolved on the pull request. WHAT WOULD CHANGE IT: a caller that folds sections after mount or calls `focusField` from an effect (then (a) and (b) are one change to `SchemaField.svelte` and `SchemaForm.svelte`), a heading `Disclosure` with a dynamic `open`, or the next edit of `web-e2e/README.adoc`.
+  [keep: open_item — owner of the choice: the operator (a plan for (a) to (d), or take them with the next change to those files, or leave them); nothing staged without the operator's word]
