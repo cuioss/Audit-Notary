@@ -628,6 +628,27 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
     `008` into `2026-12-11-07-001` (the review quota, third waiver). **Discarded** — none.
   - **Slots after PLAN-15:** only PLAN-11 is running (R=1, two slots free). PLAN-14 and PLAN-18 lose their dependency
     on PLAN-15; PLAN-02 still waits on PLAN-18. The emit decision of the entry above ("hold PLAN-12") stands.
+- 2026-12-13 — **(ak) Standing rule for leftovers** (operator; replaces the earlier leftover rule and the cap-5 part of
+  the plan-size rule for leftover additions). A leftover is a major, a false claim or a cannot-fail test that a landing
+  analysis, an issue gather or a review leaves without an owner. Where it goes, in this order:
+  1. **An existing STAGED plan that works on a similar location** (same files, package or concern; read the declared
+     surfaces with `corpus surfaces`). For such an addition the receiving plan may grow to **8 deliverables**. A plan
+     staged from scratch keeps the normal cap of 5.
+  2. **If no staged plan fits: ONE specialised leftover plan**, meant to take later incoming issues too, and kept
+     filling. Never a new plan per finding, never one set of issues spread over several fresh plans.
+  
+  Why: the hard limit is the review bot's, and it counts plans (pull requests) per hour, not the size of a plan. Fewer,
+  fuller plans.
+  How it is applied: at every `analyze` and every "gather the open issues" request, search the staged plans first,
+  extend the best fit (Expected Surface, deliverable, Provenance line) with `corpus append-deliverable`, re-run
+  `corpus cross-check` (a wider surface can start to collide with a running plan), log it, and tell the operator where
+  each item went. Never ask "who owns it". Only a STAGED plan can be extended: a launched or running plan keeps its
+  size and gets a mailbox finding instead; use the next fitting staged plan or the shared leftover plan. Still valid:
+  only majors, false claims and cannot-fail tests become deliverables; minors and infos stay in the landing record; a
+  design decision (what an invariant should mean) is asked at the plan's outline, with the item already placed in the
+  plan. Spec prose never carries the words "depends on" outside the `- Depends on:` bullet (the dependency parser reads
+  them as a stray declaration and marks the spec unreadable).
+  - [keep: standing_rule — read at every analyze and every gather of open issues]
 
 ## Open Defects
 
