@@ -3992,8 +3992,9 @@ an `open` stage; `[]` for the others
 ----
 
 `open` counts the incidents that are not released, `withMissedDeadline` those with a deadline `MISSED` at the time of the
-list (in a released one, at its release, <<_incident_deadlines>>). `retentionEnd` is 31 December of the year plus the retention
-of the repository (`P5Y` by default, AUN-DP-1, AUN-DP-4). The years are those of the repositories the user may read,
+list (in a released one, at its release, <<_incident_deadlines>>). `retentionEnd` is the `start` of the repository
+(31 December of the year, or a later date that a rollover or a move gave, AUN-DP-4) plus its retention (`P5Y` by
+default, AUN-DP-1), the day that `due` of the Due item names (<<_expired_repositories>>). The years are those of the repositories the user may read,
 `isms-incidents-<year>` with a year of four digits, newest first. `"years": []` is an installation without an incident
 repository (the empty state tells the person to ask for it, UC-OPS-2). When no year is `current`, the repository of the
 year of today is not configured: the lens shows the older years and says so, and offers no *New incident*; the web app
@@ -6177,7 +6178,8 @@ retention ended:
 
 `basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year), `ROLLOVER` for a repository that an
 element rolled over from (`startedOn` the date of the rollover, the last day a new document could be written there; PROVISIONAL,
-not built yet: depends on the library requirement R7, AUN-DP-4) and `CREATION` for another repository (`startedOn` the day it
+not built yet: depends on the library requirement R7, AUN-DP-4), `MOVE` for a repository that the last move of an element left
+(`startedOn` the day of the move, PROVISIONAL, not built yet) and `CREATION` for another repository (`startedOn` the day it
 was created); `end = startedOn + retention`. Where more than one date applies to a repository, such as `YEAR_END` and
 `ROLLOVER` for `isms-incidents-2026` when an element also rolled over from it after the end of 2026, `startedOn` is the
 latest of them and `basis` names the one that gave it (AUN-DP-4). `address` is `null`: the item has no page, it opens a
@@ -8105,7 +8107,7 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   may read a repository of the category and to the administrators, so that an open form reads its schema again.
 
 . *An expired repository is a Due item of the kind `expired`,* with the lens `settings`, `address` `null` and the members
-  `repository`, `retention`, `basis` (`YEAR_END`, `CREATION`, and `ROLLOVER` once the rollover is built) and `startedOn`; `due` is the day the retention ended. It is shown to
+  `repository`, `retention`, `basis` (`YEAR_END`, `CREATION`, and `ROLLOVER` and `MOVE` once the rollover and the move are built) and `startedOn`; `due` is the day the retention ended. It is shown to
   a user with `administer-catalogs` on `directory` only (on `catalogs` once ADR-0008 is built; AUN-DP-4). The item opens a dialog on the start page, not a page.
 
 . *The deletion is a confirmed request that asks the step-up.* `POST /api/v1/repositories/{alias}/deletion` writes the record and

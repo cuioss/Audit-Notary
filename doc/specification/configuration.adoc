@@ -39,8 +39,9 @@ mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
 * The configuration area must hold no secret and no reference to one; every secret and every trust anchor is a
   service-level setting (<<AUN-CONF-3>>).
 * `--validate-config <dir>` must validate a checkout of the configuration area offline, against the service-level
-  settings of its own environment, and exit with `0` for a valid and `1` for an invalid configuration; the one rule it
-  can skip is stated in <<_validation>>.
+  settings of its own environment, and exit with `0` for a valid and `1` for an invalid configuration; the two rules it
+  can skip, each with one `WARN` and without a change of the exit code, are stated in <<_validation>>, so that a
+  successful offline check does not show that the application accepts the configuration.
 
 === application.properties
 
@@ -260,22 +261,20 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
 
-One rule cannot run in every offline check; the rule, its offline `WARN` and its application before a configuration is
-saved or applied are not built yet (ADR-0008), and the bootstrap's validation reads no placement entry and no
-`repository-deletions.yaml` (<<_bootstrap_state>>). The rule on a deleted alias reads `repository-deletions.yaml` at the path of
+Two rules cannot run in every offline check; the two rules, their offline `WARN` and their application before a
+configuration is saved or applied are not built yet (ADR-0008), and the bootstrap's validation reads no placement entry
+and no `repository-deletions.yaml` (<<_bootstrap_state>>). The first is the rule on a deleted alias. It reads `repository-deletions.yaml` at the path of
 the `catalogs` entry, and a checkout holds only the repository of the configuration area. When `catalogs` is placed in
 that repository, the rule runs on the file of the checkout, a missing file being an empty record. When `catalogs` is
 placed in another repository, the offline run skips this one rule and logs one `WARN` record that names it; the skip is
 no violation and does not change the exit code. The offline run is therefore a check that can pass a placement the
 server refuses: the server applies every rule, this one included, before it applies or saves a configuration.
 
-A second rule cannot run offline at all, because it compares a configuration with the one that is applied: while the
-repository named by a superseded `placement` entry still exists (its alias is not in `repository-deletions.yaml`), a
-configuration that removes that entry, or that changes the `from` date of the entry that replaced it once that date has
-been reached, is refused, since the retention period of the repository counts from the date of the rollover that the two
-entries give (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]). The offline run skips this rule with one `WARN` record that
-names it, in every layout, and the skip is no violation. Like the first rule it is not built yet (ADR-0008). Both
-rules are applied under the lock of a confirmed deletion (<<AUN-CONF-5>>).
+The second is the rule on the placement history, stated once in the paragraph _The placement history_ of
+xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]. It compares a configuration with the one that is
+applied and reads `repository-deletions.yaml`, so it cannot run offline at all: the offline run skips it with one `WARN`
+record that names it, in every layout, and the skip is no violation. Both rules are applied under the lock of a
+confirmed deletion (<<AUN-CONF-5>>).
 
 [#AUN-CONF-2]
 == AUN-CONF-2: Repositories and Refresh
@@ -310,9 +309,9 @@ rules are applied under the lock of a confirmed deletion (<<AUN-CONF-5>>).
 
 |`retention`
 |yes
-|`unlimited` or an ISO 8601 period, counted from the repository's creation, or, for a repository an element rolled over
-from, from the date of the rollover, the latest one where several dates apply
-(xref:data-protection.adoc#AUN-DP-4[AUN-DP-4])
+|`unlimited` or an ISO 8601 period, counted from the `start` of
+xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]: the repository's creation, or the latest end of a placement that named it
+(a rollover or a move)
 |===
 
 Not built yet: the alias of the configuration area's repository in this list and the retention from a rollover
@@ -594,9 +593,10 @@ library reports the offending commit is its answer to R6; if it differs, this se
   the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
   inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. The
-  entries of `placement` cannot be removed, except a superseded entry once its repository is deleted: every content
-  element, the configuration area, the catalogs and `persons` have one in force, and validation refuses the removal of a
-  superseded one while its repository exists (<<_validation>>). Which
+  entries of `placement` cannot be removed, except a superseded entry that no existing repository needs any longer:
+  every content element, the configuration area, the catalogs and `persons` have one in force, and validation refuses
+  the removal of a superseded one as the placement history of
+  xref:data-protection.adoc#AUN-DP-4[AUN-DP-4] states (<<_validation>>). Which
   lists the file has is stated by its shape
   (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
   entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`

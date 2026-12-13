@@ -192,7 +192,7 @@ service level, so no change of the configuration can lock the administrators out
 can be validated offline (`--validate-config <dir>`), for example in the CI of the Git server. One rule needs the record
 of deleted repositories, which lies with the catalogs: when the catalogs are placed in another repository than the
 configuration area, the offline check skips that rule with a warning, and the application applies it before it saves or
-applies a configuration. A second rule, which keeps the superseded placement entry of a repository that still exists,
+applies a configuration. A second rule, which keeps the placement history of a repository that still exists,
 compares a configuration with the applied one and is never run offline
 (xref:../specification/configuration.adoc#_validation[Configuration, Validation]).
 

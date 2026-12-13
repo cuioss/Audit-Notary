@@ -372,28 +372,20 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   where they are, stay readable and keep their links.
 * *How a link finds its repository* (proposed): the application's index records the repository that holds each
   document; the index is built per repository at the start anyway (AUN-GEN-3).
-* *Retention*: the list of AUN-DP-4 shows a repository an element rolled over from with the date of the rollover and
-  the documents it holds; its retention period counts from that date, the last day a new document could be written
-  there. Where more than one date applies to a repository, such as the end of the year its name carries and the
-  rollover of an element that also lay there, or the rollovers of several elements on different dates, the latest of
-  them counts, so that the retention period of no document ends before it is due. Every expired repository, one that was never rolled over from as well, is listed only when no entry names it
-  any longer, whether in force or from a later date: a repository that still holds the configuration area, the
-  catalogs, `persons` or an element, or that a later entry names, is not listed, since a confirmed deletion would
-  remove them too or leave the later entry without its repository. After a deletion the alias stays in `repositories`,
-  and the validation of the configuration refuses every entry that names it, in force or from a later date
-  (AUN-CONF-1, Validation). A deletion, a save of the configuration and the validation and application of a
-  configuration that a configuration administrator pushed run one at a time, under one lock of the application
-  (AUN-CONF-5), so that no configuration names a repository a deletion has removed.
+* *Retention*: the retention period of a repository counts from the last day a new document could be written there,
+  the latest end of a placement that named it, by a rollover or by a move; AUN-DP-4 states the rule once, with the
+  basis the list reports, the listing of an expired repository only when no entry names it any longer, in force or from
+  a later date, the deletion, and the one lock that a deletion, a save and an application of the configuration share
+  (AUN-CONF-5). The validation of the configuration refuses every entry that names a deleted alias, in force or from a
+  later date (AUN-CONF-1, Validation).
 * *The superseded entry.* An entry that a later entry of the same element has replaced is no longer in force, and the
   rule above does not count it as naming its repository; in the example the first entry stops naming `content` for
-  `incident-reports` on 2027-01-01. It stays in the map while its repository exists, because the date of the rollover
-  follows from the `from` date of the entry that replaced it (the day before it, the last day a new document could be
-  written there), and the retention period counts from that date; without the entry the repository would count from its
-  creation. While the repository exists, the validation on save and on apply refuses to remove the entry and refuses to
-  change the `from` date of the entry that replaced it once that date has been reached (the owner chose this on
-  2026-12-13); it compares the new configuration with the applied one, so the offline `--validate-config` cannot run it
-  and skips it with one `WARN`, like the rule on a deleted alias. After the deletion a configuration administrator
-  removes the entry.
+  `incident-reports` on 2027-01-01. It stays in the map while its repository exists, because the day before the `from`
+  date of the entry that replaced it is the end of its placement, and the retention period counts from it; without the
+  entry the repository would count from its creation. The validation on save and on apply therefore protects the
+  entry, the entry that replaced it and that date for as long as the repository exists (the owner chose this on
+  2026-12-13). The cases the rule covers, among them an entry inserted between the two, a chain of rollovers and a
+  repository that several elements used, and its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.
@@ -602,7 +594,7 @@ it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations
 
 |6. The rollover, with the move or after R7
 |A placement entry that names a further repository and path from a date on, the index that finds each document's
-repository, and the retention counted from the date of the rollover (<<_the_rollover>>). It joins the plan of the move
+repository, and the retention counted from the end of the placement (<<_the_rollover>>). It joins the plan of the move
 when R7 is answered by then, and is a plan of its own after R7 otherwise
 |AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
 and the list of expired repositories)
