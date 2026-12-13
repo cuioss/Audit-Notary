@@ -45,6 +45,12 @@ modules, so the test and the layout it covers lie in different modules.
 (`audit-notary-web-e2e-npm` and the two modules of the web app), so a spec and the view it drives, changed in one task,
 lie in different modules by design.
 
+|`web-e2e/tests/`
+|`web-app/src/lib/components/`
+|An end-to-end spec drives a component of the web app (the tooltip of the close act of a dialog, which a spec proves by the
+key it presses). The suite and the web app are different modules (`audit-notary-web-e2e-npm` and the two modules of the web
+app), so a spec and the component it drives, changed in one task, lie in different modules by design.
+
 |`web-e2e/unit/`
 |`web-e2e/`
 |The unit test of a helper of the end-to-end suite (the port derivation of `web-e2e/tests/helpers/ports.js`) and the
