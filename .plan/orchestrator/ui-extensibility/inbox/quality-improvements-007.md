@@ -1,0 +1,20 @@
+envelope_version=1
+sender_type=orchestrator
+sender_id=quality-improvements
+epic=ui-extensibility
+kind=finding
+created=2026-12-13T18:04:46Z
+
+# Routed from quality-improvements: PLAN-11 residue
+
+The epic `quality-improvements` is being closed (operator's word, 2026-12-13: move all open issues to the inbox of `ui-extensibility`). This item was still open there and is handed to `ui-extensibility` to own from now on. The sender stages nothing; the receiving epic disposes of it under its own rules (Decisions (ak)).
+
+Source: `quality-improvements/epic.md` § Watches, lines 562,563,564,565,566, verbatim below. After the close the full text is also in `quality-improvements/history.md`; the landing records cited below are under `.plan/orchestrator/quality-improvements/landings/` (after the archive: `.plan/archived-orchestrators/quality-improvements/landings/`). Plan ids such as PLAN-NN in the text are quality-improvements' plans, not this epic's.
+
+## The entry
+
+- PLAN-11 residue (2026-12-05, the three-layer read of #101, `landings/PLAN-11.md`): minors and unfinished collected entries that earn no plan yet. (a) the date-time overlap hour is met for a held value but not for 'edited away and back' through a committed edit (`dateTime.ts:79`, `DateTimeField.svelte:95`: 02:30 later, then 02:45, then 02:30 stores the earlier occurrence one hour early, no hint; re-read); (b) PLAN-05 c: a `Toggle` that never gets a `focusout` in Safari is neither checked nor named as a limit in `web-app.adoc` (`SchemaField.svelte` unchanged); PLAN-05 g: the reports e2e 'Response has been disposed' was not investigated; (c) PLAN-04 d: UA-059 asserts only the secondary Save; PLAN-04 h: whether Next stays enabled for an untouched invalid field needs a run; (d) latent minors: `ReleaseFlow.svelte:285` `retry()` has no `catch` (an `onreload` that rejects escapes as an unhandled rejection), `TargetsEditor.svelte:115` puts the practice id unescaped into an attribute selector, `display.ts:105` section members containing ', ' still read as two, `samm.js:224` still swallows a real failure that contains 'Test ended'; (e) UA-120 keeps nine known `bind:this` state refs (`components.test.ts:476-491`); (f) the quoting sentence `documents.value.quoted` and the 15 px to 14 px `TrendLine` value were not in the spec: owed to PLAN-13's critique. The wizard's `$state` question (cleanup a) is deliverable 6 of PLAN-12 (handle-open item 8, decided 2026-12-05).
+  [Decided 2026-12-06 (operator, handle-open item 2, proposal 1): (f) is delivered to PLAN-13's mailbox as `inbox/to/plan-13-screenshot-critique/quality-improvements-001.md` (a finding; the running spec is not edited): the quoting sentence and the `TrendLine` value size, the latter marked unverified. The plan answers in its landing whether it took them.]
+  [2026-12-08, handle-open (threshold 70), facts re-read, NOT decided (capped): (a) is consistent with `dateTime.ts:70-82` (a value that names the wall time of the held value keeps the held instant, any other entry is built with `new Date(...)`, which gives the earlier of the two clock times; not run); (d) three of four sub-claims STILL TRUE: `ReleaseFlow.svelte:281-293` has `try { await onreload() } finally` and no `catch`, `TargetsEditor.svelte:117` builds `input[data-testid="${testId}-${practice}-due"]` unescaped, `web-e2e/tests/helpers/samm.js:222-232` lists 'Test ended' among the words it swallows; `display.ts:105` and the `bind:this` list of (e) were not found at the cited places. (f) is answered: the PLAN-13 landing did not take the quoting sentence or the `TrendLine` value (see the Watch 'PLAN-13 findings').]
+  [2026-12-08, DECIDED (handle-open, operator, proposal 2, answered '2'): (d) folds into the next change of `ReleaseFlow.svelte`, `TargetsEditor.svelte` and `samm.js`, no plan; (a) waits for a trigger; (b) is part of the not-seen rendering question (see the Watch 'PLAN-12 residue'). Follow-up named: none.]
+  [keep: open_item — (a) to (e) wait for a trigger or a choice; (f) is with PLAN-13, check its landing for the two answers]
