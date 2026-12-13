@@ -279,11 +279,14 @@ _Depends on R6._
 
 A configuration administrator may push commits signed with a key listed in `audit-notary.signing.allowed-signers`, only
 under the configuration area's path (decision (x), ADR-0007). With the default the configuration area shares its
-repository with the documents, so a commit signed with such a key that changes a file outside the path is not skipped,
-as ADR-0007 has it, but stops the application reading that repository at the last valid commit, with one `ERROR`
-record naming the commit, as xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] does for an invalid
-configuration. In a shared repository the skip of ADR-0007 would let the out-of-path change become part of the tree
-the application reads as documents.
+repository with the documents, so a commit signed with such a key whose tree outside the path differs from that of the
+last valid commit is not skipped, as ADR-0007 has it, but stops the application reading that repository at the last
+valid commit, with one `ERROR` record naming the commit, as
+xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] does for an invalid configuration. The test is on the
+tree and not on the diff of the commit, so that an out-of-path change which an unsigned or invalid commit below it
+brought in cannot reach the documents under a signed commit whose own diff lies inside the path (a review finding of
+2026-12-13, decided by the owner). In a shared repository the skip of ADR-0007 would let the out-of-path change become
+part of the tree the application reads as documents.
 
 *The frozen repository.* The stop holds every element placed in that repository, documents included. Until the
 revert (the owner chose "Freeze until revert" on 2026-12-12, the proposal of the plan):
@@ -374,7 +377,16 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   any longer, whether in force or from a later date: a repository that still holds the configuration area, the
   catalogs, `persons` or an element, or that a later entry names, is not listed, since a confirmed deletion would
   remove them too or leave the later entry without its repository. After a deletion the alias stays in `repositories`,
-  and the validation of the configuration refuses every entry that names it (AUN-CONF-1, Validation).
+  and the validation of the configuration refuses every entry that names it, in force or from a later date
+  (AUN-CONF-1, Validation). A deletion and a save of the configuration run one at a time, under one lock of the
+  application (AUN-CONF-5), so that no configuration names a repository a deletion has removed.
+* *The superseded entry.* An entry that a later entry of the same element has replaced is no longer in force, and the
+  rule above does not count it as naming its repository; in the example the first entry stops naming `content` for
+  `incident-reports` on 2027-01-01. It stays in the map while its repository exists, because the date of the rollover
+  follows from the `from` date of the entry that replaced it (the day before it, the last day a new document could be
+  written there), and the retention period counts from that date; without the entry the repository would count from its
+  creation. After the deletion a configuration administrator removes the entry.
+  Until then the validation does not refuse it, since the alias it names is neither in force nor from a later date.
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.

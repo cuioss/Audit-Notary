@@ -152,7 +152,10 @@ settings of `application.properties` (ports, management interface, TLS, logging)
 * the login: the identity provider (or the local users file), and the group whose members administer the
   configuration;
 * the application's own origin;
-* the place of the configuration area, a remote and a path, and the one Git credential of the technical user;
+* the place of the configuration area, a remote (not built yet) and a path (not built yet), and the one Git credential
+  of the technical user; until they are built, the application loads `audit-notary.yaml` from the mounted directory
+  `audit-notary.config.dir`
+  (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]);
 * the secrets and trust anchors: the signing and anchor keys with their allowed signers, the trust of a timestamp
   authority.
 
@@ -175,10 +178,12 @@ The configuration area holds no secret, and by default it shares its repository 
 It has two writers. The usual one is the application: an administrator changes the configuration in the web app, the
 application validates the whole result and saves it as a signed commit. The other is a configuration administrator who
 pushes a commit signed with a key of their own, only under the configuration area's path; a commit with such a key
-that changes anything else freezes the repository until it is reverted
+whose tree outside that path differs from the last valid commit's, by its own change or one inherited from a skipped
+commit, freezes the repository until it is reverted
 (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
 amended by ADR-0008; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The placement map, the
-configuration area at a path and the frozen repository are not built yet. Either way the history of the configuration is a Git
+configuration area at a path, the frozen repository and the rule on a deleted alias, with its offline warning and its
+application on save, are not built yet. Either way the history of the configuration is a Git
 history like that of every document. After every fetch the application verifies the signatures
 of the new commits and validates the newest; a valid configuration takes effect at once and as a whole, an invalid or
 unsigned one never, and the last valid one stays. Each configuration records the version of the application that

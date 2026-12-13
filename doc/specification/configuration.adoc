@@ -21,9 +21,11 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 
 [NOTE]
 ====
-Not built yet: the placement map, the configuration area at a path, rights per content element and the frozen
-repository (ADR-0008). Until they are, the application follows the layout of ADR-0006: a repository of its own for the
-configuration and rights per repository (<<_bootstrap_state>>).
+Not built yet: the placement map, the configuration area at a path, the start settings for its remote and path, rights
+per content element, the frozen repository, and the rule on a deleted alias with its offline `WARN` and its application
+before a configuration is saved or applied (ADR-0008). Until they are, the application follows the layout of ADR-0006: a
+repository of its own for the configuration and rights per repository, and it loads `audit-notary.yaml` from the
+mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
 ====
 
 [#AUN-CONF-1]
@@ -258,7 +260,9 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
 
-One rule cannot run in every offline check. The rule on a deleted alias reads `repository-deletions.yaml` at the path of
+One rule cannot run in every offline check; the rule, its offline `WARN` and its application before a configuration is
+saved or applied are not built yet (ADR-0008), and the bootstrap's validation reads no placement entry and no
+`repository-deletions.yaml` (<<_bootstrap_state>>). The rule on a deleted alias reads `repository-deletions.yaml` at the path of
 the `catalogs` entry, and a checkout holds only the repository of the configuration area. When `catalogs` is placed in
 that repository, the rule runs on the file of the checkout, a missing file being an empty record. When `catalogs` is
 placed in another repository, the offline run skips this one rule and logs one `WARN` record that names it; the skip is
@@ -374,11 +378,13 @@ xref:web-app.adoc#AUN-WEB-8[AUN-WEB-8] compares with it, and the login callback 
 
 |`audit-notary.configuration.remote` (`AUDIT_NOTARY_CONFIGURATION_REMOTE`)
 |yes
-|URL of the remote of the repository that holds the configuration area: HTTPS, or `file:` for a local bare repository
+|URL of the remote of the repository that holds the configuration area: HTTPS, or `file:` for a local bare repository;
+not built yet (ADR-0008), the bootstrap reads `audit-notary.config.dir` (<<_bootstrap_state>>)
 
 |`audit-notary.configuration.path` (`AUDIT_NOTARY_CONFIGURATION_PATH`)
 |no
-|The path of the configuration area in that repository, default `configuration`; not built yet (ADR-0008)
+|The path of the configuration area in that repository, default `configuration`; not built yet (ADR-0008), the
+bootstrap reads `audit-notary.config.dir` (<<_bootstrap_state>>)
 
 |`audit-notary.git.credential-ref` (`AUDIT_NOTARY_GIT_CREDENTIAL_REF`)
 |for HTTPS
@@ -444,8 +450,10 @@ of AUN-AUTH-6; it is no violation.
   its own: it applies the migration steps its release ships, in order, for each release step from the
   `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
   of each step as one signed commit (<<_migration>>).
-* A commit that a configuration administrator signed and that changes anything outside the configuration area's path
-  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) must freeze the repository: the
+* A commit that a configuration administrator signed and whose tree outside the configuration area's path
+  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) differs from that of the last valid
+  commit must freeze the repository, whether the commit itself changes it or inherits the change from a skipped commit
+  below it: the
   application reads every element placed in it, the configuration included, at the last valid commit before it, logs
   one `ERROR` record naming the commit, and refuses every save to that repository (<<_frozen_repository>>). The
   repository stays frozen while its tree outside the configuration area's path differs from that of the last valid
@@ -590,6 +598,13 @@ commit and treats the revert is its answer to R6; if it differs, this section fo
   as a commit signed with the commit-signing key and carrying the author's pseudonym in its trailers
   (xref:authentication.adoc#AUN-AUTH-3[AUN-AUTH-3]), and must require step-up when step-up is enabled
   (xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]).
+* A save and the confirmed deletion of a repository (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]) must run one at a
+  time, under one lock of the application: the save validates the configuration, with the record of deleted
+  repositories, and commits it as the applied one while it holds the lock, and the deletion checks the placement of the
+  applied configuration and commits while it holds the same lock. Each therefore sees the commit of the other, and no
+  configuration names a repository that a deletion has removed. The application is one instance
+  (xref:../concepts/application-architecture.adoc#_one_instance[Application Architecture, One Instance]), so one lock is
+  enough. A configuration pushed by the second writer is validated with the same rule when it is applied (<<AUN-CONF-4>>).
 * The right `administer-configuration` must permit every change and be held only by the members of
   `audit-notary.configuration.administrators`. Changes under `categories/` are also permitted to the action
   `administer-categories` on the element `configuration`, which AUN-AUTH-2 gains with the categories use cases
@@ -620,9 +635,12 @@ setting `application-version` to the version of the application that will apply 
 validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly three entries, the
 layout of <<_the_configuration_area>>: `audit-notary.yaml`, `categories/<category>/` and `texts/`. By default the
 configuration area shares its repository with the catalogs and the documents, so the key is scoped to that path: a
-commit signed with it that changes anything else freezes the repository at the last valid commit until a revert
-restores the tree outside the path (<<_frozen_repository>>). A skip would let the out-of-path change become part of the
-tree the application reads as documents, which is why ADR-0008 replaces the skip of ADR-0007 for this case.
+commit signed with it whose tree outside the path differs from that of the last valid commit freezes the repository at
+the last valid commit until a revert restores the tree outside the path (<<_frozen_repository>>). The test is on the
+tree, not on the diff of the commit: an out-of-path change that an unsigned or invalid commit below it brought in
+reaches the signed commit as part of its tree and freezes the repository there. A skip would let the out-of-path change
+become part of the tree the application reads as documents, which is why ADR-0008 replaces the skip of ADR-0007 for this
+case.
 
 An unsigned or an invalid commit is skipped (<<AUN-CONF-4>>): its changes inside the path are part of the tree of the
 next valid commit, and take effect with it, exactly as if they had been made there. A signature covers the whole tree of
