@@ -39,6 +39,26 @@ import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
  */
 const KIT_DIRS = ['brand', 'components', 'forms', 'shell', 'templates'];
 
+/**
+ * Gives an element the focus and says how it came: jsdom draws no focus ring, so whether the focus matches
+ * `:focus-visible` (Selectors Level 4, https://www.w3.org/TR/selectors-4/#the-focus-visible-pseudo) is stated here, as
+ * the browser answers it for the keyboard (yes) and for a click or a focus a script sets after one (no).
+ *
+ * @param element the element to focus
+ * @param byKeyboard whether the focus is keyboard focus
+ */
+function focusAs(element: HTMLElement, byKeyboard: boolean): void {
+  const matches = element.matches.bind(element);
+  Object.defineProperty(element, 'matches', {
+    configurable: true,
+    value: (selector: string) =>
+      selector === ':focus-visible'
+        ? byKeyboard && element.ownerDocument.activeElement === element
+        : matches(selector),
+  });
+  element.focus();
+}
+
 describe('Button', () => {
   it('acts on click and names its variant', async () => {
     const onclick = vi.fn();
@@ -497,7 +517,7 @@ describe('Tooltip', () => {
 
   it('opens while the keyboard focus stands on its trigger and closes when it leaves', async () => {
     const { button, tip } = renderTip();
-    button.focus();
+    focusAs(button, true);
     await fireEvent.focusIn(button);
     expect(tip).not.toHaveAttribute('hidden');
     button.blur();
@@ -507,7 +527,7 @@ describe('Tooltip', () => {
 
   it('closes on Escape and leaves the focus on its trigger, until the focus comes back', async () => {
     const { button, tip } = renderTip();
-    button.focus();
+    focusAs(button, true);
     await fireEvent.focusIn(button);
     await fireEvent.keyDown(window, { key: 'Escape' });
     expect(tip).toHaveAttribute('hidden');
@@ -524,7 +544,7 @@ describe('Tooltip', () => {
     const dialogLevel = vi.fn();
     document.body.addEventListener('keydown', dialogLevel);
     try {
-      button.focus();
+      focusAs(button, true);
       await fireEvent.focusIn(button);
       // The tooltip is shown: its Escape is the one that counts, cancelled so the browser takes no close request either.
       const reachedDefault = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
@@ -545,13 +565,43 @@ describe('Tooltip', () => {
     const dialogLevel = vi.fn();
     document.body.addEventListener('keydown', dialogLevel);
     try {
-      button.focus();
+      focusAs(button, true);
       await fireEvent.focusIn(button);
       await fireEvent.keyDown(button, { key: 'Tab' });
       expect(dialogLevel).toHaveBeenCalledTimes(1);
     } finally {
       document.body.removeEventListener('keydown', dialogLevel);
     }
+  });
+
+  it('shows nothing on a focus that is no keyboard focus, and leaves Escape to what holds it', async () => {
+    const { button, tip } = renderTip();
+    const dialogLevel = vi.fn();
+    document.body.addEventListener('keydown', dialogLevel);
+    try {
+      focusAs(button, false);
+      await fireEvent.focusIn(button);
+      expect(document.activeElement).toBe(button);
+      expect(tip).toHaveAttribute('hidden');
+      const reachedDefault = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
+      expect(reachedDefault).toBe(true);
+      expect(dialogLevel).toHaveBeenCalledTimes(1);
+    } finally {
+      document.body.removeEventListener('keydown', dialogLevel);
+    }
+  });
+
+  it('leaves no tooltip open after a click on its trigger once the pointer has gone', async () => {
+    const { button, wrapper, tip } = renderTip();
+    await fireEvent.pointerEnter(wrapper);
+    expect(tip).not.toHaveAttribute('hidden');
+    // A click focuses the button without a focus ring: the focus that stays keeps no tooltip open.
+    focusAs(button, false);
+    await fireEvent.focusIn(button);
+    await fireEvent.click(button);
+    await fireEvent.pointerLeave(wrapper);
+    expect(document.activeElement).toBe(button);
+    expect(tip).toHaveAttribute('hidden');
   });
 
   describe('on the focus of the element that holds its trigger (followFocus)', () => {
@@ -1520,6 +1570,52 @@ describe('Dialog', () => {
     await vi.waitFor(() => expect(field).toHaveFocus());
     expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
     field.remove();
+  });
+
+  describe('whose first focus is its close act', () => {
+    /**
+     * @param props what the test sets on the dialog
+     * @param byKeyboard whether the close act's focus is keyboard focus; false stands for the focus the dialog's own
+     *   opening gives after a click
+     * @returns the dialog, its close act, the close act's tooltip and the spy of `onclose`
+     */
+    async function openOnClose(props: Record<string, unknown>, byKeyboard: boolean) {
+      const rendered = renderDialog(props);
+      await rendered.rerender({ open: true });
+      const close = screen.getByRole('button', { name: 'Close' });
+      focusAs(close, byKeyboard);
+      await fireEvent.focusIn(close);
+      const tip = rendered.dialog.querySelector('.dialog__header [role="tooltip"]') as HTMLElement;
+      return { ...rendered, close, tip };
+    }
+
+    it("shows no tooltip, so one Escape is the dialog's own and goes on as its close request", async () => {
+      const { close, tip, dialog } = await openOnClose({}, false);
+      expect(tip).toHaveAttribute('hidden');
+      const reachedDefault = await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      // Not cancelled: the browser takes the key as the close request and the unchanged dialog closes at once.
+      expect(reachedDefault).toBe(true);
+      expect(tip).toHaveAttribute('hidden');
+      expect(dialog.hasAttribute('open')).toBe(true);
+    });
+
+    it('asks about the changes on the first Escape of a changed dialog', async () => {
+      const { close, tip } = await openOnClose({ changed: true }, false);
+      expect(tip).toHaveAttribute('hidden');
+      await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(await screen.findByTestId('dialog-discard-keep')).toBeInTheDocument();
+    });
+
+    it('shows the tooltip on keyboard focus and lets the first Escape close only the tooltip', async () => {
+      const { close, tip } = await openOnClose({ changed: true }, true);
+      expect(tip).not.toHaveAttribute('hidden');
+      const first = await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(first).toBe(false);
+      expect(tip).toHaveAttribute('hidden');
+      expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
+      await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(await screen.findByTestId('dialog-discard-keep')).toBeInTheDocument();
+    });
   });
 
   it('asks a getter for the element only once the dialog is open', async () => {

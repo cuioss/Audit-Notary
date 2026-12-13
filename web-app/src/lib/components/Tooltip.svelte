@@ -60,6 +60,11 @@
    * The kit's tooltip: a short text that explains its trigger, shown while the pointer rests on the trigger or the
    * keyboard focus stands on it.
    *
+   * Focus shows it only when it is keyboard focus: the focused element matches `:focus-visible` (Selectors Level 4,
+   * https://www.w3.org/TR/selectors-4/#the-focus-visible-pseudo), the heuristic by which the browser draws a focus ring
+   * for the keyboard and not for a click. A focus that a script sets after a click or a pointer (the first focus of a
+   * dialog opened by a click, on its close act) shows no tooltip, so the first Escape is the dialog's own.
+   *
    * It meets WCAG 2.1 SC 1.4.13 Content on Hover or Focus (https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus):
    * Escape dismisses it without moving the pointer or the focus; the pointer can move onto the tooltip without it
    * closing (a transparent bridge joins it to its trigger); it stays until pointer and focus have both left or the
@@ -297,8 +302,9 @@
       pointerIn = false;
       settle();
     }}
-    onfocusin={() => {
-      focusIn = true;
+    onfocusin={(event) => {
+      // Only keyboard focus shows the tooltip, as for the holder of `followFocus`.
+      focusIn = event.target instanceof Element && focusedByKeyboard(event.target);
     }}
     onfocusout={(event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
