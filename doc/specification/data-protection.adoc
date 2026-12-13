@@ -126,7 +126,11 @@ type `managed-by-source` and names no person.
 
 A daily job computes `end = start + retention`, where `start` is the repository's creation or, for a repository an
 element rolled over from, the date of the rollover, the last day a new document could be written there; it lists
-expired repositories in the *Due* lens, a rolled-over one with the date of the rollover and the documents it holds. An
+expired repositories in the *Due* lens, a rolled-over one with the date of the rollover and the documents it holds.
+Where more than one date applies to a repository, such as the end of the year its name carries and the rollover of an
+element that also lay there, or the rollovers of several elements on different dates, `start` is the latest of them:
+the last day any new document could be written there, so that the retention period of no document ends before it is
+due. The basis the list reports is the one that gave that date. An
 expired repository is listed only when no placement entry names it any longer, whether the entry is in force or takes
 effect from a later date, and this holds for every repository, one an element rolled over from and one that never
 rolled over alike: while the configuration area, the organisation catalogs, `persons` or an element is still placed in
@@ -138,9 +142,10 @@ the organisation catalogs (xref:configuration.adoc#_placement[Configuration, Pla
 repository excluded after a restart, and the next checkpoint anchors it when an anchor provider is active. The deletion
 does not rely on the list: when it commits, the application checks again that no placement entry, in force or from a
 later date, names the repository, and refuses the deletion otherwise, so that a change of the map between the listing
-and the confirmation cannot remove a repository that holds an element. The deletion and the save of a configuration run
-one at a time, under one lock of the application (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), so that the save
-cannot commit a placement that names the repository after the deletion has checked. After the deletion the alias stays in
+and the confirmation cannot remove a repository that holds an element. The deletion, the save of a configuration and the
+validation and application of a configuration that a configuration administrator pushed run one at a time, under one lock
+of the application (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), so that neither can commit or apply a placement
+that names the repository after the deletion has checked. After the deletion the alias stays in
 `repositories` and the repository is no longer served, so configuration validation refuses every placement entry that
 names it, in force or from a later date (xref:configuration.adoc#_validation[Configuration, Validation]); otherwise a
 later entry could place an element in a repository that is gone.
@@ -151,9 +156,11 @@ readable and keep their references (<<AUN-DP-2>>). The application's index recor
 document. The rollover does not repeat by itself: the operator creates each new repository and a configuration
 administrator adds the entry. The entry that the new one replaces is no longer in force and does not count as naming
 its repository (<<AUN-DP-4>>); it stays in the map while the repository exists, because the date of the rollover
-follows from the `from` date of the entry that replaced it and the retention period counts from it, and a configuration
-administrator removes it after the deletion. Validation refuses an entry that names a deleted alias only when the entry
-is in force or takes effect from a later date. An organisation that wants yearly deletion of its incident reports rolls them over each
+follows from the `from` date of the entry that replaced it and the retention period counts from it. While the
+repository exists, validation refuses to remove the entry and refuses to change the `from` date of the entry that
+replaced it once that date has been reached (xref:configuration.adoc#_validation[Configuration, Validation]); a
+configuration administrator removes the entry after the deletion. Validation refuses an entry that names a deleted alias
+only when the entry is in force or takes effect from a later date. An organisation that wants yearly deletion of its incident reports rolls them over each
 year and deletes the old repository when its retention period ends. _Depends on the library requirement R7; not built
 yet_ (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008,
 The Rollover]); until it is built, the record of deletions lies in the `directory` repository. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])

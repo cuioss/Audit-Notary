@@ -6178,7 +6178,9 @@ retention ended:
 `basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year), `ROLLOVER` for a repository that an
 element rolled over from (`startedOn` the date of the rollover, the last day a new document could be written there; PROVISIONAL,
 not built yet: depends on the library requirement R7, AUN-DP-4) and `CREATION` for another repository (`startedOn` the day it
-was created); `end = startedOn + retention`. `address` is `null`: the item has no page, it opens a
+was created); `end = startedOn + retention`. Where more than one date applies to a repository, such as `YEAR_END` and
+`ROLLOVER` for `isms-incidents-2026` when an element also rolled over from it after the end of 2026, `startedOn` is the
+latest of them and `basis` names the one that gave it (AUN-DP-4). `address` is `null`: the item has no page, it opens a
 dialog on the start page. The user needs `administer-catalogs` on `directory`, the right of the bootstrap and the mock; with the
 placement map built it is `administer-catalogs` on the element `catalogs`, the one place the placement model grants it
 (xref:configuration.adoc#_validation[Configuration, Validation]); a repository with `retention: unlimited` is never

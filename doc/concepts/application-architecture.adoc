@@ -179,7 +179,7 @@ It has two writers. The usual one is the application: an administrator changes t
 application validates the whole result and saves it as a signed commit. The other is a configuration administrator who
 pushes a commit signed with a key of their own, only under the configuration area's path; a commit with such a key
 whose tree outside that path differs from the last valid commit's, by its own change or one inherited from a skipped
-commit, freezes the repository until it is reverted
+commit, freezes the repository until the tree outside that path is restored
 (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
 amended by ADR-0008; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The placement map, the
 configuration area at a path, the frozen repository and the rule on a deleted alias, with its offline warning and its
@@ -192,7 +192,8 @@ service level, so no change of the configuration can lock the administrators out
 can be validated offline (`--validate-config <dir>`), for example in the CI of the Git server. One rule needs the record
 of deleted repositories, which lies with the catalogs: when the catalogs are placed in another repository than the
 configuration area, the offline check skips that rule with a warning, and the application applies it before it saves or
-applies a configuration
+applies a configuration. A second rule, which keeps the superseded placement entry of a repository that still exists,
+compares a configuration with the applied one and is never run offline
 (xref:../specification/configuration.adoc#_validation[Configuration, Validation]).
 
 == Run-Time State

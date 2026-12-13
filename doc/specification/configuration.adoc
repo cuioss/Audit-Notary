@@ -242,7 +242,7 @@ xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
 [#_validation]
 === Validation
 
-Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the one exception below; each
+Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the two exceptions below; each
 violation produces one `ERROR` record. Besides the schema, the rules refuse what the schema cannot see: two
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
@@ -268,6 +268,14 @@ that repository, the rule runs on the file of the checkout, a missing file being
 placed in another repository, the offline run skips this one rule and logs one `WARN` record that names it; the skip is
 no violation and does not change the exit code. The offline run is therefore a check that can pass a placement the
 server refuses: the server applies every rule, this one included, before it applies or saves a configuration.
+
+A second rule cannot run offline at all, because it compares a configuration with the one that is applied: while the
+repository named by a superseded `placement` entry still exists (its alias is not in `repository-deletions.yaml`), a
+configuration that removes that entry, or that changes the `from` date of the entry that replaced it once that date has
+been reached, is refused, since the retention period of the repository counts from the date of the rollover that the two
+entries give (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]). The offline run skips this rule with one `WARN` record that
+names it, in every layout, and the skip is no violation. Like the first rule it is not built yet (ADR-0008). Both
+rules are applied under the lock of a confirmed deletion (<<AUN-CONF-5>>).
 
 [#AUN-CONF-2]
 == AUN-CONF-2: Repositories and Refresh
@@ -303,7 +311,8 @@ server refuses: the server applies every rule, this one included, before it appl
 |`retention`
 |yes
 |`unlimited` or an ISO 8601 period, counted from the repository's creation, or, for a repository an element rolled over
-from, from the date of the rollover (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4])
+from, from the date of the rollover, the latest one where several dates apply
+(xref:data-protection.adoc#AUN-DP-4[AUN-DP-4])
 |===
 
 Not built yet: the alias of the configuration area's repository in this list and the retention from a rollover
@@ -440,7 +449,8 @@ of AUN-AUTH-6; it is no violation.
   every new commit of `main` against `audit-notary.signing.allowed-signers` and validate the configuration of the
   newest one.
 * A signed and valid configuration must be applied at once and as a whole; no request sees a mix of two
-  configurations.
+  configurations. Its validation and its application hold the lock that a confirmed deletion of a repository holds
+  (<<AUN-CONF-5>>).
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
   is one `ERROR` record naming the commit.
 * A configuration whose `application-version` is newer than the running application's must not be applied, even
@@ -561,8 +571,9 @@ _Depends on R6; not built yet (ADR-0008)._ While a repository is frozen:
   the repository is stopped until a configuration administrator repairs it;
 * the configuration page shows the configuration administrators the stop and the offending commit.
 
-A configuration administrator repairs it with a revert of the offending commit. How the library reports the offending
-commit and treats the revert is its answer to R6; if it differs, this section follows the answer.
+A configuration administrator repairs it by restoring the tree outside the configuration area's path to that of the last
+valid commit. A revert of the signed commit alone does not restore that tree when an earlier commit changed it. How the
+library reports the offending commit is its answer to R6; if it differs, this section follows the answer.
 
 [#AUN-CONF-5]
 == AUN-CONF-5: Changing the Configuration
@@ -583,8 +594,9 @@ commit and treats the revert is its answer to R6; if it differs, this section fo
   the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
   inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. The
-  entries of `placement` cannot be removed: every content element, the configuration area, the catalogs and `persons`
-  have one. Which
+  entries of `placement` cannot be removed, except a superseded entry once its repository is deleted: every content
+  element, the configuration area, the catalogs and `persons` have one in force, and validation refuses the removal of a
+  superseded one while its repository exists (<<_validation>>). Which
   lists the file has is stated by its shape
   (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
   entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`
@@ -604,7 +616,10 @@ commit and treats the revert is its answer to R6; if it differs, this section fo
   applied configuration and commits while it holds the same lock. Each therefore sees the commit of the other, and no
   configuration names a repository that a deletion has removed. The application is one instance
   (xref:../concepts/application-architecture.adoc#_one_instance[Application Architecture, One Instance]), so one lock is
-  enough. A configuration pushed by the second writer is validated with the same rule when it is applied (<<AUN-CONF-4>>).
+  enough. A configuration pushed by the second writer is validated with the same rule when it is applied
+  (<<AUN-CONF-4>>), and its validation and its application as the applied configuration hold the same lock, so that the
+  deletion checks the placement either before the validation or after the application, never between them, and the
+  pushed configuration cannot apply a placement that names a repository the deletion has removed.
 * The right `administer-configuration` must permit every change and be held only by the members of
   `audit-notary.configuration.administrators`. Changes under `categories/` are also permitted to the action
   `administer-categories` on the element `configuration`, which AUN-AUTH-2 gains with the categories use cases
@@ -636,7 +651,7 @@ validated like the application's own (<<AUN-CONF-4>>). The configuration area's 
 layout of <<_the_configuration_area>>: `audit-notary.yaml`, `categories/<category>/` and `texts/`. By default the
 configuration area shares its repository with the catalogs and the documents, so the key is scoped to that path: a
 commit signed with it whose tree outside the path differs from that of the last valid commit freezes the repository at
-the last valid commit until a revert restores the tree outside the path (<<_frozen_repository>>). The test is on the
+the last valid commit until the tree outside the path is restored (<<_frozen_repository>>). The test is on the
 tree, not on the diff of the commit: an out-of-path change that an unsigned or invalid commit below it brought in
 reaches the signed commit as part of its tree and freezes the repository there. A skip would let the out-of-path change
 become part of the tree the application reads as documents, which is why ADR-0008 replaces the skip of ADR-0007 for this

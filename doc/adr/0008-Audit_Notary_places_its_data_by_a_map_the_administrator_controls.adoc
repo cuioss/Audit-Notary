@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), rotated on erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until a revert. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Amends ADR-0006 and ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
+// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), rotated on erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Amends ADR-0006 and ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
 // tags: repositories, placement, topology, data-protection, rights, links, addresses, configuration
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -24,7 +24,8 @@ This record amends two accepted records, neither of which is reworded:
   place the start settings name (<<_the_placement_map>>).
 * xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]:
   a configuration administrator's commit that changes anything outside the configuration's path is no longer skipped;
-  it freezes the repository until a revert (<<_the_path_scoped_human_signer_and_the_frozen_repository>>).
+  it freezes the repository until the tree outside the path is restored
+  (<<_the_path_scoped_human_signer_and_the_frozen_repository>>).
 
 Nothing of this record is built yet. The application follows the layout of ADR-0006 and of
 xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]; the requirements are rewritten to the target and
@@ -289,7 +290,7 @@ brought in cannot reach the documents under a signed commit whose own diff lies 
 part of the tree the application reads as documents.
 
 *The frozen repository.* The stop holds every element placed in that repository, documents included. Until the
-revert (the owner chose "Freeze until revert" on 2026-12-12, the proposal of the plan):
+repair below (the owner chose "Freeze until revert" on 2026-12-12, the proposal of the plan):
 
 * reads of every element in the repository serve the last valid commit;
 * every save to an element in the repository is refused with the outcome `REPOSITORY_FROZEN`
@@ -297,11 +298,11 @@ revert (the owner chose "Freeze until revert" on 2026-12-12, the proposal of the
   page says why: the repository is stopped until a configuration administrator repairs it;
 * the configuration administrators see the stop and the offending commit on the configuration page.
 
-A configuration administrator repairs it with a revert of the offending commit. The repository stays frozen while its
-tree outside the configuration area's path differs from that of the last valid commit; the commit that restores it
-ends the stop, and the application goes on from there. How the library reports the offending commit and treats the
-revert is its answer to R6, which Audit Notary expects to confirm this behaviour; if it differs, the record follows the
-answer and says so.
+A configuration administrator repairs it by restoring the tree outside the configuration area's path to that of the
+last valid commit. The repository stays frozen while that tree differs; the commit that restores it ends the stop, and
+the application goes on from there. A revert of the signed commit alone does not restore that tree when an earlier
+commit changed it. How the library reports the offending commit and treats the revert is its answer to R6, which Audit
+Notary expects to confirm this behaviour; if it differs, the record follows the answer and says so.
 
 A repository that holds no configuration area knows no human signer, and an unsigned or invalid commit inside the path
 is treated as AUN-CONF-4 states.
@@ -373,20 +374,26 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   document; the index is built per repository at the start anyway (AUN-GEN-3).
 * *Retention*: the list of AUN-DP-4 shows a repository an element rolled over from with the date of the rollover and
   the documents it holds; its retention period counts from that date, the last day a new document could be written
-  there. Every expired repository, one that was never rolled over from as well, is listed only when no entry names it
+  there. Where more than one date applies to a repository, such as the end of the year its name carries and the
+  rollover of an element that also lay there, or the rollovers of several elements on different dates, the latest of
+  them counts, so that the retention period of no document ends before it is due. Every expired repository, one that was never rolled over from as well, is listed only when no entry names it
   any longer, whether in force or from a later date: a repository that still holds the configuration area, the
   catalogs, `persons` or an element, or that a later entry names, is not listed, since a confirmed deletion would
   remove them too or leave the later entry without its repository. After a deletion the alias stays in `repositories`,
   and the validation of the configuration refuses every entry that names it, in force or from a later date
-  (AUN-CONF-1, Validation). A deletion and a save of the configuration run one at a time, under one lock of the
-  application (AUN-CONF-5), so that no configuration names a repository a deletion has removed.
+  (AUN-CONF-1, Validation). A deletion, a save of the configuration and the validation and application of a
+  configuration that a configuration administrator pushed run one at a time, under one lock of the application
+  (AUN-CONF-5), so that no configuration names a repository a deletion has removed.
 * *The superseded entry.* An entry that a later entry of the same element has replaced is no longer in force, and the
   rule above does not count it as naming its repository; in the example the first entry stops naming `content` for
   `incident-reports` on 2027-01-01. It stays in the map while its repository exists, because the date of the rollover
   follows from the `from` date of the entry that replaced it (the day before it, the last day a new document could be
   written there), and the retention period counts from that date; without the entry the repository would count from its
-  creation. After the deletion a configuration administrator removes the entry.
-  Until then the validation does not refuse it, since the alias it names is neither in force nor from a later date.
+  creation. While the repository exists, the validation on save and on apply refuses to remove the entry and refuses to
+  change the `from` date of the entry that replaced it once that date has been reached (the owner chose this on
+  2026-12-13); it compares the new configuration with the applied one, so the offline `--validate-config` cannot run it
+  and skips it with one `WARN`, like the rule on a deleted alias. After the deletion a configuration administrator
+  removes the entry.
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.
@@ -582,7 +589,8 @@ address form that PLAN-03 states in AUN-WEB-3 and `canonical-addresses.json` (<<
 |4. The path-scoped signer and the frozen repository, after R6
 |A configuration administrator's key counted only under the configuration area's path, the stop of the repository at
 the last valid commit, the refusal of every save while it lasts, the configuration page's report of the stop, and the
-end of the stop by the revert (<<_the_path_scoped_human_signer_and_the_frozen_repository>>)
+end of the stop when the tree outside the path is restored
+(<<_the_path_scoped_human_signer_and_the_frozen_repository>>)
 |AUN-CONF-4 and AUN-CONF-5 (the frozen repository), AUN-GEN-3 (the applied configuration not behind a commit that froze
 the repository), `REPOSITORY_FROZEN` of xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common
 Refusals]
