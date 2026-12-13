@@ -310,8 +310,8 @@ confirmed deletion (<<AUN-CONF-5>>).
 |`retention`
 |yes
 |`unlimited` or an ISO 8601 period, counted from the `start` of
-xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]: the repository's creation, or the latest end of a placement that named it
-(a rollover or a move)
+xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]: the latest of the repository's creation (or the end of the year its name
+carries) and the end of every placement that named it (a rollover or a move)
 |===
 
 Not built yet: the alias of the configuration area's repository in this list and the retention from a rollover
@@ -449,7 +449,8 @@ of AUN-AUTH-6; it is no violation.
   newest one.
 * A signed and valid configuration must be applied at once and as a whole; no request sees a mix of two
   configurations. Its validation and its application hold the lock that a confirmed deletion of a repository holds
-  (<<AUN-CONF-5>>).
+  (<<AUN-CONF-5>>). The application records the day on which it first applies each configuration, which the end of a
+  move's placement counts from (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
   is one `ERROR` record naming the commit.
 * A configuration whose `application-version` is newer than the running application's must not be applied, even

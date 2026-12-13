@@ -129,10 +129,11 @@ basis that gave it and the documents it holds. `start` is the last day any new d
 the retention period of no document ends before it is due: the latest of the repository's creation (or the end of the
 year its name carries) and the end of every placement that named it. A placement ends on the day before the `from` date
 of the entry that replaces it (a rollover), and, for an entry that a move changes to name another repository or path, on
-the day of the commit of the configuration that changed it (the history of the configuration holds that day,
-xref:rest-api.adoc#_configuration_history[REST API Register, Configuration History]). Several elements may have lain in
-one repository, and a repository may have seen both a rollover and a move: every end counts and the latest gives
-`start`. The basis the list reports is the one that gave that date (`YEAR_END`, `CREATION`, `ROLLOVER` or `MOVE`). An
+the day the application first applied a configuration that holds the changed entry, which it records
+(xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]); not the day of the commit, since a configuration that was pushed takes
+effect only after it is fetched, verified and validated, and until then the old entry still receives new documents.
+Several elements may have lain in one repository, and a repository may have seen both a rollover and a move: every end
+counts and the latest gives `start`. The basis the list reports is the one that gave that date (`YEAR_END`, `CREATION`, `ROLLOVER` or `MOVE`). An
 expired repository is listed only when no placement entry names it any longer, whether the entry is in force or takes
 effect from a later date, and this holds for every repository, one an element rolled over from and one that never
 rolled over alike: while the configuration area, the organisation catalogs, `persons` or an element is still placed in
@@ -160,15 +161,18 @@ administrator adds the entry. The entry that the new one replaces is no longer i
 its repository (<<AUN-DP-4>>); it is called superseded once the `from` date of the entry that replaced it has been
 reached, and it stays in the map, because the day before that `from` date is the end of its placement.
 
-*The placement history.* The dates that give `start` come from the entries and from the history of the configuration, so
-a configuration must not change them while the repository exists. On save and on apply, validation compares the
+*The placement history.* The dates that give `start` come from the entries and from the days the application applied a
+configuration, so a configuration must not change them while the repository exists. On save and on apply, validation compares the
 configuration with the applied one (xref:configuration.adoc#_validation[Configuration, Validation]). For every entry
 that is superseded in the applied configuration and whose repository exists, that is, whose alias is not in
 `repository-deletions.yaml`, it refuses to remove the entry or the entry that replaced it, to change the entry in any
 way, to change the `from` date of the entry that replaced it, and to put another entry between the two. The
 repository and the path of the entry that replaced it may change by a move. It also refuses a `from` date, new or
 changed, that has been reached on the day of the check: a rollover is entered ahead of its date, so that no entry is
-inserted into the past. For rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and
+inserted into the past. It refuses as well a move of the catalogs, a changed repository or path of the `catalogs` entry,
+unless `repository-deletions.yaml` at the new place holds the same content as at the old one in the applied
+configuration (a missing file being an empty record), so that no record of a deleted alias is lost by the move. For
+rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and
 C while B exists, so the entry of B stays while either exists; a repository that several elements used keeps the
 entries of all of them. When a repository is deleted, the pair that it holds is released, and a configuration
 administrator removes the entry once no other pair of an existing repository holds it. An organisation that wants

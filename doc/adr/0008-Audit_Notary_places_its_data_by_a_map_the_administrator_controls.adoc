@@ -384,8 +384,9 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   date of the entry that replaced it is the end of its placement, and the retention period counts from it; without the
   entry the repository would count from its creation. The validation on save and on apply therefore protects the
   entry, the entry that replaced it and that date for as long as the repository exists (the owner chose this on
-  2026-12-13). The cases the rule covers, among them an entry inserted between the two, a chain of rollovers and a
-  repository that several elements used, and its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
+  2026-12-13). The cases the rule covers, among them an entry inserted between the two, a chain of rollovers, a
+  repository that several elements used and a move of the catalogs that would lose the record of deleted aliases, and
+  its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
   Git server (AUN-DP-1), so the operator creates each year's repository and a configuration administrator adds the
   entry; a repetition by itself would need a variable in a repository's name, the alternative rejected below.
