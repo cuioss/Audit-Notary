@@ -120,16 +120,19 @@ function ariaKey(key: string): string {
  *   https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts): modifiers first, `Meta` and `Control` for Cmd/Ctrl
  */
 function strokeCombinations(stroke: Stroke): string[] {
-  const keys = stroke.key
-    ? [ariaKey(stroke.key)]
-    : stroke.digits
-      ? digitRange(stroke.digits).map(String)
-      : [];
+  const keys = strokeKeys(stroke);
   const rest = [stroke.alt ? 'Alt' : '', stroke.shift ? 'Shift' : ''].filter(Boolean);
   return keys.flatMap((key) => {
     const tail = [...rest, key].join('+');
     return stroke.mod ? [`Meta+${tail}`, `Control+${tail}`] : [tail];
   });
+}
+
+/** @returns the keys of a stroke without its modifiers: its one key, each digit of its range, or none */
+function strokeKeys(stroke: Stroke): string[] {
+  if (stroke.key) return [ariaKey(stroke.key)];
+  if (stroke.digits) return digitRange(stroke.digits).map(String);
+  return [];
 }
 
 function digitRange([first, last]: readonly [number, number]): number[] {
@@ -416,7 +419,7 @@ export function matchStroke(event: KeyboardEvent, stroke: Stroke): number | bool
   const mod = event.metaKey || event.ctrlKey;
   if (Boolean(stroke.mod) !== mod || Boolean(stroke.alt) !== event.altKey) return false;
   if (stroke.digits) {
-    if (!/^[0-9]$/.test(event.key)) return false;
+    if (!/^\d$/.test(event.key)) return false;
     const digit = Number(event.key);
     return digit >= stroke.digits[0] && digit <= stroke.digits[1] ? digit : false;
   }
@@ -493,6 +496,25 @@ function digitOf(match: number | boolean): number | undefined {
 /**
  * @param entry a mounted scope
  * @param event a key
+ * @param candidate a binding of the scope with a handler
+ * @returns whether the rules let the binding take the key as a single stroke: no sequence, no character key in a text
+ *   field, none while the switch has them off, and none inside a dialog unless the scope is the dialog's
+ */
+function singleStrokeApplies(
+  entry: MountedScope,
+  event: KeyboardEvent,
+  candidate: Binding,
+): boolean {
+  if (candidate.kind === 'sequence') return false;
+  const unmodified = candidate.kind !== 'modified';
+  if (unmodified && isTextField(event.target)) return false;
+  if (isSwitchable(candidate) && !characterKeysOn) return false;
+  return !(unmodified && entry.scope !== 'dialog' && inOpenDialog(event.target));
+}
+
+/**
+ * @param entry a mounted scope
+ * @param event a key
  * @returns the single-stroke binding of the scope the key presses, under the rules: `isComposing`, the text field, the
  *   switch, and a character key inside a dialog that only the dialog's scope takes
  */
@@ -501,11 +523,13 @@ function find(entry: MountedScope, event: KeyboardEvent): Found | null {
   const handlers = handlersOf(entry);
   for (const candidate of BINDINGS) {
     const handler = handlers[candidate.id];
-    if (candidate.scope !== entry.scope || !handler || candidate.kind === 'sequence') continue;
-    const unmodified = candidate.kind !== 'modified';
-    if (unmodified && isTextField(event.target)) continue;
-    if (isSwitchable(candidate) && !characterKeysOn) continue;
-    if (unmodified && entry.scope !== 'dialog' && inOpenDialog(event.target)) continue;
+    if (
+      candidate.scope !== entry.scope ||
+      !handler ||
+      !singleStrokeApplies(entry, event, candidate)
+    ) {
+      continue;
+    }
     for (const stroke of candidate.keys) {
       const match = matchStroke(event, stroke);
       if (match !== false) return { binding: candidate, handler, digit: digitOf(match) };
@@ -724,7 +748,7 @@ export function bindingText(
  * @returns whether an act was found
  */
 export function runAct(id: string): boolean {
-  const act = (acts.get(id) ?? []).filter((element) => element.isConnected).at(-1);
+  const act = (acts.get(id) ?? []).findLast((element) => element.isConnected);
   if (!act) return false;
   activate(act);
   return true;
