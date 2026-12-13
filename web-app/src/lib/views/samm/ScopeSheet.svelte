@@ -520,6 +520,7 @@
             reasonAlign="start"
             busy={controller.saveState === 'saving'}
             onclick={() => void controller.save()}
+            shortcut="save"
             disabledReason={controller.open > 0
               ? $t('practice.save.resolve-first', { count: controller.open })
               : incompleteDue

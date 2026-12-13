@@ -672,6 +672,63 @@ describe('saving a part', () => {
 });
 
 /** @returns the control of the field at a pointer of the form of the stage */
+describe('the save key (Cmd+S or Ctrl+S)', () => {
+  /** Presses Ctrl+S in the field of the records, where the person typed: a modified key acts in a text field. */
+  function pressSave(): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    screen.getByLabelText(/Records affected, approximate/).dispatchEvent(event);
+    return event;
+  }
+
+  it('marks the save act with its keys, and no act of the stage', async () => {
+    await open('workshop', CARD, { stage: 'privacy-assessment' });
+    expect(screen.getByTestId('save-everyone')).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+    expect(screen.getByTestId('stage-complete')).not.toHaveAttribute('aria-keyshortcuts');
+  });
+
+  it('saves the changed part for everyone, and completes no stage', async () => {
+    const kit = await open('workshop', CARD, { stage: 'privacy-assessment' });
+    await fireEvent.input(screen.getByLabelText(/Records affected, approximate/), {
+      target: { value: '1800' },
+    });
+    expect(pressSave().defaultPrevented).toBe(true);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveTextContent(/Saved for everyone at/),
+    );
+    expect(kit.requests.filter((request) => request === SAVE(CARD))).toHaveLength(1);
+    expect(kit.requests).not.toContain(COMPLETE(CARD, 'privacy-assessment'));
+  });
+
+  it('only moves the focus to the save act while nothing changed', async () => {
+    const kit = await open('workshop', CARD, { stage: 'privacy-assessment' });
+    pressSave();
+    const save = screen.getByTestId('save-everyone');
+    await vi.waitFor(() => expect(save).toHaveFocus());
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    expect(kit.requests).not.toContain(SAVE(CARD));
+  });
+
+  it('saves only, and completes no stage, while the stage asks to save first', async () => {
+    const kit = await open('workshop', CARD, { stage: 'privacy-assessment' });
+    await fireEvent.input(screen.getByLabelText(/Records affected, approximate/), {
+      target: { value: '1800' },
+    });
+    await fireEvent.click(screen.getByTestId('stage-complete'));
+    await screen.findByText('Save your changes first');
+    pressSave();
+    await vi.waitFor(() => expect(kit.requests).toContain(SAVE(CARD)));
+    expect(kit.requests).not.toContain(COMPLETE(CARD, 'privacy-assessment'));
+  });
+});
+
 function control(pointer: string): HTMLElement {
   const holder = document.querySelector(`[data-pointer="${pointer}"]`);
   const found = holder?.querySelector<HTMLElement>('input, select, textarea');

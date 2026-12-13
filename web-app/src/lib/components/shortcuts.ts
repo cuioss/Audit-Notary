@@ -600,25 +600,99 @@ export function shortcutAttachment(scope: Scope, handlers: Handlers): Attachment
 
 const acts = new Map<string, HTMLElement[]>();
 
-/**
- * Registers the act a binding runs, so that `runAct` and a scope's handler find it.
- *
- * @param id the id of the binding
- * @param element the act, a button or a link
- * @returns the cleanup that removes the registration
- */
-export function registerAct(id: string, element: HTMLElement): () => void {
+/** Adds an act to the acts of a binding. @returns the cleanup that removes it */
+function addAct(id: string, element: HTMLElement): () => void {
+  binding(id);
   const list = acts.get(id) ?? [];
   list.push(element);
   acts.set(id, list);
-  const keys = ariaKeyshortcuts(id);
-  if (keys) element.setAttribute('aria-keyshortcuts', keys);
   return () => {
     const current = acts.get(id) ?? [];
     const index = current.indexOf(element);
     if (index >= 0) current.splice(index, 1);
     if (current.length === 0) acts.delete(id);
   };
+}
+
+/**
+ * Registers the act a binding runs, so that `runAct` and a scope's handler find it, and marks it with the binding's
+ * `aria-keyshortcuts`.
+ *
+ * @param id the id of the binding
+ * @param element the act, a button or a link
+ * @returns the cleanup that removes the registration
+ */
+export function registerAct(id: string, element: HTMLElement): () => void {
+  const remove = addAct(id, element);
+  const keys = ariaKeyshortcuts(id);
+  if (keys) element.setAttribute('aria-keyshortcuts', keys);
+  return remove;
+}
+
+/** The scopes `bindAct` mounted, one per binding, with the number of acts that hold it. */
+const actScopes = new Map<string, { count: number; cleanup: () => void }>();
+
+/**
+ * Binds an act of the kit (a `Button` or a `Link` with `shortcut`) to its binding while it is mounted: the act is
+ * registered, and the binding's scope is mounted once for all its acts, with a handler that runs the act registered last
+ * (`runAct`), so two acts of one binding never run twice. A `focus` binding mounts no scope here: it acts only while the
+ * focus is in its component, whose own scope, bound to the component's element, hands it to `runAct`. The act's
+ * `aria-keyshortcuts` is the caller's to set, so that it follows the general switch (`characterKeys`).
+ *
+ * @param id the id of the binding
+ * @param element the act
+ * @returns the cleanup that removes the act and, with the last act, the scope
+ */
+export function bindAct(id: string, element: HTMLElement): () => void {
+  const removeAct = addAct(id, element);
+  const found = binding(id);
+  if (found.kind === 'focus') return removeAct;
+  let held = actScopes.get(id);
+  if (!held) {
+    const scope = shortcutScope(found.scope, {
+      [id]: () => {
+        runAct(id);
+      },
+    });
+    held = { count: 0, cleanup: scope };
+    actScopes.set(id, held);
+  }
+  held.count += 1;
+  const entry = held;
+  return () => {
+    removeAct();
+    entry.count -= 1;
+    if (entry.count === 0) {
+      entry.cleanup();
+      actScopes.delete(id);
+    }
+  };
+}
+
+/**
+ * @param id the id of a binding
+ * @param on whether the general switch has the character and sequence bindings on
+ * @returns whether the binding acts now: always for a binding the switch does not touch, else as the switch says
+ */
+export function bindingOn(id: string, on: boolean): boolean {
+  return on || !isSwitchable(binding(id));
+}
+
+/**
+ * @param id the id of a binding
+ * @param translate the catalogue of the interface's language
+ * @param apple whether to name the keys of an Apple platform
+ * @returns the binding's keys as one text, the text of an act's tooltip: the alternatives joined by "or", the strokes of
+ *   a sequence by "then" ("Ctrl+S", "G then 1–9")
+ */
+export function bindingText(
+  id: string,
+  translate: (key: string) => string,
+  apple = isApplePlatform(),
+): string {
+  const found = binding(id);
+  const join = translate(found.kind === 'sequence' ? SEQUENCE_JOIN_KEY : 'shortcut.key.or');
+  return found.keys.map((stroke) => strokeText(stroke, translate, apple)).join(` ${join} `);
 }
 
 /**

@@ -79,7 +79,13 @@
 
 <a class="skip" href="#main">{$t('shell.skip-to-content')}</a>
 <div class="app-shell" data-stream={$streamState}>
-  <NavRail {activeLens} {collapsed} onToggle={toggle} documents={$hasDocumentsLens} />
+  <NavRail
+    {activeLens}
+    {collapsed}
+    onToggle={toggle}
+    documents={$hasDocumentsLens}
+    {onnavigate}
+  />
   <div class="app-shell__main">
     <TopBar
       {titleKey}

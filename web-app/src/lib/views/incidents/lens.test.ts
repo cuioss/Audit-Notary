@@ -215,6 +215,27 @@ describe('the incidents of a year, the second column', () => {
     expect(screen.queryByTestId('new-incident-link')).toBeNull();
   });
 
+  it('follows New incident on the create key N, and names the key at the link', async () => {
+    await open('workshop', 'incidents.year', { year: '2026' });
+    const link = await screen.findByTestId('new-incident-link');
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', clicks);
+    expect(link).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(screen.getByTestId('new-incident-link-keys')).toHaveTextContent('N');
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no create key for an earlier year, which offers no New incident', async () => {
+    await open('workshop', 'incidents.year', { year: '2025' });
+    await screen.findByTestId('incident-list');
+    const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it('says that the list is cut where the register answers more incidents than it lists, ', async () => {
     const read = apiClient.getIncidentYear.bind(apiClient);
     vi.spyOn(apiClient, 'getIncidentYear').mockImplementation(async (year) => ({

@@ -523,6 +523,22 @@ describe('ScopeSheet', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
+  it('saves the changed roadmap for everyone on the save key, and only moves the focus to its act without a change', async () => {
+    const { scope } = await fixture('workshop');
+    const save = vi.spyOn(apiClient, 'saveDocument');
+    render(ScopeSheet, { scope });
+    const act = await screen.findByTestId('save-targets');
+    expect(act).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S');
+    await fireEvent.keyDown(document.body, { key: 's', ctrlKey: true });
+    await vi.waitFor(() => expect(act).toHaveFocus());
+    expect(save).not.toHaveBeenCalled();
+    const target = (await screen.findByTestId('targets-sm-target')) as HTMLSelectElement;
+    const other = [...target.options].find((option) => option.value !== target.value)!.value;
+    await fireEvent.change(target, { target: { value: other } });
+    await fireEvent.keyDown(target, { key: 's', ctrlKey: true });
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  });
+
   it('says so under its heading when no assessment was started yet', async () => {
     const { scope } = await fixture('workshop');
     render(ScopeSheet, { scope: { ...scope, assessments: [] } });
@@ -1217,6 +1233,75 @@ describe('PracticeSheet', () => {
     await tick();
     expect(screen.getByTestId('key-hints')).toHaveAttribute('aria-checked', 'true');
     expect(container.querySelector('kbd')).not.toBeNull();
+  });
+
+  it('saves for everyone on the save key while it holds changes', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    const save = vi.spyOn(apiClient, 'saveDocument');
+    render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    expect(screen.getByTestId('save-everyone')).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+    await fireEvent.click(screen.getByTestId('answer-sm-a-1-3'));
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('answer-sm-a-1-3'), { key: 's', ctrlKey: true }),
+    ).toBe(false);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveTextContent(/Saved for everyone at/),
+    );
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('only moves the focus to the save act on the save key while nothing changed', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    const save = vi.spyOn(apiClient, 'saveDocument');
+    render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    await fireEvent.keyDown(screen.getByTestId('answer-sm-a-1-0'), { key: 's', metaKey: true });
+    await vi.waitFor(() => expect(screen.getByTestId('save-everyone')).toHaveFocus());
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  /** @returns the pager's link, its clicks counted and kept from the navigation jsdom does not have */
+  function pagerLink(testId: string): { link: HTMLElement; clicks: ReturnType<typeof vi.fn> } {
+    const link = screen.getByTestId(testId);
+    const clicks = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', clicks);
+    return { link, clicks };
+  }
+
+  it('follows the next practice on Shift+J and names the keys at the link', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    const { link, clicks } = pagerLink('practice-next');
+    expect(link).toHaveAttribute('aria-keyshortcuts', 'Shift+J');
+    expect(screen.getByTestId('practice-next-keys')).toHaveTextContent('Shift+J');
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('answer-sm-a-1-0'), { key: 'J', shiftKey: true }),
+    ).toBe(false);
+    expect(clicks).toHaveBeenCalledTimes(1);
+    // J alone still moves to the next question, not to the next practice.
+    await fireEvent.keyDown(screen.getByTestId('answer-sm-a-1-0'), { key: 'j' });
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows the previous practice on Shift+K from the middle of the model', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    render(PracticeSheet, { scope, assessment, model, practiceId: 'pc' });
+    const { link, clicks } = pagerLink('practice-previous');
+    expect(link).toHaveAttribute('aria-keyshortcuts', 'Shift+K');
+    const answer = screen.getAllByRole('radio')[0];
+    await fireEvent.keyDown(answer, { key: 'K', shiftKey: true });
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows no practice on Shift+J outside the sheet or in a comment', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
+    const { clicks } = pagerLink('practice-next');
+    await fireEvent.keyDown(document.body, { key: 'J', shiftKey: true });
+    await fireEvent.keyDown(screen.getByTestId('comment-sm-a-1'), { key: 'J', shiftKey: true });
+    expect(clicks).not.toHaveBeenCalled();
   });
 
   it('is read only without the edit right', async () => {

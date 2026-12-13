@@ -58,7 +58,9 @@
   </ul>
   {#if canCreate}
     <p class="column__act">
-      <Link href="/samm/new" data-testid="new-scope-link">{$t('samm.new.scope.act')}</Link>
+      <Link href="/samm/new" shortcut="create" data-testid="new-scope-link"
+        >{$t('samm.new.scope.act')}</Link
+      >
     </p>
   {/if}
 {/if}

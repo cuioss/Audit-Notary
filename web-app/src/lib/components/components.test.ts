@@ -27,6 +27,7 @@ import IconButton from './IconButton.svelte';
 import Link from './Link.svelte';
 import Notice from './Notice.svelte';
 import Select from './Select.svelte';
+import { setCharacterKeys } from './shortcuts';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
 import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
@@ -252,6 +253,160 @@ describe('Button', () => {
       color: 'var(--color-brand)',
       'text-decoration': 'underline',
     });
+  });
+});
+
+/** @returns a keydown that bubbles from the page's body to the window, cancelable as a real one is */
+function pressKey(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+  document.body.dispatchEvent(event);
+  return event;
+}
+
+describe('an act of a binding (shortcut)', () => {
+  it('carries the save binding’s aria-keyshortcuts and a tooltip that names the keys as its description', () => {
+    render(Button, { shortcut: 'save', 'data-testid': 'save', children: textSnippet('Save') });
+    const button = screen.getByRole('button', { name: 'Save' });
+    const tip = screen.getByTestId('save-keys');
+    expect(button).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S');
+    expect(tip.textContent).toBe('Ctrl+S');
+    expect(button.getAttribute('aria-describedby')?.split(' ')).toContain(tip.id);
+    expect(tip).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('runs as a click does when its keys are pressed, and keeps the browser from its own default', () => {
+    const onclick = vi.fn();
+    render(Button, { shortcut: 'save', onclick, children: textSnippet('Save') });
+    const event = pressKey('s', { ctrlKey: true });
+    expect(event.defaultPrevented).toBe(true);
+    expect(onclick).toHaveBeenCalledTimes(1);
+    pressKey('s', { metaKey: true });
+    expect(onclick).toHaveBeenCalledTimes(2);
+  });
+
+  it('only takes the focus while it cannot be taken now, its reason read beside it', async () => {
+    const onclick = vi.fn();
+    render(Button, {
+      shortcut: 'save',
+      onclick,
+      disabledReason: 'Nothing changed.',
+      children: textSnippet('Save'),
+    });
+    const button = screen.getByRole('button', { name: 'Save' });
+    pressKey('s', { ctrlKey: true });
+    await vi.waitFor(() => expect(button).toHaveFocus());
+    expect(onclick).not.toHaveBeenCalled();
+    expect(button).toHaveAccessibleDescription(expect.stringContaining('Nothing changed.'));
+  });
+
+  it('keeps the caller’s own description beside the keys', () => {
+    render(Button, {
+      shortcut: 'save',
+      'aria-describedby': 'own-note',
+      'data-testid': 'save',
+      children: textSnippet('Save'),
+    });
+    const ids = screen.getByRole('button', { name: 'Save' }).getAttribute('aria-describedby');
+    expect(ids?.split(' ')).toEqual(['own-note', screen.getByTestId('save-keys').id]);
+  });
+
+  it('runs no more once it is gone', () => {
+    const onclick = vi.fn();
+    const { unmount } = render(Button, { shortcut: 'save', onclick, children: textSnippet('Save') });
+    unmount();
+    const event = pressKey('s', { ctrlKey: true });
+    expect(onclick).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('runs the act drawn last when two acts hold one binding, and that one once', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(Button, { shortcut: 'create', onclick: first, children: textSnippet('New scope') });
+    render(Button, { shortcut: 'create', onclick: second, children: textSnippet('New report') });
+    pressKey('n');
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries no keys, no tooltip and runs on no key of a single-key binding while those are switched off', () => {
+    setCharacterKeys(false);
+    const onclick = vi.fn();
+    render(Button, {
+      shortcut: 'create',
+      onclick,
+      'data-testid': 'new',
+      children: textSnippet('New'),
+    });
+    const button = screen.getByRole('button', { name: 'New' });
+    expect(button).not.toHaveAttribute('aria-keyshortcuts');
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByTestId('new-keys')).toBeNull();
+    pressKey('n');
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it('keeps its keys for a binding with a modifier while the single-key shortcuts are off', () => {
+    setCharacterKeys(false);
+    render(Button, { shortcut: 'save', children: textSnippet('Save') });
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+  });
+
+  it('takes no key while the focus is in a text field, for a single-key binding', () => {
+    const onclick = vi.fn();
+    render(Button, { shortcut: 'create', onclick, children: textSnippet('New') });
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+    expect(onclick).not.toHaveBeenCalled();
+    field.remove();
+  });
+
+  it('as a link, carries the create binding’s key and its tooltip, and follows the key as a click does', () => {
+    const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
+    render(Link, {
+      href: '/samm/new',
+      look: 'primary',
+      shortcut: 'create',
+      onclick,
+      'data-testid': 'new-scope',
+      children: textSnippet('New scope'),
+    });
+    const link = screen.getByRole('link', { name: 'New scope' });
+    const tip = screen.getByTestId('new-scope-keys');
+    expect(link).toHaveAttribute('aria-keyshortcuts', 'N');
+    expect(tip.textContent).toBe('N');
+    expect(link).toHaveAttribute('aria-describedby', tip.id);
+    pressKey('n');
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+
+  it('as a link of a binding that holds on focus only, names its keys but mounts no scope of its own', () => {
+    const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
+    render(Link, {
+      href: '/samm/payments/sm',
+      shortcut: 'practice-next',
+      onclick,
+      'data-testid': 'next',
+      children: textSnippet('Next: Strategy and Metrics'),
+    });
+    expect(screen.getByRole('link', { name: 'Next: Strategy and Metrics' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Shift+J',
+    );
+    expect(screen.getByTestId('next-keys').textContent).toBe('Shift+J');
+    pressKey('J', { shiftKey: true });
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it('as a link without a binding, keeps no tooltip and no keys', () => {
+    render(Link, { href: '/samm', children: textSnippet('SAMM') });
+    const link = screen.getByRole('link', { name: 'SAMM' });
+    expect(link).not.toHaveAttribute('aria-keyshortcuts');
+    expect(link).not.toHaveAttribute('aria-describedby');
   });
 });
 

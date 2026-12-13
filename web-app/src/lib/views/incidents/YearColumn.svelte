@@ -57,7 +57,7 @@
 />
 {#if canCreate}
   <p class="column__act">
-    <Link href={newAddress(year)} look="primary" data-testid="new-incident-link">
+    <Link href={newAddress(year)} look="primary" shortcut="create" data-testid="new-incident-link">
       {$t('incidents.new.act')}
     </Link>
   </p>

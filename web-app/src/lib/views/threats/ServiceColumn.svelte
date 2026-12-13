@@ -126,7 +126,12 @@
   {/if}
   {#if canCreate && !service.service.retired}
     <p class="column__act">
-      <Link href={newAddress(service.service.id)} data-testid="new-threat-model-link" touchTarget>
+      <Link
+        href={newAddress(service.service.id)}
+        shortcut="create"
+        data-testid="new-threat-model-link"
+        touchTarget
+      >
         {$t('threats.new.act')}
       </Link>
     </p>

@@ -11,7 +11,7 @@
   import Sheet from '../../components/Sheet.svelte';
   import SheetHead from '../../components/SheetHead.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import { keyHints, setKeyHints, shortcutScope } from '../../components/shortcuts';
+  import { keyHints, runAct, setKeyHints, shortcutScope } from '../../components/shortcuts';
   import Toggle from '../../components/Toggle.svelte';
   import type {
     ConflictField,
@@ -296,19 +296,23 @@
 
   // The keys of the sheet are the registry's sheet scope, bound to the sheet: they act only while the focus is in it,
   // outside a text field and an open dialog, and without Ctrl, Cmd or Alt (`shortcuts.ts`). The answer keys rest while
-  // the sheet cannot be changed.
+  // the sheet cannot be changed. Shift+J and Shift+K follow the pager's links, which are the acts of their bindings.
+  // The save key is the save act's own (`Button shortcut`).
   $effect(() => {
     if (!sheetEl) return;
     return shortcutScope(
       'sheet',
-      () =>
-        questions.length === 0
+      () => ({
+        ...(questions.length === 0
           ? {}
           : {
-              answer: locked ? undefined : (_event, digit) => answerByKey(digit ?? 0),
+              answer: locked ? undefined : (_event: KeyboardEvent, digit?: number) => answerByKey(digit ?? 0),
               'question-next': () => moveQuestion(1),
               'question-previous': () => moveQuestion(-1),
-            },
+            }),
+        'practice-next': next ? () => void runAct('practice-next') : undefined,
+        'practice-previous': previous ? () => void runAct('practice-previous') : undefined,
+      }),
       sheetEl,
     );
   });
@@ -552,15 +556,21 @@
 
       <nav class="pager" aria-label={$t('practice.pager')}>
         {#if previous}
-          <Link href="{base}/{previous.id}" look="secondary"
-            >{$t('practice.previous', { name: previous.name })}</Link
+          <Link
+            href="{base}/{previous.id}"
+            look="secondary"
+            shortcut="practice-previous"
+            data-testid="practice-previous">{$t('practice.previous', { name: previous.name })}</Link
           >
         {:else}
           <span></span>
         {/if}
         {#if next}
-          <Link href="{base}/{next.id}" look="secondary"
-            >{$t('practice.next', { name: next.name })}</Link
+          <Link
+            href="{base}/{next.id}"
+            look="secondary"
+            shortcut="practice-next"
+            data-testid="practice-next">{$t('practice.next', { name: next.name })}</Link
           >
         {/if}
       </nav>
@@ -586,6 +596,7 @@
             reasonAlign="start"
             busy={controller.saveState === 'saving'}
             onclick={() => void controller.save()}
+            shortcut="save"
             disabledReason={open > 0
               ? $t('practice.save.resolve-first', { count: open })
               : dirty

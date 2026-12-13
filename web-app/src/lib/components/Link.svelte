@@ -1,6 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import type { HTMLAnchorAttributes } from 'svelte/elements';
+  import { t } from '../i18n';
+  import Tooltip from './Tooltip.svelte';
+  import { ariaKeyshortcuts, bindAct, bindingOn, bindingText, characterKeys } from './shortcuts';
 
   /**
    * Navigation: a link of the closed vocabulary. Navigation is a link, an act is a button.
@@ -13,6 +17,11 @@
    * takes: `--link-display` (`inline` by default; `inline-flex` for a link with a height of its own) and
    * `--link-min-block-size` (`auto` by default; the height of the target). A container of quiet links sets
    * `--link-quiet-hover-color` for their ink under the pointer (their own ink by default; the steps of the breadcrumb).
+   *
+   * `shortcut` names a binding of the registry (`shortcuts.ts`), as for a `Button`: while mounted the link is that
+   * binding's act, its keys follow it as a click does, and it carries the binding's `aria-keyshortcuts` and a kit
+   * `Tooltip` naming the keys. A binding that acts only on focus (the next practice) is handed to the act by the scope
+   * of its component.
    */
   interface Props extends Omit<HTMLAnchorAttributes, 'children'> {
     /** The address. */
@@ -53,6 +62,8 @@
     hoverUnderline?: boolean;
     /** Cuts a long text at the end of the room with an ellipsis instead of wrapping it (a step of a breadcrumb). */
     truncate?: boolean;
+    /** The id of the registry's binding whose act this link is (`create`, `practice-next`). */
+    shortcut?: string;
     /** The content. */
     children: Snippet;
   }
@@ -67,16 +78,50 @@
     fill = false,
     wrap = false,
     titleInk = false,
+    shortcut,
     children,
     ...rest
   }: Props = $props();
 
   /** Whether the link is shown as a button, the only look that `fill` and `wrap` apply to. */
   let asButton = $derived(look === 'primary' || look === 'secondary');
+
+  /** Whether the link's binding acts now: a binding the general switch turns off has no keys while it is off. */
+  let keysOn = $derived(shortcut ? bindingOn(shortcut, $characterKeys) : false);
+  let keyshortcuts = $derived(
+    shortcut && keysOn ? (ariaKeyshortcuts(shortcut) ?? undefined) : undefined,
+  );
+  /** The text of the tooltip: the binding's keys as the person's keyboard names them. */
+  let hint = $derived(shortcut && keysOn ? bindingText(shortcut, $t) : null);
+
+  /** Makes the link its binding's act while it is mounted. */
+  const actBinding: Attachment<HTMLAnchorElement> = (element) => {
+    if (shortcut) return bindAct(shortcut, element);
+  };
+
+  /** @returns the caller's own description, kept, with the tooltip's id appended while one names the keys */
+  function describedBy(tooltipId: string | undefined): string | undefined {
+    return [rest['aria-describedby'], tooltipId].filter(Boolean).join(' ') || undefined;
+  }
 </script>
 
+{#if hint}
+  <!-- The keys describe the act the link's words name (Tooltip.svelte). -->
+  <Tooltip text={hint} fill={asButton && fill} testId={rest['data-testid'] ? `${rest['data-testid']}-keys` : undefined}>
+    {#snippet children(id)}
+      {@render anchor(id)}
+    {/snippet}
+  </Tooltip>
+{:else}
+  {@render anchor(undefined)}
+{/if}
+
+{#snippet anchor(tooltipId: string | undefined)}
 <a
   {...rest}
+  {@attach actBinding}
+  aria-describedby={describedBy(tooltipId)}
+  aria-keyshortcuts={keyshortcuts ?? rest['aria-keyshortcuts']}
   {href}
   class={[
     'link',
@@ -94,6 +139,7 @@
     titleInk && 'link--title-ink',
   ]}>{@render children()}</a
 >
+{/snippet}
 
 <style>
   /*

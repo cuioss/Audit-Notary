@@ -401,6 +401,87 @@ describe('the draft and the save', () => {
   });
 });
 
+describe('the save key (Cmd+S or Ctrl+S)', () => {
+  /** Presses the save key where the focus stands, in the summary field: a modified key acts in a text field too. */
+  function pressSave(init: KeyboardEventInit = { ctrlKey: true }): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true, ...init });
+    summary().dispatchEvent(event);
+    return event;
+  }
+
+  it('marks the save act with its keys and no step of the workflow', async () => {
+    await open('workshop', N3);
+    expect(screen.getByTestId('save-everyone')).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+S Control+S',
+    );
+    expect(screen.getByTestId('transition-test-note.submit')).not.toHaveAttribute(
+      'aria-keyshortcuts',
+    );
+  });
+
+  it('saves for everyone while the sheet holds changes, and keeps the browser from saving the page', async () => {
+    const kit = await open('workshop', N3);
+    await type('Restore the nightly backup on a clean host.');
+    const event = pressSave();
+    expect(event.defaultPrevented).toBe(true);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'saved'),
+    );
+    expect(writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/save`)).toBe(1);
+    expect(
+      writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/transitions/test-note.submit`),
+    ).toBe(0);
+  });
+
+  it('saves on Cmd+S as on Ctrl+S', async () => {
+    const kit = await open('workshop', N3);
+    await type('Restore the nightly backup on a clean host.');
+    pressSave({ metaKey: true });
+    await vi.waitFor(() =>
+      expect(writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/save`)).toBe(1),
+    );
+  });
+
+  it('only moves the focus to the save act, with its reason, while nothing changed', async () => {
+    const kit = await open('workshop', N3);
+    pressSave();
+    const save = screen.getByTestId('save-everyone');
+    await vi.waitFor(() => expect(save).toHaveFocus());
+    expect(save).toHaveAccessibleDescription(
+      expect.stringContaining('Nothing changed since the last save.'),
+    );
+    expect(writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/save`)).toBe(0);
+  });
+
+  it('saves only, and runs no step, while the sheet asks to save first', async () => {
+    const kit = await open('workshop#note-submit-stepped-up', N3);
+    await type('Restore the nightly backup on a clean host.');
+    await fireEvent.click(screen.getByTestId('transition-test-note.submit'));
+    await screen.findByText('Save your changes first');
+    pressSave();
+    await vi.waitFor(() =>
+      expect(writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/save`)).toBe(1),
+    );
+    expect(
+      writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N3}/transitions/test-note.submit`),
+    ).toBe(0);
+  });
+
+  it('has no save act and no save key on a sheet the person can only read', async () => {
+    const kit = await open('read-only', N2);
+    const event = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(writes(kit, 'POST', `/api/v1/documents/${REPOSITORY}/${N2}/save`)).toBe(0);
+  });
+});
+
 describe('leaving the sheet (UA-029)', () => {
   /** A move inside the app to the list of categories, as SvelteKit hands it to the guard. */
   const leaving = () => ({

@@ -94,6 +94,11 @@
      */
     followFocus?: boolean;
     /**
+     * Lets the wrapped trigger fill the width of its room, as an act that fills its column (`Button fill`) or an entry of
+     * a list (a rail entry) does without a tooltip. Off by default: the wrapper is as wide as its trigger.
+     */
+    fill?: boolean;
+    /**
      * The element a tooltip without `children` explains, or a getter of it, for an element bound after the tooltip is
      * drawn; such a tooltip shows as `open` says.
      */
@@ -114,6 +119,7 @@
     id = uniqueId('tooltip'),
     children,
     followFocus = false,
+    fill = false,
     anchor = null,
     open = false,
     onhover,
@@ -281,7 +287,7 @@
   {@render bubble()}
 {:else}
   <span
-    class="tooltip-trigger"
+    class={['tooltip-trigger', fill && 'tooltip-trigger--fill']}
     role="presentation"
     {@attach holdFocus}
     onpointerenter={() => {
@@ -309,6 +315,17 @@
   .tooltip-trigger {
     display: inline-flex;
     max-inline-size: 100%;
+  }
+
+  /* A trigger that fills its room (`fill`): the wrapper takes the width and hands it to the trigger. */
+  .tooltip-trigger.tooltip-trigger--fill {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  .tooltip-trigger--fill > :global(:first-child) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
   }
 
   .tooltip {
