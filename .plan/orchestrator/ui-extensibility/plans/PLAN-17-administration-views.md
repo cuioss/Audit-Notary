@@ -79,6 +79,9 @@ its pull request.
    then the screens (the owner's rule of 2026-11-25). The plan proposes; the orchestrator stages.
    - Skills: pm-documents:ref-documentation
    - Persona: documenter
+5. The use-case pages carry no statement that ADR-0007 and ADR-0008 closed (residue of PLAN-15's and PLAN-18's landings, layer 2 and 3 majors, re-read at c0cf02f): doc/use-cases/09-categories.adoc:21-23 ('until the editor is built they are pushed there by hand, as the interim of AUN-CONF-5 describes') and doc/use-cases/10-operations.adoc:276-279 (an operator's key 'listed in the allowed signers for that period only') describe the interim that ADR-0007:213-214 makes the permanent rule, and AUN-CONF-5 no longer carries an interim paragraph; the open point 'how the one document type incident addresses a repository per year' is still listed at doc/use-cases/06-incidents.adoc:50-53, doc/use-cases/10-operations.adoc:117-119 and doc/UseCases.adoc:273-275, linked to an Open Questions list that no longer holds it, while ADR-0008:419-422 says the rollover closes it (AUN-DP-4)
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: documenter
 
 ## Standing Constraints
 
@@ -112,23 +115,23 @@ its pull request.
   rows.
 - The implementation order names the plans to stage.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; No use-case page describes the interim writer rule of AUN-CONF-5; the three places that listed the per-year question say how the rollover of AUN-DP-4 answers it or no longer list it; the xrefs of the changed lines resolve; the AsciiDoc validation and link check report no new finding on the changed files
 
 ## Claim Labels
 
 - OBSERVED: the category switches are edited today in `CategoryOverview` on the configuration page
   (`/settings/configuration`, UC-KND; `audit-notary.yaml` `categories: [{id, exclude-kinds}]`,
   `doc/use-cases/09-categories.adoc:95-104`, read at `790da05`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/configuration/CategoryOverview.svelte exists; 09-categories.adoc:356 says built at /settings/configuration; yaml at :99-102
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: AUN-CONF-5 permits changes under `categories/` to the action `administer-categories` as well as to the
   configuration administrators (`doc/specification/configuration.adoc:387-390`, read at `790da05`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-CONF-5 now at configuration.adoc:497-501 (moved from 387-390): categories/ changes also permitted to administer-categories
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:643-647 changes under categories/ permitted to administer-categories on the element configuration; rights per element :121-127
 - OBSERVED: UC-OPS-6 is the use case in which "the administrators write or repair" the configuration
   (`doc/use-cases/10-operations.adoc:12,46,104`, read at `790da05`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 10-operations.adoc UC-OPS-6 now cited at :12; :48 ("administrators write or repair it"); :106; definition :226
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - Verify-first clause: the plan re-reads PLAN-03's, PLAN-16's and PLAN-18's merged pages at its base; a setting, part,
   right or address they changed is followed, and the difference is named in the pull request.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 
@@ -139,6 +142,7 @@ its pull request.
 - OBSERVED: `doc/use-cases/09-categories.adoc`
 - OBSERVED: `doc/UseCases.adoc` [append]
 - OBSERVED: `doc/resources/diagrams/` [append] (the SVG figures of the documentation, e.g. `repository-cut.svg`)
+- OBSERVED: `doc/use-cases/06-incidents.adoc`
 
 ## Dependencies and Sequencing
 

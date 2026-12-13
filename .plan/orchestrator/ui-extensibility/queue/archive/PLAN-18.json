@@ -2,10 +2,10 @@
   "id": "PLAN-18",
   "slug": "repository-topology",
   "workstream": "WS-03",
-  "status": "running",
+  "status": "shipped",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "plan-18-repository-topology",
-  "pr": "",
-  "landing": "",
+  "pr": "149",
+  "landing": "landings/PLAN-18.md",
   "seq": 17
 }

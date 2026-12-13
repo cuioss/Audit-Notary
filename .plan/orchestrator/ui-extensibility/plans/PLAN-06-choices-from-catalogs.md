@@ -74,6 +74,7 @@ message file of the release.
 
 ## Standing Constraints
 
+- **Re-grounded 2026-12-13 at `e44322c` (cleanup, after PLAN-18):** "the configuration repository" in the Objective means the configuration area (`configuration.adoc:8-10,76-87`); the mock fixtures stand for that area. ADR-0008 assigns the rewrite of the category specifications' repository references to PLAN-03 and the later epic (ADR-0008:432-472); AUN-DIR-4 changed (`directory.adoc:98-109`), AUN-DIR-5 did not.
 - **PLAN-02's concept is the authority**, and its inventory is the scope; where this spec and the concept differ, the
   concept wins and the pull request names the difference. A value set whose stored format belongs to an external
   standard (OTM for the threat model) is changed only as the concept decided, citing the page.
@@ -109,13 +110,13 @@ message file of the release.
 - OBSERVED: the four constants are used by `api/types.ts`, `isms/risks.ts`, `threats/model.ts`,
   `views/documents/DocumentListColumn.svelte`, `views/isms/RiskListColumn.svelte`,
   `views/threats/CountermeasureEditor.svelte` and `views/threats/ThreatTable.svelte` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: all seven files reference the constants (types.ts; isms/risks.ts; threats/model.ts; DocumentListColumn; RiskListColumn; CountermeasureEditor; ThreatTable) plus an eighth test/scenarioFetch.ts
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
 - OBSERVED: the mock's category schemas hold about 20 string `enum`s (listed in PLAN-02's Claim Labels, read by a JSON
   walk at `9a4ceb5`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: the four category/catalog mock schemas hold 24 enums (13+3+4+4); all schema json files together hold 37 "enum" keys
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; 24 enums in the four category schemas
 - OBSERVED: `NewScopeSheet.svelte` offers the subject kinds team, service and organisation as a literal list (read by
   the decompose leaf at `9a4ceb5`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: NewScopeSheet.svelte:47 type SubjectKind team|service|organisation; literal option list at :240-242
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; NewScopeSheet.svelte:47 and :240-242
 - HYPOTHESIS (re-grounded 2026-12-12 at `fb315d6`, cleanup: partly borne out. The mock's Java serves static JSON fixtures
   for the reports, but `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java:70` holds the threat
   treatments (`open`, `mitigated`, `accepted`) as a literal `Set.of`, used at `:252-255`; the earlier refutation of
@@ -123,10 +124,10 @@ message file of the release.
   the reports and evaluations count threats, risks and incidents by these literal values in the mock's Java
   (`web-mock/src/main/java/...`) as well as in the app — confirm at the mock's report fixtures and `ReportsLensTest`
   (verify-at-outline).
-  - verdict: contradicted | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: yes | evidence: RiskDraft.java:70 holds the treatments as a literal Set.of (used :252-255); hypothesis rewritten as partly borne out
+  - verdict: contradicted | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: yes | evidence: RiskDraft.java:70 holds the treatments as a literal Set.of (used :252-255); hypothesis rewritten as partly borne out; mock source unchanged since fb315d6
 - Verify-first clause: the plan re-grounds against PLAN-02's merged inventory and PLAN-05's merged catalogs before
   scoping; a row added or dropped there is followed.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
 
 ## Expected Surface
 

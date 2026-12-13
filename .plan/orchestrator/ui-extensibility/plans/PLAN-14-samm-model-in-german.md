@@ -18,7 +18,7 @@ for an integration test, this is a data issue)."
 questions, answer sets, quality criteria) come from one fixture, the English OWASP SAMM core model v2.2.0
 (`web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json`, CC BY-SA 4.0, with
 `samm-model-v2.2.0.NOTICE.txt`), served by `GET /api/v1/samm/models/{version}` without a language
-(`web-app/src/lib/api/client.ts:741-742`; `doc/specification/rest-api.adoc:534` and from line 2219). The German interface
+(`web-app/src/lib/api/client.ts:741-742`; `doc/specification/rest-api.adoc:560` and from line 2289). The German interface
 therefore shows English model texts beside German labels. **There is no official German model to retrieve:** the
 OWASP SAMM organisation publishes its translations as repositories `i18n-*` (Dutch, French, Italian, Czech, Russian,
 Brazilian Portuguese, Spanish, Traditional Chinese; read through the GitHub API, `orgs/owaspsamm/repos`, on 2026-12-08),
@@ -26,7 +26,7 @@ none German; the core repository's `crowdin.yml` sources the translations from `
 
 **Owner decision (2026-12-08):** an own German translation of the model texts, as a separate file, marked as an
 unofficial translation and licensed CC BY-SA 4.0 like the original; the model request gets a language, as the threat
-recipes already have (`?lang=`, `api/client.ts:894-903`, `rest-api.adoc` from line 3278). After this plan the German
+recipes already have (`?lang=`, `api/client.ts:894-903`, `rest-api.adoc` from line 3391). After this plan the German
 interface shows the SAMM model in German and the English one in English, and a sweep of every lens in both languages
 finds no other reference text in the wrong language.
 
@@ -105,13 +105,14 @@ of an English installation the reverse.
    - Skills: pm-documents:ref-documentation
    - Persona: implementer
 5. **Documentation.** `doc/specification/category-samm.adoc` (the language variants), the REST row and the section from
-   line 2219 of `rest-api.adoc`, `web-mock/README.adoc` (the two model files and their notices), and the third-party
+   line 2289 of `rest-api.adoc`, `web-mock/README.adoc` (the two model files and their notices), and the third-party
    notices the repository keeps for bundled data if there is such a list (the plan finds it).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
 
 ## Standing Constraints
 
+- **Re-grounded 2026-12-13 at `e44322c` (cleanup, after PLAN-18):** say "configuration area" where this spec says "configuration repository": the area is a path in the repository the `configuration` entry of the placement map names (`configuration.adoc:7-10,18-25`, `terms.adoc`). The top-level key table of AUN-CONF-1 is now `configuration.adoc:91-185` and has gained `placement` and `rights`; the content-language key joins it. Saving the language can also end in `409 REPOSITORY_FROZEN` (`rest-api.adoc:76-82`, PROVISIONAL). PLAN-03 rewrites the repository references of `category-samm.adoc` (ADR-0008:432-472), so this plan edits that page for the language only.
 - **No integration test** (owner, 2026-12-08); verification is the browser sweep through the MCP and the structural
   data check of deliverable 3. Unit tests that the app reads the model in the content language, does not re-read it
   when the interface language changes, and sets `lang` on binding texts are code tests and are written.
@@ -155,28 +156,28 @@ of an English installation the reverse.
 
 - OBSERVED: the model fixture's `attribution` reads "OWASP SAMM core model v2.2.0 by the OWASP SAMM project, converted
   from YAML to JSON without changes to the texts"; its licence field is CC BY-SA 4.0 — read at `9a4ceb5`.
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: samm-model-v2.2.0.json:6 attribution reads exactly as claimed; :5 licence CC BY-SA 4.0
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; samm-model-v2.2.0.json:5-6
 - OBSERVED: `getSammModel(version)` requests `/api/v1/samm/models/{version}` with no language (`client.ts:741-742`);
   `getThreatRecipes(lang)` sends `?lang=` (`:900-903`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: client.ts:752-753 getSammModel(version) requests /api/v1/samm/models/{version} without lang; getThreatRecipes(lang) :911-914 sends ?lang= (also :929)
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; client.ts:752-753 sends no lang
 - OBSERVED (2026-12-08, GitHub API): the repositories of the `owaspsamm` organisation include `i18n-NL`, `i18n-FR`,
   `i18n-IT`, `i18n-CS`, `i18n-RU`, `i18n-pt-BR`, `i18n-es-ES`, `i18n-zh-TW` and no German one; `owaspsamm/core`
   `crowdin.yml` maps `/model/**/*.yml` to `/%two_letters_code%/%original_file_name%`.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web fact (GitHub API) not checkable by reading the repository
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web fact (GitHub API), not checkable from the repository
 - OBSERVED: the interface language comes from `GET /api/v1/messages?lang=en|de`, cached per application version in
   `src/lib/i18n` (`doc/specification/web-app.adoc`, AUN-WEB-7, read at `790da05`); `audit-notary.yaml`'s top-level
   keys have no language (`doc/specification/configuration.adoc` from line 67, read at `790da05`).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web-app.adoc AUN-WEB-7 (:482-491) states messages?lang=en|de and cache per application version; i18n/index.ts caches per locale@version; audit-notary.yaml top-level keys (configuration.adoc:69-150) have no language
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc top-level key table :91-185 still has no language key (gained placement :114 and rights :119); AUN-WEB-7 unchanged
 - HYPOTHESIS: the bundled schema `audit-notary.schema.json` that `configuration.adoc` names is not in the repository
   yet (a search at `790da05` found none) — the plan updates the specification and whatever the configuration page's
   model reads (`web-app/src/lib/configuration/model.ts`) (verify-at-outline).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: no audit-notary.schema.json in the tree; configuration.adoc:71 names it as bundled; web-app/src/lib/configuration/model.ts exists
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:91 names schema/audit-notary.schema.json as bundled; no such file in the tree
 - HYPOTHESIS: the threat recipes and the delivered categories' message files already hold German texts, so the sweep
   finds the mix mainly in the SAMM model — confirm in the sweep (verify-at-outline).
-  - verdict: corroborated | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: threat recipes have German fixtures (threat-model-recipe-*-de.json; recipes-de.json); mock scenarios messages_de.properties holds 85 category.* keys; no categories module yet
+  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; German recipe fixtures exist
 - Verify-first clause: the plan re-checks for an official German SAMM translation at its start (an `i18n-DE` repository
   or a German Crowdin build); if one exists then, the plan stops and reports to the owner before translating.
-  - verdict: unverifiable | checked_at: fb315d6 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan; needs a web check at the plan's start
 
 ## Expected Surface
 
