@@ -29,13 +29,23 @@ test('the keyboard alone opens the help and the search, goes to a lens, creates 
   await expect(help).toBeVisible();
   await expect(page.locator('dialog[open]')).toHaveAccessibleName('Keyboard shortcuts');
   await expectNoSeriousViolations(page, 'keyboard: the shortcut help');
+  // The help was opened by a key, so its first focus, on its close act, is keyboard focus, and the tooltip of the close
+  // act shows. The first Escape belongs to the tooltip, which it dismisses while the help stays open; the second belongs
+  // to the dialog, which it closes.
+  const tooltip = page.locator('dialog[open] [role="tooltip"]:not([hidden])');
+  await expect(tooltip).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toHaveCount(0);
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
 
-  // The search opens on Cmd/Ctrl+K with the focus in its field, and Escape closes it.
+  // The search opens on Cmd/Ctrl+K with the focus in its field, and Escape closes it. No tooltip stands in the way of this
+  // Escape: the first focus of the search is its field, not the close act, and no pointer rests on an act.
   await page.keyboard.press('ControlOrMeta+k');
   const search = page.getByTestId('search-input');
   await expect(search).toBeFocused();
+  await expect(tooltip).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(search).toBeHidden();
 
