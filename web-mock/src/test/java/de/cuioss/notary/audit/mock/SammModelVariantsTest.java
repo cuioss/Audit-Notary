@@ -42,7 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * a language variant has exactly the ids and the structure of its official original, every text is non-empty, no text
  * equals the original's text at the same place unless it is on the named list of terms that stay untranslated, and
  * each file names its language. The configuration offers as {@code content-language} exactly the languages that have a
- * model file, so a language without a model variant cannot be chosen.
+ * model file, so a language without a model variant cannot be chosen. The Due list that the state
+ * {@code content-language-de} of {@code workshop} answers names the practice of a review by its German model name and
+ * differs from the English fixture in that title only.
  */
 @DisplayName("The SAMM model variants")
 class SammModelVariantsTest {
@@ -305,6 +307,46 @@ class SammModelVariantsTest {
             assertTrue(configurationFixtures().stream()
                     .map(fixture -> data(fixture).path("value"))
                     .anyMatch(value -> value.isObject() && !value.isEmpty()));
+        }
+    }
+
+    /** The name of a practice in a model file, found by its id. */
+    private static String practiceName(String model, String practiceId) {
+        for (var function : data(model).path("functions")) {
+            for (var practice : function.path("practices")) {
+                if (practiceId.equals(practice.path("id").asText())) {
+                    return practice.path("name").asText();
+                }
+            }
+        }
+        throw new AssertionError("no practice " + practiceId + " in " + model);
+    }
+
+    @Nested
+    @DisplayName("the Due list of the German content language")
+    class DueVariant {
+
+        private static final String DUE = "due-workshop-lifecycle.json";
+        private static final String DUE_GERMAN = "due-workshop-lifecycle-de.json";
+        private static final String TITLE_POINTER = "/items/0/title";
+        private static final String TITLE_PREFIX = "Payments 2026 Q4: ";
+
+        @Test
+        @DisplayName("the review of a practice names the practice by its name in the model file of the language")
+        void shouldNameThePracticeInItsLanguage() {
+            assertAll(
+                    () -> assertEquals(TITLE_PREFIX + practiceName(ORIGINAL, "sm"), data(DUE).at(TITLE_POINTER).asText()),
+                    () -> assertEquals(TITLE_PREFIX + practiceName(GERMAN, "sm"), data(DUE_GERMAN).at(TITLE_POINTER).asText()));
+        }
+
+        @Test
+        @DisplayName("the German variant equals the English fixture except that one title")
+        void shouldDifferInThatTitleOnly() {
+            var english = (ObjectNode) data(DUE).deepCopy();
+            var german = (ObjectNode) data(DUE_GERMAN).deepCopy();
+            ((ObjectNode) english.at("/items/0")).remove("title");
+            ((ObjectNode) german.at("/items/0")).remove("title");
+            assertEquals(english, german);
         }
     }
 

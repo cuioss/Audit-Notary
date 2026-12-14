@@ -15427,10 +15427,14 @@
       }
     },
     "content-language-de": {
-      "description": "The installation's content language is German (content-language: de): the SAMM model is answered in its German variant, which names its language de; every other request is answered by the routes of the scenario.",
+      "description": "The installation's content language is German (content-language: de): the SAMM model is answered in its German variant, which names its language de, and the Due list names the practice of a review by its German name; every other request is answered by the routes of the scenario.",
       "routes": {
         "GET /api/v1/samm/models/v2.2.0": {
           "body_file": "samm-model-v2.2.0.de.json"
+        },
+        "GET /api/v1/due": {
+          "status": 200,
+          "body_file": "due-workshop-lifecycle-de.json"
         }
       }
     }
