@@ -140,7 +140,7 @@ are those of the files; a test (`ProfilesTest`) serves every primary profile and
 
 |`workshop`
 |`ready`
-|148
+|149
 |Alex Example: `read`, `edit` on `samm-assessments`, `meeting-minutes`; `read`, `edit`, `approve` on `threat-models`,
 `isms-register`, `isms-core`, `test-notes`, `isms-incidents-2026`; `read` on `isms-incidents-2025`
 |The default: a populated installation, every lens of the rail, the access, document, SAMM, report, threat-model, incident and
@@ -245,7 +245,8 @@ and `category-*` (`category-switched-off`, `category-only-switched-off`, …) (_
 |SAMM (UC-SAMM)
 |`workshop`, `empty`, `degraded`, `release`
 |`scope-*`, `targets-*`, `shop-assessment-created`, `organisation-assessment-created`, `assessment-*`, `evidence-invalid`,
-`model-versions-differ`, `models-none`, `samm-git-unavailable`; `empty`: `scope-created`, `assessment-created`, `no-model`;
+`model-versions-differ`, `models-none`, `samm-git-unavailable`, `content-language-de` (the model in German);
+`empty`: `scope-created`, `assessment-created`, `no-model`;
 `release`: the release states (_SAMM Completion_)
 |Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3)
 |`workshop`, `empty`, `degraded`
@@ -283,7 +284,7 @@ The dense description of each profile follows.
 `large-directory` (_Fixture Categories_), the `note-*` and `category-*` states of _Document Lifecycle_ and the SAMM states of _SAMM Completion_ (`scope-created`,
 `scope-invalid`, `targets-saved`, `targets-invalid`, `targets-conflict`, `targets-conflict-resolved`,
 `shop-assessment-created`, `organisation-assessment-created`, `assessment-invalid`, `assessment-released-meanwhile`,
-`evidence-invalid`, `model-versions-differ`, `models-none`, `samm-git-unavailable`) and the report states of _Reports_
+`evidence-invalid`, `model-versions-differ`, `models-none`, `samm-git-unavailable`), `content-language-de` and the report states of _Reports_
 (`trend-mixed-models`, `no-threat-models`, `risk-register-git-unavailable`, `risk-register-empty`) and the
 `threat-model-*` and `recipe-draft-saved` states of _Threat Models_, the `incident-*` states of _Incident Reports_ and the
 `risk-*` and `isms-*` states of _ISMS_
@@ -305,7 +306,11 @@ hold `administer-catalogs`, so every catalog and directory write answers `403 FO
 older than the interval, confirming it or saving it moves to `confirmation-done`; `entry-invalid` refuses saving the own
 entry with `422`, `entry-git-unavailable` answers saving and confirming `503 GIT_UNAVAILABLE`. The SAMM lens answers the
 pinned models, the trend of every scope, the create of a scope and of an assessment, the save of the targets of a scope,
-the evidence of an assessment and the refusal of every write to a released one (_SAMM Completion_); it answers the four
+the evidence of an assessment and the refusal of every write to a released one (_SAMM Completion_). The state
+`content-language-de` is the installation whose content language (the configuration key `content-language`) is German:
+it answers the model in its German variant `samm-model-v2.2.0.de.json` and the Due list from
+`due-workshop-lifecycle-de.json`, where the review of a practice carries its German name; every other request is answered
+as in `ready`. The profile answers the four
 requests of the lens *Reports* (the dashboard summary, the trend of every scope, the threat evaluation and the risk
 register as of a date) and the comparison pair of the report page (_Reports_). The user holds `read`, `edit` and `approve`
 on `threat-models`: the lens reads six models, the nine services, the schema and the two recipes in English and German,
@@ -668,8 +673,17 @@ the contribution of `web-app` when its resources are newer than the last build).
 
 |`samm-model-v2.2.0.json`
 |The OWASP SAMM core model v2.2.0 (business functions, practices, streams, questions, answer sets), converted from
-the YAML of https://github.com/owaspsamm/core/tree/v2.2.0/model[`owaspsamm/core`] with unchanged texts. Licensed
-under CC BY-SA 4.0, not under the licence of this repository: see `samm-model-v2.2.0.NOTICE.txt` beside it
+the YAML of https://github.com/owaspsamm/core/tree/v2.2.0/model[`owaspsamm/core`] with unchanged texts; it names its
+language `en`. Licensed under CC BY-SA 4.0, not under the licence of this repository: see `samm-model-v2.2.0.NOTICE.txt`
+beside it
+
+|`samm-model-v2.2.0.de.json`
+|An unofficial German translation of the same model by this project, with the ids and the structure of the original and
+every text in German; it names its language `de` and is answered in the state `content-language-de` of `workshop`.
+`SammModelVariantsTest` checks it against the original by the structural rule of `doc/specification/category-samm.adoc`.
+Licensed under CC BY-SA 4.0 as an adaptation of the original, not under the licence of this repository: see
+`samm-model-v2.2.0.de.NOTICE.txt` beside it. The repository keeps no separate list of third-party notices; this table
+is where the bundled data is listed
 
 |`samm-scopes.json`, `samm-scope-<scope>.json`
 |The scopes, their targets and assessments (`-in-review`, `-released` for the `release` profile)
@@ -757,7 +771,9 @@ release), `-created`; `-tm-saved` (for `reopened` and `in-review`), `-tm-release
 `-n9-reopened` for the states), the revision reads (`-n6-at-v1`, `-n6-at-v2`, `-n6-at-4be0c3a`, `-n6-at-a3d9f20`,
 `-n7-at-v2`, `-n1-at-v1`), the revisions (`-n<k>-revisions`) and the diffs (`-n<k>-diff`, `-n4-saved-after-diff`), the index
 of the search and the Due list of `workshop`; `-n2-step-up` (N2 with a submit that declares the confirmation),
-`-n5-released` and `due-workshop-lifecycle-n5-released.json` (the release of N5)
+`-n5-released` and `due-workshop-lifecycle-n5-released.json` (the release of N5); `due-workshop-lifecycle-de.json`, the
+Due list of the state `content-language-de`, equal to the base except that the review of a practice names it by its German
+model name (`SammModelVariantsTest` fails on any other difference)
 
 |`categories-two.json`, `categories-switched-off.json`, `categories-only-switched-off.json`,
 `categories-meeting-minutes-schema.json`, `documents-meeting-minutes.json`, `document-meeting-minutes-m<k>*.json`,
