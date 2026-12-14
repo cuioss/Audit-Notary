@@ -27,8 +27,8 @@
       "availability": "high"
     },
     "data-classes": [
-      "personal",
-      "payment"
+      "data-class:personal",
+      "data-class:payment"
     ]
   },
   "effective": {

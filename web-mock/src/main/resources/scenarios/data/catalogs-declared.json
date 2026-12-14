@@ -120,6 +120,25 @@
       }
     },
     {
+      "id": "data-class",
+      "descriptor": {
+        "name": {
+          "en": "Data classes",
+          "de": "Datenklassen"
+        },
+        "description": {
+          "en": "The kinds of data a service processes, named by its data classes",
+          "de": "Die Arten von Daten, die ein Service verarbeitet, benannt in seinen Datenklassen"
+        },
+        "icon": "state-lock",
+        "color": "pink"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
       "id": "notification-channel",
       "descriptor": {
         "name": {

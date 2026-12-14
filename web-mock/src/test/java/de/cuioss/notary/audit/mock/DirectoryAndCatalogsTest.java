@@ -27,6 +27,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -57,10 +59,11 @@ class DirectoryAndCatalogsTest {
 
     private static final Pattern SCHEMA_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z][a-z-]*)/schema");
     private static final Map<String, Integer> COUNTS = Map.of("team", 5, "role", 6, "service", 8, "system", 3,
-            "external", 4, "company", 3, "notification-channel", 5);
+            "external", 4, "company", 3, "data-class", 4, "notification-channel", 5);
     private static final Map<String, List<String>> RETIRED = Map.of("team", List.of("legacy-billing"),
             "role", List.of("release-manager"), "service", List.of("ledger"), "system", List.of("legacy-erp"),
-            "external", List.of("old-sms-gateway"), "company", List.of(), "notification-channel", List.of());
+            "external", List.of("old-sms-gateway"), "company", List.of(), "data-class", List.of("financial"),
+            "notification-channel", List.of());
     private static final String CATALOGS_PATH = "/api/v1/catalogs";
     private static final String CATALOG = CATALOGS_PATH + "/";
     private static final String READ_ONLY = "notification-channel";
@@ -423,7 +426,7 @@ class DirectoryAndCatalogsTest {
 
         @ParameterizedTest
         @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
-        @DisplayName("list the seven catalogs in the declared order, each with a descriptor in English and German")
+        @DisplayName("list the eight catalogs in the declared order, each with a descriptor in English and German")
         void shouldListTheDeclaredCatalogs(String profile) {
             try (var client = start(profile)) {
                 var response = client.get(CATALOGS_PATH);
@@ -431,7 +434,7 @@ class DirectoryAndCatalogsTest {
                 assertAll(profile,
                         () -> assertEquals(200, response.statusCode()),
                         () -> assertEquals(List.of("team", "role", "service", "system", "external", "company",
-                                "notification-channel"), new ArrayList<>(catalogs.keySet())),
+                                "data-class", "notification-channel"), new ArrayList<>(catalogs.keySet())),
                         () -> assertEquals(Set.copyOf(CATALOGS), catalogs.keySet()));
                 catalogs.forEach((id, catalog) -> {
                     var descriptor = catalog.path("descriptor");
@@ -456,7 +459,7 @@ class DirectoryAndCatalogsTest {
                 Map<String, String> sources = new LinkedHashMap<>();
                 byId(get(client, CATALOGS_PATH)).forEach((id, catalog) -> sources.put(id, catalog.path("source").asText()));
                 assertEquals(Map.of("team", "library", "role", "library", "service", "application", "system", "application",
-                        "external", "application", "company", "application",
+                        "external", "application", "company", "application", "data-class", "application",
                         "notification-channel", "category:incident-reports"), sources);
             }
         }
@@ -509,7 +512,7 @@ class DirectoryAndCatalogsTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"company", "notification-channel"})
+        @ValueSource(strings = {"company", "data-class", "notification-channel"})
         @DisplayName("carry the descriptor and readOnly of the catalog in its list, as the declared list holds them")
         void shouldCarryTheCatalogInItsList(String catalog) {
             try (var client = start("workshop")) {
@@ -1861,6 +1864,40 @@ class DirectoryAndCatalogsTest {
             assertAll(
                     () -> assertEquals(before.path("value").path("dependsOn"), retired.path("value").path("dependsOn")),
                     () -> assertEquals(beforeRefs, retiredRefs));
+        }
+
+        @Test
+        @DisplayName("the service schema is the block of the register, with the data classes as references into data-class")
+        void shouldCopyTheServiceSchemaOfTheRegister() throws IOException {
+            String adoc = Files.readString(Path.of("../doc/specification/rest-api.adoc"));
+            int marker = adoc.indexOf("=== The Schemas of the Catalogs");
+            int start = adoc.indexOf("[source,json]\n----\n", marker) + "[source,json]\n----\n".length();
+            var block = MockClient.MAPPER.readTree(adoc.substring(start, adoc.indexOf("\n----\n", start)));
+            var schema = data("catalog-schema-service.json");
+            var items = schema.path("schema").path("properties").path("data-classes").path("items");
+            assertAll(
+                    () -> assertTrue(marker >= 0, "the register has no section The Schemas of the Catalogs"),
+                    () -> assertEquals(block, schema),
+                    () -> assertEquals("gdr-link", items.path("format").asText()),
+                    () -> assertEquals("data-class", items.path("x-catalog").asText()));
+        }
+
+        @Test
+        @DisplayName("every data class of a service, in each of its fixtures, is a reference to an entry of data-class")
+        void shouldReferenceTheDataClasses() {
+            Set<String> known = new TreeSet<>();
+            data("catalog-data-class-entries.json").path("entries")
+                    .forEach(entry -> known.add("data-class:" + entry.path("id").asText()));
+            List<JsonNode> values = new ArrayList<>();
+            data("catalog-service-entries.json").path("entries").forEach(entry -> values.add(entry.path("value")));
+            values.add(data("catalog-service-payment-api-changed.json").path("value"));
+            values.add(data("catalog-service-customer-portal-retired.json").path("value"));
+            List<String> references = new ArrayList<>();
+            values.forEach(value -> references.addAll(texts(value.path("data-classes"))));
+            assertAll(
+                    () -> assertFalse(references.isEmpty(), "no service names a data class"),
+                    () -> assertEquals(List.of(), references.stream().filter(reference -> !known.contains(reference)).toList()),
+                    () -> assertTrue(references.contains("data-class:financial"), "no service holds the retired data class"));
         }
 
         @Test

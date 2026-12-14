@@ -1,0 +1,109 @@
+{
+  "catalog": "data-class",
+  "entries": [
+    {
+      "id": "personal",
+      "name": "Personal data",
+      "retired": false,
+      "value": {
+        "id": "personal",
+        "name": "Personal data",
+        "description": "Data that identifies a person or relates to one",
+        "color": "orange",
+        "icon": "state-person"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:10:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:10:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "name": "Payment data",
+      "retired": false,
+      "value": {
+        "id": "payment",
+        "name": "Payment data",
+        "description": "Card numbers, account details and payment transactions",
+        "color": "pink",
+        "icon": "act-table"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:10:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:10:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "credentials",
+      "name": "Credentials",
+      "retired": false,
+      "value": {
+        "id": "credentials",
+        "name": "Credentials",
+        "description": "Passwords, keys and other secrets that grant access",
+        "color": "blue",
+        "icon": "state-lock"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:10:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:10:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "financial",
+      "name": "Financial records",
+      "retired": true,
+      "value": {
+        "id": "financial",
+        "name": "Financial records",
+        "description": "The bookings of the general ledger of the old business system",
+        "color": "grey",
+        "icon": "kind-document"
+      },
+      "effective": null,
+      "at": "2026-08-31T16:05:00Z",
+      "history": [
+        {
+          "kind": "retire",
+          "at": "2026-08-31T16:05:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        },
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:10:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -184,6 +184,18 @@
       "handler": "catalog-entry",
       "data_file": "catalog-company-entries.json"
     },
+    "GET /api/v1/catalogs/data-class": {
+      "status": 200,
+      "body_file": "catalogs-data-class.json"
+    },
+    "GET /api/v1/catalogs/data-class/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-data-class.json"
+    },
+    "GET /api/v1/catalogs/data-class/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-data-class-entries.json"
+    },
     "POST /api/v1/catalogs/team": {
       "status": 201,
       "body": {
@@ -359,6 +371,36 @@
     "POST /api/v1/catalogs/company/{id}/retirement": {
       "handler": "catalog-entry",
       "data_file": "catalog-company-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/data-class": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "data-class",
+        "id": "health",
+        "address": "/catalogs/data-class/health",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/data-class/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-data-class-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/data-class/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-data-class-entries.json",
       "requires": {
         "repository": "directory",
         "action": "administer-catalogs"
@@ -1042,6 +1084,24 @@
           }
         },
         "POST /api/v1/catalogs/company/{id}/retirement": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/data-class": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "PUT /api/v1/catalogs/data-class/{id}": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/data-class/{id}/retirement": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
