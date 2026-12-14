@@ -3,6 +3,7 @@
   import type { SammComparison, SammModel } from '../../api/types';
   import { currentLocale, t } from '../../i18n';
   import { slotOf } from '../../reports/chart';
+  import { bindingLang } from '../../samm/language';
   import { formatDelta, formatScore } from '../../samm/scores';
 
   /**
@@ -37,6 +38,8 @@
       // The colour belongs to the business function, by its place in the model: a comparison that holds fewer functions
       // shifts no colour onto another function. A function the model does not know is drawn without a slot.
       slot: slotOf(model.functions.findIndex((fn) => fn.id === change.id)) ?? undefined,
+      // The name is a text of the model: it keeps the model's language (`bindingLang`).
+      lang: bindingLang(model.language, $currentLocale),
     })),
   );
 </script>

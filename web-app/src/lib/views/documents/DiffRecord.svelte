@@ -41,7 +41,7 @@
     <Disclosure testId="record-{group.key}" open={!folded}>
       {#snippet summary()}
         <span class="record__summary">
-          <span class="record__name">{group.title}</span>
+          <span class="record__name" lang={group.lang}>{group.title}</span>
           <span class="record__count">{count(group.changes.length)}</span>
         </span>
       {/snippet}
@@ -55,7 +55,7 @@
             ]}
           >
             {#if change.label !== ''}
-              <span class="change__question">{change.label}</span>
+              <span class="change__question" lang={change.lang}>{change.label}</span>
             {/if}
             <span class="change__values">
               {#if change.before !== null && change.before !== undefined}

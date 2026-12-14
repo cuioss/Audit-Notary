@@ -61,7 +61,7 @@
       </li>
       {#each $breadcrumb as crumb, index (crumb.href)}
         {@const last = index === $breadcrumb.length - 1}
-        <li class={['crumbs__step', !last && 'crumbs__step--inner']}>
+        <li class={['crumbs__step', !last && 'crumbs__step--inner']} lang={crumb.lang}>
           <span class="crumbs__sep" aria-hidden="true"><Icon name="act.next" size={16} /></span>
           {#if last}
             <span class="crumbs__current" aria-current="page">{crumb.label}</span>

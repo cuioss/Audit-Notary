@@ -43,6 +43,11 @@
     errors?: EvidenceErrors;
     /** A test id prefix. */
     testId?: string;
+    /**
+     * The language of the questions' texts when it differs from the interface (`bindingLang`): set on the question a link
+     * is about, never on "The practice as a whole", which is a sentence of the interface.
+     */
+    lang?: string;
   }
 
   let {
@@ -52,6 +57,7 @@
     readonly = false,
     errors = { rows: {}, list: null },
     testId = 'evidence',
+    lang,
   }: Props = $props();
 
   let table: DataTable | undefined = $state();
@@ -254,6 +260,8 @@
         {:else}
           {link.url}
         {/if}
+      {:else if link.question !== null && questions.some((question) => question.id === link.question)}
+        <span {lang}>{aboutOf(link)}</span>
       {:else}
         {aboutOf(link)}
       {/if}
@@ -305,7 +313,7 @@
     />
     <Select
       label={$t('samm.evidence.about')}
-      options={questions.map((question) => ({ value: question.id, label: question.text }))}
+      options={questions.map((question) => ({ value: question.id, label: question.text, lang }))}
       bind:value={questionId}
       placeholder={$t('samm.evidence.practice')}
       testId="{testId}-field-question"

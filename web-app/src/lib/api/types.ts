@@ -512,10 +512,15 @@ export interface SammFunction {
   practices: SammPractice[];
 }
 
-/** `GET /api/v1/samm/models/{version}`: a pinned model version (PROVISIONAL path). */
+/**
+ * `GET /api/v1/samm/models/{version}`: a pinned model version in the installation's content language (PROVISIONAL
+ * path).
+ */
 export interface SammModel {
   model: string;
   version: string;
+  /** The language of the model's texts (`en`, `de`): the variant the server answered for the content language. */
+  language: string;
   source: string;
   licence: string;
   attribution: string;

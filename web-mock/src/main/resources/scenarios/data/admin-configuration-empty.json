@@ -365,6 +365,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "content-language": {
+        "type": "string",
+        "enum": [
+          "en",
+          "de"
+        ]
       }
     }
   },

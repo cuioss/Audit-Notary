@@ -17,6 +17,7 @@
   import { formatDate, formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { historyEntries } from '../../samm/history';
+  import { bindingLang } from '../../samm/language';
   import { canEditSamm } from '../../samm/rights';
   import {
     functionTip,
@@ -59,6 +60,8 @@
   const stepUp = new StepUpHandler();
 
   let score = $derived(model && assessment ? assessmentScore(model, assessment.answers) : null);
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
   let previous = $derived(
     scope && assessment ? previousRelease(scope.assessments, assessment.slug) : null,
   );
@@ -308,6 +311,7 @@
           sealed={assessment.release ? versionOf(assessment.release.tag) : null}
           format={(value) => formatScore(value, $currentLocale)}
           testId="maturity-seal"
+          lang={modelLang}
         />
         <p class="section__note">{$t('samm.seal.how-to-read')}</p>
       {:else}
@@ -328,7 +332,7 @@
           {#each figures as fn (fn.id)}
             <tbody>
               <tr class="scores__function">
-                <th scope="rowgroup">{fn.name}</th>
+                <th scope="rowgroup" lang={modelLang}>{fn.name}</th>
                 <td></td>
                 <td></td>
                 <td class="num">{fn.score}</td>
@@ -339,7 +343,9 @@
               </tr>
               {#each fn.practices as practice (practice.id)}
                 <tr data-practice={practice.id}>
-                  <th scope="row"><Link href="{base}/{practice.id}">{practice.name}</Link></th>
+                  <th scope="row" lang={modelLang}
+                    ><Link href="{base}/{practice.id}">{practice.name}</Link></th
+                  >
                   <td class="num">{practice.streams[0]}</td>
                   <td class="num">{practice.streams[1]}</td>
                   <td class="num num--strong">{practice.score}</td>
@@ -393,7 +399,7 @@
         <ul class="gaps" role="list" data-testid="gap-list">
           {#each gaps as gap (gap.practice)}
             <li class="gap">
-              <span class="gap__name"
+              <span class="gap__name" lang={modelLang}
                 ><Link href="{base}/{gap.practice}">{practiceName(gap.practice)}</Link></span
               >
               <ScoreMeter

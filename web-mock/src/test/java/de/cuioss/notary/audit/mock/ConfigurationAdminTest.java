@@ -304,7 +304,10 @@ class ConfigurationAdminTest {
                     () -> assertEquals(registerSchema(), schema),
                     () -> assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText()),
                     () -> assertEquals(List.of("repositories", "rights", "categories", "step-up", "save", "drafts", "fetch", "anchor", "mcp", "web",
-                            "directory"), fieldNames(schema.path("properties"))),
+                            "directory", "content-language"), fieldNames(schema.path("properties"))),
+                    () -> assertEquals(SammModelVariantsTest.modelLanguages(), Set.copyOf(list(schema.path("properties")
+                                    .path("content-language").path("enum")).stream().map(JsonNode::asText).toList()),
+                            "only the languages that have a variant of the SAMM model"),
                     () -> assertFalse(schema.has("required"), "no key is required"),
                     () -> assertEquals("<category ids>", schema.path("properties").path("categories").path("items").path("properties")
                             .path("id").path("enum").get(0).asText()),
@@ -449,7 +452,7 @@ class ConfigurationAdminTest {
                     () -> assertEquals(13, value.path("repositories").size()),
                     () -> assertEquals(12, value.path("rights").size()),
                     () -> assertEquals(List.of("repositories", "rights", "categories", "step-up", "save", "drafts", "anchor", "fetch", "web",
-                            "directory", "mcp").stream().sorted().toList(), fieldNames(value).stream().sorted().toList()),
+                            "directory", "mcp", "content-language").stream().sorted().toList(), fieldNames(value).stream().sorted().toList()),
                     () -> assertEquals(HEAD, read.path("applied").path("commit").asText()),
                     () -> assertEquals(HEAD, read.path("head").path("commit").asText()),
                     () -> assertEquals("APPLIED", read.path("head").path("status").asText()),

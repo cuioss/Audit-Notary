@@ -28,7 +28,7 @@
   import { TARGET_KEYS } from '../../samm/fieldKeys';
   import { canEditSamm } from '../../samm/rights';
   import { formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import { targetErrorsOf } from '../../samm/targets';
   import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -101,6 +101,9 @@
   $effect(() => {
     const version = scope?.modelVersion;
     void modelAttempt;
+    // Every model forgotten (the content language may have changed): the model is read again and replaced without being
+    // left out first, so the targets typed stay on the page.
+    void $modelGeneration;
     if (!version) {
       // No model to read: a retry asked for under another scope ends here, so no later load takes the focus for it.
       modelOf = null;
@@ -128,8 +131,10 @@
       })
       .catch(() => {
         if (!current) return;
-        failed = true;
         modelRetrying = false;
+        // A model of this version is shown already and only its read again failed: it stays, with no notice.
+        if (untrack(() => model?.version) === version) return;
+        failed = true;
       });
     return () => {
       current = false;

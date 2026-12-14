@@ -13,6 +13,7 @@
   import { REGISTER_REPOSITORY } from '../../isms/model';
   import { tryNewRiskAddress } from '../../isms/risks';
   import { linkTarget } from '../../reports/reports';
+  import { bindingLang } from '../../samm/language';
   import { formatScore } from '../../samm/scores';
   import { session } from '../../stores/app';
 
@@ -45,6 +46,8 @@
   let failure = $state<string | null>(null);
   let gapsOf: string | null = null;
 
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
   let canCreate = $derived(actionsOn($session, REGISTER_REPOSITORY).includes('edit'));
   let hasTargets = $derived(Object.keys(scope.targets).length > 0);
   let showAll = $state(false);
@@ -125,8 +128,8 @@
           <tr data-testid="gap-{gap.practice}">
             <th scope="row">
               <span class="cell">
-                <span class="name">{name}</span>
-                <span class="meta">{functionName(gap.function)}</span>
+                <span class="name" lang={modelLang}>{name}</span>
+                <span class="meta" lang={modelLang}>{functionName(gap.function)}</span>
               </span>
             </th>
             <td data-label={$t('samm.scope.gaps.col.score')}

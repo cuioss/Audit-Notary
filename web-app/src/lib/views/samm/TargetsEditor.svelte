@@ -8,6 +8,7 @@
   import { isDate } from '../../forms/validate';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
+  import { bindingLang } from '../../samm/language';
   import { formatScore } from '../../samm/scores';
   import {
     parseTarget,
@@ -53,6 +54,8 @@
   }: Props = $props();
 
   let steps = $derived(targetOptions($currentLocale));
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(bindingLang(model.language, $currentLocale));
 
   /** @returns the options of the target of a practice: the steps, and the held value when it is none of them */
   function optionsOf(entry: SammTarget | undefined): SelectOption[] {
@@ -148,7 +151,7 @@
 <div class="targets" data-testid={testId} bind:this={root}>
   {#each model.functions as fn (fn.id)}
     <section class="group" aria-labelledby="{testId}-{fn.id}">
-      <h3 class="group__title" id="{testId}-{fn.id}">{fn.name}</h3>
+      <h3 class="group__title" id="{testId}-{fn.id}" lang={modelLang}>{fn.name}</h3>
       <GridTable
         caption={$t('samm.targets.caption', { name: fn.name })}
         heads={[$t('kind.practice'), $t('samm.target'), $t('samm.target.due')]}
@@ -157,7 +160,7 @@
         {#each fn.practices as practice (practice.id)}
           {@const entry = targets[practice.id]}
           <tr data-practice={practice.id}>
-            <th scope="row">{practice.name}</th>
+            <th scope="row" lang={modelLang}>{practice.name}</th>
             <td data-label={$t('samm.target')}>
               {#if readonly}
                 <span class="row__value"

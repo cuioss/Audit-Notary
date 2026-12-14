@@ -126,6 +126,75 @@ The scope view shows the gaps of the latest released assessment by default. "Cre
 
 * Evidence must be stored as absolute HTTPS URLs with a title; file upload of evidence must not be offered.
 
+[#_language_variants]
+== Language of the Model
+
+The application shows the SAMM model in the installation's content language, the key `content-language` of
+`audit-notary.yaml` (xref:configuration.adoc#AUN-CONF-1[Configuration, AUN-CONF-1]), whatever the language of the
+user's interface; the interface around the model follows the user's language. The model's texts are the functions,
+practices, streams, activities, questions, answer options, quality criteria and maturity levels.
+
+This section states the language of the model only; where the model versions themselves are kept is stated in
+<<AUN-SAMM-1>>.
+
+* *The variants.* A pinned model version has its official original and may have language variants, translations of
+  it. The official original is the variant of its own language: OWASP SAMM v2.2.0 is published in English
+  (link:https://github.com/owaspsamm/core/tree/v2.2.0/model[SAMM core v2.2.0, model]) under CC BY-SA 4.0
+  (link:https://github.com/owaspsamm/core/blob/v2.2.0/license.txt[SAMM core v2.2.0, `license.txt`]). A translation
+  is no text of the OWASP SAMM project and says so in its attribution.
+* *Where they live.* The variants of a pinned model version are structure: they are kept in the configuration area,
+  beside `samm.yaml`. The release carries them only as the default that switching the SAMM module on writes; from then
+  on the installation's copy in the configuration area is the one in use.
+* *Which one is shown.* Every view of the model, the reports included, shows the variant in the content language. A
+  pinned model version that has no variant in the content language is shown in its official original; a content
+  language in which no pinned version has a variant is refused (xref:configuration.adoc#_validation[Configuration,
+  Validation]). Not built yet: the validation of a configuration does not read the content language.
+* *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
+  is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
+  Not built yet: neither refusal exists; the validation of a configuration is the place that will run both.
+
+[#_the_structural_rule]
+=== The Structural Rule
+
+A variant matches its original when all of these hold. The check of the model variants in the web mock and the
+validation of a configuration both follow this one rule; today only the first is built: `SammModelVariantsTest` checks
+the rule against the model files of the web mock, and the validation of a configuration, which will run the rule on
+the variants in the configuration area, does not read the model variants yet.
+
+* it has exactly the ids of the original, none missing and none added;
+* it has the structure of the original: the same members, and every list with the same entries in the same order;
+* every text is non-empty;
+* no text is equal to the text at the same place in the original, unless it is on the named list of terms that stay
+  untranslated (product names and abbreviations, such as `OWASP` and `SAMM`);
+* it names its language in its member `language`.
+
+[#_marking_the_language]
+=== Marking the Language
+
+WCAG 2.2 requires that the human language of each passage or phrase can be programmatically determined, except for
+proper names, technical terms, words of indeterminate language and words that have become part of the vernacular of
+the surrounding text (link:https://www.w3.org/TR/WCAG22/#language-of-parts[WCAG 2.2, SC 3.1.2 Language of Parts]).
+When the language of the model differs from the language of the interface, every element that shows a model text
+therefore carries the attribute `lang` with the language of the model; when the two are equal, it carries none.
+
+The attribute `lang` specifies the primary language for the element's contents and for any of the element's
+attributes that contain text
+(link:https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes[HTML Living Standard, The lang
+and xml:lang attributes]). It cannot mark a part of a `title`, an `aria-label` or the string of a tooltip. Hence:
+
+* A sentence of the interface that names a model text, such as the practice tip of the maturity seal, an accessible
+  name or a title, stays one string in the language of the interface and carries no `lang` of the model.
+* The element that shows the model text on its own carries `lang`. It is an inner element around the model text, never
+  the element that carries a sentence of the interface as an attribute, so that the attribute keeps the language of
+  the interface.
+
+Accessible names are flat strings: a change of language inside one is not exposed to assistive technologies, and
+because this is a limitation of user agents and assistive technologies, it does not fail SC 3.1.2
+(link:https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html[Understanding SC 3.1.2, Intent]). The same
+page does not settle whether the name of a practice or a function is a proper name or a technical term in the sense
+of the exceptions, so this rule does not rely on an exception: a sentence of the interface that names a model text is
+left unmarked by it.
+
 [#_open_questions]
 == Open Questions
 

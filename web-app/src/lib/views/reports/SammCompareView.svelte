@@ -22,8 +22,9 @@
   import { currentLocale, t } from '../../i18n';
   import { slotOf } from '../../reports/chart';
   import { compareAddress, SAMM_COMPARE_ADDRESS, trendAddress } from '../../reports/reports';
+  import { bindingLang } from '../../samm/language';
   import { formatDelta, formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import NotFoundView from '../NotFoundView.svelte';
   import ReportPage from './ReportPage.svelte';
 
@@ -176,6 +177,8 @@
 
   $effect(() => {
     const version = comparison?.modelVersion;
+    // Every model forgotten (the content language may have changed): the texts are read again and replace the shown ones.
+    void $modelGeneration;
     if (!version) {
       model = null;
       return;
@@ -187,7 +190,8 @@
         if (current) model = loaded;
       },
       () => {
-        if (current) model = null;
+        // A model of this version is shown already and only its read again failed: it stays.
+        if (current && untrack(() => model?.version) !== version) model = null;
       },
     );
     return () => {
@@ -232,12 +236,19 @@
   });
 
   const fmt = (value: number) => formatScore(value, $currentLocale);
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
+  /**
+   * @param lang the language of the label, when it is a model text in another language than the interface
+   * @returns the row of the chart
+   */
   const rowOf = (
     id: string,
     label: string,
     delta: ScoreDelta,
     level: 0 | 1 | 2,
     slot?: number,
+    lang?: string,
   ): DumbbellRow => ({
     id,
     label,
@@ -247,6 +258,7 @@
     change: formatDelta(delta.delta, $currentLocale),
     level,
     slot,
+    lang,
   });
 
   let functions = $derived(
@@ -262,7 +274,7 @@
     comparison
       ? [
           rowOf('overall', $t('reports.compare.overall'), comparison.overall, 0),
-          ...functions.map(({ fn, slot, name }) => rowOf(fn.id, name, fn, 0, slot)),
+          ...functions.map(({ fn, slot, name }) => rowOf(fn.id, name, fn, 0, slot, modelLang)),
         ]
       : [],
   );
@@ -275,6 +287,7 @@
         practice,
         1,
         entry.slot,
+        modelLang,
       ),
       ...practice.streams.map((stream) =>
         rowOf(
@@ -439,7 +452,7 @@
           >
             {#each functionRows as row (row.id)}
               <tr data-testid="compare-row-{row.id}">
-                <th scope="row">{row.label}</th>
+                <th scope="row" lang={row.lang}>{row.label}</th>
                 <td data-label={$t('reports.compare.col.from')}>{fmt(row.from)}</td>
                 <td data-label={$t('reports.compare.col.to')}>{fmt(row.to)}</td>
                 <td data-label={$t('reports.compare.col.change')}>{row.change}</td>

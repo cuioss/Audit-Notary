@@ -34,6 +34,11 @@
     error?: string | null;
     /** A test id prefix; each answer gets `<testId>-<index>`. */
     testId?: string;
+    /**
+     * The language of the answers' texts when it differs from the interface (`bindingLang`); set on each text, not on
+     * the group or the label, so the rest of the scale keeps the language of the interface.
+     */
+    lang?: string;
   }
 
   let {
@@ -45,6 +50,7 @@
     hints = false,
     error = null,
     testId,
+    lang,
   }: Props = $props();
 
   const name = uniqueId('answer');
@@ -83,7 +89,7 @@
         <span class="scale__gauge" aria-hidden="true">
           <span class="scale__gauge-fill" style:--gauge={`${(option.value / max) * 100}%`}></span>
         </span>
-        <span class="scale__text">{option.text}</span>
+        <span class="scale__text" {lang}>{option.text}</span>
         {#if hints && !readonly}
           <kbd class="scale__key" aria-hidden="true">{index + 1}</kbd>
         {/if}

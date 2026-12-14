@@ -617,9 +617,13 @@ new assessment)
 
 |`GET /api/v1/samm/models/{version}`
 |none
-|A pinned model version: business functions, practices, streams, questions and their answer sets
+|A pinned model version: business functions, practices, streams, questions and their answer sets, in the variant of
+the installation's content language (`content-language` of xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]), or in the
+official original when the version has no variant in it. The member `language` names the language of the texts. The
+request carries no language; the exact body is in <<_samm_requests>>
 |`404 NOT_FOUND` for a version that is not pinned
-|xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]
+|xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1], xref:category-samm.adoc#_language_variants[Category SAMM, Language of
+the Model]
 |`PROVISIONAL`
 
 |`GET /api/v1/samm/scopes`
@@ -2446,6 +2450,35 @@ non-empty list. The checksum is that of the vendored model files; the values abo
 https://github.com/owaspsamm/core/tags[owaspsamm/core]. A version that is not listed answers `404 NOT_FOUND` on
 `GET /api/v1/samm/models/{version}` and is refused with `ENUM` where a body names it. The web app has no request that
 pins a version (UC-SAMM-7 is configuration): it shows the list in the form of a new scope and a new assessment.
+
+`GET /api/v1/samm/models/{version}` answers the model version in the installation's content language, the key
+`content-language` of `audit-notary.yaml` (xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]); the request carries no
+language, and the user's interface language does not change the answer. The member `language` names the language of
+the texts. With the content language `de`, the variant `de` of v2.2.0 answers (shortened):
+
+[source,json]
+----
+{
+  "model": "OWASP SAMM",
+  "version": "v2.2.0",
+  "language": "de",
+  "source": "https://github.com/owaspsamm/core/tree/v2.2.0/model",
+  "licence": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "...",
+  "functions": [
+    { "id": "governance", "name": "...",
+      "practices": [ { "id": "sm", "shortName": "SM", "name": "...", "streams": [ ... ] } ] }
+  ]
+}
+----
+
+A variant carries exactly the ids and the structure of the official original; the ids, not the texts, are what an
+assessment stores and what a comparison and the scores use (xref:category-samm.adoc#_the_structural_rule[Category SAMM,
+The Structural Rule]). A version that has no variant in the content language answers its official original, whose
+`language` is that of the original (`en` for v2.2.0).
+
+Deferred, not added: a reading aid that asks for another variant than the content language by a query parameter of
+this request. Until it is added, a query parameter of this request selects no variant: the content language alone does.
 
 === A New Scope
 
@@ -5897,7 +5930,8 @@ order of the file. `application-version` is not part of the value: it is read-on
 version at every save (AUN-CONF-5). `snapshot-defaults`, the defaults a `-SNAPSHOT` build recorded (AUN-CONF-1), is not part
 of the value either: it is read-only, and the server carries it over unchanged from the applied configuration at every save
 (AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
-`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`; no key is required and no other key is allowed (every object of
+`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`, `content-language` (the languages that have a variant of
+the SAMM model, `en` and `de` for now); no key is required and no other key is allowed (every object of
 the schema has `additionalProperties` `false`, so `application-version`, `snapshot-defaults` and a misspelled key are refused
 with `UNKNOWN_PROPERTY`).
 A period is the shape of ISO 8601 with at least one amount after `P` and after `T`; zero and size are the server's
@@ -6085,6 +6119,10 @@ a repository may be added in the same edit, and the server decides.
         }
       },
       "additionalProperties": false
+    },
+    "content-language": {
+      "type": "string",
+      "enum": ["en", "de"]
     }
   }
 }

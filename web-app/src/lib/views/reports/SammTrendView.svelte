@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import GridCell from '../../components/GridCell.svelte';
   import GridTable from '../../components/GridTable.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
@@ -13,8 +14,9 @@
   import { currentLocale, t } from '../../i18n';
   import { dayNumber, slotOf, type AxisTick } from '../../reports/chart';
   import { compareAddress, SAMM_TREND_ADDRESS, trendAddress } from '../../reports/reports';
+  import { bindingLang } from '../../samm/language';
   import { formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import ReportPage from './ReportPage.svelte';
 
   /**
@@ -85,6 +87,8 @@
   // The names and the order of the business functions come from the model the scope was assessed with.
   $effect(() => {
     const version = chosen?.modelVersion;
+    // Every model forgotten (the content language may have changed): the names are read again and replace the shown ones.
+    void $modelGeneration;
     if (!version) {
       model = null;
       return;
@@ -96,7 +100,8 @@
         if (current) model = loaded;
       },
       () => {
-        if (current) model = null;
+        // A model of this version is shown already and only its read again failed: it stays.
+        if (current && untrack(() => model?.version) !== version) model = null;
       },
     );
     return () => {
@@ -172,9 +177,12 @@
     const first = chosen?.points[0];
     if (!first) return [];
     const ids = model ? model.functions.map((fn) => fn.id) : Object.keys(first.functions);
+    // The names are texts of the model: they keep its language where it differs from the interface.
+    const lang = model ? bindingLang(model.language, $currentLocale) : undefined;
     return ids.map((id, index) => ({
       id,
       name: model?.functions.find((fn) => fn.id === id)?.name ?? id,
+      lang,
       slot: slotOf(index),
     }));
   });
@@ -188,6 +196,7 @@
             {
               id: fn.id,
               label: fn.name,
+              lang: fn.lang,
               slot: fn.slot,
               points: points.map((point, index) => ({
                 x: index,
@@ -286,7 +295,7 @@
               $t('reports.trend.col.assessment'),
               $t('reports.trend.col.date'),
               $t('reports.trend.col.overall'),
-              ...functions.map((fn) => fn.name),
+              ...functions.map((fn) => ({ text: fn.name, lang: fn.lang })),
             ]}
             testId="trend-functions-table"
           >
@@ -302,8 +311,8 @@
                   {formatScore(point.overall, $currentLocale)}
                 </td>
                 {#each functions as fn (fn.id)}
-                  <td data-label={fn.name}
-                    >{formatScore(point.functions[fn.id] ?? 0, $currentLocale)}</td
+                  <GridCell label={{ text: fn.name, lang: fn.lang }}
+                    >{formatScore(point.functions[fn.id] ?? 0, $currentLocale)}</GridCell
                   >
                 {/each}
               </tr>

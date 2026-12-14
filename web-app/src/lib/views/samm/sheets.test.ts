@@ -523,6 +523,39 @@ describe('ScopeSheet', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
+  it('reads the model again when every model was forgotten, and keeps the target typed meanwhile', async () => {
+    const { scope } = await fixture('workshop');
+    const read = vi.spyOn(apiClient, 'getSammModel');
+    render(ScopeSheet, { scope });
+    const target = (await screen.findByTestId('targets-sm-target')) as HTMLSelectElement;
+    const other = [...target.options].find((option) => option.value !== target.value)!.value;
+    await fireEvent.change(target, { target: { value: other } });
+    expect(read).not.toHaveBeenCalled();
+
+    clearModels();
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    await tick();
+    await tick();
+
+    // The sheet was never left out: the same field stands there with the edit in it.
+    expect(screen.getByTestId('targets-sm-target')).toBe(target);
+    expect((screen.getByTestId('targets-sm-target') as HTMLSelectElement).value).toBe(other);
+    expect(screen.queryByTestId('model-retry')).not.toBeInTheDocument();
+  });
+
+  it('keeps the model shown when its read again fails, with no notice', async () => {
+    const { scope } = await fixture('workshop');
+    render(ScopeSheet, { scope });
+    const target = await screen.findByTestId('targets-sm-target');
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    clearModels();
+    await vi.waitFor(() => expect(apiClient.getSammModel).toHaveBeenCalledTimes(1));
+    await tick();
+    await tick();
+    expect(screen.getByTestId('targets-sm-target')).toBe(target);
+    expect(screen.queryByTestId('model-retry')).not.toBeInTheDocument();
+  });
+
   it('saves the changed roadmap for everyone on the save key, and only moves the focus to its act without a change', async () => {
     const { scope } = await fixture('workshop');
     const save = vi.spyOn(apiClient, 'saveDocument');
@@ -900,6 +933,47 @@ describe('PracticeSheet', () => {
     expect(screen.getByTestId('comment-sm-a-1')).toHaveValue('Theirs.');
     // The answer is untouched: the loaded 0.5, the third answer.
     expect(screen.getByTestId('answer-sm-a-1-2')).toBeChecked();
+  });
+
+  it('marks the texts of a German model with lang="de" in an English interface, and no text of the interface', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    currentLocale.set('en');
+    const german: SammModel = { ...model, language: 'de' };
+    const { container } = render(PracticeSheet, {
+      scope,
+      assessment,
+      model: german,
+      practiceId: 'sm',
+    });
+    const head = container.querySelector('.sheet-head__title')!;
+    expect(head).toHaveAttribute('lang', 'de');
+    const modelTexts = [
+      ...container.querySelectorAll('.question__text, .question__activity-name, .scale__text'),
+    ];
+    expect(modelTexts.length).toBeGreaterThan(0);
+    for (const text of modelTexts) expect(text).toHaveAttribute('lang', 'de');
+    // The texts of the interface keep the language of the page: no element around them carries another one.
+    const marked = '[lang]:not(html)';
+    expect(screen.getByTestId('save-everyone').closest(marked)).toBeNull();
+    expect(screen.getByTestId('comment-sm-a-1').closest(marked)).toBeNull();
+    expect(container.querySelector('.sheet-head__kind')?.closest(marked) ?? null).toBeNull();
+    for (const activity of container.querySelectorAll('.question__activity')) {
+      expect(activity).not.toHaveAttribute('lang');
+    }
+    for (const group of screen.getAllByRole('radiogroup')) expect(group).not.toHaveAttribute('lang');
+  });
+
+  it('marks no text when the model is in the language of the interface', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    currentLocale.set('en');
+    const { container } = render(PracticeSheet, {
+      scope,
+      assessment,
+      model: { ...model, language: 'en' },
+      practiceId: 'sm',
+    });
+    expect(container.querySelector('.question__text')).not.toBeNull();
+    expect(container.querySelector('[lang]')).toBeNull();
   });
 
   it('keeps a change made while a save for everyone runs', async () => {

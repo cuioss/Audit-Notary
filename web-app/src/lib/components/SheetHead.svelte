@@ -23,6 +23,11 @@
     actions?: Snippet;
     /** The size of the title: `display` on its own page, `title` in a column. */
     size?: 'display' | 'title';
+    /**
+     * The language of the title and the line under it when it differs from the interface, as for a text of the SAMM
+     * model (`bindingLang`); the kind, the state and the facts keep the language of the interface.
+     */
+    lang?: string;
   }
 
   let {
@@ -34,6 +39,7 @@
     facts = [],
     actions,
     size = 'display',
+    lang,
   }: Props = $props();
 </script>
 
@@ -44,9 +50,9 @@
   </div>
   <div class="sheet-head__main">
     <div class="sheet-head__titles">
-      <h1 class="sheet-head__title">{title}</h1>
+      <h1 class="sheet-head__title" {lang}>{title}</h1>
       {#if lede}
-        <p class="sheet-head__lede">{lede}</p>
+        <p class="sheet-head__lede" {lang}>{lede}</p>
       {/if}
     </div>
     {#if actions}

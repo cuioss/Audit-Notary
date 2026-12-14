@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { get } from 'svelte/store';
   import MaturitySeal, { type SealFunction } from '../../components/MaturitySeal.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
@@ -13,8 +14,9 @@
   import { formatDateTime } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { functionTip, overallTip, practiceFigures } from '../../samm/figures';
+  import { bindingLang } from '../../samm/language';
   import { assessmentScore, findPractice, formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import ReleaseFlow, {
@@ -133,6 +135,32 @@
     });
   });
 
+  /** The generation of the models the flow was read in. */
+  let modelRead = get(modelGeneration);
+
+  // Every model forgotten (the content language may have changed): the model of the assessment shown is read again and
+  // replaces the one held, without a read of the rest of the flow and without leaving the flow out.
+  $effect(() => {
+    const generation = $modelGeneration;
+    if (generation === modelRead) return;
+    modelRead = generation;
+    untrack(() => {
+      const version = assessment?.modelVersion;
+      if (!version) {
+        // Nothing is drawn yet: the read under way may carry the model of the old generation, so the flow is read again.
+        void load();
+        return;
+      }
+      loadModel(version).then(
+        (loaded) => {
+          if (assessment?.modelVersion === version) model = loaded;
+        },
+        // A read that fails leaves the model that is shown.
+        () => {},
+      );
+    });
+  });
+
   $effect(() => {
     // An address that leads nowhere has no path: the scope of an earlier address is not drawn over the not-found view.
     breadcrumb.set(
@@ -152,6 +180,8 @@
   });
 
   let score = $derived(model && assessment ? assessmentScore(model, assessment.answers) : null);
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
   let complete = $derived(score ? score.answered === score.questions : false);
   let submitted = $derived(assessment?.history.find((line) => line.kind === 'submit') ?? null);
 
@@ -207,11 +237,15 @@
     );
   }
 
+  /** @returns the model's answer of a value, or `null` for a value that is no answer of the model */
+  function answerOf(pointer: string, value: unknown): string | null {
+    if (value === null || value === undefined) return null;
+    return questionOf(pointer)?.answers.find((option) => option.value === value)?.text ?? null;
+  }
+
   function answerText(pointer: string, value: unknown): string {
     if (value === null || value === undefined) return $t('practice.unanswered');
-    return (
-      questionOf(pointer)?.answers.find((option) => option.value === value)?.text ?? String(value)
-    );
+    return answerOf(pointer, value) ?? String(value);
   }
 
   let texts: ReleaseTexts = $derived({
@@ -234,17 +268,25 @@
 
   /** The record, practice by practice, the questions in the model's words. */
   let groups: ReleaseGroup[] = $derived(
-    (diff?.sections ?? []).map((section) => ({
-      key: section.part,
-      title: (model ? findPractice(model, section.part)?.practice.name : null) ?? section.part,
-      changes: section.changes.map((change) => ({
-        key: change.pointer,
-        pointer: change.pointer,
-        label: questionOf(change.pointer)?.text ?? change.pointer,
-        before: change.before,
-        after: change.after,
-      })),
-    })),
+    (diff?.sections ?? []).map((section) => {
+      const name = model ? findPractice(model, section.part)?.practice.name : undefined;
+      return {
+        key: section.part,
+        title: name ?? section.part,
+        lang: name === undefined ? undefined : modelLang,
+        changes: section.changes.map((change) => {
+          const question = questionOf(change.pointer)?.text;
+          return {
+            key: change.pointer,
+            pointer: change.pointer,
+            label: question ?? change.pointer,
+            lang: question === undefined ? undefined : modelLang,
+            before: change.before,
+            after: change.after,
+          };
+        }),
+      };
+    }),
   );
 
   let checks: ReleaseCheck[] = $derived(
@@ -294,6 +336,7 @@
       pressing={!!released}
       format={(value) => formatScore(value, $currentLocale)}
       testId="release-seal"
+      lang={modelLang}
     />
   {/if}
 {/snippet}
@@ -310,7 +353,14 @@
 {/snippet}
 
 {#snippet value(change: ReleaseChange, side: 'before' | 'after')}
-  {answerText(change.pointer, side === 'before' ? change.before : change.after)}
+  {@const given = side === 'before' ? change.before : change.after}
+  {@const answer = answerOf(change.pointer, given)}
+  <!-- A model's answer keeps the model's language; "Unanswered" is the interface's. -->
+  {#if answer !== null}
+    <span lang={modelLang}>{answer}</span>
+  {:else}
+    {answerText(change.pointer, given)}
+  {/if}
 {/snippet}
 
 {#if missing}
