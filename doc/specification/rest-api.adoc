@@ -234,22 +234,30 @@ PROVISIONAL). `name` is the one of the token, `teams` the candidates from the gr
 login is required and, once the entry is saved, the own entry `{"pseudonym", "name", "memberships": [{"team", "role"}],
 "confirmedAt", "confirmationDue"}` (PROVISIONAL, <<_directory_and_catalog_requests>>). `memberships` are catalog
 references (`team:payments`); `confirmedAt` is a date; `confirmationDue` is `true` when `confirmedAt` is older than
-`directory.confirmation-interval` (<<_decided_directory>>, point 13)
+`directory.confirmation-interval` (<<_decided_directory>>, point 13). PROVISIONAL, first used by PLAN-07 (tags on
+persons) and waiting for the libraries' PLAN-18 of `libraries-iteration-2`: the own entry gains `tags`, the list of tag
+references (`<catalog>:<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`
 |none
-|xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3]
-|`SPECIFIED`; the member `entry` `PROVISIONAL`
+|xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
+xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
+|`SPECIFIED`; the members `entry` and `tags` `PROVISIONAL`
 
 |`PUT /api/v1/directory/me`
 |First login: `{"name", "team", "role"}`, with `binding` (`new` or a pseudonym) after `BINDING_CANDIDATES`; `team` and
 `role` are catalog ids without the prefix. Own entry (PROVISIONAL): `{"name", "memberships": [{"team", "role"}]}`, one
 to five memberships, the references with their prefix. Both forms are accepted; a user who has an entry sends the
-second
+second. PROVISIONAL, first used by PLAN-07 (tags on persons) and waiting for the libraries' PLAN-18 of
+`libraries-iteration-2`: the own entry's body may carry `tags`, the whole list of tag references, from tag catalogs
+whose `appliesTo` names `persons`; absent leaves the tags unchanged
 |`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation
-|`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, or `/memberships/0/team`); `BINDING_CANDIDATES`
-(`409`, PROVISIONAL) with `candidates`, each `{"pseudonym", "name", "memberships"}`; `NOT_BINDABLE` (`409`,
-PROVISIONAL). Bodies in <<_directory_and_catalog_requests>>
-|xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3]
-|`SPECIFIED`; the second body, `confirmedAt` and the two statuses `PROVISIONAL`
+|`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, `/memberships/0/team` or `/tags/0`), and for a tag
+`TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons) or
+`MAX_ITEMS` (more tags of one catalog than its `cardinality`); `BINDING_CANDIDATES` (`409`, PROVISIONAL) with
+`candidates`, each `{"pseudonym", "name", "memberships"}`; `NOT_BINDABLE` (`409`, PROVISIONAL). Bodies in
+<<_directory_and_catalog_requests>>
+|xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
+xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
+|`SPECIFIED`; the second body, `confirmedAt`, `tags`, the tag codes and the two statuses `PROVISIONAL`
 
 |`POST /api/v1/directory/me/confirmation`
 |none
@@ -268,10 +276,33 @@ entries of `team` carry the member `parent` as well (PROVISIONAL): the team refe
 list holds the retired entries too, so that a reference to one resolves (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]);
 the form kit's `CatalogPicker` reads it for every catalog its schemas name (<<_form_kit_requests>>). `{catalog}` is one
 of the five catalogs `team`, `role`, `service`, `system`, `external`; another id answers `404 NOT_FOUND`. No order is promised
-(the web app sorts by name) and there is no cut-off
+(the web app sorts by name) and there is no cut-off. PROVISIONAL, first used by PLAN-05 (declared catalogs) and
+waiting for the libraries' PLAN-19 of `libraries-iteration-2` and the requirement of 2026-12-08: `{catalog}` is any
+catalog of `GET /api/v1/catalogs`; the answer gains the catalog's `descriptor` and `readOnly`, and every entry its
+display descriptor, `{"id", "name", "description", "icon", "color", "retired"}`, with `name` and `description` objects
+from language to text (`{"en", "de"}`), `icon` a name of the application's icon set and `color` a colour name of
+xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]; the entries come in
+the catalog's declared order, and the web app keeps that order. Until the library delivers them, `name` is the plain
+name, `description`, `icon` and `color` are absent and the order is the id order
 |`404 NOT_FOUND`
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
-|`SPECIFIED` for `team` and `role`; the other catalogs, the member `retired` and the member `parent` of `team` `PROVISIONAL`
+|`SPECIFIED` for `team` and `role`; the other catalogs, the member `retired`, the member `parent` of `team`, the
+descriptor, `readOnly` and the declared order `PROVISIONAL`
+
+|`GET /api/v1/catalogs`
+|none
+|`{"catalogs": [{"id", "descriptor", "readOnly", "source", "tailoredIn", "tag"}]}`: the declared catalogs the user may
+read, replacing the constant `CATALOGS` of the web app. `descriptor` is the catalog's display descriptor (`name`,
+`description`, `icon`, `color`); `source` is `library` (`team`, `role`), `application` (`directory.catalogs[n]` of
+`git-directory`) or `category:<id>` for a catalog a category definition delivers; `readOnly` is `true` for a delivered
+catalog the category fixes and for a module catalog the installation tailors in a configuration view; `tailoredIn` names the module whose configuration view edits a tailorable module catalog,
+otherwise `null`; `tag` is the `tag` block of a tag catalog, `{"appliesTo", "cardinality"}` with `appliesTo` a list of
+`persons` and `documents` and `cardinality` `one` or `many`, otherwise `null`. Ordered by the catalogs' declared order. First used by PLAN-05 (declared catalogs);
+waits for the libraries' PLAN-19 of `libraries-iteration-2` (descriptor) and PLAN-18 of `libraries-iteration-2` (the
+`tag` block). The exact body is in <<_declared_catalogs>>
+|`403 FORBIDDEN` for a user without a mapped right
+|xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
+|`PROVISIONAL`
 
 |`GET /api/v1/catalogs/{catalog}/schema`
 |none
@@ -370,18 +401,24 @@ keeps the entries with a membership in that team or in a team below it (`parent`
 an empty value counts as absent. A client filters the entries it received by the typed text as well, which covers only
 a complete answer: with `truncated` `true` the answer is incomplete, and the client asks again with `q` and `team` and
 does not present its local filter as the full set of matches. The server filters by `q` and `team`. The exact body is
-in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list
+in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list. First used by PLAN-07 (tags
+on persons) and waiting for the libraries' PLAN-18 of `libraries-iteration-2`: every entry gains `tags`, and the tag
+filter of <<_the_tag_filter>> (`tagAll`, `tagAny`, `tagNone`) narrows the list further
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
-xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are)
-|xref:data-protection.adoc#AUN-DP-5[AUN-DP-5], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
-|`PROVISIONAL`, the member `initials`, the initials of `q`, the diacritics-insensitive match and the filter `team`
-included
+xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
+filter (pointer `/tagAll/0`), never an empty list
+|xref:data-protection.adoc#AUN-DP-5[AUN-DP-5], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4],
+xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12], xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
+|`PROVISIONAL`, the member `initials`, the initials of `q`, the diacritics-insensitive match, the filter `team`, the
+member `tags` and the tag filter included
 
 |`GET /api/v1/directory/persons/{pseudonym}`
 |none
 |One person as the form shows them: `{"pseudonym", "name", "state", "memberships", "erasedOn"}`; `state` is `bound`,
 `unbound` or `former`. A former member, an erased person, has `name: null`, the memberships recorded at the
-erasure and `erasedOn`, the date of the erasure; the other states have `erasedOn: null`
+erasure and `erasedOn`, the date of the erasure; the other states have `erasedOn: null`. PROVISIONAL, first used by
+PLAN-07 (tags on persons), waiting for the libraries' PLAN-18 of `libraries-iteration-2`: a bound or unbound person
+gains `tags`; a former member has none, because the erasure dropped them
 |`404 NOT_FOUND` for a pseudonym that resolves to no entry and to no erasure; `403 FORBIDDEN` as above
 |xref:data-protection.adoc#AUN-DP-3[AUN-DP-3], xref:data-protection.adoc#AUN-DP-5[AUN-DP-5],
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]
@@ -411,6 +448,18 @@ that still holds documents is answered like any other, so that its read-only she
 |xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4], xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]
 |`PROVISIONAL`
 
+|`GET /api/v1/categories/{category}/states`
+|none
+|`{"category", "kinds": [{"id", "states": [{"id", "name", "description", "icon", "color"}]}]}`: per document type of the
+category its workflow states, in the order of its workflow, each with its display descriptor from the configuration
+(`name` and `description` objects from language to text). The generic documents lens and every state filter read it
+instead of the constant `WORKFLOW_STATES` (xref:web-app.adoc#_choices_by_their_source[AUN-WEB-4, Choices by Their
+Source]). The same for every user who may read one of the category's repositories. First used by PLAN-06 (choices from
+catalogs); waits for no library plan, the states being the category's own
+|`404 NOT_FOUND` for an unknown category, as for the schema; `403 FORBIDDEN`
+|xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
+|`PROVISIONAL`
+
 |`POST /api/v1/render/asciidoc`
 |`{"source"}`: the AsciiDoc source, a string of at most 65,536 bytes in UTF-8
 |`{"html"}`: the source rendered by the server in safe mode `secure` as an embeddable fragment and sanitised against
@@ -434,7 +483,7 @@ status of a target the user may not read. A reference the user may read keeps it
 the same batch
 |`422 VALIDATION` with the pointer `/ref` and the code `REQUIRED` for no `ref` or `TOO_MANY` for more than 50
 |xref:data-protection.adoc#AUN-DP-2[AUN-DP-2],
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
 |`PROVISIONAL`
 
 6+h|Documents and release
@@ -445,10 +494,14 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 "requested", "address"}], "truncated"}`: the documents of the repository, newest change first, at most 500; `truncated`
 is `true` when more matched. A client filters by kind and state itself, which is complete only while `truncated` is
 `false`; with `true` it asks again with the query and the server filters. The exact body is in
-<<_document_lifecycle_requests>>
-|`403 FORBIDDEN` for a repository the user may not read; `404 NOT_FOUND` for an unknown alias. Served from the last
-fetched state while the Git server is unreachable
-|xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]
+<<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the libraries' PLAN-18 of
+`libraries-iteration-2`: every row gains `tags`, the tag references of its `gdr-tag` fields, and the tag filter of
+<<_the_tag_filter>> narrows the list; `state` takes the ids of `GET /api/v1/categories/{category}/states`
+|`403 FORBIDDEN` for a repository the user may not read; `404 NOT_FOUND` for an unknown alias; `422 VALIDATION` with
+`REFERENCE_NOT_FOUND` for an unknown tag of the filter. Served from the last fetched state while the Git server is
+unreachable
+|xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3],
+xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 |`PROVISIONAL`
 
 |`GET /api/v1/search?q=<text>`
@@ -456,10 +509,13 @@ fetched state while the Git server is unreachable
 |`{"query", "results": [{"repository", "id", "category", "kind", "title", "state", "address"}], "truncated"}`: the
 documents of every category whose title or id contains the text, upper and lower case alike, ordered by title, at most
 20, only from repositories the user may read. Served from the index, also while the Git server is unreachable. The
-exact body is in <<_document_lifecycle_requests>>
-|`422 VALIDATION` with the pointer `/q` and the code `REQUIRED` (missing), `MIN_LENGTH` (fewer than 2 characters after
-trimming) or `MAX_LENGTH` (more than 200)
-|xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`search`)
+exact body is in <<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the
+libraries' PLAN-18 of `libraries-iteration-2`: the tag filter of <<_the_tag_filter>> narrows the results, and with a tag
+filter `q` may be absent
+|`422 VALIDATION` with the pointer `/q` and the code `REQUIRED` (missing, without a tag filter), `MIN_LENGTH` (fewer than
+2 characters after trimming) or `MAX_LENGTH` (more than 200); `REFERENCE_NOT_FOUND` for an unknown tag of the filter
+|xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`search`),
+xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 |`PROVISIONAL`
 
 |`POST /api/v1/documents/{repository}`
@@ -1208,7 +1264,8 @@ method, path, bodies and the codes `PROVISIONAL`
 `repository-deletions.yaml` in the `directory` repository, the local repository is removed and no longer served or fetched,
 also after a restart; it stays in the configuration until a configuration administrator removes it
 (<<_expired_repositories>>)
-|`409 NOT_EXPIRED` with `endsOn`; `404 NOT_FOUND` for an alias that is not served or was deleted; `STEP_UP_REQUIRED`;
+|`409 NOT_EXPIRED` with `endsOn`; `409 STILL_PLACED` (PROVISIONAL) for a repository that a placement entry, in force or
+from a later date, still names; `404 NOT_FOUND` for an alias that is not served or was deleted; `STEP_UP_REQUIRED`;
 `INVALID_CREDENTIALS`; `403 FORBIDDEN` without `administer-catalogs` on `directory` (on `catalogs` once ADR-0008 is built); `REJECTED`; `GIT_UNAVAILABLE`
 |xref:data-protection.adoc#AUN-DP-4[AUN-DP-4], xref:../use-cases/10-operations.adoc#UC-OPS-4[UC-OPS-4]
 |`SPECIFIED` for the effects (record, removal, no longer served); the request, its body and the step-up `PROVISIONAL`
@@ -2243,6 +2300,82 @@ else is blocked (<<_decided_directory>>, point 13).
 *The event.* `catalog-changed` `{"catalog", "id", "by"}` on `GET /api/v1/events` tells an open catalog list or entry
 sheet that someone saved, created or retired an entry; the web app reads the list and the entry again (PROVISIONAL).
 
+[#_declared_catalogs]
+=== Declared Catalogs and Their Display
+
+PROVISIONAL, first used by PLAN-05 (declared catalogs); the descriptor waits for the libraries' PLAN-19 of
+`libraries-iteration-2` and the requirement of 2026-12-08, the `tag` block for their PLAN-18
+(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4],
+xref:../concepts/choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags]).
+`GET /api/v1/catalogs`, cut to four catalogs:
+
+[source,json]
+----
+{ "catalogs": [
+    { "id": "team", "source": "library", "readOnly": false, "tailoredIn": null, "tag": null,
+      "descriptor": { "name": { "en": "Teams", "de": "Teams" }, "color": "blue" } },
+    { "id": "external", "source": "application", "readOnly": false, "tailoredIn": null, "tag": null,
+      "descriptor": { "name": { "en": "External parties", "de": "Externe Partner" }, "color": "orange" } },
+    { "id": "notification-channel", "source": "category:incident-reports", "readOnly": true,
+      "tailoredIn": "incident-reports", "tag": null,
+      "descriptor": { "name": { "en": "Notification channels", "de": "Meldewege" } } },
+    { "id": "skill", "source": "application", "readOnly": false, "tailoredIn": null,
+      "tag": { "appliesTo": [ "persons" ], "cardinality": "many" },
+      "descriptor": { "name": { "en": "Skills", "de": "Fähigkeiten" }, "color": "green" } } ] }
+----
+
+A catalog that `tailoredIn` names is `readOnly` in the Catalogs lens and edited in that module's configuration view; a
+delivered catalog the category fixes is `readOnly` with `tailoredIn: null`. `icon` and `color` are names of the closed
+sets of the concept; a name outside them is passed on as it is, and the web app draws no icon or the neutral grey and
+marks the catalog.
+
+`GET /api/v1/catalogs/team` with the descriptor of each entry, in the declared order:
+
+[source,json]
+----
+{ "catalog": "team", "readOnly": false,
+  "descriptor": { "name": { "en": "Teams", "de": "Teams" } },
+  "entries": [
+    { "id": "platform", "name": { "en": "Platform", "de": "Plattform" },
+      "description": { "en": "Runs the shared infrastructure", "de": "Betreibt die gemeinsame Infrastruktur" },
+      "color": "blue", "retired": false },
+    { "id": "payments", "parent": "team:platform", "name": { "en": "Payments", "de": "Zahlungsverkehr" },
+      "retired": false } ] }
+----
+
+Until the library delivers the descriptor, `name` is the plain name as a string, the other members are absent and the
+entries come in id order; the web app reads both shapes.
+
+[#_the_tag_filter]
+=== The Tag Filter
+
+PROVISIONAL, first used by PLAN-07 (persons) and PLAN-08 (document lists and search), waiting for the libraries' PLAN-18
+of `libraries-iteration-2` (xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]). The persons request, the document lists and the
+search take three optional query parameters, each repeated once per tag and each value a tag reference
+(`<catalog>:<id>`, URL-encoded):
+
+[cols="1,3"]
+|===
+|Parameter |Keeps
+
+|`tagAll`
+|What carries every tag named
+
+|`tagAny`
+|What carries at least one tag named
+
+|`tagNone`
+|What carries none of the tags named
+|===
+
+The three are combined with "and"; an empty value counts as absent. A tag that is in no tag catalog, or in one whose
+`appliesTo` does not name what the list holds, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of
+the value (`/tagAny/1`), never an empty list. A retired tag is accepted in a filter. For example
+`GET /api/v1/directory/persons?tagAll=skill%3Athreat-modelling&tagNone=skill%3Atrainee`.
+
+The tags a person holds never appear in an address: the filter names tags, not a person's tags, and the person rows
+carry them in the body only (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]).
+
 
 [#_samm_requests]
 == SAMM Requests
@@ -2968,7 +3101,7 @@ reads as the page of a service called `new`, which the catalog does not prevent 
 === The Data Shape of a Threat Model
 
 A threat model is a document of the document type `threat-model` in the repository `threat-models`, in the collection `models`
-(AUN-TM-1). Its schema declares one split (`gdr-split`, https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]), so the document
+(AUN-TM-1). Its schema declares one split (`gdr-split`, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]), so the document
 has two files and the document read two parts:
 
 [cols="1,2,3"]
@@ -3542,7 +3675,7 @@ back to the same tab.
 === The Data Shape of an Incident
 
 An incident is a document of the document type `incident` in the repository `isms-incidents-<year>`, collection `incidents`.
-Its schema declares one split (`gdr-split`, https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]) per stage, so the document has
+Its schema declares one split (`gdr-split`, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]) per stage, so the document has
 six files and the document read six parts (the layout of
 xref:../concepts/category-incident-reports.adoc#_asciidoc_is_the_output_not_the_truth[Incident Reports, AsciiDoc Is the Output, Not the Truth]):
 
@@ -6518,7 +6651,7 @@ construct the form does not know is shown as plain data and kept unchanged.
 requirement's earlier text named Ajv. No dependency is added.
 
 . *A format error of the browser never stops a save.* The library's validator asserts no `format`
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]),
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]),
 so the browser's check is advice; the errors of the server replace the browser's.
 
 . *A mandatory field is no error before a transition.* The browser lists the empty `required` fields for the transition
