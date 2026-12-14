@@ -308,7 +308,7 @@
                   {formatScore(point.overall, $currentLocale)}
                 </td>
                 {#each functions as fn (fn.id)}
-                  <GridCell label={{ text: fn.name, lang: fn.lang }} testId="trend-cell-{fn.id}"
+                  <GridCell label={{ text: fn.name, lang: fn.lang }}
                     >{formatScore(point.functions[fn.id] ?? 0, $currentLocale)}</GridCell
                   >
                 {/each}
