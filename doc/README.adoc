@@ -93,7 +93,8 @@ layout and commands in its own `README.adoc`.
 
 |xref:specification/configuration.adoc[Configuration]
 |`AUN-CONF`
-|Service-level settings, the configuration area and `audit-notary.yaml`, the placement map, validation, applying and
+|Service-level settings, the configuration area and `audit-notary.yaml`, the module files, the rail, the placement map,
+a changed remote, validation, applying and
 changing the configuration, the frozen repository, repositories and refresh
 
 |xref:specification/deployment.adoc[Deployment]

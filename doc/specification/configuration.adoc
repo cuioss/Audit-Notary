@@ -185,8 +185,8 @@ rejected (https://github.com/cuioss/git-document-repository/blob/main/doc/specif
 
 |`fetch`
 |no
-|`interval`: ISO 8601 duration of the periodic fetch, one value for all repositories, the configuration repository
-included, default `PT5M` (<<AUN-CONF-2>>)
+|`interval`: ISO 8601 duration of the periodic fetch, one value for all repositories, the repository of the
+configuration area included, default `PT5M` (<<AUN-CONF-2>>)
 
 |`anchor`
 |no
@@ -340,8 +340,17 @@ placement:
   xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008). The `catalogs`
   entry is the exception: it is one entry without a `from` date, and validation refuses a `from` date or a list on it.
   Once the placement map is applied, a configuration does not change it: validation on save and on apply refuses a
-  configuration whose `catalogs` entry, its repository or its path, differs from the applied one, or in which the `remote`
-  of the repository entry that its alias names differs from the applied one (AUN-DP-4, the placement history). A move of the catalogs is an open point of ADR-0008.
+  configuration whose `catalogs` entry, its alias or its path, differs from the applied one (AUN-DP-4, the placement
+  history). A move of the catalogs is an open point of ADR-0008.
+* Validation compares a placement by the alias of its repository and its path, never by the `remote`. A changed
+  `remote` of a repository entry is a change of the repository's address, not a move: the repository, its history and
+  everything placed in it stay where they are, and nothing is copied. A configuration administrator changes the
+  `remote` of any other repository in `repositories`. The `remote` of the repository that holds the configuration area
+  follows the start setting `audit-notary.configuration.remote` (<<AUN-CONF-3>>): the operator changes that setting
+  and restarts the application, which fetches the configuration area from the new address and writes the new `remote`
+  into that repository's entry of `repositories` with its next save, so that the file stays equal to the start setting.
+  Until that save the applied configuration names the old `remote`; the application reaches the repository at the
+  start setting's address all the same, and validation does not refuse the difference.
 
 The defaults and the administrator's choices (two repositories, one, or more) are in
 xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
@@ -354,7 +363,7 @@ violation produces one `ERROR` record. Besides the schema, the rules refuse what
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
-`persons`, a `configuration` entry that differs from the start settings, and a `catalogs` entry with a `from` date or as a
+`persons`, a `configuration` entry whose path differs from `audit-notary.configuration.path`, and a `catalogs` entry with a `from` date or as a
 list; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
 `administer-configuration` in `rights`, a `content-language` in which no pinned model version has a variant (the
@@ -407,8 +416,9 @@ confirmed deletion (<<AUN-CONF-5>>).
   uses local bare repositories as remotes.
 * Every repository must declare its confidentiality class and its retention period, and nothing else; nothing else may
   declare a retention period, and a repository grants no right (rights are per content element, <<AUN-CONF-1>>).
-* The repository of the configuration area must be listed in `repositories` under an alias with the remote of
-  `audit-notary.configuration.remote` (<<_placement>>).
+* The repository of the configuration area must be listed in `repositories` under an alias whose `remote` the
+  application writes from `audit-notary.configuration.remote`; after the operator changed that setting, the next save
+  writes the new remote (<<_placement>>).
 * The application must refresh every repository, the one holding the configuration area included, by a periodic fetch,
   at one interval for all repositories (`fetch.interval`, default `PT5M`), and after its own saves.
 * A repository added to `repositories` must be cloned and served once the configuration is applied, without a

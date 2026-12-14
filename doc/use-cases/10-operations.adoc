@@ -60,6 +60,10 @@ Variations::
 * *A rollback of the application*: a configuration written by a newer version is skipped; the application applies the
   newest one written by its own or an earlier version, and returns to the newer one when the newer version runs
   again.
+* *A changed remote of the configuration repository*: the operator changes `audit-notary.configuration.remote` and
+  restarts; the configuration is fetched from the new address, and the next save writes the new remote into that
+  repository's entry of `repositories`. It is a change of address, not a move: nothing is copied, and every placement
+  stays where it was (xref:../specification/configuration.adoc#_placement[Configuration, Placement]).
 * *Compose sample*: a sample with Keycloak and Gitea and a check script shows a working setup.
 Outcome:: the application runs with valid service-level settings and the configuration of the repository, and is
 ready.

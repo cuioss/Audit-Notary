@@ -101,7 +101,7 @@ The map is a key of `audit-notary.yaml`, `placement`, with one entry each for:
 
 * every content element: each module (`samm`, `threat-models`, `incident-reports`, `isms`) and each document category,
   by its id;
-* the configuration area (`configuration`): `audit-notary.yaml`, `categories/<category>/` and `texts/`;
+* the configuration area (`configuration`): `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`;
 * the organisation catalogs (`catalogs`): the entries of the catalogs the organisation declares, and the record of
   deleted repositories (<<_what_is_personal_data>>);
 * `persons`: what <<_what_is_personal_data>> places there.
@@ -136,8 +136,13 @@ placement:
   remote and the path of the configuration area are start settings, `audit-notary.configuration.remote` and
   `audit-notary.configuration.path` (xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3]). The registry
   lists that repository under an alias, so that other elements can share it and its class and retention are declared;
-  the application writes the `configuration` entry from the start settings, and the validation refuses one that
+  the application writes the `configuration` entry from the start settings, and the validation refuses one whose path
   differs from them.
+* *A changed remote is a change of address, not a move.* The validation compares a placement by alias and path only.
+  When the operator changes `audit-notary.configuration.remote`, the application reads the configuration area from the
+  new address and writes the new remote into that repository's entry of `repositories` with its next save; the remote of
+  any other repository a configuration administrator changes in `repositories`. Nothing is copied, and the placement
+  history keeps its dates (xref:../specification/configuration.adoc#_placement[Configuration, Placement]).
 
 No session or login state is placed: the sessions live in the application's memory and are not durable state
 (xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]), and login and session belong to Token
@@ -398,8 +403,8 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   repository that several elements used, and its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
 * *The catalogs do not roll over and do not move.* The `catalogs` entry has no `from` date, so that the record of
   deleted repositories has one place and one commit at a time, and once the placement map is applied a configuration
-  that changes the repository or the path of the entry, or the `remote` of the repository entry its alias names, is
-  refused, on save and on apply. A move of the catalogs is not a
+  that changes the alias or the path of the entry is refused, on save and on apply; a changed `remote` of its
+  repository is a change of address and is not refused. A move of the catalogs is not a
   supported change of this record (<<_open_points>>). The first placement map is refused unless the record at its
   `catalogs` place already holds every alias, with its date, of the record in `directory` (AUN-DP-4).
 * *No repetition by itself*: the rollover is not set to repeat yearly. The application creates no repository on the
@@ -522,7 +527,7 @@ epic and their order are in <<_implementation_order>>.
   the placement map is built, and the first map is checked only against the record of deleted repositories. The plan
   that builds the placement map settles, with its preconditions: how the record of deleted repositories
   (`repository-deletions.yaml`) and the catalog files are carried to the new place, and by whom, since the application
-  copies nothing, only the technical user may push to `main` of a repository other than the configuration repository
+  copies nothing, only the technical user may push to `main` of a repository that holds no configuration area
   (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]), and a commit that a configuration
   administrator signs outside the configuration path freezes the repository; under
   which lock, since a catalog save can commit between the check and the switch and the lock of AUN-CONF-5 covers the
