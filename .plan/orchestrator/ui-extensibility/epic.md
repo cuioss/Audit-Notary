@@ -752,6 +752,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 - 2026-12-14 — **Review-body findings read (operator, handle-open proposal 1):** the five counted findings of #135 (3), #149 (1) and #154 (1) were extracted by the read-only reader (11 candidates: the latest review body of each PR holds none, the counted ones sit in earlier bodies), validated by `validate_struct` and triaged at `main`. 8 closed by later text, 3 minors not shown closed (no leftover under (ak)); detail in the Open Defect. Follow-up named: none; the three minors stay in the landing records, and the `review-gate` `body_findings_undisposed` of the three PRs is a provider-side count that only a disposition posted by a plan lifecycle clears.
 
+- 2026-12-14 — **Key-opened dialog and the close act's tooltip (operator, handle-open proposal 1):** keep the behaviour, fix the statements. A dialog opened by a key keeps the tooltip on its first focus; the first Escape dismisses the tooltip and the second closes the dialog (`keyboard.spec.js:32-41`, `Tooltip.svelte:305-308`). Follow-up named: PLAN-20 deliverable 4 (`web-app/README.adoc:210`, `Tooltip.svelte:63-66`); no behaviour-change plan is staged.
+
 ## Open Defects
 
 - **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
@@ -850,7 +852,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `Tooltip.svelte:63-66`) are PLAN-20 deliverable 4. Whether a key-opened dialog should show the tooltip of its close act is
   the operator's design question.
   - [decided: handle-open 2026-12-14 at 70, 85% > 70 — the wrong statements are placed in PLAN-20 deliverable 4 (re-read: `web-app/README.adoc:210`, `Tooltip.svelte:63-66`); the key-opened design question stays with the operator]
-  - [keep: open_item — narrowed; the key-opened case is the operator's decision, the wrong statements are PLAN-20 deliverable 4]
+  - [decided: handle-open 2026-12-14, the operator chose proposal 1 — the behaviour stays (a key-opened dialog shows the tooltip of its close act; the first Escape dismisses it, the second closes the dialog), and only the two wrong statements are fixed, in PLAN-20 deliverable 4. Follow-up named: PLAN-20 (emitted, not launched); no plan for a behaviour change]
+  - [keep: open_item — armed until PLAN-20 deliverable 4 lands]
 - **Three plan-marshall lessons of PLAN-18 are held, and one review-body finding of #149 is unread** (analyze of
   2026-12-13): the candidate lessons `plan-18-repository-topology-001` (a review-bot fix loop does not converge while each
   fix adds a rule: after the second round on one rule, ask the operator whether the rule should exist), `-002`
