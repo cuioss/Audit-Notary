@@ -155,9 +155,14 @@ category definition in the Maven module `categories` and the named extension poi
 (xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); its document types are module parts, switched in its file
 `modules/<id>.yaml` (<<_module_files>>), so a module's entry carries no `exclude-kinds`. A document category's entry
 carries `exclude-kinds`, the document types it leaves out
-(xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]). A module or document category that is switched off stays in
-the list, marked off (`off: true`), so that the file stays complete (<<AUN-CONF-5>>); the editor's value carries the
-same member (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form])
+(xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]). This is the one rule of the switch: a module or document
+category that is switched off stays in the list, marked off (`off: true`), so that the file stays complete
+(<<AUN-CONF-5>>); the editor's value carries the same member
+(xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). A missing entry
+is no switch: validation refuses a configuration that has no entry for a module of the release or for a document
+category under `categories/`, and names it. The application never writes such a configuration: the migration step of
+the release that brings a module writes its entry (<<_migration>>), and the first activation of a document category
+writes its entry with `off: true` in the same commit (xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4])
 
 |`rail`
 |no

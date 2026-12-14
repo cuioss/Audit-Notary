@@ -162,9 +162,9 @@ Flow::
        │                       of the configuration area, saved
        │                       as a signed commit (UC-OPS-6)
        ▼
-  [U] category.enable          a configuration administrator lists it
-       │                       in categories of audit-notary.yaml
-       │                       (UC-KND-5)
+  [U] category.enable          a configuration administrator removes
+       │                       off: true from its entry in categories
+       │                       of audit-notary.yaml (UC-KND-5)
        ▼
   [S] configuration.apply      every category of the list, module or
        │                       document category, validated with its
@@ -180,8 +180,10 @@ Variations::
 * *What is checked*: every file against its meta-schema; an id that clashes with a module, another document category
   or a document type; a repository alias that is not configured; a reference marker naming an unknown catalog;
   messages missing in one of the two languages; a template that does not parse.
-* *Present but not listed*: a document category under `categories/` that the list does not name is validated but not
-  loaded; it is off.
+* *Off until listed as on*: the activation that adds a document category under `categories/` writes its entry with
+  `off: true` in the same commit; it is validated but not loaded until a configuration administrator switches it on. A
+  document category without an entry, pushed by hand, makes the configuration invalid
+  (xref:../specification/configuration.adoc#_audit_notary_yaml[Configuration, `categories`]).
 * *Offline*: `--validate-config` checks a checkout of the configuration area with its categories, for example
   in the CI of the Git server.
 * *A change* takes effect when its commit is applied, without a restart; changes of a category in use go through the
@@ -326,7 +328,9 @@ Flow::
        │                       document types reloaded without a
        │                       restart, and a document type it did not
        │                       have before added to its exclude-kinds
-       │                       in the same commit, so it stays off; one
+       │                       in the same commit, so it stays off; a
+       │                       new category's entry written with
+       │                       off: true in the same commit; one
        │                       audit record with pseudonym, category
        │                       and the files changed
        ├── invalid by now ─► done, nothing activated, the violations
@@ -365,12 +369,15 @@ Flow::
 [source,text]
 ----
   [U] categories.edit          the list categories in audit-notary.yaml:
-       │                       per category its id, and optionally the
-       │                       document types to leave out
-       │                       (exclude-kinds)
+       │                       per category its id, off: true for one
+       │                       switched off, and for a document
+       │                       category the document types to leave
+       │                       out (exclude-kinds); a module's parts
+       │                       in its module file
        ▼
   ↳ UC-OPS-6                   validated, saved, applied
-       ├── unknown category or document type ─► refused, named
+       ├── unknown or missing category, unknown document type
+       │       ─► refused, named
        ├── a document type left out that an enabled one requires
        │       ─► refused, naming both
        ▼
@@ -444,10 +451,13 @@ document category from the configuration area (under `categories/`); a document 
 extends a module, and has no extension point; the test category `test-note` also passes from `categories/`.
 [[change-conf-1]]AUN-CONF-1, the categories and their switch:: Gap: `categories` lists only modules, by id, and the
 validation does not check categories. Fix: the document categories are read from `categories/` of the
-configuration area; `categories` is a list of `{id, exclude-kinds}` naming every enabled category, module or
-document category, and anything not listed is off; the validation and `--validate-config` check every listed
-category with the rules of <<UC-KND-1>> and refuse an unknown id, an unknown document type in `exclude-kinds`, and a
-document type left out that an enabled one requires.
+configuration area; `categories` holds one entry `{id, off, exclude-kinds}` for every module and every document
+category, and the rule of xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] is the one that holds: a
+switched-off one stays listed with `off: true`, and a missing entry is refused, not read as off. `exclude-kinds` is the
+document-type switch of a document category, its counterpart of a module part, which a module switches in its module
+file. The validation and `--validate-config` check every entry with the rules of <<UC-KND-1>> and refuse an unknown id,
+a missing entry, an unknown document type in `exclude-kinds`, and a document type left out that an enabled one
+requires.
 [[change-category-yaml]]Category declaration, `category.yaml`:: Gap: the library's `kinds.yaml` describes each
 document type alone; nothing says which document types need each other. Fix: a file `category.yaml` per category,
 owned by the application, with `requires` per document type; the library's `kinds.yaml` stays unchanged.
