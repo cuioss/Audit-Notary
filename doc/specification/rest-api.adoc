@@ -617,9 +617,13 @@ new assessment)
 
 |`GET /api/v1/samm/models/{version}`
 |none
-|A pinned model version: business functions, practices, streams, questions and their answer sets
+|A pinned model version: business functions, practices, streams, questions and their answer sets, in the variant of
+the installation's content language (`content-language` of xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]), or in the
+official original when the version has no variant in it. The member `language` names the language of the texts. The
+request carries no language; the exact body is in <<_samm_requests>>
 |`404 NOT_FOUND` for a version that is not pinned
-|xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]
+|xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1], xref:category-samm.adoc#_language_variants[Category SAMM, Language of
+the Model]
 |`PROVISIONAL`
 
 |`GET /api/v1/samm/scopes`
@@ -2446,6 +2450,35 @@ non-empty list. The checksum is that of the vendored model files; the values abo
 https://github.com/owaspsamm/core/tags[owaspsamm/core]. A version that is not listed answers `404 NOT_FOUND` on
 `GET /api/v1/samm/models/{version}` and is refused with `ENUM` where a body names it. The web app has no request that
 pins a version (UC-SAMM-7 is configuration): it shows the list in the form of a new scope and a new assessment.
+
+`GET /api/v1/samm/models/{version}` answers the model version in the installation's content language, the key
+`content-language` of `audit-notary.yaml` (xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]); the request carries no
+language, and the user's interface language does not change the answer. The member `language` names the language of
+the texts. With the content language `de`, the variant `de` of v2.2.0 answers (shortened):
+
+[source,json]
+----
+{
+  "model": "OWASP SAMM",
+  "version": "v2.2.0",
+  "language": "de",
+  "source": "https://github.com/owaspsamm/core/tree/v2.2.0/model",
+  "licence": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "...",
+  "functions": [
+    { "id": "governance", "name": "...",
+      "practices": [ { "id": "sm", "shortName": "SM", "name": "...", "streams": [ ... ] } ] }
+  ]
+}
+----
+
+A variant carries exactly the ids and the structure of the official original; the ids, not the texts, are what an
+assessment stores and what a comparison and the scores use (xref:category-samm.adoc#_the_structural_rule[Category SAMM,
+The Structural Rule]). A version that has no variant in the content language answers its official original, whose
+`language` is that of the original (`en` for v2.2.0).
+
+Deferred, not added: a reading aid that asks for another variant than the content language by a query parameter of
+this request. Until it is added, the request admits no query.
 
 === A New Scope
 

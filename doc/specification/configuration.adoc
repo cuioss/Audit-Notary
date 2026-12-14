@@ -126,6 +126,17 @@ of a content element (a module or a document category), `configuration` or `cata
 takes. A repository grants no right. The right `administer-configuration` is not among them: it comes only from the
 service level (<<AUN-CONF-3>>)
 
+|`content-language`
+|no
+|The content language of the installation: the language in which the application shows the reference data it ships,
+first the SAMM model (xref:category-samm.adoc#_language_variants[Category SAMM, Language Variants]), whatever the
+language of a user's interface. A language code, `en` or `de` for now; the proposed default is `en`, the language of
+the official model. Like every other key it is written complete, with no hidden default (ADR-0007): the migration step
+that ADR-0007 decides writes it into a configuration that lacks it (<<_migration>>), and the configuration-format plan
+cut from PLAN-03 builds that migration. A language in which no pinned model version has a variant is refused
+(<<_validation>>). A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
+configuration (<<_frozen_repository>>)
+
 |`categories`
 |no
 |List of the enabled modules (`samm`, `threat-models`, `incident-reports`, `isms`); their behaviour comes from
@@ -255,7 +266,8 @@ two entries of one repository whose paths are equal or one inside the other, an 
 `persons`, a `configuration` entry that differs from the start settings, and a `catalogs` entry with a `from` date or as a
 list; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
-`administer-configuration` in `rights`, an
+`administer-configuration` in `rights`, a `content-language` in which no pinned model version has a variant (the
+violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
 `application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the
 application wrote completely (the violation names the key), a `${` in a string value, an `mcp.canonical-uri` that is
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
