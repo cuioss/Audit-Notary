@@ -192,6 +192,26 @@ describe('the places and the texts of a violation', () => {
     ).toEqual({ kind: 'Scope', requiredBy: 'X y' });
   });
 
+  it('names the content language, a top-level key of its own, by the label of its field', () => {
+    expect(placeWords('/content-language', messages, t)).toBe('Content language');
+    const line = violationLine({ pointer: '/content-language', code: 'ENUM' }, messages, t);
+    expect(line.place).toBe('Content language');
+    expect(Object.values(messages)).toContain(line.text);
+  });
+
+  it('counts the content language as a section of its own when carrying an edit over', () => {
+    const before = { 'content-language': 'en', fetch: { interval: 'PT5M' } };
+    expect(changedSections(before, { ...before, 'content-language': 'de' })).toEqual([
+      'content-language',
+    ]);
+    const carried = carryOver({ ...before, 'content-language': 'de' }, before, {
+      ...before,
+      fetch: { interval: 'PT1M' },
+    });
+    expect(carried.value).toEqual({ 'content-language': 'de', fetch: { interval: 'PT1M' } });
+    expect(carried.replaced).toEqual([]);
+  });
+
   it('words a violation as the place and the text of its code', () => {
     const line = violationLine(
       { pointer: '/repositories/4/alias', code: 'RESERVED_ALIAS' },

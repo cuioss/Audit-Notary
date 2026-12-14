@@ -14,6 +14,11 @@
     slot?: number;
     /** How deep the row stands: 0 a business function, 1 a practice, 2 a stream. */
     level?: 0 | 1 | 2;
+    /**
+     * The language of the name when it differs from the interface (a model text, `bindingLang`); set on the name only,
+     * so the values and the change keep the language of the interface.
+     */
+    lang?: string;
   }
 </script>
 
@@ -75,7 +80,7 @@
         class="dumbbell__row dumbbell__row--{row.level ?? 0} series--{row.slot ?? 0}"
         data-testid="dumbbell-{row.id}"
       >
-        <span class="dumbbell__name">{row.label}</span>
+        <span class="dumbbell__name" lang={row.lang}>{row.label}</span>
         <span
           class="dumbbell__track"
           aria-hidden="true"

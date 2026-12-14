@@ -11,7 +11,8 @@
     SammScope,
     SammScopeList,
   } from '../../api/types';
-  import { t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
+  import { bindingLang } from '../../samm/language';
   import { canEditSamm } from '../../samm/rights';
   import { findPractice } from '../../samm/scores';
   import { session } from '../../stores/app';
@@ -322,6 +323,11 @@
         .map((level) => ({
           label: level.title,
           href: level.href,
+          // The practice's name is a text of the model: it keeps the model's language in the path of the top bar.
+          lang:
+            level.key.startsWith('practice:') && practiceEntry && model
+              ? bindingLang(model.language, $currentLocale)
+              : undefined,
         })),
     );
   });

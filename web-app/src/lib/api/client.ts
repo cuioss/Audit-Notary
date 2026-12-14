@@ -746,8 +746,11 @@ export class ApiClient {
   }
 
   /**
+   * Reads a pinned model version (PROVISIONAL). The request names no language: the server answers the variant in the
+   * installation's content language and names it in the member `language`, whatever language the interface shows.
+   *
    * @param version a pinned SAMM model version
-   * @returns the model: business functions, practices, streams, questions and their answer sets
+   * @returns the model: its `language`, business functions, practices, streams, questions and their answer sets
    */
   getSammModel(version: string): Promise<SammModel> {
     return this.request<SammModel>('GET', `/api/v1/samm/models/${seg(version)}`);

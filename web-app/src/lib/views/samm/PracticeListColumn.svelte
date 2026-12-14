@@ -5,6 +5,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { SammAssessment, SammModel, SammScope } from '../../api/types';
   import { currentLocale, t } from '../../i18n';
+  import { bindingLang } from '../../samm/language';
   import { assessmentScore, formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
 
@@ -23,6 +24,8 @@
   let { scope, assessment, model, selected }: Props = $props();
 
   let score = $derived(model && assessment ? assessmentScore(model, assessment.answers) : null);
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
 </script>
 
 {#if !scope || !assessment || !model || !score}
@@ -43,7 +46,7 @@
       <section class="group">
         <h3 class="group__title">
           <span class="group__swatch group__swatch--{fnIndex}" aria-hidden="true"></span>
-          {fn.name}
+          <span lang={modelLang}>{fn.name}</span>
         </h3>
         <ul class="column__list">
           {#each fn.practices as practice, index (practice.id)}
@@ -55,7 +58,7 @@
                 selected={practice.id === selected}
                 testId="practice-{practice.id}"
               >
-                <span class="row__title">{practice.name}</span>
+                <span class="row__title" lang={modelLang}>{practice.name}</span>
                 <span class="row__line">
                   <span class="row__meta">
                     {own.answered === own.questions

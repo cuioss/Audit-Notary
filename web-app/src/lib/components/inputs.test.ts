@@ -98,6 +98,30 @@ describe('AnswerScale', () => {
     expect(rule).not.toHaveProperty('opacity');
     expect(rule?.color).toBe('var(--color-text-muted)');
   });
+
+  it('sets the language of the answers on their texts only, and none without one', () => {
+    const marked = render(AnswerScale, {
+      labelledby: 'q',
+      options: OPTIONS,
+      value: null,
+      onchange: () => {},
+      hints: true,
+      lang: 'de',
+    });
+    const texts = [...marked.container.querySelectorAll('.scale__text')];
+    expect(texts).toHaveLength(3);
+    for (const text of texts) expect(text).toHaveAttribute('lang', 'de');
+    expect(marked.container.querySelectorAll('[lang]')).toHaveLength(3);
+    marked.unmount();
+
+    const plain = render(AnswerScale, {
+      labelledby: 'q',
+      options: OPTIONS,
+      value: null,
+      onchange: () => {},
+    });
+    expect(plain.container.querySelector('[lang]')).toBeNull();
+  });
 });
 
 describe('SegmentedControl', () => {

@@ -13,6 +13,7 @@
   import { currentLocale, t } from '../../i18n';
   import { dayNumber, slotOf, type AxisTick } from '../../reports/chart';
   import { compareAddress, SAMM_TREND_ADDRESS, trendAddress } from '../../reports/reports';
+  import { bindingLang } from '../../samm/language';
   import { formatScore } from '../../samm/scores';
   import { loadModel } from '../../samm/store';
   import ReportPage from './ReportPage.svelte';
@@ -172,9 +173,12 @@
     const first = chosen?.points[0];
     if (!first) return [];
     const ids = model ? model.functions.map((fn) => fn.id) : Object.keys(first.functions);
+    // The names are texts of the model: they keep its language where it differs from the interface.
+    const lang = model ? bindingLang(model.language, $currentLocale) : undefined;
     return ids.map((id, index) => ({
       id,
       name: model?.functions.find((fn) => fn.id === id)?.name ?? id,
+      lang,
       slot: slotOf(index),
     }));
   });
@@ -188,6 +192,7 @@
             {
               id: fn.id,
               label: fn.name,
+              lang: fn.lang,
               slot: fn.slot,
               points: points.map((point, index) => ({
                 x: index,
@@ -286,7 +291,7 @@
               $t('reports.trend.col.assessment'),
               $t('reports.trend.col.date'),
               $t('reports.trend.col.overall'),
-              ...functions.map((fn) => fn.name),
+              ...functions.map((fn) => ({ text: fn.name, lang: fn.lang })),
             ]}
             testId="trend-functions-table"
           >

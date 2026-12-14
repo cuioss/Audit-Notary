@@ -161,6 +161,13 @@
     format: (value: number) => string;
     /** A test id. */
     testId?: string;
+    /**
+     * The language of the model's texts when it differs from the interface (`bindingLang`). It is set on the texts that
+     * show a model name on its own: the functions of the legend, the abbreviations beside the lobes and the one in the
+     * hub. The accessible names and the tooltips are sentences of the interface that name a model text, so they keep
+     * the language of the interface and carry none (category-samm.adoc, Marking the Language).
+     */
+    lang?: string;
   }
 
   let {
@@ -175,6 +182,7 @@
     pressing = false,
     format,
     testId,
+    lang,
   }: Props = $props();
 
   let geometry = $derived(layout(functions));
@@ -354,6 +362,7 @@
           {@const practice = functions[cell.fn].practices[cell.practice]}
           <text
             class={['seal__label', hovered === practice.id && 'seal__label--active']}
+            {lang}
             x={GEOMETRY.label * Math.cos((cell.middle * Math.PI) / 180)}
             y={GEOMETRY.label * Math.sin((cell.middle * Math.PI) / 180)}
             text-anchor="middle"
@@ -371,7 +380,9 @@
       >
         <circle class="seal__hub-disc" r={GEOMETRY.hub - 4} />
         {#if hubPractice}
-          <text class="seal__hub-name" y="-14" text-anchor="middle">{hubPractice.shortName}</text>
+          <text class="seal__hub-name" y="-14" text-anchor="middle" {lang}
+            >{hubPractice.shortName}</text
+          >
           <text class="seal__hub-figure seal__hub-figure--small" y="14" text-anchor="middle"
             >{format(hubPractice.score)}</text
           >
@@ -431,7 +442,7 @@
               <span class="seal__swatch seal__lobe--fn{index}" aria-hidden="true"></span>
             {/snippet}
           </Tooltip>
-          <span class="seal__legend-name">{fn.name}</span>
+          <span class="seal__legend-name" {lang}>{fn.name}</span>
           <span class="seal__legend-score">{fn.scoreText}</span>
         </li>
       {/each}

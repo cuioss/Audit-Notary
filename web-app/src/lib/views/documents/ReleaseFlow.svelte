@@ -7,6 +7,8 @@
     pointer: string;
     /** The words of the field; empty when the title of the group says it. */
     label: string;
+    /** The language of the words when it differs from the interface (a question of the SAMM model, `bindingLang`). */
+    lang?: string;
     before: unknown;
     after: unknown;
   }
@@ -17,6 +19,8 @@
     key: string;
     /** The title of the section. */
     title: string;
+    /** The language of the title when it differs from the interface (a practice of the SAMM model, `bindingLang`). */
+    lang?: string;
     /** The changes. */
     changes: ReleaseChange[];
   }

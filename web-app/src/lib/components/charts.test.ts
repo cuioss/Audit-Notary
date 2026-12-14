@@ -761,3 +761,32 @@ describe('MaturitySeal explains itself (WCAG 2.1 SC 1.4.13)', () => {
     expect(legend).toBeVisible();
   });
 });
+
+describe('Dumbbell and the language of a model name', () => {
+  const row = (id: string, lang?: string): DumbbellRow => ({
+    id,
+    label: id === 'gov' ? 'Steuerung' : 'Governance',
+    from: 1,
+    to: 1.5,
+    values: '1.00 to 1.50',
+    change: '+0.50',
+    lang,
+  });
+
+  it('sets the language of a row on its name only, and none on a row without one', () => {
+    render(Dumbbell, {
+      rows: [row('gov', 'de'), row('plain')],
+      max: 3,
+      fromLabel: '2025 Q4',
+      toLabel: '2026 Q4',
+      label: 'Change',
+      testId: 'dumbbell',
+    });
+    const marked = screen.getByTestId('dumbbell-gov');
+    expect(marked.querySelector('.dumbbell__name')).toHaveAttribute('lang', 'de');
+    expect(marked.querySelectorAll('[lang]')).toHaveLength(1);
+    expect(marked).not.toHaveAttribute('lang');
+    expect(screen.getByTestId('dumbbell-plain').querySelector('[lang]')).toBeNull();
+    expect(screen.getByTestId('dumbbell').querySelector('.dumbbell__legend [lang]')).toBeNull();
+  });
+});

@@ -10,6 +10,8 @@ export interface Crumb {
   label: string;
   /** The address of the step; every step of a path has its own, and the top bar keys the steps by it. */
   href: string;
+  /** The language of the text when it differs from the interface (a practice of the SAMM model, `bindingLang`). */
+  lang?: string;
 }
 
 /** The path below the lens, outermost first. */

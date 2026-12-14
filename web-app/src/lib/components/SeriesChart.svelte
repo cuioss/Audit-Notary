@@ -16,6 +16,11 @@
     slot: number;
     /** The points, in axis order. */
     points: SeriesPoint[];
+    /**
+     * The language of the name when it differs from the interface (a text of the SAMM model, `bindingLang`); set on the
+     * name in the legend only, so the tooltip, a sentence of the interface, keeps the language of the interface.
+     */
+    lang?: string;
   }
 </script>
 
@@ -220,7 +225,7 @@
         <svg class="chart__swatch" viewBox="0 0 16 16" aria-hidden="true">
           <g class="chart__mark">{@render mark(line.slot, 8, 8)}</g>
         </svg>
-        <span>{line.label}</span>
+        <span lang={line.lang}>{line.label}</span>
       </li>
     {/each}
   </ul>

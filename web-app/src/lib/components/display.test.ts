@@ -834,8 +834,9 @@ describe('MaturitySeal', () => {
     },
   ];
 
-  function renderSeal(sealed: string | null = null) {
+  function renderSeal(sealed: string | null = null, lang?: string) {
     return render(MaturitySeal, {
+      lang,
       functions,
       overallText: '0.75',
       overallLabel: 'Overall',
@@ -918,6 +919,30 @@ describe('MaturitySeal', () => {
     expect(seal).toHaveAttribute('data-sealed', 'v1');
     expect(seal).toHaveClass('seal--sealed', 'seal--pressing');
     expect(container.querySelector('.seal__version-text')).toHaveTextContent('v1');
+  });
+
+  it('sets the language of the model on its names only: the lobe labels, the hub name and the legend', async () => {
+    const { container } = renderSeal(null, 'de');
+    await fireEvent.focus(container.querySelector('a[data-practice="sm"]') as Element);
+    const marked = [...container.querySelectorAll('[lang]')];
+    expect(marked.map((element) => element.getAttribute('class')?.split(' ')[0])).toEqual(
+      expect.arrayContaining(['seal__label', 'seal__hub-name', 'seal__legend-name']),
+    );
+    for (const element of marked) {
+      expect(element).toHaveAttribute('lang', 'de');
+      const names = [...element.classList];
+      expect(names.some((name) => /^seal__(label|hub-name|legend-name)$/.test(name))).toBe(true);
+    }
+    // The accessible names and the tooltips are sentences of the interface: none of them carries the model's language.
+    expect(container.querySelector('a[data-practice="sm"]')).not.toHaveAttribute('lang');
+    expect(screen.getByTestId('seal-tip-hub').closest('[lang]:not(html)')).toBeNull();
+  });
+
+  it('sets no language without one', async () => {
+    const { container } = renderSeal();
+    await fireEvent.focus(container.querySelector('a[data-practice="sm"]') as Element);
+    expect(container.querySelector('.seal__hub-name')).not.toBeNull();
+    expect(container.querySelector('[lang]')).toBeNull();
   });
 });
 

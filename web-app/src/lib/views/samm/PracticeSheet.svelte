@@ -30,6 +30,7 @@
   import { formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { evidenceErrorsOf } from '../../samm/evidence';
+  import { bindingLang } from '../../samm/language';
   import { historyEntries } from '../../samm/history';
   import { EVIDENCE_KEY, SAMM_KEYS } from '../../samm/fieldKeys';
   import { canEditSamm } from '../../samm/rights';
@@ -75,6 +76,8 @@
   let active = $state(0);
 
   let entry = $derived(model ? findPractice(model, practiceId) : null);
+  /** The `lang` of the model's texts: set where they differ from the interface, else none. */
+  let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
   let practice = $derived(entry?.practice ?? null);
   let questions: SammQuestion[] = $derived(
     practice?.streams.flatMap((stream) => stream.questions) ?? [],
@@ -339,6 +342,7 @@
         kindLabel={$t('kind.practice-of', { fn: entry.fn.name })}
         title={practice.name}
         lede={practice.description}
+        lang={modelLang}
         size="title"
         facts={[
           { term: $t('samm.fact.assessment'), value: assessment.title },
@@ -383,7 +387,7 @@
           <header class="stream__head">
             <h2 class="stream__title" id="stream-{stream.letter}">
               <span class="stream__letter">{$t('practice.stream', { letter: stream.letter })}</span>
-              {stream.name}
+              <span lang={modelLang}>{stream.name}</span>
             </h2>
             <ScoreMeter
               value={score.streams[stream.letter === 'B' ? 1 : 0]}
@@ -412,9 +416,12 @@
                 <div class="question__body">
                   <p class="question__activity">
                     {$t('practice.level', { level: question.level })}
-                    <span class="question__activity-name">{question.activity}</span>
+                    <span class="question__activity-name" lang={modelLang}>{question.activity}</span
+                    >
                   </p>
-                  <p class="question__text" id="q-{question.id}">{question.text}</p>
+                  <p class="question__text" id="q-{question.id}" lang={modelLang}>
+                    {question.text}
+                  </p>
                   {#if changedBy[question.id] && loaded[question.id]}
                     <p class="question__changed">
                       {$t('practice.changed-by', { name: changedBy[question.id] })}
@@ -429,6 +436,7 @@
                     hints={$keyHints && active === index}
                     error={fieldErrors[`${question.id}/answer`] ?? null}
                     testId="answer-{question.id}"
+                    lang={modelLang}
                   />
                   {#each questionConflicts as { key, testKey, field, conflict } (key)}
                     <div class="conflict" data-testid="conflict-{testKey}">
@@ -474,7 +482,7 @@
                   <div class="question__more">
                     <Disclosure>
                       {#snippet summary()}{$t('practice.quality')}{/snippet}
-                      <ul class="quality">
+                      <ul class="quality" lang={modelLang}>
                         {#each question.quality as criterion (criterion)}
                           <li>{criterion}</li>
                         {/each}
@@ -550,6 +558,7 @@
             errors={evidenceErrors}
             onchange={setEvidence}
             testId="evidence-editor"
+            lang={modelLang}
           />
         </section>
       {/if}

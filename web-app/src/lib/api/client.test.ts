@@ -1109,3 +1109,15 @@ describe('the end of the event stream', () => {
     expect(streamCalls).toBe(1);
   });
 });
+
+describe('the SAMM model', () => {
+  it('is requested without a language and keeps the language the server answered', async () => {
+    fetchMock.mockResolvedValue(json(200, { model: 'OWASP SAMM', version: 'v2.0', language: 'de' }));
+    const model = await client.getSammModel('v2.0');
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe('/api/v1/samm/models/v2.0');
+    expect(path).not.toMatch(/lang/);
+    expect(new Headers(init.headers).has('Accept-Language')).toBe(false);
+    expect(model.language).toBe('de');
+  });
+});

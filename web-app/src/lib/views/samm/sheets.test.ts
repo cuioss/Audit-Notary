@@ -902,6 +902,47 @@ describe('PracticeSheet', () => {
     expect(screen.getByTestId('answer-sm-a-1-2')).toBeChecked();
   });
 
+  it('marks the texts of a German model with lang="de" in an English interface, and no text of the interface', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    currentLocale.set('en');
+    const german: SammModel = { ...model, language: 'de' };
+    const { container } = render(PracticeSheet, {
+      scope,
+      assessment,
+      model: german,
+      practiceId: 'sm',
+    });
+    const head = container.querySelector('.sheet-head__title')!;
+    expect(head).toHaveAttribute('lang', 'de');
+    const modelTexts = [
+      ...container.querySelectorAll('.question__text, .question__activity-name, .scale__text'),
+    ];
+    expect(modelTexts.length).toBeGreaterThan(0);
+    for (const text of modelTexts) expect(text).toHaveAttribute('lang', 'de');
+    // The texts of the interface keep the language of the page: no element around them carries another one.
+    const marked = '[lang]:not(html)';
+    expect(screen.getByTestId('save-everyone').closest(marked)).toBeNull();
+    expect(screen.getByTestId('comment-sm-a-1').closest(marked)).toBeNull();
+    expect(container.querySelector('.sheet-head__kind')?.closest(marked) ?? null).toBeNull();
+    for (const activity of container.querySelectorAll('.question__activity')) {
+      expect(activity).not.toHaveAttribute('lang');
+    }
+    for (const group of screen.getAllByRole('radiogroup')) expect(group).not.toHaveAttribute('lang');
+  });
+
+  it('marks no text when the model is in the language of the interface', async () => {
+    const { scope, assessment, model } = await fixture('workshop');
+    currentLocale.set('en');
+    const { container } = render(PracticeSheet, {
+      scope,
+      assessment,
+      model: { ...model, language: 'en' },
+      practiceId: 'sm',
+    });
+    expect(container.querySelector('.question__text')).not.toBeNull();
+    expect(container.querySelector('[lang]')).toBeNull();
+  });
+
   it('keeps a change made while a save for everyone runs', async () => {
     const { scope, assessment, model } = await fixture('workshop');
     let finish: (value: {

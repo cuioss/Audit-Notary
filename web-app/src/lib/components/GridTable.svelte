@@ -10,8 +10,11 @@
   interface Props {
     /** The name of the table for a screen reader; not drawn. */
     caption: string;
-    /** The heads of the columns, in order. */
-    heads: string[];
+    /**
+     * The heads of the columns, in order. A head in another language than the interface (a text of the SAMM model) is
+     * given with its `lang`.
+     */
+    heads: (string | { text: string; lang?: string })[];
     /** The rows, as `<tr>` with their cells. */
     children: Snippet;
     /** A test id. */
@@ -32,7 +35,11 @@
     <thead class="grid__head">
       <tr>
         {#each heads as head, position (position)}
-          <th scope="col">{head}</th>
+          {#if typeof head === 'string'}
+            <th scope="col">{head}</th>
+          {:else}
+            <th scope="col" lang={head.lang}>{head.text}</th>
+          {/if}
         {/each}
       </tr>
     </thead>
