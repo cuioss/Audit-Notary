@@ -347,7 +347,8 @@
       <label class={['combobox__label', labelHidden && 'sr-only']} for={id}
         >{label}{#if mark}<span class="combobox__mark">{mark}</span>{/if}</label
       >
-      <div class={['combobox__box', error && 'combobox__box--invalid']}>
+      <!-- data-focus-frame: the box draws the input's focus ring (below), and says so to the keyboard sweep of web-e2e. -->
+      <div class={['combobox__box', error && 'combobox__box--invalid']} data-focus-frame>
         {#each heldEntries as entry (entry.value)}
           <span class="combobox__held">
             <button

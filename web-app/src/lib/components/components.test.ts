@@ -538,9 +538,9 @@ describe('Tooltip', () => {
     expect(tip).not.toHaveAttribute('hidden');
   });
 
-  it('consumes Escape before a dialog above it sees the key, and only while it is shown', async () => {
+  it('consumes Escape outside a dialog before what holds it sees the key, and only while it is shown', async () => {
     const { button, tip } = renderTip();
-    // What a dialog does: it listens in the bubble phase on an element that holds the trigger.
+    // What a holder does: it listens in the bubble phase on an element that holds the trigger.
     const dialogLevel = vi.fn();
     document.body.addEventListener('keydown', dialogLevel);
     try {
@@ -551,7 +551,7 @@ describe('Tooltip', () => {
       expect(reachedDefault).toBe(false);
       expect(dialogLevel).not.toHaveBeenCalled();
       expect(tip).toHaveAttribute('hidden');
-      // Nothing is shown any more: the next Escape goes its way to the dialog.
+      // Nothing is shown any more: the next Escape goes its way to what holds the trigger.
       const second = await fireEvent.keyDown(button, { key: 'Escape', cancelable: true });
       expect(second).toBe(true);
       expect(dialogLevel).toHaveBeenCalledTimes(1);
@@ -1606,14 +1606,20 @@ describe('Dialog', () => {
       expect(await screen.findByTestId('dialog-discard-keep')).toBeInTheDocument();
     });
 
-    it('shows the tooltip on keyboard focus and lets the first Escape close only the tooltip', async () => {
+    it('shows the tooltip on keyboard focus, and one Escape dismisses it and goes on as the close request', async () => {
+      const { close, tip } = await openOnClose({}, true);
+      expect(tip).not.toHaveAttribute('hidden');
+      const reachedDefault = await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      // Not cancelled: inside a dialog the key is the dialog's, which the browser closes; the tooltip leaves with it.
+      expect(reachedDefault).toBe(true);
+      expect(tip).toHaveAttribute('hidden');
+    });
+
+    it('asks about the changes on the first Escape of a changed dialog, its tooltip shown or not', async () => {
       const { close, tip } = await openOnClose({ changed: true }, true);
       expect(tip).not.toHaveAttribute('hidden');
-      const first = await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
-      expect(first).toBe(false);
-      expect(tip).toHaveAttribute('hidden');
-      expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
       await fireEvent.keyDown(close, { key: 'Escape', cancelable: true });
+      expect(tip).toHaveAttribute('hidden');
       expect(await screen.findByTestId('dialog-discard-keep')).toBeInTheDocument();
     });
   });
