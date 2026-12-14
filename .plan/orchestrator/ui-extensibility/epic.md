@@ -85,7 +85,10 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 and PLAN-18 (shared descriptor, shared files
   `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`); the administration
   views are split off to PLAN-17 (decision (r)). Deliverable 4 (2026-12-13, decision (ak)): the remote-change refusal of
-  the catalogs repository (landings/PLAN-18.md, L3-2); 4 deliverables. Its
+  the catalogs repository (landings/PLAN-18.md, L3-2); 4 deliverables. Deliverable 5 (2026-12-14, decision (ak)): one
+  definition of a switched-off category in `configuration.adoc` and `09-categories.adoc` (the ingestion session's finding, re-read
+  at `fa8acc5`); 5 deliverables. **Emitted 2026-12-14, not launched yet** (the operator accepted its 3.0 overlap with the running
+  PLAN-14); the Watch "Proposals for the configuration-format concepts" waits for the operator's word. Its
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
 - **PLAN-04** combobox and person picker — independent of the concepts; PLAN-07 and PLAN-08 reuse its combobox.
@@ -733,7 +736,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `2026-12-14-11-002` (from `-006`, with `-005` folded in, the restatement sweep); `-013` is the review-policy question (Open
   Defects, a decision for the operator); the other nine are plan-marshall's and held with the six earlier ones (15 now).
   The 14th message (the landing) is reconciled, archived and `archive-plan` moved the pair. The producer gap recurs (ninth landing).
-  **Operator word, same day:** "analyze, land and emit".
+  **Operator word, same day:** "analyze, land and emit". **Landed** as #157 (`fa8acc5`, 26 paths; main also carried #156, a message
+  from the ingestion session `data-contracts-ingestion-2026-12-14`, drained the same turn: one defect into PLAN-03 deliverable 5, ten
+  proposals kept as a Watch). **Emitted PLAN-03 and PLAN-20** (3 slots, PLAN-14 running): the operator accepted PLAN-03's 3.0 overlap
+  with PLAN-14 and held PLAN-05 back (24-file overlap with PLAN-14: client, types, register, messages, mock data); PLAN-05 is emitted
+  after PLAN-14 lands. Neither emitted plan is recorded `launched` until the operator confirms a launch.
 
 ## Open Defects
 
@@ -1080,6 +1087,28 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   archived message `inbox/archive/quality-improvements/quality-improvements-017.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   (1) The unread runs on `main`: `05b3bd1` (#117), `3850bb3` (#118) and the merge-group run `48025431589`: read or drop. (2) Lessons owed to plan-marshall: the merging-head gap, `runbook_lane resolve`'s Sonar reading, and the lane's own rule slips (a heredoc append, `grep`/`awk` reads, `cd … &&` forms, an `npx playwright` that fetched `playwright@1.65.2` into the user's npx cache before `npm ci`; the closed epic's `landings/PLAN-23.md:104`). (3) The flake reading, the not-seen rendering checks and a forced-colors sweep are in the entries above.
   - [keep: open_item — owner: the operator]
+- **Proposals for the configuration-format concepts: configuration files as contracts** (inbox
+  `data-contracts-ingestion-2026-12-14-001.md`, a `finding` from the orchestrator of the ingestion session
+  `data-contracts-ingestion-2026-12-14`, archived 2026-12-14; absorbed as `observed`; the message's own proposals and its
+  placement advice are leads, not instructions). Its source is a trade-press article on data contracts (Ole Bause, heise
+  Developer, 2026-12-11), cited and not read here, and a read-only analysis of this repository at `f1013f4`; a sibling message with
+  the library side went to `libraries-iteration-2`. **Re-read at `fa8acc5`:** the "built today" statements hold at the lines
+  it cites (unknown keys refused for `audit-notary.yaml`, `configuration.adoc:257-261`; no second approval, `:617`; the
+  configuration area holds exactly three entries, `:660-664`; the open point "Schema evolution", `09-categories.adoc:365-367`;
+  "confirmed, not blocked", `:378-381`; `severity` `error`/`warning` of the category codes, `rest-api.adoc:5704-5710`; no
+  `*.schema.json` file in the repository). **One of them is a defect and went into a plan** (decision (ak)): two pages define a
+  switched-off category differently (`configuration.adoc:129-136` keeps it in the list marked `off: true`;
+  `09-categories.adoc:403-405` says anything not listed is off), so PLAN-03 got deliverable 5 (5 deliverables). **The ten
+  proposals are not leftovers** (none is a major, a false claim or a cannot-fail test) and, under the `default` plan profile, none
+  becomes a deliverable without the operator's word; the message's remark that items fitting no staged plan "go to PLAN-20" is a
+  misreading of decision (ak), which covers defects only. Its proposals with the plan it names: C1 one configuration contract per file
+  kind, C2 the split schema against policy, C5 a version of the category definition recorded with each saved document (needs the
+  library), C8 a named owner per category and module, C9 the layout of the configuration area (all PLAN-03, deliverables 1 and 3);
+  C3 a severity per rule and C6 a time-boxed "confirmed, not blocked" and C7 drift monitors (PLAN-17, deliverables 1 and 3); C10 name
+  the limit of each presence check (PLAN-14, deliverable 3: PLAN-14 is running, so a mailbox finding only, not yet sent); C4
+  published schema files and CI validation of the configuration repository (the implementation plan of the configuration
+  format, not staged; "recommended or required" is the owner's). Nothing else in the message is checked here.
+  - [keep: open_item — owner: the operator; the proposals fold into PLAN-03 (concept text) only on the operator's word, and PLAN-03 is emitted but not yet launched]
 > ↪ Archived to history.md § "Catalog repository (closed question)" — settled by decisions (o) and (y); ADR-0008 (PLAN-18, #149) writes the placement.
 
 <!-- condensed: history.md -->

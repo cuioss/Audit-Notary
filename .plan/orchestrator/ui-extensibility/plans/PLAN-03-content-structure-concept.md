@@ -208,6 +208,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 4. The configuration can still be saved when the address of the Git server changes (residue of PLAN-18's landing, layer 3 major, re-read at c0cf02f): doc/specification/configuration.adoc:240-242 (and data-protection.adoc:175-177, ADR-0008:389-392) make save and apply refuse a configuration in which the remote of the repository entry that the catalogs alias names differs from the applied one, while the configuration area sits in that same repository and shares its remote (configuration.adoc:295-296), so a changed Git server address can neither be saved nor applied and no way out is specified; the same page keeps the stale wording 'the configuration repository included' (configuration.adoc:160). What a changed remote of that repository means is a design question: asked at the plan's outline, not settled here
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+5. One definition of a switched-off category in the configuration specification and the categories use case (found by the ingestion session of data-contracts-ingestion-2026-12-14, re-read at fa8acc5)
 
 ## Standing Constraints
 
@@ -249,7 +250,7 @@ implementation plans are cut from the concept and staged by the orchestrator aft
 - AUN-WEB-3, AUN-CONF-1, the category format and the four module specifications state the configurable
   structure; the serving requests are `PROVISIONAL` rows; UC-KND's open point is answered.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The pages state what happens when the remote of the repository that holds the catalogs and the configuration area changes, including how a changed address is applied; no page says the configuration repository where it means the configuration area; the AsciiDoc validation and link check report no new finding on the changed files
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The pages state what happens when the remote of the repository that holds the catalogs and the configuration area changes, including how a changed address is applied; no page says the configuration repository where it means the configuration area; the AsciiDoc validation and link check report no new finding on the changed files; doc/specification/configuration.adoc:129-136 says a category that is switched off stays in the list, marked off (off: true), so that the file stays complete (AUN-CONF-5), while doc/use-cases/09-categories.adoc:403-405 says categories is a list of {id, exclude-kinds} naming every enabled category and anything not listed is off; after the plan both pages state one rule for how a category is switched off and how the validation reads a missing one, and a search of the use case for the phrase 'anything not listed is off' finds either no match or a sentence that names the rule of AUN-CONF-5 as the one that holds
 
 ## Claim Labels
 
