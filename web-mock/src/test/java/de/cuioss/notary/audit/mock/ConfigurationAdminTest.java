@@ -306,7 +306,7 @@ class ConfigurationAdminTest {
                     () -> assertEquals(List.of("repositories", "rights", "categories", "step-up", "save", "drafts", "fetch", "anchor", "mcp", "web",
                             "directory", "content-language"), fieldNames(schema.path("properties"))),
                     () -> assertEquals(SammModelVariantsTest.modelLanguages(), Set.copyOf(list(schema.path("properties")
-                            .path("content-language").path("enum")).stream().map(JsonNode::asText).toList()),
+                                    .path("content-language").path("enum")).stream().map(JsonNode::asText).toList()),
                             "only the languages that have a variant of the SAMM model"),
                     () -> assertFalse(schema.has("required"), "no key is required"),
                     () -> assertEquals("<category ids>", schema.path("properties").path("categories").path("items").path("properties")
