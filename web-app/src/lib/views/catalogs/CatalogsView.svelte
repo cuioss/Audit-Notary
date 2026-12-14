@@ -47,7 +47,9 @@
    * the server declares, read once per session; until they are read no address names a catalog, and an address of a
    * catalog the list does not hold is the not-found view only once the list is read. The entries of the catalog of the
    * address and the entry of the address are read per address, and again when the event stream names the catalog, so an
-   * open list and an open sheet follow what others do within the 5 seconds of AUN-WEB-5.
+   * open list and an open sheet follow what others do within the 5 seconds of AUN-WEB-5. The titles of the chain are the
+   * names of the descriptors, and the list and the sheet are handed the declared catalog, so that a read-only catalog
+   * reads and says why.
    *
    * The pages of the directory (`/directory/import`, `/directory/persons`) belong to the lens too but are not drawn here.
    */
@@ -91,6 +93,8 @@
   );
   /** The declared catalogs in their declared order; none while the list is not read. */
   let declared = $derived($declaredCatalogs.state === 'read' ? $declaredCatalogs.catalogs : []);
+  /** The declared catalog of the address: its descriptor, whether it is read-only, where it is tailored. */
+  let current = $derived(catalog ? declaredCatalog(catalog, $declaredCatalogs) : null);
   /** The address names a catalog the server does not declare: known only once the list is read. */
   let unknownCatalog = $derived(
     !!params.catalog && $declaredCatalogs.state === 'read' && catalog === null,
@@ -331,7 +335,7 @@
         key: `catalog:${catalog}`,
         kind: 'catalog',
         kindLabel: $t('lens.catalogs'),
-        title: catalogTitle(declaredCatalog(catalog, $declaredCatalogs) ?? catalog, $currentLocale),
+        title: catalogTitle(current ?? catalog, $currentLocale),
         href: `/catalogs/${catalog}`,
       });
     }
@@ -391,11 +395,12 @@
       {#if level.key === 'catalogs'}
         <CatalogListColumn catalogs={declared} selected={catalog} />
       {:else if level.key === 'new'}
-        {#if catalog && schema}
+        {#if catalog && current && schema}
           <!-- Another catalog is another form, never the typed one. -->
           {#key catalog}
             <EntrySheet
               {catalog}
+              declared={current}
               {schema}
               entry={null}
               canAdminister={administer}
@@ -407,10 +412,11 @@
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('entry:')}
-        {#if catalog && schema && entry}
+        {#if catalog && current && schema && entry}
           {#key `${catalog}/${entry.id}`}
             <EntrySheet
               {catalog}
+              declared={current}
               {schema}
               {entry}
               canAdminister={administer}
@@ -421,9 +427,9 @@
         {:else}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
-      {:else if catalog}
+      {:else if catalog && current}
         <EntryListColumn
-          {catalog}
+          declared={current}
           entries={ofCatalog}
           selected={params.id ?? null}
           canAdminister={administer}

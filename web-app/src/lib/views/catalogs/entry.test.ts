@@ -16,6 +16,8 @@ vi.mock('$app/navigation', () => ({
   goto: navigation.goto,
 }));
 
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
@@ -151,6 +153,84 @@ describe('reading an entry', () => {
       expect(screen.queryByLabelText(/^Name/)).toBeNull();
     },
   );
+});
+
+describe('an entry of a read-only catalog', () => {
+  it('reads the entry, and keeps Save and Retire as acts that say why they cannot be taken', async () => {
+    await openEntry('notification-channel', 'reporting-portal');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Reporting portal');
+    expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'read-only');
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      'You can read this entry, but not change it.',
+    );
+    expect(screen.queryByLabelText(/^Name/)).toBeNull();
+    expect(save()).toHaveAttribute('aria-disabled', 'true');
+    expect(save()).toHaveAccessibleDescription(
+      expect.stringContaining('This catalog can be read only.'),
+    );
+    const retire = screen.getByTestId('retire-entry');
+    expect(retire).toHaveAttribute('aria-disabled', 'true');
+    expect(retire).toHaveAccessibleDescription(
+      expect.stringContaining('A read-only catalog keeps all its entries.'),
+    );
+  });
+
+  it('sends nothing when Save or Retire is pressed in a read-only catalog', async () => {
+    const kit = await openEntry('notification-channel', 'reporting-portal');
+    const before = kit.requests.length;
+    await fireEvent.click(save());
+    await fireEvent.click(screen.getByTestId('retire-entry'));
+    expect(kit.requests.slice(before)).toEqual([]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the acts with the reason of the catalog also for a person without the right', async () => {
+    await openEntry('notification-channel', 'reporting-portal', 'workshop');
+    expect(save()).toHaveAccessibleDescription(
+      expect.stringContaining('This catalog can be read only.'),
+    );
+    expect(screen.getByTestId('retire-entry')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('offers no form for a new entry of a read-only catalog, and says why', async () => {
+    await openNew('notification-channel');
+    const sheet = await screen.findByTestId('entry-no-right');
+    expect(sheet).toHaveTextContent('This catalog can be read only.');
+    expect(screen.queryByTestId('entry-form')).toBeNull();
+  });
+
+  it('names the configuration that tailors the catalog when the server refuses a save as read-only', async () => {
+    await openEntry('team', 'payments');
+    vi.spyOn(apiClient, 'changeCatalogEntry').mockRejectedValueOnce(
+      new ApiError('READ_ONLY', 409, [], { tailoredIn: 'incident-reports' }),
+    );
+    await fireEvent.input(name(), { target: { value: 'Payments and billing' } });
+    await fireEvent.click(save());
+    const notice = await screen.findByTestId('failure-notice');
+    expect(notice).toHaveTextContent('The entries of this catalog cannot be changed here.');
+    expect(notice).toHaveTextContent(/Tailored in the configuration of /);
+    expect(within(notice).getByTestId('entry-configuration')).toHaveAttribute(
+      'href',
+      '/settings/configuration',
+    );
+    // From then on the sheet reads, and Save says why.
+    expect(screen.getByTestId('save-state')).toHaveTextContent(
+      'You can read this entry, but not change it.',
+    );
+    expect(save()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('names no configuration for a read-only refusal that names none', async () => {
+    await openEntry('team', 'payments');
+    vi.spyOn(apiClient, 'changeCatalogEntry').mockRejectedValueOnce(
+      new ApiError('READ_ONLY', 409),
+    );
+    await fireEvent.input(name(), { target: { value: 'Payments and billing' } });
+    await fireEvent.click(save());
+    const notice = await screen.findByTestId('failure-notice');
+    expect(notice).toHaveTextContent('The entries of this catalog cannot be changed here.');
+    expect(within(notice).queryByTestId('entry-configuration')).toBeNull();
+  });
 });
 
 describe('the sheet of a service', () => {

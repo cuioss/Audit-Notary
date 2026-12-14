@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
 import { declarationsOf, rulesOf, styleOf } from '../test/styles';
+import { currentLocale } from '../i18n';
 import Avatar from './Avatar.svelte';
+import CatalogLabel from './CatalogLabel.svelte';
 import Chip from './Chip.svelte';
 import ColumnHead from './ColumnHead.svelte';
 import Disclosure from './Disclosure.svelte';
@@ -39,6 +41,91 @@ import SheetHead from './SheetHead.svelte';
 import StatusLabel from './StatusLabel.svelte';
 import Stepper from './Stepper.svelte';
 import TrendLine from './TrendLine.svelte';
+
+describe('CatalogLabel', () => {
+  const swatchOf = (testId: string) =>
+    screen.getByTestId(testId).querySelector<HTMLElement>('.label__swatch');
+
+  it('draws the name in the language of the user, the icon and the swatch of its colour beside it', () => {
+    render(CatalogLabel, {
+      name: { en: 'Reporting portal', de: 'Meldeportal' },
+      id: 'reporting-portal',
+      icon: 'state-lock',
+      color: 'blue',
+      testId: 'label',
+    });
+    const label = screen.getByTestId('label');
+    expect(label).toHaveTextContent('Reporting portal');
+    expect(label.querySelector('.label__name')?.children.length).toBe(3);
+    const swatch = swatchOf('label');
+    expect(swatch?.style.getPropertyValue('--label-swatch')).toBe('var(--color-series-1)');
+    expect(swatch).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByTestId('label-marks')).toBeNull();
+  });
+
+  it('reads the German name in German, and the id where no name is given', () => {
+    currentLocale.set('de');
+    render(CatalogLabel, { name: { en: 'Email', de: 'E-Mail' }, id: 'email', testId: 'de' });
+    expect(screen.getByTestId('de')).toHaveTextContent('E-Mail');
+    render(CatalogLabel, { name: null, id: 'no-name', testId: 'id' });
+    expect(screen.getByTestId('id')).toHaveTextContent(/no.name/i);
+  });
+
+  it('draws a colour outside the set in grey and an unknown icon not at all, and says so with marks', () => {
+    render(CatalogLabel, {
+      name: 'Odd',
+      icon: 'no-such-icon',
+      color: 'violet',
+      marks: true,
+      testId: 'odd',
+    });
+    expect(swatchOf('odd')?.style.getPropertyValue('--label-swatch')).toBe(
+      'var(--color-neutral)',
+    );
+    expect(screen.getByTestId('odd').querySelector('.label__name')?.children.length).toBe(2);
+    expect(screen.getByTestId('odd-marks')).toHaveTextContent(
+      'Colour not shown and Icon not shown',
+    );
+  });
+
+  it('says nothing of an unknown colour without marks, and draws no swatch without a colour', () => {
+    render(CatalogLabel, { name: 'Odd', color: 'violet', testId: 'quiet' });
+    expect(screen.queryByTestId('quiet-marks')).toBeNull();
+    render(CatalogLabel, { name: 'Plain', testId: 'plain' });
+    expect(swatchOf('plain')).toBeNull();
+  });
+
+  it('describes the name by the description in a tooltip, and leaves it out when asked', () => {
+    render(CatalogLabel, {
+      name: 'Email',
+      description: { en: 'An email to the authority' },
+      testId: 'about',
+    });
+    expect(screen.getByTestId('about-about')).toHaveTextContent('An email to the authority');
+    render(CatalogLabel, {
+      name: 'Email',
+      description: { en: 'An email to the authority' },
+      tooltip: false,
+      testId: 'bare',
+    });
+    expect(screen.queryByTestId('bare-about')).toBeNull();
+  });
+
+  it('marks a retired entry with a dot', () => {
+    render(CatalogLabel, { name: 'Ledger', retired: true, testId: 'retired' });
+    expect(screen.getByTestId('retired')).toHaveTextContent('Retired');
+  });
+
+  it('keeps the swatch as an outlined circle under forced colours', () => {
+    expect(
+      declarationsOf(
+        'components/CatalogLabel.svelte',
+        '.label__swatch',
+        '@media (forced-colors: active)',
+      )?.border,
+    ).toBe('1px solid CanvasText');
+  });
+});
 
 describe('Avatar', () => {
   it('draws the initials as generated content and hides them from assistive technology beside a name', () => {
