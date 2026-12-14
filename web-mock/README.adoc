@@ -310,7 +310,8 @@ the evidence of an assessment and the refusal of every write to a released one (
 `content-language-de` is the installation whose content language (the configuration key `content-language`) is German:
 it answers the model in its German variant `samm-model-v2.2.0.de.json` and the Due list from
 `due-workshop-lifecycle-de.json`, where the review of a practice carries its German name; every other request is answered
-as in `ready`. The profile answers the four
+by the routes of the scenario, not by the links of `ready`: the state has no links of its own, so a write that `ready`
+offers through a link (a new scope, for example) is not answered here. The profile answers the four
 requests of the lens *Reports* (the dashboard summary, the trend of every scope, the threat evaluation and the risk
 register as of a date) and the comparison pair of the report page (_Reports_). The user holds `read`, `edit` and `approve`
 on `threat-models`: the lens reads six models, the nine services, the schema and the two recipes in English and German,

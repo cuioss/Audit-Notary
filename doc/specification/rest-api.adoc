@@ -2478,7 +2478,7 @@ The Structural Rule]). A version that has no variant in the content language ans
 `language` is that of the original (`en` for v2.2.0).
 
 Deferred, not added: a reading aid that asks for another variant than the content language by a query parameter of
-this request. Until it is added, the request admits no query.
+this request. Until it is added, a query parameter of this request selects no variant: the content language alone does.
 
 === A New Scope
 

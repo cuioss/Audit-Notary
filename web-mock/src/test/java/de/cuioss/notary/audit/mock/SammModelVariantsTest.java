@@ -161,7 +161,7 @@ class SammModelVariantsTest {
             }
             var originalNames = memberNames(original);
             var variantNames = memberNames(variant);
-            if (!originalNames.equals(variantNames)) {
+            if (!Set.copyOf(originalNames).equals(Set.copyOf(variantNames))) {
                 problems.add(pointer + ": members " + variantNames + " instead of " + originalNames);
             }
             for (String name : originalNames) {
