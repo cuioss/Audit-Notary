@@ -56,44 +56,20 @@ CORS; served from the application's own origin, the session cookie can be `SameS
 
 image::../resources/diagrams/web-app-shell-layout.svg["The web app shell: navigation rail with the lenses, top bar with breadcrumb, command palette and user menu, and the main area with one page template, here the TriagePage of the SAMM lens with scopes, assessments and the selected practice as a sheet in the last column",align=center]
 
-The rail carries the *lenses* of Audit Notary:
+The rail carries three kinds of item (xref:configurable-content.adoc[Configurable Content]):
 
-[cols="1,2,2"]
-|===
-|Lens |Chain of levels (columns) |Template
+* the *fixed lenses* of the shell, which are code: *Due*, the start page, a `DashboardPage` launcher of the deadlines,
+  reviews and releases waiting for the user; *Catalogs*, catalog › entry as a `TriagePage`, with the pages of the
+  directory; *Reports*, the trends, comparisons and reporting dates as a `DashboardPage`; and *Settings*, the own
+  directory entry as a `WizardPage`;
+* the *modules*, each with a lens of its own, shown while the module is switched on: SAMM (scope › assessment ›
+  practice, the practice as a `Sheet` in the last column), threat models (service › threat model), incident reports
+  (year › incident) and the ISMS (risks › entry; documents), each a `TriagePage`;
+* the *document categories*, each an entry of its own that opens the generic documents view (category › documents ›
+  document, a `TriagePage`).
 
-|*Due* (start page)
-|launcher: deadlines, reviews, releases waiting for the user
-|`DashboardPage`
-
-|*SAMM*
-|scope › assessment › practice
-|`TriagePage`, the practice as a `Sheet` in its last column
-
-|*Threat models*
-|service › threat model
-|`TriagePage`
-
-|*Incidents*
-|year › incident
-|`TriagePage`
-
-|*ISMS*
-|risks › entry; documents
-|`TriagePage`
-
-|*Catalogs*
-|catalog › entry (roles, teams, services, systems, external parties)
-|`TriagePage`
-
-|*Reports*
-|trends, comparisons, reporting dates
-|`DashboardPage`
-
-|*Settings*
-|own directory entry
-|`WizardPage`
-|===
+The groups of the rail, the order of the modules and document categories in them and the label, description and icon of
+each entry are structure in the configuration; the places of the fixed lenses are not.
 
 The first login and the release of a document run as `WizardPage` flows.
 

@@ -706,6 +706,16 @@ The component is `Tooltip` of the closed vocabulary. It wraps its trigger, or, f
 HTML element can stand, explains an element it does not hold while its caller says when it shows (the lobes and the hub of
 the seal). Its texts are catalogue keys in both languages (xref:../specification/web-app.adoc#AUN-WEB-10[AUN-WEB-10]).
 
+*An entry of the rail* is the exception to that last rule once the content is configurable
+(xref:configurable-content.adoc[Configurable Content]): the label, the tooltip and the icon of a module or a document
+category come from its display descriptor in the configuration, not from the catalogue. The label is the descriptor's
+name, the tooltip its description, shown through the kit `Tooltip` together with the go-to keys and, while the rail is
+collapsed, the name; with the description it describes the link and no longer only repeats its name. The icon is a name
+of the closed icon set (`uiIcons.ts`); a name outside it is refused by the validation of the configuration, so no entry
+stands without one. The rail draws no colour of the descriptor: its colours are the rail's own tokens. The rail groups
+carry their own names per language in the configuration; the fixed lenses and their group keep the texts of the
+catalogue.
+
 == Keyboard
 
 The keyboard reaches every act through the tab order; a shortcut is an addition for the act a person repeats many times a

@@ -1,0 +1,804 @@
+= Configurable Content
+:toc: left
+:toclevels: 3
+:toc-title: Table of Contents
+:sectnums:
+:source-highlighter: highlight.js
+
+xref:../README.adoc[Audit Notary documentation] » Concepts
+
+The rail of the web app is a constant of its code today. `LENSES` in `web-app/src/lib/routes.ts` lists nine lenses,
+`web-app/src/lib/shell/nav.ts` derives the label, the icon and the test id of every entry from the lens id, and every
+document category without a lens of its own is gathered under one generic entry, *Documents*. An organisation that
+writes its own document category gets no entry, no label and no icon for it, and an organisation that does not use the
+incident reports still sees them in its rail. The owner asked on 2026-12-08 for the opposite: the parts of the shell
+such as *Due*, *Catalogs*, *Reports* and the settings stay fixed, and the content elements are configured in one way,
+"including icon, label, mouseover", in files that live in the repository.
+
+On 2026-12-09 the owner split the content elements into two kinds: a complete *module* with code of its own, which an
+installation switches on and sets, and a simple *document category*, which an installation defines. This page is the
+design of both kinds, of the rail they stand in and of the configuration that holds them. The words are those of
+xref:terms.adoc[Terms]; where a thing is defined (code, structure, content) is
+xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007];
+where the configuration lies is
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]. The decision recorded
+here is xref:../adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009]. Nothing on this page is
+built yet.
+
+== Three Kinds of Rail Item
+
+[cols="1,2,2,2"]
+|===
+|Kind |What it is |Where it is defined |When it shows
+
+|*Fixed lens*
+|*Due*, *Catalogs* with the pages of the directory (`/directory/persons`, `/directory/import`), *Reports* and
+*Settings*; beside them the pages outside the shell (`/login`, `/signed-out`, `/login-problem`) and the first visit
+(`/welcome`)
+|Code: the shell, its views and its texts
+|Always, to every user who is logged in; the pages outside the shell need no session
+
+|*Module*
+|SAMM, threat models, incident reports, the ISMS
+|Code (its view, evaluations, reports, extension points and requests) and structure (its switch, parts and settings)
+|While it is switched on, to a user who may read it
+
+|*Document category*
+|A category the organisation writes, such as a supplier assessment or an access review
+|Structure only: the files of `categories/<id>/` in the configuration area
+|While it is switched on, to a user who may read it, through the generic documents view
+|===
+
+Each module owns its lens, as SAMM, threat models, incident reports and the ISMS do today. Each document category gets
+an entry of its own in the rail, instead of a row inside the one generic entry *Documents*; every entry of a document
+category opens the same generic documents view.
+
+== Module and Document Category
+
+A *module* is a complete area with code of its own. Its code sits in three places: the server (its requests, its
+evaluations, its extension points such as `ScoreCalculator`), the scenario mock (its answers) and the web app (its view
+and its reports). Its document types, their schemas and their workflows are its category definition, which the release
+carries in the Maven module `categories` and which is read-only in the application
+(xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]). Its data model is fixed by its
+specification (`category-samm.adoc`, `category-threat-models.adoc`, `category-incident-reports.adoc`,
+`category-isms.adoc`). An installation switches a module and its module parts on or off and sets the module settings the
+module declares; it never defines a module.
+
+A *document category* is files only: the files of a category definition under `categories/<id>/` of the configuration
+area (`category.yaml`, `kinds.yaml`, per document type `schema.json`, `workflow.yaml` and `template.adoc`, the
+`messages_*.properties`), shown in the generic documents view and used through the generic document use cases
+(xref:../use-cases/09-categories.adoc[UC-KND]). It has no code and cannot bring an extension point.
+
+*What a module is not.* An installation cannot add a module through its configuration. A new module is code, so it
+comes with a release; a configuration that names a module the release does not know is refused (<<_the_module_registry>>).
+
+*Copying a module.* A category administrator may copy a module's category definition under a new id
+(xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2]). The copy is a document category. It keeps the schemas, the
+workflows, the templates and the texts of the copied definition, which have the layout of a document category on
+purpose (UC-KND, _One layout for both_). It loses everything that is code: the module's view, its evaluations and its
+reports. A copy of the incident reports therefore keeps the deadline rules of its `workflow.yaml` (they are data of the
+workflow, xref:../specification/category-incident-reports.adoc#AUN-IR-2[AUN-IR-2]) and shows its documents in the
+generic documents view, without the stage tabs and the deadline clock of the incident lens.
+
+[#_what_a_module_lets_an_installation_set]
+== What a Module Lets an Installation Set
+
+A module declares a closed set of module parts and module settings. All of them are structure, written into the
+configuration area when the module is switched on (<<_the_complete_module_configuration>>), checked by the validation of
+the configuration (xref:../specification/configuration.adoc#_validation[Configuration, Validation]) and edited in the
+module's own configuration view, which PLAN-17 designs, or in the module's file.
+
+=== Common to Every Module
+
+* *On or off.* The module's entry in the list `categories` of `audit-notary.yaml`
+  (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]). A switched-on module needs its `placement` entry
+  (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]); a switched-off one stays in the list, marked off.
+* *Its module parts.* Each document type of the module and each function the module declares as a part is in one of
+  three states:
++
+[cols="1,4"]
+|===
+|State |Meaning
+
+|`used`
+|In use: asked, computed and shown.
+
+|`shown`
+|Kept and shown, but nothing new is asked: the existing documents or results stay readable and count as before, and no
+new document or entry of the part is created. A state that only changes what is shown or offered does not change what the
+module computes.
+
+|`off`
+|Left out: neither asked nor shown. The module states how its computation treats a part left out (_Hidden Is Not
+Computed; Left Out Is Declared_ below).
+|===
++
+A part declares the parts it relies on (`requires`). A part that another part of the same module relies on cannot be
+`off` while that part is `used` or `shown`; the validation refuses it. A part that relies on a part of another module is
+not offered while that module is switched off or that part is `off`, and is not refused for it: switching the ISMS off
+must not make the configuration of SAMM invalid.
++
+For a module, the document-type case of the parts replaces `exclude-kinds`: the state of a document-type part says what
+`exclude-kinds` said, and the module's entry in `categories` carries no `exclude-kinds`. A document category, which has
+no file of module settings, keeps `exclude-kinds` in its entry.
+* *Its rail entry's display.* The display descriptor of the entry (<<_the_display_descriptor>>), over the module's own
+  default, and its place in the order and the groups of the rail (<<_order_and_groups>>).
+* *The catalogs it offers for tailoring.* A set of values a module offers for an installation to tailor is a module
+  catalog, edited only in the module's configuration view and counted among its settings
+  (xref:choices-and-catalogs.adoc#_modules_and_document_categories[Choices, Catalogs and Tags, Modules and Document
+  Categories]). Its entries are written into the module's file.
+* *The labels of its values.* The ids of the values the module's logic turns on are code; their display descriptors are
+  structure, written by the module as its default when it is switched on
+  (xref:choices-and-catalogs.adoc#_when_an_enum_when_a_catalog[Choices, Catalogs and Tags, When an Enum, When a Catalog]).
+
+The *content language* is no module setting. It is one setting of the installation, the key `content-language` of
+`audit-notary.yaml` (AUN-CONF-1, the owner's decision (l)), and it sits beside the files of the modules, not in each of
+them. A module that shows binding texts, SAMM today, shows them in it.
+
+=== Per Module
+
+Every part and setting below is read from the module's specification or from the mock at this plan's base, or is given
+by the owner; the column _Source_ names which. A candidate that neither states is not a setting.
+
+[cols="1,2,2,3,2"]
+|===
+|Module |Part or setting |Default |Source |Relies on
+
+.10+|`samm`
+|Part `scope` (document type)
+|`used`
+|xref:../specification/category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]; mock `admin-category-samm.json`
+|--
+
+|Part `assessment` (document type)
+|`used`
+|AUN-SAMM-1; mock `admin-category-samm.json` (`requires: [scope]`)
+|`scope`
+
+|Part `targets`, the target maturity per practice of a scope, the roadmap
+|`used`
+|xref:../specification/category-samm.adoc#AUN-SAMM-6[AUN-SAMM-6], first point
+|`scope`
+
+|Part `gaps`, the practices whose score is below their target
+|`used`
+|AUN-SAMM-6, second point
+|`assessment`, `targets`
+
+|Part `risk-bridge`, the offer to create an ISMS risk for a gap
+|`used`
+|AUN-SAMM-6, second point
+|`gaps`; the ISMS part `risk`
+
+|Part `comparison` of two released assessments
+|`used`
+|xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5], second point
+|`assessment`
+
+|Part `evidence`, the links of an assessment
+|`used`
+|xref:../specification/category-samm.adoc#AUN-SAMM-7[AUN-SAMM-7]
+|`assessment`
+
+|Setting `models`, the pinned model versions with source and checksum
+|The versions the release pins; the mock pins `v2.2.0`, its default, and `v2.1.0` (`samm-models.json`)
+|AUN-SAMM-1 (`samm.yaml` `models`)
+|--
+
+|Setting: the language variants of each pinned version
+|The official original (English for `v2.2.0`) and the variants the release carries
+|xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model] (PLAN-14)
+|`models`
+
+|Setting `tailoring`, the business functions and security practices left out
+|Every function and practice of each pinned version in use
+|The owner's decision (k) of 2026-12-09; its rules (scores, targets, the record in an assessment, the comparison) are
+PLAN-16's
+|`models`
+
+.3+|`threat-models`
+|Part `threat-model` (document type)
+|`used`
+|xref:../specification/category-threat-models.adoc#AUN-TM-1[AUN-TM-1]; mock `admin-category-threat-models.json`
+|--
+
+|Part `recipes`, the guided filling-in
+|`used`
+|xref:../specification/category-threat-models.adoc#AUN-TM-5[AUN-TM-5]
+|`threat-model`
+
+|Part `risk-transfer`, the transfer of a threat into the ISMS risk register
+|`used`
+|xref:../specification/category-threat-models.adoc#AUN-TM-4[AUN-TM-4], second point
+|`threat-model`; the ISMS part `risk`
+
+.5+|`incident-reports`
+|Part `incident` (document type)
+|`used`
+|xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]; mock `admin-category-incident-reports.json`
+|--
+
+|Module catalog `incident-severity`
+|`low`, `medium`, `high`, `critical`
+|AUN-IR-1, the table of value sets (the owner, 2026-12-14)
+|`incident`
+
+|Module catalog `response-action`
+|`containment`, `recovery`, `other`
+|AUN-IR-1 (the owner, 2026-12-14)
+|`incident`
+
+|Module catalog `notification-channel`
+|`reporting-portal`, `email`, `phone`, `post`, `other`
+|AUN-IR-1
+|`incident`
+
+|Module catalog `root-cause-category`
+|`configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
+|AUN-IR-1
+|`incident`
+
+.5+|`isms`
+|Part `policy` (document type)
+|`used`
+|xref:../specification/category-isms.adoc#AUN-ISMS-1[AUN-ISMS-1]; mock `admin-category-isms.json`
+|--
+
+|Part `isms-scope` (document type)
+|`used`
+|AUN-ISMS-1
+|--
+
+|Part `audit-report` (document type)
+|`used`
+|AUN-ISMS-1
+|--
+
+|Part `management-review` (document type)
+|`used`
+|AUN-ISMS-1
+|--
+
+|Part `risk` (document type), the risk register
+|`used`
+|xref:../specification/category-isms.adoc#AUN-ISMS-2[AUN-ISMS-2]
+|--
+|===
+
+The display descriptor of each module's rail entry and the labels of its values belong to every module (_Common to
+Every Module_) and are not repeated in the table.
+
+*What was asked and is not a setting.* The leads named for this design were read before they were named, and the owner
+answered on 2026-12-14 for the two that no specification states as a setting:
+
+* The *notification deadlines* of the incident reports are data of the workflow of the module's category definition,
+  `deadlines` of `workflow.yaml` (AUN-IR-2), and change with the release. They are no module setting. An organisation
+  that needs other deadlines copies the category definition into a document category (_Copying a module_).
+* The *rating and the treatments of a risk* and the severity of an audit finding are `enum`s of the ISMS's schemas, fixed
+  by the module (AUN-ISMS-2). They are no module setting; only their labels are structure.
+* The *channels of a notification* are a tailorable module catalog since 2026-12-14 (AUN-IR-1), and stand in the table.
+* The *review intervals* of a threat model (`P6M`, `P12M`, `P24M` by the highest protection need) are data of the module's
+  document type (xref:../specification/category-threat-models.adoc#AUN-TM-3[AUN-TM-3]) and come with the release. No
+  specification makes them a setting; making them one is a question for the owner (<<_open_questions>>).
+
+=== What a Module Does Not Let an Installation Set
+
+* *The ids of the values its logic turns on*: a threat's status, a risk's rating, an answer's value, the classification
+  of an incident. The module computes with them, so they are code; only their display descriptors are structure.
+* *Its document types' schemas and workflows*: they are the module's contract with its code. A change is a release. An
+  installation that needs another schema copies the category definition into a document category.
+* *Its view, its evaluations and its reports*: code of the module, as on every installation.
+* *Where its documents lie*: that is the module's entry of the placement map in `audit-notary.yaml`
+  (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008,
+  The Placement Map]), not a setting of the module.
+
+=== Hidden Is Not Computed; Left Out Is Declared
+
+A state that only hides a part (`shown` keeps it readable and computed) changes what is shown, not what the module
+computes. A part that is `off` is left out of use: it changes what is asked, and the module states how its computation
+treats it (ADR-0007, _Hidden Is Not Computed; Left Out Is Declared_). For SAMM the owner settled the rule on 2026-12-09:
+a left-out security practice counts as not performed, with a target of 0, and the views show the maximum achievable under
+the tailoring; its details are PLAN-16's. For the other modules a part left out is a document type or a function whose
+results no computation of the module reads: a threat model without recipes is filled in without guidance, and the
+evaluation per service (AUN-TM-4) does not change.
+
+[#_the_complete_module_configuration]
+== The Complete Module Configuration
+
+Switching a module on writes its complete configuration into the configuration area: every part with its state, every
+setting with its value, every entry of a list the module offers with its readable name (the owner's decision (m) of
+2026-12-09, by the mechanism of ADR-0007, _No Hidden Default_). An administrator who reads the configuration area sees
+everything that can be changed.
+
+=== The Layout
+
+[source,text]
+----
+<configuration.path>/
+  audit-notary.yaml             the switch of every content element (categories), the rail (rail),
+                                the placement map, the rights, the content language
+  modules/                      one file per module, written when the module is switched on
+    samm.yaml
+    samm/models/<version>/      the language variants of a pinned SAMM model version (PLAN-14)
+    threat-models.yaml
+    incident-reports.yaml
+    isms.yaml
+  categories/<id>/              the document categories, in the layout of a category definition
+  texts/                        the texts the application shows, such as the information text of the directory
+----
+
+The names `modules/<id>.yaml` and `modules/samm/` are this design's proposal. The pinned model versions of SAMM, today the
+list `models` of `samm.yaml` (AUN-SAMM-1), become the setting `models` of `modules/samm.yaml`, and their language variants
+lie beside it in `modules/samm/`, as the specification asks of them
+(xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
+
+Every module file has the same top-level keys:
+
+[cols="1,4"]
+|===
+|Key |Content
+
+|`module`
+|The id of the module; it must equal the file name
+
+|`display`
+|The display descriptor of the module's rail entry (<<_the_display_descriptor>>)
+
+|`parts`
+|Every module part, in the module's order: `id`, `state` (`used`, `shown`, `off`), and the module's readable name; what a
+part relies on is code and is not written
+
+|`settings`
+|Every module setting with its value
+
+|`catalogs`
+|Every module catalog the module offers for tailoring, with its entries and their display descriptors
+
+|`labels`
+|The display descriptors of the values the module's logic turns on, per field (`<document type>.<path of the field>`), in
+the declared order
+|===
+
+A display descriptor is written as PLAN-02 writes it: `name` and `description` per language, `icon` as a name of the
+closed set with `-` for its `.`, `color` as a name of the closed set
+(xref:choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor]). The texts in
+the examples below are examples; the defaults a module writes are those its release ships.
+
+=== Example: SAMM
+
+[source,yaml]
+----
+module: samm
+display:
+  name: {en: SAMM, de: SAMM}
+  description: {en: OWASP SAMM assessments of teams and services, de: OWASP-SAMM-Bewertungen von Teams und Diensten}
+  icon: lens-samm
+  color: blue
+parts:
+  - {id: scope, state: used, name: {en: Scopes, de: Bereiche}}
+  - {id: assessment, state: used, name: {en: Assessments, de: Bewertungen}}
+  - {id: targets, state: used, name: {en: Targets and roadmap, de: Ziele und Fahrplan}}
+  - {id: gaps, state: used, name: {en: Gaps, de: Lücken}}
+  - {id: risk-bridge, state: used, name: {en: Risks from gaps, de: Risiken aus Lücken}}
+  - {id: comparison, state: used, name: {en: Comparison, de: Vergleich}}
+  - {id: evidence, state: used, name: {en: Evidence, de: Nachweise}}
+settings:
+  models:
+    - version: v2.2.0
+      source: https://github.com/owaspsamm/core/tree/v2.2.0/model
+      checksum: sha256:1b9d4e0c7a52f8316d0e94ab5c27f3d8e61a09b4c2d57e8f130a64b9c8d71e2f
+      default: true
+      variants: [en, de]            # files in modules/samm/models/v2.2.0/; en is the official original
+  tailoring:                        # every business function and security practice of the pinned model
+    - function: governance
+      name: Governance
+      practices:
+        - {id: sm, name: Strategy and Metrics}
+        - {id: pc, name: Policy and Compliance}
+        - {id: eg, name: Education and Guidance}
+    - function: design
+      name: Design
+      practices:
+        - {id: ta, name: Threat Assessment}
+        - {id: sr, name: Security Requirements}
+        - {id: sa, name: Secure Architecture}
+    - function: implementation
+      name: Implementation
+      practices:
+        - {id: sb, name: Secure Build}
+        - {id: sd, name: Secure Deployment}
+        - {id: dm, name: Defect Management}
+    - function: verification
+      name: Verification
+      practices:
+        - {id: aa, name: Architecture Assessment}
+        - {id: rt, name: Requirements-driven Testing}
+        - {id: st, name: Security Testing}
+    - function: operations
+      name: Operations
+      practices:
+        - {id: im, name: Incident Management}
+        - {id: em, name: Environment Management}
+        - {id: om, name: Operational Management}
+catalogs: []                        # SAMM offers no catalog for tailoring
+labels:
+  scope.subject:
+    - {id: team, name: {en: Team, de: Team}, description: {en: A team of the catalog, de: Ein Team des Katalogs}, icon: kind-entity, color: grey}
+    - {id: service, name: {en: Service, de: Dienst}, description: {en: A service of the catalog, de: Ein Dienst des Katalogs}, icon: kind-entity, color: grey}
+    - {id: organisation, name: {en: Organisation, de: Organisation}, description: {en: The whole organisation, de: Die ganze Organisation}, icon: kind-entity, color: grey}
+----
+
+The ids of the functions and practices and their readable names are those of the pinned model, here
+`web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json`. A practice or a function left out carries `off:
+true`; how SAMM computes then is PLAN-16's. The texts of the model (questions, answers, quality criteria) are model data
+in the language variants, not labels of the module.
+
+=== Example: Threat Models
+
+[source,yaml]
+----
+module: threat-models
+display:
+  name: {en: Threat models, de: Bedrohungsmodelle}
+  description: {en: The threat models of the services, de: Die Bedrohungsmodelle der Dienste}
+  icon: lens-threat-models
+  color: orange
+parts:
+  - {id: threat-model, state: used, name: {en: Threat models, de: Bedrohungsmodelle}}
+  - {id: recipes, state: used, name: {en: Recipes, de: Rezepte}}
+  - {id: risk-transfer, state: used, name: {en: Transfer to the risk register, de: Übernahme ins Risikoregister}}
+settings: {}                        # the module declares no setting
+catalogs: []                        # the module delivers no catalog (AUN-TM-2)
+labels:
+  threat-model.model.threats.categories:
+    - {id: Spoofing, name: {en: Spoofing, de: Spoofing}, description: {en: Pretending to be someone else, de: Vortäuschen einer Identität}, icon: state-alert, color: grey}
+    - {id: Tampering, name: {en: Tampering, de: Manipulation}, description: {en: Changing data or code, de: Verändern von Daten oder Code}, icon: state-alert, color: grey}
+    - {id: Repudiation, name: {en: Repudiation, de: Abstreitbarkeit}, description: {en: Denying an act, de: Abstreiten einer Handlung}, icon: state-alert, color: grey}
+    - {id: Information Disclosure, name: {en: Information disclosure, de: Offenlegung von Informationen}, description: {en: Exposing information, de: Preisgabe von Informationen}, icon: state-alert, color: grey}
+    - {id: Denial of Service, name: {en: Denial of service, de: Dienstverweigerung}, description: {en: Making a service unavailable, de: Einen Dienst unerreichbar machen}, icon: state-alert, color: grey}
+    - {id: Elevation of Privilege, name: {en: Elevation of privilege, de: Rechteausweitung}, description: {en: Gaining rights not granted, de: Nicht gewährte Rechte erlangen}, icon: state-alert, color: grey}
+  threat-model.model.threats.attributes.status:
+    - {id: open, name: {en: Open, de: Offen}, description: {en: Not treated yet, de: Noch nicht behandelt}, icon: state-open, color: grey}
+    - {id: mitigated, name: {en: Mitigated, de: Gemindert}, description: {en: Treated by a countermeasure, de: Durch eine Gegenmaßnahme behandelt}, icon: state-done, color: green}
+    - {id: accepted, name: {en: Accepted, de: Akzeptiert}, description: {en: Accepted as it is, de: So akzeptiert}, icon: state-check, color: yellow}
+  threat-model.model.mitigations.attributes.status:
+    - {id: planned, name: {en: Planned, de: Geplant}, description: {en: Not implemented yet, de: Noch nicht umgesetzt}, icon: state-clock, color: grey}
+    - {id: implemented, name: {en: Implemented, de: Umgesetzt}, description: {en: In place, de: Umgesetzt und in Kraft}, icon: state-done, color: green}
+  threat-model.model.components.type:
+    - {id: external-entity, name: {en: External entity, de: Externe Einheit}, description: {en: Outside the service, de: Außerhalb des Dienstes}, icon: kind-entity, color: grey}
+    - {id: process, name: {en: Process, de: Prozess}, description: {en: A running part, de: Ein laufender Teil}, icon: kind-entity, color: blue}
+    - {id: data-store, name: {en: Data store, de: Datenspeicher}, description: {en: Where data is kept, de: Wo Daten liegen}, icon: kind-entity, color: green}
+----
+
+The values are those of the schema of the module's document type (AUN-TM-2, mock
+`admin-category-threat-models.json`); the model file stores the value itself.
+
+=== Example: Incident Reports
+
+[source,yaml]
+----
+module: incident-reports
+display:
+  name: {en: Incident reports, de: Vorfallberichte}
+  description: {en: Security incidents and personal data breaches with their deadlines, de: Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen}
+  icon: lens-incidents
+  color: pink
+parts:
+  - {id: incident, state: used, name: {en: Incidents, de: Vorfälle}}
+settings: {}                        # the tailorable sets are module catalogs, below
+catalogs:
+  incident-severity:
+    - {id: low, name: {en: Low, de: Niedrig}, description: {en: Little effect, de: Geringe Auswirkung}, icon: state-dot, color: grey}
+    - {id: medium, name: {en: Medium, de: Mittel}, description: {en: Noticeable effect, de: Spürbare Auswirkung}, icon: state-dot, color: yellow}
+    - {id: high, name: {en: High, de: Hoch}, description: {en: Serious effect, de: Ernste Auswirkung}, icon: state-alert, color: orange}
+    - {id: critical, name: {en: Critical, de: Kritisch}, description: {en: Threatens the business, de: Bedroht den Betrieb}, icon: state-alert, color: pink}
+  response-action:
+    - {id: containment, name: {en: Containment, de: Eindämmung}, description: {en: Stops the spread, de: Stoppt die Ausbreitung}, icon: state-lock, color: orange}
+    - {id: recovery, name: {en: Recovery, de: Wiederherstellung}, description: {en: Restores the service, de: Stellt den Dienst wieder her}, icon: act-refresh, color: green}
+    - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other action, de: Jede andere Maßnahme}, icon: state-dot, color: grey}
+  notification-channel:
+    - {id: reporting-portal, name: {en: Reporting portal, de: Meldeportal}, description: {en: The authority's portal, de: Das Portal der Behörde}, icon: act-external, color: blue}
+    - {id: email, name: {en: Email, de: E-Mail}, description: {en: Sent by email, de: Per E-Mail gesendet}, icon: act-external, color: grey}
+    - {id: phone, name: {en: Phone, de: Telefon}, description: {en: Told by phone, de: Telefonisch mitgeteilt}, icon: act-external, color: grey}
+    - {id: post, name: {en: Post, de: Post}, description: {en: Sent by post, de: Per Post gesendet}, icon: act-external, color: grey}
+    - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other channel, de: Jeder andere Weg}, icon: act-external, color: grey}
+  root-cause-category:
+    - {id: configuration, name: {en: Configuration, de: Konfiguration}, description: {en: A wrong setting, de: Eine falsche Einstellung}, icon: state-dot, color: grey}
+    - {id: software-defect, name: {en: Software defect, de: Softwarefehler}, description: {en: A fault in software, de: Ein Fehler in Software}, icon: state-dot, color: grey}
+    - {id: process, name: {en: Process, de: Prozess}, description: {en: A gap in a process, de: Eine Lücke im Prozess}, icon: state-dot, color: grey}
+    - {id: access-control, name: {en: Access control, de: Zugriffskontrolle}, description: {en: Wrong access, de: Falscher Zugriff}, icon: state-lock, color: grey}
+    - {id: third-party, name: {en: Third party, de: Dritte}, description: {en: Caused by a supplier, de: Durch einen Lieferanten verursacht}, icon: kind-entity, color: grey}
+    - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other cause, de: Jede andere Ursache}, icon: state-dot, color: grey}
+labels:
+  incident.triage.categories:
+    - {id: security-incident, name: {en: Security incident, de: Sicherheitsvorfall}, description: {en: An incident that affects security, de: Ein Vorfall, der die Sicherheit betrifft}, icon: state-alert, color: orange}
+    - {id: personal-data-breach, name: {en: Personal data breach, de: Datenschutzverletzung}, description: {en: A breach of the security of personal data, de: Eine Verletzung des Schutzes personenbezogener Daten}, icon: state-person, color: pink}
+  incident.privacy-assessment.risk:
+    - {id: unlikely, name: {en: Unlikely to result in a risk, de: Voraussichtlich kein Risiko}, description: {en: The breach is unlikely to put the persons at risk, de: Die Verletzung gefährdet die Personen voraussichtlich nicht}, icon: state-dot, color: grey}
+    - {id: risk, name: {en: Risk, de: Risiko}, description: {en: The breach puts the persons at risk, de: Die Verletzung gefährdet die Personen}, icon: state-alert, color: yellow}
+    - {id: high-risk, name: {en: High risk, de: Hohes Risiko}, description: {en: The breach puts the persons at high risk, de: Die Verletzung gefährdet die Personen erheblich}, icon: state-alert, color: pink}
+----
+
+The tailorable sets are module catalogs, so their entries may be changed, added or marked off; the classification and
+the risk to the persons affected are fixed by the module and the law (AUN-IR-1), so only their descriptors are
+structure. The deadlines are not in the file: they are data of the module's workflow (AUN-IR-2).
+
+=== Example: ISMS
+
+[source,yaml]
+----
+module: isms
+display:
+  name: {en: ISMS, de: ISMS}
+  description: {en: Policies, audits, reviews and the risk register, de: Richtlinien, Audits, Bewertungen und das Risikoregister}
+  icon: lens-isms
+  color: green
+parts:
+  - {id: policy, state: used, name: {en: Policies, de: Richtlinien}}
+  - {id: isms-scope, state: used, name: {en: Scope of the ISMS, de: Geltungsbereich des ISMS}}
+  - {id: audit-report, state: used, name: {en: Internal audit reports, de: Interne Auditberichte}}
+  - {id: management-review, state: used, name: {en: Management reviews, de: Managementbewertungen}}
+  - {id: risk, state: used, name: {en: Risk register, de: Risikoregister}}
+settings: {}                        # the module declares no setting
+catalogs: []                        # the module delivers no catalog (AUN-ISMS-2)
+labels:
+  risk.rating:
+    - {id: low, name: {en: Low, de: Niedrig}, description: {en: Low risk, de: Geringes Risiko}, icon: state-dot, color: grey}
+    - {id: medium, name: {en: Medium, de: Mittel}, description: {en: Medium risk, de: Mittleres Risiko}, icon: state-dot, color: yellow}
+    - {id: high, name: {en: High, de: Hoch}, description: {en: High risk, de: Hohes Risiko}, icon: state-alert, color: orange}
+    - {id: critical, name: {en: Critical, de: Kritisch}, description: {en: Critical risk, de: Kritisches Risiko}, icon: state-alert, color: pink}
+  risk.treatment:
+    - {id: mitigate, name: {en: Mitigate, de: Mindern}, description: {en: Reduce the risk, de: Das Risiko verringern}, icon: state-check, color: green}
+    - {id: accept, name: {en: Accept, de: Akzeptieren}, description: {en: Carry the risk, de: Das Risiko tragen}, icon: state-check, color: yellow}
+    - {id: transfer, name: {en: Transfer, de: Übertragen}, description: {en: Hand the risk to another party, de: Das Risiko an Dritte übertragen}, icon: act-next, color: blue}
+    - {id: avoid, name: {en: Avoid, de: Vermeiden}, description: {en: Stop what causes it, de: Die Ursache beenden}, icon: state-na, color: grey}
+  audit-report.findings.severity:
+    - {id: major, name: {en: Major, de: Hauptabweichung}, description: {en: A major nonconformity, de: Eine wesentliche Abweichung}, icon: state-alert, color: orange}
+    - {id: minor, name: {en: Minor, de: Nebenabweichung}, description: {en: A minor nonconformity, de: Eine geringfügige Abweichung}, icon: state-dot, color: yellow}
+    - {id: observation, name: {en: Observation, de: Beobachtung}, description: {en: A note without nonconformity, de: Ein Hinweis ohne Abweichung}, icon: state-dot, color: grey}
+----
+
+The values are the `enum`s of the module's schemas (AUN-ISMS-2, mock `categories-isms-schema.json`).
+
+=== Removing an Entry and Migrating the File
+
+The rules are ADR-0007's, applied to the module's file:
+
+* *Removing* a part, a practice or function of the tailoring, or an entry of a module catalog means _off_; the
+  application's next write lists it again, marked off (`state: off` for a part, `off: true` for an entry), so the file
+  stays complete. A removed setting is no _off_: the validation names the missing key. An unknown key is refused.
+* *A release's migration* adds what the step introduces, with its defaults: a new part, a new setting, a new entry of a
+  module catalog, a new model version. It never adds back what an administrator removed or switched off; it compares
+  the file with the base of its step.
+* *A changed default* (a better description, a new icon) is merged three ways: a value still equal to the default the
+  earlier release wrote takes the new one, a value the administrator changed is kept, and the commit message of the
+  migration names it.
+* *Switching the module off* marks its entry in `categories` off and leaves its file as it is, so that switching it on
+  again finds the installation's choices. Its documents stay where the placement map put them.
+
+== The Document Category's Entry
+
+A document category has one entry: its own `category.yaml`, beside `kinds.yaml` in `categories/<id>/`.
+
+* *`id`* is the first segment of every address of the category's documents and of every link to them
+  (the owner's decision (z) of 2026-12-09; ADR-0008, _One Form for Links and Addresses_). It is fixed once chosen: a
+  rename would break every bookmark and every stored link. It matches the segment rule of `canonical-addresses.json`
+  (`[a-z0-9][a-z0-9._-]{0,127}`) and differs from every reserved segment:
+** every content element's id, a module's among them (`samm`, `threat-models`, `incident-reports`, `isms`) and every other
+   document category's;
+** `catalogs` and `persons`, the other first segments of a link (ADR-0008);
+** the segments of the fixed lenses: `due`, `reports`, `settings`;
+** `categories` (the definitions and their editor), `directory`, `welcome`, `api`;
+** the addresses outside the shell: `login`, `signed-out`, `login-problem`.
+* *Its display descriptor*, in `category.yaml` for the category and on each document type in `kinds.yaml`
+  (<<_the_display_descriptor>>).
+* *Its view* is always the generic documents view. A document category does not choose a view: a view is code, and a
+  document category has none.
+
+Whether the category is on, and which of its document types are off, is its entry in `categories` of
+`audit-notary.yaml` (`exclude-kinds`), as today; where its documents lie is its entry of the placement map.
+
+[#_the_display_descriptor]
+== The Display Descriptor
+
+The display descriptor is the one PLAN-02 defines for catalogs, their entries and the values of an `enum`
+(xref:choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor]): `name`
+and `description` per language, English and German, the description being the tooltip; `icon`, a name of the closed icon
+set; `color`, a name of its closed set of colours; and the declared order. This page reuses it as it stands and defines no
+second one.
+
+* *A document category* declares it in `category.yaml` under `display`, and each document type declares its own on its
+  entry of `kinds.yaml` under `display` (the owner's decision (a) of 2026-12-08):
++
+[source,yaml]
+----
+# categories/supplier-assessment/category.yaml
+id: supplier-assessment
+display:
+  name: {en: Supplier assessments, de: Lieferantenbewertungen}
+  description: {en: Assessments of the suppliers that process our data, de: Bewertungen der Lieferanten, die unsere Daten verarbeiten}
+  icon: kind-document
+  color: blue
+requires: {}
+----
+* *A module* writes its descriptor as the default into its file when it is switched on (<<_the_complete_module_configuration>>);
+  from then on the installation's copy is the one in use, and a changed default of a later release is merged three ways.
+* *The declared order* of a rail entry is its place in the rail (<<_order_and_groups>>); the order of the document types of
+  a category is the order of `kinds.yaml`.
+
+*One source of a label.* Today a category's texts are catalogue keys of its `messages_*.properties`:
+`category.<c>.name` names the category and `category.<c>.<kind>.name` a document type, and the web app reads both through
+`/api/v1/messages`. The descriptor becomes the one source of these two names and of their descriptions. The two keys
+leave the category's `messages_*.properties`; a category definition that still carries them is refused by the validation
+with the place of the descriptor that replaces them, and the editor of a category moves them into `display` when it opens
+such a definition. The other keys of `messages_*.properties` (the names of fields, options, states and transitions) stay
+there: they are texts of the forms, not descriptors of a rail entry. The rail's texts in the release's catalogue (`lens.*`
+for the modules, `shell.group.*` for configured groups) go the same way: a module's name and description are its
+descriptor, a group's name is the group's (<<_order_and_groups>>), and the release's catalogue keeps only the texts of the
+fixed lenses and of the shell.
+
+[#_order_and_groups]
+== Order and Groups
+
+`audit-notary.yaml` holds the rail in one key, `rail`: the rail groups, each with its name per language, and the content
+elements in each, in order (the owner's decision (a) of 2026-12-08: the display attributes live on the definitions, the
+file lists only the order and the groups).
+
+[source,yaml]
+----
+rail:
+  groups:
+    - id: work
+      name: {en: Work, de: Arbeit}
+      entries: [samm, threat-models, incident-reports, isms]
+    - id: documents
+      name: {en: Documents, de: Dokumente}
+      entries: [supplier-assessment, access-review]
+----
+
+* *The fixed lenses keep fixed places*, which the configuration does not move: *Due* heads the first group, *Catalogs*
+  and *Reports* form the last group, whose title is a text of the shell, and *Settings* stands at the rail's foot.
+* *A switched-on document category that is not listed* appears at the end of the group `documents`. That group always
+  exists; its name is structure like every group's. Today's generic entry *Documents* gathers every category without a
+  lens of its own, so the default keeps a new category where users have found such categories so far, and it keeps a new
+  category out of the work of the modules until an administrator places it.
+* *A switched-on module that is not listed* appears at the end of the first group. A module is the main work of the
+  installation, and the first group is where its users look for it; a place among the document categories would hide it.
+* *An entry that is not listed is not off.* Switching off is the entry in `categories`; leaving an entry out of `rail`
+  only lets it fall to its default place, and the application's next write lists it there, so the file stays complete.
+  Switching a module or a document category on writes its entry into the default place at once.
+* *A group without a switched-on entry* is not drawn.
+* *The validation refuses* an entry that names no content element of `categories`, an entry listed twice, a group id
+  listed twice, and a group without a name in both languages.
+
+[#_the_module_registry]
+== The Module Registry
+
+The server and the web app register each module by its id. The ids are `samm`, `threat-models`, `incident-reports` and
+`isms`: the ids of `categories` and of the placement map (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]).
+`canonical-addresses.json` confirms `samm`, `threat-models` and `isms` as the first segments of today's addresses; the
+incident reports are addressed under `/incidents` today, and their segment becomes their id, `/incident-reports`, with
+the routing plan (<<_implementation_order>>). An entry of the registry holds:
+
+* the module's view in the web app;
+* the address grammar below its segment (`/samm/scope/<scope>/assessment/<ulid>`);
+* the schema of its module settings and its list of module parts, each part with the parts it relies on;
+* its section of the settings page, the module's configuration view (PLAN-17).
+
+The registry is code: it is the list of modules a release knows. A configuration that names a module the registry does
+not hold, or sets a setting or a part its module does not declare, is refused by the validation before it takes effect
+(AUN-CONF-4), never at run time: a running installation never meets a module it cannot show.
+
+== Addresses
+
+Every link and every web address has one form, `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where
+one thing lives inside another; a version stays a query, `?at=<version>` (the owner's decision (z) of 2026-12-09; the form
+is ADR-0008's,
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[One
+Form for Links and Addresses]). For example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
+`/supplier-assessment/assessment/<ulid>`. The first segment of a link is a content element, `catalogs` or `persons`; the
+first segment of a web address is that or a fixed lens. The id segment of a document is the id its specification gives
+it.
+
+* *One generic parser* reads every address. It knows no types: it splits the segments, finds the element by the first
+  one and hands the rest to it, and the element answers "not found" for a type it does not have. A module's address
+  grammar lives in its entry of the registry; a document category's is the generic one of the documents view.
+* *`canonical-addresses.json`*, shared by the web app, the login's return check and the mock, shrinks to the addresses
+  of the fixed lenses, the addresses outside the shell and the generic rule `/<element>/<type>/<id>`, with its segment
+  and query patterns.
+* *The return check of a login* (`checkReturn` in the web app, `ReturnAddresses` on the server) uses the same parser, so
+  a return address is accepted exactly when it has the canonical form. It checks the form, not the configuration.
+* *A bookmark of a module that was switched off*, or of a document category that was switched off, opens the shell's
+  answer for an unknown address, as does an element the user may not read: the answer does not tell them apart, so an
+  address reveals nothing about content the user cannot see. Once the element is on again, the bookmark works again,
+  because its id did not change.
+* *A document category is not removed by the configuration*: removing it from `categories` switches it off, and the next
+  write lists it again, marked off (ADR-0007). Its id stays taken, so no other category can take over its links.
+
+Today's addresses (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`, `/categories/{category}/{document}`)
+change with the routing plan. No installation exists yet, so no bookmark of a user breaks; the links stored in
+documents change later, with the topology epic (the owner's decision (ai) of 2026-12-09).
+
+== Rail, Phone Bar and Search
+
+`NavRail`, `BottomBar` and the command palette (`CommandPalette`) read one list: the fixed lenses, the switched-on modules
+and the switched-on document categories the user may read, in the order of `rail`.
+
+* *The rail* draws each entry with the name and the icon of its descriptor, under the name of its group. Its tooltip is
+  the kit's `Tooltip`, which PLAN-11 built: it shows the description of the descriptor, and while the rail is collapsed
+  the name above it, and the go-to keys of the entry below it. With the description it is more than the name, so it
+  describes the link (`aria-describedby`), and the link keeps its name (xref:visual-design.adoc#_tooltips[Visual Design,
+  Tooltips]). This page defines no second tooltip.
+* *The bottom bar* on the phone shows the first four entries of the same list and the rest behind *More*, so the order
+  of `rail` decides which four stand in the bar.
+* *The command palette* lists every entry of the list by its name and finds them by it; its search of documents is
+  unchanged.
+* *The go-to keys* (G, then the digit) count the same list, as they count the rail's items today
+  (xref:visual-design.adoc#_keyboard[Visual Design, Keyboard]).
+
+== Rights
+
+An entry, of a module or of a document category, is shown only to a user who may read that content element. Rights are
+granted per content element in `rights` of `audit-notary.yaml` and enforced by the application, no longer per repository
+(the owner's decision (y) of 2026-12-09;
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_rights_per_content_element[ADR-0008,
+Rights per Content Element]). The rail, the bottom bar, the command palette and the go-to keys read the same filtered
+list, so an element the user may not read has no entry in any of them, and its addresses answer as an unknown address
+does. The fixed lenses are shown to every user who is logged in, and each shows only what the user may read. Who may open
+the administration views of the modules and the document categories is PLAN-17's.
+
+== Icons
+
+The icon of a descriptor is a name of the closed icon set of the web app, `ICON_URLS` in
+`web-app/src/lib/icons/uiIcons.ts`, written with `-` for its `.` (`lens-samm` for `lens.samm`). A name outside the set is
+refused by the validation of the configuration, so no entry stands in the rail without an icon. Adding an icon to the set
+is a code change.
+
+Icons of the installation's own, SVG files shipped in the configuration area, are a deferred extension (the owner's
+decision (ah) of 2026-12-09). Before it is built, three questions need an answer:
+
+* *Cleaning the file.* An SVG file can carry script and links; the application would have to reduce it to drawing
+  elements before it serves it.
+* *The page's policy for images.* An icon served from the configuration is an image source the Content Security Policy
+  of the page must allow in `img-src` (xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]).
+* *The look.* The icons of the set follow the rules of the set (size, stroke, the forced-colours rule of `Icon`); an
+  icon of the installation would have to be checked against them.
+
+[#_implementation_order]
+== Implementation Order
+
+The plans the orchestrator stages from this concept. Each changes fewer than 100 files and is split by layer: the mock and
+the REST rows first, then the web app, the documentation and the design skill separate (the owner's rule of 2026-11-25).
+This list proposes; the orchestrator stages.
+
+. *The configuration format.* The key `rail`, the module files under `modules/`, the display block of `category.yaml` and
+  `kinds.yaml`, their validation (unknown module, setting, part or icon; a part off that another relies on; the reserved
+  segments), the defaults a module writes when it is switched on, and the mock serving all of it as configuration data
+  with the request that serves the rail's entries.
+. *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
+  lenses, modules and document categories; the module registry in the web app; the address form of decision (z) with the
+  generic parser, `canonical-addresses.json` reduced to the fixed lenses and the generic rule, and `checkReturn` and
+  `ReturnAddresses` on the same parser. The links stored in documents change later, with the topology epic (decision (ai)).
+. to 5. *The administration views*: the overview of the content elements, the frame with one configuration view per
+  module, and the view of a document category, as PLAN-17 describes and splits them. They are named here only so that the
+  order is complete.
+
+[#_open_questions]
+== Open Questions
+
+. Whether the review intervals of a threat model become a module setting of `threat-models`; no specification makes them
+  one, so they stay data of the module's document type (AUN-TM-3).
+. How a part left out is computed by the modules other than SAMM is stated with their configuration views; for SAMM it is
+  PLAN-16's.
+
+== Related
+
+* xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]
+  -- the line between code and structure, the complete configuration and its migration
+* xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] -- the placement map,
+  the address form and the rights per content element
+* xref:../adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009] -- content elements are modules or
+  document categories
+* xref:terms.adoc[Terms] -- the names of the kinds of content
+* xref:choices-and-catalogs.adoc[Choices, Catalogs and Tags] -- the display descriptor and the module catalogs
+* xref:web-app.adoc[Web App] -- the shell and the page templates
