@@ -954,7 +954,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `merge_group` run `success`) and `review-gate` reads 0 threads and 0 review-body findings, so no operator exception is
   recorded. It spent three review rounds and four loop-backs from finalize (about 53 percent of its measured tokens; lesson
   `2026-12-12-16-001`). No staged plan faces the rule now; PLAN-18, running, is the next one. (landings/PLAN-15.md, landings/PLAN-11.md)
-  - [keep: open_item — armed until the three review-body findings of #135 are read or accepted and PLAN-18's landing is read against the merged-head rule]
+  - [decided: handle-open 2026-12-14 at 70, operator word "1" — the findings were read earlier the same day (Decisions, "Review-body findings read"); re-verified at `c667312` by a read-only leaf and re-read by the orchestrator at `data-protection.adoc:209-215`, `ADR-0008:527-531`, `deployment.adoc:100-113`, `authentication.adoc:247-250`, `configuration.adoc:619-621`: of the 11 candidates of #135, #149 and #154, 9 are fixed (233aea2, c0cf02f, f1013f4) and 2 are minors that stay in the landing records (149-a, an open point ADR-0008 names itself; 154-b, the rotation procedure that `deployment.adoc` says the libraries do not give); none is a leftover under (ak). PLAN-18's landing was read against the rule (#149 merged with an unreviewed head). The merged-head rule itself is the Open Defect on `AGENTS.md` rule 6]
+  - [keep: open_item — closed; kept as a pointer until the next cleanup retires it]
 - **PLAN-07 and PLAN-08 reuse the Combobox's multiple mode** (from PLAN-04's landing, L2-1 and L3-3): the component
   announces nothing itself — the caller says the end states (the count, nobody matches), as `PersonPicker` does
   (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
