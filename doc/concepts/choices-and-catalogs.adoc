@@ -128,7 +128,9 @@ external party and the configuration's value sets were added by the search.
 |What a SAMM scope is about
 |Literal choices of the new-scope sheet: `team`, `service`, `organisation`
 |The scope schema's subject field: a reference into `team` or `service` (`x-catalog` naming both), or the value
-`organisation`
+`organisation`, which is a literal and no reference: the reference check of
+xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] applies to the two reference forms only, and
+xref:../specification/category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2] rules the literal
 |The scope list and the reports turn on what a subject is
 |SAMM: fixed by the module
 

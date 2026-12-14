@@ -175,7 +175,7 @@ operational concept:
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8]), a
   manual task of the operator until the libraries build the rotation
   (xref:deployment.adoc#_operating_duties[Deployment, Operating Duties]); an installation that keeps everything in one
-  repository has no rotation, and the earlier versions stay. The erasure dialog and the configuration page say so. What
+  repository has no rotation, and the earlier versions stay. The erasure dialog and the configuration page must say so. What
   this means, and the deadline for answering a request, is set out in
   https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc[Data Protection] (_Erasing a Person_ and _What Has to Be Done Right_).
 * *With the organisation's own source* the application erases nothing itself; once the source no longer knows the

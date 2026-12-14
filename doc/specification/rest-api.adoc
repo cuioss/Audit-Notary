@@ -275,8 +275,7 @@ entries of `team` carry the member `parent` as well (PROVISIONAL): the team refe
 (<<_form_kit_requests>>). The
 list holds the retired entries too, so that a reference to one resolves (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]);
 the form kit's `CatalogPicker` reads it for every catalog its schemas name (<<_form_kit_requests>>). `{catalog}` is one
-of the five catalogs `team`, `role`, `service`, `system`, `external`; another id answers `404 NOT_FOUND`. No order is promised
-(the web app sorts by name) and there is no cut-off. PROVISIONAL, first used by PLAN-05 (declared catalogs) and
+of the five catalogs `team`, `role`, `service`, `system`, `external`; another id answers `404 NOT_FOUND`. There is no cut-off. PROVISIONAL, first used by PLAN-05 (declared catalogs) and
 waiting for the libraries' PLAN-19 of `libraries-iteration-2` and the requirement of 2026-12-08: `{catalog}` is any
 catalog of `GET /api/v1/catalogs`; the answer gains the catalog's `descriptor` and `readOnly`, and every entry its
 display descriptor, `{"id", "name", "description", "icon", "color", "retired"}`, with `name` and `description` objects

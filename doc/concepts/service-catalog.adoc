@@ -89,6 +89,9 @@ xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Q
 . The lens *Catalogs* shows the declared catalogs
   (xref:choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags, Declared and Delivered
   Catalogs]); each is edited in a form generated from its schema, served by the application, and every user reads them.
+  A catalog a category delivers and fixes is read-only, and a module catalog the installation tailors is edited only
+  in the module's configuration view and listed read-only here with a link there
+  (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]).
 . An entry is created with its own request and changed with the last save winning; it is retired after a confirmation,
   never deleted, a retired entry is read-only, and there is no way back in the web app.
 . The effective protection needs are the maximum per dimension over the service and every service reachable through
