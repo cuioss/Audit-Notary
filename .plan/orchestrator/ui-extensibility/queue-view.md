@@ -12,9 +12,9 @@ OPERATOR CONFIRMED 2026-12-14 ("all three are running"): PLAN-03, PLAN-05 and PL
 **Phase**: orchestrating
 **Archived**: 11 rows in queue/archive/, 11 files in plans/archive/ and 4 charters in workstreams/archive/
 **Running**:
-- PLAN-03 (WS-03)
-- PLAN-05 (WS-02)
-- PLAN-20 (WS-09)
+- PLAN-03 (WS-03) — plan=plan-03-content-structure-concept
+- PLAN-05 (WS-02) — plan=plan-05-declared-catalogs
+- PLAN-20 (WS-09) — plan=plan-20-leftovers
 **Queue** (staged, in order):
 1. PLAN-06 (WS-02)
 2. PLAN-07 (WS-05)
@@ -37,4 +37,4 @@ OPERATOR CONFIRMED 2026-12-14 ("all three are running"): PLAN-03, PLAN-05 and PL
 | 7 | PLAN-17 | WS-03 | staged | doc/UseCases.adoc; doc/concepts/web-app.adoc; doc/resources/diagrams/; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/06-incidents.adoc; doc/use-cases/09-categories.adoc; doc/use-cases/10-operations.adoc; web-app/src/lib/forms/SchemaForm.test.ts; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties | plan-marshall |
 | 8 | PLAN-19 | WS-08 | staged | doc/concepts/category-incident-reports.adoc; doc/specification/category-incident-reports.adoc; doc/specification/rest-api.adoc; web-app/src/lib/views/incidents/ReportPreview.svelte; web-app/src/lib/views/incidents/sheet.test.ts; web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties; web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties; web-e2e/tests/incidents.spec.js; web-mock/README.adoc; web-mock/src/main/java/de/cuioss/notary/audit/mock/; web-mock/src/main/resources/scenarios/data/; web-mock/src/test/java/de/cuioss/notary/audit/mock/ | plan-marshall |
 | 9 | PLAN-20 | WS-09 | running | doc/concepts/choices-and-catalogs.adoc; doc/concepts/terms.adoc; doc/concepts/visual-design.adoc; doc/development/README.adoc; web-app/README.adoc; web-app/scripts/dev-server.sh; web-app/scripts/dev-server.test.sh; web-app/src/lib/components/Tooltip.svelte; web-app/src/lib/components/shortcuts.test.ts; web-app/src/lib/components/shortcuts.ts; web-app/src/lib/forms/DataTable.svelte; web-app/src/lib/forms/TableField.svelte; web-app/src/lib/forms/schema.ts; web-app/src/lib/forms/table.test.ts; web-app/src/lib/views/samm/sheets.test.ts; web-e2e/README.adoc | plan-marshall |
-| 10 | PLAN-21 | WS-10 | staged | doc/concepts/application-architecture.adoc; doc/concepts/deployment.adoc; doc/concepts/visual-design.adoc; doc/concepts/web-app.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/use-cases/09-categories.adoc | plan-marshall |
+| 10 | PLAN-21 | WS-10 | staged | doc/concepts/application-architecture.adoc; doc/concepts/deployment.adoc; doc/concepts/visual-design.adoc; doc/concepts/web-app.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc | plan-marshall |

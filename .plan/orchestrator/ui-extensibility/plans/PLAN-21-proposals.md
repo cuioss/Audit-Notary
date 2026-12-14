@@ -79,6 +79,9 @@ word; it is not carried here.
 6. The add act of a schema table: one wording for all, or a name per table (operator question, asked at the outline). The three pages that state "every table has the same Add row act" (doc/concepts/web-app.adoc:533, doc/concepts/visual-design.adoc:934 and doc/specification/rest-api.adoc:8644) state the decision the operator takes. Today TableField.svelte passes neither addLabel nor rowName to DataTable, so several tables on one page read alike, and the edit and remove acts read "Edit row N" and "Remove row N". The wording is the operator's; the outline asks it and the three pages record the answer. A name per table is a change of the view and is staged as a plan of its own on the operator's word; this deliverable changes pages only.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+7. The limit of each presence check, one sentence each (proposal C10 of the message `data-contracts-ingestion-2026-12-14-001`, placed here because the plan it named, PLAN-14, has shipped; a design proposal, not a defect, under the standing rule for proposals). Three checks prove presence and nothing more: "both languages hold the same keys" (`doc/specification/web-app.adoc:529`, read at `2bcc778`), the code `MESSAGES_MISSING` (`rest-api.adoc:5726`) and the code `FILE_NOT_FOUND` for `web.information-text` (`rest-api.adoc:6303`; the information text is the one the directory form shows, GDPR Art. 13, `directory.adoc:56`). The deliverable adds to each place one sentence that says a green check proves that the key or the file is present, not that the translation or the legal text is adequate. The wording of the three sentences is asked at the outline and the pages record it; no code changes.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: documenter
 
 ## Standing Constraints
 
@@ -118,7 +121,7 @@ word; it is not carried here.
 - The deployment page documents the CI recipe for `--validate-config`, and the question "recommended or required" is answered
   by the owner in the page or stated as open with the owner named.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The three pages state one and the same rule for the add act of a schema table, the one the operator named at the outline (one wording for every table, or the label of each table named); no page keeps the sentence "every table has the same Add row act" when the operator named a label per table; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The three pages state one and the same rule for the add act of a schema table, the one the operator named at the outline (one wording for every table, or the label of each table named); no page keeps the sentence "every table has the same Add row act" when the operator named a label per table; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages; Each of the three places states in one sentence that its check proves presence only and not the adequacy of a translation or of a legal text; no page claims, for a green presence check, that the text is correct; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages.
 
 ## Claim Labels
 
@@ -165,6 +168,7 @@ word; it is not carried here.
 - OBSERVED: `doc/concepts/application-architecture.adoc` [append]
 - OBSERVED: `doc/concepts/web-app.adoc` [append]
 - OBSERVED: `doc/concepts/visual-design.adoc` [append]
+- OBSERVED: `doc/specification/web-app.adoc` [append]
 
 ## Dependencies and Sequencing
 

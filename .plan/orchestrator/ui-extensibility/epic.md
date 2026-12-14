@@ -734,6 +734,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 - 2026-12-14 — **PLAN-15's missing label key placed in PLAN-17 (operator word "1" at `handle-open`).** Re-read: `messages_en.properties:2338-2341` and `messages_de.properties:2337-2340` hold the keys `categories`, `.help`, `.id` and `.exclude-kinds` of `category.configuration.audit-notary.field.categories` and no `.off`; `forms/texts.ts:4` shows a property without a key by its raw name. PLAN-17 moves the category switches into its own view (they are rows of the `categories` list in the schema form of `/settings/configuration`), so the label belongs with it. Appended as deliverable 6 of PLAN-17 (6 of 8): the key in both languages and a test that every property of the schema of `audit-notary.yaml` has a label in both. `lint-done-whens` 0 findings. `corpus append-deliverable` reports `overlap_prompt_required: true` (7.0 shared against the running plans, through the two message files and `rest-api.adoc`): it matters at PLAN-17's emit, not now, because PLAN-17 waits for PLAN-03 and PLAN-16. The three wording points of the same Watch (path scope of an administrator's commit, "written completely", the bare word *category*) stay with PLAN-02 and PLAN-03, which rewrite those pages.
 
+- 2026-12-14 — **PLAN-14's owner decisions answered (operator word "1" at `handle-open`: confirm the key and the rule, drop the screenshots).** Re-read in the body of #155: (1) the key is `content-language` and its default is `en`: confirmed, no rename; (2) the rule in `category-samm.adoc` that a model version with no variant in the content language shows its official original: confirmed; (3) the eight screenshots in the plan's scratch worktree are not committed and not attached (the PR is merged). Consequence for the open major of the landing (L2-1): the fallback is the rule for a model version without a variant, and the refusal of a configured language that no model version supports stays a separate rule, owned by the configuration-format implementation plan cut from PLAN-03 (not staged); the Watch on the key's validation is unchanged. The doubtful German translations ("anlassbezogen" for ad-hoc, "Datenschutz", the English terms kept inside German sentences) are not answered and stay with the operator.
+
+- 2026-12-14 — **Proposal C10 (the limit of each presence check) placed in PLAN-21 (`handle-open`, decided by the orchestrator at 85, above the threshold 70, under the standing rule for proposals).** The plan C10 named, PLAN-14, has shipped (#155), so the mailbox finding it waited for has no recipient. Re-read this run: "both languages hold the same keys" is at `web-app.adoc:529` (the message cites :530), `MESSAGES_MISSING` at `rest-api.adoc:5726`, `FILE_NOT_FOUND` for `web.information-text` at `rest-api.adoc:6303`, the information text at `directory.adoc:56`. A design proposal that is not a defect goes to PLAN-21: deliverable 7 (7 of 8), documents only, `web-app.adoc` and `rest-api.adoc` (both already declared); `lint-done-whens` 0 findings; the wording of the three sentences is asked at PLAN-21's outline. `overlap_prompt_required: true` is reported against the running plans through the two pages and matters at PLAN-21's emit, which follows PLAN-03 and PLAN-17.
+
+- 2026-12-14 — **The library's keyword name: a finding to running PLAN-05 (operator word "1" at `handle-open`).** Read at `origin/main` of `git-document-repository`: its PLAN-18, PLAN-22 and PLAN-03 are archived; PLAN-19 (R2 to R5), PLAN-20 (R1), PLAN-23 and PLAN-24 (R6, R7) are staged, so the Watches on the library's contract and on R6 and R7 stay armed and the REST rows stay `PROVISIONAL`. The library's epic records that PLAN-20 asks its owner for the keyword name and that the reply to this epic was not sent; this epic writes `x-catalog` (`choices-and-catalogs.adoc:30,130,282`). PLAN-05's spec carries no step for the re-check the Watch asked for at its outline, so a mailbox finding went to `plan-05-declared-catalogs` (`inbox/to/plan-05-declared-catalogs/ui-extensibility-001.md`): keep `x-catalog` as the working name, mark the places that depend on the answer, and name the open point in the landing. Bookkeeping found on the way: the three running rows had no `plan_marshall_plan_id`, so the first write routed to the epic queue (`target_not_in_queue`); the ids `plan-03-content-structure-concept`, `plan-05-declared-catalogs` and `plan-20-leftovers` are stamped and the stray queued copy is archived.
+
 ## Open Defects
 
 - **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
@@ -889,7 +895,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   its PLAN-18, PLAN-22, PLAN-03, PLAN-19, PLAN-20, PLAN-23, PLAN-24; each landing is reported by a further message. Until
   then the REST rows stay `PROVISIONAL`. Re-check the keyword name at PLAN-05's outline: a name other than `x-catalog`
   changes every spec of this epic that uses it.
-  - [keep: open_item — those plan ids are libraries-iteration-2's; armed until the library lands them]
+  - [decided: handle-open 2026-12-14 at 70, operator word "1" — a finding on the keyword name went to PLAN-05's mailbox; library PLAN-19, 20, 23, 24 staged at `origin/main` (see Decisions, "The library's keyword name")]
+  - [keep: open_item — those plan ids are libraries-iteration-2's; armed until the library lands PLAN-19 and PLAN-20 and answers the keyword name]
 - **Library requirements R6 and R7** (decisions (x), (z)), sent to `libraries-iteration-2` on 2026-12-09: path-scoped
   allowed signers; the REST-style link grammar with logical aliases mapped to a repository and a path. PLAN-18 marks
   the parts that depend on them; re-check at PLAN-18's outline and before the topology epic is staged.
@@ -904,12 +911,14 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   across a rollover, what the retention listing returns); the library deletes nothing. The rotation note is the third
   ADR of the library's PLAN-18 (decision D15). R7 reaches code last. PLAN-18 of this epic keeps marking the dependent
   parts as open; its rollover ADR waits on the first deliverable of the library's PLAN-24.
+  - [decided: handle-open 2026-12-14 at 70, 90% > 70 — kept open with a positive account: libraries-iteration-2's PLAN-23 and PLAN-24 are `staged` at its `origin/main` (queue rows read)]
   - [keep: open_item — PLAN-23 and PLAN-24 are libraries-iteration-2's; armed until the library lands them]
 - **The German SAMM translation's quality** — the owner reads the glossary and samples of PLAN-14's file in its pull
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing. (history.md:424-426)
   - [update 2026-12-14: PLAN-14 shipped (#155); the landing lists three owner decisions in the PR body: the `content-language` key and its default `en`, the rule that a model version with no variant in the content language shows its official original, and the doubtful German translations. None is answered in the ledger yet; the operator reads the PR body]
-  - [keep: open_item — PLAN-14 is terminal, but the three owner decisions in its PR body (the content-language key and default `en`, the no-variant rule, the doubtful German translations) are unanswered]
+  - [decided: handle-open 2026-12-14 at 70, operator word "1" — the key `content-language` with default `en` and the no-variant rule (official original) are confirmed, the screenshots are dropped (see Decisions, "PLAN-14's owner decisions answered")]
+  - [keep: open_item — only the reading of the doubtful German translations is open; the owner reads the glossary and samples of `samm-model-v2.2.0.de.json`]
 - **The content-language key's validation is not built** (PLAN-14's landing, L2-1, major; landings/PLAN-14.md): the Done-when "a language without a
   model variant is refused" was not delivered. `configuration.adoc:277-278` says so itself ("The rule on `content-language` is not built yet"), and the
   only guard is a static enum `[en, de]` in the mock's schema fixtures, kept in line with the model files by a test (`rest-api.adoc:6122-6126` says a
@@ -1126,7 +1135,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   format, not staged; "recommended or required" is the owner's). Nothing else in the message is checked here.
   - [decided: handle-open 2026-12-14 at 70, 90% > 70 — the one defect is placed (PLAN-03 deliverable 5, spec re-read); the ten proposals stay with the operator, who may fold them while PLAN-03 is unlaunched]
   - [decided: handle-open 2026-12-14, the operator worded a separate collection plan — C1 to C9 are placed in **PLAN-21** (staged, WS-10, 5 deliverables; follows PLAN-03 and PLAN-17), not in PLAN-03; C10 stays PLAN-14's mailbox finding, not yet sent. PLAN-03 launches as staged. See Decisions 2026-12-14 PLAN-21]
-  - [keep: open_item — armed until PLAN-21 lands; C10 waits for the operator's word to go to PLAN-14's mailbox]
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — C10 is placed in **PLAN-21** deliverable 7 (PLAN-14 shipped, so no mailbox; see Decisions, "Proposal C10 ... placed in PLAN-21")]
+  - [keep: open_item — armed until PLAN-21 lands; C1 to C10 are all placed]
 > ↪ Archived to history.md § "Catalog repository (closed question)" — settled by decisions (o) and (y); ADR-0008 (PLAN-18, #149) writes the placement.
 
 <!-- condensed: history.md -->
