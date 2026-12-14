@@ -57,10 +57,11 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
    catalogs.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+6. The register shows the data-classes of a service as references, as AUN-DIR-5 and the service catalog state them (residue of PLAN-02's landing, layer 3 major, re-read at f1013f4)
 
 ## Standing Constraints
 
-- **Re-grounded 2026-12-13 at `e44322c` (cleanup, after PLAN-18):** two things the pages now say that this plan must not lock in. The edit right of the catalogs still reads `right.repository === 'directory'` (`catalogs.ts:20,41`), which the pages call the right of the bootstrap and the mock; it becomes `administer-catalogs` on the element `catalogs` once ADR-0008 is built (`rest-api.adoc:6190-6196`, `directory.adoc:104-105`), so keep the check as it is and do not hard-code the repository name anew. The reference form `catalogs/<catalog>/<id>` is written in AUN-DP-2 (`data-protection.adoc:64-84`) and depends on library R7; the interim form stays `<catalog>:<id>`.
+- **Re-grounded 2026-12-13 at `e44322c` (cleanup, after PLAN-18):** two things the pages now say that this plan must not lock in. The edit right of the catalogs still reads `right.repository === 'directory'` (`catalogs.ts:20,41`), which the pages call the right of the bootstrap and the mock; it becomes `administer-catalogs` on the element `catalogs` once ADR-0008 is built (`rest-api.adoc:6190-6196`, `directory.adoc:104-105`), so keep the check as it is and do not hard-code the repository name anew. The reference form `catalogs/<catalog>/<id>` is written in AUN-DP-2 (`data-protection.adoc:64-84`) and waits for library R7; the interim form stays `<catalog>:<id>`.
 - **PLAN-02's concept is the authority.** Where this spec and the merged concept differ, the concept wins and the
   pull request names the difference.
 - **Design skill first** (`/audit-notary-design` with its lenses) before any `.svelte` edit; the screenshot critique
@@ -86,7 +87,7 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
 - The tests of deliverable 4 pass at the head; the new behaviour's tests fail at the plan's base.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
   end-to-end subset passes; the sweeps are left to CI after the merge, and the pull request says so.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; AUN-DIR-5 (directory.adoc:152) and doc/concepts/service-catalog.adoc:45 state the data-classes of a service as a list of data-class:<id> references with no free text, while the register of rest-api.adoc shows the schema of the service as an array of free strings with maxLength 60 (:2054) and the example value ["personal", "payment"] (:2111), and the mock files hold the same free strings; after the plan the register's schema block, its example, catalog-schema-service.json and catalog-service-entries.json all carry data-class:<id> references, and a search of rest-api.adoc for the string "data-classes": ["personal" finds no match; the mock test that compares the register's schema block with the mock file stays green, and the register says which catalog the reference must belong to
 
 ## Claim Labels
 
@@ -127,6 +128,8 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
 - OBSERVED: `doc/specification/rest-api.adoc`
 - OBSERVED: `doc/concepts/visual-design.adoc`
 - OBSERVED: `web-app/README.adoc`
+- OBSERVED: `web-mock/src/main/resources/scenarios/data/catalog-schema-service.json`
+- OBSERVED: `web-mock/src/main/resources/scenarios/data/catalog-service-entries.json`
 
 ## Dependencies and Sequencing
 

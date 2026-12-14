@@ -56,6 +56,7 @@ It starts with two items, each re-read at `c0cf02f` (main after #149):
 4. Three statements about the keyboard are wrong: the Tooltip focus rule for a dialog opened by a key, and the reserved Alt keys
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+5. False citations PLAN-02 left behind: two rule numbers in code comments, one source, one definition (residue of PLAN-02's landing, layer 3, re-read at f1013f4)
 
 ## Standing Constraints
 
@@ -84,7 +85,7 @@ It starts with two items, each re-read at `c0cf02f` (main after #149):
 - `web-e2e/README.adoc` and `doc/development/README.adoc` give the same counts for the default target, the sweep target
   and the total, each dated and with its command, or one of them gives none and links to the other.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; A unit test presses G and then 1 with the focus inside the practice sheet and asserts that the go-to-lens act ran and that no answer changed; the test fails at ab45d15, where the sheet's own listener answers the question and the registry then drops the completing key (shortcuts.ts:571-577 and :583-584). A digit pressed alone in the practice sheet answers the question in focus as before, and G then 5 goes to its lens as before; both arms hold at the head after the change; web-app/README.adoc:210 and the Tooltip.svelte comment at :63-66 say that a dialog opened by a key shows the tooltip of its first act and that its first Escape dismisses the tooltip, as keyboard.spec.js:34-44 pins, and that only a dialog opened by a click or a tap shows none; doc/concepts/visual-design.adoc:793 lists Alt+ArrowLeft, Alt+ArrowRight and Alt+Home, the three that shortcuts.ts:97-99 reserves; the three places are re-read and give one rule.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; A unit test presses G and then 1 with the focus inside the practice sheet and asserts that the go-to-lens act ran and that no answer changed; the test fails at ab45d15, where the sheet's own listener answers the question and the registry then drops the completing key (shortcuts.ts:571-577 and :583-584). A digit pressed alone in the practice sheet answers the question in focus as before, and G then 5 goes to its lens as before; both arms hold at the head after the change; web-app/README.adoc:210 and the Tooltip.svelte comment at :63-66 say that a dialog opened by a key shows the tooltip of its first act and that its first Escape dismisses the tooltip, as keyboard.spec.js:34-44 pins, and that only a dialog opened by a click or a tap shows none; doc/concepts/visual-design.adoc:793 lists Alt+ArrowLeft, Alt+ArrowRight and Alt+Home, the three that shortcuts.ts:97-99 reserves; the three places are re-read and give one rule; the table of AUN-WEB-4, Choosing the Component (web-app.adoc:214-219) now numbers the array rule 13 and the plain-data rule 14 after PLAN-02 inserted rule 2, while schema.ts:276 and :303 cite rule 13 for plain data and tables, and table.test.ts:79, TableField.svelte:14 and DataTable.svelte:19 cite rule 12 for the DataTable; after the plan each comment cites the number of the row it describes, checked by reading the row the comment names; doc/concepts/terms.adoc:128 lists the targets of a tag catalog as the concept and AUN-DIR-4 do (persons and documents) or says that catalog entries are the library's target and not the application's; choices-and-catalogs.adoc:368-370 attributes the sentence 'a name the application maps to its own icon set' to the library concept directory-and-catalogs.adoc, because GDR-DIR-10 in git-directory.adoc does not contain it
 
 ## Claim Labels
 
@@ -113,6 +114,12 @@ It starts with two items, each re-read at `c0cf02f` (main after #149):
 - OBSERVED: `web-app/README.adoc`
 - OBSERVED: `web-app/src/lib/components/Tooltip.svelte`
 - OBSERVED: `doc/concepts/visual-design.adoc`
+- OBSERVED: `web-app/src/lib/forms/schema.ts`
+- OBSERVED: `web-app/src/lib/forms/table.test.ts`
+- OBSERVED: `web-app/src/lib/forms/TableField.svelte`
+- OBSERVED: `web-app/src/lib/forms/DataTable.svelte`
+- OBSERVED: `doc/concepts/terms.adoc`
+- OBSERVED: `doc/concepts/choices-and-catalogs.adoc`
 
 ## Dependencies and Sequencing
 
