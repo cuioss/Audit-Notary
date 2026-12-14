@@ -796,8 +796,9 @@ it.
 
 * No binding takes a combination the browser or the operating system keeps for itself. The registry refuses one at
   declaration, from a constant list: with Cmd/Ctrl the keys N, Shift+N, T, Shift+T, W, Shift+W, Tab, Shift+Tab, the digits
-  1 to 9, L, F, G, P, R, D, H, J, O, U and the zoom keys (`+`, `-`, `0`); Alt+F4, Alt with the arrow keys and Alt+Home; on macOS Cmd+M,
-  Cmd+H, Cmd+Q, Cmd+Tab, Cmd+Space and Cmd with `[` or `]`. They were read at the keyboard shortcuts of Chrome
+  1 to 9, L, F, G, P, R, D, H, J, O, U and the zoom keys (`+`, `-`, `0`); Alt+F4, Alt+ArrowLeft, Alt+ArrowRight and
+  Alt+Home (Alt+ArrowUp and Alt+ArrowDown are not reserved); on macOS Cmd+M, Cmd+H, Cmd+Q, Cmd+Tab, Cmd+Space and Cmd
+  with `[` or `]`. They were read at the keyboard shortcuts of Chrome
   (link:https://support.google.com/chrome/answer/157179[Chrome keyboard shortcuts], Windows, Linux and Mac) and of macOS
   (link:https://support.apple.com/en-us/102650[Mac keyboard shortcuts]). Cmd/Ctrl+K and Cmd/Ctrl+S are browser shortcuts
   too (search from anywhere, save the page, the same Chrome page); the web app takes these two over on purpose, the first
