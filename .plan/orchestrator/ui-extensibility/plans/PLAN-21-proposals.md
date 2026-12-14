@@ -125,25 +125,35 @@ word; it is not carried here.
 - OBSERVED: `doc/specification/configuration.adoc:146` says a switched-off category stays in the list, marked `off: true`, and
   `doc/use-cases/09-categories.adoc:404` says anything not listed is off (the contradiction is PLAN-03's deliverable 5) —
   read at `c5a2e85`.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:146 off:true; 09-categories.adoc:404 (leaf read at 2bcc778)
 - OBSERVED: `configuration.adoc:199` says the schema requires no key but `application-version`, and `:271` lists a scalar
   setting missing from a configuration the application wrote as a validation rule — read at `c5a2e85`.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:199 and :271 (leaf read at 2bcc778)
 - OBSERVED: `configuration.adoc:631` says a change takes effect with the administrator's own save and needs no second
   approval; `:676` says the configuration area's path holds exactly three entries — read at `c5a2e85`.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:631 and :676 (leaf read at 2bcc778)
 - OBSERVED: `doc/use-cases/09-categories.adoc:365` holds the open point "Schema evolution" and `:379` the provisional
   decision "confirmed, not blocked" — read at `c5a2e85`.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:365 Schema evolution, :379 decided provisionally (leaf read at 2bcc778)
 - OBSERVED: the category codes carry `severity` `error` and `warning` in `doc/specification/rest-api.adoc` (the example at
   `:5723-5726`) — read at `c5a2e85`; whether a configuration code carries a warning anywhere is HYPOTHESIS: confirm or
   refute at `doc/specification/rest-api.adoc` § the configuration codes (verify-at-outline).
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:5723-5726 severity error, warning at :5728 (just past the cited :5726); the HYPOTHESIS part is refuted: codes table :6270-6323 has no severity and no warning (leaf read at 2bcc778)
 - OBSERVED: the offline check is offered "for example in the CI of the Git server" at
   `doc/concepts/application-architecture.adoc:192` and `doc/use-cases/09-categories.adoc:143` — read at `c5a2e85`.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: application-architecture.adoc:192; 09-categories.adoc:143-144 (leaf read at 2bcc778)
 - OBSERVED: `doc/specification/architecture-and-modules.adoc:310` is the anchor `AUN-GEN-5` — read at `c5a2e85`.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: architecture-and-modules.adoc:310 [#AUN-GEN-5] (leaf read at 2bcc778)
 - HYPOTHESIS: no `*.schema.json` exists outside `node_modules` — confirm or refute with a search of the repository
   (verify-at-outline; the ingestion message states it at `f1013f4`).
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: git ls-tree origin/main: no *.schema.json anywhere (leaf read at 2bcc778)
 - HYPOTHESIS: the proposals and their "built today" statements of the ingestion message hold beyond the lines re-read above
   — confirm or refute at the archived message `inbox/archive/data-contracts-ingestion-2026-12-14/` in the ledger, line by line
   at the outline (verify-at-outline).
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: archived message exists (167 lines); the built-today statements hold with lines shifted +12..+17 (leaf read at 2bcc778)
 - Verify-first clause: the line numbers of the configuration page moved by about 15 lines between `f1013f4` and `c5a2e85`
   (#155); every line cited here is re-read at the outline against the head it starts from.
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: shift confirmed: no second approval :617 to :631, off:true :129-136 to :146, :186-188 to :199, :257-261 to :271 (leaf read at 2bcc778)
 
 ## Expected Surface
 

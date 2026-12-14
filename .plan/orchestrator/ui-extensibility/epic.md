@@ -67,21 +67,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   PLAN-08 once PLAN-03's configuration-format plan has landed.
 - **PLAN-01** dialog save key — independent of every other plan; the step-up dialog does not take the key (decision
   (q)).
-- **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
-  catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
-  Deliverable 5 (2026-12-13, decision (ak)): the erasure-and-history contradiction and three false claims left by
-  PLAN-18 (landings/PLAN-18.md, L3-3 to L3-6); 5 deliverables. **Shipped 2026-12-14 as #154** (landings/PLAN-02.md); the concept
-  `choices-and-catalogs.adoc` is on `main`, so PLAN-03 is no longer blocked on it.
-- **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
-  names and its line between code and structure (decisions (i), (j)). **Shipped 2026-12-11 as #135** (`233aea2`,
-  ADR-0007 and `terms.adoc`; landings/PLAN-15.md).
-- **PLAN-18** repository placement (decisions (o), (x), (y), (z)) — documents only, ADR: the placement map (each
-  content element to a repository and a path, two repositories by default, the administrator decides), rights per
-  content element, path-scoped human signers, the REST-style form of links and addresses; right after PLAN-15, before
-  PLAN-02 and PLAN-03. Building it is a later epic. **Shipped 2026-12-13 as #149** (`c0cf02f`, ADR-0008 and ten amended
-  pages, merged on the operator's ruling without a CodeRabbit review of the merged head; landings/PLAN-18.md): its
-  three-layer read left two majors in the amended pages (PLAN-02 and PLAN-03 carry them) and one in the use-case
-  pages (PLAN-17).
+- PLAN-02 (concept choices-and-catalogs.adoc, 5 deliverables) shipped 2026-12-14 as #154 and is on main; PLAN-03 is no longer blocked on it. Its false citations are placed in PLAN-20 deliverable 5. (history.md:519-523)
+- PLAN-15 (code and structure, and the names) shipped 2026-12-11 as #135 (233aea2) with ADR-0007 and terms.adoc; PLAN-02 and PLAN-03 build on its names and its line between code and structure. (history.md:524-526)
+- PLAN-18 (repository placement, ADR-0008, ten amended pages) shipped 2026-12-13 as #149 (c0cf02f) without a CodeRabbit review of the merged head; its majors are carried by PLAN-02, PLAN-03 and PLAN-17. (history.md:527-533)
 - **PLAN-03** concept "configurable content: modules and document categories" (decision (h)) — documents only, after PLAN-02 and PLAN-18 (shared descriptor, shared files
   `doc/concepts/web-app.adoc`, `doc/specification/web-app.adoc`, `doc/specification/rest-api.adoc`); the administration
   views are split off to PLAN-17 (decision (r)). Deliverable 4 (2026-12-13, decision (ak)): the remote-change refusal of
@@ -91,9 +79,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   PLAN-14); the Watch "Proposals for the configuration-format concepts" waits for the operator's word. Its
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
-- **PLAN-04** combobox and person picker — independent of the concepts; PLAN-07 and PLAN-08 reuse its combobox.
-  Shipped (#133, `fe2d086`, 2026-12-11); its declared surface left out `Dialog.svelte`, `PersonsView.svelte` and about
-  a dozen test and README files, so the gate under-counted its overlap with PLAN-09 and PLAN-13 (landings/PLAN-04.md, L1-2).
+- PLAN-04 (combobox and person picker) shipped as #133 (fe2d086) on 2026-12-11; PLAN-07 and PLAN-08 reuse its combobox; its undeclared surface under-counted the overlap with PLAN-09 and PLAN-13. (history.md:543-545)
 - **PLAN-06** waits for PLAN-03 and its configuration-format plan as well (decision (v)): module catalogs and value
   labels are part of a module's complete configuration; its labels come from the configuration, never a message file.
 - **PLAN-05 to PLAN-08** — the implementation chain of WS-02 and WS-05, against the mock (mock first, then UI, per the
@@ -101,23 +87,10 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   service catalog's `data-classes` as `data-class:<id>` references in the register and in the two mock files, as AUN-DIR-5 states
   them (landings/PLAN-02.md, L3-1); 6 deliverables.
 - **PLAN-09, PLAN-10** (WS-06 defects) — test first; independent of everything else, may start at once.
-- **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
-  Shipped (#143, `07ad3f4`, 2026-12-12); its declared surface named `TopBar.svelte`, which it did not touch, and left out
-  `IconButton.svelte`, `display.test.ts`, `figures.ts` and its test, `SammReleaseView.svelte`, `DueView.svelte` and
-  `configuration.spec.js` (27 files in the diff), so its footprint was wider than its claim on the kit (landings/PLAN-11.md).
-- **PLAN-12** keyboard shortcuts — after PLAN-01 (builds on the save key). **Shipped 2026-12-13 as #150** (`ab45d15`, 52
-  files, the registry `shortcuts.ts`, the help, deliverable 8 the Tooltip fix; landings/PLAN-12.md): its three-layer read left one
-  major (G then 1 to 4 changes an answer on the practice sheet) and two false claims, all three placed into PLAN-20.
-- **PLAN-13** user name links the profile — small, independent; shares `TopBar.svelte` with PLAN-11 and PLAN-12.
-  Shipped (#137, `31b463b`, 2026-12-11); its declared surface left out `Avatar.svelte`, `AppShell.svelte`,
-  `+layout.svelte` and five test and mapping files, so the gate under-counted its overlap with PLAN-11 and PLAN-12
-  (landings/PLAN-13.md, L2-1). PLAN-11 declares `TopBar.svelte` and now rebases over the changed top bar and the
-  changed `Avatar`; PLAN-12 does not declare `TopBar.svelte` (its overlap note "PLAN-13 (the top bar)" is historical),
-  so PLAN-11 and PLAN-12 overlap on `components.test.ts`, the docs, the design skill and the messages, not on the top bar.
-- **PLAN-14** SAMM model in German, shown in the installation's content language (decision (l)) — after PLAN-15
-  (the terms and the rule for binding texts); an own translation (owner, 2026-12-08), verified with the browser; it
-  puts the content-language key into the specification and the mock's fixtures and does not build the migration
-  (decision (u)). **SHIPPED 2026-12-14 as #155 (`474f628`)**, `landings/PLAN-14.md`: 85 files; the refusal of a language with no variant is NOT built (the Watch "The content-language key's validation"); PLAN-19 and PLAN-05 are no longer held by it.
+- PLAN-11 (tooltip and the seal) shipped as #143 (07ad3f4) on 2026-12-12 with 27 files, wider than its declared kit claim, which had left out IconButton, display.test.ts and others. (history.md:553-556)
+- PLAN-12 (keyboard shortcuts, registry shortcuts.ts) shipped 2026-12-13 as #150 (ab45d15, 52 files); its keyboard major and two false claims are placed in PLAN-20. (history.md:557-559)
+- PLAN-13 (user name links the profile) shipped as #137 (31b463b) on 2026-12-11; its declared surface omitted Avatar, AppShell and layout files, so PLAN-11 rebased over the changed top bar. (history.md:560-565)
+- PLAN-14 (SAMM model in German, content language) shipped 2026-12-14 as #155 (474f628, 85 files); the refusal of a language without variant is not built (see the Watch on the content-language key's validation). (history.md:566-569)
 - **PLAN-16** SAMM tailoring concept (decision (k)) — documents only, after PLAN-03 (the module-settings format); the
   tailoring is live and per installation (decision (s)); its implementation plans are cut once the owner has reviewed
   it.
@@ -934,6 +907,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   request; an official German translation appearing upstream (an `i18n-DE` repository) replaces it — at PLAN-14's
   outline and landing. (history.md:424-426)
   - [update 2026-12-14: PLAN-14 shipped (#155); the landing lists three owner decisions in the PR body: the `content-language` key and its default `en`, the rule that a model version with no variant in the content language shows its official original, and the doubtful German translations. None is answered in the ledger yet; the operator reads the PR body]
+  - [keep: open_item — PLAN-14 is terminal, but the three owner decisions in its PR body (the content-language key and default `en`, the no-variant rule, the doubtful German translations) are unanswered]
 - **The content-language key's validation is not built** (PLAN-14's landing, L2-1, major; landings/PLAN-14.md): the Done-when "a language without a
   model variant is refused" was not delivered. `configuration.adoc:277-278` says so itself ("The rule on `content-language` is not built yet"), and the
   only guard is a static enum `[en, de]` in the mock's schema fixtures, kept in line with the model files by a test (`rest-api.adoc:6122-6126` says a
@@ -1033,16 +1007,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (landings/PLAN-04.md)
   - [decided: handle-open 2026-12-14 at 70, 85% > 70 — already folded into PLAN-07 (spec carries `personName`); `services.ts:181-182` unchanged; open until PLAN-07 lands]
   - [keep: open_item — folded into PLAN-07's spec; closes when PLAN-07 ships]
-- **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
-  `Dialog.svelte:182-189` and `AppShell.svelte:64-75` (re-read 2026-12-11: same, lines moved) and matches `event.key` only (a non-Latin layout is not
-  covered, not shown by reading). PLAN-12's registry takes the key over; check at its outline that it keeps one
-  predicate and decides key against code. **Folded 2026-12-11 into PLAN-12's spec** (deliverable 2: one predicate in the
-  registry, key against code decided and said; deliverable 5: the keyboard test gaps of PLAN-01's landing — Return in a
-  text area, `isComposing`, the save key in a removal question — and PLAN-13's layout hand-over test).
-  (landings/PLAN-01.md)
-  **Closed 2026-12-13 [decided: handle-open 2026-12-14, 97% > 90, retired on a positive account — #150 `ab45d15`, symbol `SAVE_KEY` at `shortcuts.ts:175`, bound at `:192` and `:194`, re-read this run]:** PLAN-12 shipped as #150 and kept one predicate (`SAVE_KEY`, `shortcuts.ts:175`; the two older predicates are
-  gone, key against code decided in the registry; landings/PLAN-12.md). The two layer-3 minors of that landing about
-  `StageTabs` and Cmd/Ctrl+S on sheets without a save act stay in the landing record.
+> ↪ Archived to history.md § "Watches" — PLAN-12 shipped as #150 (ab45d15) and kept one save-key predicate, SAVE_KEY at shortcuts.ts:175, deciding key against code; two layer-3 minors (StageTabs, Cmd/Ctrl+S) stay in landings/PLAN-12.md (history.md:1485-1494).
 - **PLAN-09's two minors worth a word** (from PLAN-09's landing, L3-1 and L3-5): `web-mock/README.adoc:2656-2663` says an
   origin "that has no key is drafted from the answers, not answered `422 REQUIRED`", while a blank origin (`?origin=`)
   has no key either and does answer `422 REQUIRED` (`README.adoc:2294`) — the one CodeRabbit comment the lane left
@@ -1134,11 +1099,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `web-app/scripts/dev-server.test.sh` and `web-mock/scripts/start-menu.test.sh` run by hand ('Run by hand (no CI job runs it)'); the glue of `web-mock/start.sh` is covered by no test but the `-s` path every end-to-end run uses. Decision (2026-12-08): NO CI step now (a job in `e2e-sweeps.yml` is a post-merge signal, `maven.yml` is the pull-request workflow; a first Linux run may be red for `lsof`, `ps` or PID 1 reasons). What would change it: the scripts change again, or the operator wants the check and accepts the first red run.
   - [decided: handle-open 2026-12-14 at 70, 85% > 70 — keep: `dev-server.test.sh:15` says no CI job runs it and no workflow names either test]
   - [keep: open_item — owner of the choice: the operator]
-- **Carried over 2026-12-13 from `quality-improvements`: Operator questions open at the close of the closed epic** (inbox `quality-improvements-017.md`, verbatim in the
-  archived message `inbox/archive/quality-improvements/quality-improvements-017.md`; absorbed as `observed`; the dispositions of the closed epic stand):
-  (1) The unread runs on `main`: `05b3bd1` (#117), `3850bb3` (#118) and the merge-group run `48025431589`: read or drop. (2) Lessons owed to plan-marshall: the merging-head gap, `runbook_lane resolve`'s Sonar reading, and the lane's own rule slips (a heredoc append, `grep`/`awk` reads, `cd … &&` forms, an `npx playwright` that fetched `playwright@1.65.2` into the user's npx cache before `npm ci`; the closed epic's `landings/PLAN-23.md:104`). (3) The flake reading, the not-seen rendering checks and a forced-colors sweep are in the entries above.
-  - [decided: handle-open 2026-12-14 at 70, operator word "1" — (1) the three unread runs are DROPPED: `05b3bd1` (#117) and `3850bb3` (#118) are the runs of 2026-12-07, older than the six red runs on `main` since `fe2d086` that `/e2e-sweep-findings` reads in the operator's window; (2) the three lessons owed to plan-marshall were checked before any route and each is already covered or is a nit, so NONE is routed: the merging-head gap is carried by its own entry above (`land-pr.sh:10-25`) and is overtaken by the review policy decided the same day (one coderabbit review suffices); `runbook_lane resolve`'s Sonar reading is the producer gap of the Open Defect "PLAN-04's landing facts incomplete" (its lesson `2026-12-11-12-001` is among the 15 routed); the lane's own rule slips and the `npx playwright` fetch are a nit in the closed epic's `landings/PLAN-23.md:104`, which decision (ak) leaves in the landing record; (3) the flake reading, the not-seen rendering checks and the forced-colors sweep are in the entries above. The proposal said "route the ones not already there"; the check found none to route]
-  - [keep: open_item — closed; kept as a pointer until the next cleanup retires it]
+- Operator questions left open at the close of `quality-improvements`: the three unread runs on main (05b3bd1, 3850bb3, the merge-group run) were dropped on 2026-12-14, and the three lessons owed to plan-marshall needed no route, being covered by other entries or nits. (history.md:1586-1590)
 - **Proposals for the configuration-format concepts: configuration files as contracts** (inbox
   `data-contracts-ingestion-2026-12-14-001.md`, a `finding` from the orchestrator of the ingestion session
   `data-contracts-ingestion-2026-12-14`, archived 2026-12-14; absorbed as `observed`; the message's own proposals and its
