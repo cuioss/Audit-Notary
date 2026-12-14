@@ -148,15 +148,18 @@ This section states the language of the model only; where the model versions the
 * *Which one is shown.* Every view of the model, the reports included, shows the variant in the content language. A
   pinned model version that has no variant in the content language is shown in its official original; a content
   language in which no pinned version has a variant is refused (xref:configuration.adoc#_validation[Configuration,
-  Validation]).
+  Validation]). Not built yet: the validation of a configuration does not read the content language.
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
+  Not built yet: neither refusal exists; the validation of a configuration is the place that will run both.
 
 [#_the_structural_rule]
 === The Structural Rule
 
-A variant matches its original when all of these hold; the check of the model variants in the web mock and the
-validation of a configuration both follow this one rule:
+A variant matches its original when all of these hold. The check of the model variants in the web mock and the
+validation of a configuration both follow this one rule; today only the first is built: `SammModelVariantsTest` checks
+the rule against the model files of the web mock, and the validation of a configuration, which will run the rule on
+the variants in the configuration area, does not read the model variants yet.
 
 * it has exactly the ids of the original, none missing and none added;
 * it has the structure of the original: the same members, and every list with the same entries in the same order;

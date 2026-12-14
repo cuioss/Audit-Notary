@@ -274,6 +274,8 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 `web.information-text` that names no file under `texts/`. Against the service-level settings: with the login provider
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
+The rule on `content-language` is not built yet: the validation of a configuration reads no model variant and no
+`content-language`, and it is the place that will run this rule.
 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
