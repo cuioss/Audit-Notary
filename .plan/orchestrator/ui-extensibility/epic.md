@@ -748,6 +748,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 - 2026-12-14 — **Review policy decided (operator, handle-open proposal 1):** rule 6 of `AGENTS.md` is relaxed to one `coderabbit` review on the pull request and no unresolved thread, and `re_review_on_branch_cleanup` is set to `false`, so a run no longer waits for a re-review of a changed head. Follow-up named: the operator's chore pull request (`AGENTS.md` rule 6, `.plan/marshal.json`); the orchestrator edits neither, and the Open Defect stays armed until it merges. The "merged-head rule" Watch (review-bot capacity) loses its second arming condition with it.
 
+- 2026-12-14 — **The 15 held lessons routed (operator, handle-open proposal 1):** each body was staged with a source line and written to the plan-marshall `lessons-routing` inbox through `inbox write` (sender `ui-extensibility`, `-003` to `-017`; `-001` and `-002` were an earlier routing); the 15 originals are archived in `inbox/archive/`. The delivery is committed on the plan-marshall ledger worktree only (`521018c41`); landing it there is that repository's cycle, not this epic's. Follow-up named: none for this epic; the lessons are plan-marshall's to disposition. The producer-gap Open Defect still counts recurrences, and its lesson `2026-12-11-12-001` is one of those routed.
+
 ## Open Defects
 
 - **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
@@ -870,7 +872,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (`2026-12-14-11-001` a schema block of `rest-api.adoc` is web-mock test input; `2026-12-14-11-002` the restatement sweep, with `-005`
   folded in). The provider's `review-gate` on #154 adds a third unread review-body finding (coderabbit, `additional-1`, 0 handled):
   **three findings (#135: 3, #149: 1, #154: 1) wait for the operator's word to read them.**
-  - [keep: open_item — owner of the route for the 15 lessons and of the word to read the review-body findings: the operator]
+  - [decided: handle-open 2026-12-14, the operator chose proposal 1 — the 15 held lessons were routed to the `lessons-routing` epic of the plan-marshall repository as `ui-extensibility-003` to `-017` (kind `candidate-lesson`, all 15 valid in `inbox list`), committed there as `521018c41` on its ledger worktree (local, not landed or pushed; that epic's own land carries it), and archived here. Nothing held remains in this inbox. The three unread review-body findings (#135: 3, #149: 1, #154: 1) stay open]
+  - [keep: open_item — armed for the word to read the review-body findings only: the operator]
 - **The review policy and `AGENTS.md` rule 6 disagree** (PLAN-02's lane, candidate `-013`, 2026-12-14): rule 6 says the plan hands
   the pull request over only when `coderabbit` has reviewed THE HEAD THAT IS MERGED and "an earlier reviewed head is no exemption";
   the operator told PLAN-02's run twice that one `coderabbit` review on record is enough, and the manifest still carried
