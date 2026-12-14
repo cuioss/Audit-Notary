@@ -82,6 +82,8 @@ its pull request.
 5. The use-case pages carry no statement that ADR-0007 and ADR-0008 closed (residue of PLAN-15's and PLAN-18's landings, layer 2 and 3 majors, re-read at c0cf02f): doc/use-cases/09-categories.adoc:21-23 ('until the editor is built they are pushed there by hand, as the interim of AUN-CONF-5 describes') and doc/use-cases/10-operations.adoc:276-279 (an operator's key 'listed in the allowed signers for that period only') describe the interim that ADR-0007:213-214 makes the permanent rule, and AUN-CONF-5 no longer carries an interim paragraph; the open point 'how the one document type incident addresses a repository per year' is still listed at doc/use-cases/06-incidents.adoc:50-53, doc/use-cases/10-operations.adoc:117-119 and doc/UseCases.adoc:273-275, linked to an Open Questions list that no longer holds it, while ADR-0008:419-422 says the rollover closes it (AUN-DP-4)
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+6. The label of the category switch: the schema member `off` of a category row of `/settings/configuration` has no label key, so the generated editor shows the raw name `off` (`forms/texts.ts:4`: a property without a key shows its name). The keys `category.configuration.audit-notary.field.categories.id` and `.exclude-kinds` exist in both message files at `2bcc778`; `.off` does not (found at PLAN-15's landing, kept as a Watch, placed here on the operator's word 2026-12-14 because this plan moves the category switches into its own view). The deliverable adds the key in English and German and a test that every property of the schema of `audit-notary.yaml` has a label in both languages, so the next added member cannot show its raw name; it adds no other text.
+   - Skills: plan-marshall:ref-code-quality
 
 ## Standing Constraints
 
@@ -115,7 +117,7 @@ its pull request.
   rows.
 - The implementation order names the plans to stage.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; No use-case page describes the interim writer rule of AUN-CONF-5; the three places that listed the per-year question say how the rollover of AUN-DP-4 answers it or no longer list it; the xrefs of the changed lines resolve; the AsciiDoc validation and link check report no new finding on the changed files
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; No use-case page describes the interim writer rule of AUN-CONF-5; the three places that listed the per-year question say how the rollover of AUN-DP-4 answers it or no longer list it; the xrefs of the changed lines resolve; the AsciiDoc validation and link check report no new finding on the changed files; A category row of the generated configuration editor shows a label for the switch in English and in German, not the raw name `off`; a test fails when a property of the schema of `audit-notary.yaml` has no label key in either message file; the web-app unit tests and the quality gate report no new finding on the changed files.
 
 ## Claim Labels
 
@@ -143,6 +145,9 @@ its pull request.
 - OBSERVED: `doc/UseCases.adoc` [append]
 - OBSERVED: `doc/resources/diagrams/` [append] (the SVG figures of the documentation, e.g. `repository-cut.svg`)
 - OBSERVED: `doc/use-cases/06-incidents.adoc`
+- OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` [append]
+- OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties` [append]
+- OBSERVED: `web-app/src/lib/forms/SchemaForm.test.ts` [append]
 
 ## Dependencies and Sequencing
 
