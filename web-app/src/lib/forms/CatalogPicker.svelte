@@ -1,7 +1,14 @@
 <script lang="ts">
   import Select, { type SelectOption } from '../components/Select.svelte';
-  import { t } from '../i18n';
+  import { currentLocale, t } from '../i18n';
   import type { CatalogEntry } from '../api/types';
+  import {
+    catalogTitle,
+    declaredCatalog,
+    declaredCatalogs,
+    entryName,
+    loadDeclaredCatalogs,
+  } from '../catalogs/catalogs';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
   import type { Lookup } from './services';
   import ResolvedValue from './ResolvedValue.svelte';
@@ -61,15 +68,28 @@
     }),
   );
 
+  // The groups of a field of several catalogs are named by the declared catalogs; until they are read, by the id.
+  $effect(() => {
+    if (grouped) void loadDeclaredCatalogs();
+  });
+
+  /**
+   * @param id a catalog the field names
+   * @returns the heading of its group, the catalog's name in the user's language
+   */
+  function groupTitle(id: string): string {
+    return catalogTitle(declaredCatalog(id, $declaredCatalogs) ?? id, $currentLocale);
+  }
+
   let held = $derived(typeof value === 'string' && value !== '' ? value : '');
   let options = $derived.by((): SelectOption[] => {
     const read = entries.current.state === 'found' ? entries.current.value.read : [];
     const all = read.flatMap((part) =>
       part.entries.map((entry) => ({
         value: `${part.catalog}:${entry.id}`,
-        label: entry.name,
+        label: entryName(entry.name, $currentLocale, entry.id),
         retired: entry.retired === true,
-        group: grouped ? $t(`catalog.${part.catalog}.name`) : undefined,
+        group: grouped ? groupTitle(part.catalog) : undefined,
       })),
     );
     const offered = all

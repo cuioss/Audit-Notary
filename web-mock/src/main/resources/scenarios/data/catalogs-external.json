@@ -1,21 +1,35 @@
 {
+  "catalog": "external",
+  "readOnly": false,
+  "descriptor": {
+    "name": { "en": "External parties", "de": "Externe Partner" },
+    "description": {
+      "en": "The suppliers, authorities and other parties outside the organisation",
+      "de": "Die Lieferanten, Behörden und anderen Partner außerhalb der Organisation"
+    },
+    "icon": "act-external",
+    "color": "orange"
+  },
   "entries": [
     {
       "id": "psp-provider",
-      "name": "Payment service provider"
+      "name": { "en": "Payment service provider", "de": "Payment service provider" },
+      "icon": "act-external",
+      "retired": false
     },
     {
       "id": "cloud-hosting",
-      "name": "Cloud hosting"
+      "name": { "en": "Cloud hosting", "de": "Cloud hosting" },
+      "retired": false
     },
     {
       "id": "kyc-vendor",
-      "name": "Identity verification supplier"
+      "name": {
+        "en": "Identity verification supplier",
+        "de": "Identity verification supplier"
+      },
+      "retired": false
     },
-    {
-      "id": "old-sms-gateway",
-      "name": "SMS gateway (old)",
-      "retired": true
-    }
+    { "id": "old-sms-gateway", "name": "SMS gateway (old)", "retired": true }
   ]
 }

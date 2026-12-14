@@ -1,15 +1,35 @@
-import { describe, expect, it } from 'vitest';
-import { CATALOGS, type CatalogHistoryLine, type EffectiveNeeds, type Session } from '../api/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import { ApiClient } from '../api/client';
+import type {
+  CatalogHistoryLine,
+  DeclaredCatalog,
+  DeclaredCatalogList,
+  EffectiveNeeds,
+  Session,
+} from '../api/types';
+import { humanizeKey } from '../i18n';
+import { scenarioFetch } from '../test/scenarioFetch';
 import {
+  CATALOG_REPOSITORY,
   canAdminister,
+  catalogDescription,
   catalogHistory,
-  catalogKind,
-  catalogName,
+  catalogTitle,
+  colourToken,
+  declaredCatalog,
+  declaredCatalogs,
   entryAddress,
+  entryName,
+  forgetDeclaredCatalogs,
   formSchema,
+  iconName,
   isCatalog,
+  loadDeclaredCatalogs,
+  localText,
   nameOfRef,
   refAddress,
+  type DeclaredCatalogs,
 } from './catalogs';
 
 function session(...rights: { repository: string; actions: string[] }[]): Session {
@@ -21,18 +41,151 @@ function session(...rights: { repository: string; actions: string[] }[]): Sessio
   } as unknown as Session;
 }
 
-describe('the catalogs', () => {
-  it('knows the five catalogs and no other', () => {
-    for (const id of CATALOGS) {
-      expect(isCatalog(id), id).toBe(true);
-    }
+/** A client over the scenario files of the mock: the global `fetch` answers from them. */
+function mockClient(reference = 'workshop'): ApiClient {
+  vi.stubGlobal('fetch', scenarioFetch(reference).fetch);
+  return new ApiClient(vi.fn());
+}
+
+/** A declared catalog with the given id and nothing else of note. */
+function declared(id: string, overrides: Partial<DeclaredCatalog> = {}): DeclaredCatalog {
+  return {
+    id,
+    descriptor: {},
+    readOnly: false,
+    source: 'application',
+    tailoredIn: null,
+    tag: null,
+    ...overrides,
+  };
+}
+
+/** A client whose `listCatalogs` answers the given list, or fails. */
+function listing(answer: DeclaredCatalogList | Error): ApiClient {
+  const client = new ApiClient(vi.fn());
+  vi.spyOn(client, 'listCatalogs').mockImplementation(() =>
+    answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer),
+  );
+  return client;
+}
+
+beforeEach(() => forgetDeclaredCatalogs());
+afterEach(() => {
+  forgetDeclaredCatalogs();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('the declared catalogs', () => {
+  it('name no catalog before the list is read, and every declared one once it is', async () => {
+    expect(get(declaredCatalogs).state).toBe('unread');
+    expect(isCatalog('data-class')).toBe(false);
+    expect(refAddress('company:gip')).toBeNull();
+
+    const result = await loadDeclaredCatalogs(mockClient());
+
+    expect(result.state).toBe('read');
+    expect(isCatalog('data-class')).toBe(true);
+    expect(isCatalog('notification-channel')).toBe(true);
+    expect(refAddress('company:gip')).toBe('/catalogs/company/gip');
     expect(isCatalog('schema')).toBe(false);
-    expect(isCatalog('new')).toBe(false);
     expect(isCatalog('')).toBe(false);
   });
 
-  it('lets only the right on the directory administer them', () => {
-    const admin = { repository: 'directory', actions: ['read', 'administer-catalogs'] };
+  it('keep the order the server declares', async () => {
+    const result = await loadDeclaredCatalogs(mockClient());
+
+    expect(result.state === 'read' && result.catalogs.map((catalog) => catalog.id)).toEqual([
+      'team',
+      'role',
+      'service',
+      'system',
+      'external',
+      'company',
+      'data-class',
+      'notification-channel',
+    ]);
+  });
+
+  it('carry what makes a catalog read-only and what makes it a tag catalog', async () => {
+    await loadDeclaredCatalogs(mockClient());
+
+    expect(declaredCatalog('notification-channel')).toMatchObject({
+      readOnly: true,
+      tailoredIn: 'incident-reports',
+    });
+    expect(declaredCatalog('company')?.tag).toEqual({ appliesTo: ['persons'], cardinality: 'one' });
+    expect(declaredCatalog('team')?.tag).toBeNull();
+    expect(declaredCatalog('unknown')).toBeNull();
+  });
+
+  it('are read once per session: a second load asks nothing', async () => {
+    const client = listing({ catalogs: [declared('team')] });
+
+    await loadDeclaredCatalogs(client);
+    await loadDeclaredCatalogs(client);
+
+    expect(client.listCatalogs).toHaveBeenCalledTimes(1);
+  });
+
+  it('share one read between callers that ask while it is under way', async () => {
+    const client = listing({ catalogs: [declared('team')] });
+
+    const [first, second] = await Promise.all([
+      loadDeclaredCatalogs(client),
+      loadDeclaredCatalogs(client),
+    ]);
+
+    expect(client.listCatalogs).toHaveBeenCalledTimes(1);
+    expect(first).toEqual(second);
+  });
+
+  it('name no catalog after a failed read, and ask again on the next load', async () => {
+    const failing = listing(new Error('down'));
+
+    const failed = await loadDeclaredCatalogs(failing);
+
+    expect(failed.state).toBe('failed');
+    expect(isCatalog('team')).toBe(false);
+    expect(refAddress('team:payments')).toBeNull();
+
+    vi.restoreAllMocks();
+    const read = await loadDeclaredCatalogs(listing({ catalogs: [declared('team')] }));
+
+    expect(read.state).toBe('read');
+    expect(isCatalog('team')).toBe(true);
+  });
+
+  it('drop the answer of a read that was under way when they were forgotten', async () => {
+    let settle: (list: DeclaredCatalogList) => void = () => {};
+    const client = new ApiClient(vi.fn());
+    vi.spyOn(client, 'listCatalogs').mockImplementation(
+      () => new Promise((resolve) => (settle = resolve)),
+    );
+
+    const pending = loadDeclaredCatalogs(client);
+    forgetDeclaredCatalogs();
+    settle({ catalogs: [declared('team')] });
+    await pending;
+
+    expect(get(declaredCatalogs).state).toBe('unread');
+    expect(isCatalog('team')).toBe(false);
+  });
+
+  it('are judged against the list a caller hands in, whatever the store holds', () => {
+    const list: DeclaredCatalogs = { state: 'read', catalogs: [declared('sixth')] };
+
+    expect(isCatalog('sixth', list)).toBe(true);
+    expect(refAddress('sixth:one', list)).toBe('/catalogs/sixth/one');
+    expect(isCatalog('sixth', { state: 'unread' })).toBe(false);
+    expect(isCatalog('sixth', { state: 'failed', error: new Error('x') })).toBe(false);
+  });
+});
+
+describe('the rights', () => {
+  it('let only the right on the directory administer the catalogs', () => {
+    const admin = { repository: CATALOG_REPOSITORY, actions: ['read', 'administer-catalogs'] };
+    expect(CATALOG_REPOSITORY).toBe('directory');
     expect(canAdminister(session(admin))).toBe(true);
     expect(canAdminister(session({ repository: 'directory', actions: ['read', 'edit'] }))).toBe(
       false,
@@ -44,18 +197,86 @@ describe('the catalogs', () => {
     expect(canAdminister(session())).toBe(false);
     expect(canAdminister(null)).toBe(false);
   });
+});
 
-  it('words a catalog from the catalogue, or from its id', () => {
-    const messages = { 'catalog.service.name': 'Services', 'catalog.service.kind': 'Service' };
-    expect(catalogName(messages, 'service')).toBe('Services');
-    expect(catalogKind(messages, 'service')).toBe('Service');
-    expect(catalogName({}, 'external')).toBe('External');
-    expect(catalogKind({}, 'external')).toBe('External');
+describe('the words of a catalog and of an entry', () => {
+  const payments = { en: 'Payments', de: 'Zahlungsverkehr' };
+
+  it('read a name per language in the language of the user', () => {
+    expect(entryName(payments, 'en')).toBe('Payments');
+    expect(entryName(payments, 'de')).toBe('Zahlungsverkehr');
   });
 
-  it('writes the address of an entry and of a reference to one', () => {
+  it('fall back to the other language, then to the id', () => {
+    expect(entryName({ en: 'Payments' }, 'de')).toBe('Payments');
+    expect(entryName({ de: 'Zahlungsverkehr' }, 'en')).toBe('Zahlungsverkehr');
+    expect(entryName({ en: '  ', de: 'Zahlungsverkehr' }, 'en')).toBe('Zahlungsverkehr');
+    expect(entryName({}, 'en', 'payments')).toBe('payments');
+    expect(entryName(undefined, 'en', 'payments')).toBe('payments');
+  });
+
+  it('read a plain name as itself in every language, and an empty one as the id', () => {
+    expect(entryName('Payments', 'en')).toBe('Payments');
+    expect(entryName('Payments', 'de')).toBe('Payments');
+    expect(entryName('', 'de', 'payments')).toBe('payments');
+  });
+
+  it('take a text per language only from the languages of the interface', () => {
+    expect(localText({ en: 'Teams' }, 'en')).toBe('Teams');
+    expect(localText({ fr: 'Équipes' } as never, 'en')).toBeNull();
+    expect(localText(null, 'en')).toBeNull();
+  });
+
+  it('name a catalog by its descriptor, else by its id in words', () => {
+    const teams = declared('team', {
+      descriptor: { name: { en: 'Teams', de: 'Teams' }, description: { en: 'The teams' } },
+    });
+    expect(catalogTitle(teams, 'de')).toBe('Teams');
+    expect(catalogDescription(teams, 'de')).toBe('The teams');
+    expect(catalogTitle(declared('data-class'), 'en')).toBe(humanizeKey('data-class'));
+    expect(catalogDescription(declared('data-class'), 'en')).toBeNull();
+    expect(catalogTitle('external', 'en')).toBe(humanizeKey('external'));
+  });
+});
+
+describe('the colour and the icon of a descriptor', () => {
+  it('draw the six colours of the closed set with their tokens, by name and by code', () => {
+    expect(colourToken('grey')).toBe('--color-neutral');
+    expect(colourToken('blue')).toBe('--color-series-1');
+    expect(colourToken('orange')).toBe('--color-series-2');
+    expect(colourToken('green')).toBe('--color-series-3');
+    expect(colourToken('yellow')).toBe('--color-series-4');
+    expect(colourToken('pink')).toBe('--color-series-5');
+    expect(colourToken('#6f7889')).toBe('--color-neutral');
+    expect(colourToken('#EE7FAC')).toBe('--color-series-5');
+  });
+
+  it('draw no colour outside the set, and compute no nearest one', () => {
+    expect(colourToken('#123456')).toBeNull();
+    expect(colourToken('red')).toBeNull();
+    expect(colourToken('')).toBeNull();
+    expect(colourToken(undefined)).toBeNull();
+  });
+
+  it('turn an icon written with a hyphen into the name of the set, when the set has it', () => {
+    expect(iconName('state-lock')).toBe('state.lock');
+    expect(iconName('act-external')).toBe('act.external');
+    expect(iconName('state-unicorn')).toBeNull();
+    expect(iconName('state.lock')).toBeNull();
+    expect(iconName('lock')).toBeNull();
+    expect(iconName(undefined)).toBeNull();
+  });
+});
+
+describe('the addresses', () => {
+  it('write the address of an entry', () => {
     expect(entryAddress('service', 'payment-api')).toBe('/catalogs/service/payment-api');
     expect(entryAddress('service', 'a b')).toBe('/catalogs/service/a%20b');
+  });
+
+  it('write the address of a reference only into a declared catalog', async () => {
+    await loadDeclaredCatalogs(mockClient());
+
     expect(refAddress('external:psp-provider')).toBe('/catalogs/external/psp-provider');
     expect(refAddress('unknown:x')).toBeNull();
     expect(refAddress('service:')).toBeNull();
@@ -63,7 +284,7 @@ describe('the catalogs', () => {
     expect(refAddress(':x')).toBeNull();
   });
 
-  it('names a reference by the service itself, by a dependency, or by its id', () => {
+  it('name a reference by the service itself, by a dependency, or by its id', () => {
     const own = { ref: 'service:a', name: 'Alpha' };
     const effective = {
       dependencies: [{ ref: 'service:b', name: 'Beta' }],

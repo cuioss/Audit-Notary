@@ -8,8 +8,14 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TextField from '../../components/TextField.svelte';
   import type { CatalogEntry } from '../../api/types';
-  import { catalogKind, catalogName, entryAddress } from '../../catalogs/catalogs';
-  import { messagesStore, t } from '../../i18n';
+  import {
+    catalogTitle,
+    declaredCatalog,
+    declaredCatalogs,
+    entryAddress,
+    entryName,
+  } from '../../catalogs/catalogs';
+  import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
 
   /**
@@ -34,11 +40,19 @@
   let { catalog, entries, selected, canAdminister, object = false }: Props = $props();
 
   let name = $state('');
-  let title = $derived(catalogName($messagesStore, catalog));
-  let kind = $derived(catalogKind($messagesStore, catalog));
+  let title = $derived(
+    catalogTitle(declaredCatalog(catalog, $declaredCatalogs) ?? catalog, $currentLocale),
+  );
+  /** The entries, each with its name in the user's language. */
+  let named = $derived(
+    (entries ?? []).map((entry) => ({
+      entry,
+      name: entryName(entry.name, $currentLocale, entry.id),
+    })),
+  );
   let shown = $derived(
-    (entries ?? []).filter((entry) =>
-      `${entry.name} ${entry.id}`.toLowerCase().includes(name.trim().toLowerCase()),
+    named.filter((row) =>
+      `${row.name} ${row.entry.id}`.toLowerCase().includes(name.trim().toLowerCase()),
     ),
   );
   let filtered = $derived(name.trim() !== '');
@@ -83,7 +97,7 @@
         shortcut="create"
         data-testid="new-entry"
       >
-        {$t('catalogs.new', { kind })}
+        {$t('catalogs.new')}
       </Link>
     {:else}
       <Button
@@ -93,7 +107,7 @@
         shortcut="create"
         data-testid="new-entry"
       >
-        {$t('catalogs.new', { kind })}
+        {$t('catalogs.new')}
       </Button>
     {/if}
   </div>
@@ -123,14 +137,14 @@
       />
     {:else}
       <ul class="column__list" data-testid="entry-list">
-        {#each shown as entry (entry.id)}
+        {#each shown as { entry, name: entryTitle } (entry.id)}
           <li>
             <RowLink
               href={entryAddress(catalog, entry.id)}
               selected={entry.id === selected}
               testId="entry-{entry.id}"
             >
-              <span class="row__title">{entry.name}</span>
+              <span class="row__title">{entryTitle}</span>
               <span class="row__line">
                 <span class="row__meta">{entry.id}</span>
                 {#if entry.retired}

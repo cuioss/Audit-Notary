@@ -1,22 +1,24 @@
 <script lang="ts">
   import ColumnHead from '../../components/ColumnHead.svelte';
   import RowLink from '../../components/RowLink.svelte';
-  import { CATALOGS } from '../../api/types';
-  import { catalogName } from '../../catalogs/catalogs';
+  import type { DeclaredCatalog } from '../../api/types';
+  import { catalogDescription, catalogTitle } from '../../catalogs/catalogs';
   import { IMPORT_ADDRESS, PERSONS_ADDRESS } from '../../directory/directory';
-  import { messagesStore, t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
 
   /**
-   * The first column of the Catalogs lens: the five catalogs in their fixed order, `team`, `role`, `service`, `system`,
-   * `external`, each with the sentence that says what it holds, and under them the way to the two pages of the directory
-   * (the persons, the Backstage import). It makes no request (rest-api.adoc, The Addresses).
+   * The first column of the Catalogs lens: the catalogs the server declares, in their declared order, each by the name
+   * and the description of its descriptor in the user's language, and under them the way to the two pages of the
+   * directory (the persons, the Backstage import). It makes no request: the view hands in the declared list.
    */
   interface Props {
+    /** The declared catalogs, in their declared order. */
+    catalogs: DeclaredCatalog[];
     /** The selected catalog. */
     selected: string | null;
   }
 
-  let { selected }: Props = $props();
+  let { catalogs, selected }: Props = $props();
 </script>
 
 <ColumnHead
@@ -26,15 +28,16 @@
   href="/catalogs"
 />
 <ul class="column__list" data-testid="catalog-list">
-  {#each CATALOGS as catalog (catalog)}
+  {#each catalogs as catalog (catalog.id)}
+    {@const description = catalogDescription(catalog, $currentLocale)}
     <li>
       <RowLink
-        href="/catalogs/{catalog}"
-        selected={catalog === selected}
-        testId="catalog-{catalog}"
+        href="/catalogs/{catalog.id}"
+        selected={catalog.id === selected}
+        testId="catalog-{catalog.id}"
       >
-        <span class="row__title">{catalogName($messagesStore, catalog)}</span>
-        <span class="row__meta">{$t(`catalog.${catalog}.about`)}</span>
+        <span class="row__title">{catalogTitle(catalog, $currentLocale)}</span>
+        {#if description}<span class="row__meta">{description}</span>{/if}
       </RowLink>
     </li>
   {/each}

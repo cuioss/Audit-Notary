@@ -1,15 +1,26 @@
 {
+  "catalog": "team",
+  "readOnly": false,
+  "descriptor": {
+    "name": { "en": "Teams", "de": "Teams" },
+    "description": {
+      "en": "The teams of the organisation, each below its parent team",
+      "de": "Die Teams der Organisation, jedes unter seinem übergeordneten Team"
+    },
+    "icon": "state-person",
+    "color": "blue"
+  },
   "entries": [
-    { "id": "platform", "name": "Platform" },
-    { "id": "payments", "name": "Payments", "parent": "team:platform" },
-    { "id": "checkout", "name": "Checkout", "parent": "team:payments" },
-    { "id": "billing", "name": "Billing", "parent": "team:payments" },
+    { "id": "platform", "name": { "en": "Platform", "de": "Platform" }, "color": "grey", "retired": false },
+    { "id": "payments", "name": { "en": "Payments", "de": "Payments" }, "parent": "team:platform", "color": "blue", "retired": false },
+    { "id": "checkout", "name": { "en": "Checkout", "de": "Checkout" }, "parent": "team:payments", "retired": false },
+    { "id": "billing", "name": { "en": "Billing", "de": "Billing" }, "parent": "team:payments", "retired": false },
     { "id": "legacy-billing", "name": "Legacy Billing", "parent": "team:payments", "retired": true },
-    { "id": "identity", "name": "Identity Platform", "parent": "team:platform" },
-    { "id": "accounts", "name": "Accounts", "parent": "team:identity" },
-    { "id": "mobile", "name": "Mobile Apps" },
+    { "id": "identity", "name": { "en": "Identity Platform", "de": "Identity Platform" }, "parent": "team:platform", "color": "green", "icon": "state-lock", "retired": false },
+    { "id": "accounts", "name": { "en": "Accounts", "de": "Accounts" }, "parent": "team:identity", "retired": false },
+    { "id": "mobile", "name": { "en": "Mobile Apps", "de": "Mobile Apps" }, "color": "orange", "retired": false },
     { "id": "ios", "name": "iOS", "parent": "team:mobile" },
     { "id": "android", "name": "Android", "parent": "team:mobile" },
-    { "id": "security-office", "name": "Security Office" }
+    { "id": "security-office", "name": { "en": "Security Office", "de": "Security Office" }, "color": "pink", "icon": "state-seal", "retired": false }
   ]
 }

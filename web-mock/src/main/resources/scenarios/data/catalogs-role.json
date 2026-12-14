@@ -1,29 +1,52 @@
 {
+  "catalog": "role",
+  "readOnly": false,
+  "descriptor": {
+    "name": { "en": "Roles", "de": "Rollen" },
+    "description": {
+      "en": "The roles a person holds in a team",
+      "de": "Die Rollen, die eine Person in einem Team hat"
+    },
+    "icon": "state-target",
+    "color": "green"
+  },
   "entries": [
     {
       "id": "developer",
-      "name": "Developer"
+      "name": { "en": "Developer", "de": "Developer" },
+      "retired": false
     },
     {
       "id": "product-owner",
-      "name": "Product Owner"
+      "name": { "en": "Product Owner", "de": "Product Owner" },
+      "retired": false
     },
     {
       "id": "security-champion",
-      "name": "Security Champion"
+      "name": { "en": "Security Champion", "de": "Security Champion" },
+      "color": "green",
+      "icon": "state-seal",
+      "retired": false
     },
     {
       "id": "ciso",
-      "name": "Chief Information Security Officer"
+      "name": {
+        "en": "Chief Information Security Officer",
+        "de": "Chief Information Security Officer"
+      },
+      "description": {
+        "en": "Owns the information security of the organisation",
+        "de": "Verantwortet die Informationssicherheit der Organisation"
+      },
+      "color": "pink",
+      "icon": "state-lock",
+      "retired": false
     },
     {
       "id": "service-owner",
-      "name": "Service Owner"
+      "name": { "en": "Service Owner", "de": "Service Owner" },
+      "retired": false
     },
-    {
-      "id": "release-manager",
-      "name": "Release Manager",
-      "retired": true
-    }
+    { "id": "release-manager", "name": "Release Manager", "retired": true }
   ]
 }

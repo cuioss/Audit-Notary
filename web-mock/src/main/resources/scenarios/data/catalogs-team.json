@@ -1,20 +1,46 @@
 {
+  "catalog": "team",
+  "readOnly": false,
+  "descriptor": {
+    "name": { "en": "Teams", "de": "Teams" },
+    "description": {
+      "en": "The teams of the organisation, each below its parent team",
+      "de": "Die Teams der Organisation, jedes unter seinem übergeordneten Team"
+    },
+    "icon": "state-person",
+    "color": "blue"
+  },
   "entries": [
     {
       "id": "payments",
-      "name": "Payments"
+      "name": { "en": "Payments", "de": "Payments" },
+      "description": {
+        "en": "Builds and runs the payment services",
+        "de": "Baut und betreibt die Zahlungsdienste"
+      },
+      "color": "blue",
+      "icon": "state-person",
+      "retired": false
     },
     {
       "id": "identity",
-      "name": "Identity Platform"
+      "name": { "en": "Identity Platform", "de": "Identity Platform" },
+      "color": "green",
+      "icon": "state-lock",
+      "retired": false
     },
     {
       "id": "mobile",
-      "name": "Mobile Apps"
+      "name": { "en": "Mobile Apps", "de": "Mobile Apps" },
+      "color": "orange",
+      "retired": false
     },
     {
       "id": "security-office",
-      "name": "Security Office"
+      "name": { "en": "Security Office", "de": "Security Office" },
+      "color": "pink",
+      "icon": "state-seal",
+      "retired": false
     },
     {
       "id": "legacy-billing",

@@ -11,7 +11,8 @@
   import { focusAfter } from '../focus';
   import type { BindingCandidate, CatalogEntry } from '../api/types';
   import { membershipText, namesOf } from '../directory/directory';
-  import { t } from '../i18n';
+  import { entryName } from '../catalogs/catalogs';
+  import { currentLocale, t } from '../i18n';
   import { completeFirstLogin } from '../stores/app';
   import WizardPage from '../templates/WizardPage.svelte';
 
@@ -54,8 +55,8 @@
 
   /** The word for one candidate: the name and where the entry is a member. */
   function candidateLabel(candidate: BindingCandidate): string {
-    const teamNames = namesOf(teams);
-    const roleNames = namesOf(roles);
+    const teamNames = namesOf(teams, $currentLocale);
+    const roleNames = namesOf(roles, $currentLocale);
     const places = candidate.memberships
       .map((membership) =>
         membershipText(membership, teamNames, roleNames, (team, role) =>
@@ -159,7 +160,10 @@
   }
 
   const options = (entries: CatalogEntry[]) =>
-    entries.map((entry) => ({ value: entry.id, label: entry.name }));
+    entries.map((entry) => ({
+      value: entry.id,
+      label: entryName(entry.name, $currentLocale, entry.id),
+    }));
 </script>
 
 <WizardPage title={$t('welcome.title')} intro={$t('welcome.intro')} testId="welcome-view">

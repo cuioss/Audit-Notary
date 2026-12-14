@@ -380,7 +380,7 @@ describe('a new entry', () => {
   it('shows the empty form with the id to choose, and nothing to save yet', async () => {
     await openNew('team');
     expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New Team');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New entry');
     expect(screen.getByLabelText(/^Id/)).toBeInTheDocument();
     expect(screen.getByText('Nothing is stored before the first save.')).toBeInTheDocument();
     expect(screen.getByTestId('save-state')).toHaveTextContent(
@@ -457,7 +457,7 @@ describe('a new entry', () => {
   it('opens the form of a catalog with another schema', async () => {
     await openNew('external');
     expect(await screen.findByLabelText(/^Kind/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New External party');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New entry');
   });
 });
 

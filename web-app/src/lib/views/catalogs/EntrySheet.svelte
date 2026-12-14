@@ -17,8 +17,8 @@
   import {
     CATALOG_CATEGORY,
     catalogHistory,
-    catalogKind,
     entryAddress,
+    entryName,
     formSchema,
     nameOfRef,
   } from '../../catalogs/catalogs';
@@ -27,7 +27,7 @@
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { formatDateTime, formatList, formatTime } from '../../format';
-  import { currentLocale, messagesStore, t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
   import { parseAddress } from '../../routes';
   import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
@@ -102,8 +102,8 @@
   let retired = $derived(entry?.retired === true || retiredHere);
   let canEdit = $derived(canAdminister && !retired);
   let dirty = $derived(isNew ? Object.keys(value).length > 0 : !jsonEqual(value, baseline));
-  let kind = $derived(catalogKind($messagesStore, catalog));
-  let name = $derived(entry?.name ?? '');
+  let kind = $derived($t('catalogs.entry.kind'));
+  let name = $derived(entry ? entryName(entry.name, $currentLocale, entry.id) : '');
   let shownSchema = $derived(formSchema(schema, !isNew));
   let effective = $derived(entry?.effective ?? null);
   let own = $derived({ ref: `${catalog}:${id}`, name });
@@ -311,7 +311,7 @@
     <SheetHead
       kind="entry"
       kindLabel={kind}
-      title={isNew ? $t('catalogs.new.title', { kind }) : name}
+      title={isNew ? $t('catalogs.new.title') : name}
       size="title"
       {facts}
     >

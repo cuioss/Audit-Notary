@@ -1,17 +1,29 @@
 {
+  "catalog": "system",
+  "readOnly": false,
+  "descriptor": {
+    "name": { "en": "Systems", "de": "Systeme" },
+    "description": {
+      "en": "The systems the services run on or depend on",
+      "de": "Die Systeme, auf denen die Services laufen oder von denen sie abhängen"
+    },
+    "icon": "act-table",
+    "color": "pink"
+  },
   "entries": [
     {
       "id": "webshop",
-      "name": "Web shop"
+      "name": { "en": "Web shop", "de": "Web shop" },
+      "color": "orange",
+      "retired": false
     },
     {
       "id": "core-platform",
-      "name": "Core platform"
+      "name": { "en": "Core platform", "de": "Core platform" },
+      "color": "grey",
+      "icon": "act-table",
+      "retired": false
     },
-    {
-      "id": "legacy-erp",
-      "name": "Legacy ERP",
-      "retired": true
-    }
+    { "id": "legacy-erp", "name": "Legacy ERP", "retired": true }
   ]
 }

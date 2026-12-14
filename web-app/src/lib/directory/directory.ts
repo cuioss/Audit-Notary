@@ -22,7 +22,7 @@ import type {
 import { humanizeKey, hasMessage } from '../i18n';
 import { errorKey } from '../forms/fieldErrors';
 import { labelOf } from '../forms/texts';
-import { CATALOG_CATEGORY } from '../catalogs/catalogs';
+import { CATALOG_CATEGORY, entryName } from '../catalogs/catalogs';
 
 export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PER_REQUEST };
 
@@ -130,10 +130,11 @@ export type Names = ReadonlyMap<string, string>;
 
 /**
  * @param entries the entries of a catalog
- * @returns their names by id
+ * @param locale the user's language
+ * @returns their names by id, each in the user's language where the entry names itself per language
  */
-export function namesOf(entries: CatalogEntry[]): Names {
-  return new Map(entries.map((entry) => [entry.id, entry.name]));
+export function namesOf(entries: CatalogEntry[], locale: string): Names {
+  return new Map(entries.map((entry) => [entry.id, entryName(entry.name, locale, entry.id)]));
 }
 
 /**
