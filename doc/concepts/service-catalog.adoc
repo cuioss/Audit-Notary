@@ -42,7 +42,7 @@ protection-needs:                      # confidentiality, integrity, availabilit
   confidentiality: high
   integrity: high
   availability: high
-data-classes: [personal, payment]
+data-classes: [data-class:personal, data-class:payment]
 ----
 
 * *Responsibility by team and role.* The directory resolves them to persons; the catalog holds no personal data.
