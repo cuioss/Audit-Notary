@@ -76,6 +76,9 @@ word; it is not carried here.
    built by the implementation plan of the configuration format, which is not staged.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+6. The add act of a schema table: one wording for all, or a name per table (operator question, asked at the outline). The three pages that state "every table has the same Add row act" (doc/concepts/web-app.adoc:533, doc/concepts/visual-design.adoc:934 and doc/specification/rest-api.adoc:8644) state the decision the operator takes. Today TableField.svelte passes neither addLabel nor rowName to DataTable, so several tables on one page read alike, and the edit and remove acts read "Edit row N" and "Remove row N". The wording is the operator's; the outline asks it and the three pages record the answer. A name per table is a change of the view and is staged as a plan of its own on the operator's word; this deliverable changes pages only.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: documenter
 
 ## Standing Constraints
 
@@ -115,7 +118,7 @@ word; it is not carried here.
 - The deployment page documents the CI recipe for `--validate-config`, and the question "recommended or required" is answered
   by the owner in the page or stated as open with the owner named.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The three pages state one and the same rule for the add act of a schema table, the one the operator named at the outline (one wording for every table, or the label of each table named); no page keeps the sentence "every table has the same Add row act" when the operator named a label per table; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages.
 
 ## Claim Labels
 
@@ -150,6 +153,8 @@ word; it is not carried here.
 - OBSERVED: `doc/specification/architecture-and-modules.adoc` [append]
 - OBSERVED: `doc/concepts/deployment.adoc` [append]
 - OBSERVED: `doc/concepts/application-architecture.adoc` [append]
+- OBSERVED: `doc/concepts/web-app.adoc` [append]
+- OBSERVED: `doc/concepts/visual-design.adoc` [append]
 
 ## Dependencies and Sequencing
 
