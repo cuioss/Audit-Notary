@@ -7740,8 +7740,7 @@ undoes a sign-off (10); whether a deadline sent late should read `MISSED` (15) a
 release, and whether a release should be refused while a deadline is open (16); whether the Due lens should list the deadlines as in point 17 and the incident in review; whether a corrected
 report of a released incident is the next version of the same incident (18); whether the protection needs should be recorded
 at the release, as decided, or the revision of the catalog pinned in it (19); the vocabularies of the points 20 to 22, above all the severity scale, which belongs to the incident
-process of the organisation; whether an assessment
-that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
+process of the organisation; whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
 as Art. 33(1) says the notification is not due then (21; the rules of AUN-IR-2 do not know it); whether the server should
 refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report may be in English only, and whether it
 should be rendered by section or the limit of the render request raised for it (25); and
