@@ -1,0 +1,25 @@
+samm-model-v2.2.0.de.json
+
+An unofficial German translation of the OWASP SAMM core model, version v2.2.0, made by the Audit Notary project. It is
+no text of the OWASP SAMM project, and the OWASP SAMM project has not reviewed or endorsed it.
+
+The original: the OWASP SAMM core model v2.2.0, by the OWASP SAMM project:
+https://github.com/owaspsamm/core/tree/v2.2.0/model
+licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0):
+https://github.com/owaspsamm/core/blob/v2.2.0/license.txt
+
+Changes: the file is an adaptation of the original. It starts from samm-model-v2.2.0.json (see
+samm-model-v2.2.0.NOTICE.txt for its conversion from the model's YAML files) and translates every text into German:
+business functions, security practices, streams, activities, questions, answer options, quality criteria and maturity
+levels. The ids and the structure are those of the original; the meaning of a question or an answer option is not
+changed on purpose, and where the translation was in doubt the English sense was kept.
+
+Licence: this translation is licensed under CC BY-SA 4.0:
+https://creativecommons.org/licenses/by-sa/4.0/
+It keeps the attribution of the original and states the change above (section 3(a) Attribution), and it is shared
+under the same licence (section 3(b) ShareAlike) of the legal code:
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+The material is offered as-is, with the disclaimer of warranties of section 5 of the legal code.
+
+This file is a test fixture of the web mock and is not part of the application. The licence of this repository
+(FSL-1.1-ALv2) does not apply to samm-model-v2.2.0.de.json; CC BY-SA 4.0 does.

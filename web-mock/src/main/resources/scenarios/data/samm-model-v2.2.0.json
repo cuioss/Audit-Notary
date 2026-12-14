@@ -4,6 +4,7 @@
   "source": "https://github.com/owaspsamm/core/tree/v2.2.0/model",
   "licence": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
   "attribution": "OWASP SAMM core model v2.2.0 by the OWASP SAMM project, converted from YAML to JSON without changes to the texts.",
+  "language": "en",
   "functions": [
     {
       "id": "governance",
