@@ -235,8 +235,11 @@ class SammModelVariantsTest {
         }
     }
 
-    /** The languages that have a model file: the official original's and every variant's. */
-    private static Set<String> modelLanguages() {
+    /**
+     * The languages that have a model file: the official original's and every variant's. Derived from the files, so a
+     * new variant file needs no test edit.
+     */
+    static Set<String> modelLanguages() {
         Set<String> languages = new TreeSet<>();
         modelFiles().forEach(file -> languages.add(data(file).path(LANGUAGE).asText()));
         return languages;
@@ -264,7 +267,8 @@ class SammModelVariantsTest {
         void shouldOfferTheModelLanguages() {
             var schema = data(CONFIGURATION_SCHEMA);
             assertAll(
-                    () -> assertEquals(Set.of("en", "de"), modelLanguages()),
+                    () -> assertTrue(modelLanguages().contains(data(ORIGINAL).path(LANGUAGE).asText()),
+                            modelLanguages()::toString),
                     () -> assertEquals(modelLanguages(), enumOf(schema)),
                     () -> assertEquals("string", schema.at("/properties/" + CONTENT_LANGUAGE + "/type").asText()));
         }
