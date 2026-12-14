@@ -1,0 +1,120 @@
+{
+  "catalog": "notification-channel",
+  "entries": [
+    {
+      "id": "reporting-portal",
+      "name": "Reporting portal",
+      "retired": false,
+      "value": {
+        "id": "reporting-portal",
+        "name": "Reporting portal",
+        "description": "The online portal of the authority",
+        "color": "blue"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "retired": false,
+      "value": {
+        "id": "email",
+        "name": "Email",
+        "description": "An email to the reporting address of the authority",
+        "color": "green"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "retired": false,
+      "value": {
+        "id": "phone",
+        "name": "Phone",
+        "description": "A call to the reporting line of the authority",
+        "color": "orange"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "Post",
+      "retired": false,
+      "value": {
+        "id": "post",
+        "name": "Post",
+        "description": "A letter to the authority",
+        "color": "yellow"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "retired": false,
+      "value": {
+        "id": "other",
+        "name": "Other",
+        "description": "Another channel, named in the report",
+        "color": "grey"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

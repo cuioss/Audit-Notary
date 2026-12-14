@@ -1,0 +1,77 @@
+{
+  "catalog": "company",
+  "entries": [
+    {
+      "id": "gip",
+      "name": "GIP",
+      "retired": false,
+      "value": {
+        "id": "gip",
+        "name": "GIP",
+        "description": "The own company",
+        "color": "blue",
+        "icon": "state-seal"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "retired": false,
+      "value": {
+        "id": "google",
+        "name": "Google",
+        "description": "Staff of a cloud provider working on site",
+        "color": "green",
+        "icon": "act-external"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "retired": false,
+      "value": {
+        "id": "amazon",
+        "name": "Amazon",
+        "description": "Staff of a hosting provider working on site",
+        "color": "orange",
+        "icon": "act-external"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

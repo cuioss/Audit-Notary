@@ -1,0 +1,60 @@
+{
+  "catalog": "company",
+  "readOnly": false,
+  "descriptor": {
+    "name": {
+      "en": "Companies",
+      "de": "Unternehmen"
+    },
+    "description": {
+      "en": "The company a person works for, one per person",
+      "de": "Das Unternehmen, für das eine Person arbeitet, eines je Person"
+    },
+    "icon": "lens-catalogs",
+    "color": "grey"
+  },
+  "entries": [
+    {
+      "id": "gip",
+      "name": {
+        "en": "GIP",
+        "de": "GIP"
+      },
+      "description": {
+        "en": "The own company",
+        "de": "Das eigene Unternehmen"
+      },
+      "color": "blue",
+      "icon": "state-seal",
+      "retired": false
+    },
+    {
+      "id": "google",
+      "name": {
+        "en": "Google",
+        "de": "Google"
+      },
+      "description": {
+        "en": "Staff of a cloud provider working on site",
+        "de": "Mitarbeitende eines Cloud-Anbieters, die vor Ort arbeiten"
+      },
+      "color": "green",
+      "icon": "act-external",
+      "retired": false
+    },
+    {
+      "id": "amazon",
+      "name": {
+        "en": "Amazon",
+        "de": "Amazon"
+      },
+      "description": {
+        "en": "Staff of a hosting provider working on site",
+        "de": "Mitarbeitende eines Hosting-Anbieters, die vor Ort arbeiten"
+      },
+      "color": "orange",
+      "icon": "act-external",
+      "retired": false
+    }
+  ]
+}

@@ -55,13 +55,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("The directory and the catalogs")
 class DirectoryAndCatalogsTest {
 
-    private static final Pattern SCHEMA_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z]+)/schema");
+    private static final Pattern SCHEMA_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z][a-z-]*)/schema");
     private static final Map<String, Integer> COUNTS = Map.of("team", 5, "role", 6, "service", 8, "system", 3,
-            "external", 4);
+            "external", 4, "company", 3, "notification-channel", 5);
     private static final Map<String, List<String>> RETIRED = Map.of("team", List.of("legacy-billing"),
             "role", List.of("release-manager"), "service", List.of("ledger"), "system", List.of("legacy-erp"),
-            "external", List.of("old-sms-gateway"));
-    private static final String CATALOG = "/api/v1/catalogs/";
+            "external", List.of("old-sms-gateway"), "company", List.of(), "notification-channel", List.of());
+    private static final String CATALOGS_PATH = "/api/v1/catalogs";
+    private static final String CATALOG = CATALOGS_PATH + "/";
+    private static final String READ_ONLY = "notification-channel";
+    private static final String TAGGED = "company";
     private static final String DIRECTORY = "/api/v1/directory/";
     private static final String IMPORT = CATALOG + "import/backstage";
     private static final List<String> LENS_PROFILES = List.of("workshop", "read-only", "catalog-admin");
@@ -71,9 +74,29 @@ class DirectoryAndCatalogsTest {
             new ScenarioLoader(MockClient.MAPPER, name -> ScenarioRegistry.readDataFile(CLASS_LOADER, name)), CLASS_LOADER);
 
     /** The catalogs, read from the schema routes of the workshop scenario: the scenario is the single definition. */
-    private static final List<String> CATALOGS = REGISTRY.resolve("workshop").orElseThrow().scenario().routes().keySet()
-            .stream().map(SCHEMA_ROUTE::matcher).filter(Matcher::matches)
-            .map(matcher -> matcher.group(1)).sorted().toList();
+    private static final List<String> CATALOGS = catalogsOf("workshop");
+
+    /** The catalogs that take writes: every catalog of {@link #CATALOGS} except the read-only one. */
+    private static final List<String> WRITABLE = CATALOGS.stream().filter(catalog -> !READ_ONLY.equals(catalog)).toList();
+
+    /**
+     * @param profile a profile
+     * @return the catalogs whose schema the profile serves, sorted
+     */
+    private static List<String> catalogsOf(String profile) {
+        return REGISTRY.resolve(profile).orElseThrow().scenario().routes().keySet()
+                .stream().map(SCHEMA_ROUTE::matcher).filter(Matcher::matches)
+                .map(matcher -> matcher.group(1)).sorted().toList();
+    }
+
+    /**
+     * The plain name of a list entry: a localized name ({@code {"en", "de"}}) by its English text, the plain name of
+     * an entry the library delivers without a descriptor as it is (doc/specification/rest-api.adoc, <em>Declared
+     * Catalogs and Their Display</em>). The read of an entry answers the plain name.
+     */
+    private static String plainName(JsonNode name) {
+        return name.isObject() ? name.path("en").asText() : name.asText();
+    }
 
     /**
      * The ids a catalog entry may not take: the literal segment after the catalog in the canonical addresses of the web
@@ -196,12 +219,12 @@ class DirectoryAndCatalogsTest {
     }
 
     @Nested
-    @DisplayName("the five catalogs of workshop, read-only and catalog-admin")
+    @DisplayName("the catalogs of workshop, read-only and catalog-admin")
     class Catalogs {
 
         @ParameterizedTest
         @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
-        @DisplayName("list the entries of the five catalogs with the retired ones marked, as the same set in every profile")
+        @DisplayName("list the entries of every catalog with the retired ones marked, as the same set in every profile")
         void shouldListTheCatalogs(String profile) {
             try (var client = start(profile)) {
                 for (String catalog : CATALOGS) {
@@ -211,7 +234,10 @@ class DirectoryAndCatalogsTest {
                         if (entry.path("retired").asBoolean()) {
                             retired.add(entry.path("id").asText());
                         }
-                        assertTrue(!entry.has("retired") || entry.path("retired").asBoolean(), catalog);
+                        // An entry with a descriptor (a localized name) always says whether it is retired; a plain one
+                        // carries the flag only when it is retired.
+                        assertTrue(entry.path("name").isObject() ? entry.path("retired").isBoolean()
+                                : !entry.has("retired") || entry.path("retired").asBoolean(), catalog);
                     });
                     assertAll(profile + " " + catalog,
                             () -> assertEquals(COUNTS.get(catalog), entries.size()),
@@ -323,7 +349,8 @@ class DirectoryAndCatalogsTest {
                                 () -> assertEquals(200, response.statusCode()),
                                 () -> assertEquals(catalog, entry.path("catalog").asText()),
                                 () -> assertEquals(id, entry.path("id").asText()),
-                                () -> assertEquals(listed.path("name"), entry.path("name")),
+                                () -> assertEquals(plainName(listed.path("name")), entry.path("name").asText()),
+                                () -> assertTrue(entry.path("name").isTextual()),
                                 () -> assertEquals(listed.path("retired").asBoolean(), entry.path("retired").asBoolean()),
                                 () -> assertEquals(List.of(), problems(schema, entry.path("value"), "")),
                                 () -> assertEquals(id, entry.path("value").path("id").asText()),
@@ -376,6 +403,176 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("retire", legacy.path("history").get(0).path("kind").asText()),
                         () -> assertEquals("team:payments", legacy.path("value").path("parent").asText()),
                         () -> assertEquals(1, team.path("history").size()));
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("the declared catalogs, the read-only and the tag catalog (rest-api.adoc, Declared Catalogs and Their Display)")
+    class Declared {
+
+        /** The closed set of colour names of doc/concepts/choices-and-catalogs.adoc. */
+        private static final List<String> COLOURS = List.of("grey", "blue", "orange", "green", "yellow", "pink");
+        private static final Pattern ICON = Pattern.compile("[a-z]+(?:-[a-z]+)+");
+
+        private static Map<String, JsonNode> byId(JsonNode declared) {
+            Map<String, JsonNode> catalogs = new LinkedHashMap<>();
+            declared.path("catalogs").forEach(catalog -> catalogs.put(catalog.path("id").asText(), catalog));
+            return catalogs;
+        }
+
+        @ParameterizedTest
+        @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
+        @DisplayName("list the seven catalogs in the declared order, each with a descriptor in English and German")
+        void shouldListTheDeclaredCatalogs(String profile) {
+            try (var client = start(profile)) {
+                var response = client.get(CATALOGS_PATH);
+                var catalogs = byId(json(response));
+                assertAll(profile,
+                        () -> assertEquals(200, response.statusCode()),
+                        () -> assertEquals(List.of("team", "role", "service", "system", "external", "company",
+                                "notification-channel"), new ArrayList<>(catalogs.keySet())),
+                        () -> assertEquals(Set.copyOf(CATALOGS), catalogs.keySet()));
+                catalogs.forEach((id, catalog) -> {
+                    var descriptor = catalog.path("descriptor");
+                    assertAll(profile + " " + id,
+                            () -> assertFalse(descriptor.path("name").path("en").asText().isBlank()),
+                            () -> assertFalse(descriptor.path("name").path("de").asText().isBlank()),
+                            () -> assertFalse(descriptor.path("description").path("en").asText().isBlank()),
+                            () -> assertFalse(descriptor.path("description").path("de").asText().isBlank()),
+                            () -> assertTrue(COLOURS.contains(descriptor.path("color").asText()), descriptor.toString()),
+                            () -> assertTrue(ICON.matcher(descriptor.path("icon").asText()).matches(), descriptor.toString()),
+                            () -> assertTrue(catalog.path("readOnly").isBoolean()),
+                            () -> assertTrue(catalog.has("tailoredIn")),
+                            () -> assertTrue(catalog.has("tag")));
+                });
+            }
+        }
+
+        @Test
+        @DisplayName("name the sources: team and role of the library, notification-channel of the incident reports, the rest of the application")
+        void shouldNameTheSources() {
+            try (var client = start("workshop")) {
+                Map<String, String> sources = new LinkedHashMap<>();
+                byId(get(client, CATALOGS_PATH)).forEach((id, catalog) -> sources.put(id, catalog.path("source").asText()));
+                assertEquals(Map.of("team", "library", "role", "library", "service", "application", "system", "application",
+                        "external", "application", "company", "application",
+                        "notification-channel", "category:incident-reports"), sources);
+            }
+        }
+
+        @Test
+        @DisplayName("mark notification-channel read-only, tailored in the incident reports, and every other catalog writable")
+        void shouldMarkTheReadOnlyCatalog() {
+            try (var client = start("workshop")) {
+                var catalogs = byId(get(client, CATALOGS_PATH));
+                var readOnly = catalogs.get(READ_ONLY);
+                assertAll(
+                        () -> assertTrue(readOnly.path("readOnly").asBoolean()),
+                        () -> assertEquals("incident-reports", readOnly.path("tailoredIn").asText()),
+                        () -> assertTrue(readOnly.path("tag").isNull()),
+                        () -> catalogs.forEach((id, catalog) -> {
+                            if (!READ_ONLY.equals(id)) {
+                                assertAll(id,
+                                        () -> assertFalse(catalog.path("readOnly").asBoolean(true)),
+                                        () -> assertTrue(catalog.path("tailoredIn").isNull()));
+                            }
+                        }));
+            }
+        }
+
+        @Test
+        @DisplayName("give company the tag block of persons, one each, and no other catalog a tag")
+        void shouldTagTheCompanies() {
+            try (var client = start("workshop")) {
+                var catalogs = byId(get(client, CATALOGS_PATH));
+                var tag = catalogs.get(TAGGED).path("tag");
+                assertAll(
+                        () -> assertEquals(List.of("persons"), texts(tag.path("appliesTo"))),
+                        () -> assertEquals("one", tag.path("cardinality").asText()),
+                        () -> assertEquals(List.of("gip", "google", "amazon"), ids(get(client, CATALOG + TAGGED).path("entries"))),
+                        () -> catalogs.forEach((id, catalog) -> {
+                            if (!TAGGED.equals(id)) {
+                                assertTrue(catalog.path("tag").isNull(), id);
+                            }
+                        }));
+            }
+        }
+
+        @Test
+        @DisplayName("list the five notification channels of the concept")
+        void shouldListTheNotificationChannels() {
+            try (var client = start("workshop")) {
+                assertEquals(List.of("reporting-portal", "email", "phone", "post", "other"),
+                        ids(get(client, CATALOG + READ_ONLY).path("entries")));
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"company", "notification-channel"})
+        @DisplayName("carry the descriptor and readOnly of the catalog in its list, as the declared list holds them")
+        void shouldCarryTheCatalogInItsList(String catalog) {
+            try (var client = start("workshop")) {
+                var declared = byId(get(client, CATALOGS_PATH)).get(catalog);
+                var list = get(client, CATALOG + catalog);
+                assertAll(catalog,
+                        () -> assertEquals(catalog, list.path("catalog").asText()),
+                        () -> assertEquals(declared.path("descriptor"), list.path("descriptor")),
+                        () -> assertEquals(declared.path("readOnly"), list.path("readOnly")));
+                list.path("entries").forEach(entry -> assertAll(catalog + "/" + entry.path("id").asText(),
+                        () -> assertFalse(entry.path("name").path("en").asText().isBlank()),
+                        () -> assertFalse(entry.path("name").path("de").asText().isBlank()),
+                        () -> assertTrue(COLOURS.contains(entry.path("color").asText()), entry.toString())));
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"empty", "degraded", "local", "release", "category-admin"})
+        @DisplayName("answer the declared list in every profile that serves a catalog, as workshop does")
+        void shouldServeTheDeclaredListInTheOtherProfiles(String profile) {
+            // The profile local signs in through the form login of its local user, every other one through the emulated login.
+            try (var workshop = start("workshop");
+                 var client = "local".equals(profile)
+                         ? MockClient.start(profile).loginLocal("alex", "local-password") : start(profile)) {
+                assertEquals(get(workshop, CATALOGS_PATH), get(client, CATALOGS_PATH), profile);
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"catalog-admin", "catalog-admin#git-unavailable"})
+        @DisplayName("refuse the create, the change and the retirement in notification-channel with 409 READ_ONLY")
+        void shouldRefuseTheWritesOfTheReadOnlyCatalog(String reference) {
+            try (var client = start(reference)) {
+                String state = stateOf(client);
+                for (String[] write : List.of(new String[]{"POST", CATALOG + READ_ONLY},
+                        new String[]{"PUT", CATALOG + READ_ONLY + "/email"},
+                        new String[]{"POST", CATALOG + READ_ONLY + "/email/retirement"})) {
+                    var response = client.change(write[0], write[1], "{}");
+                    assertAll(reference + " " + write[0] + " " + write[1],
+                            () -> assertEquals(409, response.statusCode()),
+                            () -> assertEquals("READ_ONLY", json(response).path("outcome").asText()),
+                            () -> assertEquals("incident-reports", json(response).path("tailoredIn").asText()));
+                }
+                assertAll(reference,
+                        () -> assertEquals(state, stateOf(client)),
+                        () -> assertEquals(200, client.get(CATALOG + READ_ONLY + "/email").statusCode()));
+            }
+        }
+
+        @Test
+        @DisplayName("let catalog-admin create, change and retire a company like an entry of any other organisation catalog")
+        void shouldWriteTheCompanies() {
+            try (var client = start("catalog-admin")) {
+                var create = client.change("POST", CATALOG + TAGGED, "{}");
+                var save = client.change("PUT", CATALOG + TAGGED + "/google", "{}");
+                var retire = client.change("POST", CATALOG + TAGGED + "/amazon/retirement", null);
+                assertAll(
+                        () -> assertEquals(201, create.statusCode()),
+                        () -> assertEquals("CREATED", json(create).path("outcome").asText()),
+                        () -> assertEquals("microsoft", json(create).path("id").asText()),
+                        () -> assertEquals("SAVED", json(save).path("outcome").asText()),
+                        () -> assertEquals("RETIRED", json(retire).path("outcome").asText()),
+                        () -> assertEquals("ready", stateOf(client)));
             }
         }
     }
@@ -1130,7 +1327,7 @@ class DirectoryAndCatalogsTest {
             try (var client = start("catalog-admin#git-unavailable")) {
                 var status = get(client, "/api/v1/status");
                 List<String> writes = new ArrayList<>();
-                for (String catalog : CATALOGS) {
+                for (String catalog : WRITABLE) {
                     writes.add("POST " + CATALOG + catalog);
                     writes.add("PUT " + CATALOG + catalog + "/payments");
                     writes.add("POST " + CATALOG + catalog + "/payments/retirement");
@@ -1154,6 +1351,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(200, client.get(CATALOG + "service/payment-api").statusCode()),
                         () -> assertEquals(8, get(client, CATALOG + "service").path("entries").size()),
                         () -> assertEquals(8, get(client, DIRECTORY + "persons").path("persons").size()),
+                        () -> assertEquals(409, client.change("POST", CATALOG + READ_ONLY, "{}").statusCode()),
                         () -> assertEquals("git-unavailable", stateOf(client)));
             }
         }
@@ -1507,7 +1705,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(4, get(client, CATALOG + "role").path("entries").size()),
                         () -> assertEquals(0, get(client, DIRECTORY + "persons").path("persons").size()),
                         () -> assertFalse(get(client, DIRECTORY + "persons").path("truncated").asBoolean(true)));
-                for (String catalog : CATALOGS) {
+                for (String catalog : catalogsOf("empty")) {
                     assertEquals(404, client.get(CATALOG + catalog + "/payments").statusCode(), catalog);
                 }
             }
@@ -1517,7 +1715,9 @@ class DirectoryAndCatalogsTest {
         @DisplayName("serves the five schemas and lets Sam Firstuser write: the right is held")
         void shouldServeTheSchemasAndAnswerTheWrites() {
             try (var client = start("empty")) {
-                for (String catalog : CATALOGS) {
+                var catalogs = catalogsOf("empty");
+                assertEquals(List.of("external", "role", "service", "system", "team"), catalogs);
+                for (String catalog : catalogs) {
                     assertEquals(catalog, get(client, CATALOG + catalog + "/schema").path("catalog").asText());
                 }
                 var create = client.change("POST", CATALOG + "service", "{}");
@@ -1571,14 +1771,16 @@ class DirectoryAndCatalogsTest {
 
         private static Map<String, String> namesById(JsonNode entries) {
             Map<String, String> names = new LinkedHashMap<>();
-            entries.forEach(entry -> names.put(entry.path("id").asText(), entry.path("name").asText()));
+            entries.forEach(entry -> names.put(entry.path("id").asText(), plainName(entry.path("name"))));
             return names;
         }
 
         @Test
         @DisplayName("the catalogs of the scenario are the ones the tests expect")
-        void shouldNameTheFiveCatalogs() {
-            assertEquals(COUNTS.keySet(), Set.copyOf(CATALOGS));
+        void shouldNameTheCatalogs() {
+            assertAll(
+                    () -> assertEquals(COUNTS.keySet(), Set.copyOf(CATALOGS)),
+                    () -> assertEquals(RETIRED.keySet(), Set.copyOf(CATALOGS)));
         }
 
         @Test
@@ -1671,8 +1873,10 @@ class DirectoryAndCatalogsTest {
                 // The import preview only reads the pasted file; it writes nothing.
                 // The refusals of a deletion (NOT_EXPIRED, 404) answer before anything is written; the deletion of an expired
                 // repository is a transition of its own, and git-unavailable refuses it too.
+                // A write into a read-only catalog is refused with READ_ONLY before anything is written.
                 if (!key.startsWith("GET ") && !key.endsWith("/import/backstage/preview")
-                        && !key.endsWith("/isms-incidents-2019/deletion") && !key.endsWith("/nope/deletion")) {
+                        && !key.endsWith("/isms-incidents-2019/deletion") && !key.endsWith("/nope/deletion")
+                        && !"READ_ONLY".equals(route.body().path("outcome").asText())) {
                     var refusal = down.get(key);
                     if (refusal == null || refusal.status() != 503) {
                         missing.add(key);
@@ -1688,7 +1892,7 @@ class DirectoryAndCatalogsTest {
     void shouldAnswerCanonicalAddresses() {
         var addresses = CanonicalAddresses.load(MockClient.MAPPER, CLASS_LOADER);
         try (var client = start("catalog-admin")) {
-            for (String catalog : CATALOGS) {
+            for (String catalog : WRITABLE) {
                 var address = json(client.change("POST", CATALOG + catalog, "{}")).path("address").asText();
                 assertTrue(addresses.isCanonical(address), address);
             }

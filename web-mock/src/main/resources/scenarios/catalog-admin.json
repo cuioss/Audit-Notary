@@ -156,6 +156,34 @@
       "handler": "catalog-entry",
       "data_file": "catalog-external-entries.json"
     },
+    "GET /api/v1/catalogs": {
+      "status": 200,
+      "body_file": "catalogs-declared.json"
+    },
+    "GET /api/v1/catalogs/notification-channel": {
+      "status": 200,
+      "body_file": "catalogs-notification-channel.json"
+    },
+    "GET /api/v1/catalogs/notification-channel/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-notification-channel.json"
+    },
+    "GET /api/v1/catalogs/notification-channel/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-notification-channel-entries.json"
+    },
+    "GET /api/v1/catalogs/company": {
+      "status": 200,
+      "body_file": "catalogs-company.json"
+    },
+    "GET /api/v1/catalogs/company/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-company.json"
+    },
+    "GET /api/v1/catalogs/company/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json"
+    },
     "POST /api/v1/catalogs/team": {
       "status": 201,
       "body": {
@@ -301,6 +329,69 @@
     "POST /api/v1/catalogs/external/{id}/retirement": {
       "handler": "catalog-entry",
       "data_file": "catalog-external-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/company": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "company",
+        "id": "microsoft",
+        "address": "/catalogs/company/microsoft",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/company/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/company/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/notification-channel": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/notification-channel/{id}": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/notification-channel/{id}/retirement": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
       "requires": {
         "repository": "directory",
         "action": "administer-catalogs"
@@ -933,6 +1024,24 @@
           }
         },
         "POST /api/v1/catalogs/external/{id}/retirement": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/company": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "PUT /api/v1/catalogs/company/{id}": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/company/{id}/retirement": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
