@@ -3,12 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClient, type StreamState } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { Session, Status } from '../api/types';
+import { currentLocale } from '../i18n';
+import { modelGeneration } from '../samm/store';
 import { scenarioFetch } from '../test/scenarioFetch';
 import {
   boot,
   bootOutsideShell,
   bootPhase,
   completeFirstLogin,
+  forgetModelsOnReconnect,
   keepStreamAlive,
   peek,
   refreshSession,
@@ -104,6 +107,73 @@ describe('boot', () => {
     });
     await boot(client);
     expect(get(bootPhase)).toBe('failed');
+  });
+});
+
+describe('the SAMM models after the event stream was down', () => {
+  /** A client whose stream-state subscribers are driven by the test; the state is `offline` when they subscribe. */
+  function streamClient(overrides: Partial<ApiClient> = {}) {
+    const listeners: ((state: StreamState) => void)[] = [];
+    const unsubscribe = vi.fn();
+    const client = fakeClient(overrides);
+    vi.spyOn(client, 'subscribeStreamState').mockImplementation((listener) => {
+      listeners.push(listener);
+      listener('offline');
+      return unsubscribe;
+    });
+    return {
+      client,
+      unsubscribe,
+      emit: (state: StreamState) => listeners.forEach((listener) => listener(state)),
+    };
+  }
+
+  it('forgets them once when the stream is connected again, not on its first connection', async () => {
+    const { client, emit } = streamClient({
+      getStatus: vi.fn().mockResolvedValue(STATUS),
+      getSession: vi.fn().mockResolvedValue(SESSION),
+    });
+    const result = await boot(client);
+    const before = get(modelGeneration);
+
+    emit('connecting');
+    emit('connected');
+    expect(get(modelGeneration)).toBe(before);
+
+    // A repeated `connected` is no return.
+    emit('connected');
+    expect(get(modelGeneration)).toBe(before);
+
+    emit('reconnecting');
+    expect(get(modelGeneration)).toBe(before);
+    emit('connected');
+    expect(get(modelGeneration)).toBe(before + 1);
+
+    emit('offline');
+    emit('connecting');
+    emit('connected');
+    expect(get(modelGeneration)).toBe(before + 2);
+    result.stop();
+  });
+
+  it('forgets nothing when the interface language changes', async () => {
+    const { client, emit } = streamClient({
+      getStatus: vi.fn().mockResolvedValue(STATUS),
+      getSession: vi.fn().mockResolvedValue(SESSION),
+    });
+    const result = await boot(client);
+    emit('connected');
+    const before = get(modelGeneration);
+    currentLocale.set('de');
+    currentLocale.set('en');
+    expect(get(modelGeneration)).toBe(before);
+    result.stop();
+  });
+
+  it('stops following the stream with the start', () => {
+    const { client, unsubscribe } = streamClient();
+    forgetModelsOnReconnect(client)();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });
 

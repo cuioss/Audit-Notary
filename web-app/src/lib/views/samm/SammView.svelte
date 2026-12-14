@@ -16,7 +16,7 @@
   import { canEditSamm } from '../../samm/rights';
   import { findPractice } from '../../samm/scores';
   import { session } from '../../stores/app';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
   import AssessmentListColumn from './AssessmentListColumn.svelte';
@@ -191,15 +191,21 @@
     };
   });
 
-  // The model the scope's assessments are taken with.
+  /** The generation of the models the shown model was read in: a newer one means it is read again. */
+  let modelRead = -1;
+
+  // The model the scope's assessments are taken with. It is read again, and replaced without being left out first, when
+  // every model was forgotten (the content language may have changed): the sheets stay drawn with their unsaved edits.
   $effect(() => {
     const version = summary?.modelVersion ?? scope?.modelVersion;
-    if (!version || untrack(() => model?.version) === version) return;
+    const generation = $modelGeneration;
+    if (!version || (untrack(() => model?.version) === version && modelRead === generation)) return;
     let current = true;
     loadModel(version)
       .then((loaded) => {
         if (!current) return;
         model = loaded;
+        modelRead = generation;
         succeed('model');
       })
       .catch((error) => {

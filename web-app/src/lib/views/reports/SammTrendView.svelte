@@ -16,7 +16,7 @@
   import { compareAddress, SAMM_TREND_ADDRESS, trendAddress } from '../../reports/reports';
   import { bindingLang } from '../../samm/language';
   import { formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import ReportPage from './ReportPage.svelte';
 
   /**
@@ -87,6 +87,8 @@
   // The names and the order of the business functions come from the model the scope was assessed with.
   $effect(() => {
     const version = chosen?.modelVersion;
+    // Every model forgotten (the content language may have changed): the names are read again and replace the shown ones.
+    void $modelGeneration;
     if (!version) {
       model = null;
       return;
@@ -98,7 +100,8 @@
         if (current) model = loaded;
       },
       () => {
-        if (current) model = null;
+        // A model of this version is shown already and only its read again failed: it stays.
+        if (current && untrack(() => model?.version) !== version) model = null;
       },
     );
     return () => {

@@ -24,7 +24,7 @@
   import { compareAddress, SAMM_COMPARE_ADDRESS, trendAddress } from '../../reports/reports';
   import { bindingLang } from '../../samm/language';
   import { formatDelta, formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import NotFoundView from '../NotFoundView.svelte';
   import ReportPage from './ReportPage.svelte';
 
@@ -177,6 +177,8 @@
 
   $effect(() => {
     const version = comparison?.modelVersion;
+    // Every model forgotten (the content language may have changed): the texts are read again and replace the shown ones.
+    void $modelGeneration;
     if (!version) {
       model = null;
       return;
@@ -188,7 +190,8 @@
         if (current) model = loaded;
       },
       () => {
-        if (current) model = null;
+        // A model of this version is shown already and only its read again failed: it stays.
+        if (current && untrack(() => model?.version) !== version) model = null;
       },
     );
     return () => {

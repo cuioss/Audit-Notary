@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { get } from 'svelte/store';
   import MaturitySeal, { type SealFunction } from '../../components/MaturitySeal.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
@@ -15,7 +16,7 @@
   import { functionTip, overallTip, practiceFigures } from '../../samm/figures';
   import { bindingLang } from '../../samm/language';
   import { assessmentScore, findPractice, formatScore } from '../../samm/scores';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import ReleaseFlow, {
@@ -131,6 +132,32 @@
     untrack(() => {
       missing = false;
       void load();
+    });
+  });
+
+  /** The generation of the models the flow was read in. */
+  let modelRead = get(modelGeneration);
+
+  // Every model forgotten (the content language may have changed): the model of the assessment shown is read again and
+  // replaces the one held, without a read of the rest of the flow and without leaving the flow out.
+  $effect(() => {
+    const generation = $modelGeneration;
+    if (generation === modelRead) return;
+    modelRead = generation;
+    untrack(() => {
+      const version = assessment?.modelVersion;
+      if (!version) {
+        // Nothing is drawn yet: the read under way may carry the model of the old generation, so the flow is read again.
+        void load();
+        return;
+      }
+      loadModel(version).then(
+        (loaded) => {
+          if (assessment?.modelVersion === version) model = loaded;
+        },
+        // A read that fails leaves the model that is shown.
+        () => {},
+      );
     });
   });
 

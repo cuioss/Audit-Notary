@@ -19,7 +19,7 @@
   import { createFormServices, provideFormServices } from '../../forms/services';
   import { t } from '../../i18n';
   import { parseAddress } from '../../routes';
-  import { loadModel } from '../../samm/store';
+  import { loadModel, modelGeneration } from '../../samm/store';
   import { targetErrorsOf } from '../../samm/targets';
   import TargetsEditor from './TargetsEditor.svelte';
 
@@ -82,6 +82,9 @@
   // The practices of the chosen version, for the targets: a version without a model file costs the targets only.
   $effect(() => {
     const wanted = version;
+    // Every model forgotten (the content language may have changed): the model is read again and replaced without being
+    // left out first, so the targets chosen stay on the page.
+    void $modelGeneration;
     if (!wanted) return;
     let current = true;
     modelFailed = false;
@@ -98,6 +101,8 @@
       })
       .catch(() => {
         if (!current) return;
+        // A model of this version is shown already and only its read again failed: it stays, and so do the targets.
+        if (untrack(() => model?.version) === wanted) return;
         modelFailed = true;
         // The practices cannot be shown, so what was chosen for another version is not sent for this one.
         targets = {};

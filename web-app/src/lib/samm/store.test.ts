@@ -3,7 +3,7 @@ import { ApiClient, apiClient } from '../api/client';
 import type { SammModel } from '../api/types';
 import { currentLocale } from '../i18n';
 import { boot } from '../stores/app';
-import { clearModels, loadModel } from './store';
+import { clearModels, loadModel, modelGeneration } from './store';
 
 afterEach(() => clearModels());
 
@@ -23,6 +23,27 @@ describe('loadModel', () => {
       .mockResolvedValueOnce({ version: 'v1' } as unknown as SammModel);
     await expect(loadModel('v1')).rejects.toThrow('down');
     await expect(loadModel('v1')).resolves.toMatchObject({ version: 'v1' });
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a newer read when an older read of the same version rejects afterwards', async () => {
+    const replacement = { version: 'v1', language: 'en' } as unknown as SammModel;
+    let rejectOlder: (reason: Error) => void = () => {};
+    const read = vi
+      .spyOn(apiClient, 'getSammModel')
+      .mockReturnValueOnce(
+        new Promise<SammModel>((_resolve, reject) => {
+          rejectOlder = reject;
+        }),
+      )
+      .mockResolvedValueOnce(replacement);
+    const older = loadModel('v1');
+    const olderOutcome = older.catch((error: Error) => error.message);
+    clearModels();
+    await expect(loadModel('v1')).resolves.toBe(replacement);
+    rejectOlder(new Error('late'));
+    await expect(olderOutcome).resolves.toBe('late');
+    await expect(loadModel('v1')).resolves.toBe(replacement);
     expect(read).toHaveBeenCalledTimes(2);
   });
 
@@ -75,6 +96,23 @@ describe('loadModel', () => {
     await expect(loadModel('v1')).resolves.toMatchObject({ language: 'en' });
     expect(read).toHaveBeenCalledTimes(2);
     started.stop();
+  });
+
+  it('raises the generation when the models are forgotten, and only then', async () => {
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new Error('down'));
+    vi.spyOn(apiClient, 'getSammModel').mockResolvedValue({ version: 'v1' } as unknown as SammModel);
+    const seen: number[] = [];
+    const stop = modelGeneration.subscribe((value) => seen.push(value));
+    const first = seen[0];
+    await expect(loadModel('v1')).rejects.toThrow('down');
+    await loadModel('v1');
+    currentLocale.set('de');
+    currentLocale.set('en');
+    expect(seen).toEqual([first]);
+    clearModels();
+    clearModels();
+    expect(seen).toEqual([first, first + 1, first + 2]);
+    stop();
   });
 
   it('reads again after clearModels', async () => {

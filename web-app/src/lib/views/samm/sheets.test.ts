@@ -523,6 +523,39 @@ describe('ScopeSheet', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
+  it('reads the model again when every model was forgotten, and keeps the target typed meanwhile', async () => {
+    const { scope } = await fixture('workshop');
+    const read = vi.spyOn(apiClient, 'getSammModel');
+    render(ScopeSheet, { scope });
+    const target = (await screen.findByTestId('targets-sm-target')) as HTMLSelectElement;
+    const other = [...target.options].find((option) => option.value !== target.value)!.value;
+    await fireEvent.change(target, { target: { value: other } });
+    expect(read).not.toHaveBeenCalled();
+
+    clearModels();
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    await tick();
+    await tick();
+
+    // The sheet was never left out: the same field stands there with the edit in it.
+    expect(screen.getByTestId('targets-sm-target')).toBe(target);
+    expect((screen.getByTestId('targets-sm-target') as HTMLSelectElement).value).toBe(other);
+    expect(screen.queryByTestId('model-retry')).not.toBeInTheDocument();
+  });
+
+  it('keeps the model shown when its read again fails, with no notice', async () => {
+    const { scope } = await fixture('workshop');
+    render(ScopeSheet, { scope });
+    const target = await screen.findByTestId('targets-sm-target');
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
+    clearModels();
+    await vi.waitFor(() => expect(apiClient.getSammModel).toHaveBeenCalledTimes(1));
+    await tick();
+    await tick();
+    expect(screen.getByTestId('targets-sm-target')).toBe(target);
+    expect(screen.queryByTestId('model-retry')).not.toBeInTheDocument();
+  });
+
   it('saves the changed roadmap for everyone on the save key, and only moves the focus to its act without a change', async () => {
     const { scope } = await fixture('workshop');
     const save = vi.spyOn(apiClient, 'saveDocument');

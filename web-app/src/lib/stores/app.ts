@@ -86,6 +86,7 @@ export async function boot(
     return { firstLoginRequired: false, stop: () => {} };
   }
   const stopState = keepStreamAlive(client);
+  const stopReconnect = forgetModelsOnReconnect(client);
   const stopWatch = watchSession(client, reload);
   const stopEvents = client.subscribeEvents((event, data) => {
     if (event === 'status' && data && typeof data === 'object') {
@@ -109,9 +110,30 @@ export async function boot(
     stop: () => {
       stopEvents();
       stopWatch();
+      stopReconnect();
       stopState();
     },
   };
+}
+
+/**
+ * Forgets the SAMM models when the event stream is connected again after a break. The event `configuration-applied` is
+ * lost while the stream is down: the reconnection sends no resume identifier, so the app cannot know whether the
+ * content language changed meanwhile, and the models it holds may be in the wrong one. The first connection of a start
+ * is no reconnection, and the state changes that are no return to `connected` (`reconnecting`, `offline`) forget nothing.
+ *
+ * @param client the client
+ * @returns the function that stops following
+ */
+export function forgetModelsOnReconnect(client: ApiClient): () => void {
+  let connected = false;
+  let connectedBefore = false;
+  return client.subscribeStreamState((state) => {
+    const now = state === 'connected';
+    if (now && !connected && connectedBefore) clearModels();
+    if (now) connectedBefore = true;
+    connected = now;
+  });
 }
 
 /**
