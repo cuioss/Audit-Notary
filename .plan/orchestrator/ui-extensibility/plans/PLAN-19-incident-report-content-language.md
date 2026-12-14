@@ -66,6 +66,7 @@ is answered.
    - Skills: pm-dev-java:junit-core, pm-dev-frontend:jest-testing
    - Persona: module-tester
 5. The three incident vocabularies the concept closed are closed in the register and in the incident concept (residue of PLAN-02's landing, layer 3 major, re-read at f1013f4)
+6. The web-mock README answers one question about a blank origin once (decision (ak), false claim, re-read at c5a2e85)
 
 ## Standing Constraints
 
@@ -96,7 +97,7 @@ is answered.
   `lang="en"` and says the report is English) and passes at the head.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
   end-to-end subset passes; the sweeps are left to CI after the merge, and the pull request says so.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; doc/concepts/choices-and-catalogs.adoc (lines 160-177 and 490-497) records the owner's answers of 2026-12-14: the severity of an incident and the kind of a response action are module catalogs tailored by the installation, the kind of an external party is an organisation catalog; yet the register of rest-api.adoc still lists the severity and the kind of an action among 'The lists of values are provisional' (point 22, :7599) and keeps the severity scale as an open owner question (:7750), and doc/concepts/category-incident-reports.adoc:248 repeats the open question; after the plan none of the three places lists these vocabularies as provisional or open, each names the catalog the answer fixed, and a search of the three places for the phrase 'severity scale' finds no open question
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; doc/concepts/choices-and-catalogs.adoc (lines 160-177 and 490-497) records the owner's answers of 2026-12-14: the severity of an incident and the kind of a response action are module catalogs tailored by the installation, the kind of an external party is an organisation catalog; yet the register of rest-api.adoc still lists the severity and the kind of an action among 'The lists of values are provisional' (point 22, :7599) and keeps the severity scale as an open owner question (:7750), and doc/concepts/category-incident-reports.adoc:248 repeats the open question; after the plan none of the three places lists these vocabularies as provisional or open, each names the catalog the answer fixed, and a search of the three places for the phrase 'severity scale' finds no open question; web-mock/README.adoc says in its lines 2294-2296 that a request without origin, or with an origin of blanks only, answers 422 VALIDATION with /origin REQUIRED (the handler RiskDraft.java:30 and :117 do the same), while its lines 2660-2662 give GET /api/v1/isms/risks/draft?origin= (an empty, hence blank, origin) as the example of an origin that has no key and 'is drafted from the answers of the scenario, not answered 422 REQUIRED'; after the plan the example at 2660 names an origin that no key lists and that is not blank, a search of the README for the string '?origin=' followed by a space or a backtick finds no example that claims a drafted answer, and the two sections say the same about a blank origin
 
 ## Claim Labels
 
