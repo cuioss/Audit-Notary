@@ -746,6 +746,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 - 2026-12-14 — **handle-open, second pass at threshold 70** (operator word: "set the confidence level and the knob to 70% and revisit all open questions"; `orchestrator.decision_confidence_threshold` set from 90 to 70 in `.plan/marshal.json`, uncommitted: a repository file, the operator's call to commit). The red sweeps: the operator started `/e2e-sweep-findings` in a separate window (proposal 1). **Decided at 70 (each claim re-read in this run):** already placed and still stated by the spec, no further action (the interim writer rule in PLAN-17 d5, the Escape statements in PLAN-20 d4, `directory/me` and `personName` in PLAN-07, the configuration-format defect in PLAN-03 d5); kept armed with the claim re-read (the Combobox key, PLAN-11's titles, UA-110, the Owner-role picker, `land-pr.sh`, the shell tests); corrected in place (the account link's partial, the default job's `continue-on-error` as no evidence of flakiness, `TableField.svelte` on PLAN-20's surface, the REACH_IN line). The remainder is presented one per turn: the review policy against rule 6 first.
 
+- 2026-12-14 — **Review policy decided (operator, handle-open proposal 1):** rule 6 of `AGENTS.md` is relaxed to one `coderabbit` review on the pull request and no unresolved thread, and `re_review_on_branch_cleanup` is set to `false`, so a run no longer waits for a re-review of a changed head. Follow-up named: the operator's chore pull request (`AGENTS.md` rule 6, `.plan/marshal.json`); the orchestrator edits neither, and the Open Defect stays armed until it merges. The "merged-head rule" Watch (review-bot capacity) loses its second arming condition with it.
+
 ## Open Defects
 
 - **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
@@ -877,7 +879,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   lane reports a review of its merged head. A decision for the owner: relax rule 6 and the re-review settings (one review of the pull request
   suffices), or keep rule 6 and record the operator's override as an exception. The orchestrator changes neither `AGENTS.md` nor
   `.plan/marshal.json`.
-  - [keep: open_item — owner: the operator]
+  - [decided: handle-open 2026-12-14, the operator chose proposal 1 — rule 6 is relaxed to "at least one `coderabbit` review on the pull request and no unresolved thread", and `re_review_on_branch_cleanup` goes to `false`. Follow-up named: a chore pull request of the operator that edits `AGENTS.md` rule 6 and `.plan/marshal.json` (`re_review_on_branch_cleanup`, and the knob `decision_confidence_threshold` 70 already edited there); the orchestrator edits neither. Until it merges, a plan-marshall run still waits per the manifest]
+  - [keep: open_item — armed until the operator's chore pull request has merged]
 
 ## Watches
 
