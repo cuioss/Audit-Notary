@@ -202,20 +202,26 @@ another type than the one named (`x-catalog` on a number) is ignored.
 |# |Rule |Component
 
 |1 |`readOnly: true` |The value as the kind of the following rules would show it, not editable
-|2 |`type: string` with `x-catalog: <catalog>` |`CatalogPicker`
-|3 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
-|4 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
-|5 |`type: string` with `format: gdr-link` |`DocumentRefField`
-|6 |`type: string` with `format: date-time` or `format: date` |`DateTimeField`
-|7 |`enum` whose members are all strings, numbers or booleans |`Select`
-|8 |`type: boolean` |`Toggle`
-|9 |`type: string` |`Field` (text; a text area with `x-free-text: true`)
-|10 |`type: integer` or `type: number` |`Field` (number)
-|11 |`type: object` with `properties` |A section: a heading and the fields of its properties
-|12 |`type: array` whose `items` follow rules 2 to 11
+|2 |`format: gdr-tag`, either `type: string` with `x-catalog: <catalog>` naming its tag catalog, or `type: array` whose
+`items` are such a string |The tag field of <<AUN-WEB-12>> (a `Combobox` with the held tags as chips); `PROVISIONAL`
+|3 |`type: string` with `x-catalog: <catalog>` |`CatalogPicker`
+|4 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
+|5 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
+|6 |`type: string` with `format: gdr-link` |`DocumentRefField`
+|7 |`type: string` with `format: date-time` or `format: date` |`DateTimeField`
+|8 |`enum` whose members are all strings, numbers or booleans |`Select`
+|9 |`type: boolean` |`Toggle`
+|10 |`type: string` |`Field` (text; a text area with `x-free-text: true`)
+|11 |`type: integer` or `type: number` |`Field` (number)
+|12 |`type: object` with `properties` |A section: a heading and the fields of its properties
+|13 |`type: array` whose `items` follow rules 3 to 12
 |`DataTable`: one column for a scalar item, the scalar properties of an object item
-|13 |Anything else, an array of objects inside a row of a `DataTable` included |The value as plain data, read-only
+|14 |Anything else, an array of objects inside a row of a `DataTable` included |The value as plain data, read-only
 |===
+
+Rule 2 is the application's reading of the schema shape: it stands until the libraries' `GDR-FORMS-10` is confirmed
+against it, and it comes before rules 3 and 13 because a tag is a string with `x-catalog` and a list of tags is an
+array, which those rules would otherwise take for a `CatalogPicker` and a `DataTable`.
 
 `x-free-text: true` adds the hint to the property whatever its component, to an `AsciiDocField` too. A `DataTable`
 shows the first four scalar properties of a row as columns; the row editor, a dialog, edits every property of one
@@ -224,7 +230,7 @@ row with the components above. A row can be added, edited, removed and moved up 
 row (`rights[].actions` and `categories[].exclude-kinds` of the configuration, which a row cannot be completed without) is
 edited in the row editor as a `DataTable` with one column, one level deep (`PROVISIONAL`,
 xref:rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 126); the other values of the row keep it as
-it is. A property that rule 13 leaves as plain data is never changed by the form: a save sends it as the document holds it.
+it is. A property that rule 14 leaves as plain data is never changed by the form: a save sends it as the document holds it.
 
 The row editor and the other dialogs that edit keep the rules of `Dialog` for the save key and the discard question:
 

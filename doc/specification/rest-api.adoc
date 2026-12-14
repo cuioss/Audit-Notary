@@ -7375,7 +7375,7 @@ change each one. The bodies and addresses are in <<_threat_model_requests>>:
   the form kit has no text for); the transfer of UC-TM-3 is the only writer. A threat added by a save carries none.
 
 . *The issues of a countermeasure cannot be edited in the form kit's table.* `mitigations` is a `DataTable` and the form kit
-  as built (`RowEditor`) keeps an array inside a row read-only, rule 13 (`web-app.adoc`); the provisional rule of point 126
+  as built (`RowEditor`) keeps an array inside a row read-only, rule 14 (`web-app.adoc`); the provisional rule of point 126
   (<<_decided_categories>>) would edit an array of scalars one level deep, which the issues are, but no control does it yet. The sheet of the lens does not use that table for the countermeasures:
   its own editor (`CountermeasureEditor`, decision 21) takes the issue ids as one field, separated by commas, and an agent enters
   them through the REST API as well (AUN-TM-4). Left open: whether the form kit should get a control for a list of short texts, so
@@ -8263,7 +8263,7 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   the rights of a profile are static, so a save that changes the rights of the session does not change what the session lists.
 
 . *An array of scalars inside a row of the configuration is edited in the row.* `rights[].actions` (at least one action) and
-  `categories[].exclude-kinds` are arrays inside the rows of a `DataTable`; rule 13 of the form kit
+  `categories[].exclude-kinds` are arrays inside the rows of a `DataTable`; rule 14 of the form kit
   (xref:web-app.adoc#_choosing_the_component[AUN-WEB-4, Choosing the Component]) would show them as plain data, and a new `rights` row
   could never be completed. The row editor therefore shows an array of scalars as a `DataTable` with one column, one level deep; an
   edit of another field of the row sends the array as it was. The mock needs no change: the schema is the one printed above.
@@ -8522,7 +8522,7 @@ may change each one. The numbering goes on:
   answer it to a person who may read the catalogs).
 
 . *The row editor shows an array of scalars inside a row as a table of one column (point 126, built).* `chooseKind` gives `table` to an
-  array of scalars when the property stands in a row (an array of objects there stays plain data, rule 13), `RowEditor` draws it with
+  array of scalars when the property stands in a row (an array of objects there stays plain data, rule 14), `RowEditor` draws it with
   `TableField`, which opens a dialog of its own over a copy of the entry (one level deep: an entry is a scalar), the list is a column
   of the row's table, shown as its entries on one line (`tableColumns`, `ReadValue`), and an edit of another field of the row sends the
   array as it was.
