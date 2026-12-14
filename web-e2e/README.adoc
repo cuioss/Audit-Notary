@@ -12,9 +12,10 @@ unless one already answers there, and the tests switch profiles through its cont
 == Running
 
 The suite has two targets. The default target holds every test outside the two sweeps (the Playwright projects
-`desktop` and `phone`, 1,030 tests); the sweep target holds the two sweeps over every view, `a11y-sweep.spec.js` and
-`theme-readability.spec.js` (the project `sweeps`, 1,248 tests). The sweep target is meant for CI and is run locally
-on demand.
+`desktop` and `phone`); the sweep target holds the two sweeps over every view, `a11y-sweep.spec.js` and
+`theme-readability.spec.js` (the project `sweeps`). The sweep target is meant for CI and is run locally on demand. The
+number of tests in each target, with the date and the command of the listing it was read from, is stated once, in
+xref:../doc/development/README.adoc#e2e-test-counts[the development guide, _End-to-end suite_].
 
 [source,bash]
 ----

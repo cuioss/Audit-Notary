@@ -774,21 +774,30 @@ took 3,865 s, of which `theme-readability.spec.js` took about 1,576 s and `a11y-
 sweeps together about 43 minutes. No new serial run of the full suite is taken: a run of 40 minutes or more is of no
 interest.
 
-The two sweeps are 1,234 of the 2,239 tests (55 %) and, by the figures above, about 43 of the about 66 minutes of the
-serial run, two thirds of it. They are now a target of their own (`-Pe2e-sweeps`, the Playwright project `sweeps`),
-meant for CI and run locally on demand; the default target (`-Pe2e`, the projects `desktop` and `phone`) holds every
-other test. Both run sharded (`web-e2e/scripts/run-shards.js`, _Build and Test_ above).
+At the baseline the two sweeps were 1,234 of the 2,239 tests (55 %) and, by the figures above, about 43 of the about
+66 minutes of the serial run, two thirds of it. They are now a target of their own (`-Pe2e-sweeps`, the Playwright
+project `sweeps`), meant for CI and run locally on demand; the default target (`-Pe2e`, the projects `desktop` and
+`phone`) holds every other test. Both run sharded (`web-e2e/scripts/run-shards.js`, _Build and Test_ above).
 
 The target: the default run takes less than 10 minutes, and the aim is less than 5 minutes.
 
 The split, read with `npx playwright test --list` in `web-e2e/` on the branch of this work (2026-12-01): the bare list
-holds 2,239 tests in 26 files, every file with the count of the table above; the default target
-(`--project=desktop --project=phone`) holds 1,005 tests in 24 files (893 in `desktop`, 112 in `phone`), the sweep target
-(`--project=sweeps`) 1,234 tests in 2 files (`a11y-sweep.spec.js` 341, `theme-readability.spec.js` 893). No file is in
+held 2,239 tests in 26 files, every file with the count of the table above; the default target
+(`--project=desktop --project=phone`) held 1,005 tests in 24 files (893 in `desktop`, 112 in `phone`), the sweep target
+(`--project=sweeps`) 1,234 tests in 2 files (`a11y-sweep.spec.js` 341, `theme-readability.spec.js` 893). No file was in
 both, and 1,005 + 1,234 = 2,239. Playwright cuts a list of fully parallel tests into contiguous blocks in file order, so
-of four sweep shards (`--shard=i/4`) the first holds `a11y-sweep.spec.js` only (309 tests), the second both files (32
+of four sweep shards (`--shard=i/4`) the first held `a11y-sweep.spec.js` only (309 tests), the second both files (32
 and 277), the third and the fourth `theme-readability.spec.js` only (308 each); `--shuffle` reorders inside a shard
 only.
+
+[[e2e-test-counts]]
+The latest listing was read on 2026-12-14 at commit `c667312`, in `web-e2e/`, with
+`npx playwright test --list --project=desktop --project=phone` for the default target,
+`npx playwright test --list --project=sweeps` for the sweep target and the bare `npx playwright test --list` for the
+whole suite. The default target held 1,040 tests in 26 files (922 in `desktop`, 118 in `phone`), the sweep target 1,250
+tests in 2 files (`a11y-sweep.spec.js` 353, `theme-readability.spec.js` 897), and the bare list 2,290 tests in 28
+files; 1,040 + 1,250 = 2,290. These are the figures that `web-e2e/README.adoc` refers to; a later listing replaces this
+paragraph, with its own date and commit.
 
 The runner was checked directly (`node scripts/run-shards.js`, own base ports, the same day), with two spec files made
 for the check and removed afterwards: with 2 shards and a failure limit of 1, shard 2 stopped at the limit ("Testing
