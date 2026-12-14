@@ -142,6 +142,11 @@ them: a login does not return to the page that started it.
 * The browser must validate against the same schema as the server; the server's verdict must be shown when they
   differ.
 
+* A field that offers a choice must take its values from one of three sources: the workflow states of the document's
+  type, a catalog the field names (`x-catalog`), or the `enum` of the schema. It must never take them from a constant
+  of the web app's code, and it must never be free text where a choice is meant
+  (xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags]; <<_choices_by_their_source>>).
+
 `src/lib/forms/SchemaForm.svelte` renders a JSON Schema. The requirement fixes the constructs of the first nine rows;
 the other rows are PROVISIONAL, decided so that the forms of every category can be built
 (xref:../concepts/web-app.adoc#_open_questions[Web App, Open Questions]):
@@ -181,7 +186,7 @@ The form reads the schema of a document's kind with `GET /api/v1/categories/{cat
 `<kind>/schema.json` as the library reads it: plain JSON Schema of the dialect Draft 2020-12, every marker an `x-`
 keyword or the library's `format: gdr-link` (xref:data-protection.adoc#AUN-DP-2[AUN-DP-2],
 xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1],
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
 The form resolves a `$ref` that selects a schema of the same file, as the library does, and nothing else; it ignores
 `title`, `description` and `default`, because every text of the form comes from the message catalogue
 (<<AUN-WEB-7>>). The properties of an object are shown in the order of the schema file.
@@ -197,20 +202,26 @@ another type than the one named (`x-catalog` on a number) is ignored.
 |# |Rule |Component
 
 |1 |`readOnly: true` |The value as the kind of the following rules would show it, not editable
-|2 |`type: string` with `x-catalog: <catalog>` |`CatalogPicker`
-|3 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
-|4 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
-|5 |`type: string` with `format: gdr-link` |`DocumentRefField`
-|6 |`type: string` with `format: date-time` or `format: date` |`DateTimeField`
-|7 |`enum` whose members are all strings, numbers or booleans |`Select`
-|8 |`type: boolean` |`Toggle`
-|9 |`type: string` |`Field` (text; a text area with `x-free-text: true`)
-|10 |`type: integer` or `type: number` |`Field` (number)
-|11 |`type: object` with `properties` |A section: a heading and the fields of its properties
-|12 |`type: array` whose `items` follow rules 2 to 11
+|2 |`format: gdr-tag`, either `type: string` with `x-catalog: <catalog>` naming its tag catalog, or `type: array` whose
+`items` are such a string |The tag field of <<AUN-WEB-12>> (a `Combobox` with the held tags as chips); `PROVISIONAL`
+|3 |`type: string` with `x-catalog: <catalog>` |`CatalogPicker`
+|4 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
+|5 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
+|6 |`type: string` with `format: gdr-link` |`DocumentRefField`
+|7 |`type: string` with `format: date-time` or `format: date` |`DateTimeField`
+|8 |`enum` whose members are all strings, numbers or booleans |`Select`
+|9 |`type: boolean` |`Toggle`
+|10 |`type: string` |`Field` (text; a text area with `x-free-text: true`)
+|11 |`type: integer` or `type: number` |`Field` (number)
+|12 |`type: object` with `properties` |A section: a heading and the fields of its properties
+|13 |`type: array` whose `items` follow rules 3 to 12
 |`DataTable`: one column for a scalar item, the scalar properties of an object item
-|13 |Anything else, an array of objects inside a row of a `DataTable` included |The value as plain data, read-only
+|14 |Anything else, an array of objects inside a row of a `DataTable` included |The value as plain data, read-only
 |===
+
+Rule 2 is the application's reading of the schema shape: it stands until the libraries' `GDR-FORMS-10` is confirmed
+against it, and it comes before rules 3 and 13 because a tag is a string with `x-catalog` and a list of tags is an
+array, which those rules would otherwise take for a `CatalogPicker` and a `DataTable`.
 
 `x-free-text: true` adds the hint to the property whatever its component, to an `AsciiDocField` too. A `DataTable`
 shows the first four scalar properties of a row as columns; the row editor, a dialog, edits every property of one
@@ -219,7 +230,7 @@ row with the components above. A row can be added, edited, removed and moved up 
 row (`rights[].actions` and `categories[].exclude-kinds` of the configuration, which a row cannot be completed without) is
 edited in the row editor as a `DataTable` with one column, one level deep (`PROVISIONAL`,
 xref:rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 126); the other values of the row keep it as
-it is. A property that rule 13 leaves as plain data is never changed by the form: a save sends it as the document holds it.
+it is. A property that rule 14 leaves as plain data is never changed by the form: a save sends it as the document holds it.
 
 The row editor and the other dialogs that edit keep the rules of `Dialog` for the save key and the discard question:
 
@@ -254,6 +265,37 @@ The row editor and the other dialogs that edit keep the rules of `Dialog` for th
   A close request that is not cancelable (the back gesture of a phone without an activation) closes the dialog all the
   same.
 
+[#_choices_by_their_source]
+=== Choices by Their Source
+
+Every component that offers a choice, in a generated form and in a view, takes its values from the source the concept
+names for it (xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags], _The Inventory_), PROVISIONAL:
+
+[cols="2,3,3"]
+|===
+|Source |Component |What it offers and stores
+
+|A workflow state of the document's type
+|`Select` or `ChoiceGroup` of a list's state filter
+|The states of the listed document type as the server serves them, in the type's order; never a fixed list of states
+
+|A catalog (`x-catalog`)
+|`CatalogPicker`; a tag field (<<AUN-WEB-12>>)
+|The entries that are not retired, each shown by its display descriptor (name and description in the user's language,
+icon, colour) in the catalog's declared order; stores the reference
+
+|An `enum` of the schema
+|`Select`
+|The members in the order of the schema list, each shown by its display descriptor from the configuration; stores the
+member
+|===
+
+A list of catalogs (the Catalogs lens) comes from the server (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]), never from a
+constant. A colour is drawn as a swatch beside the name and never alone; a colour or an icon outside the closed sets
+of the concept draws grey or no icon (xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and
+Tags, The Colours]). Until the libraries deliver localised names and the declared order, an entry shows its plain name
+in id order.
+
 [#_values]
 === Values
 
@@ -286,7 +328,7 @@ calendar date `YYYY-MM-DD`
 
 |`CatalogPicker`
 |The reference `<catalog>:<id>` (`service:payment-api`), the form of
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
 
 |`PersonPicker`
 |The pseudonym (`p-…`), never a name (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5])
@@ -737,4 +779,47 @@ listener per scope); `shortcutHelp.test.ts` (the help's content, `?` inside and 
 switch); one unit test per binding in the tests of the component, the shell, the sheet or the lens it belongs to;
 `web-e2e/tests/keyboard.spec.js`, a path through search, a lens, create, save and close with the keyboard only, with the
 axe audit of the help.
+|===
+
+[#AUN-WEB-12]
+== AUN-WEB-12: Tag Field and Tag Filter
+
+* A property of the format `gdr-tag` must be edited in a tag field that offers the entries of its tag catalog that are
+  not retired, each shown by its display descriptor in the catalog's declared order
+  (xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]).
+
+* The tag field must hold at most one tag when the catalog's `cardinality` is `one`; a held retired tag must be shown
+  with the mark *retired* and kept unless the user removes it, and it must never be offered anew in the tag field.
+
+* The persons, the document lists and the search must offer a tag filter of three lists -- *all of*, *any of* and
+  *none of* -- combined with "and", over the tags of the catalogs that apply to what the list holds. Each list can hold
+  several tags, whatever the `cardinality` of the catalog: that limit applies only to the tags a property holds. The
+  lists also offer retired tags, so that the persons and documents that still hold one can be found
+  (xref:../use-cases/02-documents.adoc[Use Cases: Documents]).
+
+* The tags a person holds must never appear in an address of the web app, because the server logs addresses
+  (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]).
+
+* "Tag" in the interface must name only a tag of a tag catalog; a Git version is called *version*
+  (xref:../concepts/choices-and-catalogs.adoc#_tag_and_version[Choices, Catalogs and Tags, Tag and Version]).
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Tag field
+|`PROVISIONAL`. A `Combobox` over the tag catalog named by the schema (`x-catalog` with `format: gdr-tag`), the held tags
+shown as chips beside it; it stores the references `<catalog>:<id>` (`GDR-FORMS-10`,
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
+The server checks each tag on save like a reference and refuses more tags than the `cardinality` allows.
+
+|Tag filter
+|`PROVISIONAL`. A filter of the list with three tag lists (*all of*, *any of*, *none of*), each holding several tags and
+offering retired ones too; the cardinality limit of the tag field does not apply to them. It is sent with the list or
+search request. An unknown tag is refused by the server and shown as an error of the filter, never answered with an
+empty list.
+
+|Requests
+|The rows of xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] for the
+catalogs and the person tags, and the tag filter of the document lists and of the search.
 |===

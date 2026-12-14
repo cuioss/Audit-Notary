@@ -144,13 +144,13 @@ account for evaluation and tests.
 |`UC-DOC`
 |xref:use-cases/02-documents.adoc[02-documents.adoc]
 |The life of every document, whatever its category: finding and reading it, editing it with drafts, saving and
-resolving a conflict, discarding a draft, submitting it for review, releasing it, an agent's release request, and the
-*Due* lens.
+resolving a conflict, discarding a draft, submitting it for review, releasing it, an agent's release request, the
+*Due* lens, tagging a document, and filtering by tags.
 
 |`UC-CAT`
 |xref:use-cases/03-catalogs.adoc[03-catalogs.adoc]
 |The master data: the catalog entries, the service catalog with its protection needs, the import from Backstage,
-prefilled person entries, and the erasure of a person.
+prefilled person entries, the erasure of a person, the tag catalogs, and the tags of a person.
 
 |`UC-SAMM`
 |xref:use-cases/04-samm.adoc[04-samm.adoc]
@@ -214,8 +214,10 @@ it as its releases arrive (xref:use-cases/01-access.adoc#change-session[Access, 
 |The shared life of every document, proven once before any category is built on it.
 
 |M3 Directory and catalogs
-|UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5
-|Persons, teams, roles and services are the references every category picks from.
+|UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-7, UC-DOC-10, UC-DOC-11
+|Persons, teams, roles and services are the references every category picks from. Tagging a document and filtering by
+tags (UC-DOC-10, UC-DOC-11) belong to the document use cases but come here, not in M2, because they need the tag
+catalogs of UC-CAT-6; the tags on persons and on documents wait for the libraries' tags as well.
 
 |M4 SAMM
 |UC-SAMM-1 to UC-SAMM-5, UC-SAMM-7
@@ -262,7 +264,8 @@ in the concept's _Open Questions_. This section lists every one of them; it hold
   xref:concepts/web-app.adoc#_open_questions[Web App, Open Questions]).
 * `UC-CAT`: the direction in which protection needs flow along `dependsOn`, and whether a change of them needs a
   confirmation (xref:use-cases/03-catalogs.adoc#UC-CAT-2[UC-CAT-2];
-  xref:concepts/service-catalog.adoc#_open_questions[Service Catalog, Open Questions]).
+  xref:concepts/service-catalog.adoc#_open_questions[Service Catalog, Open Questions]); the request with which a
+  catalog administrator sets the tags of another person's entry (xref:use-cases/03-catalogs.adoc#UC-CAT-7[UC-CAT-7]).
 * `UC-SAMM`: the schemas of `scope` and `assessment`, and how the SAMM model is pinned and updated
   (xref:use-cases/04-samm.adoc#UC-SAMM-2[UC-SAMM-2], xref:use-cases/04-samm.adoc#UC-SAMM-7[UC-SAMM-7];
   xref:concepts/category-samm.adoc#_open_questions[SAMM, Open Questions]).

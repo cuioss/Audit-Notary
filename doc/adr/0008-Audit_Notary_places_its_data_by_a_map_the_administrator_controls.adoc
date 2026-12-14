@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), rotated on erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Amends ADR-0006 and ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
+// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Amends ADR-0006 and ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
 // tags: repositories, placement, topology, data-protection, rights, links, addresses, configuration
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -147,14 +147,20 @@ Sheriff
 [#_the_default_and_the_administrators_choice]
 === The Default and the Administrator's Choice
 
-* *By default two repositories.* `persons` holds the personal data (<<_what_is_personal_data>>) and is rotated as the
-  libraries decided: a rotation keeps the current files and pseudonyms and starts a new history, so that erased entries
-  leave the history once the old repository is deleted (GDR-GEN-8). One repository, `content` in the example above,
-  holds everything else: the configuration area, every catalog and the documents.
+* *By default two repositories.* `persons` holds the personal data (<<_what_is_personal_data>>). One repository,
+  `content` in the example above, holds everything else: the configuration area, every catalog and the documents.
+* *The rotation of `persons` is the operator's act after an erasure.* An erasure removes the entry from the current
+  state at once and records it; the application never rewrites history. The operator rotates `persons` as the libraries
+  decided, keeping the current files and pseudonyms and starting a new history, and deletes the old repository with its
+  clones and backups; only then do the earlier versions of an erased entry leave the history (GDR-GEN-8). Until the
+  libraries build the rotation it is a manual task of the operator
+  (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]); the application keeps no list of
+  erasures awaiting it. The erasure dialog and the configuration page say that the earlier versions stay until then
+  (xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3]).
 * *One repository for everything* is the administrator's documented choice. The validation accepts it. There is no
-  rotation then, since rotating would rewrite the signed history of the documents (GDR-GEN-7): an erasure removes the
-  entry from the current state, and its earlier versions stay in the history. The configuration page and the erasure
-  dialog say so.
+  rotation then, since rotating would replace the signed history of the documents (GDR-GEN-7): an erasure removes the
+  entry from the current state at once, and its earlier versions stay in the history for as long as the repository
+  exists. The configuration page and the erasure dialog say so.
 * *More repositories* are the administrator's choice as well, for a confidentiality or retention boundary at the
   level of Git: a stricter repository for the risk register, or a repository for the incident reports of one year
   (<<_the_rollover>>).
@@ -199,8 +205,12 @@ Protection, What Has to Be Done Right]); it is part of the person entry.
 
 |`erasures.yaml`
 |`persons`
-|It holds a pseudonym, a date and the memberships the person held, never the person; a sole holder's membership can
-still identify, so the record stays in the circle of readers of `persons`.
+|It holds what the library's erasure record holds: per erasure the `pseudonym`, the `date` and the `memberships`, the
+team and role pairs the entry held, never the person and none of its tags
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-6[GDR-DIR-6],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12];
+xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3]). A sole holder's membership can still identify, so the
+record stays in the circle of readers of `persons`.
 
 |The catalogs (teams, roles, services, systems, external parties, tag catalogs)
 |`catalogs`
@@ -248,7 +258,7 @@ documents or their traces returns only those of the elements the user may read.
 
 [cols="2,3"]
 |===
-|Reading path |The requirement that states the filter
+|Reading path |Where the reading path is specified
 
 |The search of the top bar and the index it reads
 |xref:../specification/architecture-and-modules.adoc#AUN-GEN-2[AUN-GEN-2] (`search`), with
@@ -639,6 +649,8 @@ and the list of expired repositories)
   Documents],
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc[General Requirements]
   (GDR-GEN-7, GDR-GEN-8),
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc[`git-directory`
+  Requirements] (GDR-DIR-6, GDR-DIR-12),
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc[`git-forms`
   Requirements] (GDR-FORMS-1, GDR-FORMS-8),
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`

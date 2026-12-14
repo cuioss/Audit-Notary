@@ -42,6 +42,8 @@ In reading order:
 . xref:concepts/category-isms.adoc[ISMS and the Comparison with verinice] -- clause 7.5 on Git, documents and the risk
   register, verinice comparison
 . xref:concepts/service-catalog.adoc[Service Catalog] -- services, protection needs, alignment with Backstage
+. xref:concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags] -- where the values of every choice come from,
+  enum or catalog, declared and delivered catalogs, colours and icons, tags, where the catalogs live
 . xref:concepts/authentication-and-identity.adoc[Authentication and Identity] -- login through Token Sheriff, claims,
   first login, rights, the Git credential, step-up
 . xref:concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout] -- the placement map

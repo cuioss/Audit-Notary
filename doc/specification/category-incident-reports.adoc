@@ -14,7 +14,7 @@ awareness.
 == AUN-IR-1: Report Layout and Generated Output
 
 * An incident report must be stored in the library's layout of a per-document kind
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): `incidents/<ulid>/document.yaml`,
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): `incidents/<ulid>/document.yaml`,
   `incidents/<ulid>/narrative/*.adoc` and a generated `incidents/<ulid>/report.adoc`.
 * `report.adoc` must be generated reproducibly from the YAML and the fragments; a CI check must fail when the
   committed `report.adoc` differs from a fresh generation.
@@ -42,6 +42,49 @@ and the link target; a readable label is the `title`. Times: `occurred-at` when 
 the organisation became aware of it, the start of the GDPR and NIS2 deadlines (GDPR Art. 33(1), NIS2 Art. 23(4);
 sources in <<AUN-IR-2>>).
 
+The value sets of a report, by the criterion of
+xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory] (the field names
+are those of the mock's schema, `categories-incident-reports-schema.json`):
+
+[cols="2,2,3"]
+|===
+|Field |Values |Source
+
+|The classification, `triage.categories`
+|`security-incident`, `personal-data-breach`
+|The schema's `enum`, fixed by the module; its labels are structure in the configuration
+
+|The severity, `triage.severity`
+|`low`, `medium`, `high`, `critical`
+|The module catalog `incident-severity`, tailored by the installation; delivered with these four ids (the owner, 2026-12-14)
+
+|The risk to the persons affected, `privacy-assessment.risk`
+|`unlikely`, `risk`, `high-risk`
+|The schema's `enum`, fixed by the module (GDPR Art. 33(1), Art. 34(1))
+
+|The kind of a response action, `response.actions[].kind`
+|`containment`, `recovery`, `other`
+|The module catalog `response-action`, tailored by the installation; delivered with these three ids (the owner,
+2026-12-14)
+
+|The channel of a notification, `channel` of each notice in `notifications`
+|`reporting-portal`, `email`, `phone`, `post`, `other`
+|The module catalog `notification-channel`, tailored by the installation; delivered with these five ids
+
+|The recipient of a notification, `recipient` of each notice in `notifications`
+|An entry of the catalog of external parties
+|A catalog reference `external:<id>` (`x-catalog: external`), no free text
+
+|The category of a root cause, `review.root-causes[].category`
+|`configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
+|The module catalog `root-cause-category`, tailored by the installation; delivered with these six ids
+|===
+
+A module catalog of this module is edited only in the module's configuration view
+(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]). The table above and the mock's schema name the classification and the
+severity under `triage` and the root causes under `review`, while the path table of this requirement lists `category`,
+`severity` and `root-causes` at the top of `document.yaml`; which of the two layouts holds is not decided here.
+
 [#AUN-IR-2]
 == AUN-IR-2: Notification Deadlines
 
@@ -55,7 +98,7 @@ sources in <<AUN-IR-2>>).
   the *Due* lens, and a missed due time must stay visible in the released report.
 
 Each row is one entry of `deadlines` in `workflow.yaml`. The rules go beyond the three deadline forms of
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]; extending them is an open question of
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]; extending them is an open question of
 https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven Documents, Open Questions]. `when` names a field that must be `true` or present, or
 compares two times; the due time is a date field plus a period, and a deadline whose date field is still empty is
 `OPEN`; the deadline is `MET` when one of its `met-by` fields holds `sent-at` ≤ due, `MISSED` after due otherwise,
@@ -110,7 +153,7 @@ periods are a change of the category's `workflow.yaml`, not of code.
 
 States: `draft` → `in-review` → `released`; `incident.release` requires step-up. Saves validate everything but
 `required`; the transitions to `in-review` and `released` validate `required` as well
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]); a failure returns `MANDATORY_FIELDS_MISSING` with
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]); a failure returns `MANDATORY_FIELDS_MISSING` with
 the JSON Pointers of the missing fields.
 
 [#AUN-IR-4]

@@ -92,6 +92,28 @@ confirmation date.
 * Catalog entries must be created or changed only by users with the right *administer catalogs*, through the
   application.
 * A catalog entry must be retired, never deleted; documents referring to a retired entry must show it as retired.
+* The list of catalogs must come from the server: the library's catalogs of roles and teams, the catalogs the
+  application declares to the library (`directory.catalogs[n]` of `git-directory`) and the catalogs the category
+  definitions deliver. No list of catalogs may be fixed in the web app's code.
+* A catalog that a category definition delivers and fixes must be read-only; a module catalog the installation tailors
+  must be edited only in the module's configuration view and listed read-only in the Catalogs lens with a link there.
+* Every catalog and every entry must carry a display descriptor -- `name` and `description` per language, `icon` from
+  the application's icon set, `color` from the closed set of colour names -- and a catalog its declared order of the
+  entries (xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display
+  Descriptor]).
+* A tag catalog must carry its `tag` block, which states what may carry its tags (`applies-to`: persons, documents) and
+  whether a carrier holds one or many of them (`cardinality`); tag catalogs are organisation catalogs, maintained with
+  *administer catalogs* (<<AUN-DIR-9>>).
+* Besides these, the application must keep the organisation catalogs of data classes (`data-class:`, <<AUN-DIR-5>>) and
+  of the types of an external party (`external-party-type:`), and the incident-report module the module catalogs
+  `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`
+  (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]).
+
+The descriptor's localised names and the declared order depend on the library requirement of 2026-12-08 sent to
+`libraries-iteration-2`; until it is implemented an entry shows its plain name in id order. A reference keeps the
+stored form `<catalog>:<id>`; the target form `catalogs/<catalog>/<id>` waits for the libraries' logical references (R7,
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
+One Form for Links and Addresses]).
 
 The three catalogs are declared to the library's catalog mechanism as resources of the `categories` module, each with
 its file and schema: `catalog/services/<id>.yaml` (one file per entry), `catalog/systems.yaml` and
@@ -127,7 +149,8 @@ placement; the mock answers the catalog requests from the fixture data of its ca
 |`repositories` |no |list of repository URLs
 |`dependsOn` |no |`service:` or `external:` references
 |`protection-needs` |yes |`confidentiality`, `integrity`, `availability`: `normal`, `high`, `very-high`
-|`data-classes` |no |list of names
+|`data-classes` |no |list of references into the organisation catalog of data classes (`data-class:<id>`); a data class
+is a choice, so no free text (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags])
 |===
 
 `dependsOn` keeps the spelling of Backstage, from which it is taken; the other fields are written in kebab-case.
@@ -184,6 +207,22 @@ Entities]):
 `POST /api/v1/directory/persons` (right `administer-catalogs`) takes a list of entries with name and at least one
 membership, validates the memberships against the catalogs and saves them as unbound entries in one commit; the
 answer lists their pseudonyms. Binding happens only at the person's first login (<<AUN-DIR-2>>).
+
+[#AUN-DIR-9]
+== AUN-DIR-9: Tags on Persons
+
+* A person's tags must be set by the person on the own entry and by users with the right *administer catalogs*, like
+  memberships, through the attested writes of the person directory
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12]),
+  and only from tag catalogs whose `applies-to` names persons (<<AUN-DIR-4>>).
+* A tag must be checked on save against its catalog and the catalog's `cardinality`; a retired tag must never be newly
+  set, and a person who holds one keeps it.
+* The erasure of a person must drop the person's tags; the erasure record keeps none of them.
+* A person's tags must never appear in a log line or in an address the server logs; no right may derive from a tag.
+
+Where the tags are held is stated by <<AUN-DIR-1>> and xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]: with the person
+entry, in the repository of `persons`. The reasoning is in
+xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags].
 
 [#_open_questions]
 == Open Questions

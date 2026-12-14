@@ -143,6 +143,10 @@ date, so that what is read has the shape of what was edited. The constructs, the
 checks are in xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4]; the requests are in
 xref:../specification/rest-api.adoc#_form_kit_requests[REST API Register, Form Kit Requests].
 
+Where a choice component gets its values -- a workflow state of the document type, a value of the schema's `enum` or an
+entry of a catalog, never a constant of the code -- and how the tag field and the tag filter work is
+xref:choices-and-catalogs.adoc[Choices, Catalogs and Tags].
+
 === Drafts, Saving and Conflicts
 
 The form saves intermediate states automatically as drafts and shows "saved for you" versus "saved for everyone". The

@@ -17,7 +17,10 @@ entries by stable id (`service:payment-api`), the same way the library's directo
 
 The library ships the catalogs of roles and teams and lets an application declare further ones. Audit Notary declares
 three: services (one file per entry), systems (the products above the services) and external parties (suppliers,
-providers). They lie in the `directory` repository, are widely readable and hold no personal data.
+providers). They lie at the path the organisation catalogs' entry of the placement map assigns
+(xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4],
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]), are widely readable
+and hold no personal data.
 
 [source,yaml]
 ----
@@ -39,7 +42,7 @@ protection-needs:                      # confidentiality, integrity, availabilit
   confidentiality: high
   integrity: high
   availability: high
-data-classes: [personal, payment]
+data-classes: [data-class:personal, data-class:payment]
 ----
 
 * *Responsibility by team and role.* The directory resolves them to persons; the catalog holds no personal data.
@@ -83,8 +86,12 @@ of truth.
 Decided provisionally with the directory and the catalogs (UC-CAT-1 to UC-CAT-5), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]; the owner may change each one:
 
-. The web app keeps the five catalogs `team`, `role`, `service`, `system` and `external` in the lens *Catalogs*; each is
-  edited in a form generated from its schema, served by the application, and every user reads them.
+. The lens *Catalogs* shows the declared catalogs
+  (xref:choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags, Declared and Delivered
+  Catalogs]); each is edited in a form generated from its schema, served by the application, and every user reads them.
+  A catalog a category delivers and fixes is read-only, and a module catalog the installation tailors is edited only
+  in the module's configuration view and listed read-only here with a link there
+  (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]).
 . An entry is created with its own request and changed with the last save winning; it is retired after a confirmation,
   never deleted, a retired entry is read-only, and there is no way back in the web app.
 . The effective protection needs are the maximum per dimension over the service and every service reachable through
@@ -101,4 +108,6 @@ service counts for the effective protection needs (8).
 == Related
 
 * xref:../specification/directory.adoc#AUN-DIR-5[Directory, AUN-DIR-5 and AUN-DIR-6] -- fields and import
+* xref:choices-and-catalogs.adoc[Choices, Catalogs and Tags] -- where the values of a choice come from, declared and
+  delivered catalogs, the display descriptor, tags
 * https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc[Directory and Catalogs] (library) -- roles, teams, persons
