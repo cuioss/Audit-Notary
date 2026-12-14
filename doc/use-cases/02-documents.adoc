@@ -141,7 +141,7 @@ xref:../specification/web-app.adoc#AUN-WEB-5[AUN-WEB-5] (drafts, event stream),
 xref:../specification/data-protection.adoc#AUN-DP-5[AUN-DP-5] (pseudonyms, free-text hint),
 xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`write_draft`),
 xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`drafts.expiry`); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2].
 Design:: xref:../concepts/web-app.adoc#_forms_from_schemas[Web App, Forms from Schemas],
 xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Drafts, Saving and Conflicts].
 Built: `DocumentSheet` with `SchemaForm` and the shared `DocumentController` (the draft within seconds, *Save for
@@ -211,7 +211,7 @@ xref:../specification/architecture-and-modules.adoc#AUN-GEN-6[AUN-GEN-6] (unreac
 xref:../specification/authentication.adoc#AUN-AUTH-3[AUN-AUTH-3] (signed commit, trailers),
 xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5] (technical user, `REJECTED`),
 xref:../specification/testing.adoc#AUN-NFR-2[AUN-NFR-2] (save latency); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`].
 Changes:: <<change-reopen>>, <<change-frozen-at-write>>.
 Design:: xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Web App, Drafts, Saving and Conflicts].
 Built: `ConflictPanel`, one panel above the form that decides per field, and the refresh when somebody else saves
@@ -276,7 +276,7 @@ Outcome:: the document is in review and appears in the approvers' *Due* lens.
 Requirements:: xref:../specification/architecture-and-modules.adoc#operation-outcomes[Operation Outcomes]
 (transition into review), xref:../specification/category-incident-reports.adoc#AUN-IR-3[AUN-IR-3] (mandatory fields,
 the pattern every category follows); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2].
 Design:: Built: the steps of the workflow as acts of `TransitionBar`, which act on the saved document (*Save for
 everyone, then <step>* for unsaved changes); a refusal for empty mandatory fields lists them as ways to the fields.
 Mock: `workshop` (`note-submitted`, `note-rejected`, `note-submit-step-up`, `note-submit-password`,
@@ -341,7 +341,7 @@ xref:../specification/authentication.adoc#AUN-AUTH-4[AUN-AUTH-4] (step-up),
 xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5] (the application merges and pushes),
 xref:../specification/architecture-and-modules.adoc#operation-outcomes[Operation Outcomes] (the outcomes of a
 release), xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`anchor`); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`].
 Changes:: <<change-reviewed-revision>>, <<change-back-to-editing>>.
 Design:: xref:../concepts/web-app.adoc#_review_and_release[Web App, Review and Release].
 Built: the release page at `/categories/<category>/<document>/release` (`DocumentReleaseView` on `ReleaseFlow` and
@@ -425,7 +425,7 @@ Outcome:: the user knows what is due and has opened the item to work on.
 Requirements:: xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9] (`GET /api/v1/due`),
 xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`list_due`),
 xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] (reminders from the index); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]
 (deadline rules).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Due*,
 `DashboardPage`).
@@ -434,6 +434,85 @@ opening its address, except an expired repository, which has no address and open
 it; a failed first read says so; the list reads again on `release-requested` and
 `document-transitioned`, and a failed read of that kind leaves the list as it was read, without an error, unless there is no list yet. Mock: `workshop` (every kind, `forbidden`), `empty`, `no-rights`, `catalog-admin` (the
 expired repositories).
+
+[#UC-DOC-10]
+== UC-DOC-10: Tag a Document
+
+Status:: `DRAFT`
+Actor:: a team member with `edit`, in the web app; an AI agent for the user.
+Goal:: mark a document with the tags of the organisation, such as a product line or a regulation, so that it can be
+found by them.
+Trigger:: the user edits a document whose document type has a tag field.
+Preconditions:: the user has `edit` on the document's repository; the document type's schema has a field of the format
+`gdr-tag` naming a tag catalog that applies to documents; the document is not frozen.
+Flow::
++
+[source,text]
+----
+  [U] form.tags                choose tags in the tag field, from the
+       │                       tags of its catalog that are not retired
+       ▼
+  ↳ UC-DOC-4                   the save checks each tag like a
+       │                       reference and against the catalog's
+       │                       cardinality
+       ├── unknown tag, retired tag newly set, more tags than the
+       │   cardinality ─► form.tags, the field errors; the draft stays
+       ▼
+  done                         the document carries the tags; the
+                               lists and the search filter by them
+----
+Variations::
+* *One or many*: a tag field holds at most one tag when its catalog's `cardinality` is `one`.
+* *A retired tag*: a document that holds one keeps it, shown with the mark *retired*, and stays saveable; it is never
+  offered anew.
+* *Through an agent*: the tags are fields of the document's data, written with `write_draft` and `save`, checked the
+  same way.
+* *No personal data*: a tag on a document names an entry of a tag catalog, not a person.
+Outcome:: the document holds the chosen tags in its fields, saved and signed like every other change.
+Requirements:: xref:../specification/web-app.adoc#AUN-WEB-12[AUN-WEB-12] (the tag field),
+xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (the reference check),
+xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (tag catalogs that apply to documents); library:
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10].
+Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags];
+xref:../specification/web-app.adoc#AUN-WEB-12[Web App, AUN-WEB-12] (the tag field, `PROVISIONAL`); the tags are saved
+with the document's save request, and the field reads the tags of its catalog from `GET /api/v1/catalogs/{catalog}`
+(xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
+Requests]), waiting for the libraries' tags on documents.
+
+[#UC-DOC-11]
+== UC-DOC-11: Filter by Tags
+
+Status:: `DRAFT`
+Actor:: a user with `read`, in the web app; an AI agent for the user.
+Goal:: narrow a list of documents, or the search, to the documents that carry certain tags.
+Trigger:: the user filters a document list or the search by tags.
+Preconditions:: the user may read the repositories listed; a tag catalog applies to documents.
+Flow::
++
+[source,text]
+----
+  [U] filter.tags              up to three lists of tags: all of, any
+       │                       of, none of
+       ▼
+  [S] filter.apply             the lists combined with "and", over the
+       │                       documents the user may read
+       ├── unknown tag, or one whose catalog does not apply to
+       │   documents ─► filter.tags, an error of the filter, never
+       │   an empty list
+       ▼
+  done                         the documents that match
+----
+Variations::
+* *The search*: with a tag filter, the search needs no text.
+* *A retired tag* is accepted in a filter, so documents that still hold it can be found.
+* *Git server unreachable*: the lists are filtered from the last fetched state, as in xref:#UC-DOC-1[UC-DOC-1].
+Outcome:: the user sees only the documents that carry the tags asked for, among those they may read.
+Requirements:: xref:../specification/web-app.adoc#AUN-WEB-12[AUN-WEB-12] (the tag filter),
+xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (only readable repositories).
+Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]; the tag filter (`tagAll`,
+`tagAny`, `tagNone`) of the document list `GET /api/v1/documents/{repository}` and of the search
+`GET /api/v1/search` (xref:../specification/rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]), both
+`PROVISIONAL` and waiting for the libraries' tags on documents.
 
 [#changes-to-the-specification]
 == Changes to the Specification

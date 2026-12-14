@@ -6,10 +6,11 @@
 xref:../UseCases.adoc[Use Cases] » Catalogs and Persons
 
 The categories hang together through master data: the catalogs of roles, teams, services, systems and external
-parties, and the person directory. A catalog administrator keeps them; every document refers to their entries by
-stable id instead of by free text (xref:../concepts/service-catalog.adoc[Service Catalog]). With the default person
-directory, persons are entries under pseudonyms in Git, which the administrator can prepare and erase
-(xref:../concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout]).
+parties, the tag catalogs, and the person directory. A catalog administrator keeps them; every document refers to
+their entries by stable id instead of by free text (xref:../concepts/service-catalog.adoc[Service Catalog],
+xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags]). With the default person directory, persons
+are entries under pseudonyms in Git, which the administrator can prepare and erase and which carry their memberships
+and tags (xref:../concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout]).
 
 [#principles]
 == Principles
@@ -35,8 +36,8 @@ Flow::
   [U] catalog.edit             create or change an entry of a catalog,
        │                       in the form of the catalog's schema
        ▼
-  [S] catalog.save             validated, saved in the directory
-       │                       repository, signed
+  [S] catalog.save             validated, saved where the placement
+       │                       map puts the catalogs, signed
        ├── field errors ─► catalog.edit
        ▼
   done
@@ -50,7 +51,7 @@ Variations::
 Outcome:: the catalog holds the entry, or marks it retired; documents pick from the current entries.
 Requirements:: xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (catalogs, the right, retiring),
 xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`read_catalog`); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc[`git-directory`].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc[`git-directory`].
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Catalogs*); decided
 provisionally: `/catalogs/<catalog>`, `…/new` and `…/<id>`, create and change as two requests, retiring after a confirmation,
 read-only without the right (xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]).
@@ -168,7 +169,7 @@ Variations::
 * *Binding*: happens only at the person's first login (xref:01-access.adoc#UC-ACC-4[UC-ACC-4]).
 Outcome:: unbound person entries exist and can be referred to before the persons log in.
 Requirements:: xref:../specification/directory.adoc#AUN-DIR-8[AUN-DIR-8] (prefilled entries); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-7[GDR-DIR-7].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-7[GDR-DIR-7].
 Design:: decided provisionally: the page `/directory/persons` with a table of the persons and the entry of several people at once
 (xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]).
 Built: `PersonsView` at `/directory/persons`. Mock: `catalog-admin` (`persons-invalid`, `persons-added`).
@@ -187,8 +188,9 @@ Flow::
 ----
   [U] erasure.request          the pseudonym to erase
        ▼
-  [S] erasure.write            one commit deletes the entry and records
-       │                       pseudonym and date, never the person
+  [S] erasure.write            one commit deletes the entry with its
+       │                       tags and records pseudonym, date and
+       │                       memberships, never the person
        ├── provider is the organisation's source ─► done,
        │                       managed-by-source; nothing erased here
        ▼
@@ -198,14 +200,129 @@ Flow::
 ----
 Variations::
 * *Documents afterwards* show the pseudonym as "former" with the role and team the person held, or "former member".
+* *The history*: the earlier versions of the entry stay in the history of `persons` until the operator rotates
+  `persons` and deletes the old repository, or, where `persons` has no repository of its own, for as long as the
+  repository exists; the confirmation says so
+  (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]).
 * *With the organisation's own source*: the person is erased there; once the source no longer knows the person,
   documents show the same marker.
-Outcome:: the person's entry is gone from the current directory, the erasure is on record, and documents stay
-understandable.
-Requirements:: xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3] (erasure),
-xref:../specification/directory.adoc#AUN-DIR-7[AUN-DIR-7] (former members); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-6[GDR-DIR-6].
+Outcome:: the person's entry is gone from the current directory together with the person's tags, the erasure is on
+record without them, and documents stay understandable.
+Requirements:: xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3] (erasure, the history, what the
+confirmation says), xref:../specification/directory.adoc#AUN-DIR-7[AUN-DIR-7] (former members),
+xref:../specification/directory.adoc#AUN-DIR-9[AUN-DIR-9] (the tags dropped); library:
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-6[GDR-DIR-6],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8]
+(the rotation).
 Design:: decided provisionally: the table of `/directory/persons`, a confirmation that says the erasure cannot be undone,
 and the outcome `MANAGED_BY_SOURCE` shown as a notice (xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]).
 Built: the table of `PersonsView` with the confirmation of the erasure. Mock: `catalog-admin` (`person-erased`,
 `erase-managed-by-source`).
+
+[#UC-CAT-6]
+== UC-CAT-6: Maintain a Tag Catalog
+
+Status:: `DRAFT`
+Actor:: a catalog administrator (`administer-catalogs`), in the web app (lens *Catalogs*).
+Goal:: keep the tags that persons or documents may carry, such as the skills of a person, named once and shown the same
+everywhere.
+Trigger:: the organisation needs a tag, renames one, or no longer uses one.
+Preconditions:: the user has `administer-catalogs`; the tag catalog is declared in the configuration with its `tag`
+block, which states what may carry its tags (`applies-to`: persons, documents) and whether a carrier holds one or many
+(`cardinality`).
+Flow::
++
+[source,text]
+----
+  [U] tag.edit                 create or change a tag: id, name and
+       │                       description per language, icon, colour
+       ▼
+  [S] tag.save                 validated against the catalog's schema,
+       │                       saved where the placement map puts the
+       │                       catalogs, signed
+       ├── field errors ─► tag.edit
+       ├── id taken ─────► tag.edit
+       ▼
+  done                         the tag is offered in every tag field
+                               and tag filter the catalog applies to
+  [U] tag.retire               retire a tag
+       ▼
+  [S] tag.save                 retired: true; never offered anew, kept
+                               where it is held
+----
+Variations::
+* *The catalog itself*: its declaration, schema, descriptor and `tag` block are structure in the configuration; the
+  catalog administrator maintains its entries only
+  (xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
+  Live]).
+* *Before the libraries deliver it*: until the descriptor and the `tag` block are implemented, a tag shows its plain
+  name in id order, with no colour and no icon.
+* *Every user* reads the tag catalogs; a colour is always shown beside the name, never alone.
+Outcome:: the tag catalog holds the tag, or marks it retired; the persons and documents that hold a retired tag keep it.
+Requirements:: xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (the catalogs, the display descriptor, the
+`tag` block, retiring), xref:../specification/directory.adoc#AUN-DIR-9[AUN-DIR-9] (a retired tag never newly set),
+xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (a tag is checked against its catalog),
+xref:../specification/web-app.adoc#AUN-WEB-12[AUN-WEB-12] (a tag shown by its descriptor, a held retired tag marked);
+library:
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]
+(colour and icon),
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]
+(tag catalogs).
+Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]; the lens *Catalogs*
+lists the catalogs of `GET /api/v1/catalogs` with their `tag` block, and the entries are read, created, changed and
+retired through the catalog requests
+(xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
+Requests]; xref:../specification/rest-api.adoc#_declared_catalogs[Declared Catalogs and Their Display]), all
+`PROVISIONAL`.
+
+[#UC-CAT-7]
+== UC-CAT-7: Tag a Person
+
+Status:: `DRAFT`
+Actor:: a person on the own entry, or a catalog administrator on any entry, in the web app, with the default person
+directory.
+Goal:: say what a person can do or is responsible for, such as a skill, so that the persons can be found by it.
+Trigger:: a person gains or loses a skill, or an administrator prepares a team.
+Preconditions:: the person directory provider is `git`; a tag catalog applies to persons; the user edits the own entry
+or has `administer-catalogs`.
+Flow::
++
+[source,text]
+----
+  [U] person.tags              choose tags from the tag catalogs that
+       │                       apply to persons
+       ▼
+  [S] person.save              each tag checked against its catalog and
+       │                       the catalog's cardinality; saved with
+       │                       the person entry in one attested write
+       ├── unknown tag, retired tag newly set, catalog not for persons,
+       │   more tags than the cardinality ─► person.tags, the field
+       │   errors
+       ├── provider is the organisation's source ─► done,
+       │                       managed-by-source
+       ▼
+  done                         the person carries the tags; the persons
+                               list filters by them
+----
+Variations::
+* *On the own entry*: the tags are kept current like the memberships (xref:01-access.adoc#UC-ACC-5[UC-ACC-5]); saving
+  the own entry confirms it.
+* *Finding persons*: the persons list offers the tag filter (*all of*, *any of*, *none of*); an unknown tag in the
+  filter is an error of the filter, never an empty list.
+* *A retired tag*: a person who holds one keeps it, shown with the mark *retired*, until it is removed.
+* *Personal data*: a person's tags appear in no address and no log line, and no right derives from them; the erasure
+  drops them (xref:#UC-CAT-5[UC-CAT-5]).
+Outcome:: the person entry carries the chosen tags, held only with the entry in `persons`.
+Open points:: the register has no request yet with which a catalog administrator sets the tags of another person's
+entry; it is added as a row of the register before the screen that uses it.
+Requirements:: xref:../specification/directory.adoc#AUN-DIR-9[AUN-DIR-9] (tags on persons, the check, the erasure,
+no address and no log line), xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (tag catalogs that apply to
+persons), xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (the reference check),
+xref:../specification/web-app.adoc#AUN-WEB-12[AUN-WEB-12] (the tag field and the tag filter of the persons); library:
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12].
+Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]; the own entry's `tags` of
+`GET` and `PUT /api/v1/directory/me`, the member `tags` and the tag filter of `GET /api/v1/directory/persons`, and the
+member `tags` of `GET /api/v1/directory/persons/{pseudonym}`
+(xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
+Requests]; xref:../specification/rest-api.adoc#_the_tag_filter[The Tag Filter]), all `PROVISIONAL` and waiting for the
+libraries' tags on persons.
