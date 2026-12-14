@@ -47,6 +47,11 @@
       "id": "WS-09",
       "slug": "leftovers",
       "status": "active"
+    },
+    {
+      "id": "WS-10",
+      "slug": "proposals",
+      "status": "active"
     }
   ],
   "metadata": {
