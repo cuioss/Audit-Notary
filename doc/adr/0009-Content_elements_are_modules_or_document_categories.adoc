@@ -1,0 +1,132 @@
+= ADR-0009: Content elements are modules or document categories
+:toc: left
+:toclevels: 3
+:toc-title: Table of Contents
+:sectnums:
+:source-highlighter: highlight.js
+
+// adr-metadata
+// summary: A content element is either a module or a document category. A module is code delivered by a release; whether it is switched on, its module parts and its module settings are structure in the configuration area. A document category is configuration only, shown in the generic documents view. The shell keeps its fixed lenses (Due, Catalogs, Reports, Settings) in code. A document category's display attributes live on its definition (category.yaml, kinds.yaml); audit-notary.yaml holds only the rail's groups and their order. Rejected: every content element configured alike and told apart only by its view, one navigation file with every attribute, and the four delivered lenses fixed in code. Applies ADR-0007 and ADR-0008.
+// tags: modules, categories, configuration, navigation, rail, structure
+// affects: audit-notary, web-app, web-mock, categories
+// supersedes:
+// end-adr-metadata
+
+== Status
+
+Proposed (2026-12-14, for the owner's review; the owner's decisions (a) of 2026-12-08 and (h), (i) and (j) of
+2026-12-09 are applied).
+
+This record applies
+xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007], the line
+between code and structure, and
+xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], the placement map, the rights
+per content element and the address form. It amends neither. The design it decides is the concept
+xref:../concepts/configurable-content.adoc[Configurable Content]. Nothing of it is built yet.
+
+== Context
+
+The rail of the web app is a constant of its code. `LENSES` in `web-app/src/lib/routes.ts` lists the lenses,
+`web-app/src/lib/shell/nav.ts` derives every entry's label, icon and test id from the lens id, and every document
+category without a lens of its own is gathered under one generic entry, *Documents*. The four delivered categories,
+SAMM, threat models, incident reports and the ISMS, have lenses of their own; a category an organisation writes has no
+entry, no label and no icon in the rail.
+
+The owner asked on 2026-12-08 for the opposite: "all content related elements must be configured in a uniform way
+including icon, label, mouseover. So aspects of the body like 'Fällig', 'Kataloge', 'Berichte' and config are fixed,
+but the content elements are completely configurable using config files, that eventually sit / live in the repo as
+well". The first answer, decision (b) of the same day, configured all four delivered categories as entries like any
+other, told apart only by the view each binds.
+
+On 2026-12-09 the owner refined it: "I think we need to separate simple (customized) from complex / complete module like
+incident reporting. [...] Complex / complete modules are usually more enabled and configured in some aspects." The four
+delivered categories carry code in fact (their views, evaluations, reports, extension points and requests), while the
+specification required every category, the delivered ones included, to be configuration. ADR-0007 has since drawn the
+line both kinds stand on, and
+xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1] states the two kinds as
+xref:../concepts/terms.adoc[Terms] names them: a *module* may carry code, a *document category* is defined entirely as
+structure. What remains open is how the two kinds reach the rail and the configuration area.
+
+== Decision
+
+*A content element is either a module or a document category. The shell keeps its fixed lenses in code.*
+
+* *A module is code, delivered by a release; its switch, its module parts and its module settings are structure.* SAMM,
+  threat models, incident reports and the ISMS are the modules. Each owns its lens and appears in the rail only while it
+  is switched on. An installation switches a module and its parts on or off and sets the settings the module declares,
+  in the module's file of the configuration area; it never defines a module. A new module is a release, and a
+  configuration that names a module the release does not know is refused by the validation
+  (xref:../concepts/configurable-content.adoc#_the_module_registry[Configurable Content, The Module Registry]).
+* *A document category is configuration only.* It is the files of its category definition in the configuration area,
+  shown in the generic documents view and used through the generic document use cases. It has no code and chooses no
+  view. A copy of a module's category definition is a document category: it keeps the schemas, workflows, templates and
+  texts and loses the module's view, evaluations and reports.
+* *The shell keeps its fixed lenses.* *Due*, *Catalogs* with the pages of the directory, *Reports* and *Settings*, and
+  the pages outside the shell, are code and stay in their fixed places in the rail; the configuration does not move
+  them.
+* *A document category's display attributes live on its definition; the order lives in `audit-notary.yaml`.* The
+  display descriptor of a document category is declared in its `category.yaml`, and that of each document type on its
+  entry of `kinds.yaml` (decision (a)). A module writes its descriptor as the default into its file when it is switched
+  on. `audit-notary.yaml` holds only the rail's groups, each with its name, and the content elements in each, in order
+  (xref:../concepts/configurable-content.adoc#_order_and_groups[Configurable Content, Order and Groups]).
+
+The descriptor is the one of xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and
+Tags, The Display Descriptor]; this record defines no second one. Rights per content element and the address form
+`<element>/<type>/<id>` are ADR-0008's and hold for both kinds alike.
+
+== Consequences
+
+=== Positive
+
+* An organisation's own document category gets an entry of its own in the rail, with its label, icon and tooltip, without
+  a release.
+* An installation that does not use a module switches it off, and its lens leaves the rail.
+* The code a module carries is official and limited to what its logic relies on; a document category stays free of code.
+* A document category carries its display attributes with its definition, so a copy or a new category is complete in its
+  own files.
+
+=== Negative
+
+* The rail, the bottom bar, the command palette, the routing and the return check of a login must read the configuration
+  instead of a constant: new code in the web app, the mock and the server, built by the plans of
+  xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
+* The configuration area grows by one file per module and a display block per document category and document type.
+* A category's names move from its `messages_*.properties` into its descriptor, and a definition that still carries the
+  old keys is refused until they are moved.
+
+=== Risks
+
+* A document category's id is the first segment of every address and link of its documents (ADR-0008). A rename breaks
+  them, so the id is fixed once chosen, and the validation must refuse a reserved or a duplicate segment.
+
+[#_alternatives_considered]
+== Alternatives Considered
+
+=== Every content element configured alike, told apart only by its view
+
+The four delivered categories as configured entries like any other, distinguished only by the view each binds (decision
+(b) of 2026-12-08). *Rejected because* the owner replaced it on 2026-12-09 (decision (h)): complete modules "are usually
+more enabled and configured in some aspects", so an installation switches them on and sets them, it does not define them.
+
+=== One navigation file with every attribute
+
+One file listing every rail entry with its label, icon, tooltip, group and order. *Rejected because* the owner decided on
+2026-12-08 (decision (a)) that a document category's display attributes live in its own definition files and
+`audit-notary.yaml` lists only the order and the groups.
+
+=== The four delivered lenses fixed in code
+
+The lenses of SAMM, threat models, incident reports and the ISMS kept as constants of the web app, without
+configuration. *Rejected because* the owner asked on 2026-12-08 that "all content related elements must be configured in
+a uniform way including icon, label, mouseover", with only the parts of the shell fixed.
+
+[#_references]
+== References
+
+* xref:../concepts/configurable-content.adoc[Configurable Content] -- the design this record decides
+* xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007],
+  xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
+* xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]
+* xref:../concepts/terms.adoc[Terms], xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags]
+* Epic `ui-extensibility`: `.plan/orchestrator/ui-extensibility/epic.md` in this repository, decisions (a), (b), (h),
+  (i) and (j)

@@ -51,6 +51,9 @@ In reading order:
 . xref:concepts/application-architecture.adoc[Application Architecture] -- shape, technology at a glance, modules,
   configuration, run-time state, native image, testing
 . xref:concepts/web-app.adoc[Web App] -- what is taken from `pm-web-app`, structure, what differs, page security
+. xref:concepts/configurable-content.adoc[Configurable Content] -- fixed lenses, modules and document categories, module
+  parts and settings, the module files, the display descriptor, order and groups of the rail, the module registry,
+  addresses
 . xref:concepts/visual-design.adoc[Visual Design: The Register] -- the sheet and its margin, the seal, the daybook,
   tokens, type, accessibility
 . xref:concepts/mcp-server.adoc[MCP Server] -- protected resource, transport, scopes and rights, attribution
@@ -183,6 +186,11 @@ ADR-0006
 |xref:adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
 |Audit Notary places its data by a map the administrator controls: two repositories by default, rights per content
 element, references that name the element; amends ADR-0006 and ADR-0007
+|Proposed
+
+|xref:adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009]
+|Content elements are modules or document categories: a module is code with its switch, parts and settings as structure,
+a document category is configuration only, the shell keeps its fixed lenses
 |Proposed
 |===
 
