@@ -362,7 +362,7 @@
                 "status": "APPLIED",
                 "reason": null,
                 "head": true,
-                "changes": 3
+                "changes": 4
               },
               {
                 "commit": "9f3c2b8",
@@ -458,6 +458,11 @@
                         "id": "isms"
                       }
                     ]
+                  },
+                  {
+                    "pointer": "/content-language",
+                    "before": null,
+                    "after": "en"
                   }
                 ]
               }

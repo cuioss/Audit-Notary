@@ -484,7 +484,8 @@ class ConfigurationAdminStatesTest {
                                 categories.get(3).path("enabled").asBoolean())),
                         () -> assertEquals(1, list(get(client, CONFIG + "/history").path("commits")).size()),
                         () -> assertTrue(diff("1a2b3c4").path("from").isNull()),
-                        () -> assertEquals(3, changeCount(get(client, CONFIG + "/diff?to=1a2b3c4"))),
+                        () -> assertEquals(4, changeCount(get(client, CONFIG + "/diff?to=1a2b3c4"))),
+                        () -> assertEquals("en", read.path("value").path("content-language").asText(), "the first value names its content language"),
                         () -> assertEquals(apply(MockClient.MAPPER.createObjectNode(), diff("1a2b3c4")), read.path("value")),
                         () -> assertEquals(1, get(client, "/api/v1/session").path("rights").size(), "the rights of the session stay"));
                 assertConsistentHistory("first", "admin-configuration-history-first.json", "admin-configuration-first.json", CategoryAdminTest.DELIVERED);

@@ -277,7 +277,8 @@
       "authorization-servers": [
         "https://id.example.org/realms/audit"
       ]
-    }
+    },
+    "content-language": "en"
   },
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -647,6 +648,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "content-language": {
+        "type": "string",
+        "enum": [
+          "en",
+          "de"
+        ]
       }
     }
   },

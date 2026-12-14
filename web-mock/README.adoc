@@ -2411,8 +2411,8 @@ is the chain of six commits of `audit-notary.yaml`, each the value of its parent
 
 |`0b9d2e4`
 |2026-09-03, Noor
-|5
-|The first configuration: five repositories, seven rights, three categories
+|6
+|The first configuration: five repositories, seven rights, three categories, the content language `en`
 
 |`5a7c1f3`
 |2026-09-17, Noor

@@ -137,6 +137,11 @@
           "after": {
             "interval": "PT15M"
           }
+        },
+        {
+          "pointer": "/content-language",
+          "before": null,
+          "after": "en"
         }
       ]
     }

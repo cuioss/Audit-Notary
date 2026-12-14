@@ -15425,6 +15425,14 @@
           "body_file": "catalogs-team-large.json"
         }
       }
+    },
+    "content-language-de": {
+      "description": "The installation's content language is German (content-language: de): the SAMM model is answered in its German variant, which names its language de; every other request is answered by the routes of the scenario.",
+      "routes": {
+        "GET /api/v1/samm/models/v2.2.0": {
+          "body_file": "samm-model-v2.2.0.de.json"
+        }
+      }
     }
   }
 }

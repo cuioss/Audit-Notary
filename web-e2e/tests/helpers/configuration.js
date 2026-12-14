@@ -83,7 +83,7 @@ export const COMMITS = [
     at: 'Sep 3, 2026, 10:30 AM',
     by: 'Noor Haddad',
     state: 'Replaced',
-    changes: '5',
+    changes: '6',
   },
 ];
 

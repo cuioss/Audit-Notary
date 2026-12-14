@@ -148,6 +148,39 @@ class ProfilesTest {
         }
 
         @Test
+        @DisplayName("answers the SAMM model in English in ready and in German in content-language-de, with the same 90 questions")
+        void shouldServeTheModelInTheContentLanguage() {
+            JsonNode english;
+            JsonNode german;
+            try (var client = MockClient.start("workshop").login()) {
+                english = json(client.get("/api/v1/samm/models/v2.2.0"));
+            }
+            try (var client = MockClient.start("workshop#content-language-de").login()) {
+                german = json(client.get("/api/v1/samm/models/v2.2.0"));
+            }
+            var englishQuestions = questionIds(english);
+            var germanQuestions = questionIds(german);
+            assertAll(
+                    () -> assertEquals("en", english.path("language").asText()),
+                    () -> assertEquals("de", german.path("language").asText()),
+                    () -> assertEquals(90, englishQuestions.size()),
+                    () -> assertEquals(englishQuestions, germanQuestions),
+                    () -> assertNotEquals(english.at("/functions/0/name"), german.at("/functions/0/name")));
+        }
+
+        private static List<String> questionIds(JsonNode model) {
+            List<String> ids = new ArrayList<>();
+            for (var fn : model.path("functions")) {
+                for (var practice : fn.path("practices")) {
+                    for (var stream : practice.path("streams")) {
+                        stream.path("questions").forEach(question -> ids.add(question.path("id").asText()));
+                    }
+                }
+            }
+            return ids;
+        }
+
+        @Test
         @DisplayName("refuses the submit of the draft with exactly the answers it lacks")
         void shouldRefuseSubmitWithMissingAnswers() {
             try (var client = MockClient.start("workshop").login()) {
