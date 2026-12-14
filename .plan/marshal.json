@@ -100,7 +100,7 @@
           "review_bot_buffer_seconds": 180,
           "review_completion_poll_timeout_seconds": 600,
           "re_review_on_loopback": false,
-          "re_review_on_branch_cleanup": true,
+          "re_review_on_branch_cleanup": false,
           "re_review_await_timeout_seconds": 600,
           "re_review_on_timeout": "ask",
           "review_rate_window_await": true,
@@ -149,7 +149,7 @@
   },
   "orchestrator": {
     "auto_emit": false,
-    "decision_confidence_threshold": 90,
+    "decision_confidence_threshold": 70,
     "effort": {},
     "parallelization_scope": 1,
     "use_worktree": true
