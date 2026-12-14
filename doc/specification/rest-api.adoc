@@ -5695,7 +5695,7 @@ those of the draft while the caller has one:
 
 * `type` is one of `category`, `kinds`, `schema`, `workflow`, `template`, `recipe` and `messages`; `kind` names the document type
   of a file below `<kind>/`, `language` the one of a `messages` file. `path` is relative to the category's directory
-  (`categories/<category>/`, the same layout in the `categories` module and in the configuration repository).
+  (`categories/<category>/`, the same layout in the `categories` module and in the configuration area).
 
 * `draft` is `null` without a draft; `base` is the commit of the active version the draft started from. `history` is the
   activations of the category, the commits of its files, newest first, at most 20 (the history of a module's category

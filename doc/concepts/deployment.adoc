@@ -68,7 +68,7 @@ The container gets only what it cannot start without, as environment variables (
 properties: the login with the group of the configuration administrators, the application's origin, the remote of the
 configuration repository with the Git credential, and the secrets and trust anchors
 (xref:../specification/configuration.adoc#AUN-CONF-3[Configuration, AUN-CONF-3]). Everything else, from the list of
-repositories to the rights and the categories, is in the configuration repository, which the administrators change in
+repositories to the rights and the categories, is in the configuration area, which the administrators change in
 the web app and the application applies without a restart
 (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 Secrets (the Git credential of the technical user, the TLS key, the OIDC client credential) are mounted files or Vault

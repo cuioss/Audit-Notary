@@ -175,7 +175,7 @@ catalogs*. In the first iteration no right is derived from the roles of the dire
 access, not of the catalog of roles. A later iteration may derive rights from roles; then the assignment of such a role
 needs a confirmation or comes from the identity provider.
 
-The mapping is part of the configuration repository and changes without a restart. One right stays outside it:
+The mapping is part of the configuration area and changes without a restart. One right stays outside it:
 *administer configuration* belongs to the groups named at service level, so that no change of the mapping can take it
 from the administrators or give it to anyone else
 (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
