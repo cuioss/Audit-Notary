@@ -94,16 +94,16 @@ the declared order. Tag catalogs are catalogs like the others here; setting tags
 - OBSERVED: `CATALOGS` (`api/types.ts:155`) is the only list of catalogs in the app; `CatalogPicker.svelte` reads
   `GET /api/v1/catalogs/{catalog}` through `services.catalog`, hides retired entries unless held, and groups by catalog
   — read at `9a4ceb5` by the decompose leaf.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands (CATALOGS now types.ts:160)
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: api/types.ts:160 CATALOGS (cited :155 drifted) is the only literal list; CatalogPicker.svelte:52,72,76 (leaf read at 2bcc778)
 - OBSERVED: the entry list of `GET /api/v1/catalogs/{catalog}` stays `{id, name, retired}` for the pickers
   (`doc/specification/rest-api.adoc:6773`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:6773 GET /api/v1/catalogs/{catalog} stays {id, name, retired}; the spec cite :6495 is a stale line number
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:6957 stays {id, name, retired} (cited :6773 drifted); table row :270-274 (leaf read at 2bcc778)
 - OBSERVED: `isCatalog` is defined over `CATALOGS` in `catalogs/catalogs.ts:29-30` and used by `refAddress` (`:83`);
   `routes.ts` does not reference `CATALOGS` or `isCatalog` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: catalogs.ts:29-30 isCatalog over CATALOGS, :83 refAddress; routes.ts has neither (leaf read at 2bcc778)
 - Verify-first clause: the plan re-grounds this spec against PLAN-02's merged concept and REST rows before scoping; a
   deliverable the concept moved or dropped is re-scoped and named in the pull request.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan; the PLAN-02 concept is not merged yet
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan about PLAN-02's concept, not a repository fact
 
 ## Expected Surface
 

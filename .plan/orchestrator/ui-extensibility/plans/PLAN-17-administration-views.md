@@ -34,8 +34,8 @@ its pull request.
        to its file (proposed: the file stays, marked off, so switching on again restores it) and what the users of a
        switched-off module see of its documents (they stay in Git);
      - the order and the groups of the rail are edited here, unless the plan finds a reason to place them elsewhere;
-     - the category switches leave today's configuration page for this view (`CategoryOverview` at
-       `/settings/configuration`, UC-KND).
+     - the category switches leave today's configuration page for this view (today they are the rows of the `categories` list in the
+       schema form of `/settings/configuration`, UC-KND; `CategoryOverview` below that form only reads them and writes nothing).
    - **One configuration view per content element** (address per element, from the overview):
      - a module's view holds its module parts (used, shown, off), its module settings, its display descriptor and the
        catalogs it offers for tailoring — the only place they are edited; the Catalogs lens lists them read-only and
@@ -119,19 +119,19 @@ its pull request.
 
 ## Claim Labels
 
-- OBSERVED: the category switches are edited today in `CategoryOverview` on the configuration page
+- OBSERVED (corrected at the cleanup of 2026-12-14, `2bcc778`: the first wording named `CategoryOverview` as the editor, which only displays them; `CategoryOverview.svelte:11-16`, `ConfigurationView.svelte:338-351`): the category switches are the rows of the `categories` list in the schema form of the configuration page
   (`/settings/configuration`, UC-KND; `audit-notary.yaml` `categories: [{id, exclude-kinds}]`,
   `doc/use-cases/09-categories.adoc:95-104`, read at `790da05`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: contradicted | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: yes | evidence: CategoryOverview.svelte:11-16 reads the switches and writes nothing; they are rows of the categories list in the SchemaForm of ConfigurationView.svelte:338-351; the spec wording is corrected in the same act (re-read by the orchestrator at 2bcc778)
 - OBSERVED: AUN-CONF-5 permits changes under `categories/` to the action `administer-categories` as well as to the
   configuration administrators (`doc/specification/configuration.adoc:387-390`, read at `790da05`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:643-647 changes under categories/ permitted to administer-categories on the element configuration; rights per element :121-127
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:649-653 (cited :387-390 stale), rights :121-127 (leaf read at 2bcc778)
 - OBSERVED: UC-OPS-6 is the use case in which "the administrators write or repair" the configuration
   (`doc/use-cases/10-operations.adoc:12,46,104`, read at `790da05`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 10-operations.adoc:48; UC-OPS-6 at :12,:48,:106 (drifted +2; leaf read at 2bcc778)
 - Verify-first clause: the plan re-reads PLAN-03's, PLAN-16's and PLAN-18's merged pages at its base; a setting, part,
   right or address they changed is followed, and the difference is named in the pull request.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan about merged pages, not a repository fact
 
 ## Expected Surface
 

@@ -92,15 +92,15 @@ It starts with two items, each re-read at `c0cf02f` (main after #149):
 - OBSERVED: the case 'a ps that cannot answer is not read as the absence of the process: the record stays' runs the stop
   script against `PLAIN_PID`, a live process of this user, with a `ps` stub that exits 2, and expects status 1 and the
   record kept (`web-app/scripts/dev-server.test.sh:266-277`, read at `c0cf02f`).
-  - verdict: corroborated | checked_at: c0cf02f | by: ui-extensibility/analyze | rescoped: n/a | evidence: dev-server.test.sh:266-277 runs the stop script against PLAIN_PID, live (assert_alive at :276), ps stub exit 2, expects status 1 and the record kept; re-read at c0cf02f
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: dev-server.test.sh:266-277 failing ps stub exits 2, PLAIN_PID live, RUN_STATUS 1, record kept (leaf read at 2bcc778)
 - OBSERVED: `web-app/stop.sh:54-66` calls `dev_server_is_foreign` first and `dev_server_may_signal` (`kill -0`) after it,
   so for a live process the result does not depend on `dev_server_pid_exists` (`web-app/scripts/dev-server.sh:107-111`,
   read at `c0cf02f`).
-  - verdict: corroborated | checked_at: c0cf02f | by: ui-extensibility/analyze | rescoped: n/a | evidence: stop.sh:54-66 calls dev_server_is_foreign then dev_server_may_signal (re-read); the leaf read that kill -0 succeeds for a live process so pid_exists is not reached (is_foreign body not re-read by the orchestrator)
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: stop.sh:56 is_foreign, :60 may_signal; dev-server.sh:107-112 pid_exists, :120 is_foreign (leaf read at 2bcc778)
 - OBSERVED: `web-e2e/README.adoc:14-16` says 1,030 tests for the default target and 1,248 for the sweep target;
   `doc/development/README.adoc:777` says 'The two sweeps are 1,234 of the 2,239 tests' and `:785-787` names the listing
   of 2026-12-01 (read at `c0cf02f`).
-  - verdict: corroborated | checked_at: c0cf02f | by: ui-extensibility/analyze | rescoped: n/a | evidence: web-e2e/README.adoc:14-16 says 1,030 and 1,248; doc/development/README.adoc:777 says 1,234 of the 2,239, :785-787 the listing of 2026-12-01 (re-read)
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web-e2e/README.adoc:14-16 says 1,030 and 1,248; doc/development/README.adoc:777 says 1,234 of 2,239 (leaf read at 2bcc778)
 
 ## Expected Surface
 

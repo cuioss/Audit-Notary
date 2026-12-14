@@ -161,25 +161,25 @@ the assessment form, the scores and the reports) are cut from it once the owner 
 - OBSERVED: the SAMM concept says the application "accepts only the answers of the model's answer sets, which contain
   no not-applicable answer", citing the SAMM blog of 2023-02-28 (`doc/concepts/category-samm.adoc:78-82`, read at
   `790da05`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-samm.adoc (concepts):78-82 quote present (leaf read at 2bcc778)
 - OBSERVED: AUN-SAMM-5 computes scores as the toolbox does: a stream score as the sum of its answers, a practice score
   as the average of its streams, business function and overall scores as averages, without rounding
   (`doc/specification/category-samm.adoc:87-100`, read at `790da05`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: specification/category-samm.adoc:87-92 AUN-SAMM-5, formulas :105-110 (leaf read at 2bcc778)
 - OBSERVED (2026-12-09, owaspsamm.org): the post "The Not Applicable Question" (2023-02-28) scores work the
   organisation chooses not to do as "not performed" (0.0), recommends reporting against a "maximum achievable score"
   (its example 2.50 of 3.00), and says changed scoring makes benchmark comparisons invalid; it does not discuss leaving
   out whole practices or business functions.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web fact (owaspsamm.org blog), not checkable in the repository
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: External web fact (owaspsamm.org blog), not readable here; the repo cites it at concepts/category-samm.adoc:80
 - OBSERVED (2026-12-09, owaspsamm.org): the post "Percent to Target and Progress to Date" (2025-01-21) handles a stream
   that does not matter through "a low or even zero target score", and offers no exclusion mechanism.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: web fact (owaspsamm.org blog), not checkable in the repository
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: External web fact (owaspsamm.org blog), not readable here; cited at category-samm.adoc:96-97
 - OBSERVED (2026-12-09, `samm-model-v2.2.0.json`): five business functions with three security practices each, two
   streams per practice.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: samm-model-v2.2.0.json parsed: 5 functions, 3 practices each, 2 streams each (leaf read at 2bcc778)
 - HYPOTHESIS: the SAMM model v2.2.0 has 5 business functions, 15 security practices, 2 streams per security practice and 3 levels, one
   question per activity, 90 in all (`category-samm.adoc:78-79`) — the concept re-reads the model file.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: samm-model-v2.2.0.json: 15 practices, 2 streams, 3 questions per stream, 90 questions (leaf read at 2bcc778)
 
 ## Expected Surface
 

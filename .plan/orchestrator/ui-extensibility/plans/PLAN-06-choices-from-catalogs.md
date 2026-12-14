@@ -110,13 +110,13 @@ message file of the release.
 - OBSERVED: the four constants are used by `api/types.ts`, `isms/risks.ts`, `threats/model.ts`,
   `views/documents/DocumentListColumn.svelte`, `views/isms/RiskListColumn.svelte`,
   `views/threats/CountermeasureEditor.svelte` and `views/threats/ThreatTable.svelte` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All 7 files use the four constants: types.ts:439,1205,1208,1211; risks.ts:17,159; model.ts:19,184; DocumentListColumn:43; RiskListColumn:196; CountermeasureEditor:494; ThreatTable (leaf read at 2bcc778)
 - OBSERVED: the mock's category schemas hold about 20 string `enum`s (listed in PLAN-02's Claim Labels, read by a JSON
   walk at `9a4ceb5`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; 24 enums in the four category schemas
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 24 string enums in the mock's categories-*-schema.json (20 in the three real categories) (leaf read at 2bcc778)
 - OBSERVED: `NewScopeSheet.svelte` offers the subject kinds team, service and organisation as a literal list (read by
   the decompose leaf at `9a4ceb5`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; NewScopeSheet.svelte:47 and :240-242
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: NewScopeSheet.svelte moved to views/samm/: type :47, literal list :245-247 (leaf read at 2bcc778)
 - HYPOTHESIS (re-grounded 2026-12-12 at `fb315d6`, cleanup: partly borne out. The mock's Java serves static JSON fixtures
   for the reports, but `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java:70` holds the threat
   treatments (`open`, `mitigated`, `accepted`) as a literal `Set.of`, used at `:252-255`; the earlier refutation of
@@ -124,10 +124,10 @@ message file of the release.
   the reports and evaluations count threats, risks and incidents by these literal values in the mock's Java
   (`web-mock/src/main/java/...`) as well as in the app — confirm at the mock's report fixtures and `ReportsLensTest`
   (verify-at-outline).
-  - verdict: contradicted | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: yes | evidence: RiskDraft.java:70 holds the treatments as a literal Set.of (used :252-255); hypothesis rewritten as partly borne out; mock source unchanged since fb315d6
+  - verdict: contradicted | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: yes | evidence: As worded false: only RiskDraft.java:70 holds the Set.of treatments (used :252-255); ReportsLensTest:156,784 use rating literals; hypothesis already rewritten as partly borne out (leaf read at 2bcc778)
 - Verify-first clause: the plan re-grounds against PLAN-02's merged inventory and PLAN-05's merged catalogs before
   scoping; a row added or dropped there is followed.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan about other plans' merged state; nothing at origin/main to read
 
 ## Expected Surface
 

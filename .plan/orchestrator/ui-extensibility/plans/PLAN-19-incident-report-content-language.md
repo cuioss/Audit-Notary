@@ -103,21 +103,21 @@ is answered.
 
 - OBSERVED: "the report is read on demand, by section, in English only" (`doc/concepts/category-incident-reports.adoc:263`)
   and open point (25) "a generated report in English only and its render limit" (`:249`), read at `790da05`.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; category-incident-reports.adoc:249 and :263
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: category-incident-reports.adoc:264 'in English only' (drifted +1), open point (25) at :249-250 (leaf read at 2bcc778)
 - OBSERVED: AUN-IR-1 requires `report.adoc` to be generated reproducibly, checked in CI
   (`doc/specification/category-incident-reports.adoc:14-20`, read at `790da05`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; category-incident-reports.adoc:14-20
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: AUN-IR-1 at specification/category-incident-reports.adoc:13, 'generated reproducibly' :19-20 (leaf read at 2bcc778)
 - OBSERVED: the mock holds 14 `incident-*-report.json` fixtures whose `adoc` is English, e.g.
   `incident-card-data-report.json` (`== Summary`, `|State |draft`), read at `790da05`.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 14 incident-*-report.json fixtures in web-mock scenarios/data (leaf read at 2bcc778)
 - OBSERVED: `getIncidentReport` requests `/api/v1/incidents/{year}/{incident}/report` (`web-app/src/lib/api/client.ts:1021-1034`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; client.ts:1041-1047
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: client.ts:1044-1049 getIncidentReport requests /api/v1/incidents/${year}/${incident}/report with optional ?at= (drifted, leaf read at 2bcc778)
 - OBSERVED: `ReportPreview.svelte` states the report "is written in English whatever language the app shows" (`:17`),
   draws each section with a fixed `lang="en"` (`:72`) and shows the notice `incidents.report.english` (`:69`), read at
   `790da05`.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; ReportPreview.svelte:17, :69, :72
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: ReportPreview.svelte:17 comment, :69 incidents.report.english notice, :72 section lang=en (leaf read at 2bcc778)
 - Verify-first clause: the plan re-reads PLAN-14's merged setting and PLAN-06's state at its base.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; nothing at origin/main to read
 
 ## Expected Surface
 

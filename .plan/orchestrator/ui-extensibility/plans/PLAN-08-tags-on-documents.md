@@ -94,20 +94,20 @@ called a version).
   `release.check.freeze`, `release.done.intro`, `release.done.body`, `documents.release.intro`,
   `documents.release.done.intro`, `documents.release.check.tag`, `reports.risk.lede`, `reports.risk.asof*`
   (`messages_en.properties` lines 123 to 1097 at `9a4ceb5`).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; messages_en.properties untouched
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: messages_en.properties keys all exist; lines drifted from 123-1097 to :167 through :1152 (leaf read at 2bcc778)
 - OBSERVED: `DocumentListColumn.svelte` filters by state (`WORKFLOW_STATES`) and title in a `Disclosure` (read by the
   decompose leaf at `9a4ceb5`); no list shows tags.
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands; DocumentListColumn.svelte:43
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: DocumentListColumn.svelte:43 STATES=WORKFLOW_STATES, title filter :53,:64; no tag in views/documents, threats, incidents or isms (leaf read at 2bcc778)
 - OBSERVED: libraries-iteration-2 PLAN-20 adds the `gdr-tag` format, one library index entry with tags and
   `find(DocumentQuery)` (`git-document-repository` `.plan/orchestrator/libraries-iteration-2/plans/PLAN-20-document-search-and-labels.md`
   at `7a24435`); not landed on 2026-12-08.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: state of a library plan in another repository's ledger
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger, not readable from this repository
 - HYPOTHESIS: the threat-model and incident lists are `views/threats/ServiceColumn.svelte` / `ThreatModelsView.svelte`
   and `views/incidents/YearColumn.svelte` — confirm at outline (verify-at-outline).
-  - verdict: corroborated | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: cited files unchanged since fb315d6; earlier verdict stands
+  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/threats/ServiceColumn.svelte, ThreatModelsView.svelte and views/incidents/YearColumn.svelte exist (leaf read at 2bcc778)
 - Verify-first clause: the plan re-grounds against PLAN-02's concept, PLAN-04's `Combobox`, PLAN-05's catalogs and
   PLAN-06's references before scoping, and records the state of libraries-iteration-2 PLAN-20.
-  - verdict: unverifiable | checked_at: e44322c | by: ui-extensibility/cleanup | rescoped: n/a | evidence: instruction to the plan
+  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; nothing at origin/main to read
 
 ## Expected Surface
 
