@@ -108,8 +108,9 @@ Lets an Installation Set]). Each document type is a part; a part is `used`, `sho
 The module declares no module setting and offers no module catalog (<<AUN-ISMS-2>>). The rating and the treatment of a
 risk and the severity of an audit finding are fixed by the module, as code (the owner, 2026-12-14): they are `enum`s of
 its schemas and no module setting; only their display descriptors are structure, under `labels` of the module file. The
-parts `risk-bridge` of SAMM and `risk-transfer` of the threat models rely on the part `risk`: while it is `off`, they are
-not offered, and the configuration of those modules stays valid.
+parts `risk-bridge` of SAMM and `risk-transfer` of the threat models rely on the part `risk`: while it is `off` or `shown`,
+they are not offered, because both create a risk and a `shown` part takes no new entry; the configuration of those
+modules stays valid.
 
 [#_open_questions]
 == Open Questions

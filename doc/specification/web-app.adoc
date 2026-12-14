@@ -98,8 +98,13 @@ of the module registry (xref:architecture-and-modules.adoc#_the_module_registry[
 Registry]); a document category's is the generic one of the documents view. `canonical-addresses.json`, shared by the
 web app, the check of a login's `return` and the mock, holds the addresses of the fixed lenses, the addresses outside the
 shell and the generic rule `/<element>/<type>/<id>` with its segment and query patterns, and nothing per module. An
-address of a module or a document category that is switched off, or of a content element the user may not read, answers
-as an unknown address does, so an address reveals nothing about content the user cannot see.
+address of a module or a document category that is switched off and holds no documents, or of a content element the
+user may not read, answers as an unknown address does, so an address reveals nothing about content the user cannot see.
+The generic addresses of a document category that is switched off but still holds documents stay readable, because the
+references to its documents and the search results resolve through them
+(xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5], _Switched off with documents_): the document sheet and the
+revisions are read-only, with no save, no workflow act and no release, and the rail entry is absent
+(xref:rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens and Its Addresses]).
 
 [#_addresses_built_today]
 === Addresses Built Today
@@ -556,7 +561,10 @@ Requests:
 [#AUN-WEB-7]
 == AUN-WEB-7: Texts
 
-* All user-facing text must come from the server's message catalogue in English and German.
+* All user-facing text must come from the server's message catalogue in English and German, except the texts of a
+  display descriptor (the name and the description of a module, of a document category and of a rail group), which come
+  from the configuration, in English and German as well
+  (xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display Descriptor]).
 
 `GET /api/v1/messages?lang=en|de` returns the catalogue as `application/json`: one object that maps every message key
 (a string such as `samm.release.confirm`) to its text in the requested language; both languages hold the same keys. A
@@ -607,8 +615,10 @@ AsciiDoc: rendered by the server in safe mode; the HTML is sanitised against an 
 == AUN-WEB-9: Shell Requests
 
 * The shell must start from three requests: the application status, the message catalogue and the session; once the
-  session is there, it must read the entries of the rail from one more request, `GET /api/v1/rail`, and read them again
-  when a configuration is applied.
+  session is there and `firstLoginRequired` is `false`, it must read the entries of the rail from one more request,
+  `GET /api/v1/rail`, and read them again when a configuration is applied. While `firstLoginRequired` is `true` the
+  first-login gate refuses that request (it is not on the allow-list of
+  xref:directory.adoc#AUN-DIR-2[AUN-DIR-2]), so the shell reads the rail once the own entry is saved.
 * The rail entries must be the fixed lenses, the switched-on modules and the switched-on document categories the user
   may read, each with its display descriptor, in the rail groups and the order of the configuration (<<AUN-WEB-3>>); the
   rail, the bottom bar, the command palette and the go-to keys must read this one list.
@@ -726,7 +736,8 @@ The login callback (xref:authentication.adoc#AUN-AUTH-1[AUN-AUTH-1]) answers a p
   which the dialog's close returns to what opened it.
 
 * A tooltip must never be the trigger's only accessible name, and never the only way to its information on a touch screen.
-* Every text of a tooltip must be a catalogue key in English and German (<<AUN-WEB-7>>).
+* Every text of a tooltip must be a catalogue key in English and German (<<AUN-WEB-7>>), except the tooltip of an entry
+  of the rail, whose text is the description of its display descriptor, from the configuration, in English and German.
 
 The kit component is `Tooltip` (`web-app/src/lib/components/Tooltip.svelte`); its look and the rules of when to use it are in
 xref:../concepts/visual-design.adoc#_tooltips[Visual Design, Tooltips].

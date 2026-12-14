@@ -148,8 +148,9 @@ This section states the language of the model only; where the model versions the
   on the installation's copy in the configuration area is the one in use.
 * *Which one is shown.* Every view of the model, the reports included, shows the variant in the content language. A
   pinned model version that has no variant in the content language is shown in its official original; a content
-  language in which no pinned version has a variant is refused (xref:configuration.adoc#_validation[Configuration,
-  Validation]). Not built yet: the validation of a configuration does not read the content language.
+  language in which no pinned version has a variant is refused while SAMM is switched on
+  (xref:configuration.adoc#_validation[Configuration, Validation]); a configuration in which SAMM was never switched on
+  has no pinned version and no variant to check against. Not built yet: the validation of a configuration does not read the content language.
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
   Not built yet: neither refusal exists; the validation of a configuration is the place that will run both.
@@ -233,7 +234,7 @@ part is `used` or `shown`. Not built yet.
 |Part `risk-bridge`: the offer to create an ISMS risk for a gap
 |`used`
 |<<AUN-SAMM-6>>, second point
-|`gaps`; the ISMS part `risk` (not offered while it is off)
+|`gaps`; the ISMS part `risk` (not offered while it is off or shown)
 
 |Part `comparison` of two released assessments
 |`used`

@@ -143,8 +143,9 @@ first the SAMM model (xref:category-samm.adoc#_language_variants[Category SAMM, 
 language of a user's interface. A language code, `en` or `de` for now; the proposed default is `en`, the language of
 the official model. Like every other key it is written complete, with no hidden default (ADR-0007): the migration step
 that ADR-0007 decides writes it into a configuration that lacks it (<<_migration>>), and the configuration-format plan
-cut from PLAN-03 builds that migration. A language in which no pinned model version has a variant is refused
-(<<_validation>>). A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
+cut from PLAN-03 builds that migration. While SAMM is switched on, a language in which no pinned model version has a variant is refused
+(<<_validation>>); while it is not, the language is not checked, because an installation that never switched SAMM on
+has no pinned model version. A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
 configuration (<<_frozen_repository>>)
 
 |`categories`
@@ -267,14 +268,16 @@ rail:
   lists it there; leaving an entry out of `rail` does not switch it off.
 * The fixed lenses keep their places and are not listed: *Due* heads the first group, *Catalogs* and *Reports* form the
   last group, *Settings* stands at the rail's foot.
-* A group without a switched-on entry is not drawn.
+* A group without a switched-on entry and without a fixed lens is not drawn: the group of *Due* and the group of
+  *Catalogs* and *Reports* are drawn whatever is switched on.
 
 [#_module_files]
 === Module Files
 
-Every module that is switched on has one file, `modules/<id>.yaml`, in the configuration area. Switching the module on
-writes it complete with the module's defaults (<<AUN-CONF-5>>); switching it off leaves it as it is. The design, with an
-example file for each module, is
+Every module that is switched on has one file, `modules/<id>.yaml`, in the configuration area. Switching the module on for
+the first time writes it complete with the module's defaults (<<AUN-CONF-5>>); switching it off leaves it as it is, and
+switching it on again keeps it as it is, so that the settings and part states the administrator chose are still there.
+The design, with an example file for each module, is
 xref:../concepts/configurable-content.adoc#_the_complete_module_configuration[Configurable Content, The Complete Module
 Configuration]; the parts and settings each module declares are the section _Configuration_ of its specification
 (xref:category-samm.adoc#_configuration[SAMM], xref:category-threat-models.adoc#_configuration[threat models],
@@ -371,8 +374,8 @@ two entries of one repository whose paths are equal or one inside the other, an 
 `persons`, a `configuration` entry whose path differs from `audit-notary.configuration.path`, and a `catalogs` entry with a `from` date or as a
 list; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
-`administer-configuration` in `rights`, a `content-language` in which no pinned model version has a variant (the
-violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
+`administer-configuration` in `rights`, while SAMM is switched on a `content-language` in which no pinned model version
+has a variant (the violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
 `application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the
 application wrote completely (the violation names the key), a `${` in a string value, an `mcp.canonical-uri` that is
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
@@ -386,7 +389,7 @@ the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an 
 match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
 that names no content element of `categories`, an entry listed twice, a group id listed twice, and a group without a
 name in both languages. A part that relies on a part of another module is not refused while that module or part is off:
-it is not offered. Against the service-level settings: with the login provider
+it is not offered, and a part that creates entries of that other part is not offered while it is `shown` either. Against the service-level settings: with the login provider
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
 The rule on `content-language` is not built yet: the validation of a configuration reads no model variant and no
@@ -727,8 +730,9 @@ library reports the offending commit is its answer to R6; if it differs, this se
 * Switching a module on or adding a document category must write its entry of `placement` with the default path
   (<<_placement>>).
 * Switching a module on must write the module's complete configuration into its file `modules/<id>.yaml`
-  (<<_module_files>>): every module setting with its value, every module part, and every entry of a list the module
-  offers, each with its readable name beside its id; and it must list the module in `rail` (<<_the_rail>>). The same holds
+  (<<_module_files>>) when that file does not exist: every module setting with its value, every module part, and every
+  entry of a list the module offers, each with its readable name beside its id; a file that exists, from an earlier
+  switching on, must be kept as it is, with its settings and part states. It must list the module in `rail` (<<_the_rail>>). The same holds
   for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
   the configuration does not show; the library keys that are not configurable (`anchor.releases`,
   `anchor.retry-interval`, `anchor.signed.max-clock-skew`) keep their library defaults, as the settings above state.

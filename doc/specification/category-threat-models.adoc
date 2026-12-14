@@ -112,7 +112,7 @@ part is `used` or `shown`. Not built yet.
 |Part `risk-transfer`: the transfer of a threat into the ISMS risk register
 |`used`
 |<<AUN-TM-4>>, second point
-|`threat-model`; the ISMS part `risk` (not offered while it is off)
+|`threat-model`; the ISMS part `risk` (not offered while it is off or shown)
 |===
 
 The module declares no module setting and offers no module catalog (<<AUN-TM-2>>). The STRIDE categories, the statuses of

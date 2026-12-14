@@ -113,8 +113,10 @@ Computed; Left Out Is Declared_ below).
 +
 A part declares the parts it relies on (`requires`). A part that another part of the same module relies on cannot be
 `off` while that part is `used` or `shown`; the validation refuses it. A part that relies on a part of another module is
-not offered while that module is switched off or that part is `off`, and is not refused for it: switching the ISMS off
-must not make the configuration of SAMM invalid.
+not offered while that module is switched off or that part is `off`, and a part that creates entries of that other part
+is not offered while it is `shown` either, because a `shown` part takes no new entry. It is not refused for it:
+switching the ISMS off must not make the configuration of SAMM invalid. A part that only reads the other part stays
+offered while that part is `shown`.
 +
 For a module, the document-type case of the parts replaces `exclude-kinds`: the state of a document-type part says what
 `exclude-kinds` said, and the module's entry in `categories` carries no `exclude-kinds`. A document category, which has
@@ -303,10 +305,11 @@ evaluation per service (AUN-TM-4) does not change.
 [#_the_complete_module_configuration]
 == The Complete Module Configuration
 
-Switching a module on writes its complete configuration into the configuration area: every part with its state, every
-setting with its value, every entry of a list the module offers with its readable name (the owner's decision (m) of
-2026-12-09, by the mechanism of ADR-0007, _No Hidden Default_). An administrator who reads the configuration area sees
-everything that can be changed.
+Switching a module on for the first time writes its complete configuration into the configuration area: every part with
+its state, every setting with its value, every entry of a list the module offers with its readable name (the owner's
+decision (m) of 2026-12-09, by the mechanism of ADR-0007, _No Hidden Default_). Switching it on again finds its file and
+keeps it as it is (<<_removing_an_entry_and_migrating_the_file>>). An administrator who reads the configuration area
+sees everything that can be changed.
 
 === The Layout
 
@@ -665,7 +668,8 @@ rail:
 * *An entry that is not listed is not off.* Switching off is the entry in `categories`; leaving an entry out of `rail`
   only lets it fall to its default place, and the application's next write lists it there, so the file stays complete.
   Switching a module or a document category on writes its entry into the default place at once.
-* *A group without a switched-on entry* is not drawn.
+* *A group without a switched-on entry and without a fixed lens* is not drawn: the group of *Due* and the group of
+  *Catalogs* and *Reports* are drawn whatever is switched on.
 * *The validation refuses* an entry that names no content element of `categories`, an entry listed twice, a group id
   listed twice, and a group without a name in both languages.
 
@@ -706,10 +710,15 @@ it.
   and query patterns.
 * *The return check of a login* (`checkReturn` in the web app, `ReturnAddresses` on the server) uses the same parser, so
   a return address is accepted exactly when it has the canonical form. It checks the form, not the configuration.
-* *A bookmark of a module that was switched off*, or of a document category that was switched off, opens the shell's
-  answer for an unknown address, as does an element the user may not read: the answer does not tell them apart, so an
-  address reveals nothing about content the user cannot see. Once the element is on again, the bookmark works again,
-  because its id did not change.
+* *A bookmark of a module that was switched off*, or of a document category that was switched off and holds no
+  documents, opens the shell's answer for an unknown address, as does an element the user may not read: the answer does
+  not tell them apart, so an address reveals nothing about content the user cannot see. Once the element is on again,
+  the bookmark works again, because its id did not change.
+* *A bookmark of a document category that was switched off and still holds documents* opens the document read-only:
+  no save, no workflow act and no release, as the REST API specifies
+  (xref:../specification/rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens and
+  Its Addresses]) and as
+  xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5] requires.
 * *A document category is not removed by the configuration*: removing it from `categories` switches it off, and the next
   write lists it again, marked off (ADR-0007). Its id stays taken, so no other category can take over its links.
 
