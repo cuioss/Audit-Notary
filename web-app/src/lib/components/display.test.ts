@@ -10,7 +10,8 @@ import ColumnHead from './ColumnHead.svelte';
 import Disclosure from './Disclosure.svelte';
 import EmptyState from './EmptyState.svelte';
 import GapStrip from './GapStrip.svelte';
-import GridTable from './GridTable.svelte';
+import GridCell from './GridCell.svelte';
+import GridTable, { type GridHead } from './GridTable.svelte';
 import HistoryList from './HistoryList.svelte';
 import IconButton from './IconButton.svelte';
 import KindMark, { KIND_ICONS, type Kind } from './KindMark.svelte';
@@ -222,6 +223,58 @@ describe('GridTable stacked (UA-096)', () => {
     const heads = within(screen.getByTestId('grid')).getAllByRole('columnheader');
     expect(heads.map((head) => head.textContent)).toEqual(['Name', 'Team and role']);
     expect(heads[1]).toHaveAccessibleName('Team and role');
+  });
+});
+
+describe('GridCell', () => {
+  const STACKED = '@container (max-width: 40rem)';
+
+  /** A cell drawn into a row of a table, as a `GridTable` holds it. */
+  function cell(label: GridHead): HTMLElement {
+    const table = document.createElement('table');
+    const row = table.createTBody().insertRow();
+    document.body.append(table);
+    render(GridCell, { target: row, props: { label, children: textSnippet('2.50'), testId: 'cell' } });
+    return screen.getByTestId('cell');
+  }
+
+  it('names a cell under a head of the interface by data-label, as every other cell', () => {
+    for (const label of ['Governance', { text: 'Governance' }]) {
+      const drawn = cell(label);
+      expect(drawn.tagName).toBe('TD');
+      expect(drawn).toHaveAttribute('data-label', 'Governance');
+      expect(drawn.querySelector('.grid__label')).toBeNull();
+      expect(drawn).not.toHaveAttribute('lang');
+      expect(drawn).toHaveTextContent('2.50');
+      drawn.closest('table')?.remove();
+    }
+  });
+
+  it('draws a head in another language as a label element with its lang, and the value without it', () => {
+    const drawn = cell({ text: 'Governance', lang: 'en' });
+    expect(drawn).not.toHaveAttribute('data-label');
+    expect(drawn).not.toHaveAttribute('lang');
+    const label = drawn.querySelector('.grid__label');
+    expect(label).toHaveAttribute('lang', 'en');
+    expect(label).toHaveTextContent('Governance');
+    expect(drawn.firstElementChild).toBe(label);
+    expect(drawn.textContent).toBe('Governance2.50');
+    drawn.closest('table')?.remove();
+  });
+
+  it('shows the label element only where a row is stacked, set as the label of data-label is', () => {
+    expect(declarationsOf('components/GridTable.svelte', '.grid :global(.grid__label)')).toEqual({
+      display: 'none',
+    });
+    const stacked = declarationsOf('components/GridTable.svelte', '.grid :global(.grid__label)', STACKED);
+    const generated = declarationsOf(
+      'components/GridTable.svelte',
+      '.grid :global(td[data-label])::before',
+      STACKED,
+    );
+    expect(stacked).toMatchObject({ display: 'inline' });
+    expect(stacked?.['font-size']).toBe(generated?.['font-size']);
+    expect(stacked?.color).toBe(generated?.color);
   });
 });
 

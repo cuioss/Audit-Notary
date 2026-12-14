@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../api/client';
+import { ApiClient, apiClient } from '../api/client';
 import type { SammModel } from '../api/types';
 import { currentLocale } from '../i18n';
+import { boot } from '../stores/app';
 import { clearModels, loadModel } from './store';
 
 afterEach(() => clearModels());
@@ -43,6 +44,37 @@ describe('loadModel', () => {
     } as unknown as SammModel);
     currentLocale.set('en');
     await expect(loadModel('v1')).resolves.toMatchObject({ language: 'de' });
+  });
+
+  it('reads the model again in the new content language once a configuration took effect', async () => {
+    const read = vi
+      .spyOn(apiClient, 'getSammModel')
+      .mockResolvedValueOnce({ version: 'v1', language: 'de' } as unknown as SammModel)
+      .mockResolvedValueOnce({ version: 'v1', language: 'en' } as unknown as SammModel);
+    let listener: ((event: string, data: unknown) => void) | undefined;
+    const client = new ApiClient(() => {});
+    vi.spyOn(client, 'getMessages').mockResolvedValue({});
+    vi.spyOn(client, 'getStatus').mockResolvedValue({ version: '1.0', degraded: false, repositories: [] });
+    vi.spyOn(client, 'getSession').mockResolvedValue({
+      user: { pseudonym: 'p-1', name: 'Robin' },
+      rights: [],
+      csrfToken: 't',
+      firstLoginRequired: false,
+    });
+    vi.spyOn(client, 'subscribeStreamState').mockReturnValue(() => {});
+    vi.spyOn(client, 'subscribeEvents').mockImplementation((fn) => {
+      listener = fn;
+      return () => {};
+    });
+    const started = await boot(client);
+    await expect(loadModel('v1')).resolves.toMatchObject({ language: 'de' });
+    // Another event leaves the model as it is.
+    listener?.('status', { version: '1.0', degraded: false, repositories: [] });
+    await expect(loadModel('v1')).resolves.toMatchObject({ language: 'de' });
+    listener?.('configuration-applied', { commit: 'f2a5c88' });
+    await expect(loadModel('v1')).resolves.toMatchObject({ language: 'en' });
+    expect(read).toHaveBeenCalledTimes(2);
+    started.stop();
   });
 
   it('reads again after clearModels', async () => {

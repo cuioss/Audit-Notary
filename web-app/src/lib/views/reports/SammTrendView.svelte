@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import GridCell from '../../components/GridCell.svelte';
   import GridTable from '../../components/GridTable.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
@@ -307,8 +308,8 @@
                   {formatScore(point.overall, $currentLocale)}
                 </td>
                 {#each functions as fn (fn.id)}
-                  <td data-label={fn.name}
-                    >{formatScore(point.functions[fn.id] ?? 0, $currentLocale)}</td
+                  <GridCell label={{ text: fn.name, lang: fn.lang }} testId="trend-cell-{fn.id}"
+                    >{formatScore(point.functions[fn.id] ?? 0, $currentLocale)}</GridCell
                   >
                 {/each}
               </tr>

@@ -1,11 +1,18 @@
+<script lang="ts" module>
+  /** The head of a column: its word, or a text in another language than the interface with its `lang`. */
+  export type GridHead = string | { text: string; lang?: string };
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
   /**
    * A table of facts read row by row: the import's result, the persons of the directory. The first cell of a row is its
    * row head (`<th scope="row">`), each further cell carries `data-label`, the word of its column, which names it on a
-   * narrow column where a row stands as a block of labelled lines and nothing scrolls sideways. A link of a stacked row
-   * is a touch target of 44 px (its padding, not a box).
+   * narrow column where a row stands as a block of labelled lines and nothing scrolls sideways. A label drawn from
+   * `data-label` carries no language, so a cell whose column head is in another language than the interface is a
+   * `GridCell`, which draws the label as an element with its `lang`. A link of a stacked row is a touch target of 44 px
+   * (its padding, not a box).
    */
   interface Props {
     /** The name of the table for a screen reader; not drawn. */
@@ -14,7 +21,7 @@
      * The heads of the columns, in order. A head in another language than the interface (a text of the SAMM model) is
      * given with its `lang`.
      */
-    heads: (string | { text: string; lang?: string })[];
+    heads: GridHead[];
     /** The rows, as `<tr>` with their cells. */
     children: Snippet;
     /** A test id. */
@@ -71,6 +78,11 @@
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     color: var(--color-text-muted);
+  }
+
+  /* The label element of a `GridCell` stands only where a row is stacked; the column head names the cell elsewhere. */
+  .grid :global(.grid__label) {
+    display: none;
   }
 
   /* A name is read whole: the row head keeps room before the other columns take the rest. */
@@ -138,6 +150,13 @@
 
     .grid :global(td[data-label])::before {
       content: attr(data-label);
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+    }
+
+    /* The same label as an element, for a head in another language than the interface: it carries its `lang`. */
+    .grid :global(.grid__label) {
+      display: inline;
       font-size: var(--text-xs);
       color: var(--color-text-muted);
     }

@@ -313,7 +313,7 @@
     />
     <Select
       label={$t('samm.evidence.about')}
-      options={questions.map((question) => ({ value: question.id, label: question.text }))}
+      options={questions.map((question) => ({ value: question.id, label: question.text, lang }))}
       bind:value={questionId}
       placeholder={$t('samm.evidence.practice')}
       testId="{testId}-field-question"

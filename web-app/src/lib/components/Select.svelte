@@ -5,6 +5,11 @@
     label: string;
     /** The heading of the group the option stands under (a list that mixes catalogs); none for an option of no group. */
     group?: string;
+    /**
+     * The language of the label where it differs from the interface (a text of the SAMM model); none for a label in the
+     * language of the interface.
+     */
+    lang?: string;
   }
 
   /** The options in the order they come, the ones of a group together at the group's first place. */
@@ -111,12 +116,12 @@
     {#each groups as group (group.label === null ? `o:${group.options[0].value}` : `g:${group.label}`)}
       {#if group.label === null}
         {#each group.options as option (option.value)}
-          <option value={option.value}>{option.label}</option>
+          <option value={option.value} lang={option.lang}>{option.label}</option>
         {/each}
       {:else}
         <optgroup label={group.label}>
           {#each group.options as option (option.value)}
-            <option value={option.value}>{option.label}</option>
+            <option value={option.value} lang={option.lang}>{option.label}</option>
           {/each}
         </optgroup>
       {/if}

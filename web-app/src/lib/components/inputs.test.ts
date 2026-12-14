@@ -21,6 +21,30 @@ const OPTIONS = [
   { value: 1, text: 'All' },
 ];
 
+describe('Select options in another language', () => {
+  it('sets the lang of an option that carries one, in a group or not, and leaves the placeholder unmarked', () => {
+    render(Select, {
+      label: 'About',
+      placeholder: 'The practice as a whole',
+      options: [
+        { value: 'sm-a-1', label: 'Gibt es eine Strategie?', lang: 'de' },
+        { value: 'sm-a-2', label: 'Werden Kennzahlen erhoben?', lang: 'de', group: 'Strom A' },
+        { value: 'other', label: 'Another question' },
+      ],
+      testId: 'about',
+    });
+    const options = [...screen.getByTestId('about').querySelectorAll('option')];
+    expect(options.map((option) => [option.value, option.getAttribute('lang')])).toEqual([
+      ['', null],
+      ['sm-a-1', 'de'],
+      ['sm-a-2', 'de'],
+      ['other', null],
+    ]);
+    expect(screen.getByTestId('about')).not.toHaveAttribute('lang');
+    expect(screen.getByTestId('about').querySelector('optgroup')).not.toHaveAttribute('lang');
+  });
+});
+
 describe('AnswerScale', () => {
   it('reports the chosen answer and marks the current one', async () => {
     const onchange = vi.fn();

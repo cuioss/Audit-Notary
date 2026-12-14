@@ -6,6 +6,7 @@ import { apiClient, type ApiClient, type StreamState } from '../api/client';
 import { isApiError } from '../api/errors';
 import type { Session, Status } from '../api/types';
 import { initI18n } from '../i18n';
+import { clearModels } from '../samm/store';
 
 /** The session; `null` until it is read. */
 export const session = writable<Session | null>(null);
@@ -92,7 +93,9 @@ export async function boot(
     }
     if (event === 'configuration-applied') {
       // A configuration took effect (UC-OPS-6, UC-KND-4): the rights, the categories and the repositories may have changed,
-      // so the session and the status are read again; a changed session makes the shell read the categories again.
+      // so the session and the status are read again; a changed session makes the shell read the categories again. The
+      // content language may have changed as well, so the SAMM models are forgotten and read again in it.
+      clearModels();
       readAgain(client);
     }
   });
