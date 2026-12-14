@@ -576,14 +576,30 @@ function shadowed(entry: MountedScope, event: KeyboardEvent): boolean {
   );
 }
 
+/** The keys that completed a sequence, so that no scope takes them as a single stroke after the sequence did. */
+const completedSequences = new WeakSet<KeyboardEvent>();
+
+/**
+ * @returns whether the key belongs to a sequence of another scope: it completed one already, or it completes the
+ *   sequence another scope waits on, whose listener has not seen the key yet
+ */
+function completesSequence(entry: MountedScope, event: KeyboardEvent): boolean {
+  if (completedSequences.has(event)) return true;
+  return mounted.some(
+    (other) =>
+      other !== entry && other.pending !== null && findSequence(other, event)?.complete === true,
+  );
+}
+
 function listener(entry: MountedScope): (event: Event) => void {
   return (event) => {
     if (!(event instanceof KeyboardEvent)) return;
     const sequence = findSequence(entry, event);
-    if (sequence && !shadowed(entry, event)) {
+    if (sequence && (sequence.complete || !shadowed(entry, event))) {
       event.preventDefault();
       if (sequence.complete) {
         entry.pending = null;
+        completedSequences.add(event);
         sequence.handler(event, sequence.digit);
       } else {
         entry.pending = { id: sequence.binding.id, at: event.timeStamp };
@@ -592,7 +608,7 @@ function listener(entry: MountedScope): (event: Event) => void {
     }
     entry.pending = null;
     const found = find(entry, event);
-    if (!found || shadowed(entry, event)) return;
+    if (!found || shadowed(entry, event) || completesSequence(entry, event)) return;
     event.preventDefault();
     found.handler(event, found.digit);
   };
@@ -601,8 +617,11 @@ function listener(entry: MountedScope): (event: Event) => void {
 /**
  * Mounts a scope: exactly one keydown listener, on `element` when given (the scope holds only for keys inside it), else
  * on the window. Of overlapping scopes the topmost handles a key (an open dialog, then the sheet, then the lens, then the
- * shell); a key a binding handles has its default prevented. The help lists every binding with a handler, unless
- * `listed` says which of them act on something now.
+ * shell), with one exception: the key that completes a sequence another scope waits on belongs to that sequence, so no
+ * scope takes it as a single stroke (G then 1 in a sheet whose digits answer goes to the lens and answers nothing). The
+ * first key of a sequence, and a key pressed while no sequence waits, follow the order of the scopes. A key a binding
+ * handles has its default prevented. The help lists every binding with a handler, unless `listed` says which of them
+ * act on something now.
  *
  * @param scope the scope
  * @param handlers what each binding of the scope does, by binding id
