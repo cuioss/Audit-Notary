@@ -16,7 +16,7 @@
   import { t } from '../i18n';
 
   /**
-   * The rows of a list as a table (AUN-WEB-4, Choosing the Component, rule 12): one column for a scalar item, the first
+   * The rows of a list as a table (AUN-WEB-4, Choosing the Component, rule 13): one column for a scalar item, the first
    * four scalar properties for an object item. Editing: a row can be added, edited, removed and moved up or down; the
    * acts that the limits of the list forbid stay in view and say why. The row editor is the caller's, because what a
    * row holds is the form's. Read: the table without the acts.

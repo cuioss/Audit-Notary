@@ -125,15 +125,17 @@ catalog the installation edits when the category lets it tailor the set
 
 |Tag catalog
 |—
-|An organisation catalog with a `tag` block stating what may carry its tags (persons, documents, catalog entries) and
-whether one carrier holds one tag or many
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11])
+|An organisation catalog with a `tag` block stating what may carry its tags (persons, documents) and whether one
+carrier holds one tag or many (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]); the library also lets
+catalog entries carry tags
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]),
+which the application does not use
 |The declaration and the `tag` block: structure. The entries: content
 |—
 
 |Tag
 |—
-|An entry of a tag catalog, set on a person, a document or a catalog entry; never a Git version, which is called a
+|An entry of a tag catalog, set on a person or a document; never a Git version, which is called a
 _version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags])
 |Content; on a person, personal data held with `persons`
 |—
