@@ -87,7 +87,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   views are split off to PLAN-17 (decision (r)). Deliverable 4 (2026-12-13, decision (ak)): the remote-change refusal of
   the catalogs repository (landings/PLAN-18.md, L3-2); 4 deliverables. Deliverable 5 (2026-12-14, decision (ak)): one
   definition of a switched-off category in `configuration.adoc` and `09-categories.adoc` (the ingestion session's finding, re-read
-  at `fa8acc5`); 5 deliverables. **Emitted 2026-12-14, not launched yet** (the operator accepted its 3.0 overlap with the running
+  at `fa8acc5`); 5 deliverables. Deliverable 6 (2026-12-14, handle-open, decision (ak)): the false "user menu" in three places (the alt text of the shell figure, the figure's label, a use-case "Built:" line); 6 deliverables. **Emitted 2026-12-14, not launched yet** (the operator accepted its 3.0 overlap with the running
   PLAN-14); the Watch "Proposals for the configuration-format concepts" waits for the operator's word. Its
   implementation plans are NOT staged yet: they are cut from the concept once the owner has reviewed its pull request
   (the default profile: nothing staged on an undecided design).
@@ -127,7 +127,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   5 deliverables.
 - **PLAN-19** incident report in the content language (decision (t)) — after PLAN-14 (its setting). Deliverable 5 (2026-12-14,
   decision (ak)): the three incident vocabularies the concept closed (severity, kind of a response action, kind of an external
-  party) are still open in the register and in the incident concept (landings/PLAN-02.md, L3-2); 5 deliverables.
+  party) are still open in the register and in the incident concept (landings/PLAN-02.md, L3-2); 5 deliverables. Deliverable 6 (2026-12-14, handle-open, decision (ak)): one false sentence of `web-mock/README.adoc` about a blank `origin` (landings/PLAN-09.md, L3-1); 6 deliverables.
 - **PLAN-20** leftovers — the standing leftover plan of decision (ak) (WS-09): a shell test that cannot fail
   (`dev-server.test.sh`), one source for the end-to-end test counts, the keyboard major of PLAN-12's landing (G then 1 to 4 on
   the practice sheet) and the three wrong statements about the keyboard (4 deliverables); it takes the next major, false claim or
@@ -742,6 +742,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   with PLAN-14 and held PLAN-05 back (24-file overlap with PLAN-14: client, types, register, messages, mock data); PLAN-05 is emitted
   after PLAN-14 lands. Neither emitted plan is recorded `launched` until the operator confirms a launch.
 
+- 2026-12-14 — **handle-open** (operator word: "distribute the open issues according to the standing instructions"; threshold 90 from the knob). Inventory: 7 open defects, 30 watches, 6 open operator questions (43 items); one read-only analysis leaf over all of them, every load-bearing point of the items decided below re-read inline at `c5a2e85`. **Decided:** (1) the stale "user menu" (Open Defect) is a false claim in three places, not one, and is placed under (ak) into **PLAN-03** deliverable 6 (PLAN-03 is emitted, not launched; 6 deliverables); (2) PLAN-09's first minor, the web-mock README contradiction about a blank `origin`, is a false claim and is placed into **PLAN-19** deliverable 6 (PLAN-19 6 deliverables; the README sentence at `:2660` is the wrong one, `RiskDraft.java:30` and `README.adoc:2294` agree); (3) the `corpus dependencies` reader defect no longer shows here (0 indeterminate, 0 unreadable after the re-run), the entry stays as the pointer to plan-marshall's lesson; (4) the save-key watch is retired on a positive account (#150, `SAVE_KEY` at `shortcuts.ts:175`). **Not decided here:** the red sweeps on `main` (Watch "The sweeps on `main` after #133"): six consecutive red runs since `fe2d086`; the four failing sweep tests have no owner and no staged plan has their surface, so the item goes to the operator (its placement is below the threshold). Stale ledger lines noted by the leaf and left to the next condense: the producer gap's "states no source", the account link's partial, "no staged plan claims `TableField.svelte`" (PLAN-20 lists it for comments), and the line numbers of the REACH_IN scan.
+
 ## Open Defects
 
 - **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
@@ -802,7 +804,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `2026-12-11-18-001`, plan-marshall). Nothing was wrongly admitted: each of the seven waits on a plan that has not
   landed. It becomes a wrong reason once those land. Workaround, only on the operator's word: re-stamp the seven
   verdicts with evidence that does not open with the label words. (`corpus dependencies`, `plans/PLAN-19-…md:117`)
-  - [keep: open_item — a plan-marshall reader defect; open until the reader is fixed or the seven evidence texts are re-stamped]
+  - [decided: handle-open 2026-12-14, 92% > 90 — the trigger is gone here: `corpus dependencies` run in this turn reports 0 indeterminate and 0 unreadable; no staged spec carries the evidence text any more. The entry stays as the pointer to lesson `2026-12-11-18-001` (plan-marshall's reader). See Decisions 2026-12-14 handle-open]
+  - [keep: open_item — a plan-marshall reader defect; owner plan-marshall, held with the lessons]
 - **The interim writer rule survives in two use-case pages** (from PLAN-15's landing, L3-1, major; reported to the
   operator 2026-12-11): `doc/use-cases/09-categories.adoc:21-23` and `doc/use-cases/10-operations.adoc:276-279`
   describe the interim that `ADR-0007:213-214` makes the permanent rule; AUN-CONF-5 no longer carries an interim
@@ -815,7 +818,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The stale "user menu" alt text** (`doc/concepts/web-app.adoc:57`): routed 2026-12-11 into PLAN-15's mailbox; PLAN-15
   shipped without acting on it and the line still reads "user menu" (profile link plus a separate sign-out button since
   PLAN-13). A one-line documentation fix; fold only on the operator's word. (landings/PLAN-15.md)
-  - [keep: open_item — armed until the line is fixed in a plan that touches the page]
+  - [decided: handle-open 2026-12-14, 96% > 90 — widened and placed under (ak) into PLAN-03 deliverable 6: "user menu" is false in three places (`web-app.adoc:57` alt text, `web-app-shell-layout.svg:48`, `01-access.adoc:157`); the top bar holds a profile link and a separate sign-out button (`TopBar.svelte:83-99`). Open until PLAN-03 lands. See Decisions 2026-12-14 handle-open]
+  - [keep: open_item — armed until PLAN-03 deliverable 6 lands]
 - **A dialog whose first focus is an `IconButton` needs two Escapes** (from PLAN-11's landing, L3-1, major; reported to the
   operator 2026-12-12; re-read at `Tooltip.svelte:239-245` and `:294-296` at `07ad3f4`): the tooltip's `onfocusin` sets
   `focusIn` for any focus, with no `:focus-visible` test (the followFocus holder has one at `:152`), so the close
@@ -998,7 +1002,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   registry, key against code decided and said; deliverable 5: the keyboard test gaps of PLAN-01's landing — Return in a
   text area, `isComposing`, the save key in a removal question — and PLAN-13's layout hand-over test).
   (landings/PLAN-01.md)
-  **Closed 2026-12-13:** PLAN-12 shipped as #150 and kept one predicate (`SAVE_KEY`, `shortcuts.ts:175`; the two older predicates are
+  **Closed 2026-12-13 [decided: handle-open 2026-12-14, 97% > 90, retired on a positive account — #150 `ab45d15`, symbol `SAVE_KEY` at `shortcuts.ts:175`, bound at `:192` and `:194`, re-read this run]:** PLAN-12 shipped as #150 and kept one predicate (`SAVE_KEY`, `shortcuts.ts:175`; the two older predicates are
   gone, key against code decided in the registry; landings/PLAN-12.md). The two layer-3 minors of that landing about
   `StageTabs` and Cmd/Ctrl+S on sheets without a save act stay in the landing record.
 - **PLAN-09's two minors worth a word** (from PLAN-09's landing, L3-1 and L3-5): `web-mock/README.adoc:2656-2663` says an
@@ -1010,7 +1014,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (`web-mock/README.adoc` is on PLAN-14 and PLAN-19; the report preview is PLAN-19's), only on the operator's word. The
   other six minors (twin disagreement on odd data, the consistency test's population-wide non-vacuity, the 320 px
   test, the unnamed plan in `testing.adoc:237`) are in `landings/PLAN-09.md` only. (landings/PLAN-09.md)
-  - [keep: open_item — armed until the operator folds the two into a plan or accepts them]
+  - [decided: handle-open 2026-12-14, 94% > 90 — minor (a), the README contradiction, placed under (ak) into PLAN-19 deliverable 6: `README.adoc:2660` gives `?origin=` (blank) as an origin that is drafted, while `:2294` and `RiskDraft.java:30,117` answer 422 REQUIRED for it, so `:2660` is the wrong sentence. Minor (b), "Referenc/e", stays a watch. See Decisions 2026-12-14 handle-open]
+  - [keep: open_item — armed until PLAN-19 deliverable 6 lands and the operator decides on (b)]
 - **PLAN-15's minors worth a word** (from PLAN-15's landing): the schema member `off` makes the generated configuration
   editor show a boolean per category row, and the label key `category.configuration.audit-notary.field.categories.off`
   does not exist in `messages_en.properties` or `messages_de.properties` (re-read: 0 matches; the sibling keys `.id` and
