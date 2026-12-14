@@ -509,7 +509,12 @@ const OPEN_TOOLTIPS = [
       const toggle = page.getByTestId('rail-toggle');
       if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
       await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      // The tooltip opens on keyboard focus only (`:focus-visible`), and a focus set by a script after the click is none:
+      // the entry is reached with the keys, from the one before it.
       await page.getByTestId('nav-isms').focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(page.getByTestId('nav-isms')).toBeFocused();
       await expect(page.getByTestId('rail-tip-nav-isms')).toBeVisible();
     },
   ],

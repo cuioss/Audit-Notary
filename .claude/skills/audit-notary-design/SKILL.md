@@ -451,7 +451,8 @@ below, which is what this app adds, before you hand a change over.
       `shortcut` prop, the act carries `aria-keyshortcuts` and names the key in its tooltip, and the table has its row.
 - [ ] The accessible name contains the visible label (WCAG 2.5.3). A link whose visible text is an abbreviation gets
       the abbreviation out of the link, or into the start of its name.
-- [ ] A tooltip (§3 Tooltips) opens on hover and on keyboard focus, Escape closes it while the focus stays where it was,
+- [ ] A tooltip (§3 Tooltips) opens on hover and on keyboard focus, Escape closes it while the focus stays where it was
+      (inside a dialog the one Escape closes the dialog and the tooltip with it),
       and the pointer can move onto it without it closing (WCAG 2.1 SC 1.4.13). It is no trigger's only name, it is not
       the only way to its information on touch, no visible text would have fitted in its place, and it repeats nothing the
       trigger already shows. No native `title` is left in the change.

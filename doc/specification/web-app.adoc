@@ -674,6 +674,12 @@ The login callback (xref:authentication.adoc#AUN-AUTH-1[AUN-AUTH-1]) answers a p
   dismissed it (WCAG 2.1 success criterion 1.4.13,
   link:https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus[Content on Hover or Focus]).
 
+* Inside a modal dialog, Escape must belong to the dialog: one Escape closes the dialog, or asks to discard its changes,
+  and dismisses a tooltip shown inside it in the same press (the owner's decision of 2026-12-14, after the
+  link:https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/[WAI-ARIA Authoring Practices Guide, Dialog (Modal) Pattern],
+  "Keyboard Interaction": "Escape: Closes the dialog."). There the tooltip is not dismissed without moving the focus,
+  which the dialog's close returns to what opened it.
+
 * A tooltip must never be the trigger's only accessible name, and never the only way to its information on a touch screen.
 * Every text of a tooltip must be a catalogue key in English and German (<<AUN-WEB-7>>).
 

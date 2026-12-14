@@ -655,7 +655,13 @@ resized or scrolled.
 its trigger and when the keyboard focus stands on it; Escape dismisses it without moving the pointer or the focus
 (dismissible); the pointer can move from the trigger onto the tooltip without it closing, across a transparent bridge
 between the two (hoverable); and it stays until both pointer and focus have left or the person dismissed it (persistent).
-A dismissed tooltip shows again once pointer and focus have left and come back.
+A dismissed tooltip shows again once pointer and focus have left and come back. Inside a dialog, Escape is the dialog's, as
+the dialog pattern has it
+(link:https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/[ARIA Authoring Practices Guide, Dialog (Modal) Pattern],
+"Keyboard Interaction"): one press closes the dialog, or asks to discard its changes, and the tooltip leaves with it, so a
+person on the close act of a dialog is never asked for a second Escape for a tooltip that only repeats the act's name (the
+owner's decision of 2026-12-14). There the tooltip is not dismissed without moving the focus, which the dialog's close
+returns to what opened it.
 
 A figure that stands inside a row link, such as the `ScoreMeter`, cannot take the focus itself: a focusable element inside a
 link is not allowed, and the figure is already visible text with its basis as the accessible name. The tooltip of such a

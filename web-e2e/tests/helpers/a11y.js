@@ -255,13 +255,17 @@ export async function walkWithTab(page) {
             !/rgba\(0, 0, 0, 0\)|transparent/.test(style.outlineColor);
           return shadow || outline;
         };
-        // A native control that a label draws shows its ring on the label.
+        // A native control that a label draws shows its ring on the label. A control inside a field that draws its ring
+        // around the whole field (the combobox, whose box holds the chips and the input) shows it on that frame, which
+        // says so with `data-focus-frame`; the frame must show the same ring as any control.
+        const frame = element.closest('[data-focus-frame]');
         const ring =
           ringOf(element) ||
           (element.labels?.[0] ? ringOf(element.labels[0]) : false) ||
           ((element.type === 'radio' || element.type === 'checkbox') &&
             !!element.closest('label') &&
-            ringOf(element.closest('label')));
+            ringOf(element.closest('label'))) ||
+          (frame ? ringOf(frame) : false);
         return {
           body: false,
           index: (window.__sweepControls ?? []).indexOf(element),

@@ -241,16 +241,23 @@
   }
 
   /**
-   * Escape dismisses a shown tooltip before anything else sees the key. It is heard in the capture phase on the window
-   * and cancelled there, so a dialog that holds the focus (the close button of a dialog has a tooltip) neither closes
-   * nor asks to discard its changes for the Escape that only meant the tooltip; with no tooltip shown it does nothing
-   * and the key goes its way. Cancelling the keydown also keeps the browser from taking Escape as a close request (HTML,
-   * 6.10.1 Close requests, https://html.spec.whatwg.org/multipage/interaction.html#close-requests).
+   * Escape dismisses a shown tooltip. It is heard in the capture phase on the window, before anything else sees the key.
+   * Outside a dialog it is cancelled there, so nothing else acts on the Escape that only meant the tooltip; with no
+   * tooltip shown it does nothing and the key goes its way.
+   *
+   * Inside an open dialog (every `dialog` of the app is the kit's modal `Dialog`) the key is the dialog's: the tooltip is
+   * dismissed and the key goes on uncancelled, so one Escape closes the dialog, or asks to discard its changes, as the
+   * WAI-ARIA dialog pattern has it (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/, "Keyboard Interaction":
+   * "Escape: Closes the dialog"); the tooltip leaves with it. Cancelling the keydown would keep the browser from taking
+   * Escape as a close request (HTML, 6.10.1 Close requests,
+   * https://html.spec.whatwg.org/multipage/interaction.html#close-requests).
    */
   function onkeydowncapture(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || !shown) return;
-    event.preventDefault();
-    event.stopPropagation();
+    if (!tip?.closest('dialog[open]')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     if (external) ondismiss?.();
     else dismissed = true;
   }
