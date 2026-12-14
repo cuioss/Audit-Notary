@@ -744,6 +744,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 - 2026-12-14 — **handle-open** (operator word: "distribute the open issues according to the standing instructions"; threshold 90 from the knob). Inventory: 7 open defects, 30 watches, 6 open operator questions (43 items); one read-only analysis leaf over all of them, every load-bearing point of the items decided below re-read inline at `c5a2e85`. **Decided:** (1) the stale "user menu" (Open Defect) is a false claim in three places, not one, and is placed under (ak) into **PLAN-03** deliverable 6 (PLAN-03 is emitted, not launched; 6 deliverables); (2) PLAN-09's first minor, the web-mock README contradiction about a blank `origin`, is a false claim and is placed into **PLAN-19** deliverable 6 (PLAN-19 6 deliverables; the README sentence at `:2660` is the wrong one, `RiskDraft.java:30` and `README.adoc:2294` agree); (3) the `corpus dependencies` reader defect no longer shows here (0 indeterminate, 0 unreadable after the re-run), the entry stays as the pointer to plan-marshall's lesson; (4) the save-key watch is retired on a positive account (#150, `SAVE_KEY` at `shortcuts.ts:175`). **Not decided here:** the red sweeps on `main` (Watch "The sweeps on `main` after #133"): six consecutive red runs since `fe2d086`; the four failing sweep tests have no owner and no staged plan has their surface, so the item goes to the operator (its placement is below the threshold). Stale ledger lines noted by the leaf and left to the next condense: the producer gap's "states no source", the account link's partial, "no staged plan claims `TableField.svelte`" (PLAN-20 lists it for comments), and the line numbers of the REACH_IN scan.
 
+- 2026-12-14 — **handle-open, second pass at threshold 70** (operator word: "set the confidence level and the knob to 70% and revisit all open questions"; `orchestrator.decision_confidence_threshold` set from 90 to 70 in `.plan/marshal.json`, uncommitted: a repository file, the operator's call to commit). The red sweeps: the operator started `/e2e-sweep-findings` in a separate window (proposal 1). **Decided at 70 (each claim re-read in this run):** already placed and still stated by the spec, no further action (the interim writer rule in PLAN-17 d5, the Escape statements in PLAN-20 d4, `directory/me` and `personName` in PLAN-07, the configuration-format defect in PLAN-03 d5); kept armed with the claim re-read (the Combobox key, PLAN-11's titles, UA-110, the Owner-role picker, `land-pr.sh`, the shell tests); corrected in place (the account link's partial, the default job's `continue-on-error` as no evidence of flakiness, `TableField.svelte` on PLAN-20's surface, the REACH_IN line). The remainder is presented one per turn: the review policy against rule 6 first.
+
 ## Open Defects
 
 - **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
@@ -813,6 +815,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (ak)) into **PLAN-17**, deliverable 5 (its surface claims both pages), together with PLAN-18's L2-1 (the per-year
   open question listed at `06-incidents.adoc:50-53`, `10-operations.adoc:117-119`, `UseCases.adoc:273-275`).
   (landings/PLAN-15.md, landings/PLAN-18.md)
+  - [decided: handle-open 2026-12-14 at 70, 90% > 70 — already placed: PLAN-17 deliverable 5 and its Done-when still carry it (`PLAN-17…md:82`, `:118`); the false statements stand at `09-categories.adoc:21-23` and `10-operations.adoc:276-279`, re-read. Open until PLAN-17 lands]
   - [keep: open_item — folded into PLAN-17 deliverable 5; closes when PLAN-17 lands and says it fixed both pages]
 > ↪ Archived to history.md § "PLAN-15 landing: ADR-0007's inventory of structure held in code (closed defect)" — answered by ADR-0008 (PLAN-18, #149, 2026-12-13).
 - **The stale "user menu" alt text** (`doc/concepts/web-app.adoc:57`): routed 2026-12-11 into PLAN-15's mailbox; PLAN-15
@@ -840,6 +843,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (WCAG 1.4.13, the tooltip is dismissible). The two statements that said otherwise (`web-app/README.adoc:210`,
   `Tooltip.svelte:63-66`) are PLAN-20 deliverable 4. Whether a key-opened dialog should show the tooltip of its close act is
   the operator's design question.
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — the wrong statements are placed in PLAN-20 deliverable 4 (re-read: `web-app/README.adoc:210`, `Tooltip.svelte:63-66`); the key-opened design question stays with the operator]
   - [keep: open_item — narrowed; the key-opened case is the operator's decision, the wrong statements are PLAN-20 deliverable 4]
 - **Three plan-marshall lessons of PLAN-18 are held, and one review-body finding of #149 is unread** (analyze of
   2026-12-13): the candidate lessons `plan-18-repository-topology-001` (a review-bot fix loop does not converge while each
@@ -943,6 +947,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   (`:333-342`) — and the chip list is keyed by value, so a `values` array with a duplicate throws `each_key_duplicate`
   in development. Check at each outline that the tag caller announces and de-duplicates its values.
   (landings/PLAN-04.md)
+  - [decided: handle-open 2026-12-14 at 70, 80% > 70 — keep armed: the latent key is still there (`Combobox.svelte:351`, keyed by `entry.value`); no spec sentence yet binds the PLAN-07/08 outlines to it]
   - [keep: open_item — armed until PLAN-07 and PLAN-08 have outlined their tag callers]
 - **The sweeps on `main` after #133** (from PLAN-04's landing): the PR left the full end-to-end run and the
   accessibility and theming sweeps (`a11y-sweep.spec.js` changed) to CI after the merge, and no run on `main` was
@@ -954,7 +959,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   critique in execute (CI covered the e2e run), so read the run after `233aea2` too. PLAN-11 (#143, `07ad3f4`) left its sweeps to CI the same way and changed `IconButton`, the rail and the maturity seal
   (every view), and added open-tooltip rows to `a11y-sweep.spec.js`, so read the run after `07ad3f4` as well.
   (landings/PLAN-04.md, landings/PLAN-13.md, landings/PLAN-09.md, landings/PLAN-15.md)
-  - [keep: open_item — armed until a sweep run on `main` after #133, #137, #141, #135 and #143 has been read]
+  - [decided: handle-open 2026-12-14 (operator word, proposal 1) — the runs were read through `ci`: six consecutive red runs (`fe2d086` to `ab45d15`; last green `e5c4f14`), four failing sweep tests in the latest (keyboard walk `categories.new` and `categories.document` since #133; the retirement-question dialog since #143; the collapsed rail entry tooltip at `ab45d15`), one flaky release-theme test. The operator started `/e2e-sweep-findings` in a separate window; findings it cannot fix by surface come back to the leftover rule (ak)]
+  - [keep: open_item — armed until the sweep on `main` is green or each finding has an owner]
 - **The account link's name and hover text** (from PLAN-13's landing, L3-1, L2-3): below 1024 px the account link is the
   avatar alone; its accessible name does not contain the initials, the native `title` is gone, and nothing draws
   `aria-current` for a sighted user. PLAN-11 (tooltips) has the avatar-only link in its re-grounded survey. A small fix
@@ -965,6 +971,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   **Read 2026-12-12 at PLAN-11's landing (#143):** its diff (27 files) touches neither `TopBar.svelte` nor `Avatar.svelte`,
   and its landing names `Avatar` (native `title`) as a follow-up, so it took none of the three points; the mailbox message
   was not acted on. (landings/PLAN-11.md)
+  - [decided: handle-open 2026-12-14 at 70, 90% > 70 — entry partly stale, corrected: the link now carries `aria-label` and `aria-current` (`TopBar.svelte:83-95`) and no native `title`; what stays open is whether a sighted user sees the current state. Minor, keep]
   - [keep: open_item — PLAN-11 took none of the three points; armed until a plan touches the top bar or `Avatar`, or the operator asks for a fix plan]
 - **PLAN-11's unfinished sweep** (from its landing, L1-3, L2): about 20 lens views were not surveyed for hidden information
   (Welcome, Scope and Practice sheets, Gaps, Documents, Threat models, Incidents, ISMS, Risks, Catalogs, Reports, Compare,
@@ -973,6 +980,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   and the end-to-end check runs on `/samm/payments/2026-q4`, not the `/samm/shop/2026-q4` the spec names. A follow-up
   survey is a plan only on the operator's word; PLAN-07, PLAN-08 and PLAN-12 each add controls that may need the tooltip.
   (landings/PLAN-11.md)
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — keep: native titles remain at `Avatar.svelte:31` and `GapStrip.svelte:43`; whether to survey the other views is the operator's]
   - [keep: open_item — armed until the operator stages a survey plan or accepts the gap]
 - **The mock answers no `GET /api/v1/directory/me` for `local` and `no-rights`** (from PLAN-13's landing, L2-4, lesson
   `2026-12-11-09-006`): those users reach the profile only as "Something went wrong. Try again.", and a real server
@@ -987,6 +995,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   for what a real server answers for a local account is NOT part of it. **Routed (operator, 2026-12-11): no plan of its
   own — folded into PLAN-07** (deliverable 1 for the fixtures, deliverable 4 for the scenario-list test; surface lines
   for `local`, `no-rights`, `release` and `degraded` added).
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — already folded into PLAN-07 (`directory/me` four times in the spec); open until PLAN-07 lands]
   - [keep: open_item — folded into PLAN-07's spec; closes when PLAN-07 ships the route and its test]
 - **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
   never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
@@ -994,6 +1003,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   plan working in the area):** into PLAN-07 deliverable 3 (it edits `PersonPicker.svelte`; `forms/services.ts` and
   `pickers.test.ts` are on its surface); re-read at `services.ts:180-182`, still `person.name ?? person.pseudonym`.
   (landings/PLAN-04.md)
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — already folded into PLAN-07 (spec carries `personName`); `services.ts:181-182` unchanged; open until PLAN-07 lands]
   - [keep: open_item — folded into PLAN-07's spec; closes when PLAN-07 ships]
 - **PLAN-12 and the save key** (from PLAN-01's landing, L3-3): the save-key predicate is duplicated in
   `Dialog.svelte:182-189` and `AppShell.svelte:64-75` (re-read 2026-12-11: same, lines moved) and matches `event.key` only (a non-Latin layout is not
@@ -1031,10 +1041,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Carried over 2026-12-13 from `quality-improvements`: UA-110, the focus ring of the first list column** (inbox `quality-improvements-002.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-002.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   `.triage__column--list` (`TriagePage.svelte:209-216`) sets `overflow-y: auto` and no `padding-inline-start`, so the 4 px focus ring of the row control (`RowLink.svelte:61-63`, `--focus-ring` `tokens.css:199`) is clipped on the left, and on the top of the first row and the bottom of the last (a leaf reading of CSS Overflow 3, re-read of the CSS at `c0cf02f`; no capture). The existing UA-110 test checks the column head, not the rows (`mobile.spec.js:2944-3010`). Minor: the ring stays visible on the other edges. Decision of the closed epic stands: fold into the next change of `TriagePage.svelte`; no staged plan claims it.
+  - [decided: handle-open 2026-12-14 at 70, 80% > 70 — keep: `TriagePage.svelte:209-216` has `padding-inline-end` only, no start padding; no staged plan touches the file]
   - [keep: open_item — owner of the choice: the operator; none of the staged plans touches `TriagePage.svelte`]
 - **Carried over 2026-12-13 from `quality-improvements`: Playwright in CI: the default target's cadence and flake reading** (inbox `quality-improvements-003.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-003.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   Standing decision of the closed epic (2026-12-08): the default end-to-end target runs on every push to `main` that touches the web code, non-gating (`e2e-sweeps.yml`, `continue-on-error`); no merge-queue or pull-request gate. Four push runs read green (`47956734685`, `48026453758`, `48094361024`, `48135092707`), about 17 to 26 minutes each; `counts.flaky` was never read (the artifact `e2e-sweeps-default`). WHAT WOULD CHANGE IT: a red default job on a push, or about ten runs read with `counts.flaky`. The runs `05b3bd1`, `3850bb3` and the merge-queue run `48025431589` were never read.
+  - [decided: handle-open 2026-12-14 at 70, 90% > 70 — factual correction: the default job is `continue-on-error` on a push (`e2e-sweeps.yml:65-71`), so its green conclusion is no evidence about flakiness; read `counts.flaky` of the artifact instead. Keep]
   - [keep: open_item — owner of the read: the operator gives run ids (`gh run list --branch main`) or reads `counts.flaky`]
 - **Carried over 2026-12-13 from `quality-improvements`: The configuration rights test can time out (the `forms/` trigger)** (inbox `quality-improvements-004.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-004.md`; absorbed as `observed`; the dispositions of the closed epic stand):
@@ -1043,10 +1055,12 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Carried over 2026-12-13 from `quality-improvements`: Owner point 168 remainder: the Owner-role picker says 'The list could not be loaded.' in the mock** (inbox `quality-improvements-005.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-005.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   The fold of the configuration page is done (q-i PLAN-22). The note is a known limit of the mock, asserted on purpose (`web-e2e/tests/configuration.spec.js:169-172`): `config-admin.json` declares no `GET /api/v1/catalogs/role` (`catalog-admin.json` does; the engine answers an undeclared route `404 MOCK_NO_ROUTE`, `MockEngine.java:356-368`), the schema field is `x-catalog: role` (`admin-configuration-schema.json:326`), and no `team` field exists. Re-read at `c0cf02f`. PLAN-14 claims `config-admin.json`; adding the route and changing the assertion is a mock-data addition it may take, not a leftover (a limit, not a false claim).
+  - [decided: handle-open 2026-12-14 at 70, 80% > 70 — keep: `catalogs/role` is served only by `catalog-admin.json` (10 hits), none by `config-admin.json`; the e2e spec asserts it as a limit of the mock]
   - [keep: open_item — fold into the next change of the scenarios, or leave; PLAN-14 touches the file]
 - **Carried over 2026-12-13 from `quality-improvements`: 'Add row' reads the same on every schema table (owner point 170)** (inbox `quality-improvements-006.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-006.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   `TableField.svelte:134-156` passes neither `addLabel` nor `rowName` to `DataTable` (`DataTable.svelte:218`, `:162-164`, `:194-196` fall back to `form.table.add`, 'Edit row N', 'Remove row N'; `messages_en.properties:364-370`), so tables on one page share an accessible name: the configuration page has 4 table fields (`/repositories`, `/rights`, `/categories`, `/directory/backstage/lifecycle`; the closed epic's 'about 8' counted the eight folded sections, corrected here), the incident-report schema 7 object arrays over several parts. Minor (a screen-reader list of identical names; the table caption sits beside the control). Fix set: `TableField.svelte`, the two message files, `table.test.ts` and 27 e2e lines that look the button up by name ('Add row' 24 English, 3 German; 16 scoped to a table, 11 page-wide) plus many more for 'Edit row N' and 'Remove row N'. Needs the per-table wording, which only the owner can give; asked at the outline of the plan that takes it. Point 169 (a break after the slashes of an address) is closed as fine (q-i PLAN-13).
+  - [decided: handle-open 2026-12-14 at 70, 88% > 70 — one statement corrected: PLAN-20 lists `TableField.svelte` and `DataTable.svelte` (observed, for comment edits, deliverable 5); the wording stays unplaced and the operator's]
   - [keep: open_item — owner of the wording: the operator; no staged plan claims `TableField.svelte` or the forms message keys]
 - **Carried over 2026-12-13 from `quality-improvements`: PLAN-11 residue of the closed epic (latent code and test minors)** (inbox `quality-improvements-007.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-007.md`; absorbed as `observed`; the dispositions of the closed epic stand):
@@ -1055,6 +1069,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Carried over 2026-12-13 from `quality-improvements`: PLAN-12 residue of the closed epic (kit guards and the not-seen rendering checks)** (inbox `quality-improvements-008.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-008.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   Re-read at `c0cf02f`: (a) the `REACH_IN` scan (`components.test.ts:923`, `:934-944`) covers the kit directories only and names `btn` and `link`; the views hold 11 `:global(` reach-ins in 8 files into `.ui-icon` (5), `.mascot` (3), `.meter`, `.field`, `.section__title` (1 each) and none into `.chip` or `.notice`. **Two claims of the entry are CONTRADICTED**: the guard on the Chip default is not satisfied by a comment (`styleOf` strips comments, `test/styles.ts:15-20`; the guard is `display.test.ts:144-149`, which fails if the declaration goes), and `web-e2e/pom.xml:25-27` is not stale (it names the base ports and the worktree offset as `ports.js` does). The Chip wrapping test re-implements `var()` resolution (`display.test.ts:155-175`) and proves the CSS text, not a cascade (info). Not-seen rendering checks (Firefox and WebKit engines, the filled `Button` in a block parent, the wizard's disabled-reason frame): the operator's own question, a dependency-class decision.
+  - [decided: handle-open 2026-12-14 at 70, 78% > 70 — keep; one line corrected: the REACH_IN scan is now at `components.test.ts:1128`]
   - [keep: open_item — (a) to (c) fold into the next change of the kit; the not-seen checks are the operator's]
 - **Carried over 2026-12-13 from `quality-improvements`: Lessons routed to the closed epic, cluster B: async continuations in a view** (inbox `quality-improvements-009.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-009.md`; absorbed as `observed`; the dispositions of the closed epic stand):
@@ -1067,6 +1082,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Carried over 2026-12-13 from `quality-improvements`: The merging-head gap and the documentation minors of the closed epic** (inbox `quality-improvements-011.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-011.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   (1) `.claude/skills/execute-plan/scripts/land-pr.sh:10-25` checks CI, unresolved threads and the file count and never the reviewer or `coveredCommitId`; `review-gate` answers `merge_allowed: true` through the credit of an earlier head (plan-marshall's; lessons `2026-12-11-07-002`, `2026-12-13` recurrence). Of the closed epic's ten merges four were on a reviewed head, three by waiver, three without a review on the merging head; in this epic #141, #135 and #149 went through on the operator's ruling. Whether `land-pr.sh` should check it is the operator's, a plan of its own. (2) The closed epic's PLAN-15 minors M-1 to M-6 (rules 3 and 4 shortened, '70 against 66 minutes', two uncited Playwright statements, the dark-theme wording, three over-long lines) stay unplanned minors.
+  - [decided: handle-open 2026-12-14 at 70, 80% > 70 — keep: `land-pr.sh:10-25` checks green checks, unresolved threads and file count only, no reviewer and no covered commit; decide rule 6 first]
   - [keep: open_item — owner of the choice on `land-pr.sh`: the operator]
 - **Carried over 2026-12-13 from `quality-improvements`: PLAN-20 residue of the closed epic (the shell scripts; q-i PLAN-20)** (inbox `quality-improvements-012.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-012.md`; absorbed as `observed`; the dispositions of the closed epic stand):
@@ -1087,6 +1103,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **Carried over 2026-12-13 from `quality-improvements`: The shell tests have no CI job** (inbox `quality-improvements-016.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-016.md`; absorbed as `observed`; the dispositions of the closed epic stand):
   `web-app/scripts/dev-server.test.sh` and `web-mock/scripts/start-menu.test.sh` run by hand ('Run by hand (no CI job runs it)'); the glue of `web-mock/start.sh` is covered by no test but the `-s` path every end-to-end run uses. Decision (2026-12-08): NO CI step now (a job in `e2e-sweeps.yml` is a post-merge signal, `maven.yml` is the pull-request workflow; a first Linux run may be red for `lsof`, `ps` or PID 1 reasons). What would change it: the scripts change again, or the operator wants the check and accepts the first red run.
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — keep: `dev-server.test.sh:15` says no CI job runs it and no workflow names either test]
   - [keep: open_item — owner of the choice: the operator]
 - **Carried over 2026-12-13 from `quality-improvements`: Operator questions open at the close of the closed epic** (inbox `quality-improvements-017.md`, verbatim in the
   archived message `inbox/archive/quality-improvements/quality-improvements-017.md`; absorbed as `observed`; the dispositions of the closed epic stand):
@@ -1113,6 +1130,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   the limit of each presence check (PLAN-14, deliverable 3: PLAN-14 is running, so a mailbox finding only, not yet sent); C4
   published schema files and CI validation of the configuration repository (the implementation plan of the configuration
   format, not staged; "recommended or required" is the owner's). Nothing else in the message is checked here.
+  - [decided: handle-open 2026-12-14 at 70, 90% > 70 — the one defect is placed (PLAN-03 deliverable 5, spec re-read); the ten proposals stay with the operator, who may fold them while PLAN-03 is unlaunched]
   - [keep: open_item — owner: the operator; the proposals fold into PLAN-03 (concept text) only on the operator's word, and PLAN-03 is emitted but not yet launched]
 > ↪ Archived to history.md § "Catalog repository (closed question)" — settled by decisions (o) and (y); ADR-0008 (PLAN-18, #149) writes the placement.
 
