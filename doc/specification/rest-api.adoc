@@ -1965,9 +1965,11 @@ lens of an address, the first segment of its route id, is *Catalogs* although th
 
 |`catalogs`
 |`/catalogs`
-|The five catalogs as the first column: `team`, `role`, `service`, `system`, `external`, in this order, with their names
-from the message catalogue (`catalog.<catalog>.name`). Needs no request; with a user's first visit the lens opens the
-first catalog
+|The declared catalogs as the first column, in their declared order, each with the name of its display descriptor
+(`GET /api/v1/catalogs`, PROVISIONAL, <<_declared_catalogs>>), so that a sixth declared catalog appears without a change of
+the web app. Until that request is served the lens shows the five catalogs `team`, `role`, `service`, `system`, `external`,
+in this order, with their names from the message catalogue (`catalog.<catalog>.name`), and makes no request. With a
+user's first visit the lens opens the first catalog
 
 |`catalogs.catalog`
 |`/catalogs/{catalog}`
@@ -4040,9 +4042,10 @@ What the shape says (the rules the server enforces, and the mock follows):
   of 8,000 characters each (<<_incident_report>>); a person is a pseudonym only where a field is an `x-person` (`completion.by`). A recipient of a notification
   is a reference `external:<id>` to an organisation or an office of the catalog of external parties, never a person.
 
-* *A notification* is an object with `sent-at`, `recipient` (a reference `external:<id>`, checked on save like every
-  reference: `REFERENCE_NOT_FOUND`, AUN-DP-2), `channel` (`reporting-portal`, `email`, `phone`, `post`,
-  `other`) and an optional `reference` (the number the authority gave). `supervisory-authority` (GDPR Art. 33),
+* *A notification* is an object with `sent-at`, `recipient` (the designed form is a reference `external:<id>`, checked on
+  save like every reference: `REFERENCE_NOT_FOUND`, AUN-DP-2; that check is target behaviour, and until the catalog of
+  external parties is built the mock accepts a string of at most 200 characters, as the schema above shows), `channel`
+  (`reporting-portal`, `email`, `phone`, `post`, `other`) and an optional `reference` (the number the authority gave). `supervisory-authority` (GDPR Art. 33),
   `nis2-early-warning`, `nis2-notification`, `nis2-progress-report` and `nis2-final-report` are single objects;
   `nis2-intermediate-reports` is a list whose entries also carry the `due` the authority asked for; `data-subjects`
   (GDPR Art. 34, no deadline of the category) and `others` (a list, with a `comment`) record the other notices. The names
@@ -6908,8 +6911,10 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   rail marks *Catalogs* and the prefix `/directory` never meets `/catalogs/{catalog}`. The own entry is
   `/settings/profile` (`settings.profile`, before `settings.section`). The segment `new` is reserved in a catalog.
 
-. *The catalogs are the five* `team`, `role`, `service`, `system` and `external`, in this order; the first column of the
-  lens is a fixed list with names from the catalogue and makes no request. A sixth catalog needs a change of the web app.
+. *The catalogs are those of `GET /api/v1/catalogs`* (PROVISIONAL, <<_declared_catalogs>>), in their declared order, so a
+  sixth declared catalog appears in the first column of the lens without a change of the web app. Until that request is
+  served, the first column is a fixed list of the five `team`, `role`, `service`, `system` and `external`, in this order,
+  with names from the catalogue, and makes no request; a sixth catalog then needs a change of the web app.
 
 . *The list is light, the entry is whole.* `GET /api/v1/catalogs/{catalog}` stays `{id, name, retired}` for the pickers,
   with one member more in the list of `team`: `parent`, the team above (PROVISIONAL), because the person picker needs

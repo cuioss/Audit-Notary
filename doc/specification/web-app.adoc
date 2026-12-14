@@ -789,10 +789,13 @@ axe audit of the help.
   (xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]).
 
 * The tag field must hold at most one tag when the catalog's `cardinality` is `one`; a held retired tag must be shown
-  with the mark *retired* and kept unless the user removes it, and it must never be offered anew.
+  with the mark *retired* and kept unless the user removes it, and it must never be offered anew in the tag field.
 
 * The persons, the document lists and the search must offer a tag filter of three lists -- *all of*, *any of* and
-  *none of* -- combined with "and", over the tags of the catalogs that apply to what the list holds.
+  *none of* -- combined with "and", over the tags of the catalogs that apply to what the list holds. Each list can hold
+  several tags, whatever the `cardinality` of the catalog: that limit applies only to the tags a property holds. The
+  lists also offer retired tags, so that the persons and documents that still hold one can be found
+  (xref:../use-cases/02-documents.adoc[Use Cases: Documents]).
 
 * The tags a person holds must never appear in an address of the web app, because the server logs addresses
   (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]).
@@ -811,9 +814,10 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 The server checks each tag on save like a reference and refuses more tags than the `cardinality` allows.
 
 |Tag filter
-|`PROVISIONAL`. A filter of the list with three tag fields (*all of*, *any of*, *none of*), sent with the list or search
-request. An unknown tag is refused by the server and shown as an error of the filter, never answered with an empty
-list.
+|`PROVISIONAL`. A filter of the list with three tag lists (*all of*, *any of*, *none of*), each holding several tags and
+offering retired ones too; the cardinality limit of the tag field does not apply to them. It is sent with the list or
+search request. An unknown tag is refused by the server and shown as an error of the filter, never answered with an
+empty list.
 
 |Requests
 |The rows of xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] for the
