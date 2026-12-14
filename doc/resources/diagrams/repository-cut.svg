@@ -4,7 +4,7 @@
      role="img" aria-labelledby="title desc"
      font-family="ui-sans-serif, -apple-system, system-ui, 'Segoe UI', sans-serif">
   <title id="title">The default placement of Audit Notary: a placement map and two repositories</title>
-  <desc id="desc">On the left the placement map in audit-notary.yaml, with one entry each for configuration, catalogs, samm, threat-models, incident-reports and isms, all placed in the repository content, and one entry for persons, placed in the repository persons; a document type may have an entry of its own. On the right the two default repositories. content holds one path per entry: configuration/ with the configuration area, catalogs/ with the catalogs and repository-deletions.yaml, samm/, threat-models/, incident-reports/ and isms/; it holds no personal data, only pseudonyms. persons holds the person entries with their memberships and tags, the inbox and erasures.yaml, and is rotated on erasure. References name the element, such as isms/risk/R-042, never the repository.</desc>
+  <desc id="desc">On the left the placement map in audit-notary.yaml, with one entry each for configuration, catalogs, samm, threat-models, incident-reports and isms, all placed in the repository content, and one entry for persons, placed in the repository persons; a document type may have an entry of its own. On the right the two default repositories. content holds one path per entry: configuration/ with the configuration area, catalogs/ with the catalogs and repository-deletions.yaml, samm/, threat-models/, incident-reports/ and isms/; it holds no personal data, only pseudonyms. persons holds the person entries with their memberships and tags, the inbox and erasures.yaml, and is rotated by the operator after an erasure. References name the element, such as isms/risk/R-042, never the repository.</desc>
 
   <defs>
     <style>
@@ -74,13 +74,13 @@
   <!-- repository: persons -->
   <rect class="stroke" x="400" y="284" width="576" height="96" rx="6"/>
   <text x="416" y="308" class="item-bold">persons</text>
-  <text x="960" y="308" class="note-end">rotated on erasure</text>
+  <text x="960" y="308" class="note-end">rotated by the operator after an erasure</text>
   <text x="416" y="332" class="item">persons/</text>
   <text x="576" y="332" class="text">entries under pseudonyms, with memberships and tags</text>
   <text x="416" y="352" class="item">inbox</text>
   <text x="576" y="352" class="text">messages per recipient</text>
   <text x="416" y="372" class="item">erasures.yaml</text>
-  <text x="576" y="372" class="text">pseudonym and date of each erasure</text>
+  <text x="576" y="372" class="text">pseudonym, date and memberships of each erasure</text>
 
   <!-- caption -->
   <text x="500" y="416" class="caption">Each entry names a repository and a path; references name the element (isms/risk/R-042), never the repository.</text>

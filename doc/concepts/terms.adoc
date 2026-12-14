@@ -157,9 +157,10 @@ settings
 |Persons
 |—
 |The repository of the person entries with their memberships and tags, the inbox and the record of erasures: the only
-place of personal data, rotated on erasure when it is a repository of its own; in a
-one-repository installation it is not rotated and an erased entry stays in the history
-(xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1])
+place of personal data. An erasure removes an entry from the current state at once; its earlier versions leave the
+history only when the operator rotates `persons`, a repository of its own, and deletes the old repository; in a
+one-repository installation there is no rotation and they stay
+(xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3])
 |Structure (its repository)
 |—
 

@@ -8,8 +8,9 @@ xref:../README.adoc[Audit Notary documentation] » Specification
 
 What the application configures and enforces on top of the library's pseudonyms, erasure and repository registry.
 Reasoning: xref:../concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout]. Library
-contract: https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-6[GDR-DIR-6: Erasure] and
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-1[GDR-STORE-1: Repository Registry].
+contract: https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-6[GDR-DIR-6: Erasure],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8: Rotation of `persons`] and
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-1[GDR-STORE-1: Repository Registry].
 
 [#AUN-DP-1]
 == AUN-DP-1: Repositories and Placement
@@ -31,7 +32,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 |Alias |Confidentiality |Retention |Content
 
 |`persons` |`restricted` |`unlimited` |Person entries under pseudonyms with their memberships and tags, the inbox,
-`erasures.yaml`; rotated on erasure
+`erasures.yaml`; after an erasure rotated by the operator (<<AUN-DP-3>>)
 |`content` |`restricted` |`unlimited` |The configuration area, the organisation catalogs with
 `repository-deletions.yaml`, and every content element
 |===
@@ -39,11 +40,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/specification/gi
 The administrator decides how many repositories the installation has, and the configuration page states the
 consequence of each choice:
 
-* *One repository for everything.* The validation accepts it. `persons` is then not rotated, since a rotation would
-  rewrite the signed history of the documents
+* *One repository for everything.* The validation accepts it. There is then no rotation, since a rotation would
+  replace the signed history of the documents
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7]): an
-  erasure removes the entry from the current state, and its earlier versions stay in the history (<<AUN-DP-3>>). The
-  configuration page and the erasure dialog say so.
+  erasure removes the entry from the current state at once, and its earlier versions stay in the history for as long as
+  the repository exists (<<AUN-DP-3>>). The configuration page and the erasure dialog say so.
 * *More repositories.* A content element or a document type placed in a repository of its own draws a confidentiality
   or retention boundary at the level of Git, since the Git server grants read access per repository, never per path
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_per_confidentiality_and_retention_class[Data
@@ -101,18 +102,38 @@ a reference to an entry of another catalog, is a field error `REFERENCE_NOT_FOUN
 
 * With the default person directory, a user with the right *administer catalogs* must be able to erase a pseudonym;
   the erasure must take effect at once.
-* Every erasure must delete the person entry in a commit that records the pseudonym and the date, never the person;
-  it must not rewrite history.
+* Every erasure must delete the person entry from the current state in a commit that names the person only by
+  pseudonym and records the erasure in `erasures.yaml`; the application must never rewrite history.
+* The earlier versions of the entry must leave the history of `persons` only when the operator rotates `persons` and
+  deletes the old repository
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8]). An
+  installation that keeps the person entries in the repository of its documents has no rotation, and the earlier
+  versions stay for as long as that repository exists (<<AUN-DP-1>>).
+* The erasure dialog must tell the user, and the configuration page the administrator, that the earlier versions stay
+  in the history until the operator rotates `persons`, or, without a repository of its own for `persons`, for as long
+  as the repository exists.
 
 The erasure takes effect at once because the application runs as one instance
 (xref:../concepts/application-architecture.adoc#_one_instance[Application Architecture, One Instance]): no other
 process keeps showing the person.
 
 `POST /api/v1/directory/erasures` (right `administer-catalogs`) with the pseudonym calls the library's erasure of the
-active person directory. With `git`, one commit deletes the entry and records pseudonym and date in `erasures.yaml` of
-the persons' repository; the history keeps the earlier versions, and the next checkpoint anchors the commit when an
-anchor provider is active. A
-provider for the organisation's own source returns managed-by-source; the application answers `409` with the problem
+active person directory. With `git`, one commit on `main` deletes the entry and appends to `erasures.yaml` of the
+persons' repository the item the library's erasure record holds
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-6[GDR-DIR-6]):
+the `pseudonym`, the `date` and the `memberships`, the team and role pairs the entry held. The memberships give the
+former-member marker of xref:directory.adoc#AUN-DIR-7[AUN-DIR-7]; the person's tags are dropped and not recorded
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12],
+xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]). The history keeps the earlier versions, and the next checkpoint anchors the
+commit when an anchor provider is active.
+
+The rotation replaces the history of `persons` with one signed root commit holding its current files, so every
+pseudonym still resolves; the erased data remain in the old repository, its clones and its backups until the operator
+deletes them (GDR-GEN-8). The libraries do not build the rotation yet; until they do it is a manual task of the operator
+(xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]). The operator decides when to rotate:
+the application keeps no list of erasures awaiting a rotation.
+
+A provider for the organisation's own source returns managed-by-source; the application answers `409` with the problem
 type `managed-by-source` and names no person.
 
 [#AUN-DP-4]

@@ -98,6 +98,18 @@ The integration tests use the same topology with additional variants.
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage Engine, Two Levels of Saving]).
 . When the application lists a repository whose retention period has ended, delete the remote repository on the Git
   server, and let backups expire with the same period: deleting the repository in the application reaches neither.
+. After an erasure, rotate `persons` when it is a repository of its own, and delete the old repository with its clones
+  and backups: an erasure removes the entry only from the current state, and its earlier versions leave the history
+  only through the rotation and that deletion
+  (xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3]). The rotation replaces the history of `persons` with
+  one signed root commit holding its current files and leaves the other repositories untouched; the application stops
+  its writes to `persons` for it and restarts with the new remote
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8]).
+  Until the libraries build the rotation it is a manual task, for which they give no operation or procedure; the
+  application keeps no list of erasures awaiting it, so when to rotate is agreed with the data protection officer
+  (xref:data-protection-and-repository-layout.adoc#_what_is_agreed_with_the_data_protection_officer[Data Protection
+  and Repository Layout, What Is Agreed with the Data Protection Officer]). An installation that keeps everything in
+  one repository has no rotation.
 . Create the configuration repository, and the remote repository of every alias the configuration administrators
   add, the incident repository of each new year included; the application creates no repository on the Git server
   (xref:../use-cases/10-operations.adoc#UC-OPS-2[UC-OPS-2]).

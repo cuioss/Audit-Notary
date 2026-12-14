@@ -10,7 +10,8 @@ xref:../README.adoc[Audit Notary documentation] » Concepts
 Git grants rights per repository and forgets nothing. The first property is a question of who may read what, and
 Audit Notary answers it in the application, per content element, for every user who reads through it. The second is
 a question of personal data: a person's name, once committed, stays in the history. Audit Notary therefore keeps
-everything that identifies a person in one repository of its own, `persons`, which can be rotated on erasure, and by
+everything that identifies a person in one repository of its own, `persons`, which the operator can rotate after an
+erasure so that the erased entry leaves the history too, and by
 default puts everything else into one second repository. Where an organisation needs a boundary that holds also for
 someone who reads the Git server directly, or a retention period that ends, the administrator places a content element
 in a repository of its own; how many repositories an installation has is the administrator's decision
@@ -25,7 +26,7 @@ This is a technical design, not legal advice.
 
 == The Placement Map
 
-image::../resources/diagrams/repository-cut.svg["The default placement: the placement map in the configuration places the configuration area, the organisation catalogs and the content elements samm, threat-models, incident-reports and isms each at a path of the repository content, and persons, with the person entries, the inbox and the record of erasures, in a repository of its own that is rotated on erasure",align=center]
+image::../resources/diagrams/repository-cut.svg["The default placement: the placement map in the configuration places the configuration area, the organisation catalogs and the content elements samm, threat-models, incident-reports and isms each at a path of the repository content, and persons, with the person entries, the inbox and the record of erasures, in a repository of its own that the operator rotates after an erasure",align=center]
 
 The configuration holds a placement map: for every content element, for the configuration area, for the organisation
 catalogs and for `persons`, the repository and the path in it (xref:../specification/configuration.adoc#_placement[Configuration,
@@ -38,7 +39,7 @@ the ISMS. By default an installation has two repositories:
 
 |`persons`
 |The person entries (name, login hash, contacts) with their memberships and the tags set on a person, under
-pseudonyms; the inbox; the record of erasures. Rotated on erasure
+pseudonyms; the inbox; the record of erasures. Rotated by the operator after an erasure
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8])
 |The technical user only
 
@@ -57,9 +58,10 @@ lies in `persons`; everything else refers to a person by pseudonym only, and an 
 The administrator decides how many repositories the installation has, and the configuration page states the
 consequence of each choice:
 
-* *One repository for everything* suits a small installation. `persons` is then not rotated, since a rotation would
-  rewrite the signed history of the documents: an erased entry leaves the current state, and its earlier versions stay
-  in the history (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7]).
+* *One repository for everything* suits a small installation. There is then no rotation, since a rotation would
+  replace the signed history of the documents: an erased entry leaves the current state at once, and its earlier
+  versions stay in the history for as long as the repository exists
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7]).
 * *A further repository* draws a boundary that the application cannot draw. Rights inside the application are granted
   per content element and enforced on every reading path, but the Git servers grant read access per repository only,
   never per path, so whoever reads a repository directly reads every element placed in it
@@ -162,10 +164,19 @@ operational concept:
   effective at once (xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3]). Documents keep the pseudonym
   and show the team and role the person held, for example "former Security Champion, Payments", without a name;
   because responsibilities run through roles, they stay understandable.
-* *Evidence of erasure*: the erasure commit records the pseudonym and the date, never the person; the next checkpoint
-  anchors it when an anchor provider is active.
-* *History*: the history of the persons' repository keeps the earlier versions of the entry; what that means, and
-  the deadline for answering a request, is set out in
+* *Evidence of erasure*: the erasure commit names the person only by pseudonym and records in `erasures.yaml` what the
+  library's erasure record holds: the pseudonym, the date and the memberships, which give the "former" marker; the
+  person's tags are dropped and not recorded
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-6[GDR-DIR-6]).
+  The next checkpoint anchors the commit when an anchor provider is active.
+* *History*: the application never rewrites history, so the history of the persons' repository keeps the earlier
+  versions of the entry. They leave it only when the operator rotates `persons` and deletes the old repository with
+  its clones and backups
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8]), a
+  manual task of the operator until the libraries build the rotation
+  (xref:deployment.adoc#_operating_duties[Deployment, Operating Duties]); an installation that keeps everything in one
+  repository has no rotation, and the earlier versions stay. The erasure dialog and the configuration page say so. What
+  this means, and the deadline for answering a request, is set out in
   https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc[Data Protection] (_Erasing a Person_ and _What Has to Be Done Right_).
 * *With the organisation's own source* the application erases nothing itself; once the source no longer knows the
   person, it shows the pseudonym with the memberships the provider still reports, and as "former member" without
@@ -176,9 +187,10 @@ operational concept:
 The application cannot settle these; they are agreed per organisation before go-live:
 
 . Pseudonymisation as the protection of commit authors.
-. Erasure by deleting the person entry in a commit: the history of the persons' repository keeps its earlier versions.
-  Whether that suffices, or whether the organisation plugs in its own source instead, and who may read the persons'
-  repository, are agreed here.
+. Erasure by deleting the person entry from the current state in a commit, at once: the history of the persons'
+  repository keeps its earlier versions until the operator rotates `persons` and deletes the old repository, and for
+  good in an installation with one repository. How often the operator rotates, whether that suffices or whether the
+  organisation plugs in its own source instead, and who may read the persons' repository, are agreed here.
 . The retention periods of the repositories (incident reports above all).
 . The legal basis and the information text of the directory (legitimate interest or employee data protection; why
   § 26(1) sentence 1 BDSG is disputed is set out in
