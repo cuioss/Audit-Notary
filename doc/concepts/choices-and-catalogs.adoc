@@ -347,7 +347,7 @@ catalogs the category definitions deliver.
 
 The owner's later answer of 2026-12-08 narrows the delivered catalogs: a set the method fixes and nobody tailors may stay
 an `enum` with translated labels, and the inventory decides per row. By it, the threat-model module delivers no catalog:
-its STRIDE categories, the status of a threat and of a countermeasure and the type of a component all stay `enum`s.
+each of its choices stays an `enum`.
 
 *What this means for the stored threat model.* The model file `model.yaml` is Open Threat Model (OTM), as
 xref:category-threat-models.adoc[Threat Models] states. OTM gives a threat's `categories` as an array of strings, a
