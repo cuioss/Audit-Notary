@@ -3719,7 +3719,10 @@ Every stage object also carries `completion` (`at`, `by`), written only by the r
 `kinds[0]` (the form kit's vocabulary, xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]; the bounds and the lists of values are
 PROVISIONAL, <<_decided_incidents>>). The `repository` member is the pattern `isms-incidents-<year>` because one kind
 addresses one repository per year (open, xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data
-Protection and Repository Layout, Open Questions]); the web app never reads it:
+Protection and Repository Layout, Open Questions]); the web app never reads it. The block is the copy that the mock holds,
+so it keeps the `recipient` of a notification a string of at most 200 characters until the catalog of external parties is
+built; the designed form is the reference `external:<id>` (<<_decided_incidents>>, point 20), and the schema changes together
+with the catalog and the mock:
 
 [source,json]
 ----
@@ -3859,7 +3862,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "recipient": {"type": "string", "maxLength": 200},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3869,7 +3872,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "recipient": {"type": "string", "maxLength": 200},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3879,7 +3882,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "recipient": {"type": "string", "maxLength": 200},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3889,7 +3892,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "recipient": {"type": "string", "maxLength": 200},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3902,7 +3905,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                   "required": ["due", "sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                    "recipient": {"type": "string", "maxLength": 200},
                     "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                     "reference": {"type": "string", "maxLength": 100},
                     "due": {"type": "string", "format": "date-time"}
@@ -3914,7 +3917,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "recipient": {"type": "string", "maxLength": 200},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3924,7 +3927,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "recipient": {"type": "string", "maxLength": 200},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3937,7 +3940,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                   "required": ["sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                    "recipient": {"type": "string", "maxLength": 200},
                     "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                     "reference": {"type": "string", "maxLength": 100},
                     "comment": {"type": "string", "maxLength": 500, "x-free-text": true}
