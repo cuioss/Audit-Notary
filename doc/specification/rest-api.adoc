@@ -167,6 +167,27 @@ browser that replaced it (xref:../use-cases/01-access.adoc#change-events[UC-ACC 
 |`SPECIFIED`; the closing with the session `PROVISIONAL` until the use cases are agreed; the three lifecycle events,
 `catalog-changed`, `configuration-applied`, `category-activated` and the optional members of `document-saved` `PROVISIONAL`
 
+|[[_the_rail]]`GET /api/v1/rail`
+|none
+|`{"groups": [{"id", "name": {"en", "de"}, "entries": [{"element", "source", "display", "address"}]}]}`: the entries
+of the rail, the bottom bar, the command palette and the go-to keys, read once the session is there and again after the
+event `configuration-applied`. The groups and the entries are in the order of `rail` of the configuration
+(xref:configuration.adoc#_the_rail[Configuration, The Rail]), with the fixed lenses at their fixed places: *Due* first
+in the first group, *Catalogs* and *Reports* as the last group, whose `name` is a text of the shell, *Settings* last.
+`element` is the id of the lens or the content element, `source` is `lens`, `module` or `category`, `display` the
+display descriptor `{"name", "description", "icon", "color"}` with `name` and `description` per language
+(xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display
+Descriptor]; for a fixed lens `name` and `description` are the catalogue keys of its texts in the
+release's catalogue, in place of the texts), and `address` the canonical address the entry opens
+(xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). A module or a document category that is switched off, or that the user may
+not read, has no entry; a group without an entry is absent. A request of its own, because the session carries the user
+and the rights and the status the installation, and neither carries the configuration
+(xref:../concepts/configurable-content.adoc#_rail_phone_bar_and_search[Configurable Content, Rail, Phone Bar and
+Search])
+|none
+|xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3], xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
+|`PROVISIONAL`; not answered by the mock or the application yet
+
 6+h|Login and logout
 
 |`GET /api/v1/auth/login?return=<address>`

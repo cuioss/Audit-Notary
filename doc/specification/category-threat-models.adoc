@@ -85,6 +85,43 @@ A recipe is `categories/threat-models/recipes/<id>.yaml`: `title`, ordered `step
 (decided provisionally: as a sheet in the last column of the lens, see <<_open_questions,Open Questions>>); the MCP
 server exposes recipes through the tool `read_recipe` (xref:mcp-server.adoc#AUN-MCP-6[MCP Server, AUN-MCP-6]).
 
+[#_configuration]
+== Configuration
+
+Threat models are a module: an installation switches it on and sets the states of its module parts in
+`modules/threat-models.yaml`, and never changes its schema, its workflow or the values its logic turns on
+(xref:configuration.adoc#_module_files[Configuration, Module Files];
+xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
+Lets an Installation Set]). A part is `used`, `shown` or `off`; a part another part relies on cannot be `off` while that
+part is `used` or `shown`. Not built yet.
+
+[cols="2,1,3,2"]
+|===
+|Part or setting |Default |Source |Relies on
+
+|Part `threat-model` (document type)
+|`used`
+|<<AUN-TM-1>>; mock `admin-category-threat-models.json`
+|--
+
+|Part `recipes`: the guided filling-in
+|`used`
+|<<AUN-TM-5>>
+|`threat-model`
+
+|Part `risk-transfer`: the transfer of a threat into the ISMS risk register
+|`used`
+|<<AUN-TM-4>>, second point
+|`threat-model`; the ISMS part `risk` (not offered while it is off)
+|===
+
+The module declares no module setting and offers no module catalog (<<AUN-TM-2>>). The STRIDE categories, the statuses of
+a threat and of a countermeasure and the types of a component are `enum`s fixed by the module; only their display
+descriptors are structure, under `labels` of the module file. The review intervals of <<AUN-TM-3>> are data of the
+document type and come with the release; whether they become a module setting is an open question of
+xref:../concepts/configurable-content.adoc#_open_questions[Configurable Content, Open Questions]. A threat model without
+the part `recipes` is filled in without guidance, and the evaluation per service (<<AUN-TM-4>>) does not change.
+
 [#_open_questions]
 == Open Questions
 

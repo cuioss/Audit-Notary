@@ -74,8 +74,40 @@ Tokens, fonts and checks:
 [#AUN-WEB-3]
 == AUN-WEB-3: Navigation
 
-* The app must offer the lenses Due, SAMM, Threat models, Incidents, ISMS, Catalogs, Reports and Settings.
-* Every object kind must have exactly one canonical address; reloading an address must restore the same view.
+* The rail must offer three kinds of entry: the fixed lenses Due, Catalogs, Reports and Settings; every module that is
+  switched on; and every document category that is switched on
+  (xref:../concepts/configurable-content.adoc#_three_kinds_of_rail_item[Configurable Content, Three Kinds of Rail Item]).
+* A module or a document category must have an entry only while it is switched on and only for a user who may read it;
+  its entry must show its display descriptor and stand in the rail group and at the place that `rail` of the
+  configuration gives it (xref:configuration.adoc#_the_rail[Configuration, The Rail]).
+* A module's entry must open the module's own view; a document category's entry must open the generic documents view.
+* Every object must have exactly one canonical address, of the form `/<element>/<type>/<id>`, nested by further
+  `/<type>/<id>` pairs only where one object lives inside another, with a version as the query `at`; reloading an
+  address must restore the same view.
+* One generic parser must read every address, in the web app and in the check of a login's `return`.
+
+The address form is the owner's decision (z) of 2026-12-09 and ADR-0008's
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
+One Form for Links and Addresses]): for example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
+`/supplier-assessment/assessment/<ulid>`. The first segment of an address is the id of a content element, `catalogs`,
+`persons` or the segment of a fixed lens; the reserved first segments are those of
+xref:../concepts/configurable-content.adoc#_the_document_categorys_entry[Configurable Content, The Document Category's
+Entry]. The parser knows no types: it splits the segments, finds the content element by the first one and hands the rest
+to it, and the element answers "not found" for a type it does not have. A module's grammar below its segment is its entry
+of the module registry (xref:architecture-and-modules.adoc#_the_module_registry[Architecture and Modules, The Module
+Registry]); a document category's is the generic one of the documents view. `canonical-addresses.json`, shared by the
+web app, the check of a login's `return` and the mock, holds the addresses of the fixed lenses, the addresses outside the
+shell and the generic rule `/<element>/<type>/<id>` with its segment and query patterns, and nothing per module. An
+address of a module or a document category that is switched off, or of a content element the user may not read, answers
+as an unknown address does, so an address reveals nothing about content the user cannot see.
+
+[#_addresses_built_today]
+=== Addresses Built Today
+
+The web app and `canonical-addresses.json` hold the addresses below, one grammar per lens, with the incident reports
+under `/incidents`. They take the form above with the routing plan of
+xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]; the links
+stored in documents change later, with the topology epic.
 
 Canonical addresses: `/` (Due), `/samm/<scope>/<assessment>/<practice>`, `/threat-models/<service>/<model>`,
 `/incidents/<year>/<incident>`, `/isms/risks/<entry>`, `/isms/documents/<id>`, `/catalogs/<catalog>/<id>`,
@@ -574,7 +606,12 @@ AsciiDoc: rendered by the server in safe mode; the HTML is sanitised against an 
 [#AUN-WEB-9]
 == AUN-WEB-9: Shell Requests
 
-* The shell must start from three requests: the application status, the message catalogue and the session.
+* The shell must start from three requests: the application status, the message catalogue and the session; once the
+  session is there, it must read the entries of the rail from one more request, `GET /api/v1/rail`, and read them again
+  when a configuration is applied.
+* The rail entries must be the fixed lenses, the switched-on modules and the switched-on document categories the user
+  may read, each with its display descriptor, in the rail groups and the order of the configuration (<<AUN-WEB-3>>); the
+  rail, the bottom bar, the command palette and the go-to keys must read this one list.
 * Every refused `/api/v1` request must answer a JSON body that names its outcome, so the web app decides by the outcome
   and never by the status code alone.
 
@@ -598,6 +635,14 @@ xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6] on every page. Carries no person
 |`{"user": {"pseudonym", "name"}, "rights": [{"repository", "actions"}], "csrfToken", "firstLoginRequired"}`;
 `firstLoginRequired` is `true` until the own directory entry is saved
 (xref:directory.adoc#AUN-DIR-2[AUN-DIR-2]), `pseudonym` is then `null`
+
+|`GET /api/v1/rail`
+|yes
+|`{"groups": [{"id", "name", "entries": [{"element", "source", "display", "address"}]}]}`, PROVISIONAL
+(xref:rest-api.adoc#_the_rail[REST API Register, The Rail]): the rail groups in order, each with its name per language
+and its entries in order; `source` is `lens`, `module` or `category`, `display` the display descriptor, `address` the
+canonical address the entry opens. The fixed lenses stand at their fixed places; an entry the user may not read is
+absent. Read again after the event `configuration-applied`
 
 |`GET /api/v1/due`
 |yes
