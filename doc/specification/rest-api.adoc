@@ -3859,7 +3859,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3869,7 +3869,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3879,7 +3879,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3889,7 +3889,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3902,7 +3902,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                   "required": ["due", "sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "maxLength": 200},
+                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                     "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                     "reference": {"type": "string", "maxLength": 100},
                     "due": {"type": "string", "format": "date-time"}
@@ -3914,7 +3914,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3924,7 +3924,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                   "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
@@ -3937,7 +3937,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it:
                   "required": ["sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "maxLength": 200},
+                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
                     "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
                     "reference": {"type": "string", "maxLength": 100},
                     "comment": {"type": "string", "maxLength": 500, "x-free-text": true}
@@ -4035,9 +4035,10 @@ What the shape says (the rules the server enforces, and the mock follows):
 * *No person is named* (AUN-DP-5): the free-text fields carry the hint of the form kit (`x-free-text`); the narrative fields
   (`risk-assessment`, `course`, `root-cause-analysis`, `lessons`) are `x-asciidoc` and carry the hint as well, with a bound
   of 8,000 characters each (<<_incident_report>>); a person is a pseudonym only where a field is an `x-person` (`completion.by`). A recipient of a notification
-  is the name of an organisation or an office, not of a person.
+  is a reference `external:<id>` to an organisation or an office of the catalog of external parties, never a person.
 
-* *A notification* is an object with `sent-at`, `recipient`, `channel` (`reporting-portal`, `email`, `phone`, `post`,
+* *A notification* is an object with `sent-at`, `recipient` (a reference `external:<id>`, checked on save like every
+  reference: `REFERENCE_NOT_FOUND`, AUN-DP-2), `channel` (`reporting-portal`, `email`, `phone`, `post`,
   `other`) and an optional `reference` (the number the authority gave). `supervisory-authority` (GDPR Art. 33),
   `nis2-early-warning`, `nis2-notification`, `nis2-progress-report` and `nis2-final-report` are single objects;
   `nis2-intermediate-reports` is a list whose entries also carry the `due` the authority asked for; `data-subjects`
@@ -4484,7 +4485,7 @@ part to its new value, the properties of the top level of the part as a whole (a
 ----
 { "parts": {
     "notifications": { "blob": "9d2b6e4", "fields": {
-        "/supervisory-authority": { "sent-at": "2026-11-26T09:45:00Z", "recipient": "State data protection authority",
+        "/supervisory-authority": { "sent-at": "2026-11-26T09:45:00Z", "recipient": "external:state-data-protection-authority",
                                     "channel": "reporting-portal", "reference": "2026-1187" } } },
     "response": { "blob": "c0a3f55", "fields": { "/actions": [ { "kind": "containment", "what": "Block the exposed log index" } ] } } } }
 ----
@@ -7578,9 +7579,9 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
 . *The notifications are named members of the part `notifications`,* the names of AUN-IR-2 (`supervisory-authority`,
   `nis2-early-warning`, …), each `{sent-at, recipient, channel, reference}`, plus `data-subjects` (GDPR Art. 34, no deadline in
   the rules) and a list `others`; `nis2-intermediate-reports` is a list whose entries carry the `due` that the authority
-  asked for. The channels are `reporting-portal`, `email`, `phone`, `post`, `other`. The recipient is a short text (an
-  organisation or an office), not a catalog entry: the authorities are not in the catalog of external parties and the
-  application connects to none of them. The table of the lens is these members.
+  asked for. The channels are `reporting-portal`, `email`, `phone`, `post`, `other`. The recipient is a reference into the
+  catalog of external parties, `external:<id>`, and never free text (decided by the operator): an authority is an entry of
+  that catalog, and the application still connects to none of them. The table of the lens is these members.
 
 . *The privacy assessment has the fields the concept names,* the data subjects by category with approximate numbers, the
   approximate number of records, the level of the risk (`unlikely`, `risk`, `high-risk`), the assessment as AsciiDoc and the
@@ -7739,7 +7740,7 @@ undoes a sign-off (10); whether a deadline sent late should read `MISSED` (15) a
 release, and whether a release should be refused while a deadline is open (16); whether the Due lens should list the deadlines as in point 17 and the incident in review; whether a corrected
 report of a released incident is the next version of the same incident (18); whether the protection needs should be recorded
 at the release, as decided, or the revision of the catalog pinned in it (19); the vocabularies of the points 20 to 22, above all the severity scale, which belongs to the incident
-process of the organisation; whether the recipient of a notification should be a catalog entry (20); whether an assessment
+process of the organisation; whether an assessment
 that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
 as Art. 33(1) says the notification is not due then (21; the rules of AUN-IR-2 do not know it); whether the server should
 refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report may be in English only, and whether it
