@@ -13,7 +13,7 @@ xref:../concepts/category-threat-models.adoc[Threat Models]. Repository: `threat
 == AUN-TM-1: Place of a Threat Model
 
 * Every threat model must be stored in the central repository `threat-models` as a document of the per-document kind
-  `threat-model` in the library's layout (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]), at
+  `threat-model` in the library's layout (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]), at
   `models/<ulid>/`, and saved and released like every other document. The service is a field of the document, not a
   part of its path, so a reference needs no service id and a renamed service moves no file.
 
@@ -28,9 +28,16 @@ Files of a threat model:
 * `models/<ulid>/document.yaml`: `service`, `owner` (`role:`), `state`, `last-review`.
 * `models/<ulid>/model.yaml` or `model.json`: the threat model in the chosen format. The kind's schema validates the
   parts the application reads; unknown fields are preserved on write. The serialisation is decided with the format:
-  https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3] stores structured data as YAML, which OTM allows;
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3] stores structured data as YAML, which OTM allows;
   Threat Dragon JSON needs a JSON file in the layout, which the library does not offer yet. Both are open questions
   of the concept.
+
+The value sets of the model stay `enum`s of the kind's schema, fixed by the module: the STRIDE category of a threat,
+the status of a threat (`open`, `mitigated`, `accepted`) and of a countermeasure (`planned`, `implemented`), and the type
+of a component (`external-entity`, `process`, `data-store`). Their labels are structure in the configuration; the model
+file stores the `enum` value itself, no catalog reference
+(xref:../concepts/choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags, Declared and
+Delivered Catalogs]). The module delivers no catalog.
 
 The candidate formats are Threat Dragon JSON, the file format OWASP Threat Dragon saves and opens
 (link:https://github.com/OWASP/threat-dragon/blob/v2.6.2/td.vue/src/service/save.js[`td.vue/src/service/save.js` of
@@ -47,7 +54,7 @@ concept (xref:../concepts/category-threat-models.adoc#_open_questions[Threat Mod
 The intervals are data of the kind, not code: `very-high` `P6M`, `high` `P12M`, `normal` `P24M`, applied to the highest
 of the three effective protection needs (confidentiality, integrity, availability) of the service
 (xref:directory.adoc#AUN-DIR-5[AUN-DIR-5]) and counted from `last-review`, which a completed review sets. The
-deadline rules of https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6] cannot express this yet: none
+deadline rules of https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6] cannot express this yet: none
 selects a period by a value of a referenced catalog entry or counts from a date field. The rule the library needs is
 an open question of
 https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven Documents, Open Questions].

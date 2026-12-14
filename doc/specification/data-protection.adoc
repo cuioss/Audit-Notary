@@ -62,6 +62,9 @@ kind names its repository in the `kinds.yaml` of its category, and the mock and 
 == AUN-DP-2: References
 
 * A save containing a reference to a document or a catalog entry must be rejected when the target does not exist.
+* A save containing a catalog reference must be rejected when the target is no entry of the catalog the field names
+  (`x-catalog`). The application checks this until the library's requirement of 2026-12-08 is implemented; from then on
+  the library checks it and the application relies on the library's verdict.
 * A reference must name the content element, never the repository: `<element>/<type>/<id>`, nested by further
   `/<type>/<id>` pairs only where one thing lives inside another, the first segment resolved through the placement map
   (xref:configuration.adoc#_placement[Configuration, Placement]). A move or a rollover of an element keeps every
@@ -87,11 +90,11 @@ One Form for Links and Addresses]). Until it is answered, the reference forms ar
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
 
 Schema markers: every reference field carries the library's `"format": "gdr-link"`
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]); a field holding a catalog reference carries in
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]); a field holding a catalog reference carries in
 addition `"x-catalog": "<catalog>"`, naming the catalog its target must belong to (for example
 `"x-catalog": "service"`). There is no other reference marker. On save every reference field is resolved, a document
-reference against the index and a catalog reference against the catalog; an unresolved reference is a field error
-`REFERENCE_NOT_FOUND`. A reference into a content element the user may not read is reported as not found.
+reference against the index and a catalog reference against the catalog the field names; an unresolved reference, and
+a reference to an entry of another catalog, is a field error `REFERENCE_NOT_FOUND`. A reference into a content element the user may not read is reported as not found.
 
 [#AUN-DP-3]
 == AUN-DP-3: Erasure
@@ -206,6 +209,11 @@ configuration administrator removes it.
 A schema field with `"x-person": true` holds a pseudonym (`p-…`); validation refuses a value that is no known
 pseudonym. There is no encrypted field type. Fields with `"x-free-text": true` show the hint text
 `form.hint.no-personal-notes`.
+
+A tag set on a person is personal data in the same sense: it is held only with the person entry in the repository of
+`persons` (<<AUN-DP-1>>), never copied into a document, a log line or an address the server logs, and dropped by the
+erasure (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]). A tag on a document is no personal data; it names an entry of a tag
+catalog, not a person.
 
 [#AUN-DP-6]
 == AUN-DP-6: Read-Access Events

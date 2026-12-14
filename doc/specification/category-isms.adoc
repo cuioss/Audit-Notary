@@ -26,7 +26,7 @@ xref:../concepts/category-isms.adoc[ISMS]. Repositories: `isms-core` (documents)
 |===
 
 Each type is a per-document kind in the library's layout
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]) with YAML data, AsciiDoc fragments and generated
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]) with YAML data, AsciiDoc fragments and generated
 output; the year of an audit or a review is a field, not a part of the path.
 
 [#AUN-ISMS-2]
@@ -40,6 +40,13 @@ Path in `isms-register`: `risks/R-<n>.yaml`. The register is a numbered collecti
 collection branch (`refs/heads/risks`), with no branch per entry. The readable number is assigned on the first save
 by the library's running-number mechanism; it names the entry file, a release tag of the entry and the link target
 (`isms-register:risk/R-042`).
+
+The value sets of the module stay `enum`s of its schemas, fixed by the module: the rating of a risk (`low` to
+`critical`), its treatment (`mitigate`, `accept`, `transfer`, `avoid`) and the severity of an audit finding (`major`,
+`minor`, `observation`). Their labels are structure in the configuration, and the register's filters offer the
+members in the order of the schema list
+(xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]). The module
+delivers no catalog.
 
 [#AUN-ISMS-3]
 == AUN-ISMS-3: Reporting Dates
