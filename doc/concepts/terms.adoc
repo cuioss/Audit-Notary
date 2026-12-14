@@ -85,7 +85,7 @@ documents view
 |Document type
 |Dokumenttyp
 |One type of document in a module or a document category; the library calls it a _kind_
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1])
 |A module's: code. A document category's: structure
 |`kinds.yaml`
 
@@ -115,6 +115,29 @@ documents view
 |The declaration: structure. The entries: content, at the organisation catalogs' entry of the placement map
 |—
 
+|Delivered catalog
+|—
+|A catalog a category definition brings beside its document types; read-only when the category fixes it, a module
+catalog the installation edits when the category lets it tailor the set
+(xref:choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags])
+|Code (a module's) or structure (a document category's)
+|`categories/<id>/`
+
+|Tag catalog
+|—
+|An organisation catalog with a `tag` block stating what may carry its tags (persons, documents, catalog entries) and
+whether one carrier holds one tag or many
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11])
+|The declaration and the `tag` block: structure. The entries: content
+|—
+
+|Tag
+|—
+|An entry of a tag catalog, set on a person, a document or a catalog entry; never a Git version, which is called a
+_version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags])
+|Content; on a person, personal data held with `persons`
+|—
+
 |Placement map
 |—
 |The key `placement` of `audit-notary.yaml`: for every content element, the configuration area, the organisation
@@ -142,8 +165,10 @@ one-repository installation it is not rotated and an erased entry stays in the h
 
 |Display descriptor
 |Darstellung
-|Label and description per language (the description is the tooltip), icon, colour
-|Structure
+|Label and description per language (the description is the tooltip), icon, colour, and the declared order of the
+entries or values
+(xref:choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor])
+|Structure; for an entry of an organisation catalog, part of the entry
 |—
 
 |Rail group
