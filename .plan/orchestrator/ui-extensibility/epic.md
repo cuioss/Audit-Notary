@@ -70,7 +70,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-02** concept "choices are states or catalogs; tags" — documents only; it defines the display descriptor of a
   catalog entry (label and description per language, icon, colour, order) that PLAN-03 reuses for content elements.
   Deliverable 5 (2026-12-13, decision (ak)): the erasure-and-history contradiction and three false claims left by
-  PLAN-18 (landings/PLAN-18.md, L3-3 to L3-6); 5 deliverables.
+  PLAN-18 (landings/PLAN-18.md, L3-3 to L3-6); 5 deliverables. **Shipped 2026-12-14 as #154** (landings/PLAN-02.md); the concept
+  `choices-and-catalogs.adoc` is on `main`, so PLAN-03 is no longer blocked on it.
 - **PLAN-15** code and structure, and the names — documents only, FIRST in WS-02/WS-03: PLAN-02 and PLAN-03 use its
   names and its line between code and structure (decisions (i), (j)). **Shipped 2026-12-11 as #135** (`233aea2`,
   ADR-0007 and `terms.adoc`; landings/PLAN-15.md).
@@ -93,7 +94,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **PLAN-06** waits for PLAN-03 and its configuration-format plan as well (decision (v)): module catalogs and value
   labels are part of a module's complete configuration; its labels come from the configuration, never a message file.
 - **PLAN-05 to PLAN-08** — the implementation chain of WS-02 and WS-05, against the mock (mock first, then UI, per the
-  owner's rule of 2026-11-25: at most 100 files per pull request).
+  owner's rule of 2026-11-25: at most 100 files per pull request). PLAN-05 deliverable 6 (2026-12-14, decision (ak)): the
+  service catalog's `data-classes` as `data-class:<id>` references in the register and in the two mock files, as AUN-DIR-5 states
+  them (landings/PLAN-02.md, L3-1); 6 deliverables.
 - **PLAN-09, PLAN-10** (WS-06 defects) — test first; independent of everything else, may start at once.
 - **PLAN-11** tooltip and the seal — independent; shares the kit's test file and the design skill with PLAN-04.
   Shipped (#143, `07ad3f4`, 2026-12-12); its declared surface named `TopBar.svelte`, which it did not touch, and left out
@@ -119,11 +122,16 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   implementation plans are cut once the owner has reviewed it. Deliverable 5 (2026-12-13, decision (ak)): the use-case
   pages that still describe the interim writer rule and still list the per-year question (landings/PLAN-18.md, L2-1);
   5 deliverables.
-- **PLAN-19** incident report in the content language (decision (t)) — after PLAN-14 (its setting).
+- **PLAN-19** incident report in the content language (decision (t)) — after PLAN-14 (its setting). Deliverable 5 (2026-12-14,
+  decision (ak)): the three incident vocabularies the concept closed (severity, kind of a response action, kind of an external
+  party) are still open in the register and in the incident concept (landings/PLAN-02.md, L3-2); 5 deliverables.
 - **PLAN-20** leftovers — the standing leftover plan of decision (ak) (WS-09): a shell test that cannot fail
   (`dev-server.test.sh`), one source for the end-to-end test counts, the keyboard major of PLAN-12's landing (G then 1 to 4 on
   the practice sheet) and the three wrong statements about the keyboard (4 deliverables); it takes the next major, false claim or
-  cannot-fail test that fits no other staged plan, while it is staged (2026-12-13).
+  cannot-fail test that fits no other staged plan, while it is staged (2026-12-13). Deliverable 5 (2026-12-14): the false
+  citations PLAN-02 left (two rule numbers in four code comments, one definition in `terms.adoc`, one misattributed source in the
+  concept; landings/PLAN-02.md, L3-3). PLAN-20 holds 5 deliverables and is full: the next leftover that fits no staged plan
+  needs a decision on a second leftover plan.
 - **Library side.** The tags, the catalog listing and the person search come from `libraries-iteration-2` PLAN-18 to
   PLAN-20 (not landed on 2026-12-08). The UI plans build against the mock with the shapes those specs decided; the
   gaps found here went to that epic's inbox (Decisions, 2026-12-08).
@@ -705,6 +713,27 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   `-002` head-bound records stale after inline rounds, `-003` `fetch_findings` misses a bot's follow-up in a thread) were
   refused by the `wrong_store` guard and are not filed anywhere until the operator names the route. PLAN-12 is still open
   (#150): its 12 lessons were drained as candidate messages, its landing is still owed.
+- 2026-12-14 — **PLAN-02 landed; analyzed** (analyze, inbox scan; landings/PLAN-02.md). **PLAN-02** shipped as #154 (`f1013f4`, 21
+  files, documents only, 5 of 5 deliverables). The merge followed the operator's ruling that one `coderabbit` review on record is
+  enough: the final head `e5f21ed` was not reviewed (quota), and the provider reads 1 review-body finding, 0 handled,
+  `merge_allowed: false`; its text was not read (the operator's word is needed). The three-layer read (one leaf, 70 tool uses; the
+  points re-read at `f1013f4`) found no blocker, no layer-1 defect (the spec premise "AUN-DP-3 says pseudonym and date only" was
+  the stale side; the landing followed the library's GDR-DIR-6), two layer-2 minors and **two layer-3 majors**: the `data-classes`
+  of a service are still free strings in the register and in two mock files against AUN-DIR-5, and three incident vocabularies the
+  concept closed (owner answers of 2026-12-14) are still provisional or open in the register and in the incident concept. **Placed
+  under decision (ak):** the first major into **PLAN-05** (deliverable 6; the plan already rewrites `rest-api.adoc` and the mock
+  files), the second into **PLAN-19** (deliverable 5; the plan already rewrites both pages), and the false citations (two rule
+  numbers in four code comments after the renumbering of AUN-WEB-4's table, one tag-catalog definition in `terms.adoc`, one
+  misattributed library source in the concept) into **PLAN-20** (deliverable 5; PLAN-20 is full at 5). PLAN-05 and PLAN-19 stay
+  within the 8 of an addition. The leaf's conformance row "a concept page states not-yet-built behaviour with *must*" cited
+  `AGENTS.md`, which carries no such rule (searched): recorded as an unverified lead. **Found and fixed here:** PLAN-05's
+  re-grounding note of 2026-12-13 carried the words "depends on" in prose, so `corpus dependencies` read its declaration as
+  unreadable; reworded ("waits for library R7"). **Lessons:** 13 candidate lessons dispositioned (one orchestrator reading, no
+  leaf): 2 filed as `2026-12-14-11-001` (from `-004`, a schema block of `rest-api.adoc` is web-mock test input) and
+  `2026-12-14-11-002` (from `-006`, with `-005` folded in, the restatement sweep); `-013` is the review-policy question (Open
+  Defects, a decision for the operator); the other nine are plan-marshall's and held with the six earlier ones (15 now).
+  The 14th message (the landing) is reconciled, archived and `archive-plan` moved the pair. The producer gap recurs (ninth landing).
+  **Operator word, same day:** "analyze, land and emit".
 
 ## Open Defects
 
@@ -745,6 +774,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   plan-marshall. **Recurred 2026-12-13** at PLAN-12's landing (`plan-12-keyboard-shortcuts-016.md`, `complete: false`,
   `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled` `unknown`; `sonar_open_new_issues`
   `0`): the eighth landing in a row; the provider reads 0 threads, 0 body findings, `merge_allowed: true` (landings/PLAN-12.md).
+  **Recurred 2026-12-14** at PLAN-02's landing (`plan-02-choices-and-tags-concept-014.md`, `complete: false`,
+  `review_body_findings_total`, `review_body_findings_handled` `unknown`; `sonar_open_new_issues` `n/a`): the ninth; here the
+  provider reads 1 body finding, 0 handled, `merge_allowed: false` (landings/PLAN-02.md), so the `unknown` hid a finding.
   **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
   with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
   no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
@@ -809,7 +841,28 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   items in the plan-marshall repository's `lessons-routing` epic, pulled first) is a write into another repository and
   waits for the operator's word again. The provider's `review-gate` on #149 reads 1 review-body finding, 0 handled
   (coderabbit, `additional-1`); its text is third-party and not read, like the three of #135. (landings/PLAN-18.md)
-  - [keep: open_item — owner of the route for the three lessons and of the word to read the two review-body findings: the operator]
+  **Grown 2026-12-14** (PLAN-02's landing, landings/PLAN-02.md): nine more plan-marshall candidate lessons are held, none consumed:
+  `plan-02-choices-and-tags-concept-001` (`parse_row_scope` cannot read `verify -Ppre-commit`, so the build-verdict tie costs a second full
+  build), `-002` (`ci_verify` reports a harmless `decision_log_error` on every green firing), `-003` (a dispatched leaf must record its
+  own terminal step; a dispatch prompt may not suppress it), `-007` (`manage-change-ledger` called with flags no verb declares), `-008`
+  (`build-decision` called with `--canonical`), `-009` (the no-progress guard reclassifies a legitimate `escalate_ask` as an error),
+  `-010` (derive the phase-5 verification steps of a documents-only outline from its declared files; 13 builds and 2.99M tokens for a
+  documents-only plan), `-011` (log the build-server wait once per state change, not once per poll: about 200 lines per wait) and `-012`
+  (fold dispatch-boundary duration and tool uses into the 5-execute metrics row). **15 lessons now wait for the route** (inbox
+  `plan-18-…-001..003`, `plan-12-…-013..015`, `plan-02-…-001..003`, `-007..012`). The two project-local ones were filed
+  (`2026-12-14-11-001` a schema block of `rest-api.adoc` is web-mock test input; `2026-12-14-11-002` the restatement sweep, with `-005`
+  folded in). The provider's `review-gate` on #154 adds a third unread review-body finding (coderabbit, `additional-1`, 0 handled):
+  **three findings (#135: 3, #149: 1, #154: 1) wait for the operator's word to read them.**
+  - [keep: open_item — owner of the route for the 15 lessons and of the word to read the review-body findings: the operator]
+- **The review policy and `AGENTS.md` rule 6 disagree** (PLAN-02's lane, candidate `-013`, 2026-12-14): rule 6 says the plan hands
+  the pull request over only when `coderabbit` has reviewed THE HEAD THAT IS MERGED and "an earlier reviewed head is no exemption";
+  the operator told PLAN-02's run twice that one `coderabbit` review on record is enough, and the manifest still carried
+  `re_review_on_branch_cleanup: true`, `re_review_on_timeout: ask`, `re_review_await_timeout_seconds: 600`, so the run waited for a
+  review it did not need. PLAN-18 (#149) and PLAN-02 (#154) merged with an unreviewed final head on the operator's ruling; PLAN-12's
+  lane reports a review of its merged head. A decision for the owner: relax rule 6 and the re-review settings (one review of the pull request
+  suffices), or keep rule 6 and record the operator's override as an exception. The orchestrator changes neither `AGENTS.md` nor
+  `.plan/marshal.json`.
+  - [keep: open_item — owner: the operator]
 
 ## Watches
 

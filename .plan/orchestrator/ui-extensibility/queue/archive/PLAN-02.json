@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-02",
+  "slug": "choices-and-tags-concept",
+  "workstream": "WS-02",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "plan-02-choices-and-tags-concept",
+  "pr": "154",
+  "landing": "landings/PLAN-02.md",
+  "seq": 2
+}

@@ -65,6 +65,7 @@ is answered.
    (screenshots in the pull request).
    - Skills: pm-dev-java:junit-core, pm-dev-frontend:jest-testing
    - Persona: module-tester
+5. The three incident vocabularies the concept closed are closed in the register and in the incident concept (residue of PLAN-02's landing, layer 3 major, re-read at f1013f4)
 
 ## Standing Constraints
 
@@ -95,7 +96,7 @@ is answered.
   `lang="en"` and says the report is English) and passes at the head.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
   end-to-end subset passes; the sweeps are left to CI after the merge, and the pull request says so.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; doc/concepts/choices-and-catalogs.adoc (lines 160-177 and 490-497) records the owner's answers of 2026-12-14: the severity of an incident and the kind of a response action are module catalogs tailored by the installation, the kind of an external party is an organisation catalog; yet the register of rest-api.adoc still lists the severity and the kind of an action among 'The lists of values are provisional' (point 22, :7599) and keeps the severity scale as an open owner question (:7750), and doc/concepts/category-incident-reports.adoc:248 repeats the open question; after the plan none of the three places lists these vocabularies as provisional or open, each names the catalog the answer fixed, and a search of the three places for the phrase 'severity scale' finds no open question
 
 ## Claim Labels
 
