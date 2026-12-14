@@ -114,20 +114,9 @@ place of the descriptor that replaces them, and the editor moves them into `disp
 module writes the descriptors of its rail entry and its values into its file `modules/<id>.yaml` instead
 (xref:../specification/configuration.adoc#_module_files[Configuration, Module Files]).
 +
-[source,yaml]
-----
-# categories/supplier-assessment/category.yaml
-id: supplier-assessment
-display:
-  name: {en: Supplier assessments, de: Lieferantenbewertungen}
-  description: {en: Assessments of the suppliers that process our data, de: Bewertungen der Lieferanten, die unsere Daten verarbeiten}
-  icon: kind-document
-  color: blue
-requires: {}
-----
-+
 The entry of a document type in `kinds.yaml` keeps the library's members and gains `display` with the same four members,
-for example `name: {en: Assessment, de: Bewertung}`.
+for example `name: {en: Assessment, de: Bewertung}`. A complete `category.yaml` is the example of
+xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display Descriptor].
 
 The switch is in `audit-notary.yaml`, one list for modules and document categories (<<UC-KND-5>>):
 

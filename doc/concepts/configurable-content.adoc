@@ -49,8 +49,7 @@ built yet.
 |While it is switched on, to a user who may read it, through the generic documents view
 |===
 
-Each module owns its lens, as SAMM, threat models, incident reports and the ISMS do today. Each document category gets
-an entry of its own in the rail, instead of a row inside the one generic entry *Documents*; every entry of a document
+Each document category gets an entry of its own in the rail, instead of a row inside the one generic entry *Documents*; every entry of a document
 category opens the same generic documents view.
 
 == Module and Document Category
@@ -105,8 +104,7 @@ module's own configuration view, which PLAN-17 designs, or in the module's file.
 
 |`shown`
 |Kept and shown, but nothing new is asked: the existing documents or results stay readable and count as before, and no
-new document or entry of the part is created. A state that only changes what is shown or offered does not change what the
-module computes.
+new document or entry of the part is created.
 
 |`off`
 |Left out: neither asked nor shown. The module states how its computation treats a part left out (_Hidden Is Not
@@ -742,9 +740,8 @@ An entry, of a module or of a document category, is shown only to a user who may
 granted per content element in `rights` of `audit-notary.yaml` and enforced by the application, no longer per repository
 (the owner's decision (y) of 2026-12-09;
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_rights_per_content_element[ADR-0008,
-Rights per Content Element]). The rail, the bottom bar, the command palette and the go-to keys read the same filtered
-list, so an element the user may not read has no entry in any of them, and its addresses answer as an unknown address
-does. The fixed lenses are shown to every user who is logged in, and each shows only what the user may read. Who may open
+Rights per Content Element]). The one list of _Rail, Phone Bar and Search_ is filtered by them, so an element the user may
+not read has no entry in the rail, the bottom bar, the command palette or the go-to keys. The fixed lenses are shown to every user who is logged in, and each shows only what the user may read. Who may open
 the administration views of the modules and the document categories is PLAN-17's.
 
 == Icons
