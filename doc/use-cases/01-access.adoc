@@ -154,7 +154,7 @@ Requirements:: xref:../specification/authentication.adoc#AUN-AUTH-1[AUN-AUTH-1] 
 Changes:: <<change-logout>>, <<change-events>>.
 Design:: xref:../concepts/web-app.adoc#_authentication[Web App, Authentication]; Token Sheriff's session layer,
 planned: SESSION-6, SESSION-7 and CLIENT-33.
-Built: the act *Log out* in the user menu of the top bar, then `/signed-out` (`SignedOutView`; the mascot stands there
+Built: the sign-out act of the top bar, a button of its own beside the link to the own profile, then `/signed-out` (`SignedOutView`; the mascot stands there
 only). Mock: every profile answers the logout; `workshop#session-ended` is the end of a session without the person.
 
 [#UC-ACC-3]

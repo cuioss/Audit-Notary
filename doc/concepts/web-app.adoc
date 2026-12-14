@@ -54,7 +54,7 @@ CORS; served from the application's own origin, the session cookie can be `SameS
 
 == Structure of the App
 
-image::../resources/diagrams/web-app-shell-layout.svg["The web app shell: navigation rail with the lenses, top bar with breadcrumb, command palette and user menu, and the main area with one page template, here the TriagePage of the SAMM lens with scopes, assessments and the selected practice as a sheet in the last column",align=center]
+image::../resources/diagrams/web-app-shell-layout.svg["The web app shell: navigation rail with the fixed lenses and the modules, top bar with breadcrumb, command palette, the link to the own profile and the act Sign out, and the main area with one page template, here the TriagePage of the SAMM lens with scopes, assessments and the selected practice as a sheet in the last column",align=center]
 
 The rail carries three kinds of item (xref:configurable-content.adoc[Configurable Content]):
 
