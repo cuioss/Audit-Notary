@@ -73,15 +73,20 @@ class SammModelVariantsTest {
         }
     }
 
-    /** The model files of the data folder. */
-    private static List<String> modelFiles() {
+    /** The names, sorted, of the files of the data folder that match a pattern. */
+    private static List<String> dataFiles(Pattern pattern) {
         try (var files = Files.list(Path.of(CLASS_LOADER.getResource("scenarios/data/" + ORIGINAL).toURI()).getParent())) {
             return files.map(file -> file.getFileName().toString())
-                    .filter(name -> MODEL_FILE.matcher(name).matches())
+                    .filter(name -> pattern.matcher(name).matches())
                     .sorted().toList();
         } catch (IOException | URISyntaxException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The model files of the data folder. */
+    private static List<String> modelFiles() {
+        return dataFiles(MODEL_FILE);
     }
 
     /** The language variants of the data folder, each named by its file. */
@@ -239,14 +244,7 @@ class SammModelVariantsTest {
 
     /** The read fixtures of the configuration that carry a schema, found by the member, not by a hand-kept list. */
     static List<String> configurationFixtures() {
-        try (var files = Files.list(Path.of(CLASS_LOADER.getResource("scenarios/data/" + ORIGINAL).toURI()).getParent())) {
-            return files.map(file -> file.getFileName().toString())
-                    .filter(name -> CONFIGURATION_FIXTURE.matcher(name).matches())
-                    .filter(name -> data(name).has(SCHEMA))
-                    .sorted().toList();
-        } catch (IOException | URISyntaxException e) {
-            throw new IllegalStateException(e);
-        }
+        return dataFiles(CONFIGURATION_FIXTURE).stream().filter(name -> data(name).has(SCHEMA)).toList();
     }
 
     private static Set<String> enumOf(JsonNode schema) {
