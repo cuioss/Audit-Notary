@@ -1868,7 +1868,7 @@ class DirectoryAndCatalogsTest {
 
         @Test
         @DisplayName("the service schema is the block of the register, with the data classes as references into data-class")
-        void shouldCopyTheServiceSchemaOfTheRegister() throws IOException {
+        void shouldCopyTheServiceSchemaOfTheRegister() throws Exception {
             String adoc = Files.readString(Path.of("../doc/specification/rest-api.adoc"));
             int marker = adoc.indexOf("=== The Schemas of the Catalogs");
             int start = adoc.indexOf("[source,json]\n----\n", marker) + "[source,json]\n----\n".length();
