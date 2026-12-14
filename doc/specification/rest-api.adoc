@@ -326,7 +326,8 @@ most 20. The ids `new` and `schema` are no entries
 |`{"value"}`: a new entry, its `id` in the value
 |`201 {"outcome": "CREATED", "catalog", "id", "address", "at"}`
 |Right `administer-catalogs` (`403 FORBIDDEN`); `VALIDATION` per field, pointers into `value`; `409 ID_TAKEN`;
-`REJECTED`; `GIT_UNAVAILABLE`
+`409 READ_ONLY` (PROVISIONAL) for a catalog whose `readOnly` is `true`, with the member `tailoredIn` (the module whose
+configuration view edits the catalog, or `null` for a catalog the category fixes); `REJECTED`; `GIT_UNAVAILABLE`
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
 |`PROVISIONAL`
 
@@ -334,16 +335,18 @@ most 20. The ids `new` and `schema` are no entries
 |`{"value"}`: the whole entry, its `id` equal to the one of the path. The last save wins (no `blob`)
 |`200 {"outcome": "SAVED", "catalog", "id", "at"}`
 |Right `administer-catalogs`; `VALIDATION` per field (`REFERENCE_NOT_FOUND` for a reference that is in no catalog,
-`ID_MISMATCH`); `409 RETIRED`: a retired entry is not changed; `404 NOT_FOUND`; `REJECTED`; `GIT_UNAVAILABLE`. There is
-no `DELETE`
+`ID_MISMATCH`); `409 RETIRED`: a retired entry is not changed; `409 READ_ONLY` (PROVISIONAL) for a catalog whose
+`readOnly` is `true`, with the member `tailoredIn` as for the `POST`; `404 NOT_FOUND`; `REJECTED`; `GIT_UNAVAILABLE`.
+There is no `DELETE`
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
-|`SPECIFIED`; body and answer `PROVISIONAL`
+|`SPECIFIED`; body, answer and the refusal `READ_ONLY` `PROVISIONAL`
 
 |`POST /api/v1/catalogs/{catalog}/{id}/retirement`
 |none
 |`200 {"outcome": "RETIRED", "catalog", "id", "at"}`: the entry has `retired: true`; the references to it stay valid. A
 retired entry is retired again without a change of the answer. There is no way back in the web app
-|Right `administer-catalogs`; `404 NOT_FOUND`; `REJECTED`; `GIT_UNAVAILABLE`
+|Right `administer-catalogs`; `409 READ_ONLY` (PROVISIONAL) for a catalog whose `readOnly` is `true`, with the member
+`tailoredIn` as for the `POST`; `404 NOT_FOUND`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
 |`PROVISIONAL`
 
@@ -2324,7 +2327,9 @@ xref:../concepts/choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choi
 ----
 
 A catalog that `tailoredIn` names is `readOnly` in the Catalogs lens and edited in that module's configuration view; a
-delivered catalog the category fixes is `readOnly` with `tailoredIn: null`. `icon` and `color` are names of the closed
+delivered catalog the category fixes is `readOnly` with `tailoredIn: null`. A write into a `readOnly` catalog (the `POST`
+of an entry, the `PUT` of an entry, its retirement) is refused with `409 READ_ONLY` (PROVISIONAL), which carries
+`tailoredIn`, so the web app can point to the configuration view that edits the catalog. `icon` and `color` are names of the closed
 sets of the concept; a name outside them is passed on as it is, and the web app draws no icon or the neutral grey and
 marks the catalog.
 
