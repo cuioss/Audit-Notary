@@ -75,6 +75,9 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
 7. Correct the statements about what the mock answers for the catalogs (leftovers of PLAN-05, found at its landing analysis of 2026-12-15 and placed here under the standing rule for leftovers). Read at 4e04703 against `web-mock/src/main/resources/scenarios/`: (1) `doc/specification/rest-api.adoc:285-286` says the mock answers the descriptor shape for every catalog, while the profiles `degraded`, `empty` and `first-login` answer the lists of `team` and `role` as plain `{id, name}` entries (`degraded.json:102-147`, `first-login.json:58-103`, `empty.json:96-141`); (2) `doc/specification/rest-api.adoc:6979-6983` keeps the heading 'The list is light, the entry is whole' while its body puts description, icon and colour on every list entry; (3) `doc/specification/testing.adoc:144-147` says `degraded` has no list of `company`, `data-class` or `notification-channel`, but `degraded` serves the lists of `team` and `role` only, so `service`, `system` and `external` are missing too. The deliverable states for each statement which profiles answer the descriptor shape and which answer plain entries, reads the profile files, and names the one source for each claim. Documents only; the profiles are not changed.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+8. The scope rule names the exception of a key that completes a sequence (a leftover of PLAN-20, found at its landing analysis of 2026-12-15 and placed here under the standing rule for leftovers). PLAN-20 changed `web-app/src/lib/components/shortcuts.ts` (596-612 at 2702a757): a key that completes a sequence is handled by the global scope although a sheet scope is mounted above it, and `completesSequence` stops the sheet listener from answering it too; the Javadoc of `shortcutScope` states the exception. Two pages still say without it that where scopes overlap the topmost handles the key: `doc/concepts/visual-design.adoc` 857-859 and `doc/specification/web-app.adoc` 819-820. The deliverable states the exception in both pages in the words of the code (which key, which scope handles it, what the sheet scope does not answer) and checks the sentence against the tests in `shortcuts.test.ts` 377-441.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: documenter
 
 ## Standing Constraints
 
@@ -108,18 +111,18 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
   shows a pseudonym.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
   end-to-end subset passes; the sweeps are left to CI after the merge, and the pull request says so.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; Every option the catalog picker offers shows the entry's name in the user's language with its icon, colour and description as the descriptor gives them, and a held retired entry keeps its mark; a unit test fails when an offered option omits the description or the icon; the screenshot critique of the picker is recorded in the plan's landing; no raw colour in a stylesheet; No page says that the mock answers the descriptor shape for every catalog in every profile; each statement about a profile's catalog lists names the profile files it was checked against; the heading and the body of the register's decision on the list and the entry agree; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; Every option the catalog picker offers shows the entry's name in the user's language with its icon, colour and description as the descriptor gives them, and a held retired entry keeps its mark; a unit test fails when an offered option omits the description or the icon; the screenshot critique of the picker is recorded in the plan's landing; no raw colour in a stylesheet; No page says that the mock answers the descriptor shape for every catalog in every profile; each statement about a profile's catalog lists names the profile files it was checked against; the heading and the body of the register's decision on the list and the entry agree; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages; Neither doc/concepts/visual-design.adoc nor doc/specification/web-app.adoc says that the topmost scope handles every key without the exception of a key that completes a sequence; each sentence about the exception names the scope that handles it and agrees with a test of shortcuts.test.ts; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages.
 
 ## Claim Labels
 
 - OBSERVED: the own entry is `{pseudonym, name, memberships, confirmedAt, …}` and a change is `{name, memberships}`
   (`web-app/src/lib/api/types.ts:121-127`, `:279-282`); no person type carries tags (read at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: OwnEntry types.ts:121-128, OwnEntryChange :283-287; no person type has tags (lines drifted, leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: OwnEntry types.ts:121-129 and OwnEntryChange :335-338 carry no tags; no person type has tags (:890-910, :397, :483); cites drifted
 - OBSERVED: libraries-iteration-2 PLAN-19 adds `tags` to the person entry, the attested writes accept them, an erasure
   drops them, and `find(PersonQuery)` filters by `TagCriteria` (`git-document-repository`
   `.plan/orchestrator/libraries-iteration-2/plans/PLAN-19-person-search-and-labels.md` at `7a24435`); not landed on
   2026-12-08.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger, not readable from this repository
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger, not readable here
 - HYPOTHESIS: the first-login view (`views/access/WelcomeView.svelte` or similar) edits the own entry through
   `MembershipsEditor` — confirm at `web-app/src/lib/views/access/` (verify-at-outline).
   Re-grounded 2026-12-11 at `551779d` (cleanup): refuted. `views/access/` holds only the login, no-rights, signed-out
@@ -127,10 +130,10 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
   which uses `Select`, `TextField` and `ChoiceGroup` and does not import `MembershipsEditor`. `MembershipsEditor` is used
   by `views/directory/ProfileView.svelte:293` and `PersonsView.svelte:524` only. The outline decides whether the
   first-login view gets a tag field at all.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Refutation holds: views/access/ has no WelcomeView; WelcomeView at views/WelcomeView.svelte does not import MembershipsEditor; MembershipsEditor at ProfileView.svelte:293 and PersonsView.svelte:524 only (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/access/ holds no first-login view; WelcomeView.svelte imports no MembershipsEditor; MembershipsEditor only at ProfileView.svelte:27,293 and PersonsView.svelte:39,524
 - Verify-first clause: the plan re-grounds against PLAN-02's merged concept and rows, PLAN-04's `Combobox` and PLAN-05's
   catalogs before scoping, and reads the state of libraries-iteration-2 PLAN-19 (landed or not) and records it.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; nothing at origin/main to read
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; premises merged (Combobox.svelte, types.ts:172); the library PLAN-19 is not readable here
 
 ## Expected Surface
 
@@ -166,6 +169,7 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
 - OBSERVED: `web-app/README.adoc`
 - OBSERVED: `web-app/src/lib/forms/CatalogPicker.svelte`
 - OBSERVED: `doc/specification/testing.adoc` [append]
+- OBSERVED: `doc/specification/web-app.adoc`
 
 ## Dependencies and Sequencing
 

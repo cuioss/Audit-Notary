@@ -30,7 +30,7 @@ word; it is not carried here.
 1. **One contract for every kind of configuration file, and the split of schema and policy (C1, C2).** One section of
    `doc/specification/configuration.adoc` states what every configuration file follows, as a table with one row per kind
    (`audit-notary.yaml`; the files of a category or module — `category.yaml`, `kinds.yaml`, schema, workflow, template,
-   recipes, messages; the catalog declarations; `texts/`; `samm.yaml`) and per kind: where its schema lives and its version
+   recipes, messages; the catalog declarations; `texts/`; the module files `modules/<id>.yaml` and the SAMM model variants `modules/samm/models/<version>/`) and per kind: where its schema lives and its version
    field, its unknown-key policy, its validation points (draft, save, apply, start, offline), the error shape (file, pointer,
    code, never a value), the right that owns it and the monitoring signal. The same section names the split: the schema says
    what may appear, a named policy check with its own code says what must appear (the schema of `audit-notary.yaml` requires
@@ -45,7 +45,7 @@ word; it is not carried here.
    only the rights `administer-configuration`, `administer-categories` and `administer-catalogs`, and the commit trailers
    name a pseudonym). The layout of the configuration area is extended for the per-module files, the catalog declarations
    and the SAMM language variants, the path scope of the second writer follows the new layout, and the page settles where
-   the pinned SAMM model versions live, since ADR-0007 calls them structure.
+   the pinned SAMM model versions live, since ADR-0007 calls them structure. Re-grounded 2026-12-15 at `6f8cc87` (the claims 0, 2 and 8): PLAN-03 (#164) already put `modules/` and the SAMM variants into the layout (`configuration.adoc:88-93`), made the path scope four entries (`:808-809`) and settled where the pinned versions live (`modules/samm/models/<version>/`, `:318`, `category-samm.adoc:23,147`); what is left of this deliverable is the catalog declarations, the optional `owner`, and the words of the layout page for all of it.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 3. **A severity per rule, a time-boxed exception, and drift monitors (C3, C6, C7).** Every configuration and category rule
@@ -112,8 +112,7 @@ word; it is not carried here.
 ## Done when
 
 - `doc/specification/configuration.adoc` holds one section with a row per kind of configuration file and the columns of
-  deliverable 1, and the named split of schema and policy; the two definitions of a switched-off category are one (PLAN-03's
-  deliverable 5), and the page and the use case `doc/use-cases/09-categories.adoc` state the same unknown-key policy for the
+  deliverable 1, and the named split of schema and policy; the two definitions of a switched-off category are one (met by PLAN-03 (#164), `configuration.adoc:159-161`; the text in code and messages, `CategoryOverview.svelte:14` and `messages_en.properties:2232,2342`, is outside this documents-only plan), and the page and the use case `doc/use-cases/09-categories.adoc` state the same unknown-key policy for the
   category files, the recipes and the catalog declarations.
 - The configuration page and the category use case name an optional owner, and the layout of the configuration area lists
   the per-module files, the catalog declarations and the SAMM language variants with the path scope of the second writer.
@@ -131,35 +130,35 @@ word; it is not carried here.
 - OBSERVED: `doc/specification/configuration.adoc:146` says a switched-off category stays in the list, marked `off: true`, and
   `doc/use-cases/09-categories.adoc:404` says anything not listed is off (the contradiction is PLAN-03's deliverable 5) —
   read at `c5a2e85`.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:146 off:true; 09-categories.adoc:404 (leaf read at 2bcc778)
+  - verdict: contradicted | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: yes | evidence: Gone: PLAN-03 (#164) made it one rule (configuration.adoc:159-161 re-read; 09-categories.adoc:451-455 re-read: a missing entry is refused, not read as off); the sentence anything not listed is off no longer exists in the documents; code and messages still say it (CategoryOverview.svelte:14 re-read, messages_en.properties:2232,2342)
 - OBSERVED: `configuration.adoc:199` says the schema requires no key but `application-version`, and `:271` lists a scalar
   setting missing from a configuration the application wrote as a validation rule — read at `c5a2e85`.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:199 and :271 (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:222 the schema requires no key but application-version; :379 scalar setting missing in the Validation paragraph; cites drifted
 - OBSERVED: `configuration.adoc:631` says a change takes effect with the administrator's own save and needs no second
   approval; `:676` says the configuration area's path holds exactly three entries — read at `c5a2e85`.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:631 and :676 (leaf read at 2bcc778)
+  - verdict: contradicted | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: yes | evidence: First half holds (configuration.adoc:759); the second is false: configuration.adoc:808-809 (re-read) says the path holds exactly four entries (audit-notary.yaml, modules/, categories/<category>/, texts/), not three
 - OBSERVED: `doc/use-cases/09-categories.adoc:365` holds the open point "Schema evolution" and `:379` the provisional
   decision "confirmed, not blocked" — read at `c5a2e85`.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:365 Schema evolution, :379 decided provisionally (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 09-categories.adoc:412 Schema evolution is an open point; :429 decided provisionally; cites drifted
 - OBSERVED: the category codes carry `severity` `error` and `warning` in `doc/specification/rest-api.adoc` (the example at
   `:5723-5726`) — read at `c5a2e85`; whether a configuration code carries a warning anywhere is HYPOTHESIS: confirm or
   refute at `doc/specification/rest-api.adoc` § the configuration codes (verify-at-outline).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: rest-api.adoc:5723-5726 severity error, warning at :5728 (just past the cited :5726); the HYPOTHESIS part is refuted: codes table :6270-6323 has no severity and no warning (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Observed part holds (rest-api.adoc:5769-5774, :5788); hypothesis refuted: the configuration codes table (rest-api.adoc:6316-6371) has no severity and no warning
 - OBSERVED: the offline check is offered "for example in the CI of the Git server" at
   `doc/concepts/application-architecture.adoc:192` and `doc/use-cases/09-categories.adoc:143` — read at `c5a2e85`.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: application-architecture.adoc:192; 09-categories.adoc:143-144 (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: application-architecture.adoc:192 and 09-categories.adoc:177 name the CI of the Git server; cite drifted
 - OBSERVED: `doc/specification/architecture-and-modules.adoc:310` is the anchor `AUN-GEN-5` — read at `c5a2e85`.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: architecture-and-modules.adoc:310 [#AUN-GEN-5] (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: architecture-and-modules.adoc:332-333 carries AUN-GEN-5; cite drifted
 - HYPOTHESIS: no `*.schema.json` exists outside `node_modules` — confirm or refute with a search of the repository
   (verify-at-outline; the ingestion message states it at `f1013f4`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: git ls-tree origin/main: no *.schema.json anywhere (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: No *.schema.json file is tracked; the bundled schema of configuration.adoc:101 is not built
 - HYPOTHESIS: the proposals and their "built today" statements of the ingestion message hold beyond the lines re-read above
   — confirm or refute at the archived message `inbox/archive/data-contracts-ingestion-2026-12-14/` in the ledger, line by line
   at the outline (verify-at-outline).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: archived message exists (167 lines); the built-today statements hold with lines shifted +12..+17 (leaf read at 2bcc778)
+  - verdict: contradicted | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: yes | evidence: Several built-today statements of the ingestion message are stale after #164: off is one rule (claim 0); the path holds four entries (claim 2); the pinned SAMM versions live in modules/samm/models/<version>/ (configuration.adoc:318, category-samm.adoc:23,147); C2 to C6 still hold; C7 not re-read
 - Verify-first clause: the line numbers of the configuration page moved by about 15 lines between `f1013f4` and `c5a2e85`
   (#155); every line cited here is re-read at the outline against the head it starts from.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: shift confirmed: no second approval :617 to :631, off:true :129-136 to :146, :186-188 to :199, :257-261 to :271 (leaf read at 2bcc778)
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; every configuration.adoc cite of the spec is stale by 14 to 132 lines; the outline re-reads them
 
 ## Expected Surface
 
@@ -172,6 +171,8 @@ word; it is not carried here.
 - OBSERVED: `doc/concepts/web-app.adoc` [append]
 - OBSERVED: `doc/concepts/visual-design.adoc` [append]
 - OBSERVED: `doc/specification/web-app.adoc` [append]
+- OBSERVED: `doc/specification/directory.adoc` [append]
+- OBSERVED: `doc/specification/category-samm.adoc` [append]
 
 ## Dependencies and Sequencing
 

@@ -94,20 +94,20 @@ called a version).
   `release.check.freeze`, `release.done.intro`, `release.done.body`, `documents.release.intro`,
   `documents.release.done.intro`, `documents.release.check.tag`, `reports.risk.lede`, `reports.risk.asof*`
   (`messages_en.properties` lines 123 to 1097 at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: messages_en.properties keys all exist; lines drifted from 123-1097 to :167 through :1152 (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All message keys exist in messages_en.properties (sheet.tag:167 to reports.risk.asof*:1146-1155); the cited range drifted
 - OBSERVED: `DocumentListColumn.svelte` filters by state (`WORKFLOW_STATES`) and title in a `Disclosure` (read by the
   decompose leaf at `9a4ceb5`); no list shows tags.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: DocumentListColumn.svelte:43 STATES=WORKFLOW_STATES, title filter :53,:64; no tag in views/documents, threats, incidents or isms (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: DocumentListColumn.svelte:43 STATES = WORKFLOW_STATES, Disclosure :143, filters :150,53,64,155; no tags in the document views
 - OBSERVED: libraries-iteration-2 PLAN-20 adds the `gdr-tag` format, one library index entry with tags and
   `find(DocumentQuery)` (`git-document-repository` `.plan/orchestrator/libraries-iteration-2/plans/PLAN-20-document-search-and-labels.md`
   at `7a24435`); not landed on 2026-12-08.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger, not readable from this repository
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger; gdr-tag occurs in no code or mock
 - HYPOTHESIS: the threat-model and incident lists are `views/threats/ServiceColumn.svelte` / `ThreatModelsView.svelte`
   and `views/incidents/YearColumn.svelte` — confirm at outline (verify-at-outline).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/threats/ServiceColumn.svelte, ThreatModelsView.svelte and views/incidents/YearColumn.svelte exist (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/threats/ServiceColumn.svelte, ThreatModelsView.svelte and views/incidents/YearColumn.svelte exist
 - Verify-first clause: the plan re-grounds against PLAN-02's concept, PLAN-04's `Combobox`, PLAN-05's catalogs and
   PLAN-06's references before scoping, and records the state of libraries-iteration-2 PLAN-20.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; nothing at origin/main to read
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; PLAN-06 is not merged (WORKFLOW_STATES and THREAT_TREATMENTS still exist at types.ts:490,1256)
 
 ## Expected Surface
 
