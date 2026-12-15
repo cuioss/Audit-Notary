@@ -34,14 +34,17 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * The language of the incident reports the mock serves (doc/specification/category-incident-reports.adoc, AUN-IR-1):
  * every report names its language, an English report {@code en} and a German one {@code de}. A German report is the
  * German counterpart of an English one: it has the same members apart from {@code language} and {@code adoc}, the same
- * level-2 sections in the same order and of the same shape, and none of the fixed English labels of the template (its
- * headings and its table header rows) left in it. The state {@code content-language-de} of {@code workshop} answers each
+ * level-2 sections in the same order (its headings are the English headings mapped through the template's German
+ * headings) and each of the same shape (the number of its lines, table rows and description-list terms), and none of
+ * the fixed English labels of the template (its headings and its table header rows) left in it. The state {@code content-language-de} of {@code workshop} answers each
  * report request of the base state with the German counterpart of the base state's English report.
  */
 @DisplayName("The language of the incident reports")
@@ -67,6 +70,23 @@ class IncidentReportLanguagesTest {
     private static final String ROUTES = "routes";
     /** The number of incidents of the base state, each with one report request. */
     private static final int INCIDENTS = 9;
+    private static final String HEADING_PREFIX = "== ";
+    /**
+     * The fixed level-2 headings of the report template, from English to German. A heading the template gains must be
+     * added here, or the order check fails with its name.
+     */
+    private static final Map<String, String> TEMPLATE_HEADINGS = Map.ofEntries(
+            Map.entry("Summary", "Zusammenfassung"),
+            Map.entry("Affected services", "Betroffene Dienste"),
+            Map.entry("Deadlines", "Fristen"),
+            Map.entry("Notifications", "Meldungen"),
+            Map.entry("Triage", "Ersteinschätzung"),
+            Map.entry("Privacy assessment", "Datenschutzbewertung"),
+            Map.entry("Response", "Reaktion"),
+            Map.entry("Review", "Auswertung"),
+            Map.entry("Course", "Verlauf"),
+            Map.entry("Root-cause analysis", "Ursachenanalyse"),
+            Map.entry("Lessons", "Erkenntnisse"));
 
     private static JsonNode data(String name) {
         try {
@@ -144,6 +164,29 @@ class IncidentReportLanguagesTest {
         long rows = section.stream().filter(line -> line.startsWith("|") && !TABLE_DELIMITER.equals(line.strip())).count();
         long terms = section.stream().filter(line -> line.contains("::")).count();
         return section.size() + " lines, " + rows + " table rows, " + terms + " terms";
+    }
+
+    /** The headings of the sections, each taken from the section's first line without the leading {@code == }. */
+    static List<String> headings(List<List<String>> sections) {
+        return sections.stream()
+                .map(section -> section.getFirst().strip().substring(HEADING_PREFIX.length()).strip())
+                .toList();
+    }
+
+    /**
+     * The German headings a German report must have, in order: the headings of the English report mapped through the
+     * template's headings. An English heading the template does not hold fails with its name.
+     */
+    static List<String> germanHeadingsOf(List<List<String>> englishSections) {
+        return headings(englishSections).stream()
+                .map(heading -> {
+                    String german = TEMPLATE_HEADINGS.get(heading);
+                    if (german == null) {
+                        fail("the template headings do not hold the English heading " + heading);
+                    }
+                    return german;
+                })
+                .toList();
     }
 
     /**
@@ -242,19 +285,42 @@ class IncidentReportLanguagesTest {
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("de.cuioss.notary.audit.mock.IncidentReportLanguagesTest#germanReports")
-        @DisplayName("it has the level-2 sections of its English counterpart, in the same order and of the same shape")
+        @DisplayName("it has the level-2 sections of its English counterpart: the translated template headings in the same order, each section of the same shape")
         void shouldKeepTheSections(String german) {
             // Arrange
             var englishSections = sections(data(englishOf(german)).path(ADOC).asText());
             var germanSections = sections(data(german).path(ADOC).asText());
             // Act
+            List<String> expectedHeadings = germanHeadingsOf(englishSections);
             List<String> englishShapes = englishSections.stream().map(IncidentReportLanguagesTest::shape).toList();
             List<String> germanShapes = germanSections.stream().map(IncidentReportLanguagesTest::shape).toList();
             // Assert
             assertAll(german,
                     () -> assertFalse(englishSections.isEmpty(), "no section"),
                     () -> assertEquals(englishSections.size(), germanSections.size(), "the number of sections"),
+                    () -> assertEquals(expectedHeadings, headings(germanSections), "the heading of each section, in order"),
                     () -> assertEquals(englishShapes, germanShapes, "the shape of each section, in order"));
+        }
+
+        @Test
+        @DisplayName("the order check finds two sections of the same shape exchanged")
+        void shouldFindTwoSectionsExchanged() {
+            // Arrange
+            String english = "= T\n\n== Deadlines\n\nOne line.\n\n== Notifications\n\nOne line.\n";
+            String inOrder = "= T\n\n== Fristen\n\nEine Zeile.\n\n== Meldungen\n\nEine Zeile.\n";
+            String exchanged = "= T\n\n== Meldungen\n\nEine Zeile.\n\n== Fristen\n\nEine Zeile.\n";
+            var englishSections = sections(english);
+            var exchangedSections = sections(exchanged);
+            // Act
+            List<String> expected = germanHeadingsOf(englishSections);
+            // Assert
+            assertAll(
+                    () -> assertEquals(List.of("Fristen", "Meldungen"), expected),
+                    () -> assertEquals(englishSections.stream().map(IncidentReportLanguagesTest::shape).toList(),
+                            exchangedSections.stream().map(IncidentReportLanguagesTest::shape).toList(),
+                            "the shapes alone do not tell the exchange"),
+                    () -> assertEquals(expected, headings(sections(inOrder))),
+                    () -> assertNotEquals(expected, headings(exchangedSections)));
         }
 
         @ParameterizedTest(name = "{0}")
