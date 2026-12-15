@@ -130,16 +130,16 @@ its pull request.
 - OBSERVED (corrected at the cleanup of 2026-12-14, `2bcc778`: the first wording named `CategoryOverview` as the editor, which only displays them; `CategoryOverview.svelte:11-16`, `ConfigurationView.svelte:338-351`): the category switches are the rows of the `categories` list in the schema form of the configuration page
   (`/settings/configuration`, UC-KND; `audit-notary.yaml` `categories: [{id, exclude-kinds}]`,
   `doc/use-cases/09-categories.adoc:95-104`, read at `790da05`).
-  - verdict: contradicted | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: yes | evidence: CategoryOverview.svelte:11-16 reads the switches and writes nothing; they are rows of the categories list in the SchemaForm of ConfigurationView.svelte:338-351; the spec wording is corrected in the same act (re-read by the orchestrator at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Holds in the corrected wording: CategoryOverview.svelte:10-16 reads the switches the form above writes (ConfigurationView.svelte:338-355); the entry is now {id, off, exclude-kinds} (configuration.adoc:153)
 - OBSERVED: AUN-CONF-5 permits changes under `categories/` to the action `administer-categories` as well as to the
   configuration administrators (`doc/specification/configuration.adoc:387-390`, read at `790da05`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:649-653 (cited :387-390 stale), rights :121-127 (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: configuration.adoc:777-785 (AUN-CONF-5) permits changes under categories/ to administer-categories on configuration; rights :133-137; cite drifted
 - OBSERVED: UC-OPS-6 is the use case in which "the administrators write or repair" the configuration
   (`doc/use-cases/10-operations.adoc:12,46,104`, read at `790da05`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 10-operations.adoc:48; UC-OPS-6 at :12,:48,:106 (drifted +2; leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 10-operations.adoc:12,48,110 and UC-OPS-6 at :230-231; cites drifted by 0 to 4
 - Verify-first clause: the plan re-reads PLAN-03's, PLAN-16's and PLAN-18's merged pages at its base; a setting, part,
   right or address they changed is followed, and the difference is named in the pull request.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan about merged pages, not a repository fact
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan about merged pages (PLAN-03 #164, PLAN-16, PLAN-18)
 
 ## Expected Surface
 

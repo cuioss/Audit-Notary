@@ -117,12 +117,12 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
 
 - OBSERVED: the own entry is `{pseudonym, name, memberships, confirmedAt, …}` and a change is `{name, memberships}`
   (`web-app/src/lib/api/types.ts:121-127`, `:279-282`); no person type carries tags (read at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: OwnEntry types.ts:121-128, OwnEntryChange :283-287; no person type has tags (lines drifted, leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: OwnEntry types.ts:121-129 and OwnEntryChange :335-338 carry no tags; no person type has tags (:890-910, :397, :483); cites drifted
 - OBSERVED: libraries-iteration-2 PLAN-19 adds `tags` to the person entry, the attested writes accept them, an erasure
   drops them, and `find(PersonQuery)` filters by `TagCriteria` (`git-document-repository`
   `.plan/orchestrator/libraries-iteration-2/plans/PLAN-19-person-search-and-labels.md` at `7a24435`); not landed on
   2026-12-08.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger, not readable from this repository
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger, not readable here
 - HYPOTHESIS: the first-login view (`views/access/WelcomeView.svelte` or similar) edits the own entry through
   `MembershipsEditor` — confirm at `web-app/src/lib/views/access/` (verify-at-outline).
   Re-grounded 2026-12-11 at `551779d` (cleanup): refuted. `views/access/` holds only the login, no-rights, signed-out
@@ -130,10 +130,10 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
   which uses `Select`, `TextField` and `ChoiceGroup` and does not import `MembershipsEditor`. `MembershipsEditor` is used
   by `views/directory/ProfileView.svelte:293` and `PersonsView.svelte:524` only. The outline decides whether the
   first-login view gets a tag field at all.
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Refutation holds: views/access/ has no WelcomeView; WelcomeView at views/WelcomeView.svelte does not import MembershipsEditor; MembershipsEditor at ProfileView.svelte:293 and PersonsView.svelte:524 only (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/access/ holds no first-login view; WelcomeView.svelte imports no MembershipsEditor; MembershipsEditor only at ProfileView.svelte:27,293 and PersonsView.svelte:39,524
 - Verify-first clause: the plan re-grounds against PLAN-02's merged concept and rows, PLAN-04's `Combobox` and PLAN-05's
   catalogs before scoping, and reads the state of libraries-iteration-2 PLAN-19 (landed or not) and records it.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; nothing at origin/main to read
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; premises merged (Combobox.svelte, types.ts:172); the library PLAN-19 is not readable here
 
 ## Expected Surface
 

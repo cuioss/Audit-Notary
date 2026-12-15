@@ -110,13 +110,13 @@ message file of the release.
 - OBSERVED: the four constants are used by `api/types.ts`, `isms/risks.ts`, `threats/model.ts`,
   `views/documents/DocumentListColumn.svelte`, `views/isms/RiskListColumn.svelte`,
   `views/threats/CountermeasureEditor.svelte` and `views/threats/ThreatTable.svelte` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All 7 files use the four constants: types.ts:439,1205,1208,1211; risks.ts:17,159; model.ts:19,184; DocumentListColumn:43; RiskListColumn:196; CountermeasureEditor:494; ThreatTable (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All 7 named files still use the four constants (types.ts:490,1256,1262,1272; risks.ts:17,159; model.ts:19,184; DocumentListColumn.svelte:43; RiskListColumn.svelte:196; CountermeasureEditor.svelte:494; ThreatTable.svelte); one user the claim omits: test/scenarioFetch.ts:4,633
 - OBSERVED: the mock's category schemas hold about 20 string `enum`s (listed in PLAN-02's Claim Labels, read by a JSON
   walk at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 24 string enums in the mock's categories-*-schema.json (20 in the three real categories) (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 24 string enums in web-mock categories-*-schema.json, 20 in the three real categories; catalog-schema-service.json has 4 more; no change since #166
 - OBSERVED: `NewScopeSheet.svelte` offers the subject kinds team, service and organisation as a literal list (read by
   the decompose leaf at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: NewScopeSheet.svelte moved to views/samm/: type :47, literal list :245-247 (leaf read at 2bcc778)
+  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/samm/NewScopeSheet.svelte:47 SubjectKind team|service|organisation; literal option list :245-247
 - HYPOTHESIS (re-grounded 2026-12-12 at `fb315d6`, cleanup: partly borne out. The mock's Java serves static JSON fixtures
   for the reports, but `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java:70` holds the threat
   treatments (`open`, `mitigated`, `accepted`) as a literal `Set.of`, used at `:252-255`; the earlier refutation of
@@ -124,10 +124,10 @@ message file of the release.
   the reports and evaluations count threats, risks and incidents by these literal values in the mock's Java
   (`web-mock/src/main/java/...`) as well as in the app — confirm at the mock's report fixtures and `ReportsLensTest`
   (verify-at-outline).
-  - verdict: contradicted | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: yes | evidence: As worded false: only RiskDraft.java:70 holds the Set.of treatments (used :252-255); ReportsLensTest:156,784 use rating literals; hypothesis already rewritten as partly borne out (leaf read at 2bcc778)
+  - verdict: contradicted | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: yes | evidence: As a hypothesis false: the mock Java holds one literal set, RiskDraft.java:70 (re-read, used :252-255); the plan must move RiskDraft.java:70 and web-app test/scenarioFetch.ts:633 off the literals; the concept (choices-and-catalogs.adoc:353-354) says the threat-model module delivers no catalog
 - Verify-first clause: the plan re-grounds against PLAN-02's merged inventory and PLAN-05's merged catalogs before
   scoping; a row added or dropped there is followed.
-  - verdict: unverifiable | checked_at: 2bcc778 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan about other plans' merged state; nothing at origin/main to read
+  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; its premises are merged (PLAN-02 choices-and-catalogs.adoc, PLAN-05 DeclaredCatalog types.ts:172)
 
 ## Expected Surface
 
@@ -141,6 +141,11 @@ message file of the release.
 - OBSERVED: `web-app/src/lib/views/samm/NewScopeSheet.svelte`
 - OBSERVED: `web-app/src/lib/views/documents/DocumentListColumn.svelte`
 - OBSERVED: `web-app/src/lib/views/documents/lens.test.ts`
+- OBSERVED: `web-app/src/lib/test/scenarioFetch.ts`
+- OBSERVED: `web-app/src/lib/threats/model.test.ts`
+- OBSERVED: `web-app/src/lib/isms/risks.test.ts`
+- OBSERVED: `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java`
+- OBSERVED: `web-mock/src/main/resources/scenarios/data/catalog-schema-service.json`
 - HYPOTHESIS: `web-app/src/lib/views/threats/`, `web-app/src/lib/views/isms/`, `web-app/src/lib/views/incidents/`, `web-app/src/lib/views/reports/` (verify-at-outline: the further users of the values)
 - OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties`
 - OBSERVED: `web-app/src/main/resources/META-INF/audit-notary/messages/messages_de.properties`
