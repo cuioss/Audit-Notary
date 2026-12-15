@@ -52,6 +52,11 @@
       "id": "WS-10",
       "slug": "proposals",
       "status": "active"
+    },
+    {
+      "id": "WS-11",
+      "slug": "document-hygiene",
+      "status": "active"
     }
   ],
   "metadata": {
