@@ -43,7 +43,10 @@ is asked of the owner at this plan's outline and never decided in the spec.
 3. **The specifications state the current requirements only.** The same for the pages of `doc/specification/`, with
    `rest-api.adoc` (the ids of plans and the rows marked as changed), `category-samm.adoc`, `web-app.adoc`, `testing.adoc`
    and `configuration.adoc` first. A row marked `PROVISIONAL` keeps its marker: it states what is not yet agreed, not a
-   history. A requirement identifier (`AUN-…`) is never renumbered by this plan.
+   history. A requirement identifier (`AUN-…`) is never renumbered by this plan. Known instances in the pages PLAN-16
+   wrote: `rest-api.adoc` "Each entry of `assessments` gains `maximum`" and "Each point gains `maximum` and `tailoring`",
+   and `category-samm.adoc` (specification) AUN-SAMM-5's closing ", unchanged" (read at `8a5e014e`; the idiom "gains" is
+   used throughout `rest-api.adoc`, so the sweep takes every one of them).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 4. **The use cases, the development pages and the READMEs state the current state only.** The same for
@@ -129,9 +132,9 @@ is asked of the owner at this plan's outline and never decided in the spec.
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21
+- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23
 - Overlaps with: every plan of the epic that writes a page (the whole of `doc/`) — sequenced after all of them, as the final plan, so the sweep covers what they write.
-- Adjacent to: PLAN-17's deliverable 7 items (7) and (8) (the ADR rule and the two edits of `configurable-content.adoc`, which this plan verifies and does not redo) and rule 6 of `AGENTS.md` (the operator's own chore pull request; this plan does not touch it).
+- Adjacent to: PLAN-17's deliverable 7 items (7) and (8) (the ADR rule and the two edits of `configurable-content.adoc`, which this plan verifies and does not redo) and rule 6 of `AGENTS.md` (changed by the operator's chore pull request #174, merged; this plan does not touch it).
 
 ## Hand-Off Command
 

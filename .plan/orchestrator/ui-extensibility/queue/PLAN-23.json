@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-16",
-  "slug": "samm-tailoring-concept",
+  "id": "PLAN-23",
+  "slug": "samm-tailoring-leftovers",
   "workstream": "WS-03",
-  "status": "running",
+  "status": "staged",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 16
+  "seq": 23
 }
