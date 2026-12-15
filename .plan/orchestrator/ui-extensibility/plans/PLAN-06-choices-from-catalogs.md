@@ -110,13 +110,13 @@ message file of the release.
 - OBSERVED: the four constants are used by `api/types.ts`, `isms/risks.ts`, `threats/model.ts`,
   `views/documents/DocumentListColumn.svelte`, `views/isms/RiskListColumn.svelte`,
   `views/threats/CountermeasureEditor.svelte` and `views/threats/ThreatTable.svelte` (a search at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All 7 named files still use the four constants (types.ts:490,1256,1262,1272; risks.ts:17,159; model.ts:19,184; DocumentListColumn.svelte:43; RiskListColumn.svelte:196; CountermeasureEditor.svelte:494; ThreatTable.svelte); one user the claim omits: test/scenarioFetch.ts:4,633
+  - verdict: corroborated | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All 7 named files still use the four constants (types.ts:490,1256,1262,1272; risks.ts:17,159; model.ts:19,184; DocumentListColumn.svelte:43; RiskListColumn.svelte:196; CountermeasureEditor.svelte:494; ThreatTable.svelte); one user the claim omits: test/scenarioFetch.ts:4,633 [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
 - OBSERVED: the mock's category schemas hold about 20 string `enum`s (listed in PLAN-02's Claim Labels, read by a JSON
   walk at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 24 string enums in web-mock categories-*-schema.json, 20 in the three real categories; catalog-schema-service.json has 4 more; no change since #166
+  - verdict: corroborated | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: 24 string enums in web-mock categories-*-schema.json, 20 in the three real categories; catalog-schema-service.json has 4 more; no change since #166 [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
 - OBSERVED: `NewScopeSheet.svelte` offers the subject kinds team, service and organisation as a literal list (read by
   the decompose leaf at `9a4ceb5`).
-  - verdict: corroborated | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/samm/NewScopeSheet.svelte:47 SubjectKind team|service|organisation; literal option list :245-247
+  - verdict: corroborated | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/samm/NewScopeSheet.svelte:47 SubjectKind team|service|organisation; literal option list :245-247 [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
 - HYPOTHESIS (re-grounded 2026-12-12 at `fb315d6`, cleanup: partly borne out. The mock's Java serves static JSON fixtures
   for the reports, but `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java:70` holds the threat
   treatments (`open`, `mitigated`, `accepted`) as a literal `Set.of`, used at `:252-255`; the earlier refutation of
@@ -124,10 +124,10 @@ message file of the release.
   the reports and evaluations count threats, risks and incidents by these literal values in the mock's Java
   (`web-mock/src/main/java/...`) as well as in the app — confirm at the mock's report fixtures and `ReportsLensTest`
   (verify-at-outline).
-  - verdict: contradicted | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: yes | evidence: As a hypothesis false: the mock Java holds one literal set, RiskDraft.java:70 (re-read, used :252-255); the plan must move RiskDraft.java:70 and web-app test/scenarioFetch.ts:633 off the literals; the concept (choices-and-catalogs.adoc:353-354) says the threat-model module delivers no catalog
+  - verdict: contradicted | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: yes | evidence: As a hypothesis false: the mock Java holds one literal set, RiskDraft.java:70 (re-read, used :252-255); the plan must move RiskDraft.java:70 and web-app test/scenarioFetch.ts:633 off the literals; the concept (choices-and-catalogs.adoc:353-354) says the threat-model module delivers no catalog [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
 - Verify-first clause: the plan re-grounds against PLAN-02's merged inventory and PLAN-05's merged catalogs before
   scoping; a row added or dropped there is followed.
-  - verdict: unverifiable | checked_at: 6f8cc87 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; its premises are merged (PLAN-02 choices-and-catalogs.adoc, PLAN-05 DeclaredCatalog types.ts:172)
+  - verdict: unverifiable | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; its premises are merged (PLAN-02 choices-and-catalogs.adoc, PLAN-05 DeclaredCatalog types.ts:172) [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
 
 ## Expected Surface
 
