@@ -137,9 +137,15 @@ retention has ended, which it deletes, with states for the step-up and the outag
 `administer-categories`: the seven categories, their definitions, the diff, the compatibility and the preview of a draft, the
 copy and the activation of a category, with states for each refusal), `config-admin` (the right `administer-configuration`: the
 configuration with its six commits, and a state for each outcome of the save and for each kind of head) and `new-installation`
-(the empty installation, whose first save writes the configuration); the directory and the catalogs: `workshop`,
-`read-only`, `catalog-admin` and `empty` answer the five catalogs (`team`, `role`, `service`, `system`, `external`)
-with their schemas and entries, the effective protection needs of a service (with one cycle) and the person directory;
+(the empty installation, whose first save writes the configuration); the directory and the catalogs: every profile
+that answers a catalog list answers the declared catalogs (`GET /api/v1/catalogs`, eight in declared order);
+`workshop`, `read-only` and `catalog-admin` answer all eight with their schemas and their entries with display
+descriptors: the five of the directory (`team`, `role`, `service`, `system`, `external`), the tag catalog `company`
+(applies to persons, one each), the catalog `data-class` that the data classes of a service refer to, and the read-only
+catalog `notification-channel` that the incident reports tailor, whose writes `catalog-admin` refuses with
+`409 READ_ONLY`; `empty` answers the five catalogs of the directory with plain names, the shape before the library
+delivers the descriptor; `workshop`, `read-only` and `catalog-admin` answer the effective protection needs of a service
+(with one cycle), and the four answer the person directory;
 `read-only` refuses every catalog and directory write with `403 FORBIDDEN` (no right `administer-catalogs`);
 `workshop` refuses the administrative writes (the catalog writes, the Backstage import, `POST /api/v1/directory/persons`
 and `POST /api/v1/directory/erasures`) the same way and accepts the own-entry save and confirmation, which no right
