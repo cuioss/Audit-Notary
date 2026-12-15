@@ -285,6 +285,7 @@ export const SHELL_VIEWS = [
     'catalog-admin',
     '/catalogs/notification-channel',
     'catalogs-view',
+    'entry-reporting-portal',
   ],
   [
     'catalogs.catalog of tags',
@@ -292,6 +293,7 @@ export const SHELL_VIEWS = [
     'catalog-admin',
     '/catalogs/company',
     'catalogs-view',
+    'entry-google',
   ],
   ['catalogs.new', 'catalogs.new', 'catalog-admin', '/catalogs/service/new', 'catalogs-view'],
   [
@@ -300,6 +302,7 @@ export const SHELL_VIEWS = [
     'catalog-admin',
     '/catalogs/notification-channel/new',
     'catalogs-view',
+    'entry-no-right',
   ],
   [
     'catalogs.entry',
@@ -328,6 +331,7 @@ export const SHELL_VIEWS = [
     'catalog-admin',
     '/catalogs/notification-channel/reporting-portal',
     'catalogs-view',
+    'entry-sheet',
   ],
   [
     'catalogs.entry of a tag catalog',
@@ -335,6 +339,7 @@ export const SHELL_VIEWS = [
     'catalog-admin',
     '/catalogs/company/gip',
     'catalogs-view',
+    'entry-sheet',
   ],
   ['catalogs.import', 'catalogs.import', 'catalog-admin', '/directory/import', 'import-view'],
   ['catalogs.persons', 'catalogs.persons', 'catalog-admin', '/directory/persons', 'persons-view'],

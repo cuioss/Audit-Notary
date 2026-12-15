@@ -45,21 +45,31 @@ let pending: Promise<DeclaredCatalogs> | null = null;
 let generation = 0;
 
 /**
+ * @param answer what `GET /api/v1/catalogs` answered: the client hands an empty or unparseable body on as `null`
+ * @returns the list read, or the failed state for an answer that is no object holding a `catalogs` array
+ */
+function declaredFrom(answer: unknown): DeclaredCatalogs {
+  return isObject(answer) && Array.isArray(answer.catalogs)
+    ? { state: 'read', catalogs: answer.catalogs as DeclaredCatalog[] }
+    : { state: 'failed', error: new Error('GET /api/v1/catalogs answered no list of catalogs') };
+}
+
+/**
  * Reads the declared catalogs once per session (`GET /api/v1/catalogs`). A list that was read is kept and not asked
- * again; a read that failed is kept as failed until the next call, which asks again (*Try again*).
+ * again; a read that failed, or answered no list, is kept as failed until the next call, which asks again
+ * (*Try again*).
  *
  * @param client the client, {@link apiClient} by default
- * @returns what the store holds after the read
+ * @returns what the store holds after the read; the promise never rejects
  */
 export function loadDeclaredCatalogs(client: ApiClient = apiClient): Promise<DeclaredCatalogs> {
   const current = get(declared);
   if (current.state === 'read') return Promise.resolve(current);
   if (pending) return pending;
   const started = generation;
-  const read = client.listCatalogs().then(
-    (answer): DeclaredCatalogs => ({ state: 'read', catalogs: answer.catalogs }),
-    (error: unknown): DeclaredCatalogs => ({ state: 'failed', error }),
-  );
+  const read = client
+    .listCatalogs()
+    .then(declaredFrom, (error: unknown): DeclaredCatalogs => ({ state: 'failed', error }));
   pending = read.then((result) => {
     if (started !== generation) return get(declared);
     pending = null;

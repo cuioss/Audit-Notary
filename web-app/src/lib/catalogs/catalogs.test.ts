@@ -156,6 +156,40 @@ describe('the declared catalogs', () => {
     expect(isCatalog('team')).toBe(true);
   });
 
+  it('fail closed on an answer that holds no list, and ask again on the next load', async () => {
+    // The client hands an empty or unparseable body on as `null`.
+    const empty = listing(null as unknown as DeclaredCatalogList);
+
+    const failed = await loadDeclaredCatalogs(empty);
+
+    expect(failed.state).toBe('failed');
+    expect(get(declaredCatalogs).state).toBe('failed');
+    expect(isCatalog('team')).toBe(false);
+
+    vi.restoreAllMocks();
+    const read = await loadDeclaredCatalogs(listing({ catalogs: [declared('team')] }));
+
+    expect(read.state).toBe('read');
+    expect(isCatalog('team')).toBe(true);
+  });
+
+  it('fail closed on an answer without a list of catalogs', async () => {
+    const withoutList = listing({ items: [] } as unknown as DeclaredCatalogList);
+    const notAList = listing({ catalogs: 'team' } as unknown as DeclaredCatalogList);
+
+    expect((await loadDeclaredCatalogs(withoutList)).state).toBe('failed');
+    vi.restoreAllMocks();
+    expect((await loadDeclaredCatalogs(notAList)).state).toBe('failed');
+    expect(isCatalog('team')).toBe(false);
+  });
+
+  it('read an empty list as a list that names no catalog', async () => {
+    const result = await loadDeclaredCatalogs(listing({ catalogs: [] }));
+
+    expect(result).toEqual({ state: 'read', catalogs: [] });
+    expect(isCatalog('team')).toBe(false);
+  });
+
   it('drop the answer of a read that was under way when they were forgotten', async () => {
     let settle: (list: DeclaredCatalogList) => void = () => {};
     const client = new ApiClient(vi.fn());

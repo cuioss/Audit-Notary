@@ -1030,6 +1030,11 @@ with its descriptor (name and description in English and German, icon, colour). 
 and it is tailored in the configuration of `incident-reports` (`tailoredIn`). The web app holds no list of its own, so a
 profile without this route names no catalog.
 
+In `first-login` the list is answered only after the registration: `GET /api/v1/catalogs` is not among the requests the
+engine answers during the first login (`FIRST_LOGIN_ALLOWED` in `MockEngine`), so before it the gate answers
+`403 FIRST_LOGIN_REQUIRED`. The welcome form does not need the list; it reads `GET /api/v1/catalogs/team` and
+`GET /api/v1/catalogs/role` directly, which the gate lets through.
+
 *The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all eight: the lists, the schemas
 and the entry reads, the person directory and the own entry. The lists are the same set in the three profiles. Every list
 is in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and per entry `name` in English and German,

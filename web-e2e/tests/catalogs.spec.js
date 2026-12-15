@@ -36,6 +36,7 @@ const RETIRED_ENTRY = {
   service: 'ledger',
   system: 'legacy-erp',
   external: 'old-sms-gateway',
+  'data-class': 'financial',
 };
 
 // Room for the catalogs, the entries and the sheet side by side (the sheet asks for 780 px); the narrower window has

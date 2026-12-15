@@ -6970,9 +6970,11 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
 
 . *The catalogs are those of `GET /api/v1/catalogs`* (PROVISIONAL, <<_declared_catalogs>>), in their declared order, so a
   sixth declared catalog appears in the first column of the lens without a change of the web app. The web app holds no
-  list of catalogs of its own: it reads the declared list once per session, and an address, a reference link or a
-  picker names a catalog only when that list holds it. A list that cannot be read names no catalog, and the lens shows
-  the failure with *Try again*. The names and descriptions of the catalogs are the descriptors' (in the user's
+  list of catalogs of its own: it reads the declared list once per session, and an address or a reference link names a
+  catalog only when that list holds it. A picker reads the entries of the catalogs its field names directly
+  (`GET /api/v1/catalogs/{catalog}`): a field of one catalog does not wait for the declared list, and a field of several
+  catalogs takes the names of its groups from the declared list, by the catalog's id until that list is read. A list
+  that cannot be read names no catalog, and the lens shows the failure with *Try again*. The names and descriptions of the catalogs are the descriptors' (in the user's
   language), not texts of the message catalogue. A read-only catalog is read in the lens, and its writes answer
   `409 READ_ONLY` with `tailoredIn`.
 
