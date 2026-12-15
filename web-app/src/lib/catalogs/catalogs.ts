@@ -225,23 +225,25 @@ export function refAddress(ref: string, catalogs: DeclaredCatalogs = get(declare
 }
 
 /**
- * The name a reference goes by in a sentence: the name of the entry when the service's own reads know it, else the id.
+ * The name a reference goes by in a sentence: the name of the entry in the user's language when the service's own reads
+ * know it, else the id.
  *
  * @param ref a reference, `<catalog>:<id>`
  * @param own the reference of the service being read, and its name
  * @param effective what the service's dependencies come to
+ * @param locale the user's language
  * @returns the name
  */
 export function nameOfRef(
   ref: string,
-  own: { ref: string; name: string },
+  own: { ref: string; name: string | LocalText },
   effective: EffectiveNeeds | null,
+  locale: string,
 ): string {
-  if (ref === own.ref) return own.name;
-  return (
-    effective?.dependencies.find((entry) => entry.ref === ref)?.name ??
-    ref.slice(ref.indexOf(':') + 1)
-  );
+  const id = ref.slice(ref.indexOf(':') + 1);
+  if (ref === own.ref) return entryName(own.name, locale, id);
+  const dependency = effective?.dependencies.find((entry) => entry.ref === ref);
+  return dependency ? entryName(dependency.name, locale, id) : id;
 }
 
 /**

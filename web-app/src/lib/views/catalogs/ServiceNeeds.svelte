@@ -9,8 +9,8 @@
     type EffectiveNeeds,
     type ProtectionNeeds,
   } from '../../api/types';
-  import { nameOfRef, refAddress } from '../../catalogs/catalogs';
-  import { t } from '../../i18n';
+  import { entryName, nameOfRef, refAddress } from '../../catalogs/catalogs';
+  import { currentLocale, t } from '../../i18n';
 
   /**
    * What a service's protection needs come to once its dependencies are read (UC-CAT-3, AUN-DIR-5): the needs stored on
@@ -30,8 +30,18 @@
   let { entry, effective, stored }: Props = $props();
 
   let own = $derived({ ref: `service:${entry.id}`, name: entry.name });
-  /** The names of the dependencies by reference, built once per reading, not searched for every row. */
-  let names = $derived(new Map(effective.dependencies.map((item) => [item.ref, item.name])));
+  /**
+   * The names of the dependencies by reference in the user's language, built once per reading, not searched for every
+   * row.
+   */
+  let names = $derived(
+    new Map(
+      effective.dependencies.map((item) => [
+        item.ref,
+        entryName(item.name, $currentLocale, item.ref.slice(item.ref.indexOf(':') + 1)),
+      ]),
+    ),
+  );
 
   /**
    * @param ref a reference
@@ -39,7 +49,7 @@
    */
   function who(ref: string): string {
     if (ref === own.ref) return $t('catalogs.needs.itself');
-    return names.get(ref) ?? nameOfRef(ref, own, effective);
+    return names.get(ref) ?? nameOfRef(ref, own, effective, $currentLocale);
   }
 
   /**
@@ -124,9 +134,9 @@
           <th scope="row" style:--depth={dependency.depth - 1}>
             <span class="needs__name">
               {#if refAddress(dependency.ref)}
-                <Link href={refAddress(dependency.ref) ?? ''}>{dependency.name}</Link>
+                <Link href={refAddress(dependency.ref) ?? ''}>{names.get(dependency.ref)}</Link>
               {:else}
-                {dependency.name}
+                {names.get(dependency.ref)}
               {/if}
             </span>
           </th>

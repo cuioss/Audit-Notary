@@ -134,7 +134,8 @@
   let name = $derived(entry ? entryName(entry.name, $currentLocale, entry.id) : '');
   let shownSchema = $derived(formSchema(schema, !isNew));
   let effective = $derived(entry?.effective ?? null);
-  let own = $derived({ ref: `${catalog}:${id}`, name });
+  /** The entry as the names of its dependencies go: its own name as the server holds it, read in the user's language. */
+  let own = $derived({ ref: `${catalog}:${id}`, name: entry?.name ?? id });
 
   /** The entry as the server held it when a change by someone else arrived while the person had changes of their own. */
   let held: CatalogEntryRead | null = null;
@@ -328,7 +329,7 @@
   let cycle = $derived(
     effective?.cycle
       ? formatList(
-          effective.cycle.map((ref) => nameOfRef(ref, own, effective)),
+          effective.cycle.map((ref) => nameOfRef(ref, own, effective, $currentLocale)),
           $currentLocale,
         )
       : null,

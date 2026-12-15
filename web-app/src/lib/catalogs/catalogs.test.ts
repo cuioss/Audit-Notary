@@ -289,10 +289,22 @@ describe('the addresses', () => {
     const effective = {
       dependencies: [{ ref: 'service:b', name: 'Beta' }],
     } as unknown as EffectiveNeeds;
-    expect(nameOfRef('service:a', own, effective)).toBe('Alpha');
-    expect(nameOfRef('service:b', own, effective)).toBe('Beta');
-    expect(nameOfRef('service:c', own, effective)).toBe('c');
-    expect(nameOfRef('service:c', own, null)).toBe('c');
+    expect(nameOfRef('service:a', own, effective, 'en')).toBe('Alpha');
+    expect(nameOfRef('service:b', own, effective, 'en')).toBe('Beta');
+    expect(nameOfRef('service:c', own, effective, 'en')).toBe('c');
+    expect(nameOfRef('service:c', own, null, 'en')).toBe('c');
+  });
+
+  it('name a reference in the language of the user, the service itself and a dependency alike', () => {
+    const own = { ref: 'service:a', name: { en: 'Payments', de: 'Zahlungsverkehr' } };
+    const effective = {
+      dependencies: [
+        { ref: 'service:b', name: { en: 'Customer database', de: 'Kundendatenbank' } },
+      ],
+    } as unknown as EffectiveNeeds;
+    expect(nameOfRef('service:a', own, effective, 'de')).toBe('Zahlungsverkehr');
+    expect(nameOfRef('service:b', own, effective, 'de')).toBe('Kundendatenbank');
+    expect(nameOfRef('service:b', own, effective, 'en')).toBe('Customer database');
   });
 });
 

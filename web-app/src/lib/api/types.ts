@@ -239,7 +239,8 @@ export type ProtectionNeeds = Record<ProtectionDimension, ProtectionLevel>;
 export interface Dependency {
   /** The reference, `<catalog>:<id>`. */
   ref: string;
-  name: string;
+  /** The name of the entry: a plain text or a text per language, read through `entryName`. */
+  name: string | LocalText;
   /** How many steps from the service: 1 is a direct dependency. */
   depth: number;
   /** The reference it was first reached from. */
@@ -272,7 +273,8 @@ export interface CatalogHistoryLine {
 export interface CatalogEntryRead {
   catalog: string;
   id: string;
-  name: string;
+  /** The name of the entry: a plain text or a text per language, read through `entryName`. */
+  name: string | LocalText;
   retired: boolean;
   /** The entry as the schema of its catalog holds it. */
   value: JsonObject;

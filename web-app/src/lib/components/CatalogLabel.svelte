@@ -37,6 +37,11 @@
     marks?: boolean;
     /** Sets the name in the weight of a row's title. */
     strong?: boolean;
+    /**
+     * Draws only the icon and the swatch, where the name already stands beside them (the held entry of a picker): no
+     * name, no tooltip, no mark, and hidden from assistive technology, which reads the name where it stands.
+     */
+    glyphsOnly?: boolean;
     /** A test id. */
     testId?: string;
   }
@@ -51,6 +56,7 @@
     tooltip = true,
     marks = false,
     strong = false,
+    glyphsOnly = false,
     testId,
   }: Props = $props();
 
@@ -82,25 +88,34 @@
   </span>
 {/snippet}
 
-<span class="label" data-testid={testId}>
-  {#if about}
-    <Tooltip text={about} followFocus testId={testId ? `${testId}-about` : undefined}>
-      {#snippet children(describedBy)}
-        {@render label(describedBy)}
-      {/snippet}
-    </Tooltip>
-  {:else}
-    {@render label(undefined)}
+{#if glyphsOnly}
+  {#if glyph || swatch}
+    <span class="label__name" aria-hidden="true" data-testid={testId}>
+      {#if glyph}<Icon name={glyph} size={16} />{/if}
+      {#if swatch}<span class="label__swatch" style:--label-swatch={swatch}></span>{/if}
+    </span>
   {/if}
-  {#if notes.length > 0}
-    <span class="label__note" data-testid={testId ? `${testId}-marks` : undefined}
-      >{formatList(notes, $currentLocale)}</span
-    >
-  {/if}
-  {#if retired}
-    <StatusLabel tone="neutral" label={$t('form.mark.retired')} />
-  {/if}
-</span>
+{:else}
+  <span class="label" data-testid={testId}>
+    {#if about}
+      <Tooltip text={about} followFocus testId={testId ? `${testId}-about` : undefined}>
+        {#snippet children(describedBy)}
+          {@render label(describedBy)}
+        {/snippet}
+      </Tooltip>
+    {:else}
+      {@render label(undefined)}
+    {/if}
+    {#if notes.length > 0}
+      <span class="label__note" data-testid={testId ? `${testId}-marks` : undefined}
+        >{formatList(notes, $currentLocale)}</span
+      >
+    {/if}
+    {#if retired}
+      <StatusLabel tone="neutral" label={$t('form.mark.retired')} />
+    {/if}
+  </span>
+{/if}
 
 <style>
   .label {
