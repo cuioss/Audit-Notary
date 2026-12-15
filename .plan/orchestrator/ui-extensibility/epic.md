@@ -741,63 +741,11 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - 2026-12-14 — **The library's keyword name: a finding to running PLAN-05 (operator word "1" at `handle-open`).** Read at `origin/main` of `git-document-repository`: its PLAN-18, PLAN-22 and PLAN-03 are archived; PLAN-19 (R2 to R5), PLAN-20 (R1), PLAN-23 and PLAN-24 (R6, R7) are staged, so the Watches on the library's contract and on R6 and R7 stay armed and the REST rows stay `PROVISIONAL`. The library's epic records that PLAN-20 asks its owner for the keyword name and that the reply to this epic was not sent; this epic writes `x-catalog` (`choices-and-catalogs.adoc:30,130,282`). PLAN-05's spec carries no step for the re-check the Watch asked for at its outline, so a mailbox finding went to `plan-05-declared-catalogs` (`inbox/to/plan-05-declared-catalogs/ui-extensibility-001.md`): keep `x-catalog` as the working name, mark the places that depend on the answer, and name the open point in the landing. Bookkeeping found on the way: the three running rows had no `plan_marshall_plan_id`, so the first write routed to the epic queue (`target_not_in_queue`); the ids `plan-03-content-structure-concept`, `plan-05-declared-catalogs` and `plan-20-leftovers` are stamped and the stray queued copy is archived.
 - 2026-12-15 — **The validation of `content-language`: a finding to running PLAN-03 (operator word "1" at `handle-open`).** Re-read at `c667312`: `configuration.adoc:277-278` says the rule is not built, the only guard is the static enum `["en", "de"]` (`rest-api.adoc:6122-6126`), and no staged or running spec names the rule. The owner, the configuration-format implementation plan, is cut by PLAN-03 and is not staged. Delivered to `inbox/to/plan-03-content-structure-concept/ui-extensibility-001.md` (target running): the refusal of a configured language that no model version supports is a named line of the "Implementation order" section, with the two pages that say "not built yet" as the pages that plan updates. Whether the static enum stays is left to the concept and named in the finding as not decided here. Follow-up named: PLAN-03's landing must show the line; the orchestrator stages the implementation plans from it. The no-variant fallback (confirmed 2026-12-14) is a separate rule and is not merged with this one.
 - 2026-12-15 — **The cause of `sonar_open_new_issues=n/a`, and the lane of `sonar-roundtrip` set to `standard` (operator word: "fix the marshall.json now. It is configured and should be run on standard").** Read: `.plan/marshal.json` had `default:sonar-roundtrip` at `lane: full`; the `standard` posture drops every `full`-tier element (`manage-execution-manifest/SKILL.md`, lane section), and almost every plan ran `standard` (`metadata.execution_profile` of the archived plans; PLAN-09 ran `full` and measured 0). PLAN-14's `execution.toon` lists 14 candidate steps and keeps 13, without `sonar-roundtrip`. The project does analyse with Sonar (`sonar.enabled: true`, `cuioss_Audit-Notary` in `project.yml`). Done: chore PR #167 (branch `chore/sonar-lane-standard`, one value changed, `3f17de1`), checks green except the external `license/cla`, not merged (the merge is the operator's). A second cause stays: `runbook_lane resolve` reads Sonar as `not_configured` because `marshal.json` has no `credentials_config.workflow-integration-sonar` block; it is carried in the Open Defect as plan-marshall's. Follow-up named: after #167 merges the next plan on `standard` must list `sonar-roundtrip` in its kept steps; if its landing still reads `n/a`, the `credentials_config` cause is the remaining one.
+- 2026-12-15 — **#167 landed; the Open Defect "PLAN-04's landing facts incomplete" closed to a pointer (operator words "land the changes (167)" and "7: 1" at `handle-open`).** #167 went through `ci pr merge-queue` and settled `merged` as `39dad0d` (70 s; `review-gate` 0 threads, 0 findings, `merge_allowed: true`; the external `license/cla` was still pending and did not hold the queue). The remaining gap, the review-body counts `emit-landing` never sources, is accepted by the owner: the producer is plan-marshall's, the lesson `2026-12-11-12-001` is filed (`lessons-routing-116`), and the orchestrator re-reads the provider with `review-gate` at every landing, so no fact is lost. The entry is a digest with `history.md:1213-1265`. Follow-up named: the first landing after #167 on a `standard` plan should carry a measured `sonar_open_new_issues`; the analysis of that landing checks it and names the `credentials_config` cause if it still reads `n/a`.
 
 ## Open Defects
 
-- **PLAN-04's landing facts incomplete** (inbox `combobox-person-picker-007.md`, `landing-check` `complete: false`,
-  `missing_keys`: `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled`, each
-  `unknown`; the lane says no finalize step records them yet). The landing was reconciled as far as its facts go. The
-  provider re-read (`review-gate` on #133) gives 0 unresolved threads and 0 review-body findings; the handled count is
-  not re-verified (the progress file is not readable from here), and `sonar_open_new_issues` is `n/a` (Sonar was not
-  composed into the manifest). Same producer gap as PLAN-10's, merged below. Close when the landing producer emits the
-  facts (a plan-marshall concern, not this epic's work) or when the owner accepts the gap. (landings/PLAN-04.md)
-  **Recurred 2026-12-11** at PLAN-13's landing (`plan-13-user-name-links-profile-016.md`): `review_body_findings_total`
-  and `review_body_findings_handled` `unknown` again (its thread count and Sonar count were measured, `0` and `0`; my
-  re-read of Sonar is `undecidable` on a merged PR). Third landing in a row. (landings/PLAN-13.md)
-  **Recurred 2026-12-11** at PLAN-09's landing (`plan-09-risk-draft-for-every-origin-010.md`, `landing-check`
-  `complete: false`, `missing_keys`: `review_body_findings_total` and `review_body_findings_handled`, both `unknown`;
-  the thread count `0` and the Sonar count `0` were measured). Provider re-read: `review-gate` on #141 gives 0 threads, 0
-  and 0 review-body findings, and the Sonar read at PR 141 gives 0 open issues with the quality gate `OK`. Fourth landing
-  in a row. (landings/PLAN-09.md)
-  **Recurred 2026-12-11** at PLAN-15's landing (`plan-15-code-structure-and-names-009.md`, `landing-check` `complete:
-  false`, `missing_keys`: `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled`, all
-  `unknown`; the lane says "no finalize step records them yet" and that the merge went through the plan's own pre-merge
-  gate, not the runbook lane's `review-gate`). Fifth landing in a row, and the first where the provider's reading differs
-  from "nothing": `review-gate` on #135 reads 3 review-body findings, 0 handled. (landings/PLAN-15.md)
-  **Recurred 2026-12-12** at PLAN-11's landing (`plan-11-tooltips-and-guidance-021.md`, `landing-check` `complete:
-  false`, `missing_keys`: `effort`, `unresolved_review_threads`, `review_body_findings_total`,
-  `review_body_findings_handled`; the first three review keys `unknown` again, and `effort` `unknown` because the plan's
-  status carries no effort stamp). Sixth landing in a row. Provider re-read: `review-gate` on #143 gives 0 unresolved
-  threads, 0 review-body findings, `merge_allowed: true`; the handled count is not re-verified. (landings/PLAN-11.md)
-  **Recurred 2026-12-13** at PLAN-18's landing (`plan-18-repository-topology-004.md`, `landing-check` `complete: false`,
-  `missing_keys`: `review_body_findings_total`, `review_body_findings_handled`, both `unknown`; `sonar_open_new_issues`
-  `n/a` because `sonar-roundtrip` is not in the plan's manifest). Seventh landing in a row, and the second where the
-  provider reads more than the lane did: `review-gate` on #149 gives 0 unresolved threads and **1 review-body finding, 0
-  handled** (coderabbit, `additional-1`; text not read). (landings/PLAN-18.md) **Carried over 2026-12-13** from the
-  closed epic `quality-improvements` (inbox `quality-improvements-001.md`, verbatim in the archived message): the same
-  gap in its PLAN-12, PLAN-20, PLAN-21, PLAN-22 and PLAN-23 landings (the two review-body keys, or `total_tokens`,
-  `model` and `effort`, `unknown`; and `sonar_open_new_issues=n/a` where `runbook_lane resolve` reads `sonar
-  not_configured` for a project Sonar analyses, `cuioss_Audit-Notary`, with 0 issues and the gate OK measured); owner:
-  plan-marshall. **Recurred 2026-12-13** at PLAN-12's landing (`plan-12-keyboard-shortcuts-016.md`, `complete: false`,
-  `unresolved_review_threads`, `review_body_findings_total`, `review_body_findings_handled` `unknown`; `sonar_open_new_issues`
-  `0`): the eighth landing in a row; the provider reads 0 threads, 0 body findings, `merge_allowed: true` (landings/PLAN-12.md).
-  **Recurred 2026-12-14** at PLAN-02's landing (`plan-02-choices-and-tags-concept-014.md`, `complete: false`,
-  `review_body_findings_total`, `review_body_findings_handled` `unknown`; `sonar_open_new_issues` `n/a`): the ninth; here the
-  provider reads 1 body finding, 0 handled, `merge_allowed: false` (landings/PLAN-02.md), so the `unknown` hid a finding.
-  **Recurred 2026-12-14** at PLAN-14's landing (`plan-14-samm-model-in-german-018.md`, `complete: false`, `effort`,
-  `review_body_findings_total`, `review_body_findings_handled` `unknown`; `sonar_open_new_issues` `n/a`): the tenth; the provider
-  reads 0 unresolved threads, 0 body findings, `merge_allowed: true` (landings/PLAN-14.md).
-  **Merged here (PLAN-10's entry, inbox `asciidoc-preview-tables-018.md`):** its `landing-check` was `complete: false`
-  with `review_body_findings_total`, `review_body_findings_handled` and `sonar_open_new_issues` `unknown`; the lane said
-  no lifecycle step records them; the provider re-read gave 0 unresolved threads and 0 review-body findings and the
-  `sonar-build` check passed; a manual paste from that plan could still have added the Sonar count. (landings/PLAN-10.md)
-  **Decided 2026-12-11 (orchestrator, confidence 86 against threshold 70, `## Decisions` entry of that date):** one entry
-  for the one gap — `emit-landing.md:299-303` has the counts only as placeholders and states no source, while
-  `runbook_lane.py:4910-4911` computes all three in the `review-gate` verdict. The follow-up is the plan-marshall lesson
-  `2026-12-11-12-001` (filed; no plan staged). The entry stays open until plan-marshall sources the counts at emit time
-  or the owner accepts the gap.
-  **Cause of the `sonar_open_new_issues` `n/a` found 2026-12-15:** the lane of `sonar-roundtrip` was `full` and the `standard` posture dropped it; set to `standard` by PR #167 (Decisions, "The cause of `sonar_open_new_issues=n/a`"). The review-body counts and the `credentials_config` reading of `runbook_lane resolve` stay with plan-marshall.
-  - [keep: open_item — one producer gap across PLAN-04, PLAN-10 and PLAN-13; open until it is fixed or accepted; the Sonar half is armed until a plan landed after #167 measures the count]
+> ↪ Archived to history.md § "Open Defects" (`history.md:1213-1265`) — PLAN-04's landing facts incomplete, closed 2026-12-15 (operator word "1" at `handle-open`): ten landings read `complete: false` because `emit-landing` never sources the review-body counts (plan-marshall lesson `2026-12-11-12-001`, `lessons-routing-116`; accepted); the `sonar_open_new_issues` `n/a` was this repo's `lane: full` on `sonar-roundtrip`, set to `standard` by #167 (`39dad0d`); the `credentials_config` reading of `runbook_lane resolve` stays with plan-marshall.
 - **`corpus dependencies` reads seven specs as unreadable** (found 2026-12-11 at PLAN-09's emit): PLAN-03, -05, -06,
   -07, -08, -17 and -19 answer `dependency declaration unreadable` and are sequenced as `indeterminate`, although their
   `- Depends on:` bullets are well formed. The seven are exactly the seven whose `## Claim Labels` hold a verdict
