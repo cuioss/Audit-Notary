@@ -245,20 +245,6 @@ tailoring it recorded; an assessment taken with the new version follows that ver
 
 * *A tailoring per scope*, for a team that needs fewer parts than the installation.
 
-=== Provisional for the Owner
-
-Three consequences of the scores are decided provisionally and recorded with their numbers in the register (see
-<<_open_questions>> below and the
-xref:../specification/category-samm.adoc#_open_questions[Open Questions of the specification]):
-
-* *The targets of a left-out security practice.* The scope's `targets.yaml` keeps the entry; while the practice is left
-  out, its target counts 0 and is neither shown nor asked.
-
-* *The gap list.* A left-out security practice has no gap, since 0 is not below 0.
-
-* *The ISMS bridge.* No risk is offered for a left-out security practice; a risk already created from an earlier gap
-  keeps its `origin`.
-
 === Implementation Order
 
 The orchestrator cuts the implementation plans from this section after the owner's review, each with at most 100 files
