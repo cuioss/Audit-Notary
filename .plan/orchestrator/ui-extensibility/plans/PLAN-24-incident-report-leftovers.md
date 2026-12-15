@@ -11,8 +11,8 @@ workstream: WS-08
 ## Objective
 
 PLAN-19 (#173, merged as `c3741ff0`) generates the incident report in the content language. Its three-layer read
-(landings/PLAN-19.md) found no functional defect and five places where a document, the design skill or the mock does not
-yet agree with what the plan built. This plan closes them. It changes no decision: the content language (decision (t)),
+(landings/PLAN-19.md) found no functional defect, five places where a document, the design skill or the mock does not
+yet agree with what the plan built, and a verification the lane named and did not do. This plan closes them. It changes no decision: the content language (decision (t)),
 the recorded language of a report (decision (af)) and the 9 German reports the operator chose at the outline stay as
 they are.
 
@@ -56,12 +56,16 @@ they are.
    - Persona: implementer
    - Verify-first: the plan reads how `RiskDraft` learns the language of the state and states it; if the state does not
      reach the handler, the plan says what it needs and stops at the owner's word rather than widening the scenario engine.
+4. The verification PLAN-19 left open: the preview in both content languages, its screenshot critique and the base-fails run
+   - Skills: pm-dev-frontend:jest-testing, pm-dev-frontend:javascript
+   - Persona: module-tester
 
 ## Standing Constraints
 
-- No dependency. At most 100 files in the pull request (the plan changes about 9). Builds through the registered build
+- No dependency. At most 100 files in the pull request (the plan changes about 12). Builds through the registered build
   server. The pages state the current design only: no sentence about how a rule changed.
-- **Design skill first** applies to a `.svelte` edit; this plan edits none.
+- **Design skill first** (`/audit-notary-design`) before any `.svelte` edit; deliverable 4 may edit `ReportPreview.svelte` or
+  `AsciiDocView.svelte` when its screenshot critique finds a defect, and a fix goes through the skill's rules and checklist.
 - Every statement about a law, a standard or an authority's form cites the page it was read at.
 - A row of `rest-api.adoc` changes BEFORE the mock that uses it.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on, and the merge condition is the one
@@ -81,7 +85,7 @@ they are.
 - `IncidentReportLanguagesTest` fails when a base route's `requires` is changed and its German route is not, and when a base
   report has no twin that the test does not name; the web-mock tests pass at the head.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed files.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; The incident report preview is captured against the scenario mock with the content language English and with German, in each of the two interface languages, at the widths the design skill's checklist names, and the screenshots are in the pull request. The screenshot critique of the design skill (`/audit-notary-design`) is run on those captures, its findings are fixed or named in the pull request, and the interface note of a section that cannot be rendered is captured with an English interface over a German report and carries the interface's `lang`. The language tests of the preview (the four cases over the sections and the note case in `sheet.test.ts`) are run once against the sources of the commit before #173 (`c39b7c6d`) in a throwaway worktree and fail there, and run at the plan's head and pass; both results are in the pull request, and the worktree is not committed.
 
 ## Claim Labels
 
@@ -114,6 +118,9 @@ they are.
 - OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/runtime/RiskDraftTest.java`
 - OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentReportLanguagesTest.java`
 - OBSERVED: `web-mock/README.adoc`
+- OBSERVED: `web-app/src/lib/views/incidents/ReportPreview.svelte`
+- OBSERVED: `web-app/src/lib/forms/AsciiDocView.svelte`
+- OBSERVED: `web-app/src/lib/views/incidents/sheet.test.ts`
 
 ## Dependencies and Sequencing
 
