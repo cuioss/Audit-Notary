@@ -2734,3 +2734,20 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
   - [keep: open_item — owner checks; armed until the owner has read the four points]
 
 <!-- end-condense-generation: 3 -->
+
+## AGENTS.md rule 6 and the review policy (closed defect, PLAN-02 candidate -013)
+
+Settled 2026-12-15: the operator's chore pull request #174 (merge commit `b56308e`) relaxed rule 6 of `AGENTS.md` to one `coderabbit` review of the pull request with no unresolved thread; `re_review_on_branch_cleanup` is `false` in `.plan/marshal.json`. The entry below is the defect as it stood in `epic.md` `## Open Defects`, verbatim.
+
+- **The review policy and `AGENTS.md` rule 6 disagree** (PLAN-02's lane, candidate `-013`, 2026-12-14): rule 6 says the plan hands
+  the pull request over only when `coderabbit` has reviewed THE HEAD THAT IS MERGED and "an earlier reviewed head is no exemption";
+  the operator told PLAN-02's run twice that one `coderabbit` review on record is enough, and the manifest still carried
+  `re_review_on_branch_cleanup: true`, `re_review_on_timeout: ask`, `re_review_await_timeout_seconds: 600`, so the run waited for a
+  review it did not need. PLAN-18 (#149) and PLAN-02 (#154) merged with an unreviewed final head on the operator's ruling; PLAN-12's
+  lane reports a review of its merged head. A decision for the owner: relax rule 6 and the re-review settings (one review of the pull request
+  suffices), or keep rule 6 and record the operator's override as an exception. The orchestrator changes neither `AGENTS.md` nor
+  `.plan/marshal.json`.
+  **Recurred 2026-12-15** at PLAN-03's landing (#164, `0b9abf43`): CodeRabbit's only formal review covers `09fbafa0`; its check on `f6a9730` and the rebased head `ff6aee4` was neutral (hourly quota); the operator decided "merge / finalize" with that known and the done-rule `review_complete_after_handling` counted the earlier review (held lesson `plan-03-content-structure-concept-006`, folded here).
+  **Recurred 2026-12-15** at PLAN-05's landing (#166, `4e04703`): CodeRabbit reviewed the heads `c3d402d` and `9d0f068` and never the merged head `f9691a6` (its hourly review quota was spent); the operator selected "Merge anyway (record reason)" and the merge ran under a `barrier-ask-override` for the gap class `review-barrier-gap`. Held lesson `plan-05-declared-catalogs-010` (batch all fixes of one review into one push) is folded here; the refusal of a chat instruction by the override is designed behaviour, not a defect. (landings/PLAN-05.md)
+  - [decided: handle-open 2026-12-14, the operator chose proposal 1 — rule 6 is relaxed to "at least one `coderabbit` review on the pull request and no unresolved thread", and `re_review_on_branch_cleanup` goes to `false`. Follow-up named: a chore pull request of the operator that edits `AGENTS.md` rule 6 and `.plan/marshal.json` (`re_review_on_branch_cleanup`, and the knob `decision_confidence_threshold` 70 already edited there); the orchestrator edits neither. Until it merges, a plan-marshall run still waits per the manifest]
+  - [keep: open_item — armed until the operator's chore pull request has merged]
