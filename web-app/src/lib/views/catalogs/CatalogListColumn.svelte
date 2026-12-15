@@ -38,19 +38,12 @@
   };
 
   /**
-   * @param value what a tag catalog applies to
+   * @param texts the texts of a tag member by value
+   * @param value what a tag catalog applies to, or how many entries one holds
    * @returns its words
    */
-  function appliesTo(value: string): string {
-    return Object.hasOwn(APPLIES_TO, value) ? $t(APPLIES_TO[value]) : humanizeKey(value);
-  }
-
-  /**
-   * @param value how many entries one holds
-   * @returns its words
-   */
-  function cardinality(value: string): string {
-    return Object.hasOwn(CARDINALITY, value) ? $t(CARDINALITY[value]) : humanizeKey(value);
+  function words(texts: Record<string, string>, value: string): string {
+    return Object.hasOwn(texts, value) ? $t(texts[value]) : humanizeKey(value);
   }
 </script>
 
@@ -84,11 +77,11 @@
           <dl class="row__tag" data-testid="catalog-{catalog.id}-tag">
             <div>
               <dt>{$t('catalogs.tag.applies-to')}</dt>
-              <dd>{formatList(catalog.tag.appliesTo.map(appliesTo), $currentLocale)}</dd>
+              <dd>{formatList(catalog.tag.appliesTo.map((value) => words(APPLIES_TO, value)), $currentLocale)}</dd>
             </div>
             <div>
               <dt>{$t('catalogs.tag.cardinality')}</dt>
-              <dd>{cardinality(catalog.tag.cardinality)}</dd>
+              <dd>{words(CARDINALITY, catalog.tag.cardinality)}</dd>
             </div>
           </dl>
         {/if}
