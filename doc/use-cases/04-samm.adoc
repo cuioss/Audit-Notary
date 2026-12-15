@@ -38,6 +38,9 @@ Variations::
 * *Targets change later*: the roadmap is edited like any document; the gaps follow it
   (<<UC-SAMM-6>>).
 
+* *A tailored model* (<<UC-SAMM-8>>): only the security practices in use ask for a target; the target of a left-out
+  one stays in `targets.yaml` and counts 0.
+
 Outcome:: a scope with its targets exists and assessments can be started for it.
 Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2] (scope and subject),
 xref:../specification/category-samm.adoc#AUN-SAMM-6[AUN-SAMM-6] (targets),
@@ -123,7 +126,12 @@ Flow::
 ----
 
 Variations::
-* *No not-applicable answer*: the answer sets of the model contain none, so the scores stay comparable.
+* *No not-applicable answer*: the answer sets of the model contain none, so the scores stay comparable. A part the
+  organisation does not need is left out by tailoring (<<UC-SAMM-8>>), not by an answer.
+
+* *A tailored model* (<<UC-SAMM-8>>): the form asks only the security practices in use; a change of the tailoring
+  reaches an open assessment at once.
+
 * *No file upload*: evidence is a link, never a file.
 * *Evidence per practice*: evidence is kept per practice like the answers, so two assessors adding evidence to
   different practices do not conflict (<<change-evidence-per-practice>>).
@@ -167,6 +175,7 @@ Flow::
 Variations::
 * *A change after release*: a new assessment is started (<<UC-SAMM-2>>); a released one is never changed.
 * *Through an agent*: an agent may fill in answers and request the release (xref:02-documents.adoc#UC-DOC-8[UC-DOC-8]).
+* *A tailored model*: the release records the tailoring in force in the assessment's header (<<UC-SAMM-8>>).
 Outcome:: the assessment is released under the tag `assessments/<ulid>/v1`, and its scores are computed.
 Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4] (release once, then frozen),
 xref:../specification/category-samm.adoc#AUN-SAMM-3[AUN-SAMM-3] (`samm.submit`).
@@ -200,6 +209,10 @@ Flow::
 Variations::
 * *Different model versions* are refused with `MODEL_VERSIONS_DIFFER`; a comparison across model versions is
   deferred.
+
+* *A tailored model* (<<UC-SAMM-8>>): the maximum achievable stands beside the business function and overall scores;
+  assessments of different tailorings are compared with a notice naming the security practices whose tailoring
+  differs.
 
 Outcome:: the reader knows the maturity at each date and where it moved.
 Open points:: what the *Reports* lens shows besides SAMM trends; the comparison across model versions (deferred,
@@ -246,6 +259,10 @@ Flow::
   done
 ----
 
+Variations::
+* *A left-out security practice* (<<UC-SAMM-8>>) has no gap and offers no risk; a risk created from an earlier gap
+  keeps its reference.
+
 Outcome:: the gap is known, and where chosen it is a risk of the register that refers to the assessment.
 Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-6[AUN-SAMM-6] (gaps, create risk),
 xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (the reference).
@@ -288,6 +305,69 @@ flow of pinning: none yet.
 
 Design:: none yet; the web app only reads the pinned versions (`GET /api/v1/samm/models`), pinning stays
 configuration.
+
+[#UC-SAMM-8]
+== UC-SAMM-8: Tailor the SAMM Model
+
+Status:: `DRAFT`
+Actor:: a configuration administrator (`administer-configuration`), in SAMM's configuration view of the web app or in
+the module file `modules/samm.yaml`.
+
+Goal:: leave out the business functions and security practices of the pinned model the organisation does not need,
+or take one back in.
+
+Trigger:: the organisation decides that a part of SAMM does not apply to it, or applies again.
+Preconditions:: SAMM is switched on, so its module file lists every business function and security practice of each
+pinned model version; the user holds `administer-configuration`.
+
+Flow::
++
+[source,text]
+----
+  [U] tailoring.open           SAMM's configuration view: the business
+       │                       functions with their security practices,
+       │                       each with a switch
+       ▼
+  [U] tailoring.change         a part switched off or on again
+       ▼
+  ↳ UC-OPS-6                   validated, step-up where it is enabled,
+       │                       saved as a signed commit and applied
+       ▼
+  [S] tailoring.apply          open assessments ask and count only the
+       │                       parts in use; released ones keep theirs
+       ▼
+  done
+----
+
+Variations::
+* *Switching a part on again*: its marker is removed; an open assessment shows its questions with the answers kept
+  from before, and an unanswered one counts 0.
+
+* *A whole business function left out*: its three security practices are left out with it; it scores 0 and counts 0
+  in the overall average.
+
+* *The file edited directly*: a configuration administrator marks the entry `off: true` in `modules/samm.yaml` and
+  pushes a signed commit; a file that lacks an entry is refused, never read as off.
+
+* *An open assessment that follows*: the answers of a security practice left out stay in its file, hidden and counted
+  0, and come back when the practice is switched on again.
+
+* *A released assessment* keeps the tailoring it recorded at its release; the comparison and the trend name the
+  security practices whose tailoring differs.
+
+Outcome:: the tailoring is in force: the left-out parts are neither shown nor asked, count as not performed, and the
+views show the maximum achievable beside the business function and overall scores.
+
+Open points:: the targets, the gaps and the ISMS bridge of a left-out security practice are decided provisionally;
+tailoring a single stream or question and a tailoring per scope are deferred
+(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]).
+
+Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5] (scores, maximum achievable, the
+comparison), xref:../specification/category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8] (an open assessment follows, the record at
+the release), xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (the configuration change).
+
+Design:: xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring], which states the tailoring section of SAMM's
+configuration view in words; PLAN-17 draws it. None built.
 
 [#changes-to-the-specification]
 == Changes to the Specification

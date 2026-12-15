@@ -167,7 +167,8 @@ prefilled person entries, the erasure of a person, the tag catalogs, and the tag
 |`UC-SAMM`
 |xref:use-cases/04-samm.adoc[04-samm.adoc]
 |The core category: scopes and targets, starting an assessment, the workshop, the release, scores, comparison and
-trend, gaps that become risks, and the pinned SAMM model versions.
+trend, gaps that become risks, the pinned SAMM model versions, and the tailoring that leaves out business functions
+and security practices.
 
 |`UC-TM`
 |xref:use-cases/05-threat-models.adoc[05-threat-models.adoc]
@@ -232,8 +233,10 @@ tags (UC-DOC-10, UC-DOC-11) belong to the document use cases but come here, not 
 catalogs of UC-CAT-6; the tags on persons and on documents wait for the libraries' tags as well.
 
 |M4 SAMM
-|UC-SAMM-1 to UC-SAMM-5, UC-SAMM-7
-|The core of the application; the gaps that become risks wait for the register (M8).
+|UC-SAMM-1 to UC-SAMM-5, UC-SAMM-7, UC-SAMM-8
+|The core of the application; the gaps that become risks wait for the register (M8). The tailoring (UC-SAMM-8) comes
+with the module configuration it is saved in, SAMM's module file and its configuration view
+(xref:use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]; xref:concepts/configurable-content.adoc[Configurable Content]).
 
 |M5 Agents
 |UC-AGT-1, UC-AGT-2, and the MCP variations of UC-DOC
@@ -283,7 +286,9 @@ in the concept's _Open Questions_. This section lists every one of them; it hold
 
 * `UC-SAMM`: the schemas of `scope` and `assessment`, and how the SAMM model is pinned and updated
   (xref:use-cases/04-samm.adoc#UC-SAMM-2[UC-SAMM-2], xref:use-cases/04-samm.adoc#UC-SAMM-7[UC-SAMM-7];
-  xref:concepts/category-samm.adoc#_open_questions[SAMM, Open Questions]).
+  xref:concepts/category-samm.adoc#_open_questions[SAMM, Open Questions]); the targets, the gaps and the ISMS bridge of
+  a left-out security practice, decided provisionally (xref:use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8];
+  xref:concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]).
 
 * `UC-TM`: the format of a threat model, how it fits the library's layout, which recipes ship, and the deadline rule
   of the review (xref:use-cases/05-threat-models.adoc#UC-TM-1[UC-TM-1],
