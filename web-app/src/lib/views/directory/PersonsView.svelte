@@ -31,7 +31,7 @@
     PERSONS_ADDRESS,
     personStateKey,
   } from '../../directory/directory';
-  import { t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -93,8 +93,8 @@
   /** The heading of the table: the last place for the focus after an erasure, when no row and no search is left. */
   let tableHeading: HTMLElement | undefined = $state();
 
-  let teamNames = $derived(namesOf(teams));
-  let roleNames = $derived(namesOf(roles));
+  let teamNames = $derived(namesOf(teams, $currentLocale));
+  let roleNames = $derived(namesOf(roles, $currentLocale));
   let shown = $derived(list ? narrowPersons(list.persons, typed) : []);
   let known = $derived(new Set((list?.persons ?? []).filter(hasName).map((p) => nameKey(p.name))));
   /** A row counts when something was typed or picked in it. */

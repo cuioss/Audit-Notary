@@ -28,6 +28,7 @@ export const OUTCOMES = [
   'MANAGED_BY_SOURCE',
   'ID_TAKEN',
   'RETIRED',
+  'READ_ONLY',
   'SERVICE_RETIRED',
   'STAGE_NOT_COMPLETABLE',
   'STAGE_NOT_APPLICABLE',
@@ -159,6 +160,8 @@ export function errorMessageKey(error: unknown): string {
       return 'error.id-taken';
     case 'RETIRED':
       return 'error.retired';
+    case 'READ_ONLY':
+      return 'error.read-only';
     case 'SERVICE_RETIRED':
       return 'error.service-retired';
     case 'MANAGED_BY_SOURCE':
@@ -211,6 +214,17 @@ export function errorMessageKey(error: unknown): string {
     default:
       return 'error.unexpected';
   }
+}
+
+/**
+ * @param error the failure
+ * @returns the module whose configuration tailors the catalog of a `READ_ONLY` refusal (`details.tailoredIn`); `null`
+ * for another failure and for a catalog that no configuration tailors
+ */
+export function readOnlyTailoredIn(error: unknown): string | null {
+  if (!isApiError(error) || error.outcome !== 'READ_ONLY') return null;
+  const tailoredIn = error.details.tailoredIn;
+  return typeof tailoredIn === 'string' && tailoredIn !== '' ? tailoredIn : null;
 }
 
 /**

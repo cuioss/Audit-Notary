@@ -269,29 +269,30 @@ xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], so it never reaches the endpoint); `GI
 
 |`GET /api/v1/catalogs/{catalog}`
 |none
-|`{"entries": [{"id", "name", "retired"}]}` (shape PROVISIONAL); `retired` is a boolean and absent means `false`. The
+|`{"catalog", "descriptor", "readOnly", "entries": [{"id", "name", "description", "icon", "color", "retired"}]}` (shape
+PROVISIONAL). `{catalog}` is any catalog of `GET /api/v1/catalogs`; an id the declared list does not hold answers
+`404 NOT_FOUND`. `descriptor` and `readOnly` are those of the declared list. Every entry carries its display descriptor:
+`name` and `description` are objects from language to text (`{"en", "de"}`), `icon` is a name of the application's icon
+set and `color` a colour name of
+xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]; `retired` is a boolean
+and absent means `false`. The entries come in the catalog's declared order, and the web app keeps that order. The
 entries of `team` carry the member `parent` as well (PROVISIONAL): the team reference of the team above it
 (`team:payments`), absent for a top-level team; the form kit's `PersonPicker` builds the team hierarchy from it
-(<<_form_kit_requests>>). The
-list holds the retired entries too, so that a reference to one resolves (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]);
-the form kit's `CatalogPicker` reads it for every catalog its schemas name (<<_form_kit_requests>>). `{catalog}` is one
-of the five catalogs `team`, `role`, `service`, `system`, `external`; another id answers `404 NOT_FOUND`. There is no cut-off. PROVISIONAL, first used by PLAN-05 (declared catalogs) and
-waiting for the libraries' PLAN-19 of `libraries-iteration-2` and the requirement of 2026-12-08: `{catalog}` is any
-catalog of `GET /api/v1/catalogs`; the answer gains the catalog's `descriptor` and `readOnly`, and every entry its
-display descriptor, `{"id", "name", "description", "icon", "color", "retired"}`, with `name` and `description` objects
-from language to text (`{"en", "de"}`), `icon` a name of the application's icon set and `color` a colour name of
-xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]; the entries come in
-the catalog's declared order, and the web app keeps that order. Until the library delivers them, `name` is the plain
-name, `description`, `icon` and `color` are absent and the order is the id order
+(<<_form_kit_requests>>). The list holds the retired entries too, so that a reference to one resolves
+(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its schemas name
+(<<_form_kit_requests>>). There is no cut-off. The descriptor waits for the libraries' PLAN-19 of
+`libraries-iteration-2` and the requirement of 2026-12-08: until the library delivers it, `name` is the plain name as a
+string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes; the
+mock answers the descriptor shape for every catalog (<<_declared_catalogs>>)
 |`404 NOT_FOUND`
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
 |`SPECIFIED` for `team` and `role`; the other catalogs, the member `retired`, the member `parent` of `team`, the
-descriptor, `readOnly` and the declared order `PROVISIONAL`
+descriptors, `readOnly` and the declared order `PROVISIONAL`, carried by the mock and read by the web app
 
 |`GET /api/v1/catalogs`
 |none
 |`{"catalogs": [{"id", "descriptor", "readOnly", "source", "tailoredIn", "tag"}]}`: the declared catalogs the user may
-read, replacing the constant `CATALOGS` of the web app. `descriptor` is the catalog's display descriptor (`name`,
+read; the web app holds no list of catalogs of its own and reads this one once per session. `descriptor` is the catalog's display descriptor (`name`,
 `description`, `icon`, `color`); `source` is `library` (`team`, `role`), `application` (`directory.catalogs[n]` of
 `git-directory`) or `category:<id>` for a catalog a category definition delivers; `readOnly` is `true` for a delivered
 catalog the category fixes and for a module catalog the installation tailors in a configuration view; `tailoredIn` names the module whose configuration view edits a tailorable module catalog,
@@ -301,13 +302,13 @@ waits for the libraries' PLAN-19 of `libraries-iteration-2` (descriptor) and PLA
 `tag` block). The exact body is in <<_declared_catalogs>>
 |`403 FORBIDDEN` for a user without a mapped right
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
-|`PROVISIONAL`
+|`PROVISIONAL`, answered by the mock and read by the web app
 
 |`GET /api/v1/catalogs/{catalog}/schema`
 |none
 |`{"catalog", "schema"}`: the JSON Schema of the entries of the catalog, in the vocabulary of the form kit
-(xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]), the same for every user. The five schemas are in
-<<_directory_and_catalog_requests>>
+(xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]), the same for every user. The schemas are in
+<<_catalog_schemas>>
 |`404 NOT_FOUND`
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:directory.adoc#AUN-DIR-5[AUN-DIR-5]
 |`PROVISIONAL`
@@ -1971,14 +1972,16 @@ lens of an address, the first segment of its route id, is *Catalogs* although th
 |`/catalogs`
 |The declared catalogs as the first column, in their declared order, each with the name of its display descriptor
 (`GET /api/v1/catalogs`, PROVISIONAL, <<_declared_catalogs>>), so that a sixth declared catalog appears without a change of
-the web app. Until that request is served the lens shows the five catalogs `team`, `role`, `service`, `system`, `external`,
-in this order, with their names from the message catalogue (`catalog.<catalog>.name`), and makes no request. With a
-user's first visit the lens opens the first catalog
+the web app. A tag catalog says what it tags and how many tags of it one holds; a read-only catalog is marked read-only.
+With a user's first visit the lens opens the first declared catalog. While the list cannot be read the lens shows the
+failure with *Try again* and names no catalog
 
 |`catalogs.catalog`
 |`/catalogs/{catalog}`
-|The entries of the catalog (`GET /api/v1/catalogs/{catalog}`), retired ones marked; the action *New* with the right
-`administer-catalogs`. An unknown catalog is the not-found view
+|The entries of the catalog (`GET /api/v1/catalogs/{catalog}`) in their declared order, each by its display
+descriptor, retired ones marked; the action *New* with the right `administer-catalogs`. On a read-only catalog *New*
+says why it cannot be taken, and a catalog a module tailors names the module and links its configuration view. A
+catalog the declared list does not hold is the not-found view
 
 |`catalogs.new`
 |`/catalogs/{catalog}/new`
@@ -1989,7 +1992,8 @@ the address of the entry. The segment `new` is reserved: no entry has the id `ne
 |`catalogs.entry`
 |`/catalogs/{catalog}/{id}`
 |The entry sheet: the form of the schema, for a service also the effective protection needs, the dependencies and the
-cycle notice; the acts *Save* and *Retire*, each only with the right. A retired entry is shown read-only
+cycle notice; the acts *Save* and *Retire*, each only with the right. A retired entry, and every entry of a read-only
+catalog, is shown read-only; there the two acts say why they cannot be taken
 
 |`catalogs.import`
 |`/directory/import`
@@ -2055,7 +2059,10 @@ reserved segments `new` and `schema`:
           "availability":    { "type": "string", "enum": ["normal", "high", "very-high"] }
         }
       },
-      "data-classes": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 60 } }
+      "data-classes": {
+        "type": "array", "maxItems": 20,
+        "items": { "type": "string", "format": "gdr-link", "x-catalog": "data-class" }
+      }
     }
   }
 }
@@ -2080,7 +2087,15 @@ The other four, with the same `id` pattern and the same `name` (required) and `d
 |`kind`: `supplier`, `provider` or `other`
 |===
 
-`x-catalog` takes a catalog id or, for `dependsOn`, an array of them (<<_decided_directory>>, point 7). `retired` is not
+A further declared catalog has the same `id` pattern, `name` and `description`, and the fields of the entry's display
+descriptor where the catalog lets them be edited: `color`, an `enum` of the colour names of
+xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours], and `icon`, a name of
+the application's icon set written with `-`. The mock declares three such catalogs: `company` (a tag catalog),
+`data-class` and `notification-channel` (read-only).
+
+`x-catalog` takes a catalog id or, for `dependsOn`, an array of them (<<_decided_directory>>, point 7). The data classes
+of a service are references, not free text: each item of `data-classes` must belong to the organisation catalog
+`data-class` and names one of its entries (`data-class:personal`). `retired` is not
 a property of the form: the entry has it beside its `value`. The texts of the form are the catalogue keys
 `category.catalog.<catalog>.field.<path>` with `.help` and `.option.<value>`: the form kit is given the category `catalog`
 and the kind `<catalog>`. A catalog has no `required` mark on `id` while an entry is changed: the `id` is read-only
@@ -2089,7 +2104,8 @@ then, and the path decides.
 [#_catalog_entries]
 === The Entries
 
-`GET /api/v1/catalogs/service`:
+`GET /api/v1/catalogs/service`, in the shape before the library delivers the descriptor (the shape with the descriptor
+is in <<_declared_catalogs>>):
 
 [source,json]
 ----
@@ -2112,7 +2128,7 @@ then, and the path decides.
     "repositories": ["https://git.example/payments/payment-api"],
     "dependsOn": ["service:customer-db", "service:identity-provider", "external:psp-provider"],
     "protection-needs": { "confidentiality": "high", "integrity": "high", "availability": "high" },
-    "data-classes": ["personal", "payment"]
+    "data-classes": ["data-class:personal", "data-class:payment"]
   },
   "effective": {
     "protectionNeeds": { "confidentiality": "very-high", "integrity": "very-high", "availability": "high" },
@@ -2354,7 +2370,10 @@ marks the catalog.
 ----
 
 Until the library delivers the descriptor, `name` is the plain name as a string, the other members are absent and the
-entries come in id order; the web app reads both shapes.
+entries come in id order; the web app reads both shapes. The mock answers the descriptor shape: every profile that
+serves a catalog list serves `GET /api/v1/catalogs` with eight catalogs in declared order (`team`, `role`, `service`,
+`system`, `external`, `company`, `data-class`, `notification-channel`), and the profiles `workshop`, `read-only` and
+`catalog-admin` serve the entries of all eight (web-mock `README.adoc`).
 
 [#_the_tag_filter]
 === The Tag Filter
@@ -6950,13 +6969,21 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   `/settings/profile` (`settings.profile`, before `settings.section`). The segment `new` is reserved in a catalog.
 
 . *The catalogs are those of `GET /api/v1/catalogs`* (PROVISIONAL, <<_declared_catalogs>>), in their declared order, so a
-  sixth declared catalog appears in the first column of the lens without a change of the web app. Until that request is
-  served, the first column is a fixed list of the five `team`, `role`, `service`, `system` and `external`, in this order,
-  with names from the catalogue, and makes no request; a sixth catalog then needs a change of the web app.
+  sixth declared catalog appears in the first column of the lens without a change of the web app. The web app holds no
+  list of catalogs of its own: it reads the declared list once per session, and an address or a reference link names a
+  catalog only when that list holds it. A picker reads the entries of the catalogs its field names directly
+  (`GET /api/v1/catalogs/{catalog}`): a field of one catalog does not wait for the declared list, and a field of several
+  catalogs takes the names of its groups from the declared list, by the catalog's id until that list is read. A list
+  that cannot be read names no catalog, and the lens shows the failure with *Try again*. The names and descriptions of the catalogs are the descriptors' (in the user's
+  language), not texts of the message catalogue. A read-only catalog is read in the lens, and its writes answer
+  `409 READ_ONLY` with `tailoredIn`.
 
-. *The list is light, the entry is whole.* `GET /api/v1/catalogs/{catalog}` stays `{id, name, retired}` for the pickers,
-  with one member more in the list of `team`: `parent`, the team above (PROVISIONAL), because the person picker needs
-  the hierarchy of every team for its path labels and would otherwise read each team entry on its own;
+. *The list is light, the entry is whole.* `GET /api/v1/catalogs/{catalog}` carries what the pickers and the lens show:
+  per entry `{id, name, description, icon, color, retired}`, the display descriptor in the catalog's declared order,
+  with `name` and `description` per language, and for the catalog its `descriptor` and `readOnly`. The list of `team`
+  has one member more: `parent`, the team above (PROVISIONAL), because the person picker needs the hierarchy of every
+  team for its path labels and would otherwise read each team entry on its own. Until the library delivers the
+  descriptor an entry is `{id, name, retired}` with a plain name in id order; the web app reads both shapes.
   `GET …/{id}` carries the `value`, the `effective` members of a service and the history; the schema of each catalog is
   served by `GET /api/v1/catalogs/{catalog}/schema` and read by the form kit with the category `catalog` and the kind
   `<catalog>`, so the texts are `category.catalog.<catalog>.field.<path>`.
@@ -7031,7 +7058,8 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   body above the cap answers `413` with the `limit` of its request, 2097152 for the import and 65536 otherwise.
 
 . *The Catalogs lens in the web app* decides these details, none of which the register fixed before: the first visit of a
-  page session to `/catalogs` opens the first catalog in place of the address, a later visit shows the five catalogs;
+  page session to `/catalogs` opens the first declared catalog in place of the address, a later visit shows the declared
+  catalogs;
   `POST` and `PUT` carry the entry as `{"value": {…}}`, the `PUT` with its `id` equal to the one of the address; the `id` of
   an entry that exists is read and never edited; an entry that someone else saved after the page read it replaces what the
   person has not touched, and a person with changes of their own is warned that saving replaces what was saved (the last
@@ -7066,7 +7094,7 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   would confirm the entry as the server holds it and not as the person sees it. Saving and confirming read the session
   again, so `directoryConfirmationDue` and the shell's notice go; the notice is an information notice and is not shown on
   the page itself. The mock profile `read-only` answers the own entry `403 FORBIDDEN`, which the page shows as a refusal.
-  ** *The way in* is the first column of the lens *Catalogs*, which links the persons and the import under the five
+  ** *The way in* is the first column of the lens *Catalogs*, which links the persons and the import under the declared
   catalogs, and the page *Settings*, which links the own entry. The import page says that it needs the right and shows
   nothing else without it.
   ** *No event* concerns the persons: `catalog-changed` is not used on the pages of the directory, and the persons page reads

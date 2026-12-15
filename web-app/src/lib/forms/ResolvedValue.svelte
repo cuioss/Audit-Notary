@@ -1,10 +1,12 @@
 <script lang="ts">
+  import CatalogLabel from '../components/CatalogLabel.svelte';
   import Chip from '../components/Chip.svelte';
   import Link from '../components/Link.svelte';
   import ReasonBadge from '../components/ReasonBadge.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
   import type { CatalogEntry, Membership } from '../api/types';
-  import { t } from '../i18n';
+  import { entryName } from '../catalogs/catalogs';
+  import { currentLocale, t } from '../i18n';
   import { parseCatalogRef, useLookup, type LookupState } from './lookup.svelte';
   import { personName, useFormServices } from './services';
 
@@ -12,7 +14,8 @@
    * What a held reference stands for, said in the words of the domain (AUN-WEB-4, The Pickers): the name of a catalog
    * entry, a person, or the title of a document, each with its marks: *retired*, *not yet bound*, *former* with the
    * team and the role the entry held (never a name), *unknown person*, *not found*. It is the reading of the three
-   * pickers; in the editing the picker shows the name itself and this shows only the marks.
+   * pickers; in the editing the picker shows the name itself and this shows only the marks. A catalog entry reads as its
+   * label (`CatalogLabel`): the name in the user's language, its icon and colour, the description as the tooltip.
    */
   interface Props {
     /** What the reference points at. */
@@ -68,7 +71,8 @@
     const parts = parseCatalogRef(ref);
     if (!parts) return ref;
     if (source.state === 'found') {
-      return source.value.find((candidate) => candidate.id === parts.id)?.name ?? parts.id;
+      const found = source.value.find((candidate) => candidate.id === parts.id);
+      return found ? entryName(found.name, $currentLocale, parts.id) : parts.id;
     }
     return parts.id;
   }
@@ -94,8 +98,19 @@
   {#if kind === 'catalog'}
     {#if entries.current.state === 'found'}
       {#if entry}
-        {#if !marksOnly}<span class="resolved__name">{entry.name}</span>{/if}
-        {#if entry.retired}<StatusLabel tone="attention" label={$t('form.mark.retired')} />{/if}
+        {#if marksOnly}
+          {#if entry.retired}<StatusLabel tone="neutral" label={$t('form.mark.retired')} />{/if}
+        {:else}
+          <CatalogLabel
+            name={entry.name}
+            id={entry.id}
+            description={entry.description}
+            icon={entry.icon}
+            color={entry.color}
+            retired={entry.retired === true}
+            testId="resolved-catalog-label"
+          />
+        {/if}
       {:else}
         {#if !marksOnly}<Chip {value} />{/if}
         <ReasonBadge label={$t('form.mark.not-found')} />

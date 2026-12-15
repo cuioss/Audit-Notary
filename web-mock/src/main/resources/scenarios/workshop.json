@@ -407,6 +407,46 @@
       "handler": "catalog-entry",
       "data_file": "catalog-external-entries.json"
     },
+    "GET /api/v1/catalogs": {
+      "status": 200,
+      "body_file": "catalogs-declared.json"
+    },
+    "GET /api/v1/catalogs/notification-channel": {
+      "status": 200,
+      "body_file": "catalogs-notification-channel.json"
+    },
+    "GET /api/v1/catalogs/notification-channel/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-notification-channel.json"
+    },
+    "GET /api/v1/catalogs/notification-channel/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-notification-channel-entries.json"
+    },
+    "GET /api/v1/catalogs/company": {
+      "status": 200,
+      "body_file": "catalogs-company.json"
+    },
+    "GET /api/v1/catalogs/company/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-company.json"
+    },
+    "GET /api/v1/catalogs/company/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json"
+    },
+    "GET /api/v1/catalogs/data-class": {
+      "status": 200,
+      "body_file": "catalogs-data-class.json"
+    },
+    "GET /api/v1/catalogs/data-class/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-data-class.json"
+    },
+    "GET /api/v1/catalogs/data-class/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-data-class-entries.json"
+    },
     "GET /api/v1/directory/persons": {
       "status": 200,
       "body_file": "directory-persons.json"

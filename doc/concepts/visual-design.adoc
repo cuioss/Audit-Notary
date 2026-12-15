@@ -336,19 +336,43 @@ icon) and the document (the page with a folded corner).
 
 == The Catalogs Lens
 
-The catalogs of the directory (teams, roles, services, systems, external parties) are one more chain of columns:
-catalog, entries, entry (`TriagePage`,
-xref:../specification/rest-api.adoc#_directory_addresses[REST API Register, The Addresses]). The first column is the fixed
-list of the five catalogs, each with the sentence that says what it holds, and needs no request; the list of entries
-holds the name and the id of each, a dot for a retired one (nobody has to act) and the action *New*, which says why it
-cannot be taken for a person without the right. The sheet of an entry is the form of the catalog's schema in the layout
-of the record, with the one primary act *Save*; the id is read, never edited, once the entry exists. Retiring is a
-destructive act: it stands in the margin, asks first and says that what refers to the entry keeps its reference and shows
-it as retired. A retired entry and any entry for a person without the right read in the same layout, typeset; that the
-entry can only be read is said once, in the status of the sheet, and no notice repeats it. The status and the reason of
-a disabled *Save* are never the same sentence: the status says where the entry stands ("Everything is saved."), the
-reason says why the act is out of reach ("Nothing changed since the last save."; for a new entry "Fill in the form
-first.", because nothing was saved before).
+The catalogs the server declares (teams, roles, services, systems, external parties, and whatever further catalog an
+installation or a category declares) are one more chain of columns: catalog, entries, entry (`TriagePage`,
+xref:../specification/rest-api.adoc#_directory_addresses[REST API Register, The Addresses]). The web app holds no list of
+catalogs: the first column is the declared list (`GET /api/v1/catalogs`) in its declared order, so a sixth catalog appears
+without a change of the app. Each row is the catalog's label with the description of its descriptor as the line under it.
+A tag catalog adds a short list of terms, what its tags apply to (*Persons*, *Documents*) and how many one holds (*One
+each*, *Several each*); a read-only catalog carries the dot *Read-only*. A list that cannot be read is said where the
+column would stand, with *Try again*. The list of entries holds the label and the id of each in the catalog's declared
+order, a dot for a retired one (nobody has to act) and the action *New*, which says why it cannot be taken for a person
+without the right. The sheet of an entry is the form of the catalog's schema in the layout of the record, with the one
+primary act *Save*; the id is read, never edited, once the entry exists, and the fields of the descriptor (name,
+description, colour, icon) are edited where the schema declares them, like every other field. Retiring is a destructive
+act: it stands in the margin, asks first and says that what refers to the entry keeps its reference and shows it as
+retired. A retired entry and any entry for a person without the right read in the same layout, typeset; that the entry can
+only be read is said once, in the status of the sheet, and no notice repeats it. The status and the reason of a disabled
+*Save* are never the same sentence: the status says where the entry stands ("Everything is saved."), the reason says why
+the act is out of reach ("Nothing changed since the last save."; for a new entry "Fill in the form first.", because
+nothing was saved before).
+
+*The label of a catalog and of an entry* is one component, `CatalogLabel`, drawn from the display descriptor
+(xref:choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]): the icon of the application's
+set before the name, the name in the user's language (else in the other language, else the id), and the colour as a small
+swatch after the name. The swatch never stands alone and never colours the text: the name carries the meaning and the
+swatch only repeats it, so the label reads the same in greyscale and under forced colours, where the swatch keeps its
+place as an outlined circle. The colour names of the closed set are drawn with tokens, grey with `--color-neutral` and
+blue, orange, green, yellow and pink with the series colours 1 to 5, in either theme. The description is the tooltip of
+the name (_Tooltips_), shown on the keyboard focus of the row that holds it as well, and left out where the page already
+shows it as text (the first column). A colour outside the set is drawn grey and an icon the set lacks is left out; the
+Catalogs lens says so beside the name (*Colour not shown*, *Icon not shown*), every other place shows only what it can
+draw. Every picker and every reading of a catalog reference uses the same label, and the options of a picker come in the
+catalog's declared order.
+
+*A read-only catalog* (one the category fixes, or one a module's configuration tailors) is read in the lens like an entry
+without the right. *New* stays and says why it cannot be taken, and in the sheet *Save* and *Retire* stay and say why as
+well. A catalog that a module tailors says so under its head ("Tailored in the configuration of …", naming the module)
+with the link *Open the configuration*; one the category fixes says that the module that declares it also sets its
+entries. A save that the server refuses as read-only names the module and offers the same link in its notice.
 
 The sheet of a service adds one section below the form: the protection needs stored on the service beside the effective
 ones, per dimension, with the service or dependency that decides each, and the dependencies as a table whose rows are

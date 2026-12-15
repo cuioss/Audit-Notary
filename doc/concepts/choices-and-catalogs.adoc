@@ -76,8 +76,9 @@ external party and the configuration's value sets were added by the search.
 |--
 
 |The catalogs of the Catalogs lens
-|The constant `CATALOGS` (`team`, `role`, `service`, `system`, `external`)
-|The declared catalogs, served by the server (<<_declared_and_delivered_catalogs>>)
+|The declared catalogs of `GET /api/v1/catalogs` (`PROVISIONAL`), answered by the mock and read by the web app, which
+holds no list of its own
+|Unchanged: the declared catalogs, served by the server (<<_declared_and_delivered_catalogs>>)
 |The organisation declares its catalogs, and a category may deliver some
 |--
 
@@ -236,8 +237,9 @@ configuration)
 |--
 
 |The data classes of a service, `data-classes`
-|Free text, a list of names
-|References into an organisation catalog `data-class`
+|References into the catalog `data-class` (`data-class:<id>`, format `gdr-link` with `x-catalog`), in the mock and
+the web app
+|Unchanged: references into an organisation catalog `data-class`
 |An organisation names its own data classes; a choice, so no free text
 |--
 
@@ -335,7 +337,7 @@ xref:terms.adoc[Terms].
 [#_declared_and_delivered_catalogs]
 == Declared and Delivered Catalogs
 
-The list of catalogs comes from the server, not from the constant `CATALOGS`. It holds the library's catalogs of roles
+The list of catalogs comes from the server; the web app holds no list of its own. It holds the library's catalogs of roles
 and teams, the catalogs the application declares to the library (`directory.catalogs[n]` of `git-directory`), and the
 catalogs the category definitions deliver.
 

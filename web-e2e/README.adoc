@@ -247,7 +247,9 @@ field of the generated form, and `pickPerson`, which chooses a person in the per
 name of the option
 
 |`tests/helpers/catalogs.js`
-|The five catalogs, the addresses and the paths of the writes of the catalogs lens, and the fill of a new service
+|The declared catalogs as the mock answers them (`declaredCatalogs`, read from `GET /api/v1/catalogs`: the suite keeps
+no list of catalogs of its own), the addresses and the paths of the writes of the catalogs lens, and the fill of a new
+service
 
 |`tests/helpers/directory.js`
 |The addresses and paths of the directory pages, the static fixtures (persons, result of the import, candidates, the
@@ -378,9 +380,12 @@ identity provider and with the password, every refusal, a note from submit to it
 in Due and their way to the release, and the search of the documents in the palette in English and German
 
 |`catalogs.spec.js`
-|The catalogs lens (UC-CAT-1, UC-CAT-2): the five catalogs and their entries, the sheet generated from the schema,
-create, change and retire behind a confirmation, the protection needs of a service, the read-only paths and every
-refusal, in English and German
+|The catalogs lens (UC-CAT-1, UC-CAT-2): the declared catalogs in their declared order with their descriptors (the first
+test compares the answer of `GET /api/v1/catalogs` with the rows the lens draws) and their entries, the sheet generated
+from the schema, create, change and retire behind a confirmation, the protection needs of a service, the read-only
+catalog `notification-channel` (the reason why nothing can be written, the link to the configuration that tailors it, no
+write sent), the tag catalog `company` (what it tags and how many tags one holds), the read-only paths and every refusal,
+in English and German
 
 |`directory.spec.js`
 |The directory pages (UC-ACC-4, UC-ACC-5, UC-CAT-3 to UC-CAT-5): the Backstage import with its three steps, its limits

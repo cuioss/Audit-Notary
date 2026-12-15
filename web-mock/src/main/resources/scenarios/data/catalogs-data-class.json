@@ -1,0 +1,74 @@
+{
+  "catalog": "data-class",
+  "readOnly": false,
+  "descriptor": {
+    "name": {
+      "en": "Data classes",
+      "de": "Datenklassen"
+    },
+    "description": {
+      "en": "The kinds of data a service processes, named by its data classes",
+      "de": "Die Arten von Daten, die ein Service verarbeitet, benannt in seinen Datenklassen"
+    },
+    "icon": "state-lock",
+    "color": "pink"
+  },
+  "entries": [
+    {
+      "id": "personal",
+      "name": {
+        "en": "Personal data",
+        "de": "Personenbezogene Daten"
+      },
+      "description": {
+        "en": "Data that identifies a person or relates to one",
+        "de": "Daten, die eine Person bestimmen oder sich auf sie beziehen"
+      },
+      "color": "orange",
+      "icon": "state-person",
+      "retired": false
+    },
+    {
+      "id": "payment",
+      "name": {
+        "en": "Payment data",
+        "de": "Zahlungsdaten"
+      },
+      "description": {
+        "en": "Card numbers, account details and payment transactions",
+        "de": "Kartennummern, Kontodaten und Zahlungsvorgänge"
+      },
+      "color": "pink",
+      "icon": "act-table",
+      "retired": false
+    },
+    {
+      "id": "credentials",
+      "name": {
+        "en": "Credentials",
+        "de": "Zugangsdaten"
+      },
+      "description": {
+        "en": "Passwords, keys and other secrets that grant access",
+        "de": "Passwörter, Schlüssel und andere Geheimnisse, die Zugang gewähren"
+      },
+      "color": "blue",
+      "icon": "state-lock",
+      "retired": false
+    },
+    {
+      "id": "financial",
+      "name": {
+        "en": "Financial records",
+        "de": "Buchhaltungsdaten"
+      },
+      "description": {
+        "en": "The bookings of the general ledger of the old business system",
+        "de": "Die Buchungen des Hauptbuchs des alten Geschäftssystems"
+      },
+      "color": "grey",
+      "icon": "kind-document",
+      "retired": true
+    }
+  ]
+}

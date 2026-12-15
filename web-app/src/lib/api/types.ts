@@ -139,10 +139,60 @@ export interface DirectoryPrefill {
   entry?: OwnEntry | null;
 }
 
-/** One entry of a catalog; `retired` is absent for an entry that is not retired (AUN-DIR-4). */
+/** A text the server holds per language; a language it does not hold is absent (PROVISIONAL). */
+export interface LocalText {
+  en?: string;
+  de?: string;
+}
+
+/**
+ * How a catalog or one of its entries is shown (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/catalogs`): the
+ * name and the description per language, an icon of the application's set written with `-` (`state-lock`) and a
+ * colour, a name of the closed set (`grey`, `blue`, `orange`, `green`, `yellow`, `pink`). Every member may be absent.
+ */
+export interface CatalogDescriptor {
+  name?: LocalText;
+  description?: LocalText;
+  icon?: string;
+  color?: string;
+}
+
+/** The tag block of a catalog whose entries tag other content: what they apply to and how many one holds. */
+export interface CatalogTag {
+  appliesTo: string[];
+  cardinality: 'one' | 'many';
+}
+
+/**
+ * One catalog the server declares (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/catalogs`): its id, how it is
+ * shown, whether its entries can be changed here, where it comes from (`library`, `application`,
+ * `category:<category>`), the module whose configuration tailors a read-only catalog (`null` for none), and its tag
+ * block (`null` for a catalog that tags nothing).
+ */
+export interface DeclaredCatalog {
+  id: string;
+  descriptor: CatalogDescriptor;
+  readOnly: boolean;
+  source: string;
+  tailoredIn: string | null;
+  tag: CatalogTag | null;
+}
+
+/** `GET /api/v1/catalogs`: the declared catalogs in their declared order. */
+export interface DeclaredCatalogList {
+  catalogs: DeclaredCatalog[];
+}
+
+/**
+ * One entry of a catalog; `retired` is absent for an entry that is not retired (AUN-DIR-4). The name is a plain text
+ * or a text per language (PROVISIONAL): the web app reads both shapes, never the members directly (`entryName`).
+ */
 export interface CatalogEntry {
   id: string;
-  name: string;
+  name: string | LocalText;
+  description?: LocalText;
+  icon?: string;
+  color?: string;
   retired?: boolean;
   /**
    * The team above this one, a catalog reference (`team:platform`); only in the team list, and absent for a team at
@@ -151,16 +201,15 @@ export interface CatalogEntry {
   parent?: string;
 }
 
-/** `GET /api/v1/catalogs/{catalog}`. */
+/**
+ * `GET /api/v1/catalogs/{catalog}`: the entries in their declared order, and the catalog's own descriptor and whether
+ * it is read-only (PROVISIONAL; an older answer has neither).
+ */
 export interface CatalogList {
   entries: CatalogEntry[];
+  descriptor?: CatalogDescriptor;
+  readOnly?: boolean;
 }
-
-/** The catalogs the Catalogs lens shows, in the order of its first column (rest-api.adoc, The Addresses). */
-export const CATALOGS = ['team', 'role', 'service', 'system', 'external'] as const;
-
-/** One of the five catalogs. */
-export type CatalogId = (typeof CATALOGS)[number];
 
 /** `GET /api/v1/catalogs/{catalog}/schema` (PROVISIONAL): the JSON Schema of the entries of a catalog. */
 export interface CatalogSchema {
@@ -190,7 +239,8 @@ export type ProtectionNeeds = Record<ProtectionDimension, ProtectionLevel>;
 export interface Dependency {
   /** The reference, `<catalog>:<id>`. */
   ref: string;
-  name: string;
+  /** The name of the entry: a plain text or a text per language, read through `entryName`. */
+  name: string | LocalText;
   /** How many steps from the service: 1 is a direct dependency. */
   depth: number;
   /** The reference it was first reached from. */
@@ -223,7 +273,8 @@ export interface CatalogHistoryLine {
 export interface CatalogEntryRead {
   catalog: string;
   id: string;
-  name: string;
+  /** The name of the entry: a plain text or a text per language, read through `entryName`. */
+  name: string | LocalText;
   retired: boolean;
   /** The entry as the schema of its catalog holds it. */
   value: JsonObject;

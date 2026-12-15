@@ -199,6 +199,116 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
   });
 });
 
+describe('CatalogPicker with the descriptors of the entries (declared catalogs)', () => {
+  /** A team list in its declared order, which is not the order of the ids, with a name per language. */
+  const DECLARED: CatalogEntry[] = [
+    {
+      id: 'zeta',
+      name: { en: 'Platform', de: 'Plattform' },
+      icon: 'state-lock',
+      color: 'blue',
+    },
+    { id: 'alpha', name: { en: 'Payments', de: 'Zahlungsverkehr' } },
+    { id: 'old', name: { en: 'Old Team', de: 'Altes Team' }, retired: true, color: 'grey' },
+    { id: 'mid', name: 'Mobile Apps' },
+  ];
+
+  /**
+   * Draws the form of one team field over the declared list.
+   *
+   * @param value the held reference, or nothing
+   * @returns the select of the field and its frame
+   */
+  async function openTeam(
+    value?: string,
+  ): Promise<{ select: HTMLSelectElement; frame: HTMLElement }> {
+    const kit = useProfile();
+    const original = kit.client.getCatalog.bind(kit.client);
+    vi.spyOn(kit.client, 'getCatalog').mockImplementation(async (catalog) =>
+      catalog === 'team' ? { entries: DECLARED } : original(catalog),
+    );
+    const { container } = render(SchemaForm, {
+      schema: { type: 'object', properties: { team: { type: 'string', 'x-catalog': 'team' } } },
+      category: 'catalog',
+      kind: 'service',
+      value: value === undefined ? {} : { team: value },
+      services: createFormServices(kit.client),
+      onchange: vi.fn(),
+    });
+    const select = container.querySelector('select') as HTMLSelectElement;
+    return { select, frame: select.closest('.field') as HTMLElement };
+  }
+
+  /** @returns the values of the options a select offers, the empty choice left out */
+  function offered(select: HTMLSelectElement): string[] {
+    return [...select.options].map((option) => option.value).filter((value) => value !== '');
+  }
+
+  afterEach(() => {
+    currentLocale.set('en');
+    useMessages('en');
+  });
+
+  it('keeps the declared order of the catalog, not the order of the ids', async () => {
+    useMessages('en');
+    const { select } = await openTeam();
+    await waitFor(() => expect(options(select)).toContain('Platform'));
+    expect(offered(select)).toEqual(['team:zeta', 'team:alpha', 'team:mid']);
+    expect(options(select).slice(1)).toEqual(['Platform', 'Payments', 'Mobile Apps']);
+  });
+
+  it('names the entries in the language of the user, and changes the names when the language changes', async () => {
+    currentLocale.set('de');
+    useMessages('de');
+    const { select } = await openTeam();
+    await waitFor(() => expect(options(select)).toContain('Plattform'));
+    expect(options(select).slice(1)).toEqual(['Plattform', 'Zahlungsverkehr', 'Mobile Apps']);
+    currentLocale.set('en');
+    useMessages('en');
+    await waitFor(() =>
+      expect(options(select).slice(1)).toEqual(['Platform', 'Payments', 'Mobile Apps']),
+    );
+  });
+
+  it('holds a retired entry with its name and the mark retired, and does not offer it', async () => {
+    currentLocale.set('de');
+    useMessages('de');
+    const { select, frame } = await openTeam('team:old');
+    await waitFor(() => expect(select.selectedOptions[0].textContent).toBe('Altes Team'));
+    expect(await within(frame).findByText('Stillgelegt')).toBeInTheDocument();
+    // The held entry stands once, as the held choice; the offered ones are the entries that are not retired.
+    expect(offered(select).filter((ref) => ref === 'team:old')).toHaveLength(1);
+    expect(offered(select).filter((ref) => ref !== 'team:old')).toEqual([
+      'team:zeta',
+      'team:alpha',
+      'team:mid',
+    ]);
+  });
+
+  it('stands the icon and the colour of the held entry before the choice that names it, never on their own', async () => {
+    useMessages('en');
+    const { select, frame } = await openTeam('team:zeta');
+    await waitFor(() => expect(select.selectedOptions[0].textContent).toBe('Platform'));
+    const swatch = frame.querySelector('.label__swatch') as HTMLElement;
+    expect(swatch).not.toBeNull();
+    // The glyphs repeat the name for the eye only: hidden from assistive technology, beside the select that names it.
+    expect(swatch.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(swatch.closest('.field__control')?.contains(select)).toBe(true);
+  });
+
+  it('draws no swatch and no icon without a held entry, or for an entry that has neither', async () => {
+    useMessages('en');
+    const empty = await openTeam();
+    await waitFor(() => expect(options(empty.select)).toContain('Platform'));
+    expect(empty.frame.querySelector('.label__swatch')).toBeNull();
+    cleanup();
+    const plain = await openTeam('team:mid');
+    await waitFor(() => expect(plain.select.selectedOptions[0].textContent).toBe('Mobile Apps'));
+    expect(plain.frame.querySelector('.label__swatch')).toBeNull();
+    expect(plain.frame.querySelector('.field__control [aria-hidden="true"]')).toBeNull();
+  });
+});
+
 /** @returns the input of the person field whose label starts with the text */
 function personField(label: string): HTMLElement {
   // eslint-disable-next-line security/detect-non-literal-regexp -- a label of a test

@@ -1,0 +1,161 @@
+{
+  "catalogs": [
+    {
+      "id": "team",
+      "descriptor": {
+        "name": {
+          "en": "Teams",
+          "de": "Teams"
+        },
+        "description": {
+          "en": "The teams of the organisation, each below its parent team",
+          "de": "Die Teams der Organisation, jedes unter seinem übergeordneten Team"
+        },
+        "icon": "state-person",
+        "color": "blue"
+      },
+      "readOnly": false,
+      "source": "library",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
+      "id": "role",
+      "descriptor": {
+        "name": {
+          "en": "Roles",
+          "de": "Rollen"
+        },
+        "description": {
+          "en": "The roles a person holds in a team",
+          "de": "Die Rollen, die eine Person in einem Team hat"
+        },
+        "icon": "state-target",
+        "color": "green"
+      },
+      "readOnly": false,
+      "source": "library",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
+      "id": "service",
+      "descriptor": {
+        "name": {
+          "en": "Services",
+          "de": "Services"
+        },
+        "description": {
+          "en": "The services a team builds and runs, with their owner and their data classes",
+          "de": "Die Services, die ein Team baut und betreibt, mit Verantwortlichen und Datenklassen"
+        },
+        "icon": "kind-entity",
+        "color": "yellow"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
+      "id": "system",
+      "descriptor": {
+        "name": {
+          "en": "Systems",
+          "de": "Systeme"
+        },
+        "description": {
+          "en": "The systems the services run on or depend on",
+          "de": "Die Systeme, auf denen die Services laufen oder von denen sie abhängen"
+        },
+        "icon": "act-table",
+        "color": "pink"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
+      "id": "external",
+      "descriptor": {
+        "name": {
+          "en": "External parties",
+          "de": "Externe Partner"
+        },
+        "description": {
+          "en": "The suppliers, authorities and other parties outside the organisation",
+          "de": "Die Lieferanten, Behörden und anderen Partner außerhalb der Organisation"
+        },
+        "icon": "act-external",
+        "color": "orange"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
+      "id": "company",
+      "descriptor": {
+        "name": {
+          "en": "Companies",
+          "de": "Unternehmen"
+        },
+        "description": {
+          "en": "The company a person works for, one per person",
+          "de": "Das Unternehmen, für das eine Person arbeitet, eines je Person"
+        },
+        "icon": "lens-catalogs",
+        "color": "grey"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": {
+        "appliesTo": [
+          "persons"
+        ],
+        "cardinality": "one"
+      }
+    },
+    {
+      "id": "data-class",
+      "descriptor": {
+        "name": {
+          "en": "Data classes",
+          "de": "Datenklassen"
+        },
+        "description": {
+          "en": "The kinds of data a service processes, named by its data classes",
+          "de": "Die Arten von Daten, die ein Service verarbeitet, benannt in seinen Datenklassen"
+        },
+        "icon": "state-lock",
+        "color": "pink"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
+      "id": "notification-channel",
+      "descriptor": {
+        "name": {
+          "en": "Notification channels",
+          "de": "Meldewege"
+        },
+        "description": {
+          "en": "The ways an incident is reported to an authority, tailored in the incident reports",
+          "de": "Die Wege, auf denen ein Vorfall einer Behörde gemeldet wird, angepasst in den Vorfallsberichten"
+        },
+        "icon": "state-inbox",
+        "color": "blue"
+      },
+      "readOnly": true,
+      "source": "category:incident-reports",
+      "tailoredIn": "incident-reports",
+      "tag": null
+    }
+  ]
+}

@@ -15,7 +15,14 @@
   import { focusAfter } from '../../focus';
   import { formatList } from '../../format';
   import type { ImportDocument, ImportResult } from '../../api/types';
-  import { canAdminister, catalogKind, entryAddress } from '../../catalogs/catalogs';
+  import {
+    canAdminister,
+    catalogTitle,
+    declaredCatalog,
+    declaredCatalogs,
+    entryAddress,
+    loadDeclaredCatalogs,
+  } from '../../catalogs/catalogs';
   import {
     byteLength,
     changedFieldLabel,
@@ -75,6 +82,8 @@
 
   onMount(() => {
     breadcrumb.set([{ label: $t('import.title'), href: IMPORT_ADDRESS }]);
+    // The result names the catalog of each entry; a list that cannot be read leaves the id in words.
+    if (administer) void loadDeclaredCatalogs();
     return () => breadcrumb.set([]);
   });
 
@@ -231,9 +240,11 @@
 
   /**
    * @param catalog a catalog of a created or updated entry
-   * @returns the word for one of its entries
+   * @returns the name of the catalog in the user's language, from the declared catalogs; its id in words until they are
+   * read
    */
-  const kindOf = (catalog: string): string => catalogKind($messagesStore, catalog);
+  const kindOf = (catalog: string): string =>
+    catalogTitle(declaredCatalog(catalog, $declaredCatalogs) ?? catalog, $currentLocale);
 </script>
 
 <WizardPage

@@ -93,6 +93,10 @@
       "status": 200,
       "body_file": "directory-me-alex.json"
     },
+    "GET /api/v1/catalogs": {
+      "status": 200,
+      "body_file": "catalogs-declared.json"
+    },
     "GET /api/v1/catalogs/service": {
       "status": 200,
       "body_file": "catalogs-service.json"

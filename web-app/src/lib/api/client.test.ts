@@ -6,7 +6,7 @@ import {
   parseSseChunk,
   type StreamState,
 } from './client';
-import { ApiError } from './errors';
+import { ApiError, errorMessageKey, readOnlyTailoredIn } from './errors';
 
 /** A JSON answer. */
 function json(status: number, body: unknown): Response {
@@ -1107,6 +1107,53 @@ describe('the end of the event stream', () => {
     client.retryEvents();
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(streamCalls).toBe(1);
+  });
+});
+
+describe('the catalogs', () => {
+  it('are listed by GET /api/v1/catalogs, in the order the server declares', async () => {
+    const declared = {
+      catalogs: [
+        { id: 'team', descriptor: {}, readOnly: false, source: 'library', tailoredIn: null, tag: null },
+        {
+          id: 'notification-channel',
+          descriptor: { name: { en: 'Notification channels' } },
+          readOnly: true,
+          source: 'category:incident-reports',
+          tailoredIn: 'incident-reports',
+          tag: null,
+        },
+      ],
+    };
+    fetchMock.mockResolvedValue(json(200, declared));
+    const list = await client.listCatalogs();
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe('/api/v1/catalogs');
+    expect(init.method).toBe('GET');
+    expect(list.catalogs.map((catalog) => catalog.id)).toEqual(['team', 'notification-channel']);
+    expect(list.catalogs[1].tailoredIn).toBe('incident-reports');
+  });
+
+  it('refuse a write into a read-only catalog with READ_ONLY and name where it is tailored', async () => {
+    fetchMock.mockImplementation(async (path: string) =>
+      path === '/api/v1/session'
+        ? json(200, SESSION)
+        : json(409, { outcome: 'READ_ONLY', tailoredIn: 'incident-reports' }),
+    );
+    const error = await client
+      .createCatalogEntry('notification-channel', { id: 'fax', name: 'Fax' })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).outcome).toBe('READ_ONLY');
+    expect(errorMessageKey(error)).toBe('error.read-only');
+    expect(readOnlyTailoredIn(error)).toBe('incident-reports');
+  });
+
+  it('name no tailoring module for another refusal or a read-only catalog that none tailors', () => {
+    expect(readOnlyTailoredIn(new ApiError('RETIRED', 409, [], { tailoredIn: 'x' }))).toBeNull();
+    expect(readOnlyTailoredIn(new ApiError('READ_ONLY', 409))).toBeNull();
+    expect(readOnlyTailoredIn(new ApiError('READ_ONLY', 409, [], { tailoredIn: '' }))).toBeNull();
+    expect(readOnlyTailoredIn(new Error('x'))).toBeNull();
   });
 });
 

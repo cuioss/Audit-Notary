@@ -104,6 +104,10 @@
         "stepUp": "off"
       }
     },
+    "GET /api/v1/catalogs": {
+      "status": 200,
+      "body_file": "catalogs-declared.json"
+    },
     "GET /api/v1/catalogs/team": {
       "status": 200,
       "body": {

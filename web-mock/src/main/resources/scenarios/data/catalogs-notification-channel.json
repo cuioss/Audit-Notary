@@ -1,0 +1,83 @@
+{
+  "catalog": "notification-channel",
+  "readOnly": true,
+  "descriptor": {
+    "name": {
+      "en": "Notification channels",
+      "de": "Meldewege"
+    },
+    "description": {
+      "en": "The ways an incident is reported to an authority, tailored in the incident reports",
+      "de": "Die Wege, auf denen ein Vorfall einer Behörde gemeldet wird, angepasst in den Vorfallsberichten"
+    },
+    "icon": "state-inbox",
+    "color": "blue"
+  },
+  "entries": [
+    {
+      "id": "reporting-portal",
+      "name": {
+        "en": "Reporting portal",
+        "de": "Meldeportal"
+      },
+      "description": {
+        "en": "The online portal of the authority",
+        "de": "Das Online-Portal der Behörde"
+      },
+      "color": "blue",
+      "retired": false
+    },
+    {
+      "id": "email",
+      "name": {
+        "en": "Email",
+        "de": "E-Mail"
+      },
+      "description": {
+        "en": "An email to the reporting address of the authority",
+        "de": "Eine E-Mail an die Meldeadresse der Behörde"
+      },
+      "color": "green",
+      "retired": false
+    },
+    {
+      "id": "phone",
+      "name": {
+        "en": "Phone",
+        "de": "Telefon"
+      },
+      "description": {
+        "en": "A call to the reporting line of the authority",
+        "de": "Ein Anruf bei der Meldestelle der Behörde"
+      },
+      "color": "orange",
+      "retired": false
+    },
+    {
+      "id": "post",
+      "name": {
+        "en": "Post",
+        "de": "Post"
+      },
+      "description": {
+        "en": "A letter to the authority",
+        "de": "Ein Brief an die Behörde"
+      },
+      "color": "yellow",
+      "retired": false
+    },
+    {
+      "id": "other",
+      "name": {
+        "en": "Other",
+        "de": "Sonstige"
+      },
+      "description": {
+        "en": "Another channel, named in the report",
+        "de": "Ein anderer Weg, im Bericht genannt"
+      },
+      "color": "grey",
+      "retired": false
+    }
+  ]
+}

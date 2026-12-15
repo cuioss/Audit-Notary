@@ -12,23 +12,35 @@
   import SheetHead from '../../components/SheetHead.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
-  import type { CatalogEntryRead, JsonObject, JsonSchema, ProtectionNeeds } from '../../api/types';
+  import {
+    errorMessageKey,
+    isApiError,
+    readOnlyTailoredIn,
+    type FieldError,
+  } from '../../api/errors';
+  import type {
+    CatalogEntryRead,
+    DeclaredCatalog,
+    JsonObject,
+    JsonSchema,
+    ProtectionNeeds,
+  } from '../../api/types';
   import {
     CATALOG_CATEGORY,
     catalogHistory,
-    catalogKind,
     entryAddress,
+    entryName,
     formSchema,
     nameOfRef,
   } from '../../catalogs/catalogs';
+  import { categoryName } from '../../documents/categories';
   import { guardLeaving } from '../../documents/leave';
   import { focusAfter } from '../../focus';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { formatDateTime, formatList, formatTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
-  import { parseAddress } from '../../routes';
+  import { formatAddress, parseAddress } from '../../routes';
   import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
@@ -41,12 +53,18 @@
    *
    * A catalog entry has no draft and no blob: the last save wins (rest-api.adoc, Decided Provisionally with the
    * directory, point 4). What the person types lives in the page until the first save, so leaving asks. Without the
-   * right, and for a retired entry, the same sheet reads. The view reads the entry and the list again when the sheet
-   * says something changed (`onchanged`) and when the event stream names the entry.
+   * right, for a retired entry and for an entry of a catalog the server declares read-only, the same sheet reads; in a
+   * read-only catalog *Save* and *Retire* stay and say why they cannot be taken. A save or a retirement the server refuses
+   * as read-only names the module whose configuration tailors the catalog and leads there. The fields of the descriptor
+   * (name, description, icon, colour) are edited where the catalog's schema declares them, like every other field. The
+   * view reads the entry and the list again when the sheet says something changed (`onchanged`) and when the event
+   * stream names the entry.
    */
   interface Props {
     /** The catalog. */
     catalog: string;
+    /** The declared catalog: whether it is read-only. */
+    declared: DeclaredCatalog;
     /** The schema of its entries. */
     schema: JsonSchema;
     /** The entry as read; `null` for a new one. */
@@ -59,7 +77,10 @@
     onnavigate: (href: string, options?: { replace?: boolean }) => void;
   }
 
-  let { catalog, schema, entry, canAdminister, onchanged, onnavigate }: Props = $props();
+  let { catalog, declared, schema, entry, canAdminister, onchanged, onnavigate }: Props = $props();
+
+  /** The address of the configuration, where a module tailors its catalogs. */
+  const CONFIGURATION_ADDRESS = formatAddress({ route: 'settings.configuration', params: {} });
 
   // The sheet belongs to one entry or to one new entry (the view remounts it for another): the mode never changes.
   const isNew = untrack(() => entry === null);
@@ -100,13 +121,21 @@
   /** Whether this page retired the entry: it reads only from then on, before the entry is read again. */
   let retiredHere = $state(false);
   let retired = $derived(entry?.retired === true || retiredHere);
-  let canEdit = $derived(canAdminister && !retired);
+  /** The server refused a save or a retirement as read-only: the catalog reads from then on. */
+  let refusedReadOnly = $state(false);
+  /** The module whose configuration tailors the catalog, as the refusal named it; `null` for none. */
+  let refusedTailoredIn = $state<string | null>(null);
+  let readOnly = $derived(declared.readOnly || refusedReadOnly);
+  let canEdit = $derived(canAdminister && !retired && !readOnly);
+  /** The acts of a read-only catalog stay and say why they cannot be taken. */
+  let showActs = $derived(canEdit || (readOnly && !retired));
   let dirty = $derived(isNew ? Object.keys(value).length > 0 : !jsonEqual(value, baseline));
-  let kind = $derived(catalogKind($messagesStore, catalog));
-  let name = $derived(entry?.name ?? '');
+  let kind = $derived($t('catalogs.entry.kind'));
+  let name = $derived(entry ? entryName(entry.name, $currentLocale, entry.id) : '');
   let shownSchema = $derived(formSchema(schema, !isNew));
   let effective = $derived(entry?.effective ?? null);
-  let own = $derived({ ref: `${catalog}:${id}`, name });
+  /** The entry as the names of its dependencies go: its own name as the server holds it, read in the user's language. */
+  let own = $derived({ ref: `${catalog}:${id}`, name: entry?.name ?? id });
 
   /** The entry as the server held it when a change by someone else arrived while the person had changes of their own. */
   let held: CatalogEntryRead | null = null;
@@ -190,6 +219,7 @@
   );
   let label = $derived.by(() => {
     if (retired) return $t('catalogs.read-only.retired');
+    if (readOnly) return $t('catalogs.read-only.catalog');
     if (!canAdminister) return $t('catalogs.read-only.right');
     if (saving) return $t('catalogs.save.saving');
     if (errors) return $t('catalogs.save.invalid');
@@ -226,10 +256,22 @@
       if (isApiError(error) && error.outcome === 'VALIDATION') errors = error.errors;
       // A change to an entry that was retired meanwhile: the entry is read again and shows itself retired.
       if (isApiError(error) && error.outcome === 'RETIRED') onchanged();
+      refuseReadOnly(error);
       failure = errorMessageKey(error);
     } finally {
       saving = false;
     }
+  }
+
+  /**
+   * A refusal as read-only: the catalog reads from now on, and the notice names where it is tailored.
+   *
+   * @param error the failure of a save or a retirement
+   */
+  function refuseReadOnly(error: unknown) {
+    if (!isApiError(error) || error.outcome !== 'READ_ONLY') return;
+    refusedReadOnly = true;
+    refusedTailoredIn = readOnlyTailoredIn(error);
   }
 
   async function retire() {
@@ -264,6 +306,7 @@
         },
       );
     } catch (error) {
+      refuseReadOnly(error);
       failure = errorMessageKey(error);
     } finally {
       retiring = false;
@@ -286,7 +329,7 @@
   let cycle = $derived(
     effective?.cycle
       ? formatList(
-          effective.cycle.map((ref) => nameOfRef(ref, own, effective)),
+          effective.cycle.map((ref) => nameOfRef(ref, own, effective, $currentLocale)),
           $currentLocale,
         )
       : null,
@@ -298,9 +341,12 @@
   );
 </script>
 
-{#if isNew && !canAdminister}
+{#if isNew && (readOnly || !canAdminister)}
   <Sheet testId="entry-no-right">
-    <EmptyState icon="state.lock" title={$t('catalogs.no-right')}>
+    <EmptyState
+      icon="state.lock"
+      title={readOnly ? $t('catalogs.read-only.reason') : $t('catalogs.no-right')}
+    >
       {#snippet actions()}
         <Link href="/catalogs/{catalog}">{$t('catalogs.back')}</Link>
       {/snippet}
@@ -311,7 +357,7 @@
     <SheetHead
       kind="entry"
       kindLabel={kind}
-      title={isNew ? $t('catalogs.new.title', { kind }) : name}
+      title={isNew ? $t('catalogs.new.title') : name}
       size="title"
       {facts}
     >
@@ -347,7 +393,24 @@
     {/if}
     {#if failure}
       <div class="notice" data-testid="failure-notice">
-        <Notice tone="danger" title={$t(failure)} live />
+        {#if refusedTailoredIn}
+          <Notice
+            tone="danger"
+            title={$t(failure)}
+            body={$t('catalogs.tailored-in', {
+              module: categoryName($messagesStore, refusedTailoredIn),
+            })}
+            live
+          >
+            {#snippet actions()}
+              <Link href={CONFIGURATION_ADDRESS} touchTarget data-testid="entry-configuration">
+                {$t('catalogs.tailored-in.link')}
+              </Link>
+            {/snippet}
+          </Notice>
+        {:else}
+          <Notice tone="danger" title={$t(failure)} live />
+        {/if}
       </div>
     {/if}
 
@@ -368,7 +431,7 @@
     {#snippet status()}
       <div class="status" bind:this={statusBox}>
         <SaveState state={saveState} {label} testId="save-state" />
-        {#if canEdit}
+        {#if showActs}
           <Button
             variant="primary"
             icon="act.save"
@@ -376,11 +439,13 @@
             reasonAlign="start"
             busy={saving}
             onclick={() => void save()}
-            disabledReason={dirty
-              ? null
-              : isNew
-                ? $t('catalogs.new.nothing')
-                : $t('catalogs.save.nothing')}
+            disabledReason={readOnly
+              ? $t('catalogs.read-only.reason')
+              : dirty
+                ? null
+                : isNew
+                  ? $t('catalogs.new.nothing')
+                  : $t('catalogs.save.nothing')}
             data-testid="save-entry"
           >
             {$t('catalogs.save')}
@@ -396,13 +461,18 @@
             {isNew ? $t('catalogs.new.lede') : $t('catalogs.save.note')}
           </p>
         {/if}
-        {#if canEdit && !isNew}
+        {#if showActs && !isNew}
           <section class="margin__block" data-testid="retire-block">
             <h2 class="margin__title">{$t('catalogs.retire.heading')}</h2>
             <p class="margin__text">{$t('catalogs.retire.lede')}</p>
             <Button
               busy={retiring}
-              disabledReason={saving ? $t('catalogs.save.saving') : null}
+              reasonAlign="start"
+              disabledReason={readOnly
+                ? $t('catalogs.retire.read-only')
+                : saving
+                  ? $t('catalogs.save.saving')
+                  : null}
               onclick={() => (confirmRetire = true)}
               data-testid="retire-entry"
             >

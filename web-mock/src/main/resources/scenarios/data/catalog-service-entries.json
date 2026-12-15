@@ -29,8 +29,8 @@
           "availability": "high"
         },
         "data-classes": [
-          "personal",
-          "payment"
+          "data-class:personal",
+          "data-class:payment"
         ]
       },
       "effective": {
@@ -139,7 +139,7 @@
           "availability": "high"
         },
         "data-classes": [
-          "personal"
+          "data-class:personal"
         ]
       },
       "effective": {
@@ -252,8 +252,8 @@
           "availability": "high"
         },
         "data-classes": [
-          "personal",
-          "credentials"
+          "data-class:personal",
+          "data-class:credentials"
         ]
       },
       "effective": {
@@ -326,7 +326,7 @@
           "availability": "normal"
         },
         "data-classes": [
-          "personal"
+          "data-class:personal"
         ]
       },
       "effective": {
@@ -554,7 +554,7 @@
           "availability": "normal"
         },
         "data-classes": [
-          "financial"
+          "data-class:financial"
         ]
       },
       "effective": {

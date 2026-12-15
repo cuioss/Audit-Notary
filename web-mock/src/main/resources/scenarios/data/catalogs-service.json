@@ -1,37 +1,54 @@
 {
+  "catalog": "service",
+  "readOnly": false,
+  "descriptor": {
+    "name": { "en": "Services", "de": "Services" },
+    "description": {
+      "en": "The services a team builds and runs, with their owner and their data classes",
+      "de": "Die Services, die ein Team baut und betreibt, mit Verantwortlichen und Datenklassen"
+    },
+    "icon": "kind-entity",
+    "color": "yellow"
+  },
   "entries": [
     {
       "id": "payment-api",
-      "name": "Payment API"
+      "name": { "en": "Payment API", "de": "Payment API" },
+      "color": "yellow",
+      "icon": "kind-entity",
+      "retired": false
     },
     {
       "id": "customer-portal",
-      "name": "Customer Portal"
+      "name": { "en": "Customer Portal", "de": "Customer Portal" },
+      "retired": false
     },
     {
       "id": "identity-provider",
-      "name": "Identity Provider"
+      "name": { "en": "Identity Provider", "de": "Identity Provider" },
+      "icon": "state-lock",
+      "retired": false
     },
     {
       "id": "customer-db",
-      "name": "Customer database"
+      "name": { "en": "Customer database", "de": "Customer database" },
+      "retired": false
     },
     {
       "id": "reporting",
-      "name": "Reporting Service"
+      "name": { "en": "Reporting Service", "de": "Reporting Service" },
+      "retired": false
     },
     {
       "id": "report-scheduler",
-      "name": "Report scheduler"
+      "name": { "en": "Report scheduler", "de": "Report scheduler" },
+      "retired": false
     },
-    {
-      "id": "ledger",
-      "name": "Ledger",
-      "retired": true
-    },
+    { "id": "ledger", "name": "Ledger", "retired": true },
     {
       "id": "notification-service",
-      "name": "Notification service"
+      "name": { "en": "Notification service", "de": "Notification service" },
+      "retired": false
     }
   ]
 }

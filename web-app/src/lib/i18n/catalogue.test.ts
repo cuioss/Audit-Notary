@@ -47,7 +47,6 @@ const DYNAMIC_PREFIXES: { prefix: string; site: string }[] = [
   { prefix: 'documents.history.', site: 'lib/documents/history.ts' },
   { prefix: 'documents.revision.kind.', site: 'lib/documents/history.ts' },
   { prefix: 'documents.transition.no-right.', site: 'lib/views/documents/TransitionBar.svelte' },
-  { prefix: 'catalog.', site: 'lib/catalogs/catalogs.ts' },
   { prefix: 'catalogs.history.', site: 'lib/catalogs/catalogs.ts' },
   { prefix: 'catalogs.dimension.', site: 'lib/views/catalogs/ServiceNeeds.svelte' },
   { prefix: 'catalogs.level.', site: 'lib/views/catalogs/ServiceNeeds.svelte' },

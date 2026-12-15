@@ -117,7 +117,8 @@
         "maxItems": 20,
         "items": {
           "type": "string",
-          "maxLength": 60
+          "format": "gdr-link",
+          "x-catalog": "data-class"
         }
       }
     }

@@ -73,7 +73,12 @@ of a release (`diff.ts`) and the question before a page with typed content is le
 |What each area knows apart from its views: models and rules (`model.ts`), words, scores, wizard and editor state. The
 two administration areas hold the state of their editors (`categories/editor.svelte.ts`, `configuration/editor.svelte.ts`),
 the record of changes in words (`diff.ts`), the periods in words (`configuration/period.ts`) and the edit kept for the
-return from the identity provider (`configuration/pending.ts`, to be replaced by Token Sheriff SESSION-8)
+return from the identity provider (`configuration/pending.ts`, to be replaced by Token Sheriff SESSION-8). The app holds
+no list of catalogs: `catalogs/catalogs.ts` keeps the store of the declared catalogs (`declaredCatalogs`), read once per
+session from `GET /api/v1/catalogs` by `loadDeclaredCatalogs`, and `isCatalog` and `refAddress` answer from that store
+only, so a list that is not read, or could not be read, names no catalog and links no reference. The same file reads a
+display descriptor: the name in the user's language (`entryName`, `catalogTitle`), the colour token of a colour name
+(`colourToken`) and the icon of the set (`iconName`)
 
 |`src/lib/views/`, `src/routes/`
 |The views and the router; one catch-all route stub (`src/routes/[...path]`) renders `AppRouter`. The views are grouped by
@@ -135,7 +140,8 @@ releases on their own addresses
 
 |`views/catalogs/`, `views/directory/`
 |Catalogs
-|Catalogs and entries as a `TriagePage`, the import of Backstage files, the persons and their erasure, the own entry
+|The declared catalogs and their entries as a `TriagePage` (a read-only catalog reads and links the configuration that
+tailors it, a tag catalog says what it tags), the import of Backstage files, the persons and their erasure, the own entry
 
 |`views/categories/`
 |Documents, the definitions of the categories
@@ -204,6 +210,12 @@ with an `error`, every checkbox carries `aria-invalid`
 listbox popup with options in groups, the initials of a person in an avatar and a detail line under the label, and an option
 that narrows the list instead of being held (a team). The focus stays in the input; the caller hands in the options and says
 the end states; the component neither filters nor announces. `PersonPicker` is built on it
+
+|`CatalogLabel`
+|The label of a catalog or of a catalog entry from its display descriptor, used by the Catalogs lens, every picker and every
+reading of a catalog reference: the icon of the set, the name in the user's language, the colour as a swatch beside the
+name (never alone, never as the colour of the text), the description as a `Tooltip` and the mark *retired*. A colour outside
+the set is drawn grey and an unknown icon is left out; with `marks` (the Catalogs lens) the label says so
 
 |`Tooltip`
 |The explanation of what the screen hides (AUN-WEB-10): opens on hover and on keyboard focus (a focus that matches

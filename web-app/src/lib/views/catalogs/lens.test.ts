@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
-import { CATALOGS } from '../../api/types';
+import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile } from '../documents/testkit';
@@ -10,28 +10,72 @@ import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
 
 /**
  * The Catalogs lens against the `workshop`, `read-only`, `catalog-admin` and `empty` profiles of the scenario mock
- * (AUN-TEST-1): the five catalogs, the entries of one with their marks and filter, the action *New* with and without the
- * right, an address that is no address of the lens, and a list that follows the event stream.
+ * (AUN-TEST-1): the catalogs the server declares, the entries of one with their marks and filter, the action *New* with
+ * and without the right, an address that is no address of the lens, and a list that follows the event stream.
  */
-afterEach(resetKit);
+afterEach(() => {
+  resetKit();
+  forgetDeclaredCatalogs();
+});
 beforeEach(() => {
   // The first visit of the page session opens the first catalog; the other tests look at the lists themselves.
   resetFirstVisit();
+  forgetDeclaredCatalogs();
 });
 
 const CATALOG = (catalog: string) => ({ route: 'catalogs.catalog', params: { catalog } });
 
+/** The catalogs the mock declares, in its order (`catalogs-declared.json`). */
+const DECLARED = [
+  'team',
+  'role',
+  'service',
+  'system',
+  'external',
+  'company',
+  'data-class',
+  'notification-channel',
+];
+
 describe('the catalogs', () => {
-  it('opens the first catalog at the first visit, in place of the address', async () => {
+  it('opens the first declared catalog at the first visit, in place of the address', async () => {
     await useProfile('catalog-admin');
     const onnavigate = vi.fn();
     render(CatalogsView, { route: 'catalogs', params: {}, onnavigate });
-    expect(onnavigate).toHaveBeenCalledWith(`/catalogs/${CATALOGS[0]}`, {
-      replace: true,
-    });
+    await waitFor(() =>
+      expect(onnavigate).toHaveBeenCalledWith(`/catalogs/${DECLARED[0]}`, { replace: true }),
+    );
   });
 
-  it('lists the five catalogs in their order once the lens was visited, without a request', async () => {
+  it('reads the declared catalogs once and lists them by their descriptors in the declared order', async () => {
+    const kit = await useProfile('catalog-admin');
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    await screen.findByTestId('catalog-notification-channel');
+    expect(screen.getByTestId('catalog-data-class')).toHaveTextContent('Data classes');
+    expect(screen.getByTestId('catalog-company')).toHaveTextContent('Companies');
+    expect(kit.requests.filter((request) => request === 'GET /api/v1/catalogs')).toHaveLength(1);
+  });
+
+  it('opens a declared catalog that no release of the application knew', async () => {
+    await useProfile('catalog-admin');
+    render(CatalogsView, { ...CATALOG('data-class'), onnavigate: vi.fn() });
+    expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-data-class')).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+  });
+
+  it('says what went wrong when the declared catalogs cannot be read, and reads them again', async () => {
+    await useProfile('catalog-admin', 'en');
+    const read = vi
+      .spyOn(apiClient, 'listCatalogs')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    await fireEvent.click(await screen.findByTestId('catalogs-retry'));
+    expect(await screen.findByTestId('catalog-team')).toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists the declared catalogs in their order once the lens was visited, without a request', async () => {
     const kit = await useProfile('catalog-admin');
     const first = render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
     await screen.findByTestId('entry-list');
@@ -43,7 +87,7 @@ describe('the catalogs', () => {
       within(list)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(CATALOGS.map((catalog) => `/catalogs/${catalog}`));
+    ).toEqual(DECLARED.map((catalog) => `/catalogs/${catalog}`));
     expect(screen.getByTestId('catalog-service')).toHaveTextContent('Services');
     expect(screen.getByTestId('catalog-external')).toHaveTextContent('External parties');
     expect(kit.requests.slice(before)).toEqual([]);
@@ -65,7 +109,7 @@ describe('the catalogs', () => {
     );
     // The catalogs stay the only rows of their list.
     expect(within(screen.getByTestId('catalog-list')).getAllByRole('link')).toHaveLength(
-      CATALOGS.length,
+      DECLARED.length,
     );
   });
 
@@ -82,6 +126,131 @@ describe('the catalogs', () => {
     render(CatalogsView, { ...CATALOG('nothing'), onnavigate: vi.fn() });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
+  });
+});
+
+describe('the descriptors of the declared catalogs', () => {
+  it('lists the eight catalogs of the workshop with name, icon and description, in declared order', async () => {
+    await useProfile('workshop');
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    const team = await screen.findByTestId('catalog-team');
+    expect(
+      within(screen.getByTestId('catalog-list'))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(DECLARED.map((catalog) => `/catalogs/${catalog}`));
+    expect(team).toHaveTextContent('Teams');
+    expect(team).toHaveTextContent('The teams of the organisation, each below its parent team');
+    expect(screen.queryByTestId('catalog-team-label-marks')).toBeNull();
+  });
+
+  it('lists a catalog the server declares besides, without a change of the code', async () => {
+    const extra = {
+      id: 'supplier-tier',
+      descriptor: {
+        name: { en: 'Supplier tiers', de: 'Lieferantenstufen' },
+        description: { en: 'How close a supplier works with us' },
+        icon: 'state-person',
+        color: 'green',
+      },
+      readOnly: false,
+      source: 'application',
+      tailoredIn: null,
+      tag: null,
+    };
+    await useProfile('catalog-admin', 'en', {
+      'GET /api/v1/catalogs': { catalogs: [extra] },
+    });
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    const row = await screen.findByTestId('catalog-supplier-tier');
+    expect(row).toHaveAttribute('href', '/catalogs/supplier-tier');
+    expect(row).toHaveTextContent('Supplier tiers');
+    expect(row).toHaveTextContent('How close a supplier works with us');
+  });
+
+  it('marks a colour and an icon it cannot show, and draws the swatch in grey', async () => {
+    await useProfile('catalog-admin', 'en', {
+      'GET /api/v1/catalogs': {
+        catalogs: [
+          {
+            id: 'odd',
+            descriptor: { name: { en: 'Odd things' }, icon: 'no-such-icon', color: 'violet' },
+            readOnly: false,
+            source: 'application',
+            tailoredIn: null,
+            tag: null,
+          },
+        ],
+      },
+    });
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    await screen.findByTestId('catalog-odd');
+    expect(screen.getByTestId('catalog-odd-label-marks')).toHaveTextContent(
+      'Colour not shown and Icon not shown',
+    );
+  });
+
+  it('says that a catalog is read-only in its row', async () => {
+    await useProfile('workshop');
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    await screen.findByTestId('catalog-notification-channel');
+    expect(screen.getByTestId('catalog-notification-channel-read-only')).toHaveTextContent(
+      'Read-only',
+    );
+    expect(screen.queryByTestId('catalog-team-read-only')).toBeNull();
+  });
+
+  it('shows what a tag catalog applies to and how many of its entries one holds', async () => {
+    await useProfile('workshop');
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    const tag = await screen.findByTestId('catalog-company-tag');
+    expect(tag.tagName).toBe('DL');
+    expect(tag).toHaveTextContent('Tags');
+    expect(tag).toHaveTextContent('Persons');
+    expect(tag).toHaveTextContent('How many');
+    expect(tag).toHaveTextContent('One each');
+    expect(screen.queryByTestId('catalog-team-tag')).toBeNull();
+  });
+
+  it('says it in German', async () => {
+    await useProfile('workshop', 'de');
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    expect(await screen.findByTestId('catalog-notification-channel')).toHaveTextContent(
+      'Meldewege',
+    );
+    expect(screen.getByTestId('catalog-company-tag')).toHaveTextContent('Personen');
+    expect(screen.getByTestId('catalog-notification-channel-read-only')).toHaveTextContent(
+      'Nur zum Lesen',
+    );
+  });
+});
+
+describe('the entries of a read-only catalog', () => {
+  it('offers New as an act that says why not, and leads to the configuration that tailors it', async () => {
+    await useProfile('catalog-admin');
+    render(CatalogsView, { ...CATALOG('notification-channel'), onnavigate: vi.fn() });
+    const act = await screen.findByTestId('new-entry');
+    expect(act.tagName).toBe('BUTTON');
+    expect(act).toHaveAttribute('aria-disabled', 'true');
+    expect(act).toHaveAccessibleDescription(
+      expect.stringContaining('This catalog can be read only.'),
+    );
+    const source = screen.getByTestId('catalog-source');
+    expect(source).toHaveTextContent(/Tailored in the configuration of /);
+    expect(within(source).getByTestId('catalog-configuration')).toHaveAttribute(
+      'href',
+      '/settings/configuration',
+    );
+    expect(await screen.findByTestId('entry-reporting-portal')).toHaveTextContent(
+      'Reporting portal',
+    );
+  });
+
+  it('says no configuration for a catalog that is not read-only', async () => {
+    await useProfile('catalog-admin');
+    render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
+    await screen.findByTestId('entry-list');
+    expect(screen.queryByTestId('catalog-source')).toBeNull();
   });
 });
 
@@ -173,7 +342,7 @@ describe('the entries of a catalog', () => {
     await useProfile('catalog-admin');
     render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
     const act = await screen.findByTestId('new-entry');
-    expect(act).toHaveTextContent('New Team');
+    expect(act).toHaveTextContent('New entry');
     expect(act).toHaveAttribute('href', '/catalogs/team/new');
   });
 

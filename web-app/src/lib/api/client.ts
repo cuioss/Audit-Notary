@@ -30,6 +30,7 @@ import type {
   DefinitionPreview,
   CreateRequest,
   Created,
+  DeclaredCatalogList,
   DocumentList,
   DocumentRead,
   DirectoryConfirmed,
@@ -230,8 +231,19 @@ export class ApiClient {
   }
 
   /**
-   * @param catalog the catalog (`team`, `role`, `service`, …); the list holds the retired entries too, marked `retired`
-   * @returns its entries
+   * The catalogs the server declares, in their declared order, each with its descriptor, whether it is read-only, where
+   * it comes from, the module whose configuration tailors it and its tag block. PROVISIONAL.
+   *
+   * @returns the declared catalogs
+   */
+  listCatalogs(): Promise<DeclaredCatalogList> {
+    return this.request<DeclaredCatalogList>('GET', '/api/v1/catalogs');
+  }
+
+  /**
+   * @param catalog a declared catalog; the list holds the retired entries too, marked `retired`
+   * @returns its entries in the server's declared order, which the web app keeps, with the catalog's descriptor and
+   * whether it is read-only where the server sends them
    */
   getCatalog(catalog: string): Promise<CatalogList> {
     return this.request<CatalogList>('GET', `/api/v1/catalogs/${seg(catalog)}`);
@@ -268,7 +280,8 @@ export class ApiClient {
    * @param value the entry, `id` included
    * @returns the address of the new entry
    * @throws ApiError `VALIDATION` with pointers into `value`, `ID_TAKEN` for an id that exists (retired or not),
-   * `FORBIDDEN` without the right, `GIT_UNAVAILABLE`, `REJECTED`
+   * `READ_ONLY` for a read-only catalog (`details.tailoredIn`), `FORBIDDEN` without the right, `GIT_UNAVAILABLE`,
+   * `REJECTED`
    */
   createCatalogEntry(catalog: string, value: JsonObject): Promise<CatalogCreated> {
     return this.request<CatalogCreated>('POST', `/api/v1/catalogs/${seg(catalog)}`, { value });
@@ -281,8 +294,8 @@ export class ApiClient {
    * @param id the entry id
    * @param value the whole entry
    * @returns when it was saved
-   * @throws ApiError `VALIDATION`, `RETIRED` for a retired entry, `FORBIDDEN`, `NOT_FOUND`, `GIT_UNAVAILABLE`,
-   * `REJECTED`
+   * @throws ApiError `VALIDATION`, `RETIRED` for a retired entry, `READ_ONLY` for a read-only catalog, `FORBIDDEN`,
+   * `NOT_FOUND`, `GIT_UNAVAILABLE`, `REJECTED`
    */
   changeCatalogEntry(catalog: string, id: string, value: JsonObject): Promise<CatalogSaved> {
     return this.request<CatalogSaved>('PUT', `/api/v1/catalogs/${seg(catalog)}/${seg(id)}`, {
@@ -297,7 +310,7 @@ export class ApiClient {
    * @param catalog the catalog
    * @param id the entry id
    * @returns when it was retired
-   * @throws ApiError `FORBIDDEN`, `NOT_FOUND`, `GIT_UNAVAILABLE`, `REJECTED`
+   * @throws ApiError `READ_ONLY` for a read-only catalog, `FORBIDDEN`, `NOT_FOUND`, `GIT_UNAVAILABLE`, `REJECTED`
    */
   retireCatalogEntry(catalog: string, id: string): Promise<CatalogRetired> {
     return this.request<CatalogRetired>(

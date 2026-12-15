@@ -27,7 +27,10 @@ export type Rendered =
 
 /** The reading services of a form. */
 export interface FormServices {
-  /** @returns the entries of a catalog, retired ones included */
+  /**
+   * @returns the entries of a catalog, retired ones included, in the server's declared order; each names itself by a
+   * plain text or a text per language (`entryName` reads both)
+   */
   catalog(catalog: string): Promise<Lookup<CatalogEntry[]>>;
   /**
    * @returns the persons a document may reference, filtered by the server with `query` (name or initials) and `team`

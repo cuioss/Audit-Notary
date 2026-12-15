@@ -7,10 +7,45 @@ import { FULL_LOAD_TIMEOUT } from './login.js';
  */
 
 /**
- * The five catalogs, in the order of the first column. The lens is the authority: the first test of `catalogs.spec.js`
- * compares this list with the links the lens renders, so a catalog added or moved there fails that test.
+ * The catalogs the server declares, in their declared order, as the mock answers them (`GET /api/v1/catalogs`). The
+ * suite keeps no list of its own: the server is the authority on which catalogs there are, and the first test of
+ * `catalogs.spec.js` compares this answer with the rows the lens draws.
+ *
+ * @param page the page, signed in
+ * @returns the declared catalogs, each `{ id, descriptor, readOnly, source, tailoredIn, tag }`
  */
-export const CATALOGS = ['team', 'role', 'service', 'system', 'external'];
+export async function declaredCatalogs(page) {
+  const answer = await page.request.get('/api/v1/catalogs');
+  expect(answer.ok()).toBe(true);
+  const { catalogs } = await answer.json();
+  expect(catalogs.length).toBeGreaterThan(0);
+  return catalogs;
+}
+
+/**
+ * The retired entries of the declared catalogs, as the mock answers them: the entry list of every declared catalog
+ * (`GET /api/v1/catalogs/{catalog}`, the request the lens makes) is read, and each entry whose `retired` is `true` is
+ * taken. The suite keeps no list of its own: the server (the mock's fixtures) is the authority on which entries are
+ * retired, so an entry retired in a fixture, or a catalog that gains one, is checked without a change here. A catalog
+ * whose list does not answer fails the step; it is never skipped.
+ *
+ * @param page the page, signed in
+ * @returns one `{ catalog, id }` per retired entry, the catalogs in their declared order and the entries in theirs; at
+ * least one
+ */
+export async function retiredEntries(page) {
+  const retired = [];
+  for (const { id: catalog } of await declaredCatalogs(page)) {
+    const answer = await page.request.get(`/api/v1/catalogs/${catalog}`);
+    expect(answer.ok(), `the entry list of ${catalog}`).toBe(true);
+    const { entries } = await answer.json();
+    for (const entry of entries) {
+      if (entry.retired === true) retired.push({ catalog, id: entry.id });
+    }
+  }
+  expect(retired.length).toBeGreaterThan(0);
+  return retired;
+}
 
 /** @returns the canonical address of a catalog */
 export function catalogAddress(catalog) {

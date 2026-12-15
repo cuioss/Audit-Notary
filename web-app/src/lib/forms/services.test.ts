@@ -26,6 +26,15 @@ describe('the reading services of a form', () => {
     expect(entries.filter((entry) => entry.retired).map((entry) => entry.id)).toEqual(['ledger']);
   });
 
+  it('keeps a name per language as the server sends it, for the field to read in the language of the user', async () => {
+    const kit = useProfile();
+    const read = await kit.services.catalog('team');
+    const entries = read.state === 'found' ? read.value : [];
+    const payments = entries.find((entry) => entry.id === 'payments');
+    expect(typeof payments?.name).toBe('object');
+    expect(payments?.name).toHaveProperty('en');
+  });
+
   it('asks again after a failure and keeps no failure', async () => {
     const kit = useProfile();
     const refused = await kit.services.catalog('nope');

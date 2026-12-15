@@ -155,12 +155,31 @@ describe('the reasons of the import', () => {
 });
 
 describe('memberships in words', () => {
-  const teams = namesOf([
-    { id: 'payments', name: 'Payments' },
-    { id: 'identity', name: 'Identity Platform' },
-  ]);
-  const roles = namesOf([{ id: 'developer', name: 'Developer' }]);
+  const teams = namesOf(
+    [
+      { id: 'payments', name: 'Payments' },
+      { id: 'identity', name: 'Identity Platform' },
+    ],
+    'en',
+  );
+  const roles = namesOf([{ id: 'developer', name: 'Developer' }], 'en');
   const words = (team: string, role: string) => `${team}, ${role}`;
+
+  it('names an entry in the language of the user, a plain name as it is, and an unnamed one by its id', () => {
+    const entries = [
+      { id: 'payments', name: { en: 'Payments', de: 'Zahlungsverkehr' } },
+      { id: 'identity', name: 'Identity Platform' },
+      { id: 'unnamed', name: {} },
+    ];
+    expect(namesOf(entries, 'de')).toEqual(
+      new Map([
+        ['payments', 'Zahlungsverkehr'],
+        ['identity', 'Identity Platform'],
+        ['unnamed', 'unnamed'],
+      ]),
+    );
+    expect(namesOf(entries, 'en').get('payments')).toBe('Payments');
+  });
 
   it('uses the name of the entry, and its id when the catalog does not know it', () => {
     expect(referenceName('team:payments', teams)).toBe('Payments');

@@ -17,15 +17,22 @@
   import { errorMessageKey, isApiError } from '../../api/errors';
   import {
     CATALOG_CHANGED_EVENT,
-    CATALOGS,
     type CatalogChangedEvent,
     type CatalogEntry,
     type CatalogEntryRead,
     type CatalogSchema,
   } from '../../api/types';
-  import { canAdminister, catalogKind, catalogName, isCatalog } from '../../catalogs/catalogs';
+  import {
+    canAdminister,
+    catalogTitle,
+    declaredCatalog,
+    declaredCatalogs,
+    entryName,
+    isCatalog,
+    loadDeclaredCatalogs,
+  } from '../../catalogs/catalogs';
   import { focusAfter, openingByPage } from '../../focus';
-  import { messagesStore, t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -36,10 +43,13 @@
   import EntrySheet from './EntrySheet.svelte';
 
   /**
-   * The Catalogs lens (UC-CAT-1 to UC-CAT-4): the chain catalog › entries › entry (`TriagePage`). The catalogs are the
-   * five of the application and the first column needs no request; the entries of the catalog of the address and the
-   * entry of the address are read per address, and again when the event stream names the catalog, so an open list and an
-   * open sheet follow what others do within the 5 seconds of AUN-WEB-5.
+   * The Catalogs lens (UC-CAT-1 to UC-CAT-4): the chain catalog › entries › entry (`TriagePage`). The catalogs are those
+   * the server declares, read once per session; until they are read no address names a catalog, and an address of a
+   * catalog the list does not hold is the not-found view only once the list is read. The entries of the catalog of the
+   * address and the entry of the address are read per address, and again when the event stream names the catalog, so an
+   * open list and an open sheet follow what others do within the 5 seconds of AUN-WEB-5. The titles of the chain are the
+   * names of the descriptors, and the list and the sheet are handed the declared catalog, so that a read-only catalog
+   * reads and says why.
    *
    * The pages of the directory (`/directory/import`, `/directory/persons`) belong to the lens too but are not drawn here.
    */
@@ -63,7 +73,7 @@
   let missingSchema = $state(false);
 
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
-  type Load = 'entries' | 'schema' | 'entry';
+  type Load = 'catalogs' | 'entries' | 'schema' | 'entry';
   let failures = $state<Partial<Record<Load, string>>>({});
   let failure = $derived(Object.values(failures).find(Boolean) ?? null);
 
@@ -78,9 +88,17 @@
     failures = rest;
   }
 
-  let catalog = $derived(params.catalog && isCatalog(params.catalog) ? params.catalog : null);
-  /** The address names a catalog the application does not have. */
-  let unknownCatalog = $derived(!!params.catalog && catalog === null);
+  let catalog = $derived(
+    params.catalog && isCatalog(params.catalog, $declaredCatalogs) ? params.catalog : null,
+  );
+  /** The declared catalogs in their declared order; none while the list is not read. */
+  let declared = $derived($declaredCatalogs.state === 'read' ? $declaredCatalogs.catalogs : []);
+  /** The declared catalog of the address: its descriptor, whether it is read-only, where it is tailored. */
+  let current = $derived(catalog ? declaredCatalog(catalog, $declaredCatalogs) : null);
+  /** The address names a catalog the server does not declare: known only once the list is read. */
+  let unknownCatalog = $derived(
+    !!params.catalog && $declaredCatalogs.state === 'read' && catalog === null,
+  );
   let notFound = $derived(unknownCatalog || missingEntry || missingSchema);
   let administer = $derived(canAdminister($session));
   /** The entries of the catalog of the address: those read for another catalog are no entries here. */
@@ -88,13 +106,42 @@
   let schema = $derived(loadedSchema?.catalog === catalog ? loadedSchema.schema : null);
   let wantsEntry = $derived(route === 'catalogs.entry' || route === 'catalogs.new');
 
+  /** Whether this visit is the first of the page session: it opens the first declared catalog once the list is read. */
+  let firstVisit = false;
+
+  /** Whether the view is gone: a read or a retry that ends later says, moves and opens nothing. */
+  let destroyed = false;
+  onDestroy(() => {
+    destroyed = true;
+  });
+
+  /**
+   * Reads the declared catalogs (once per session; again after a failure). On the first visit to `/catalogs` the first
+   * declared catalog is opened once the list is there.
+   */
+  async function readCatalogs() {
+    const result = await loadDeclaredCatalogs();
+    if (destroyed) return;
+    if (result.state === 'failed') {
+      fail('catalogs', result.error);
+      return;
+    }
+    succeed('catalogs');
+    if (firstVisit && route === 'catalogs' && result.state === 'read') {
+      firstVisit = false;
+      const first = result.catalogs[0];
+      if (first) {
+        openingByPage(`/catalogs/${first.id}`);
+        onnavigate(`/catalogs/${first.id}`, { replace: true });
+      }
+    }
+  }
+
   onMount(() => {
     // The first visit opens the first catalog; a later visit to the address shows the catalogs.
-    if (route === 'catalogs' && !visited) {
-      openingByPage(`/catalogs/${CATALOGS[0]}`);
-      onnavigate(`/catalogs/${CATALOGS[0]}`, { replace: true });
-    }
+    firstVisit = route === 'catalogs' && !visited;
     visited = true;
+    void readCatalogs();
     // An entry of the catalog that someone saved, created or retired: the list and the open entry are read again.
     const stop = apiClient.subscribeEvents((event, data) => {
       if (event !== CATALOG_CHANGED_EVENT) return;
@@ -220,11 +267,6 @@
   let failureBox: HTMLElement | undefined = $state();
   /** The number of the latest retry; the end of an older one says and moves nothing. */
   let latestRetry = 0;
-  /** Whether the view is gone: a retry that ends later says and moves nothing. */
-  let destroyed = false;
-  onDestroy(() => {
-    destroyed = true;
-  });
 
   /**
    * The heading of the object now shown, the page's `h1` (`TriagePage`): it takes the focus when a retry that
@@ -253,6 +295,7 @@
     const before = failure;
     const box = failureBox;
     const reads: Promise<void>[] = [];
+    if (failures.catalogs) reads.push(readCatalogs());
     if (failures.entries && catalog) reads.push(readEntries(catalog));
     if (failures.schema && catalog && wantsEntry) reads.push(readSchema(catalog));
     if (failures.entry) reads.push(reloadEntry());
@@ -292,7 +335,7 @@
         key: `catalog:${catalog}`,
         kind: 'catalog',
         kindLabel: $t('lens.catalogs'),
-        title: catalogName($messagesStore, catalog),
+        title: catalogTitle(current ?? catalog, $currentLocale),
         href: `/catalogs/${catalog}`,
       });
     }
@@ -300,8 +343,8 @@
       chain.push({
         key: 'new',
         kind: 'entry',
-        kindLabel: catalogKind($messagesStore, catalog),
-        title: $t('catalogs.new', { kind: catalogKind($messagesStore, catalog) }),
+        kindLabel: $t('catalogs.entry.kind'),
+        title: $t('catalogs.new'),
         href: `/catalogs/${catalog}/new`,
       });
     }
@@ -309,8 +352,8 @@
       chain.push({
         key: `entry:${params.id}`,
         kind: 'entry',
-        kindLabel: catalogKind($messagesStore, catalog),
-        title: entry?.name ?? loading,
+        kindLabel: $t('catalogs.entry.kind'),
+        title: entry ? entryName(entry.name, $currentLocale, entry.id) : loading,
         href: `/catalogs/${catalog}/${params.id}`,
       });
     }
@@ -350,13 +393,14 @@
   >
     {#snippet column(level, { object })}
       {#if level.key === 'catalogs'}
-        <CatalogListColumn selected={catalog} />
+        <CatalogListColumn catalogs={declared} selected={catalog} />
       {:else if level.key === 'new'}
-        {#if catalog && schema}
+        {#if catalog && current && schema}
           <!-- Another catalog is another form, never the typed one. -->
           {#key catalog}
             <EntrySheet
               {catalog}
+              declared={current}
               {schema}
               entry={null}
               canAdminister={administer}
@@ -368,10 +412,11 @@
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('entry:')}
-        {#if catalog && schema && entry}
+        {#if catalog && current && schema && entry}
           {#key `${catalog}/${entry.id}`}
             <EntrySheet
               {catalog}
+              declared={current}
               {schema}
               {entry}
               canAdminister={administer}
@@ -382,9 +427,9 @@
         {:else}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
-      {:else if catalog}
+      {:else if catalog && current}
         <EntryListColumn
-          {catalog}
+          declared={current}
           entries={ofCatalog}
           selected={params.id ?? null}
           canAdminister={administer}

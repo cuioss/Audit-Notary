@@ -1,7 +1,15 @@
 <script lang="ts">
+  import CatalogLabel from '../components/CatalogLabel.svelte';
   import Select, { type SelectOption } from '../components/Select.svelte';
-  import { t } from '../i18n';
+  import { currentLocale, t } from '../i18n';
   import type { CatalogEntry } from '../api/types';
+  import {
+    catalogTitle,
+    declaredCatalog,
+    declaredCatalogs,
+    entryName,
+    loadDeclaredCatalogs,
+  } from '../catalogs/catalogs';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
   import type { Lookup } from './services';
   import ResolvedValue from './ResolvedValue.svelte';
@@ -15,6 +23,9 @@
    *
    * A field that names several catalogs (`x-catalog` as an array, PROVISIONAL) lists their entries grouped by catalog
    * and stores the reference with the prefix of the catalog it came from.
+   *
+   * The options keep the declared order of the catalog and name each entry in the user's language; the groups are named
+   * by the catalogs' descriptors. The icon and the colour of the held entry stand before the choice, which names it.
    */
   interface Props {
     /** The label. */
@@ -61,15 +72,37 @@
     }),
   );
 
+  // The groups of a field of several catalogs are named by the declared catalogs; until they are read, by the id.
+  $effect(() => {
+    if (grouped) void loadDeclaredCatalogs();
+  });
+
+  /**
+   * @param id a catalog the field names
+   * @returns the heading of its group, the catalog's name in the user's language
+   */
+  function groupTitle(id: string): string {
+    return catalogTitle(declaredCatalog(id, $declaredCatalogs) ?? id, $currentLocale);
+  }
+
   let held = $derived(typeof value === 'string' && value !== '' ? value : '');
+  /** The entry the held reference names, when its catalog was read and holds it: its icon and colour lead the choice. */
+  let heldEntry = $derived.by((): CatalogEntry | null => {
+    const parts = held === '' ? null : parseCatalogRef(held);
+    if (parts === null || entries.current.state !== 'found') return null;
+    const part = entries.current.value.read.find(
+      (candidate) => candidate.catalog === parts.catalog,
+    );
+    return part?.entries.find((candidate) => candidate.id === parts.id) ?? null;
+  });
   let options = $derived.by((): SelectOption[] => {
     const read = entries.current.state === 'found' ? entries.current.value.read : [];
     const all = read.flatMap((part) =>
       part.entries.map((entry) => ({
         value: `${part.catalog}:${entry.id}`,
-        label: entry.name,
+        label: entryName(entry.name, $currentLocale, entry.id),
         retired: entry.retired === true,
-        group: grouped ? $t(`catalog.${part.catalog}.name`) : undefined,
+        group: grouped ? groupTitle(part.catalog) : undefined,
       })),
     );
     const offered = all
@@ -113,6 +146,18 @@
   onchange={(next) => onchange(next === '' ? undefined : next)}
   {testId}
 >
+  {#snippet lead()}
+    {#if heldEntry}
+      <CatalogLabel
+        name={heldEntry.name}
+        id={heldEntry.id}
+        icon={heldEntry.icon}
+        color={heldEntry.color}
+        glyphsOnly
+        testId={testId ? `${testId}-glyphs` : undefined}
+      />
+    {/if}
+  {/snippet}
   {#snippet after()}
     {#if unavailable}
       <span class="picker__note">{$t('form.picker.unavailable')}</span>

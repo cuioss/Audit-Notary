@@ -3,8 +3,9 @@
   import Button from '../../components/Button.svelte';
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import type { CatalogEntry, Membership } from '../../api/types';
+  import { entryName } from '../../catalogs/catalogs';
   import { MAX_MEMBERSHIPS } from '../../directory/directory';
-  import { t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
 
   /**
    * The memberships of a person entry: one to five rows, each a team and a role picked from the catalogs (UC-ACC-5,
@@ -45,10 +46,13 @@
   function optionsOf(entries: CatalogEntry[], catalog: string, held: string): SelectOption[] {
     return entries
       .filter((entry) => !entry.retired || `${catalog}:${entry.id}` === held)
-      .map((entry) => ({
-        value: `${catalog}:${entry.id}`,
-        label: entry.retired ? `${entry.name} (${$t('form.mark.retired')})` : entry.name,
-      }));
+      .map((entry) => {
+        const name = entryName(entry.name, $currentLocale, entry.id);
+        return {
+          value: `${catalog}:${entry.id}`,
+          label: entry.retired ? `${name} (${$t('form.mark.retired')})` : name,
+        };
+      });
   }
 
   /**

@@ -2,8 +2,9 @@
   import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
   import type { CatalogEntry, Membership, PersonSummary } from '../api/types';
+  import { entryName } from '../catalogs/catalogs';
   import { personInitials, personMatches } from '../directory/directory';
-  import { t } from '../i18n';
+  import { currentLocale, t } from '../i18n';
   import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
   import { personName, useFormServices } from './services';
@@ -73,10 +74,18 @@
     new Map(
       (roleCatalog.current.state === 'found' ? roleCatalog.current.value : []).map((entry) => [
         entry.id,
-        entry.name,
+        nameOf(entry),
       ]),
     ),
   );
+
+  /**
+   * @param entry an entry of the team or the role catalog
+   * @returns its name in the user's language
+   */
+  function nameOf(entry: CatalogEntry): string {
+    return entryName(entry.name, $currentLocale, entry.id);
+  }
 
   /**
    * @param reference a catalog reference
@@ -106,7 +115,7 @@
     const seen = new Set<string>();
     const visit = (parent: string | null) => {
       const below = [...(children.get(parent) ?? [])].sort((left, right) =>
-        left.name.localeCompare(right.name),
+        nameOf(left).localeCompare(nameOf(right)),
       );
       for (const entry of below) {
         if (seen.has(entry.id)) continue;
@@ -134,7 +143,7 @@
     while (current !== null && !seen.has(current)) {
       seen.add(current);
       const entry = teamsById.get(current);
-      names.unshift(entry?.name ?? current);
+      names.unshift(entry ? nameOf(entry) : current);
       current = entry ? parentOf(entry) : null;
     }
     return names.reduce((path, name) => $t('form.person.team-path', { parent: path, team: name }));

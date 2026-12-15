@@ -3,7 +3,8 @@
   import { PROTECTION_DIMENSIONS } from '../../api/types';
   import { createFormServices } from '../../forms/services';
   import { parseCatalogRef } from '../../forms/lookup.svelte';
-  import { t } from '../../i18n';
+  import { entryName } from '../../catalogs/catalogs';
+  import { currentLocale, t } from '../../i18n';
 
   /**
    * The protection needs of an incident (UC-IR-1, AUN-IR-4): per dimension the highest need of the affected services and the
@@ -42,7 +43,8 @@
   function nameOf(ref: string): string {
     const parts = parseCatalogRef(ref);
     if (!parts) return ref;
-    return entries.find((entry) => entry.id === parts.id)?.name ?? parts.id;
+    const found = entries.find((entry) => entry.id === parts.id);
+    return found ? entryName(found.name, $currentLocale, parts.id) : parts.id;
   }
 </script>
 
