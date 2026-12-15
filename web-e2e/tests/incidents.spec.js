@@ -1778,7 +1778,7 @@ test.describe('the report preview (UC-IR-3, AUN-IR-1)', () => {
     await expect(page.getByTestId('report-source')).toHaveText(
       'A preview generated from the saved state as of Nov 26, 2026, 11:00 AM. It is not committed and may be incomplete.',
     );
-    await expect(page.getByTestId('report-english')).toHaveText(
+    await expect(page.getByTestId('report-language')).toHaveText(
       'The report is written in English, whatever language the app shows.',
     );
     // One block for each section of the report, each rendered on its own. The title is the heading of the sheet; the
@@ -1863,6 +1863,63 @@ test.describe('the report preview (UC-IR-3, AUN-IR-1)', () => {
     );
     await expect(page.getByTestId('incident-sheet')).toBeVisible();
   });
+
+  // The report is written in the content language recorded with the incident, whatever the interface shows; every
+  // section carries that language as `lang` (WCAG 2.2 SC 3.1.2, https://www.w3.org/TR/WCAG22/#language-of-parts).
+  for (const { scenario, ui, lang, notice } of [
+    {
+      scenario: 'workshop',
+      ui: 'en',
+      lang: 'en',
+      notice: 'The report is written in English, whatever language the app shows.',
+    },
+    {
+      scenario: 'workshop',
+      ui: 'de',
+      lang: 'en',
+      notice:
+        'Der Bericht ist auf Englisch verfasst, in welcher Sprache die App auch angezeigt wird.',
+    },
+    {
+      scenario: 'workshop#content-language-de',
+      ui: 'en',
+      lang: 'de',
+      notice: 'The report is written in German, whatever language the app shows.',
+    },
+    {
+      scenario: 'workshop#content-language-de',
+      ui: 'de',
+      lang: 'de',
+      notice:
+        'Der Bericht ist auf Deutsch verfasst, in welcher Sprache die App auch angezeigt wird.',
+    },
+  ]) {
+    test(`a report in "${lang}" read in the "${ui}" interface (${scenario}) names its language and marks every section`, async ({
+      page,
+      request,
+    }) => {
+      await useScenario(request, scenario);
+      await loginToSheet(page, CARD_DATA);
+      if (ui === 'de') {
+        await useLanguage(page, 'de');
+      }
+      await page.getByTestId('report-toggle').click();
+      await expect(page.getByTestId('report-preview')).toBeVisible();
+      await expect(page.getByTestId('report-language')).toHaveText(notice);
+      const sections = page.getByTestId('report-section');
+      await expect(sections.first()).toBeVisible();
+      const langs = await sections.evaluateAll((items) =>
+        items.map((item) => item.getAttribute('lang')),
+      );
+      expect(langs.length).toBeGreaterThan(0);
+      expect(langs).toEqual(langs.map(() => lang));
+      // The headings are the report's own, in its language, not the interface's.
+      await expect(
+        page.getByTestId('report-preview').getByRole('heading', { level: 3 }).first(),
+      ).toHaveText(lang === 'de' ? 'Zusammenfassung' : 'Summary');
+      await expectNoSeriousViolations(page, `incident: the report in ${lang}, interface ${ui}`);
+    });
+  }
 });
 
 test.describe('the deadlines in the Due list (UC-IR-2, UC-DOC-9)', () => {
@@ -2170,7 +2227,7 @@ test.describe('the lens is written in German', () => {
       'Vor der Freigabe bestätigen Sie noch einmal Ihre Identität.',
     );
     await page.getByTestId('report-toggle').click();
-    await expect(page.getByTestId('report-english')).toHaveText(
+    await expect(page.getByTestId('report-language')).toHaveText(
       'Der Bericht ist auf Englisch verfasst, in welcher Sprache die App auch angezeigt wird.',
     );
     await expect(page.getByTestId('report-source')).toContainText('Eine Vorschau');
