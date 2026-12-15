@@ -380,7 +380,7 @@ xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner m
   `GET /api/v1/isms/risks/draft`; the draft is stored by the first save, which writes the reference as the `origin` of the risk.
 
 Decided provisionally with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]),
-recorded with the requests and bodies in xref:rest-api.adoc#_open_questions[REST API Register, Open Questions]; the
+recorded with the requests and bodies in xref:rest-api.adoc#_decided_tailoring[REST API Register, Open Questions]; the
 owner may change each one:
 
 . *Reading and saving the tailoring* (<<AUN-SAMM-8>>): requests of their own read the tailoring in force per pinned

@@ -355,7 +355,7 @@ Register: points 63 and 65 of xref:../specification/rest-api.adoc#_decided_isms[
 risk (65).
 
 Decided provisionally with the SAMM tailoring (<<_tailoring>>), recorded in
-xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions]; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_tailoring[REST API Register, Open Questions]; the owner may change each one:
 
 . The tailoring is read and saved by requests of its own, and an assessment's header carries the tailoring: the record
   of a released assessment, the current tailoring of an open one.
@@ -368,7 +368,7 @@ xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Ques
 . A left-out security practice has no gap, and no risk is offered for it; a risk already created from an earlier gap
   keeps its `origin`.
 
-Register: points 172 to 178 of xref:../specification/rest-api.adoc#_open_questions[Decided provisionally with the SAMM
+Register: points 172 to 178 of xref:../specification/rest-api.adoc#_decided_tailoring[Decided provisionally with the SAMM
 tailoring]. For the owner: saving the tailoring through a generic request for the module settings instead of a request
 of its own (173); the targets of a left-out security practice (176); the gap list (177); and the ISMS bridge (178).
 

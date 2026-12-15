@@ -651,6 +651,31 @@ request carries no language; the exact body is in <<_samm_requests>>
 the Model]
 |`PROVISIONAL`
 
+|`GET /api/v1/samm/tailoring`
+|none
+|The tailoring in force, per pinned model version: `{"head", "versions": [{"modelVersion", "functions": [{"id", "off",
+"practices": [{"id", "off"}]}]}]}`, every business function and security practice of the version by its id, in the
+model's order; the names are those of `GET /api/v1/samm/models/{version}`. The form and the reports read it to know what
+is left out. The exact body is in <<_samm_tailoring>>
+|`403 FORBIDDEN` without `read` on `samm-assessments`; an empty `versions` for an installation that pins none
+|xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5], xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8],
+xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/modules/samm/tailoring`
+|`{"head", "modelVersion", "off", "password"}`: `head` is the `head` of the tailoring read, `off` the ids of the
+business functions and security practices left out for the version; with step-up by password `"password"`. The place
+SAMM's configuration view writes (<<_samm_tailoring>>)
+|`200 {"outcome": "SAVED", "commit", "at"}`: the tailoring validated with the whole configuration, saved as a signed
+commit of the module file and applied; open assessments follow it at once
+|`409 OVERTAKEN` with `head`; `422 VALIDATION` per field (`/modelVersion` `ENUM`, `/off/<n>` `ENUM` for an id the version
+does not have); `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN` without
+`administer-configuration`; `REJECTED`; `GIT_UNAVAILABLE`
+|xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5], xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8],
+xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
+|`SPECIFIED` as far as AUN-CONF-5 fixes the duties (validation, step-up, refusal of an overtaken save); method, path and
+bodies `PROVISIONAL`
+
 |`GET /api/v1/samm/scopes`
 |none
 |The scopes with their latest released and their open assessment: `{"scopes": [{"id", "title", "subject", "latest",
@@ -674,9 +699,11 @@ xref:../use-cases/04-samm.adoc#UC-SAMM-1[UC-SAMM-1]
 |`GET /api/v1/samm/scopes/{scope}`
 |none
 |The scope: subject, model version, targets and the assessments with state, score and release; with `document` and the
-`parts` `data` and `targets` (blob ids, the blob of the next save of the targets). The exact body is in <<_samm_requests>>
+`parts` `data` and `targets` (blob ids, the blob of the next save of the targets); each assessment's score with
+`maximum`, the maximum achievable under its tailoring. The exact body is in <<_samm_requests>>
 |`404 NOT_FOUND`
-|xref:category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2], xref:category-samm.adoc#AUN-SAMM-6[AUN-SAMM-6]
+|xref:category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2], xref:category-samm.adoc#AUN-SAMM-6[AUN-SAMM-6],
+xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]
 |`PROVISIONAL`
 
 |`POST /api/v1/documents/samm-assessments/{document}/save`
@@ -707,21 +734,26 @@ xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]
 |none; the optional query `modelVersion` names the version of the points (default: the one of the latest released
 assessment)
 |The scores of the released assessments of the scope over time, oldest first, each with the overall, the business function
-and the practice scores, unrounded; `omitted` counts the released assessments of other model versions. The exact body is
-in <<_samm_requests>>
+and the practice scores, unrounded, its `maximum` and its `tailoring`; `omitted` counts the released assessments of other
+model versions; `tailoringDiffers` names the security practices whose tailoring differs between the points. The exact
+body is in <<_samm_requests>>
 |`404 NOT_FOUND`; an empty `points` for a scope without a released assessment
-|xref:../use-cases/04-samm.adoc#UC-SAMM-5[UC-SAMM-5]; AUN-SAMM-5 names no trend
+|xref:../use-cases/04-samm.adoc#UC-SAMM-5[UC-SAMM-5]; AUN-SAMM-5 names no trend, but its notice of a differing
+tailoring holds for the trend (xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5])
 |`PROVISIONAL`. The trend of every scope in one answer is `GET /api/v1/reports/samm-trend` (<<_reports_requests>>)
 
 |`GET /api/v1/samm/{scope}/compare?from=<assessment>&to=<assessment>`
 |none
-|Per business function, practice and stream: score `from`, score `to`, difference (shape PROVISIONAL)
+|Per business function, practice and stream: score `from`, score `to`, difference; the maximum achievable of each side
+and `tailoringDiffers`, the security practices whose tailoring differs (shape PROVISIONAL). Different tailorings are
+compared, not refused
 |`422 MODEL_VERSIONS_DIFFER` (status PROVISIONAL) with `from` and `to`, each `{"assessment", "modelVersion"}`; `404
 NOT_FOUND` for an assessment that is no assessment of the scope; `422 VALIDATION` with the pointer `/from` or `/to` and
 the code `REQUIRED`. The two assessments may be in any state: an open one is read as saved (PROVISIONAL). The bodies are in
 <<_samm_requests>>
-|xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]
-|`SPECIFIED`; the status of `MODEL_VERSIONS_DIFFER` and the comparison of an open assessment `PROVISIONAL`. The page
+|xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5], xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8]
+|`SPECIFIED`; the status of `MODEL_VERSIONS_DIFFER`, the comparison of an open assessment and the members `maximum` and
+`tailoringDiffers` `PROVISIONAL`. The page
 `/reports/samm-compare` of the lens *Reports* reads this request and adds none (<<_reports_requests>>, where the `200`
 body is written out)
 
@@ -729,7 +761,8 @@ body is written out)
 |none
 |The gaps of the latest released assessment of the scope (UC-SAMM-6): `{"scope", "today", "assessment": {"id", "document", "title",
 "date", "modelVersion", "release"} \| null, "gaps": [{"practice", "function", "score", "target", "gap", "due", "reference",
-"risk"}]}`, the practices whose released score is below their target, in the order of the model; `reference` is
+"risk"}]}`, the practices whose released score is below their target, in the order of the model, without the security
+practices the assessment's tailoring left out (PROVISIONAL, <<_decided_tailoring>>); `reference` is
 `samm-assessments:assessment/<id>#<practice>`, `risk` the risk of the register that names it or `null`. The exact body is in
 <<_isms_origin>>
 |`404 NOT_FOUND`; `403 FORBIDDEN` without `read` on `samm-assessments`; `"assessment": null` and `"gaps": []` for a scope without a
@@ -741,9 +774,11 @@ released assessment; the assessment and `"gaps": []` for a scope with a released
 |none
 |One assessment in the SAMM shape, which keeps its own layout: the answers per practice and question, the loaded `parts`,
 the signed `history`, the `release` and, new, `evidence` per practice. The comment of an answer is an AsciiDoc fragment.
-A released assessment reads `state` `released` and is frozen. The exact body is in <<_samm_requests>>
+A released assessment reads `state` `released` and is frozen. `tailoring` holds the left-out ids: the record of a
+released assessment, the current tailoring of an open one. The exact body is in <<_samm_requests>>
 |`404 NOT_FOUND`
-|xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1], xref:category-samm.adoc#AUN-SAMM-7[AUN-SAMM-7]
+|xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1], xref:category-samm.adoc#AUN-SAMM-7[AUN-SAMM-7],
+xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8]
 |`PROVISIONAL`
 
 |`PUT /api/v1/drafts/samm-assessments/{document}` and `POST /api/v1/documents/samm-assessments/{document}/save`
@@ -1142,9 +1177,10 @@ xref:../use-cases/07-isms.adoc#UC-ISMS-3[UC-ISMS-3]
 |`GET /api/v1/reports/samm-trend`
 |none
 |The released assessments of every scope over time: `{"scopes": [{"scope", "title", "subject", "modelVersion", "omitted",
-"points": [{"assessment", "document", "title", "date", "overall", "functions"}]}]}`, in the order of
-`GET /api/v1/samm/scopes`, the points oldest first and unrounded. The points are those of
-`GET /api/v1/samm/{scope}/trend` without `practices`. The exact body is in <<_reports_requests>>
+"tailoringDiffers", "points": [{"assessment", "document", "title", "date", "overall", "functions", "maximum",
+"tailoring"}]}]}`, in the order of `GET /api/v1/samm/scopes`, the points oldest first and unrounded. The points are those
+of `GET /api/v1/samm/{scope}/trend` without `practices`, each with the maximum achievable under its tailoring. The exact
+body is in <<_reports_requests>>
 |`403 FORBIDDEN` without `read` on `samm-assessments`; a scope without a released assessment is listed with `modelVersion`
 `null` and `"points": []`
 |xref:../use-cases/04-samm.adoc#UC-SAMM-5[UC-SAMM-5] (a trend of several scopes); AUN-SAMM-5 names no trend
@@ -2598,6 +2634,11 @@ gets `403 FORBIDDEN`.
 }
 ----
 
+Each entry of `assessments` gains `maximum` beside its score, the maximum achievable under the assessment's tailoring
+(AUN-SAMM-5): `"maximum": { "overall": 2.8, "functions": { "design": 2.0, "…": 3.0 } }` for an assessment with Threat
+Assessment left out, `3.0` everywhere for one without a part left out. The targets of a left-out security practice stay
+in `targets` (<<_samm_tailoring>>).
+
 The targets are saved with the generic save of a document, the scope being the document: `POST
 /api/v1/documents/samm-assessments/payments/save` with the part `targets`. `fields` maps `/<practice>` to the whole
 entry of the practice, or to `null` to remove it; the form sends the practices that changed:
@@ -2699,9 +2740,15 @@ other tabs.
   "parts": { "sb": { "blob": "4f10c8e", "savedAt": "2026-11-25T09:48:00Z",
                      "savedBy": { "pseudonym": "p-9e33a1", "name": "Sam Okafor", "role": "Developer" } } },
   "history": [ "…" ],
-  "release": null
+  "release": null,
+  "tailoring": { "off": [ "ta" ], "recorded": false }
 }
 ----
+
+* `tailoring.off` lists the ids of the business functions and security practices left out; a business function left out
+  is listed by its own id, its security practices go with it. `recorded` is `true` for a released assessment, whose
+  tailoring is the one its release recorded (AUN-SAMM-8), and `false` for an open one, which follows the tailoring in
+  force. The answers of a left-out security practice stay in `answers` and are not shown.
 
 * `comment` is an AsciiDoc fragment of at most 8,000 characters, shown with the preview of `POST /api/v1/render/asciidoc`.
 * `evidence` maps a practice id to its links in the order they were entered; a practice without a link is absent, an
@@ -2765,13 +2812,15 @@ reads the assessment again.
 [source,json]
 ----
 {
-  "scope": "payments", "modelVersion": "v2.2.0", "omitted": 0,
+  "scope": "payments", "modelVersion": "v2.2.0", "omitted": 0, "tailoringDiffers": [],
   "points": [
     { "assessment": "2025-q4", "document": "payments-2025-q4", "title": "Payments 2025 Q4", "date": "2025-12-08",
       "overall": 0.9583333333333334,
       "functions": { "governance": 0.9583333333333334, "design": 1.0, "implementation": 1.25,
                      "verification": 0.8333333333333334, "operations": 0.75 },
-      "practices": { "sm": 1.125, "pc": 0.625, "eg": 1.125, "…": "…" } },
+      "practices": { "sm": 1.125, "pc": 0.625, "eg": 1.125, "…": "…" },
+      "maximum": { "overall": 3.0, "functions": { "governance": 3.0, "…": 3.0 } },
+      "tailoring": { "off": [], "recorded": true } },
     { "assessment": "2026-q2", "document": "payments-2026-q2", "title": "Payments 2026 Q2", "date": "2026-06-16",
       "overall": 1.3583333333333332,
       "functions": { "governance": 1.4166666666666667, "design": 1.6666666666666667, "implementation": 1.5416666666666667,
@@ -2786,6 +2835,12 @@ AUN-SAMM-5 asks. `omitted` is the number of the scope's released assessments tak
 trend does not mix (a comparison across versions is deferred). The query `modelVersion` asks for another version; the
 default is the version of the latest released assessment. A scope without a released assessment answers `"points": []`
 with `modelVersion` `null`. The trend of several scopes belongs to the lens *Reports* (<<_samm_cross_scope_trend>>).
+
+Each point carries `maximum`, the maximum achievable under the tailoring its release recorded, and that `tailoring`.
+Points of different tailorings share the trend on one scale, since a left-out security practice counts 0 in each;
+`tailoringDiffers` lists the ids of the security practices that are left out in some points and in use in others, in the
+model's order, and the view shows the notice that names them. A left-out security practice is absent from `practices` of
+the point.
 
 === The Comparison and `MODEL_VERSIONS_DIFFER`
 
@@ -2805,6 +2860,58 @@ and nothing is compared. The web app shows a notice that names both versions and
 assessment stay readable on the page of that assessment. A missing `from` or `to` is `422 VALIDATION` with the pointer `/from` or `/to` and the code
 `REQUIRED`; an assessment that is none of the scope's is `404 NOT_FOUND`. An open assessment may be compared (its scores
 are those of the answers as saved), the two may be in any state.
+
+Two assessments of different tailorings are compared, not refused: each side is scored with its own tailoring, the one
+its release recorded or, for an open one, the one in force. The `200` (<<_samm_compare_page>>) carries the maximum
+achievable of each side and `tailoringDiffers`, the ids of the security practices whose tailoring differs.
+
+[#_samm_tailoring]
+=== The Tailoring
+
+`GET /api/v1/samm/tailoring` (shortened to one business function), with Threat Assessment left out:
+
+[source,json]
+----
+{
+  "head": "9c2e41b",
+  "versions": [
+    { "modelVersion": "v2.2.0",
+      "functions": [
+        { "id": "design", "off": false,
+          "practices": [ { "id": "ta", "off": true }, { "id": "sr", "off": false }, { "id": "sa", "off": false } ] },
+        "…" ] }
+  ]
+}
+----
+
+* `versions` holds one entry per pinned model version, each complete: every business function and security practice of
+  the version, in the model's order, as the module file `modules/samm.yaml` lists them. The names are those of the
+  model read in the installation's content language, so the tailoring carries ids only (one tailoring for every
+  language variant).
+
+* A business function that is `off` has every security practice `off` as well.
+* `head` is the head of `main` of the configuration repository as read; the save names it.
+
+*The save*, `PUT /api/v1/admin/modules/samm/tailoring`, sends the left-out ids of one version:
+
+[source,json]
+----
+{ "head": "9c2e41b", "modelVersion": "v2.2.0", "off": [ "ta" ] }
+----
+
+The server marks the listed entries `off: true` in the module file and removes the marker from every other entry of the
+version, so the file stays complete; it validates the whole configuration, writes a signed commit and applies it
+(AUN-CONF-5). It answers `200`
+
+[source,json]
+----
+{ "outcome": "SAVED", "commit": "1fa07d3", "at": "2026-12-15T10:05:00Z" }
+----
+
+and, as the configuration save does, `409 OVERTAKEN` with the new `head`, `409 NO_CHANGES`, `STEP_UP_REQUIRED` and
+`INVALID_CREDENTIALS`; `422 VALIDATION` names `/modelVersion` (`ENUM`, a version that is not pinned) or `/off/<n>`
+(`ENUM`, an id the version does not have). The event `configuration-applied` reaches the other tabs, and an open
+assessment sheet reads the assessment again.
 
 [#_reports_requests]
 == Reports Requests
@@ -2964,6 +3071,10 @@ table of a report state the same figures.
   scopes of different versions on one scale (0 to 3); the page then says which versions occur and that a score of
   another version is read with that caution. A comparison across versions stays deferred.
 
+* Each point gains `maximum` and `tailoring`, and each scope `tailoringDiffers`, as in the trend of one scope
+  (<<_samm_requests>>): the maximum achievable under the point's tailoring, and the ids of the security practices whose
+  tailoring differs between the scope's points. The page shows the notice that names them, as it does for the versions.
+
 * The request has no query. The query `scope` of the address only chooses which scope the page shows by business function;
   the answer is the same.
 
@@ -2978,7 +3089,8 @@ The page `/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2` makes no
 [source,json]
 ----
 {
-  "from": "2025-q4", "to": "2026-q2", "modelVersion": "v2.2.0",
+  "from": "2025-q4", "to": "2026-q2", "modelVersion": "v2.2.0", "tailoringDiffers": [],
+  "maximum": { "from": { "overall": 3.0, "functions": { "…": 3.0 } }, "to": { "overall": 3.0, "functions": { "…": 3.0 } } },
   "overall": { "from": 0.9583333333333334, "to": 1.3583333333333332, "delta": 0.3999999999999998 },
   "functions": [
     { "id": "governance", "from": 0.9583333333333334, "to": 1.4166666666666667, "delta": 0.45833333333333337,
@@ -2993,7 +3105,10 @@ The page `/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2` makes no
 ----
 
 `delta` is `to` minus `from`, unrounded; the two assessments may be given in either order (the delta then changes its
-sign) and may be in any state (an open one is read as saved). `MODEL_VERSIONS_DIFFER`, `404` and the `422` for a missing
+sign) and may be in any state (an open one is read as saved). `maximum` is the maximum achievable of each side under its
+tailoring; `tailoringDiffers` lists the security practices left out on one side and in use on the other, and the page
+shows the notice that names them. Such a practice is listed with `null` as the score of the side that left it out and a `delta` of `null`; a
+practice left out on both sides is not listed. `MODEL_VERSIONS_DIFFER`, `404` and the `422` for a missing
 `from` or `to` are those of <<_samm_requests>>. The page shows the notice of `MODEL_VERSIONS_DIFFER` with both versions
 and no comparison; the scores of each assessment are read on the page of that assessment (the trend lists only the assessments of the
 model version of the scope, so one of the two may have no row there). A `scope` that does not exist
@@ -8716,3 +8831,43 @@ whether the rule that a mechanism is never a label covers a field label and the 
 *Überprüfung* are wanted (167); whether the configuration page should become tabs or a split page, beyond its folded sections (168); whether a web address in
 a cell should break after the slashes (169); whether a table should have an add label of its own and no moving for a set (170); and
 the implementation gap of the application's shell requests (171).
+
+[#_decided_tailoring]
+*Decided provisionally* with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring],
+xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5], xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8],
+xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]); the numbering goes on from the completion. The rule of the scores
+and the record in an assessment are the owner's decisions (k) and (s); the requests and their consequences below are
+not, and the owner may change each one:
+
+[start=172]
+
+. *The tailoring is read by a request of its own,* `GET /api/v1/samm/tailoring`, with `read` on `samm-assessments`: every
+pinned model version complete, ids and `off` only, the names left to the model read (<<_samm_tailoring>>).
+
+. *The tailoring is saved by a request of its own,* `PUT /api/v1/admin/modules/samm/tailoring`, with
+`administer-configuration`, step-up and the duties of AUN-CONF-5: the left-out ids of one version, the module file
+written complete. It is the place SAMM's configuration view writes; a generic request for every module setting would
+serve it as well.
+
+. *The header of an assessment carries the tailoring,* `tailoring` with `off` and `recorded`: the record of a released
+assessment, the tailoring in force for an open one. A business function left out is listed by its own id.
+
+. *The score responses carry the maximum achievable and the notice.* The scope read (per assessment), the trend of a
+scope, `GET /api/v1/reports/samm-trend` (per point) and the comparison (per side) carry `maximum`; the trends and the
+comparison carry `tailoringDiffers`, the security practices whose tailoring differs, and the views show the notice. A
+left-out security practice is absent from the practices of a point and listed with `null` on the side that left it out
+in the comparison.
+
+. *The target of a left-out security practice stays.* The scope's `targets.yaml` keeps the entry; while the practice is
+left out, its target counts 0 and is neither shown nor asked.
+
+. *A left-out security practice has no gap.* Its score and its target count 0, and 0 is not below 0;
+`GET /api/v1/samm/{scope}/gaps` does not list it.
+
+. *No risk is offered for a left-out security practice.* A risk created from an earlier gap keeps its `origin`, which
+still names the assessment and the practice.
+
+For the owner: saving the tailoring through a generic request for the module settings instead of a request of its own
+(173); the target of a left-out security practice, kept or removed (176); the gap list, which might list a left-out
+practice for information (177); and the ISMS bridge, which might mark the risk of a practice that was left out later
+(178).
