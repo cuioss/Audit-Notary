@@ -36,7 +36,8 @@ The pinned versions are no file of the repository `samm-assessments`: they are t
 
 |`assessments/<ulid>/document.yaml`
 |Kind `assessment`: `scope` (the typed reference `samm-assessments:scope/<ulid>`), `title`, `date`, `model-version`,
-`state` (`draft`, `in-review`, `released`), `assessors` (pseudonyms)
+`state` (`draft`, `in-review`, `released`), `assessors` (pseudonyms), `tailoring` (the business functions and security
+practices left out when the assessment was released, <<AUN-SAMM-8>>)
 
 |`assessments/<ulid>/answers/<practice-id>.yaml`
 |Declared split of an assessment, per question: `answer` (model answer id), `comment` (AsciiDoc fragment, optional)
@@ -96,8 +97,18 @@ releasing user in its trailers. Saves to a released assessment return `DOCUMENT_
   from the model's answer sets, a stream score as the sum of its answers, a practice score as the average of its
   streams, business function and overall scores as averages, without rounding.
 
+* A security practice in use must be scored exactly as the toolbox scores it. A security practice left out by the
+  tailoring (<<_configuration>>, setting `tailoring`), alone or with its business function, must count as not performed
+  (0.0), with a target of 0, in the business function and overall averages.
+
+* Beside each business function score and the overall score the application must show the maximum achievable under
+  the tailoring.
+
 * The application must compare two released assessments of one scope taken with the same model version and show the
   score difference per business function, practice and stream.
+
+* Two assessments taken with different tailorings must be compared on the same scale, not refused; the comparison and
+  the trend must show a notice that names the security practices whose tailoring differs.
 
 `ScoreCalculator` computes the scores (xref:../concepts/category-samm.adoc#_release_comparison_and_targets[SAMM,
 Release, Comparison and Targets]); its result is cached in the index per released tag. Sources: the answer sets of the
@@ -114,9 +125,31 @@ _Interview_ and _Scorecard_, which compute the same values without rounding).
 * business function score: the average of its practice scores; overall score: the average of the business function
   scores.
 
+The tailoring changes no formula; it decides what a left-out security practice contributes
+(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring], the owner's decision (k)):
+
+* a security practice in use: its practice score, computed as above from all six questions;
+
+* a left-out security practice: 0, whatever answers its file still holds; its target counts 0;
+
+* a business function left out: each of its three security practices counts 0, so its score is 0 and it counts 0 in
+  the overall average;
+
+* maximum achievable: the same averages computed with 3 for each security practice in use and 0 for each one left out;
+  with Threat Assessment left out, the business function Design can reach 2.00 and the overall score 2.80.
+
+Sources of the rule: the SAMM core team assesses work an organisation chooses not to do as "not performed" (0.0) in
+the baseline and in every roadmap target, recommends presenting the status against a maximum achievable score, and
+states that a customised computation makes comparisons with other organisations' assessments and with the benchmark
+invalid (link:https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, 2023-02-28]); a part that does not
+matter to an organisation gets "a low or even zero target score"
+(link:https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, 2025-01-21]).
+
 `GET /api/v1/samm/{scope}/compare?from=<assessment>&to=<assessment>` returns per business function, practice and
-stream: score `from`, score `to`, difference. Two assessments of different model versions are refused with
-`MODEL_VERSIONS_DIFFER`.
+stream: score `from`, score `to`, difference, and the maximum achievable of each business function and of the overall
+score for both. When the two were taken with different tailorings, the response names the security practices whose
+tailoring differs, and the view shows the notice; each assessment is scored with its own tailoring (<<AUN-SAMM-8>>).
+Two assessments of different model versions are refused with `MODEL_VERSIONS_DIFFER`, unchanged.
 
 [#AUN-SAMM-6]
 == AUN-SAMM-6: Targets and Gaps
@@ -132,6 +165,26 @@ The scope view shows the gaps of the latest released assessment by default. "Cre
 == AUN-SAMM-7: Evidence as Links
 
 * Evidence must be stored as absolute HTTPS URLs with a title; file upload of evidence must not be offered.
+
+[#AUN-SAMM-8]
+== AUN-SAMM-8: Tailoring of an Assessment
+
+* An open assessment (`draft` or `in-review`) must follow the current tailoring: the questions of a security practice
+  left out are neither shown nor asked; answers already saved for it must be kept in its file, hidden and counted 0, and
+  shown again when the practice is switched on again; the questions of a security practice switched on start
+  unanswered and count 0 like any unanswered question (<<AUN-SAMM-5>>).
+
+* The release must not ask for completeness because of the tailoring; <<AUN-SAMM-4>> asks none.
+
+* The release must record the tailoring in force in the header of the assessment, the key `tailoring` of
+  `assessments/<ulid>/document.yaml` (<<AUN-SAMM-1>>); a released assessment must keep it, and its scores must be
+  computed with it, whatever the tailoring becomes later.
+
+The recorded `tailoring` lists the ids of the business functions and security practices left out, as the module
+setting names them (<<_configuration>>); an empty list records that every part was in use. The release commit writes
+it beside `model-version`, so a released score names both the model version and the parts it was computed over. An
+open assessment carries no recorded `tailoring`; it is scored with the current one
+(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring], the owner's decision (s)).
 
 [#_language_variants]
 == Language of the Model
@@ -269,8 +322,8 @@ part is `used` or `shown`. Not built yet.
 
 |Setting `tailoring`: the business functions and security practices left out
 |Every function and practice of each pinned version in use
-|The owner's decision (k) of 2026-12-09; its rules (scores, targets, the record in an assessment, the comparison) are
-PLAN-16's
+|The owner's decision (k) of 2026-12-09; its rules: <<AUN-SAMM-5>> (scores, targets, the comparison), <<AUN-SAMM-8>>
+(the record in an assessment), xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]
 |`models`
 |===
 
@@ -298,7 +351,9 @@ xref:rest-api.adoc#_decided_samm[REST API Register, Open Questions]; the owner m
   tag; a change is a new assessment.
 
 . *Comparison* (AUN-SAMM-5): `MODEL_VERSIONS_DIFFER` is `422`; an assessment in any state may be compared, an open one
-  as saved. The trend is `GET /api/v1/samm/{scope}/trend`, with the released assessments of one model version.
+  as saved. The trend is `GET /api/v1/samm/{scope}/trend`, with the released assessments of one model version; released
+  assessments of different tailorings share the trend, with the notice that names the security practices whose
+  tailoring differs (<<AUN-SAMM-5>>).
 
 . *Evidence* (AUN-SAMM-7): one list per practice, kept with the answers of the practice (the layout change
   `change-evidence-per-practice` of the use cases), with the optional question it belongs to; at most 50 links; a link is
@@ -323,4 +378,26 @@ xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner m
   below its target, in the order of the model, with the reference `samm-assessments:assessment/<id>#<practice>` and the risk of
   the register that names it. "Create risk" is the page `/isms/risks/new?origin=<reference>`, prefilled by
   `GET /api/v1/isms/risks/draft`; the draft is stored by the first save, which writes the reference as the `origin` of the risk.
+
+Decided provisionally with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]),
+recorded with the requests and bodies in xref:rest-api.adoc#_open_questions[REST API Register, Open Questions]; the
+owner may change each one:
+
+. *Reading and saving the tailoring* (<<AUN-SAMM-8>>): requests of their own read the tailoring in force per pinned
+  model version and save it as a configuration change (register points 172 and 173).
+
+. *The header of an assessment* (<<AUN-SAMM-8>>): the read of an assessment carries `tailoring`, the record of a
+  released assessment and the current tailoring of an open one (register point 174).
+
+. *The maximum achievable and the notice* (<<AUN-SAMM-5>>): the scope sheet, the comparison, the trend of a scope and
+  `GET /api/v1/reports/samm-trend` carry the maximum achievable beside the business function and overall scores, and the
+  comparison and the trends name the security practices whose tailoring differs (register point 175).
+
+. *Targets of a left-out security practice* (<<AUN-SAMM-6>>): the scope's `targets.yaml` keeps the entry; while the
+  practice is left out, its target counts 0 and is neither shown nor asked (register point 176).
+
+. *Gaps* (<<AUN-SAMM-6>>): a left-out security practice has no gap, since 0 is not below 0 (register point 177).
+
+. *The ISMS bridge* (<<AUN-SAMM-6>>): no risk is offered for a left-out security practice; a risk already created from
+  an earlier gap keeps its `origin` (register point 178).
 

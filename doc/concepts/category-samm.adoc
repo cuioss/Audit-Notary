@@ -204,7 +204,8 @@ The owner settled how a change of the tailoring reaches the assessments (decisio
   (xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4]), and tailoring adds no such check.
 
 * *A released assessment keeps its tailoring.* An assessment records the tailoring in force when it is released, in its
-  header, as it records its model version; a later change of the tailoring does not touch it.
+  header, as it records its model version; a later change of the tailoring does not touch it
+  (xref:../specification/category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8]).
 
 * *The comparison and the trend* compare assessments taken with different tailorings on the same scale, since a part
   left out counts 0 in either, and show a notice that names the security practices whose tailoring differs. They do not
