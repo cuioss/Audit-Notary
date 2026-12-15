@@ -20,11 +20,13 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedMap;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -56,9 +58,31 @@ final class IncidentFixtures {
     static final List<String> PARTS = List.of("data", "triage", "privacy-assessment", "response", "notifications", "review");
     static final Map<String, List<String>> AFTER = Map.of("triage", List.of(), "privacy-assessment", List.of("triage"),
             "response", List.of("triage"), "notifications", List.of("triage"), "review", List.of("response"));
+    /**
+     * The fixed level-2 headings of the report template, from English to German, in the order of the template. A heading
+     * the template gains must be added here: the English report's headings are compared with the keys in order, and an
+     * English heading the map does not hold fails the German report's check with its name.
+     */
+    static final SequencedMap<String, String> TEMPLATE_HEADINGS = templateHeadings();
     private static final Instant NEVER = null;
 
     private IncidentFixtures() {
+    }
+
+    private static SequencedMap<String, String> templateHeadings() {
+        LinkedHashMap<String, String> headings = new LinkedHashMap<>();
+        headings.put("Summary", "Zusammenfassung");
+        headings.put("Affected services", "Betroffene Dienste");
+        headings.put("Deadlines", "Fristen");
+        headings.put("Notifications", "Meldungen");
+        headings.put("Triage", "Ersteinschätzung");
+        headings.put("Privacy assessment", "Datenschutzbewertung");
+        headings.put("Response", "Reaktion");
+        headings.put("Review", "Auswertung");
+        headings.put("Course", "Verlauf");
+        headings.put("Root-cause analysis", "Ursachenanalyse");
+        headings.put("Lessons", "Erkenntnisse");
+        return Collections.unmodifiableSequencedMap(headings);
     }
 
     static JsonNode data(String name) {

@@ -31,6 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static de.cuioss.notary.audit.mock.IncidentFixtures.TEMPLATE_HEADINGS;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -71,22 +72,6 @@ class IncidentReportLanguagesTest {
     /** The number of incidents of the base state, each with one report request. */
     private static final int INCIDENTS = 9;
     private static final String HEADING_PREFIX = "== ";
-    /**
-     * The fixed level-2 headings of the report template, from English to German. A heading the template gains must be
-     * added here, or the order check fails with its name.
-     */
-    private static final Map<String, String> TEMPLATE_HEADINGS = Map.ofEntries(
-            Map.entry("Summary", "Zusammenfassung"),
-            Map.entry("Affected services", "Betroffene Dienste"),
-            Map.entry("Deadlines", "Fristen"),
-            Map.entry("Notifications", "Meldungen"),
-            Map.entry("Triage", "Ersteinschätzung"),
-            Map.entry("Privacy assessment", "Datenschutzbewertung"),
-            Map.entry("Response", "Reaktion"),
-            Map.entry("Review", "Auswertung"),
-            Map.entry("Course", "Verlauf"),
-            Map.entry("Root-cause analysis", "Ursachenanalyse"),
-            Map.entry("Lessons", "Erkenntnisse"));
 
     private static JsonNode data(String name) {
         try {
@@ -175,7 +160,8 @@ class IncidentReportLanguagesTest {
 
     /**
      * The German headings a German report must have, in order: the headings of the English report mapped through the
-     * template's headings. An English heading the template does not hold fails with its name.
+     * template's headings ({@link IncidentFixtures#TEMPLATE_HEADINGS}). An English heading the template does not hold
+     * fails with its name.
      */
     static List<String> germanHeadingsOf(List<List<String>> englishSections) {
         return headings(englishSections).stream()
