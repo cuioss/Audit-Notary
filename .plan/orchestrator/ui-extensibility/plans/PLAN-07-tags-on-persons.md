@@ -69,6 +69,12 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
    `doc/concepts/visual-design.adoc` (the tag chip), `web-app/README.adoc`.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
+6. The catalog picker offers the descriptor of each entry (a leftover of PLAN-05 deliverable 3, found at its landing analysis of 2026-12-15 and placed here under the standing rule for leftovers). PLAN-05's deliverable 3 asks that `forms/CatalogPicker.svelte` offers each entry with the name in the user's language, the icon and the description (as the option's hint or tooltip). Read at 4e04703: the picker's options are `{value, label, group}` only (`CatalogPicker.svelte:98-113`), so the icon, the colour and the description of an entry are shown for the held entry only (the `lead` snippet, `:139-148`), not on the options; the landing said `CatalogPicker` stays on `Select` and did not name the gap. The deliverable makes each offered option carry its icon, colour and description, or names in the plan's outline which component carries them where `Select` cannot (the choice between extending `Select`, a different listbox and the `Combobox` is asked of the owner at the outline, not answered here), and adds a test that fails when an option shows no description.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
+   - Persona: implementer
+7. Correct the statements about what the mock answers for the catalogs (leftovers of PLAN-05, found at its landing analysis of 2026-12-15 and placed here under the standing rule for leftovers). Read at 4e04703 against `web-mock/src/main/resources/scenarios/`: (1) `doc/specification/rest-api.adoc:285-286` says the mock answers the descriptor shape for every catalog, while the profiles `degraded`, `empty` and `first-login` answer the lists of `team` and `role` as plain `{id, name}` entries (`degraded.json:102-147`, `first-login.json:58-103`, `empty.json:96-141`); (2) `doc/specification/rest-api.adoc:6979-6983` keeps the heading 'The list is light, the entry is whole' while its body puts description, icon and colour on every list entry; (3) `doc/specification/testing.adoc:144-147` says `degraded` has no list of `company`, `data-class` or `notification-channel`, but `degraded` serves the lists of `team` and `role` only, so `service`, `system` and `external` are missing too. The deliverable states for each statement which profiles answer the descriptor shape and which answer plain entries, reads the profile files, and names the one source for each claim. Documents only; the profiles are not changed.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: documenter
 
 ## Standing Constraints
 
@@ -102,7 +108,7 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
   shows a pseudonym.
 - `npm run lint`, `npm run check`, `npx vitest run --coverage` (thresholds) and the web-mock tests pass; the declared
   end-to-end subset passes; the sweeps are left to CI after the merge, and the pull request says so.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`; Every option the catalog picker offers shows the entry's name in the user's language with its icon, colour and description as the descriptor gives them, and a held retired entry keeps its mark; a unit test fails when an offered option omits the description or the icon; the screenshot critique of the picker is recorded in the plan's landing; no raw colour in a stylesheet; No page says that the mock answers the descriptor shape for every catalog in every profile; each statement about a profile's catalog lists names the profile files it was checked against; the heading and the body of the register's decision on the list and the entry agree; the AsciiDoc validation and link check of pm-documents:ref-asciidoc report no new finding on the changed pages.
 
 ## Claim Labels
 
@@ -158,6 +164,8 @@ team — all against the mock, through `PROVISIONAL` rows, until the library lan
 - OBSERVED: `doc/use-cases/03-catalogs.adoc`
 - OBSERVED: `doc/concepts/visual-design.adoc`
 - OBSERVED: `web-app/README.adoc`
+- OBSERVED: `web-app/src/lib/forms/CatalogPicker.svelte`
+- OBSERVED: `doc/specification/testing.adoc` [append]
 
 ## Dependencies and Sequencing
 

@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-03",
+  "slug": "content-structure-concept",
+  "workstream": "WS-03",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "plan-03-content-structure-concept",
+  "pr": "164",
+  "landing": "landings/PLAN-03.md",
+  "seq": 3
+}
