@@ -166,7 +166,6 @@ describe('the declared catalogs', () => {
     expect(get(declaredCatalogs).state).toBe('failed');
     expect(isCatalog('team')).toBe(false);
 
-    vi.restoreAllMocks();
     const read = await loadDeclaredCatalogs(listing({ catalogs: [declared('team')] }));
 
     expect(read.state).toBe('read');
@@ -178,7 +177,6 @@ describe('the declared catalogs', () => {
     const notAList = listing({ catalogs: 'team' } as unknown as DeclaredCatalogList);
 
     expect((await loadDeclaredCatalogs(withoutList)).state).toBe('failed');
-    vi.restoreAllMocks();
     expect((await loadDeclaredCatalogs(notAList)).state).toBe('failed');
     expect(isCatalog('team')).toBe(false);
   });
