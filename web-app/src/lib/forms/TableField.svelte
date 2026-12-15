@@ -11,7 +11,7 @@
   import { labelOf } from './texts';
 
   /**
-   * An array as a `DataTable` with a row editor (AUN-WEB-4, Choosing the Component, rule 12): a row can be added, edited,
+   * An array as a `DataTable` with a row editor (AUN-WEB-4, Choosing the Component, rule 13): a row can be added, edited,
    * removed and moved up or down, within `minItems` and `maxItems`; the editor is a dialog over a copy of the row, so
    * that cancelling changes nothing. The save key applies the row, and a changed row asks before it is closed; the
    * question before a row is removed takes no save act. The table shows the first four scalar properties of a row, or the one column of a

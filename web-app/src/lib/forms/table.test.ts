@@ -76,7 +76,7 @@ async function editor(name: RegExp | string): Promise<HTMLElement> {
   return screen.findByRole('dialog', { name });
 }
 
-describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 12)', () => {
+describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 13)', () => {
   it('shows the first four properties as columns, with the values as text', async () => {
     await open('test-note', { ...CLEAN_NOTE });
     const actions = table('/actions');

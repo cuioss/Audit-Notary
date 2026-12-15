@@ -374,6 +374,72 @@ describe('a sequence', () => {
   });
 });
 
+describe('a sequence over a sheet whose digits answer', () => {
+  /** @returns a control inside a sheet bound to the sheet scope, with `answer`, under the global `go-to-lens` */
+  function practiceSheet(go: () => void, answer: () => void): HTMLElement {
+    const sheet = document.createElement('div');
+    const control = document.createElement('button');
+    sheet.append(control);
+    document.body.append(sheet);
+    mount('global', { 'go-to-lens': go });
+    mount('sheet', { answer }, sheet);
+    return control;
+  }
+
+  it('goes to the lens with g then 1 from inside the sheet and answers nothing', () => {
+    const go = vi.fn();
+    const answer = vi.fn();
+    const control = practiceSheet(go, answer);
+    press(control, 'g');
+    const digit = press(control, '1');
+    expect(go).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), 1);
+    expect(answer).not.toHaveBeenCalled();
+    expect(digit.defaultPrevented).toBe(true);
+  });
+
+  it('answers with a digit pressed alone inside the sheet', () => {
+    const go = vi.fn();
+    const answer = vi.fn();
+    const control = practiceSheet(go, answer);
+    press(control, '1');
+    expect(answer).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), 1);
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('goes to the lens with g then 5 from inside the sheet', () => {
+    const go = vi.fn();
+    const answer = vi.fn();
+    const control = practiceSheet(go, answer);
+    press(control, 'g');
+    press(control, '5');
+    expect(go).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), 5);
+    expect(answer).not.toHaveBeenCalled();
+  });
+
+  it('answers a digit once the wait after g has passed', () => {
+    const go = vi.fn();
+    const answer = vi.fn();
+    const control = practiceSheet(go, answer);
+    const lead = press(control, 'g');
+    const late = new KeyboardEvent('keydown', { key: '2', bubbles: true, cancelable: true });
+    Object.defineProperty(late, 'timeStamp', { value: lead.timeStamp + SEQUENCE_TIMEOUT_MS + 1 });
+    control.dispatchEvent(late);
+    expect(answer).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), 2);
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('runs the sequence alone when the sequence sees the completing key first', () => {
+    const go = vi.fn();
+    const answer = vi.fn();
+    mount('global', { 'go-to-lens': go });
+    mount('sheet', { answer });
+    press(document.body, 'g');
+    press(document.body, '1');
+    expect(go).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), 1);
+    expect(answer).not.toHaveBeenCalled();
+  });
+});
+
 describe('the switch of the character keys (WCAG 2.1 SC 2.1.4)', () => {
   it('silences the character and sequence bindings and leaves the modified and focus ones', () => {
     const help = vi.fn();

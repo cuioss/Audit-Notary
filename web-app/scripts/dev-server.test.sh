@@ -268,10 +268,24 @@ FAILING_PS="$TEST_DIR/failing-ps"
 mkdir -p "$FAILING_PS"
 printf '#!/usr/bin/env bash\nexit 2\n' >"$FAILING_PS/ps"
 chmod +x "$FAILING_PS/ps"
-echo "$PLAIN_PID" >"$PID_FILE"
+# The PID of a process that has ended: kill -0 fails on it, so only the answer of ps can tell an ended process from a live
+# one of another user, and a ps that cannot answer must not be read as "no such process".
+sleep 0 &
+ENDED_PID=$!
+wait "$ENDED_PID"
+echo "$ENDED_PID" >"$PID_FILE"
 run env PATH="$FAILING_PS:$PATH" "$STOP" -p 5190
 assert_equal "$RUN_STATUS" "1"
 assert_not_contains "$RUN_OUTPUT" "stale"
+assert_file "$PID_FILE"
+assert_equal "$(cat "$PID_FILE")" "$ENDED_PID"
+rm -f "$PID_FILE"
+
+CURRENT_CASE='a ps that cannot answer never lets a live process be signalled: it is refused and left running'
+echo "$PLAIN_PID" >"$PID_FILE"
+run env PATH="$FAILING_PS:$PATH" "$STOP" -p 5190
+assert_equal "$RUN_STATUS" "1"
+assert_contains "$RUN_OUTPUT" "PID $PLAIN_PID is not the web-app dev server of this checkout"
 assert_file "$PID_FILE"
 assert_alive "$PLAIN_PID"
 rm -f "$PID_FILE"

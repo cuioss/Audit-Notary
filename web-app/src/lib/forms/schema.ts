@@ -250,7 +250,8 @@ export function catalogsOf(schema: JsonSchema): string[] {
 }
 
 /**
- * The kind of a scalar property, by rules 2 to 10 of "Choosing the Component".
+ * The kind of a scalar property, by rules 3 to 11 of "Choosing the Component" (rule 2, the tag field, is not built
+ * yet).
  *
  * @param schema a resolved schema
  * @returns the kind, or `null` when none of those rules matches
@@ -273,8 +274,8 @@ function scalarKind(schema: JsonSchema): FieldKind | null {
 }
 
 /**
- * Where a property stands, which decides how an array is shown (rule 13: an array of scalars in a row is a table of one
- * column, an array of objects in a row is plain data; rest-api.adoc, decided provisionally, point 126).
+ * Where a property stands, which decides how an array is shown (an array of scalars in a row is a table of one column,
+ * rule 13; an array of objects in a row is plain data, rule 14; rest-api.adoc, decided provisionally, point 126).
  */
 export interface Placement {
   /** Whether the property is a property of the row of a `DataTable`, in the row editor. */
@@ -300,7 +301,7 @@ export function chooseKind(
   if (schema.type === 'array' && isObject(schema.items)) {
     const items = resolveRef(schema.items, root);
     // An array inside a row is a table of one column, one level deep: a list of scalars (the actions of a right, the
-    // document types a category leaves out). A list of objects inside a row stays plain data (rule 13).
+    // document types a category leaves out). A list of objects inside a row stays plain data (rule 14).
     const itemKind = placement.inRow
       ? scalarKind(items)
       : (scalarKind(items) ?? (isSection(items) ? 'section' : null));
