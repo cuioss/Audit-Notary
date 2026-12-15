@@ -616,7 +616,11 @@ AsciiDoc: rendered by the server in safe mode; the HTML is sanitised against an 
 
 * The shell must start from three requests: the application status, the message catalogue and the session; once the
   session is there and `firstLoginRequired` is `false`, it must read the entries of the rail from one more request,
-  `GET /api/v1/rail`, and read them again when a configuration is applied. While `firstLoginRequired` is `true` the
+  `GET /api/v1/rail`, and read them again when a configuration is applied and whenever it reads the session again,
+  because a refresh of the session's tokens can change the user's groups and so the rights
+  (xref:../use-cases/01-access.adoc[UC-ACC, Changed groups]). The rail is navigation convenience only: the
+  authorization of every request stays the guard, so an entry the rail still shows after a revocation opens nothing.
+  While `firstLoginRequired` is `true` the
   first-login gate refuses that request (it is not on the allow-list of
   xref:directory.adoc#AUN-DIR-2[AUN-DIR-2]), so the shell reads the rail once the own entry is saved.
 * The rail entries must be the fixed lenses, the switched-on modules and the switched-on document categories the user
@@ -652,7 +656,7 @@ xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6] on every page. Carries no person
 (xref:rest-api.adoc#_the_rail[REST API Register, The Rail]): the rail groups in order, each with its name per language
 and its entries in order; `source` is `lens`, `module` or `category`, `display` the display descriptor, `address` the
 canonical address the entry opens. The fixed lenses stand at their fixed places; an entry the user may not read is
-absent. Read again after the event `configuration-applied`
+absent. Read again after the event `configuration-applied` and whenever the session is read again
 
 |`GET /api/v1/due`
 |yes

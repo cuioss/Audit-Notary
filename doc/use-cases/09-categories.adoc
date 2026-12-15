@@ -318,15 +318,25 @@ Flow::
        │                       restart, and a document type it did not
        │                       have before added to its exclude-kinds
        │                       in the same commit, so it stays off; a
-       │                       new category's entry written with
-       │                       off: true in the same commit; one
-       │                       audit record with pseudonym, category
-       │                       and the files changed
+       │                       new category's entries written with
+       │                       fixed values in the same commit: its
+       │                       categories entry with off: true, its
+       │                       placement entry with the default path
+       │                       (the three writes to audit-notary.yaml
+       │                       are the only ones, see Variations);
+       │                       one audit record with pseudonym,
+       │                       category and the files changed
        ├── invalid by now ─► done, nothing activated, the violations
        ▼
   done                         new forms and saves use the new schema
 ----
 Variations::
+* *The writes to `audit-notary.yaml`* are a narrow exception to the right `administer-categories`, which permits
+  changes under `categories/` only: the activation writes exactly three entries of the file, with fixed values, in its
+  own commit: the `categories` entry of a new category with `off: true`, its `placement` entry with the default path,
+  and the addition of a new document type to the `exclude-kinds` of its category. It writes no other entry, so the right
+  can never switch a category on or move data; both stay with the configuration administrator
+  (<<UC-KND-5>>, xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 * *A document that fails the new schema* stays as it is; its next save asks for the fields the new schema needs.
 * *An open draft* of a changed document type is validated against the new schema at its next save.
 * *A document type with documents* cannot be removed from the category's files, because its documents must stay
@@ -452,7 +462,8 @@ document type alone; nothing says which document types need each other. Fix: a f
 owned by the application, with `requires` per document type; the library's `kinds.yaml` stays unchanged.
 [[change-auth-2]]AUN-AUTH-2, a right for categories:: Gap: no action permits changing a category. Fix: the action
 `administer-categories`, not bound to a document repository, permitting changes under `categories/` of the
-configuration area only (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
+configuration area only, besides the three fixed entries of `audit-notary.yaml` that an activation writes (UC-KND-4,
+Variations; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 [[change-web-3]]AUN-WEB-3, three kinds of rail entry:: Gap: the lenses are fixed. Fix: the rail holds the fixed lenses
 (Due, Catalogs, Reports, Settings), the switched-on modules, each with its own view, and the switched-on document
 categories, each with an entry of its own that opens the generic documents view, in the rail groups and the order of

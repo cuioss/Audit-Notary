@@ -382,7 +382,8 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 `web.information-text` that names no file under `texts/`. For the modules, the document categories and the rail
 (xref:../concepts/configurable-content.adoc[Configurable Content]): an entry of `categories` or a file under `modules/`
 naming a module the release does not know; a module file whose `module` differs from its file name; a setting or a part
-its module does not declare; a part that is `off` while a part of the same module that relies on it is `used` or
+its module does not declare; a part its module declares, or an entry of a module catalog that the release offers, that
+the module file does not list (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>); a part that is `off` while a part of the same module that relies on it is `used` or
 `shown`; an `exclude-kinds` on a module's entry; an icon name outside the closed icon set, in a module file, a
 `category.yaml` or a `kinds.yaml`; a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
@@ -639,12 +640,16 @@ earlier release is therefore migrated to the running release, the steps applying
 * A step adds only what it introduces and never adds back an entry or a part an administrator switched off or removed.
   It tells a removed entry from a new one by comparing the configuration with the base of the step: the defaults the
   step's starting release wrote, or, for a configuration written by an `X-SNAPSHOT` build, the recorded
-  `snapshot-defaults`. An entry that is in the base but absent from the configuration was removed by an administrator
-  and stays off: the step does not add it back. An entry that is not in the base is new, and the step adds it with its
-  defaults.
+  `snapshot-defaults`. An entry that is in the base but absent from the configuration was removed by an administrator:
+  the step does not add it back. That holds for the entries of a list without an off marker (`repositories` is one),
+  which stay removed. An entry that can be marked off is never absent from a valid configuration, because validation
+  refuses its removal (<<AUN-CONF-1>>, <<AUN-CONF-5>>), so a migrated file lists every such entry, a category and a part
+  and an entry of a module catalog, explicitly, switched off as the administrator left it; the step does not switch it
+  on. An entry that is not in the base is new, and the step adds it with its defaults.
 * A configuration written by an `X-SNAPSHOT` build that records no `snapshot-defaults` has the defaults release X
   wrote as its base (see the bullets below). An entry that release X introduced and the SNAPSHOT never wrote is in that
-  base, so it counts as removed and is not added. This gap is accepted: a configuration administrator adds such an
+  base, so it counts as removed and is not added; when it is an entry that can be marked off, the validation of the
+  result names it as missing (<<_validation>>). This gap is accepted: a configuration administrator adds such an
   entry in the editor or in the file.
 * A default a release step changes is merged three ways against the default the step's starting release wrote: a value
   still equal to that default takes the new one; a value an administrator changed is kept, and the commit message of
@@ -736,9 +741,10 @@ library reports the offending commit is its answer to R6; if it differs, this se
   for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
   the configuration does not show; the library keys that are not configurable (`anchor.releases`,
   `anchor.retry-interval`, `anchor.signed.max-clock-skew`) keep their library defaults, as the settings above state.
-* An entry that can be marked off may be removed and then means off or left out; the application's next write lists
-  it again, marked off. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the entries of
-  the lists and the parts that a module offers and its configuration marks off. Every other list of
+* An entry that can be marked off is switched off with its marker and stays listed; removing it is refused, never read
+  as off: validation refuses a configuration that lacks it (<<AUN-CONF-1>>, <<_validation>>), and the editor never
+  writes such a configuration. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the
+  entries of the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
   inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. The
   entries of `placement` cannot be removed, except a superseded entry that no existing repository needs any longer:
@@ -772,7 +778,11 @@ library reports the offending commit is its answer to R6; if it differs, this se
   `audit-notary.configuration.administrators`. Changes under `categories/` are also permitted to the action
   `administer-categories` on the element `configuration`, which AUN-AUTH-2 gains with the categories use cases
   (xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND, AUN-AUTH-2]); it permits nothing outside
-  `categories/`.
+  `categories/`, with one narrow exception: the activation of a document category, or of a document type new to an
+  enabled one, writes exactly three entries of `audit-notary.yaml` in its own commit, with fixed values only: the
+  `categories` entry of the new category with `off: true`, its `placement` entry with the default path, and the
+  addition of the new document type to `exclude-kinds`. `administer-categories` can therefore never switch a category
+  on, move data or change any other entry of the file.
 * A save that is overtaken by another change of the configuration area must be refused, not merged, and offered again
   on the new state. A save while the repository is frozen is refused (<<_frozen_repository>>).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is

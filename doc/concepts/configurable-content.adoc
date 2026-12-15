@@ -565,12 +565,14 @@ The values are the `enum`s of the module's schemas (AUN-ISMS-2, mock `categories
 
 The rules are ADR-0007's, applied to the module's file:
 
-* *Removing* a part, a practice or function of the tailoring, or an entry of a module catalog means _off_; the
-  application's next write lists it again, marked off (`state: off` for a part, `off: true` for an entry), so the file
-  stays complete. A removed setting is no _off_: the validation names the missing key. An unknown key is refused.
+* *Switching off* a part, a practice or function of the tailoring, or an entry of a module catalog is a marker, not a
+  removal: `state: off` for a part, `off: true` for an entry, and the entry stays listed, so the file stays complete.
+  Removing such an entry is refused, never read as _off_: the validation names the missing entry, as it names a
+  removed setting. An unknown key is refused.
 * *A release's migration* adds what the step introduces, with its defaults: a new part, a new setting, a new entry of a
-  module catalog, a new model version. It never adds back what an administrator removed or switched off; it compares
-  the file with the base of its step.
+  module catalog, a new model version. It never adds back what an administrator removed or switched off, and never
+  switches an entry on; it compares the file with the base of its step. A migrated file lists every part and every
+  entry that can be marked off explicitly, switched off as the administrator left it.
 * *A changed default* (a better description, a new icon) is merged three ways: a value still equal to the default the
   earlier release wrote takes the new one, a value the administrator changed is kept, and the commit message of the
   migration names it.
@@ -719,8 +721,10 @@ it.
   (xref:../specification/rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens and
   Its Addresses]) and as
   xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5] requires.
-* *A document category is not removed by the configuration*: removing it from `categories` switches it off, and the next
-  write lists it again, marked off (ADR-0007). Its id stays taken, so no other category can take over its links.
+* *A document category is not removed by the configuration*: it is switched off with `off: true` and stays in
+  `categories`; a configuration that lacks its entry is refused, never read as off
+  (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]). Its id stays taken, so no other category can take
+  over its links.
 
 Today's addresses (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`, `/categories/{category}/{document}`)
 change with the routing plan. No installation exists yet, so no bookmark of a user breaks; the links stored in
@@ -731,6 +735,10 @@ documents change later, with the topology epic (the owner's decision (ai) of 202
 `NavRail`, `BottomBar` and the command palette (`CommandPalette`) read one list: the fixed lenses, the switched-on modules
 and the switched-on document categories the user may read, in the order of `rail`.
 
+* *The list is read again* when a configuration is applied and whenever the shell reads the session again, because a
+  refresh of the session's tokens can change the user's groups and so the entries the user may read
+  (xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9]). The list is navigation convenience only: the authorization
+  of every request stays the guard, so an entry that is still drawn after a revocation opens nothing.
 * *The rail* draws each entry with the name and the icon of its descriptor, under the name of its group. Its tooltip is
   the kit's `Tooltip`, which PLAN-11 built: it shows the description of the descriptor, and while the rail is collapsed
   the name above it, and the go-to keys of the entry below it. With the description it is more than the name, so it
@@ -752,6 +760,13 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 Rights per Content Element]). The one list of _Rail, Phone Bar and Search_ is filtered by them, so an element the user may
 not read has no entry in the rail, the bottom bar, the command palette or the go-to keys. The fixed lenses are shown to every user who is logged in, and each shows only what the user may read. Who may open
 the administration views of the modules and the document categories is PLAN-17's.
+
+The right `administer-categories` permits changes under `categories/` of the configuration area. Its one exception: the
+activation of a document category, or of a document type new to an enabled one, writes exactly three entries of
+`audit-notary.yaml`, with fixed values only: the new category's entry in `categories` with `off: true`, its entry in
+`placement` with the default path, and the addition of the new document type to `exclude-kinds`. The right can therefore
+never switch a category on or move data; both stay with the configuration administrator
+(xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 
 == Icons
 
