@@ -41,7 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * description lists its source holds: each report is cut into its level-2 sections as the web app cuts it
  * ({@code web-app/src/lib/incidents/report.ts}, {@code reportSections}) and each section is rendered as the handler
  * {@code render-asciidoc} renders it. The expected reports are the ones the scenarios' routes name in a
- * {@code body_file}, so a lost report fails instead of passing unread. The other fixtures whose AsciiDoc field a view
+ * {@code body_file}, so a lost report fails instead of passing unread; the German reports ({@code -report-de.json}, which
+ * the state {@code content-language-de} names) are rendered and route-checked like the English ones. The other fixtures whose AsciiDoc field a view
  * previews through {@code render-asciidoc} (the body of a test note) render without source constructs too: no table,
  * no description-list marker, no ordered-list item left as {@code . } text.
  */
@@ -52,7 +53,8 @@ class RenderedFixturesTest {
     private static final Path SCENARIO_DIRECTORY = Path.of("src/main/resources", ScenarioRegistry.FOLDER);
     private static final Path DATA_DIRECTORY = Path.of("src/main/resources", ScenarioRegistry.DATA_FOLDER);
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final Pattern REPORT_FILE = Pattern.compile("incident-.+-report\\.json");
+    /** A report fixture, English ({@code -report.json}) or German ({@code -report-de.json}). */
+    private static final Pattern REPORT_FILE = Pattern.compile("incident-.+-report(-de)?\\.json");
 
     /** The delimiters of the blocks whose lines are text and never headings: listing, literal, comment, passthrough. */
     private static final Pattern RAW_DELIMITER = Pattern.compile("(-{4,}|\\.{4,}|/{4,}|\\+{4,})\\s*");

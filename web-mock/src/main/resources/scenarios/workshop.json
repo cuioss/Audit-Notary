@@ -15467,7 +15467,7 @@
       }
     },
     "content-language-de": {
-      "description": "The installation's content language is German (content-language: de): the SAMM model is answered in its German variant, which names its language de, and the Due list names the practice of a review by its German name; every other request is answered by the routes of the scenario.",
+      "description": "The installation's content language is German (content-language: de): the SAMM model is answered in its German variant, which names its language de, the Due list names the practice of a review by its German name, and the report of each of the nine incidents is answered in German and names its language de; every other request is answered by the routes of the scenario.",
       "routes": {
         "GET /api/v1/samm/models/v2.2.0": {
           "body_file": "samm-model-v2.2.0.de.json"
@@ -15475,6 +15475,78 @@
         "GET /api/v1/due": {
           "status": 200,
           "body_file": "due-workshop-lifecycle-de.json"
+        },
+        "GET /api/v1/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K/report": {
+          "status": 200,
+          "body_file": "incident-card-data-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J/report": {
+          "status": 200,
+          "body_file": "incident-credential-stuffing-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2/report": {
+          "status": 200,
+          "body_file": "incident-phishing-link-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F/report": {
+          "status": 200,
+          "body_file": "incident-notification-outage-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2026/01JZ8K1M3P5R7T9V1X3Z5B7D9F/report": {
+          "status": 200,
+          "body_file": "incident-archive-access-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2026/01JZ6Q8S0V2X4B6D8F0H2K4M6P/report": {
+          "status": 200,
+          "body_file": "incident-wrong-recipient-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2026/01JZA6D8F0H2K4M6P8R0T2W4Y6/report": {
+          "status": 200,
+          "body_file": "incident-suspicious-logins-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2025/01JZ2A4C6E8G0J2M4P6R8T0W2Y/report": {
+          "status": 200,
+          "body_file": "incident-lost-laptop-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2025",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2025/01JZ3B5D7F9H1K3N5Q7S9V1X3Z/report": {
+          "status": 200,
+          "body_file": "incident-newsletter-list-report-de.json",
+          "requires": {
+            "repository": "isms-incidents-2025",
+            "action": "read"
+          }
         }
       }
     }
