@@ -7810,10 +7810,15 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   two decisions, to notify the authority (Art. 33(1)) and to inform the data subjects (Art. 34(1)), plus an optional
   reason for a delay. The two decisions switch no deadline: see the owner question below.
 
-. *The lists of values are provisional:* the severity (`low`, `medium`, `high`, `critical`), the kind of an action
-  (`containment`, `recovery`, `other`), the category of a root cause (`configuration`, `software-defect`, `process`,
-  `access-control`, `third-party`, `other`), the classification (`security-incident`, `personal-data-breach`). The bounds are
-  those of the schema above.
+. *The lists of values are decided* (xref:../concepts/choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices,
+  Catalogs and Tags, The Schemas of the Modules and Categories]): the severity is the module catalog `incident-severity` and the
+  kind of an action the module catalog `response-action`, both tailored by the installation and delivered with `low`, `medium`,
+  `high`, `critical` and with `containment`, `recovery`, `other`, as the owner answered on 2026-12-14
+  (xref:../concepts/choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the Owner],
+  1 and 2); the category of a root cause is the module catalog `root-cause-category`, delivered with `configuration`,
+  `software-defect`, `process`, `access-control`, `third-party`, `other`; the classification (`security-incident`,
+  `personal-data-breach`) stays the schema's `enum`, since the privacy assessment counts only for a personal data breach. The
+  bounds are those of the schema above.
 
 . *The narrative is part of the part `review`.* The three AsciiDoc fragments of the review stage are joined by the server into
   its value, so that the form edits them as `x-asciidoc` strings and the stage's mandatory fields include them; their files
@@ -7963,8 +7968,7 @@ whether the completion of a stage needs its own right (11); whether reopening a 
 undoes a sign-off (10); whether a deadline sent late should read `MISSED` (15) and whether the clock should stop at the
 release, and whether a release should be refused while a deadline is open (16); whether the Due lens should list the deadlines as in point 17 and the incident in review; whether a corrected
 report of a released incident is the next version of the same incident (18); whether the protection needs should be recorded
-at the release, as decided, or the revision of the catalog pinned in it (19); the vocabularies of the points 20 to 22, above all the severity scale, which belongs to the incident
-process of the organisation; whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
+at the release, as decided, or the revision of the catalog pinned in it (19); whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
 as Art. 33(1) says the notification is not due then (21; the rules of AUN-IR-2 do not know it); whether the server should
 refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report
 should be rendered by section or the limit of the render request raised for it (25; its language is decided: the content
