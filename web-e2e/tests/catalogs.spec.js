@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import {
-  CATALOGS,
   catalogAddress,
   changePath,
   createPath,
+  declaredCatalogs,
   entryAddress,
   fillNewService,
   newEntryAddress,
@@ -16,7 +16,8 @@ import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
 
 /**
- * The catalogs lens (UC-CAT-1, UC-CAT-2; AUN-DIR-4, AUN-DIR-5): the five catalogs, their entries, the entry as a sheet
+ * The catalogs lens (UC-CAT-1, UC-CAT-2; AUN-DIR-4, AUN-DIR-5): the catalogs the server declares, by their descriptors
+ * and in their declared order, a read-only catalog and a tag catalog among them, their entries, the entry as a sheet
  * generated from the schema, create, change, retire behind a confirmation, the retired entry and the user without the
  * right reading only, the protection needs a service comes to, and the refusals, against the profiles `workshop`,
  * `read-only`, `catalog-admin` and `empty` of the mock (web-mock/README.adoc, Directory and Catalogs). The pages of the
@@ -28,7 +29,7 @@ const ID_TAKEN = 'An entry with this id exists already';
 const REJECTED = 'The Git server refused the change.';
 const GIT_UNAVAILABLE = 'The Git server cannot be reached.';
 const NO_RIGHT = 'Changing the catalogs needs the right to administer them.';
-/** The retired entry of every catalog in the fixtures of the mock. */
+/** The retired entry of each catalog of the mock's fixtures that has one. */
 const RETIRED_ENTRY = {
   team: 'legacy-billing',
   role: 'release-manager',
@@ -57,19 +58,20 @@ test.describe('the catalogs and their entries (UC-CAT-1)', () => {
     await expect(page).toHaveURL(catalogAddress('team'));
     await expect(page.getByTestId('view-title')).toHaveText('Catalogs');
     const catalogs = page.getByTestId('catalog-list');
-    // The lens is the authority on the catalogs and their order; the helper's list must say the same.
-    await expect(catalogs.getByRole('link')).toHaveCount(CATALOGS.length);
-    for (const [index, catalog] of CATALOGS.entries()) {
+    // The server is the authority on the catalogs and their order: the lens draws what it declares, by the descriptors.
+    const declared = await declaredCatalogs(page);
+    await expect(catalogs.getByRole('link')).toHaveCount(declared.length);
+    for (const [index, { id, descriptor }] of declared.entries()) {
       await expect(catalogs.getByRole('link').nth(index)).toHaveAttribute(
         'href',
-        catalogAddress(catalog),
+        catalogAddress(id),
       );
-      await expect(catalogs.getByTestId(`catalog-${catalog}`)).toBeVisible();
+      await expect(catalogs.getByTestId(`catalog-${id}`)).toContainText(descriptor.name.en);
     }
     await expect(catalogs.getByTestId('catalog-team')).toHaveAttribute('aria-current', 'page');
     await expect(catalogs.getByTestId('catalog-service')).toContainText('Services');
     await expect(catalogs.getByTestId('catalog-service')).toContainText(
-      'The services with their owner, their dependencies and their protection needs.',
+      'The services a team builds and runs, with their owner and their data classes',
     );
     await expect(catalogs.getByTestId('catalog-external')).toContainText('External parties');
     // The first catalog lists its entries, the retired one marked.
@@ -197,7 +199,7 @@ test.describe('the catalogs and their entries (UC-CAT-1)', () => {
     await expectNoSeriousViolations(page, 'catalogs not found (empty)');
   });
 
-  test('the lens in German names the catalogs, the kinds, the acts and the history', async ({
+  test('the lens in German names the catalogs, the acts and the history', async ({
     page,
     request,
   }) => {
@@ -205,12 +207,14 @@ test.describe('the catalogs and their entries (UC-CAT-1)', () => {
     await login(page, catalogAddress('service'));
     await useLanguage(page, 'de');
     await expect(page.getByTestId('view-title')).toHaveText('Kataloge');
-    await expect(page.getByTestId('catalog-list')).toContainText('Externe Parteien');
+    // The names and the descriptions are the German texts of the declared descriptors.
+    await expect(page.getByTestId('catalog-list')).toContainText('Externe Partner');
+    await expect(page.getByTestId('catalog-notification-channel')).toContainText('Meldewege');
     await expect(page.getByTestId('catalog-service')).toContainText(
-      'Die Dienste mit Eigentümer, Abhängigkeiten und Schutzbedarf.',
+      'Die Services, die ein Team baut und betreibt, mit Verantwortlichen und Datenklassen',
     );
     await expect(page.getByText('8 Einträge')).toBeVisible();
-    await expect(page.getByTestId('new-entry')).toHaveText('Dienst anlegen');
+    await expect(page.getByTestId('new-entry')).toHaveText('Neuer Eintrag');
     await expect(page.getByTestId('entry-ledger')).toContainText('Stillgelegt');
     await expect(page.getByText('Nach Namen filtern')).toBeVisible();
     await page.getByTestId('entry-payment-api').click();
@@ -273,7 +277,7 @@ test.describe('read without the right (UC-CAT-1)', () => {
       const act = page.getByTestId('new-entry');
       await expect(act).toBeDisabled();
       await expect(page.getByTestId('catalog-new')).toContainText(NO_RIGHT);
-      await expect(page.getByRole('button', { name: 'New Service' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'New entry' })).toBeDisabled();
       expect(await writes(request)).toEqual([]);
     });
   }
@@ -321,6 +325,128 @@ test.describe('read without the right (UC-CAT-1)', () => {
   });
 });
 
+test.describe('a read-only catalog (UC-CAT-1)', () => {
+  const READ_ONLY = 'This catalog can be read only.';
+
+  test('the list says it is read-only, offers no new entry and leads to the configuration that tailors it', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await clearActs(request);
+    await login(page, catalogAddress('notification-channel'));
+    await expect(page.getByTestId('catalog-notification-channel-read-only')).toHaveText(
+      'Read-only',
+    );
+    await expect(page.getByTestId('catalog-team-read-only')).toHaveCount(0);
+    await expect(page.getByTestId('entry-list').getByRole('link')).toHaveCount(5);
+    await expect(page.getByTestId('entry-reporting-portal')).toContainText('Reporting portal');
+    // Even the administrator gets an act that says why, not a link to a form.
+    await expect(page.getByTestId('new-entry')).toBeDisabled();
+    await expect(page.getByTestId('catalog-new')).toContainText(READ_ONLY);
+    const source = page.getByTestId('catalog-source');
+    await expect(source).toContainText('Tailored in the configuration of');
+    await expect(page.getByTestId('catalog-configuration')).toHaveAttribute(
+      'href',
+      '/settings/configuration',
+    );
+    await expectNoSeriousViolations(page, 'read-only catalog');
+    await page.getByTestId('catalog-configuration').click();
+    await expect(page).toHaveURL('/settings/configuration');
+    expect(await writes(request)).toEqual([]);
+  });
+
+  test('an entry reads, Save and Retire say why they cannot be taken, and no write is sent', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await clearActs(request);
+    await login(page, entryAddress('notification-channel', 'reporting-portal'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reporting portal');
+    await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'read-only');
+    await expect(page.getByTestId('save-state')).toContainText(
+      'You can read this entry, but not change it.',
+    );
+    await expect(page.getByTestId('entry-form').getByRole('textbox')).toHaveCount(0);
+    await expect(page.getByTestId('save-entry')).toBeDisabled();
+    await expect(page.getByTestId('retire-entry')).toBeDisabled();
+    await expect(page.getByTestId('retire-block')).toContainText(
+      'A read-only catalog keeps all its entries.',
+    );
+    await page.getByTestId('retire-entry').click({ force: true });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectNoSeriousViolations(page, 'entry of a read-only catalog');
+    expect(await writes(request)).toEqual([]);
+  });
+
+  test('the address of a new entry says that the catalog can be read only', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await login(page, newEntryAddress('notification-channel'));
+    await expect(page.getByTestId('entry-no-right')).toContainText(READ_ONLY);
+    await expect(page.getByTestId('entry-form')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back to the list' }).click();
+    await expect(page).toHaveURL(catalogAddress('notification-channel'));
+  });
+
+  test('the read-only catalog in German', async ({ page, request }) => {
+    await useScenario(request, 'catalog-admin');
+    await login(page, catalogAddress('notification-channel'));
+    await useLanguage(page, 'de');
+    await expect(page.getByTestId('catalog-notification-channel')).toContainText('Meldewege');
+    await expect(page.getByTestId('catalog-notification-channel-read-only')).toHaveText(
+      'Nur zum Lesen',
+    );
+    await expect(page.getByTestId('catalog-new')).toContainText(
+      'Dieser Katalog kann nur gelesen werden.',
+    );
+    await expect(page.getByTestId('catalog-configuration')).toHaveText('Konfiguration öffnen');
+    await expect(page.getByTestId('entry-reporting-portal')).toContainText('Meldeportal');
+  });
+});
+
+test.describe('a tag catalog (UC-CAT-1)', () => {
+  test('the list says what its entries tag and how many one holds, and its entries are changed as any', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await login(page, catalogAddress('company'));
+    const tag = page.getByTestId('catalog-company-tag');
+    await expect(tag).toContainText('Tags');
+    await expect(tag).toContainText('Persons');
+    await expect(tag).toContainText('How many');
+    await expect(tag).toContainText('One each');
+    await expect(page.getByTestId('catalog-team-tag')).toHaveCount(0);
+    await expect(page.getByTestId('catalog-company-read-only')).toHaveCount(0);
+    await expect(page.getByTestId('entry-list').getByRole('link')).toHaveCount(3);
+    await expect(page.getByTestId('entry-google')).toContainText('Google');
+    // A tag catalog is not read-only: the administrator creates its entries.
+    await expect(page.getByTestId('new-entry')).toHaveAttribute('href', newEntryAddress('company'));
+    await expect(page.getByTestId('catalog-source')).toHaveCount(0);
+    await expectNoSeriousViolations(page, 'tag catalog');
+    await page.getByTestId('entry-gip').click();
+    await expect(page).toHaveURL(entryAddress('company', 'gip'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('GIP');
+    await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'clean');
+    await expect(page.getByTestId('retire-entry')).toBeEnabled();
+  });
+
+  test('the tag catalog in German', async ({ page, request }) => {
+    await useScenario(request, 'workshop');
+    await login(page, catalogAddress('company'));
+    await useLanguage(page, 'de');
+    await expect(page.getByTestId('catalog-company')).toContainText('Unternehmen');
+    const tag = page.getByTestId('catalog-company-tag');
+    await expect(tag).toContainText('Kennzeichnet');
+    await expect(tag).toContainText('Personen');
+    await expect(tag).toContainText('Je eines');
+  });
+});
+
 test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
   test('the act leads to the form, the first save creates the entry, and its sheet opens', async ({
     page,
@@ -329,10 +455,10 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     await useScenario(request, 'catalog-admin');
     await clearActs(request);
     await login(page, catalogAddress('service'));
-    await expect(page.getByTestId('new-entry')).toHaveText('New Service');
+    await expect(page.getByTestId('new-entry')).toHaveText('New entry');
     await page.getByTestId('new-entry').click();
     await expect(page).toHaveURL(newEntryAddress('service'));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('New Service');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('New entry');
     // Nothing is kept before the first save, and nothing can be saved before something was typed.
     await expect(page.getByTestId('save-state')).toContainText(
       'Not saved yet. Nothing is kept until the first save.',
@@ -378,7 +504,7 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     await useScenario(request, 'catalog-admin');
     await clearActs(request);
     await login(page, catalogAddress('team'));
-    await expect(page.getByTestId('new-entry')).toHaveText('New Team');
+    await expect(page.getByTestId('new-entry')).toHaveText('New entry');
     await page.getByTestId('new-entry').click();
     await expect(page).toHaveURL(newEntryAddress('team'));
     // A team needs an id and a name only; the form has no field of a service.
@@ -524,7 +650,7 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     await useScenario(request, 'catalog-admin#catalog-id-taken');
     await login(page, newEntryAddress('service'));
     await useLanguage(page, 'de');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dienst anlegen');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuer Eintrag');
     await expect(page.getByTestId('save-state')).toContainText(
       'Noch nicht gespeichert. Bis zum ersten Speichern wird nichts aufbewahrt.',
     );
@@ -805,10 +931,8 @@ test.describe('retire an entry (UC-CAT-1)', () => {
     await expect(page.getByTestId('retire-block')).toHaveCount(0);
     await expect(page.getByTestId('entry-form').getByRole('textbox')).toHaveCount(0);
     await expect(page.getByTestId('entry-history')).toContainText('Retired the entry');
-    // Every catalog of the lens has a retired entry in the fixtures, and each reads only.
-    for (const catalog of CATALOGS) {
-      const id = RETIRED_ENTRY[catalog];
-      expect(id, `a retired fixture entry of the catalog ${catalog}`).toBeDefined();
+    // Every catalog with a retired entry in the fixtures reads it only.
+    for (const [catalog, id] of Object.entries(RETIRED_ENTRY)) {
       await page.goto(entryAddress(catalog, id));
       await expect(page.getByTestId('retired-notice')).toBeVisible();
       await expect(page.getByTestId('save-entry')).toHaveCount(0);

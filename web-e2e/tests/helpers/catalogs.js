@@ -7,10 +7,20 @@ import { FULL_LOAD_TIMEOUT } from './login.js';
  */
 
 /**
- * The five catalogs, in the order of the first column. The lens is the authority: the first test of `catalogs.spec.js`
- * compares this list with the links the lens renders, so a catalog added or moved there fails that test.
+ * The catalogs the server declares, in their declared order, as the mock answers them (`GET /api/v1/catalogs`). The
+ * suite keeps no list of its own: the server is the authority on which catalogs there are, and the first test of
+ * `catalogs.spec.js` compares this answer with the rows the lens draws.
+ *
+ * @param page the page, signed in
+ * @returns the declared catalogs, each `{ id, descriptor, readOnly, source, tailoredIn, tag }`
  */
-export const CATALOGS = ['team', 'role', 'service', 'system', 'external'];
+export async function declaredCatalogs(page) {
+  const answer = await page.request.get('/api/v1/catalogs');
+  expect(answer.ok()).toBe(true);
+  const { catalogs } = await answer.json();
+  expect(catalogs.length).toBeGreaterThan(0);
+  return catalogs;
+}
 
 /** @returns the canonical address of a catalog */
 export function catalogAddress(catalog) {
