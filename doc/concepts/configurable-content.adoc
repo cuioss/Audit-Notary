@@ -197,7 +197,7 @@ by the owner; the column _Source_ names which. A candidate that neither states i
 |Setting `tailoring`, the business functions and security practices left out
 |Every function and practice of each pinned version in use
 |The owner's decision (k) of 2026-12-09; its rules (scores, targets, the record in an assessment, the comparison) are
-PLAN-16's
+in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]
 |`models`
 
 .3+|`threat-models`
@@ -306,8 +306,8 @@ A state that only hides a part (`shown` keeps it readable and computed) changes 
 computes. A part that is `off` is left out of use: it changes what is asked, and the module states how its computation
 treats it (ADR-0007, _Hidden Is Not Computed; Left Out Is Declared_). For SAMM the owner settled the rule on 2026-12-09:
 a left-out security practice counts as not performed, with a target of 0, and the views show the maximum achievable under
-the tailoring; its details are PLAN-16's. For the other modules a part left out is a document type or a function whose
-results no computation of the module reads: a threat model without recipes is filled in without guidance, and the
+the tailoring; its details are in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]. For the other modules a part
+left out is a document type or a function whose results no computation of the module reads: a threat model without recipes is filled in without guidance, and the
 evaluation per service (AUN-TM-4) does not change.
 
 [#_the_complete_module_configuration]
@@ -439,8 +439,8 @@ labels:
 
 The ids of the functions and practices and their readable names are those of the pinned model, here
 `web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json`. A practice or a function left out carries `off:
-true`; how SAMM computes then is PLAN-16's. The texts of the model (questions, answers, quality criteria) are model data
-in the language variants, not labels of the module.
+true`; how SAMM computes then is stated in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]. The texts of the
+model (questions, answers, quality criteria) are model data in the language variants, not labels of the module.
 
 === Example: Threat Models
 
@@ -844,7 +844,7 @@ This list proposes; the orchestrator stages.
   one, so they stay data of the module's document type (AUN-TM-3).
 
 . How a part left out is computed by the modules other than SAMM is stated with their configuration views; for SAMM it is
-  PLAN-16's.
+  stated in xref:category-samm.adoc#_tailoring[SAMM, Tailoring].
 
 == Related
 

@@ -82,7 +82,9 @@ that practice file; the form shows the differing questions with both values, and
   all (15 practices, 2 streams each, 3 maturity levels). The SAMM core team advises against changing the calculation
   for activities declared not applicable, because the results would no longer compare with the benchmark
   (https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, 2023-02-28]); the application accepts only the
-  answers of the model's answer sets, which contain no not-applicable answer.
+  answers of the model's answer sets, which contain no not-applicable answer. Tailoring is not an answer: it leaves a
+  whole security practice or business function out, and counts it as not performed, as the 2023 post advises for work
+  an organisation chooses not to do (<<_tailoring>>).
 
 * *Comparison* reads two released tags of the same model version from the in-memory index and shows the score
   difference per practice and stream. Dashboards and trends over hundreds of assessments come from the same index.
@@ -91,6 +93,185 @@ that practice file; the form shows the differing questions with both values, and
   can become a risk in the ISMS register (xref:category-isms.adoc#_the_bridge_to_samm[ISMS, the bridge to SAMM]).
 
 * *Model versions*: an assessment keeps the model version it was taken with.
+
+[#_tailoring]
+== Tailoring
+
+Not every organisation needs the whole model. One that runs no operations of its own, or that leaves architecture
+reviews to another unit, still answers every question of SAMM today, and the questions it has no use for weigh on
+every workshop. Tailoring lets an installation leave out parts of the pinned model. It is structure
+(xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]):
+the configuration says which parts are in use, and the rule for the scores keeps every score on the toolbox's scale.
+
+=== What Can Be Left Out
+
+A business function or a security practice, the two levels the owner set on 2026-12-09. Leaving out a business
+function leaves out its three security practices. The parts carry the names and ids of the pinned model, here SAMM
+v2.2.0 as the mock pins it (`web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json`):
+
+[cols="1,3"]
+|===
+|Business function |Security practices
+
+|Governance (`governance`)
+|Strategy and Metrics (`sm`), Policy and Compliance (`pc`), Education and Guidance (`eg`)
+
+|Design (`design`)
+|Threat Assessment (`ta`), Security Requirements (`sr`), Secure Architecture (`sa`)
+
+|Implementation (`implementation`)
+|Secure Build (`sb`), Secure Deployment (`sd`), Defect Management (`dm`)
+
+|Verification (`verification`)
+|Architecture Assessment (`aa`), Requirements-driven Testing (`rt`), Security Testing (`st`)
+
+|Operations (`operations`)
+|Incident Management (`im`), Environment Management (`em`), Operational Management (`om`)
+|===
+
+A single stream or question cannot be left out (<<_deferred_extensions>>).
+
+=== What Leaving Out Means
+
+A part left out is neither shown nor asked: the assessment form does not show its questions, the targets of a scope do
+not ask for its target, and no report shows its score, its gap or its difference. A security practice in use is asked
+in full, all six questions of its two streams, so its score is exactly the one the toolbox computes
+(xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]).
+
+=== What It Does Not Mean
+
+No answer changes. The answer sets of the model keep their values and keep no not-applicable answer, and a question of
+a security practice in use is answered as before. Tailoring is a statement of the installation about the model, not an
+answer of an assessment.
+
+=== The Scores
+
+The toolbox's formula stays unchanged (AUN-SAMM-5): a stream score is the sum of its answers, a practice score the
+average of its streams, and the business function and overall scores are averages
+(https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, SAMM Scoring: Percent to Target and Progress to Date
+Metrics, 2025-01-21]). A practice score never changes with the tailoring, since a security practice is either asked in
+full or left out. Tailoring touches only the two scores that average security practices:
+
+* *A left-out security practice counts as not performed*, 0.0, with a target of 0, in the business function and
+  overall averages (the owner's decision (k)). The SAMM core team advises assessing work an organisation chooses not to
+  do as "not performed" (0.0), in the baseline and in every roadmap target
+  (https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28]), and
+  gives what does not matter to an organisation "a low or even zero target score" (2025 post). A business function
+  left out therefore scores 0 and counts 0 in the overall average.
+
+* *The maximum achievable* under the tailoring stands beside each business function score and the overall score: a
+  security practice in use can reach 3, one left out 0, averaged as the scores are. With Threat Assessment left out,
+  Design can reach 2.00 of 3.00 and the overall score 2.80. The 2023 post recommends presenting the status against a
+  maximum achievable score or against the targets, rather than against a perfect 3.00; its example is a practice with
+  one activity left out, whose maximum is 2.50 of 3.00.
+
+* *Rejected: averaging only the security practices in use.* The business function and overall scores of a tailored
+  installation would rise, but they would no longer be computed as the toolbox computes them. The 2023 post states that
+  scores of a customised computation no longer allow side-by-side comparisons with other organisations' assessments or
+  with the benchmark scores, and are not accepted into the benchmark's data set.
+
+=== One Tailoring per Installation
+
+The tailoring is the setting `tailoring` of SAMM's module file, `modules/samm.yaml`, in the layout of
+xref:configurable-content.adoc#_the_complete_module_configuration[Configurable Content, The Complete Module
+Configuration], whose example for SAMM shows it. Switching SAMM on writes it complete (the owner's decision (m)): every
+business function and every security practice of the pinned model, listed by its id with its readable name, all in
+use.
+
+* *Leaving a part out* marks it off (`off: true`), in SAMM's configuration view or in the file. The entry stays listed,
+  so the file stays complete, and switching it on again removes the marker. A file that lacks an entry is refused by the
+  validation, never read as off (xref:configurable-content.adoc#_removing_an_entry_and_migrating_the_file[Configurable
+  Content, Removing an Entry and Migrating the File]).
+
+* *It names the ids of the read-only original*, the model version the release pins (the owner's decision (ab)). A
+  language variant translates the texts of the model, not its ids, so one tailoring holds for every translation of that
+  model version (xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
+
+* *A scope does not tailor further.* Every scope of the installation is assessed against the same parts; a tailoring per
+  scope is a deferred extension.
+
+* *Changing it is a configuration change*: a configuration administrator saves it, and it is validated before it takes
+  effect (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
+
+=== Open and Released Assessments
+
+The owner settled how a change of the tailoring reaches the assessments (decision (s)):
+
+* *An open assessment follows the current tailoring.* Answers already saved for a security practice that is then left
+  out stay in the file, hidden and counted as not performed (0), and come back when the practice is switched on again.
+  A security practice switched on during an open assessment shows its questions unanswered, and they count 0 like any
+  unanswered question (AUN-SAMM-5). The release asks for no completeness
+  (xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4]), and tailoring adds no such check.
+
+* *A released assessment keeps its tailoring.* An assessment records the tailoring in force when it is released, in its
+  header, as it records its model version; a later change of the tailoring does not touch it.
+
+* *The comparison and the trend* compare assessments taken with different tailorings on the same scale, since a part
+  left out counts 0 in either, and show a notice that names the security practices whose tailoring differs. They do not
+  refuse; only assessments of different model versions are refused (`MODEL_VERSIONS_DIFFER`).
+
+=== The Tailoring in SAMM's Configuration View
+
+SAMM's configuration view has a tailoring section (decision (n)); PLAN-17 draws it, since the views are its own
+(decision (r)). Stated in words, the section holds:
+
+* the five business functions in the model's order, each with its three security practices, and a switch for each of
+  them; switching off a business function leaves out its security practices with it;
+
+* a text on the scores: a part left out counts as not performed, and the views show the maximum achievable beside the
+  business function and overall scores;
+
+* a text on the assessments: open assessments follow the change at once, and released ones keep the tailoring they were
+  released with.
+
+=== The Tailoring per Model Version
+
+A tailoring names the ids of one pinned model version. With more than one version pinned, the setting holds a complete
+list for each version, under the version it names. When a release pins a new model version, its migration writes that
+version's list complete, all in use (ADR-0007, _Update_), and the tailoring of the new version is decided anew. The
+lists of the earlier versions stay as they are. An existing assessment keeps its model version and, once released, the
+tailoring it recorded; an assessment taken with the new version follows that version's list.
+
+[#_deferred_extensions]
+=== Deferred Extensions
+
+* *A single stream or question.* Not tailorable in this step. The 2023 post discusses an earlier activity of a stream
+  declared not applicable: although nothing technically keeps an organisation from assessing the later levels, the core
+  team "couldn't foresee a practical scenario where it would make sense in practice". A finer tailoring answers that
+  first.
+
+* *A tailoring per scope*, for a team that needs fewer parts than the installation.
+
+=== Provisional for the Owner
+
+Three consequences of the scores are decided provisionally and recorded with their numbers in the register (see
+<<_open_questions>> below and the
+xref:../specification/category-samm.adoc#_open_questions[Open Questions of the specification]):
+
+* *The targets of a left-out security practice.* The scope's `targets.yaml` keeps the entry; while the practice is left
+  out, its target counts 0 and is neither shown nor asked.
+
+* *The gap list.* A left-out security practice has no gap, since 0 is not below 0.
+
+* *The ISMS bridge.* No risk is offered for a left-out security practice; a risk already created from an earlier gap
+  keeps its `origin`.
+
+=== Implementation Order
+
+The orchestrator cuts the implementation plans from this section after the owner's review, each with at most 100 files
+per pull request:
+
+. *The mock and the requests*: the tailoring in the mock's configuration data, the requests that read and save it, and
+  the maximum achievable and the notice in the score responses.
+
+. *The settings editor*: the tailoring section of SAMM's configuration view, as PLAN-17 draws it.
+
+. *The assessment form*: only the security practices in use are asked; an open assessment follows a change.
+
+. *The scores*: the rule for a left-out security practice, the maximum achievable, and the record of the tailoring at
+  the release.
+
+. *The reports*: the comparison and the trend with the notice, the targets and the gaps without the parts left out.
 
 == Links to the Other Categories
 
@@ -172,6 +353,24 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 Register: points 63 and 65 of xref:../specification/rest-api.adoc#_decided_isms[Decided provisionally with the ISMS]. For the owner: whether a gap may have more than one
 risk (65).
 
+Decided provisionally with the SAMM tailoring (<<_tailoring>>), recorded in
+xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions]; the owner may change each one:
+
+. The tailoring is read and saved by requests of its own, and an assessment's header carries the tailoring: the record
+  of a released assessment, the current tailoring of an open one.
+
+. The scope sheet, the comparison and the trends carry the maximum achievable beside the business function and overall
+  scores, and the comparison and the trends name the security practices whose tailoring differs.
+
+. The target of a left-out security practice stays in `targets.yaml`, counts 0 and is neither shown nor asked.
+
+. A left-out security practice has no gap, and no risk is offered for it; a risk already created from an earlier gap
+  keeps its `origin`.
+
+Register: points 172 to 178 of xref:../specification/rest-api.adoc#_open_questions[Decided provisionally with the SAMM
+tailoring]. For the owner: saving the tailoring through a generic request for the module settings instead of a request
+of its own (173); the targets of a left-out security practice (176); the gap list (177); and the ISMS bridge (178).
+
 == Related
 
 * https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc[Storage Engine] — drafts, saving, release, index
@@ -180,4 +379,7 @@ risk (65).
 * Sources: https://owasp.org/2020/02/11/SAMM-v2.html[SAMM v2.0 released],
   https://owaspsamm.org/release-notes-v2/[Key changes in SAMM v2],
   https://github.com/owaspsamm/core[SAMM core model (YAML files on GitHub)],
-  https://owaspsamm.org/model/[SAMM model]
+  https://owaspsamm.org/model/[SAMM model],
+  https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28],
+  https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, SAMM Scoring: Percent to Target and Progress to Date
+  Metrics, 2025-01-21]
