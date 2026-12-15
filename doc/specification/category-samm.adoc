@@ -16,6 +16,7 @@ xref:../concepts/category-samm.adoc[SAMM]. Repository: `samm-assessments`.
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): a scope at `scopes/<ulid>/document.yaml`, an
   assessment at `assessments/<ulid>/document.yaml` with the declared splits `answers/<practice-id>.yaml`, one per
   practice, and `evidence.yaml`.
+
 * Each assessment must record the SAMM model version it was taken with; the module setting `models` must pin the
   available model versions (<<_configuration>>).
 
@@ -53,6 +54,7 @@ The `<ulid>` of an assessment names its directory, the working branch `refs/head
 
 * A scope's `subject` must be exactly one of a `team:<id>` or `service:<id>` catalog reference or the value
   `organisation`; the organisation has no catalog entry.
+
 * A save whose `subject` catalog reference does not resolve in the directory, or whose assessment `scope` reference
   does not resolve, must be rejected with a validation error naming the reference.
 
@@ -62,6 +64,7 @@ The `<ulid>` of an assessment names its directory, the working branch `refs/head
 * Saves by different users to different practices of one assessment must all succeed without a conflict.
 * Concurrent saves to the same practice must yield a conflict for the later save that shows the differing questions
   with both values; the later user's draft must be kept.
+
 * Every save must be visible to the other editors of the assessment within 5 seconds
   (xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5]).
 
@@ -79,6 +82,7 @@ stay possible in `in-review`.
 
 * Release must produce the tag `assessments/<ulid>/v1` on the released state and require step-up; an assessment is
   released once.
+
 * After release, any save to the released assessment must be rejected; a new assessment is created instead.
 
 Transition `samm.release`: `in-review` → `released`, by a user with `approve`. The application merges into `main`,
@@ -91,6 +95,7 @@ releasing user in its trailers. Saves to a released assessment return `DOCUMENT_
 * Scores must be computed as the OWASP SAMM toolbox of the assessment's model version computes them: answer values
   from the model's answer sets, a stream score as the sum of its answers, a practice score as the average of its
   streams, business function and overall scores as averages, without rounding.
+
 * The application must compare two released assessments of one scope taken with the same model version and show the
   score difference per business function, practice and stream.
 
@@ -103,6 +108,7 @@ _Interview_ and _Scorecard_, which compute the same values without rounding).
 
 * answer value: the `value` of the chosen answer in the model's answer set (0, 0.25, 0.5 or 1 in model v2.2.0); an
   unanswered question counts 0;
+
 * stream score: the sum of the values of the stream's three questions (0 to 3);
 * practice score: the average of its two stream scores;
 * business function score: the average of its practice scores; overall score: the average of the business function
@@ -143,14 +149,17 @@ This section states the language of the model only; where the model versions the
   (link:https://github.com/owaspsamm/core/tree/v2.2.0/model[SAMM core v2.2.0, model]) under CC BY-SA 4.0
   (link:https://github.com/owaspsamm/core/blob/v2.2.0/license.txt[SAMM core v2.2.0, `license.txt`]). A translation
   is no text of the OWASP SAMM project and says so in its attribution.
+
 * *Where they live.* The variants of a pinned model version are structure: they are kept in the configuration area,
   in `modules/samm/models/<version>/` beside the module file `modules/samm.yaml` (<<_configuration>>). The release carries them only as the default that switching the SAMM module on writes; from then
   on the installation's copy in the configuration area is the one in use.
+
 * *Which one is shown.* Every view of the model, the reports included, shows the variant in the content language. A
   pinned model version that has no variant in the content language is shown in its official original; a content
   language in which no pinned version has a variant is refused while SAMM is switched on
   (xref:configuration.adoc#_validation[Configuration, Validation]); a configuration in which SAMM was never switched on
   has no pinned version and no variant to check against. Not built yet: the validation of a configuration does not read the content language.
+
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
   Not built yet: neither refusal exists; the validation of a configuration is the place that will run both.
@@ -168,6 +177,7 @@ the variants in the configuration area, does not read the model variants yet.
 * every text is non-empty;
 * no text is equal to the text at the same place in the original, unless it is on the named list of terms that stay
   untranslated (product names and abbreviations, such as `OWASP` and `SAMM`);
+
 * it names its language in its member `language`.
 
 [#_marking_the_language]
@@ -186,6 +196,7 @@ and xml:lang attributes]). It cannot mark a part of a `title`, an `aria-label` o
 
 * A sentence of the interface that names a model text, such as the practice tip of the maturity seal, an accessible
   name or a title, stays one string in the language of the interface and carries no `lang` of the model.
+
 * The element that shows the model text on its own carries `lang`. It is an inner element around the model text, never
   the element that carries a sentence of the interface as an attribute, so that the attribute keeps the language of
   the interface.
@@ -276,17 +287,23 @@ xref:rest-api.adoc#_decided_samm[REST API Register, Open Questions]; the owner m
 
 . *Scope* (AUN-SAMM-2): the subject is written as `team:<id>`, `service:<id>` or `organisation`; the title and the subject
   cannot change after the create; a subject may have several scopes.
+
 . *Targets* (AUN-SAMM-6): 0 to 3 in steps of 0.5, an optional due date, a practice without an entry has no target; the
   roadmap is saved as the part `targets` of the scope with the generic save.
+
 . *Assessment* (AUN-SAMM-1): at most one assessment of a scope is `draft` or `in-review`; it starts empty, and the user who
   creates it is always its first assessor.
+
 . *Release* (AUN-SAMM-4): every write to a released assessment, the draft included, answers `DOCUMENT_RELEASED` with the
   tag; a change is a new assessment.
+
 . *Comparison* (AUN-SAMM-5): `MODEL_VERSIONS_DIFFER` is `422`; an assessment in any state may be compared, an open one
   as saved. The trend is `GET /api/v1/samm/{scope}/trend`, with the released assessments of one model version.
+
 . *Evidence* (AUN-SAMM-7): one list per practice, kept with the answers of the practice (the layout change
   `change-evidence-per-practice` of the use cases), with the optional question it belongs to; at most 50 links; a link is
   an absolute `https` address of at most 2,048 characters, the title 1 to 200 characters.
+
 . *The comment of an answer* is an AsciiDoc fragment of at most 8,000 characters.
 
 Decided provisionally with the Reports lens (UC-SAMM-5), recorded with the bodies in
@@ -295,6 +312,7 @@ xref:rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owne
 . *Trend of several scopes* (AUN-SAMM-5 names no trend): `GET /api/v1/reports/samm-trend` returns, for every scope, the
   released assessments of the scope's latest model version, oldest first, with the overall and the business function scores,
   unrounded; the report does not mix versions inside a scope.
+
 . *Comparison*: the page `/reports/samm-compare` reads the comparison of one scope; `delta` is `to` minus `from`. Two scopes
   are not compared.
 
