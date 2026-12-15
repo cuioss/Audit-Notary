@@ -132,7 +132,7 @@ is asked of the owner at this plan's outline and never decided in the spec.
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23
+- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23, PLAN-24
 - Overlaps with: every plan of the epic that writes a page (the whole of `doc/`) — sequenced after all of them, as the final plan, so the sweep covers what they write.
 - Adjacent to: PLAN-17's deliverable 7 items (7) and (8) (the ADR rule and the two edits of `configurable-content.adoc`, which this plan verifies and does not redo) and rule 6 of `AGENTS.md` (changed by the operator's chore pull request #174, merged; this plan does not touch it).
 

@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-19",
-  "slug": "incident-report-content-language",
+  "id": "PLAN-24",
+  "slug": "incident-report-leftovers",
   "workstream": "WS-08",
-  "status": "running",
+  "status": "staged",
   "lane": "plan-marshall",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 19
+  "seq": 24
 }
