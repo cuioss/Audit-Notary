@@ -144,6 +144,28 @@ xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]).
 The only extension point is `ScoreCalculator` (SAMM scores), a named CDI interface in `service`. The test document
 category `categories/test-note/` exercises create, save, release and output generation without it.
 
+[#_the_module_registry]
+=== The Module Registry
+
+The server, the mock (`web-mock`) and the web app register each module by its id: `samm`, `threat-models`,
+`incident-reports` and `isms`, the ids of `categories` and of the placement map
+(xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]). The registry is code, the list of the modules a release knows; the
+design is xref:../concepts/configurable-content.adoc#_the_module_registry[Configurable Content, The Module Registry].
+An entry holds:
+
+* the module's view in the web app;
+* the address grammar below its segment (`/samm/scope/<scope>/assessment/<ulid>`), which the generic parser hands the
+  address to (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]);
+* the schema of its module settings and its list of module parts, each part with the parts it relies on
+  (xref:configuration.adoc#_module_files[Configuration, Module Files]);
+* its section of the settings page, the module's configuration view.
+
+A configuration that names a module the registry does not hold, or that sets a setting or a part its module does not
+declare, is refused by the validation before it takes effect
+(xref:configuration.adoc#_validation[Configuration, Validation]), never at run time. A document category has no entry:
+it is shown in the generic documents view and read by the generic parser. Not built yet: today the web app holds the
+lenses as constants (`LENSES` in `web-app/src/lib/routes.ts`).
+
 [#AUN-GEN-2]
 == AUN-GEN-2: One Rule Set for Both Interfaces
 

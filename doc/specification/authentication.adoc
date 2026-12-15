@@ -147,7 +147,7 @@ repository; a new mapping applies to every open session from its next request
 |Changes of the catalogs; erasure of persons; deletion of expired repositories
 
 |`administer-configuration`
-|Every change of the configuration repository; not bound to a repository and not part of the mapping
+|Every change of the configuration area; not bound to a repository and not part of the mapping
 |===
 
 A request is permitted only if one of the user's groups maps the action on the target repository, or, for
@@ -156,8 +156,13 @@ A request is permitted only if one of the user's groups maps the action on the t
 
 Provisionally (decided with the category editor, xref:rest-api.adoc#_category_rights[REST API Register, The Rights and Where the
 Requests Live]): the action *administer categories* (`administer-categories`) permits changes under `categories/` of the
-configuration repository, is granted through `rights` on the reserved alias `configuration`, and is listed there in the session
-with `administer-configuration`; a configuration administrator may do whatever it permits.
+configuration area, is granted through `rights` on the reserved alias `configuration`, and is listed there in the session
+with `administer-configuration`; a configuration administrator may do whatever it permits. One narrow exception: the
+activation of a document category, or of a document type new to an enabled one, also writes exactly three entries of
+`audit-notary.yaml`, in the commit of the activation and with fixed values only: the new category's entry of `categories`
+with `off: true`, its entry of `placement` with the default path, and the addition of the new document type to the
+`exclude-kinds` of its category (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The right therefore cannot switch a
+category on, move data or change any other entry of `audit-notary.yaml`.
 
 [#AUN-AUTH-3]
 == AUN-AUTH-3: Signed Commits and Identity Trailers

@@ -197,8 +197,11 @@ way, to change the `from` date of the entry that replaced it, and to put another
 repository and the path of the entry that replaced it may change by a move. It also refuses a `from` date, new or
 changed, that has been reached on the day of the check: a rollover is entered ahead of its date, so that no entry is
 inserted into the past. It refuses as well a `from` date on the `catalogs` entry, which has none, and any
-change of the repository or the path of the `catalogs` entry, or of the `remote` of the repository entry that its alias
-names, once the placement map is applied: the placement of the catalogs is fixed, so that the record of deleted repositories has one place and one commit at a time. A move of the
+change of the alias or the path of the `catalogs` entry once the placement map is applied: the placement of the catalogs
+is fixed, so that the record of deleted repositories has one place and one commit at a time. Validation compares every
+placement by alias and path only: a changed `remote` of a repository entry is a change of the repository's address, not
+a move, and changes no date of the placement history (xref:configuration.adoc#_placement[Configuration, Placement]). A
+move of the
 catalogs is not a supported change; it is an open point of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_open_points[ADR-0008, Open Points]. For
 rollovers from A to B to C the pair of A and B holds while A exists and the pair of B and

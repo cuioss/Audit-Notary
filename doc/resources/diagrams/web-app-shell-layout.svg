@@ -7,7 +7,7 @@
      role="img" aria-labelledby="title desc"
      font-family="ui-sans-serif, -apple-system, system-ui, 'Segoe UI', sans-serif">
   <title id="title">The web app shell with rail, top bar and a triage page of three columns</title>
-  <desc id="desc">The AppShell taken over from pm-web-app. On the left the navigation rail lists the lenses Due, SAMM, Threat models, Incidents, ISMS, Catalogs, Reports and Settings. Across the top the top bar holds the breadcrumb, the command palette and the user menu; the event stream it once showed runs unseen. The main area shows one page template; here the triage page of the SAMM lens with three columns: the scopes, the assessments of the selected scope, and the selected practice as object column with the generated form, its draft state and the release control saying that step-up follows. On phones a bottom bar replaces the rail.</desc>
+  <desc id="desc">The AppShell taken over from pm-web-app. On the left the navigation rail lists the fixed lens Due, the modules SAMM, Threat models, Incidents and ISMS, and the fixed lenses Catalogs, Reports and Settings; switched-on document categories would add entries of their own. Across the top the top bar holds the breadcrumb, the command palette, the link to the own profile and, beside it, the act Sign out; the event stream it once showed runs unseen. The main area shows one page template; here the triage page of the SAMM lens with three columns: the scopes, the assessments of the selected scope, and the selected practice as object column with the generated form, its draft state and the release control saying that step-up follows. On phones a bottom bar replaces the rail.</desc>
 
   <defs>
     <style>
@@ -29,7 +29,7 @@
   <!-- NavRail -->
   <rect class="stroke" x="40" y="40" width="160" height="416" rx="4"/>
   <text x="56" y="64" class="hdr">NavRail</text>
-  <text x="56" y="80" class="sub">lenses</text>
+  <text x="56" y="80" class="sub">lenses and modules</text>
   <text x="56" y="112" class="label">Due</text>
   <text x="56" y="136" class="label-bold">SAMM</text>
   <text x="56" y="160" class="label">Threat models</text>
@@ -45,7 +45,9 @@
   <text x="232" y="64" class="hdr">TopBar</text>
   <text x="232" y="82" class="sub">breadcrumb</text>
   <text x="400" y="74" class="item">CommandPalette</text>
-  <text x="760" y="74" class="label">user menu</text>
+  <text x="712" y="74" class="label">Profile</text>
+  <rect class="stroke" x="772" y="58" width="72" height="24" rx="4"/>
+  <text x="784" y="74" class="label">Sign out</text>
 
   <!-- main: TriagePage -->
   <rect class="stroke" x="216" y="112" width="644" height="344" rx="4"/>

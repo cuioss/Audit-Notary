@@ -182,3 +182,55 @@ xref:rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the ow
   derived values in the release commit (`protection.yaml`) and reads them from there afterwards, so that the committed report
   stays equal to a fresh generation when the catalog changes (xref:rest-api.adoc#_decided_incidents[REST API Register, point 19]).
 
+[#_configuration]
+== Configuration
+
+The incident reports are a module: an installation switches it on, sets the state of its module part and tailors its
+module catalogs in `modules/incident-reports.yaml`, and never changes its schema, its workflow or the values its logic
+turns on (xref:configuration.adoc#_module_files[Configuration, Module Files];
+xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
+Lets an Installation Set]). Its rail entry and its addresses take the module's id as their segment,
+`/incident-reports`, with the routing plan (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). Not built yet.
+
+[cols="2,2,3,1"]
+|===
+|Part or setting |Default |Source |Relies on
+
+|Part `incident` (document type)
+|`used`
+|<<AUN-IR-1>>; mock `admin-category-incident-reports.json`
+|--
+
+|Module catalog `incident-severity`
+|`low`, `medium`, `high`, `critical`
+|<<AUN-IR-1>>, the table of value sets (the owner, 2026-12-14)
+|`incident`
+
+|Module catalog `response-action`
+|`containment`, `recovery`, `other`
+|<<AUN-IR-1>> (the owner, 2026-12-14)
+|`incident`
+
+|Module catalog `notification-channel`
+|`reporting-portal`, `email`, `phone`, `post`, `other`
+|<<AUN-IR-1>>
+|`incident`
+
+|Module catalog `root-cause-category`
+|`configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
+|<<AUN-IR-1>>
+|`incident`
+|===
+
+The module declares no module setting: its tailorable sets are the module catalogs above, whose entries an installation
+may change, add or mark off (`off: true`). The classification and the risk to the persons affected are `enum`s fixed by
+the module and the law (<<AUN-IR-1>>); only their display descriptors are structure, under `labels` of the module file.
+
+The notification deadlines are no module setting (the owner, 2026-12-14): they are data of the workflow of the module's
+category definition, the entries of `deadlines` in `workflow.yaml` (<<AUN-IR-2>>), and change with the release. An
+organisation that needs other deadlines copies the category definition into a document category, which keeps the
+deadline rules as data and shows its documents in the generic documents view, without the stage tabs and the deadline
+clock of the incident lens
+(xref:../concepts/configurable-content.adoc#_module_and_document_category[Configurable Content, Module and Document
+Category]).
+

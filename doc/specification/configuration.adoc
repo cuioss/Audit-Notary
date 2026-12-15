@@ -22,7 +22,8 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 [NOTE]
 ====
 Not built yet: the placement map, the configuration area at a path, the start settings for its remote and path, rights
-per content element, the frozen repository, and the rule on a deleted alias with its offline `WARN` and its application
+per content element, the module files and `rail` with their validation
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]), the frozen repository, and the rule on a deleted alias with its offline `WARN` and its application
 before a configuration is saved or applied (ADR-0008). Until they are, the application follows the layout of ADR-0006: a
 repository of its own for the configuration and rights per repository, and it loads `audit-notary.yaml` from the
 mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
@@ -36,6 +37,13 @@ mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
   (<<AUN-CONF-3>>), one YAML document validated against a bundled JSON Schema and the rules of <<_validation>>.
 * `audit-notary.yaml` must hold the placement map (<<_placement>>), written complete with its defaults, like every
   other part of the configuration.
+* `audit-notary.yaml` must hold the switch of every module and every document category (`categories`) and the rail
+  groups with the order of their entries (`rail`, <<_the_rail>>).
+* Every module that is switched on must have its file `modules/<id>.yaml` in the configuration area, which holds the
+  states of its module parts, its module settings, its module catalogs and the display descriptors of its rail entry and
+  of its values (<<_module_files>>); a document category is its category definition under `categories/<id>/`, whose
+  `category.yaml` holds its display descriptor (xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category]). The
+  design is xref:../concepts/configurable-content.adoc[Configurable Content].
 * The configuration area must hold no secret and no reference to one; every secret and every trust anchor is a
   service-level setting (<<AUN-CONF-3>>).
 * `--validate-config <dir>` must validate a checkout of the configuration area offline, against the service-level
@@ -79,6 +87,8 @@ The application sets these values; the column shows the application's value, not
 ----
 <configuration.path>/             default configuration
   audit-notary.yaml               the policy (the keys below)
+  modules/<id>.yaml               one file per module, written when the module is switched on
+  modules/samm/models/<version>/  the language variants of a pinned SAMM model version
   categories/<category>/          the document categories, in the layout of a module's category definition
   texts/                          texts the application shows, such as the information text of the directory
 ----
@@ -133,19 +143,32 @@ first the SAMM model (xref:category-samm.adoc#_language_variants[Category SAMM, 
 language of a user's interface. A language code, `en` or `de` for now; the proposed default is `en`, the language of
 the official model. Like every other key it is written complete, with no hidden default (ADR-0007): the migration step
 that ADR-0007 decides writes it into a configuration that lacks it (<<_migration>>), and the configuration-format plan
-cut from PLAN-03 builds that migration. A language in which no pinned model version has a variant is refused
-(<<_validation>>). A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
+cut from PLAN-03 builds that migration. While SAMM is switched on, a language in which no pinned model version has a variant is refused
+(<<_validation>>); while it is not, the language is not checked, because an installation that never switched SAMM on
+has no pinned model version. A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
 configuration (<<_frozen_repository>>)
 
 |`categories`
 |no
-|List of the enabled modules (`samm`, `threat-models`, `incident-reports`, `isms`); their behaviour comes from
-their category definitions in the Maven module `categories` and the named extension points
-(xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); the document categories under `categories/` and the switch
-per document type are the change xref:../use-cases/09-categories.adoc#change-conf-1[UC-KND, AUN-CONF-1]. A category
-that is switched off stays in the list, marked off (`off: true`), so that the file stays complete (<<AUN-CONF-5>>); the
-editor's value carries the same member (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the
-Shape of the Form])
+|The switch of every content element: one entry `{id, off, exclude-kinds}` per module (`samm`, `threat-models`,
+`incident-reports`, `isms`) and per document category under `categories/`. A module's behaviour comes from its
+category definition in the Maven module `categories` and the named extension points
+(xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); its document types are module parts, switched in its file
+`modules/<id>.yaml` (<<_module_files>>), so a module's entry carries no `exclude-kinds`. A document category's entry
+carries `exclude-kinds`, the document types it leaves out
+(xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]). This is the one rule of the switch: a module or document
+category that is switched off stays in the list, marked off (`off: true`), so that the file stays complete
+(<<AUN-CONF-5>>); the editor's value carries the same member
+(xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). A missing entry
+is no switch: validation refuses a configuration that has no entry for a module of the release or for a document
+category under `categories/`, and names it. The application never writes such a configuration: the migration step of
+the release that brings a module writes its entry (<<_migration>>), and the first activation of a document category
+writes its entry with `off: true` in the same commit (xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4])
+
+|`rail`
+|no
+|The rail groups, each with its name per language and its entries in order (<<_the_rail>>); written complete, every
+switched-on module and document category listed
 
 |`step-up`
 |no
@@ -168,8 +191,8 @@ rejected (https://github.com/cuioss/git-document-repository/blob/main/doc/specif
 
 |`fetch`
 |no
-|`interval`: ISO 8601 duration of the periodic fetch, one value for all repositories, the configuration repository
-included, default `PT5M` (<<AUN-CONF-2>>)
+|`interval`: ISO 8601 duration of the periodic fetch, one value for all repositories, the repository of the
+configuration area included, default `PT5M` (<<AUN-CONF-2>>)
 
 |`anchor`
 |no
@@ -219,6 +242,82 @@ differs from the library's (`anchor.provider`, `fetch.interval`, `directory.conf
 application's applies; the library keys not listed here (`anchor.releases`, `anchor.retry-interval`,
 `anchor.signed.max-clock-skew`) are not configurable and keep their library defaults.
 
+[#_the_rail]
+=== The Rail
+
+`rail` holds the rail groups and the order of the content elements in them; the display attributes of an entry live on
+its definition, not here (xref:../concepts/configurable-content.adoc#_order_and_groups[Configurable Content, Order and
+Groups]).
+
+[source,yaml]
+----
+rail:
+  groups:
+    - id: work
+      name: {en: Work, de: Arbeit}
+      entries: [samm, threat-models, incident-reports, isms]
+    - id: documents
+      name: {en: Documents, de: Dokumente}
+      entries: [supplier-assessment, access-review]
+----
+
+* Each group has an `id`, a `name` in English and German, and `entries`, the ids of content elements of `categories` in
+  the order of the rail.
+* The groups `work` and `documents` always exist. A switched-on module that no group lists stands at the end of the first
+  group, a switched-on document category that no group lists at the end of `documents`, and the application's next write
+  lists it there; leaving an entry out of `rail` does not switch it off.
+* The fixed lenses keep their places and are not listed: *Due* heads the first group, *Catalogs* and *Reports* form the
+  last group, *Settings* stands at the rail's foot.
+* A group without a switched-on entry and without a fixed lens is not drawn: the group of *Due* and the group of
+  *Catalogs* and *Reports* are drawn whatever is switched on.
+
+[#_module_files]
+=== Module Files
+
+Every module that is switched on has one file, `modules/<id>.yaml`, in the configuration area. Switching the module on for
+the first time writes it complete with the module's defaults (<<AUN-CONF-5>>); switching it off leaves it as it is, and
+switching it on again keeps it as it is, so that the settings and part states the administrator chose are still there.
+The design, with an example file for each module, is
+xref:../concepts/configurable-content.adoc#_the_complete_module_configuration[Configurable Content, The Complete Module
+Configuration]; the parts and settings each module declares are the section _Configuration_ of its specification
+(xref:category-samm.adoc#_configuration[SAMM], xref:category-threat-models.adoc#_configuration[threat models],
+xref:category-incident-reports.adoc#_configuration[incident reports], xref:category-isms.adoc#_configuration[ISMS]).
+
+[cols="1,1,3"]
+|===
+|Key |Required |Content
+
+|`module`
+|yes
+|The id of the module; it equals the file name
+
+|`display`
+|yes
+|The display descriptor of the module's rail entry: `name` and `description` per language, `icon`, `color`
+(xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor])
+
+|`parts`
+|yes
+|Every module part in the module's order: `id`, `state` (`used`, `shown` or `off`) and its readable name per language
+
+|`settings`
+|yes
+|Every module setting with its value; `{}` when the module declares none
+
+|`catalogs`
+|yes
+|Every module catalog the module offers for tailoring, with its entries and their display descriptors; an entry left
+out carries `off: true`
+
+|`labels`
+|yes
+|The display descriptors of the values the module's logic turns on, per field (`<document type>.<path of the field>`), in
+the declared order
+|===
+
+The pinned versions of the SAMM model are the setting `models` of `modules/samm.yaml`, and their language variants lie
+in `modules/samm/models/<version>/` (xref:category-samm.adoc#_configuration[Category SAMM, Configuration]).
+
 [#_placement]
 === Placement
 
@@ -249,8 +348,17 @@ placement:
   xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008). The `catalogs`
   entry is the exception: it is one entry without a `from` date, and validation refuses a `from` date or a list on it.
   Once the placement map is applied, a configuration does not change it: validation on save and on apply refuses a
-  configuration whose `catalogs` entry, its repository or its path, differs from the applied one, or in which the `remote`
-  of the repository entry that its alias names differs from the applied one (AUN-DP-4, the placement history). A move of the catalogs is an open point of ADR-0008.
+  configuration whose `catalogs` entry, its alias or its path, differs from the applied one (AUN-DP-4, the placement
+  history). A move of the catalogs is an open point of ADR-0008.
+* Validation compares a placement by the alias of its repository and its path, never by the `remote`. A changed
+  `remote` of a repository entry is a change of the repository's address, not a move: the repository, its history and
+  everything placed in it stay where they are, and nothing is copied. A configuration administrator changes the
+  `remote` of any other repository in `repositories`. The `remote` of the repository that holds the configuration area
+  follows the start setting `audit-notary.configuration.remote` (<<AUN-CONF-3>>): the operator changes that setting
+  and restarts the application, which fetches the configuration area from the new address and writes the new `remote`
+  into that repository's entry of `repositories` with its next save, so that the file stays equal to the start setting.
+  Until that save the applied configuration names the old `remote`; the application reaches the repository at the
+  start setting's address all the same, and validation does not refuse the difference.
 
 The defaults and the administrator's choices (two repositories, one, or more) are in
 xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
@@ -263,15 +371,26 @@ violation produces one `ERROR` record. Besides the schema, the rules refuse what
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
-`persons`, a `configuration` entry that differs from the start settings, and a `catalogs` entry with a `from` date or as a
+`persons`, a `configuration` entry whose path differs from `audit-notary.configuration.path`, and a `catalogs` entry with a `from` date or as a
 list; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
-`administer-configuration` in `rights`, a `content-language` in which no pinned model version has a variant (the
-violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
+`administer-configuration` in `rights`, while SAMM is switched on a `content-language` in which no pinned model version
+has a variant (the violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
 `application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the
 application wrote completely (the violation names the key), a `${` in a string value, an `mcp.canonical-uri` that is
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
-`web.information-text` that names no file under `texts/`. Against the service-level settings: with the login provider
+`web.information-text` that names no file under `texts/`. For the modules, the document categories and the rail
+(xref:../concepts/configurable-content.adoc[Configurable Content]): an entry of `categories` or a file under `modules/`
+naming a module the release does not know; a module file whose `module` differs from its file name; a setting or a part
+its module does not declare; a part its module declares, or an entry of a module catalog that the release offers, that
+the module file does not list (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>); a part that is `off` while a part of the same module that relies on it is `used` or
+`shown`; an `exclude-kinds` on a module's entry; an icon name outside the closed icon set, in a module file, a
+`category.yaml` or a `kinds.yaml`; a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
+the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
+match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
+that names no content element of `categories`, an entry listed twice, a group id listed twice, and a group without a
+name in both languages. A part that relies on a part of another module is not refused while that module or part is off:
+it is not offered, and a part that creates entries of that other part is not offered while it is `shown` either. Against the service-level settings: with the login provider
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
 The rule on `content-language` is not built yet: the validation of a configuration reads no model variant and no
@@ -306,8 +425,9 @@ confirmed deletion (<<AUN-CONF-5>>).
   uses local bare repositories as remotes.
 * Every repository must declare its confidentiality class and its retention period, and nothing else; nothing else may
   declare a retention period, and a repository grants no right (rights are per content element, <<AUN-CONF-1>>).
-* The repository of the configuration area must be listed in `repositories` under an alias with the remote of
-  `audit-notary.configuration.remote` (<<_placement>>).
+* The repository of the configuration area must be listed in `repositories` under an alias whose `remote` the
+  application writes from `audit-notary.configuration.remote`; after the operator changed that setting, the next save
+  writes the new remote (<<_placement>>).
 * The application must refresh every repository, the one holding the configuration area included, by a periodic fetch,
   at one interval for all repositories (`fetch.interval`, default `PT5M`), and after its own saves.
 * A repository added to `repositories` must be cloned and served once the configuration is applied, without a
@@ -486,7 +606,7 @@ of AUN-AUTH-6; it is no violation.
   `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
   of each step as one signed commit (<<_migration>>).
 * A commit that a configuration administrator signed and whose tree outside the configuration area's path
-  (`audit-notary.yaml`, `categories/<category>/` and `texts/`, <<_second_writer>>) differs from that of the last valid
+  (`audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`, <<_second_writer>>) differs from that of the last valid
   commit must freeze the repository, whether the commit itself changes it or inherits the change from a skipped commit
   below it: the
   application reads every element placed in it, the configuration included, at the last valid commit before it, logs
@@ -520,12 +640,16 @@ earlier release is therefore migrated to the running release, the steps applying
 * A step adds only what it introduces and never adds back an entry or a part an administrator switched off or removed.
   It tells a removed entry from a new one by comparing the configuration with the base of the step: the defaults the
   step's starting release wrote, or, for a configuration written by an `X-SNAPSHOT` build, the recorded
-  `snapshot-defaults`. An entry that is in the base but absent from the configuration was removed by an administrator
-  and stays off: the step does not add it back. An entry that is not in the base is new, and the step adds it with its
-  defaults.
+  `snapshot-defaults`. An entry that is in the base but absent from the configuration was removed by an administrator:
+  the step does not add it back. That holds for the entries of a list without an off marker (`repositories` is one),
+  which stay removed. An entry that can be marked off is never absent from a valid configuration, because validation
+  refuses its removal (<<AUN-CONF-1>>, <<AUN-CONF-5>>), so a migrated file lists every such entry, a category and a part
+  and an entry of a module catalog, explicitly, switched off as the administrator left it; the step does not switch it
+  on. An entry that is not in the base is new, and the step adds it with its defaults.
 * A configuration written by an `X-SNAPSHOT` build that records no `snapshot-defaults` has the defaults release X
   wrote as its base (see the bullets below). An entry that release X introduced and the SNAPSHOT never wrote is in that
-  base, so it counts as removed and is not added. This gap is accepted: a configuration administrator adds such an
+  base, so it counts as removed and is not added; when it is an entry that can be marked off, the validation of the
+  result names it as missing (<<_validation>>). This gap is accepted: a configuration administrator adds such an
   entry in the editor or in the file.
 * A default a release step changes is merged three ways against the default the step's starting release wrote: a value
   still equal to that default takes the new one; a value an administrator changed is kept, and the commit message of
@@ -605,18 +729,22 @@ library reports the offending commit is its answer to R6; if it differs, this se
 
 * The configuration must have two writers: the application, through the editor of the web app, and a configuration
   administrator who pushes commits signed with a key listed in `audit-notary.signing.allowed-signers`, only under the
-  configuration area's path: `audit-notary.yaml`, `categories/<category>/` and `texts/` (<<_second_writer>>). The MCP
+  configuration area's path: `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`
+  (<<_second_writer>>). The MCP
   server must have no tool that reads or changes it.
 * Switching a module on or adding a document category must write its entry of `placement` with the default path
   (<<_placement>>).
-* Switching a module on must write the module's complete configuration: every module setting with its value, every
-  module part, and every entry of a list the module offers, each with its readable name beside its id. The same holds
+* Switching a module on must write the module's complete configuration into its file `modules/<id>.yaml`
+  (<<_module_files>>) when that file does not exist: every module setting with its value, every module part, and every
+  entry of a list the module offers, each with its readable name beside its id; a file that exists, from an earlier
+  switching on, must be kept as it is, with its settings and part states. It must list the module in `rail` (<<_the_rail>>). The same holds
   for the installation's own settings in `audit-notary.yaml`. Nothing an installation can change may come from a default
   the configuration does not show; the library keys that are not configurable (`anchor.releases`,
   `anchor.retry-interval`, `anchor.signed.max-clock-skew`) keep their library defaults, as the settings above state.
-* An entry that can be marked off may be removed and then means off or left out; the application's next write lists
-  it again, marked off. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the entries of
-  the lists and the parts that a module offers and its configuration marks off. Every other list of
+* An entry that can be marked off is switched off with its marker and stays listed; removing it is refused, never read
+  as off: validation refuses a configuration that lacks it (<<AUN-CONF-1>>, <<_validation>>), and the editor never
+  writes such a configuration. These entries are the categories (the member `off: true`, <<AUN-CONF-1>>) and the
+  entries of the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
   inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. The
   entries of `placement` cannot be removed, except a superseded entry that no existing repository needs any longer:
@@ -650,7 +778,11 @@ library reports the offending commit is its answer to R6; if it differs, this se
   `audit-notary.configuration.administrators`. Changes under `categories/` are also permitted to the action
   `administer-categories` on the element `configuration`, which AUN-AUTH-2 gains with the categories use cases
   (xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND, AUN-AUTH-2]); it permits nothing outside
-  `categories/`.
+  `categories/`, with one narrow exception: the activation of a document category, or of a document type new to an
+  enabled one, writes exactly three entries of `audit-notary.yaml` in its own commit, with fixed values only: the
+  `categories` entry of the new category with `off: true`, its `placement` entry with the default path, and the
+  addition of the new document type to `exclude-kinds`. `administer-categories` can therefore never switch a category
+  on, move data or change any other entry of the file.
 * A save that is overtaken by another change of the configuration area must be refused, not merged, and offered again
   on the new state. A save while the repository is frozen is refused (<<_frozen_repository>>).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
@@ -673,8 +805,8 @@ the rights per element are built (ADR-0008).
 A configuration administrator may change the configuration, the document categories included, without the editor: a
 key of their own is listed in `audit-notary.signing.allowed-signers`, and they push commits signed with it, each
 setting `application-version` to the version of the application that will apply it. Every such commit is verified and
-validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly three entries, the
-layout of <<_the_configuration_area>>: `audit-notary.yaml`, `categories/<category>/` and `texts/`. By default the
+validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly four entries, the
+layout of <<_the_configuration_area>>: `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`. By default the
 configuration area shares its repository with the catalogs and the documents, so the key is scoped to that path: a
 commit signed with it whose tree outside the path differs from that of the last valid commit freezes the repository at
 the last valid commit until the tree outside the path is restored (<<_frozen_repository>>). The test is on the

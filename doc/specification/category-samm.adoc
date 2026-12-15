@@ -16,15 +16,16 @@ xref:../concepts/category-samm.adoc[SAMM]. Repository: `samm-assessments`.
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): a scope at `scopes/<ulid>/document.yaml`, an
   assessment at `assessments/<ulid>/document.yaml` with the declared splits `answers/<practice-id>.yaml`, one per
   practice, and `evidence.yaml`.
-* Each assessment must record the SAMM model version it was taken with; `samm.yaml` must pin the available model
-  versions.
+* Each assessment must record the SAMM model version it was taken with; the module setting `models` must pin the
+  available model versions (<<_configuration>>).
+
+The pinned versions are no file of the repository `samm-assessments`: they are the setting `models` of the module file
+`modules/samm.yaml` in the configuration area, a list of pinned SAMM model versions with source and checksum
+(xref:configuration.adoc#_module_files[Configuration, Module Files]). The repository holds:
 
 [cols="2,3"]
 |===
 |Path |Content
-
-|`samm.yaml`
-|`models`: list of pinned SAMM model versions with source and checksum (repository configuration)
 
 |`scopes/<ulid>/document.yaml`
 |Kind `scope`: `title`, `subject` (one of `team:<id>`, `service:<id>`, `organisation`)
@@ -143,12 +144,13 @@ This section states the language of the model only; where the model versions the
   (link:https://github.com/owaspsamm/core/blob/v2.2.0/license.txt[SAMM core v2.2.0, `license.txt`]). A translation
   is no text of the OWASP SAMM project and says so in its attribution.
 * *Where they live.* The variants of a pinned model version are structure: they are kept in the configuration area,
-  beside `samm.yaml`. The release carries them only as the default that switching the SAMM module on writes; from then
+  in `modules/samm/models/<version>/` beside the module file `modules/samm.yaml` (<<_configuration>>). The release carries them only as the default that switching the SAMM module on writes; from then
   on the installation's copy in the configuration area is the one in use.
 * *Which one is shown.* Every view of the model, the reports included, shows the variant in the content language. A
   pinned model version that has no variant in the content language is shown in its official original; a content
-  language in which no pinned version has a variant is refused (xref:configuration.adoc#_validation[Configuration,
-  Validation]). Not built yet: the validation of a configuration does not read the content language.
+  language in which no pinned version has a variant is refused while SAMM is switched on
+  (xref:configuration.adoc#_validation[Configuration, Validation]); a configuration in which SAMM was never switched on
+  has no pinned version and no variant to check against. Not built yet: the validation of a configuration does not read the content language.
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
   Not built yet: neither refusal exists; the validation of a configuration is the place that will run both.
@@ -194,6 +196,77 @@ because this is a limitation of user agents and assistive technologies, it does 
 page does not settle whether the name of a practice or a function is a proper name or a technical term in the sense
 of the exceptions, so this rule does not rely on an exception: a sentence of the interface that names a model text is
 left unmarked by it.
+
+[#_configuration]
+== Configuration
+
+SAMM is a module: an installation switches it on, sets the states of its module parts and its module settings in
+`modules/samm.yaml`, and never changes its schemas, its workflow or the ids its logic turns on
+(xref:configuration.adoc#_module_files[Configuration, Module Files];
+xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
+Lets an Installation Set]). A part is `used`, `shown` or `off`; a part another part relies on cannot be `off` while that
+part is `used` or `shown`. Not built yet.
+
+[cols="2,2,3,2"]
+|===
+|Part or setting |Default |Source |Relies on
+
+|Part `scope` (document type)
+|`used`
+|<<AUN-SAMM-1>>; mock `admin-category-samm.json`
+|--
+
+|Part `assessment` (document type)
+|`used`
+|<<AUN-SAMM-1>>; mock `admin-category-samm.json` (`requires: [scope]`)
+|`scope`
+
+|Part `targets`: the target maturity per practice of a scope, the roadmap
+|`used`
+|<<AUN-SAMM-6>>, first point
+|`scope`
+
+|Part `gaps`: the practices whose score is below their target
+|`used`
+|<<AUN-SAMM-6>>, second point
+|`assessment`, `targets`
+
+|Part `risk-bridge`: the offer to create an ISMS risk for a gap
+|`used`
+|<<AUN-SAMM-6>>, second point
+|`gaps`; the ISMS part `risk` (not offered while it is off or shown)
+
+|Part `comparison` of two released assessments
+|`used`
+|<<AUN-SAMM-5>>, second point
+|`assessment`
+
+|Part `evidence`: the links of an assessment
+|`used`
+|<<AUN-SAMM-7>>
+|`assessment`
+
+|Setting `models`: the pinned model versions with source and checksum, one marked as the default
+|The versions the release pins; the mock pins `v2.2.0`, its default, and `v2.1.0` (`samm-models.json`)
+|<<AUN-SAMM-1>>
+|--
+
+|Setting: the language variants of each pinned version, in `modules/samm/models/<version>/`
+|The official original (English for `v2.2.0`) and the variants the release carries
+|<<_language_variants>> (PLAN-14)
+|`models`
+
+|Setting `tailoring`: the business functions and security practices left out
+|Every function and practice of each pinned version in use
+|The owner's decision (k) of 2026-12-09; its rules (scores, targets, the record in an assessment, the comparison) are
+PLAN-16's
+|`models`
+|===
+
+SAMM offers no module catalog for tailoring: the subject of a scope names an entry of the organisation catalogs `team`
+and `service` or the value `organisation` (<<AUN-SAMM-2>>). The ids of the subject's form and of the model's answers are
+code; only their display descriptors are structure, under `labels` of the module file. The content language is a
+setting of the installation, not of the module (xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]).
 
 [#_open_questions]
 == Open Questions

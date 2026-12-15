@@ -167,6 +167,30 @@ browser that replaced it (xref:../use-cases/01-access.adoc#change-events[UC-ACC 
 |`SPECIFIED`; the closing with the session `PROVISIONAL` until the use cases are agreed; the three lifecycle events,
 `catalog-changed`, `configuration-applied`, `category-activated` and the optional members of `document-saved` `PROVISIONAL`
 
+|[[_the_rail]]`GET /api/v1/rail`
+|none
+|`{"groups": [{"id", "name": {"en", "de"}, "entries": [{"element", "source", "display", "address"}]}]}`: the entries
+of the rail, the bottom bar, the command palette and the go-to keys, read once the session is there and its
+`firstLoginRequired` is `false` (the first-login gate refuses this request before the own entry is saved,
+xref:directory.adoc#AUN-DIR-2[AUN-DIR-2]), and again after the event `configuration-applied` and whenever the shell reads the
+session again (a refresh of the session's tokens can change the groups and so the rights); the rail is navigation convenience only,
+and the authorization of each request stays the guard. The groups and the entries are in the order of `rail` of the configuration
+(xref:configuration.adoc#_the_rail[Configuration, The Rail]), with the fixed lenses at their fixed places: *Due* first
+in the first group, *Catalogs* and *Reports* as the last group, whose `name` is a text of the shell, *Settings* last.
+`element` is the id of the lens or the content element, `source` is `lens`, `module` or `category`, `display` the
+display descriptor `{"name", "description", "icon", "color"}` with `name` and `description` per language
+(xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display
+Descriptor]; for a fixed lens `name` and `description` are the catalogue keys of its texts in the
+release's catalogue, in place of the texts), and `address` the canonical address the entry opens
+(xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). A module or a document category that is switched off, or that the user may
+not read, has no entry; a group without an entry is absent. A request of its own, because the session carries the user
+and the rights and the status the installation, and neither carries the configuration
+(xref:../concepts/configurable-content.adoc#_rail_phone_bar_and_search[Configurable Content, Rail, Phone Bar and
+Search])
+|none
+|xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3], xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
+|`PROVISIONAL`; not answered by the mock or the application yet
+
 6+h|Login and logout
 
 |`GET /api/v1/auth/login?return=<address>`
@@ -5542,7 +5566,10 @@ rights and the form of the configuration. Every body is PROVISIONAL unless a row
 * *Which right permits what.* A configuration administrator may change everything in the repository (AUN-CONF-5), so
   `administer-configuration` permits every request of this section but the deletion of a repository, which needs
   `administer-catalogs` on `directory` (on `catalogs` once ADR-0008 is built; AUN-DP-4). `administer-categories` permits the requests on categories and none on the
-  configuration. A request without its right answers `403 FORBIDDEN`.
+  configuration; the three entries of `audit-notary.yaml` that an activation writes with fixed values (the new
+  category's `categories` entry with `off: true`, its `placement` entry with the default path, the addition of a new
+  document type to `exclude-kinds`) are the one narrow exception (AUN-CONF-5), and the right cannot switch a category
+  on or move data. A request without its right answers `403 FORBIDDEN`.
 
 * *The path `/api/v1/admin/`.* The administration is apart from the reads that every user makes: `GET /api/v1/categories`
   (the categories the documents lens shows) and `GET /api/v1/categories/{category}/schema` (the form kit) are unchanged and are
@@ -5674,7 +5701,7 @@ those of the draft while the caller has one:
 
 * `type` is one of `category`, `kinds`, `schema`, `workflow`, `template`, `recipe` and `messages`; `kind` names the document type
   of a file below `<kind>/`, `language` the one of a `messages` file. `path` is relative to the category's directory
-  (`categories/<category>/`, the same layout in the `categories` module and in the configuration repository).
+  (`categories/<category>/`, the same layout in the `categories` module and in the configuration area).
 
 * `draft` is `null` without a draft; `base` is the commit of the active version the draft started from. `history` is the
   activations of the category, the commits of its files, newest first, at most 20 (the history of a module's category
@@ -8303,8 +8330,8 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
 
 . *The switches and the repository entries are the same value.* `categories` (id, `exclude-kinds` and `off` per category, a
   module's or a document category) and `repositories` are saved with the rest. A category that is switched off stays in the
-  saved value, marked `"off": true`, so that the file stays complete (AUN-CONF-5); a category left out of the value is off as
-  well, and the next save lists it again, marked off. The saved list therefore holds every category that exists, and the bound
+  saved value, marked `"off": true`, so that the file stays complete (AUN-CONF-5); a category left out of the value is no switch,
+  and the save is refused as a violation of the category switch (AUN-CONF-1). The saved list therefore holds every category that exists, and the bound
   `maxItems` of `categories` in the schema of the form is generated as that number, never below 100 (100 for an installation with
   fewer categories), so that the complete list always passes it. The member `off` is provisional like the rest of the body. The form shows the categories with what each
   document type needs and refuses `KIND_REQUIRED`, `UNKNOWN_KIND`, `UNKNOWN_CATEGORY` and `REPOSITORY_NOT_CONFIGURED` in words

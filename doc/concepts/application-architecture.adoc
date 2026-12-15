@@ -196,6 +196,15 @@ applies a configuration. A second rule, which keeps the placement history of a r
 compares a configuration with the applied one and is never run offline
 (xref:../specification/configuration.adoc#_validation[Configuration, Validation]).
 
+The content elements of the configuration are of two kinds (xref:configurable-content.adoc[Configurable Content]). A
+module is code, and the server and the web app share one *module registry*: each module is registered by its id with its
+view, the address grammar below its segment, the schema of its module settings and its list of module parts, and its
+section of the settings page, so that the validation refuses a configuration that names a module, a setting or a part
+the release does not know. A document category is configuration only and is shown by the generic documents view. Every
+address is read by one *generic address parser*, `<element>/<type>/<id>`, which knows no types and is shared by the
+router of the web app and the return check of the login; `canonical-addresses.json` keeps only the fixed lenses and the
+generic rule.
+
 == Run-Time State
 
 Everything the application holds in memory is either derived from Git or deliberately volatile: the in-memory index,
