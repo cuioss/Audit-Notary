@@ -66,6 +66,7 @@ const DYNAMIC_PREFIXES: { prefix: string; site: string }[] = [
   { prefix: 'incidents.clock.status.', site: 'lib/views/incidents/NotificationsTable.svelte' },
   { prefix: 'incidents.stage.status.', site: 'lib/incidents/model.ts' },
   { prefix: 'incidents.report.source.', site: 'lib/views/incidents/ReportPreview.svelte' },
+  { prefix: 'incidents.report.language-name.', site: 'lib/views/incidents/ReportPreview.svelte' },
   { prefix: 'incidents.history.', site: 'lib/incidents/history.ts' },
   { prefix: 'incidents.span.', site: 'lib/incidents/model.ts' },
   { prefix: 'login-problem.reason.', site: 'lib/views/access/LoginProblemView.svelte' },
