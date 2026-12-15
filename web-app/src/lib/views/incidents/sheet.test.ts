@@ -1056,7 +1056,7 @@ describe('the report', () => {
     expect(screen.getByTestId('report-source')).toHaveTextContent(
       'A preview generated from the saved state',
     );
-    expect(screen.getByTestId('report-english')).toHaveTextContent(
+    expect(screen.getByTestId('report-language')).toHaveTextContent(
       'The report is written in English, whatever language the app shows.',
     );
     // Every section is a request of its own to the render request, never the whole report in one.
@@ -1069,17 +1069,67 @@ describe('the report', () => {
     expect(screen.queryByTestId('report-preview')).toBeNull();
   });
 
-  it('marks every section of the English report as English in the German interface (UA-072)', async () => {
-    await open('workshop', STUFFING, {}, 'de');
+  // The report is in the content language whatever the interface shows (UA-072): the mock's state content-language-de
+  // answers the German report, every other state the English one.
+  it.each([
+    { profile: 'workshop', interfaceLang: 'en', report: 'en', named: 'written in English' },
+    { profile: 'workshop', interfaceLang: 'de', report: 'en', named: 'auf Englisch verfasst' },
+    {
+      profile: 'workshop#content-language-de',
+      interfaceLang: 'en',
+      report: 'de',
+      named: 'written in German',
+    },
+    {
+      profile: 'workshop#content-language-de',
+      interfaceLang: 'de',
+      report: 'de',
+      named: 'auf Deutsch verfasst',
+    },
+  ] as const)(
+    'marks every section of the $report report with its language and names it in the $interfaceLang interface',
+    async ({ profile, interfaceLang, report, named }) => {
+      await open(profile, STUFFING, {}, interfaceLang);
+      await fireEvent.click(screen.getByTestId('report-toggle'));
+      const preview = await screen.findByTestId('report-preview');
+      await vi.waitFor(() =>
+        expect(within(preview).getAllByTestId('report-section').length).toBeGreaterThan(5),
+      );
+      const sections = within(preview).getAllByTestId('report-section');
+      expect(sections.filter((section) => section.getAttribute('lang') === report)).toHaveLength(
+        sections.length,
+      );
+      expect(screen.getByTestId('report-language')).toHaveTextContent(named);
+    },
+  );
+
+  it('names a language the catalogue does not know by its code', async () => {
+    await open('workshop', STUFFING);
+    const read = apiClient.getIncidentReport.bind(apiClient);
+    vi.spyOn(apiClient, 'getIncidentReport').mockImplementation(async (...args) => ({
+      ...(await read(...args)),
+      language: 'fr',
+    }));
+    await fireEvent.click(screen.getByTestId('report-toggle'));
+    expect(await screen.findByTestId('report-language')).toHaveTextContent('written in fr');
+    expect(screen.getAllByTestId('report-section')[0]).toHaveAttribute('lang', 'fr');
+  });
+
+  it('keeps the note of a section that cannot be rendered in the interface language, and the source in the report one', async () => {
+    await open('workshop#content-language-de', STUFFING, {}, 'en');
+    vi.spyOn(apiClient, 'renderAsciiDoc').mockRejectedValue(new Error('renderer down'));
     await fireEvent.click(screen.getByTestId('report-toggle'));
     const preview = await screen.findByTestId('report-preview');
     await vi.waitFor(() =>
-      expect(within(preview).getAllByTestId('report-section').length).toBeGreaterThan(5),
+      expect(preview.querySelectorAll('.asciidoc__source').length).toBeGreaterThan(0),
     );
-    const sections = within(preview).getAllByTestId('report-section');
-    expect(sections.filter((section) => section.getAttribute('lang') === 'en')).toHaveLength(
-      sections.length,
-    );
+    const section = within(preview).getAllByTestId('report-section')[0];
+    expect(section).toHaveAttribute('lang', 'de');
+    const note = section.querySelector('.asciidoc__note');
+    expect(note).toHaveAttribute('lang', 'en');
+    const source = section.querySelector('pre.asciidoc__source');
+    expect(source).not.toHaveAttribute('lang');
+    expect(source?.closest('[lang]')).toBe(section);
   });
 
   it('says that the report of a released incident is the one the release committed, and is no download', async () => {
@@ -1112,7 +1162,7 @@ describe('the report', () => {
       'Der Bericht wird hier gelesen, nicht heruntergeladen.',
     );
     await fireEvent.click(screen.getByTestId('report-toggle'));
-    expect(await screen.findByTestId('report-english')).toHaveTextContent('auf Englisch verfasst');
+    expect(await screen.findByTestId('report-language')).toHaveTextContent('auf Englisch verfasst');
   });
 });
 

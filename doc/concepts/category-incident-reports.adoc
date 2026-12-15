@@ -169,6 +169,26 @@ categories and approximate number of data subjects and records, which is what th
 authority asks for (GDPR Art. 33(3)(a), link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU)
 2016/679]).
 
+[#_the_language_of_the_report]
+== The Language of the Report
+
+A notification to an authority is binding text: it states what the organisation reports under an obligation it is held
+to. A binding text is shown in the installation's content language, whatever the language of the person who reads it
+(xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_languages[ADR-0007,
+Two Languages]). The generated report therefore follows the content language (the owner's decision of 2026-12-09,
+decisions (l) and (t) of the epic `ui-extensibility`): the template writes its headings, fixed labels and generated
+sentences in it. What a user wrote, the title, the narrative fragments, the entries of the timeline and the notes, stays
+as written; the application translates no text of a user.
+
+The content language may change after a report was generated, and the committed `report.adoc` has to stay equal to a
+fresh generation. The language is therefore recorded with the incident when its report is generated for the first
+time; every regeneration uses the recorded language, and a released report keeps it
+(xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]). A changed content language applies to the
+incidents whose report is generated for the first time after the change.
+
+Still open: a request is limited to 65,536 bytes, so the report is rendered and read by section; whether the limit is
+raised instead is a question for the owner (25).
+
 == Existing Alternatives
 
 [cols="1,2"]
@@ -239,15 +259,17 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   recorded in the release commit, so that the report stays reproducible when the catalog changes; the
   report is generated from the saved state as a preview and committed with the release.
 
-Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally with the incident reports]. For the owner: whether the
+Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally with the incident reports]. The
+vocabularies of the points 20 to 22 are decided: the severity and the kind of a response action are the module catalogs
+`incident-severity` and `response-action`, tailored by the installation, as the owner answered on 2026-12-14
+(xref:choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the Owner]). For the owner: whether the
 specification follows the layout of the stages as parts, which moves AUN-IR-1 to AUN-IR-3 (1); a kind bound to a repository per year (4);
 `STAGES_OPEN` in place of `MANDATORY_FIELDS_MISSING` for a staged document (9); step-up for reopening a stage, which undoes a sign-off (10);
 a right of its own for completing a stage (11); a deadline sent late as `MISSED` (15); the clock stopping at the release and a release
 refused while a deadline is open (16); the Due list of the deadlines and of an incident in review (17); a corrected report as the next
-version of the same incident (18); the protection needs recorded at the release or the catalog revision pinned (19); the vocabularies,
-above all the severity scale (20 to 22); switching `gdpr-art33` off for an assessment that finds a risk unlikely,
-which Art. 33(1) says (21); an awareness outside the year of the repository (24); a generated
-report in English only and its render limit (25); and the two statements of the sources section that were not checked against EUR-Lex
+version of the same incident (18); the protection needs recorded at the release or the catalog revision pinned (19); switching `gdpr-art33` off for an assessment that finds a risk unlikely,
+which Art. 33(1) says (21); an awareness outside the year of the repository (24); the render
+limit of a generated report, whose language is decided (25, <<_the_language_of_the_report>>); and the two statements of the sources section that were not checked against EUR-Lex
 (GDPR Art. 33, NIS2 Art. 23(4)), which the owner should verify before the rules are called `SPECIFIED`.
 
 Decided provisionally with the lens *Incidents* (the web app, part A: years, year, sheet, stages, clock, notices, report),
@@ -261,7 +283,8 @@ owner may change each one:
 . The deadline clock is sober: the state of each deadline in words, a missed deadline that was never sent as a box (it needs the
   person), one sent late as information, the time left or overdue told against the page's own clock while the incident is worked on
   and against the time of the release afterwards.
-. The notices are a table over the form of the part `notifications`; the report is read on demand, by section, in English only.
+. The notices are a table over the form of the part `notifications`; the report is read on demand, by section, in the language it
+  was generated in (<<_the_language_of_the_report>>).
 
 Register: points 32 to 45 (part A). For the owner: whether the server sends the title of the incident and the id of the rule as members
 of the Due item (44); a first save of a part without a blob that sends no `blob` (34); the page calling an `OPEN` deadline *Missed* before

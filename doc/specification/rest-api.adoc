@@ -957,9 +957,10 @@ xref:../concepts/staged-documents.adoc[Staged Documents]
 
 |`GET /api/v1/incidents/{year}/{incident}/report`, optional query `at=<revision>`
 |none
-|The generated report of the incident: `{"repository", "id", "title", "source", "asOf", "adoc"}`. `source` is `generated`
-(a fresh generation from the saved working state, a preview) or `committed` (the `report.adoc` of the release). The
-`adoc` is rendered by `POST /api/v1/render/asciidoc`. The exact body is in <<_incident_report>>
+|The generated report of the incident: `{"repository", "id", "title", "source", "asOf", "language", "adoc"}`. `source` is
+`generated` (a fresh generation from the saved working state, a preview) or `committed` (the `report.adoc` of the release).
+`language` is the language the report is written in: the content language recorded with the incident at the first
+generation of its report (xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]). The `adoc` is rendered by `POST /api/v1/render/asciidoc`. The exact body is in <<_incident_report>>
 |`404 NOT_FOUND`; `422 VALIDATION` with the pointer `/at` and the code `FORMAT`; `503 GIT_UNAVAILABLE` does not apply
 (served from the last fetched state)
 |xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1], xref:../use-cases/06-incidents.adoc#UC-IR-3[UC-IR-3]
@@ -4748,7 +4749,7 @@ the changes of a part by the first segment of the pointer. The release page show
 [source,json]
 ----
 { "repository": "isms-incidents-2026", "id": "01JZ9V7P9S1T3W5Y7A9C1E3G5J", "title": "Credential stuffing against the login form",
-  "source": "generated", "asOf": "2026-11-26T10:00:00Z",
+  "source": "generated", "asOf": "2026-11-26T10:00:00Z", "language": "en",
   "adoc": "= Credential stuffing against the login form\n\n== Summary\n\n…" }
 ----
 
@@ -4773,8 +4774,10 @@ the changes of a part by the first segment of the pointer. The release page show
   table (state, severity, the three times, the classification), the affected services with the derived protection needs,
   the deadlines table with the status of every deadline and the time it was sent (a missed one is a row like another, marked
   `MISSED`), the notifications, one section per stage that applies in the order of the declaration, then the narrative
-  (course, root-cause analysis, lessons). Texts that the template writes (headings, labels) are in English in the file; the
-  web app does not translate a generated report.
+  (course, root-cause analysis, lessons). Texts that the template writes (headings, labels, generated sentences) are in the
+  language recorded with the incident, the content language at the first generation of its report, which `language` names;
+  a text a user wrote stays as written (AUN-IR-1). The web app does not translate a generated report: it shows the report in
+  that language and marks it so.
 
 [#_incident_derivation]
 === Where the Figures Come From
@@ -5523,8 +5526,8 @@ and for a threat, `origin=threat-models:threat-model/payment-api-checkout-flow%2
   values of the person's form and the origin as a link, and the person decides rating, treatment and the rest. `fields` maps a
   JSON Pointer into the value to its prefilled value, as `fields` of a save. `kind` is `samm-gap` or `threat`.
 
-* *The prefill* is the title and the description (English text written by the server, as the report of an incident; the web
-  app does not translate it), the owning team (the subject of the scope when it is a team, the owner of the service of the
+* *The prefill* is the title and the description (text written by the server in the content language, as the report of an
+  incident; the web app does not translate it), the owning team (the subject of the scope when it is a team, the owner of the service of the
   scope or the model otherwise; absent when none resolves) and the treatment: `mitigate` for a gap, `accept` for a threat whose
   status is `accepted`, none for an open one. The rating is never prefilled: the application derives no rating from a score or
   from the likelihood and impact of a threat (<<_decided_isms>>, point 66).
@@ -7807,10 +7810,15 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   two decisions, to notify the authority (Art. 33(1)) and to inform the data subjects (Art. 34(1)), plus an optional
   reason for a delay. The two decisions switch no deadline: see the owner question below.
 
-. *The lists of values are provisional:* the severity (`low`, `medium`, `high`, `critical`), the kind of an action
-  (`containment`, `recovery`, `other`), the category of a root cause (`configuration`, `software-defect`, `process`,
-  `access-control`, `third-party`, `other`), the classification (`security-incident`, `personal-data-breach`). The bounds are
-  those of the schema above.
+. *The lists of values are decided* (xref:../concepts/choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices,
+  Catalogs and Tags, The Schemas of the Modules and Categories]): the severity is the module catalog `incident-severity` and the
+  kind of an action the module catalog `response-action`, both tailored by the installation and delivered with `low`, `medium`,
+  `high`, `critical` and with `containment`, `recovery`, `other`, as the owner answered on 2026-12-14
+  (xref:../concepts/choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the Owner],
+  1 and 2); the category of a root cause is the module catalog `root-cause-category`, delivered with `configuration`,
+  `software-defect`, `process`, `access-control`, `third-party`, `other`; the classification (`security-incident`,
+  `personal-data-breach`) stays the schema's `enum`, since the privacy assessment counts only for a personal data breach. The
+  bounds are those of the schema above.
 
 . *The narrative is part of the part `review`.* The three AsciiDoc fragments of the review stage are joined by the server into
   its value, so that the form edits them as `x-asciidoc` strings and the stage's mandatory fields include them; their files
@@ -7824,7 +7832,8 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
 
 . *The report is read, not downloaded:* `GET …/report` answers the AsciiDoc source of the generated `report.adoc`
   (`generated` for the working state, `committed` for a release), the web app renders it through the render request, and no
-  PDF or export is part of the web app. The text the template writes is English. The web app renders it by level-2 section
+  PDF or export is part of the web app. The text the template writes is in the content language recorded with the incident
+  at the first generation of its report, which the member `language` names (AUN-IR-1). The web app renders it by level-2 section
   (the render request is limited to 65,536 bytes) and bounds the narrative fields at 8,000 characters.
 
 . *The diff of a staged document is by part, then by section:* the generic diff, whose parts are the stages (`from` is `null`,
@@ -7900,7 +7909,8 @@ clock, the notices and the report), so that no screen is blocked; the owner may 
 
 . *The report is read on demand,* with the act *Show the report*; it is rendered by level-2 section, with the title of the report
   left out (it is the head of the sheet) and the headings one level lower, and the preview says that it is generated from the
-  saved state (a release: committed) and that it is written in English whatever the language of the app.
+  saved state (a release: committed) and names the language it is written in, the recorded content language of the member
+  `language`, whatever the language of the app; each section carries that language.
 
 . *A year or an incident the person may not read is the not-found view* (the register answers `404`); a `403 FORBIDDEN` that still
   arrives, because a right was withdrawn while the page was open, is a notice in place of the column.
@@ -7958,11 +7968,11 @@ whether the completion of a stage needs its own right (11); whether reopening a 
 undoes a sign-off (10); whether a deadline sent late should read `MISSED` (15) and whether the clock should stop at the
 release, and whether a release should be refused while a deadline is open (16); whether the Due lens should list the deadlines as in point 17 and the incident in review; whether a corrected
 report of a released incident is the next version of the same incident (18); whether the protection needs should be recorded
-at the release, as decided, or the revision of the catalog pinned in it (19); the vocabularies of the points 20 to 22, above all the severity scale, which belongs to the incident
-process of the organisation; whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
+at the release, as decided, or the revision of the catalog pinned in it (19); whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
 as Art. 33(1) says the notification is not due then (21; the rules of AUN-IR-2 do not know it); whether the server should
-refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report may be in English only, and whether it
-should be rendered by section or the limit of the render request raised for it (25); and
+refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report
+should be rendered by section or the limit of the render request raised for it (25; its language is decided: the content
+language recorded with the incident, AUN-IR-1); and
 the two statements of <<_incident_sources>> that the tool of this change could not check against EUR-Lex (GDPR Art. 33,
 NIS2 Art. 23(4)), which the owner should verify before the rules are called `SPECIFIED`.
 
@@ -8060,7 +8070,7 @@ refuses the create under multi-factor with a notice, or leaving the loss.
 . *The draft of a risk from an origin is one request,* `GET /api/v1/isms/risks/draft?origin=` (UC-SAMM-6 and UC-TM-3 "the
   server drafts a risk with the reference"): it stores nothing, and answers the origin and the prefilled fields. The prefill is
   the title and the description (for a gap the practice and the scores, for a threat the name and the description of the threat,
-  in English), the owning team (the subject of the scope when it is a team; else the owner of the service), and the treatment
+  in the content language), the owning team (the subject of the scope when it is a team; else the owner of the service), and the treatment
   `mitigate` for a gap and `accept` for an accepted threat. The address `/isms/risks/new?origin=` is the page of the form.
 
 . *An origin is one risk at a time.* A gap or a threat that already has a risk is refused with `ORIGIN_HAS_RISK` (and the gaps
@@ -8110,8 +8120,8 @@ refuses the create under multi-factor with a notice, or leaving the loss.
   `isms-core:<kind>/<ulid>` resolve to the title and the address. The transfer's write into the threat model is a `document-saved`
   of `threat-models` with `part` `model`.
 
-. *Texts the server writes are English.* The prefilled title and description of a draft risk are written by the server in
-  English, as the report of an incident is; the web app shows them as the person's own text to edit. The labels and the notices
+. *Texts the server writes are in the content language.* The prefilled title and description of a draft risk are written by
+  the server in the content language, as the report of an incident is (AUN-IR-1); the web app shows them as the person's own text to edit. The labels and the notices
   around them are the app's catalogue.
 
 . *Reading while the Git server is unreachable* serves the register, the documents, the gaps and the reads from the last

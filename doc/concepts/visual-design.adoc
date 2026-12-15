@@ -523,7 +523,9 @@ which stage comes first. The stage that asks for the confirmation of the identit
 
 *The notices* are a table over the form: every notice that was sent with its time, recipient and channel and the deadline it
 meets, and under it the form of the part (*Record a notice*), where each notice has its own section. *The report* is read on the page,
-section by section, only when the person asks, with the note that it is a preview from the saved state and written in English.
+section by section, only when the person asks, with the note that it is a preview from the saved state and the language it is
+written in: the content language recorded with the incident, whatever language the interface shows. The note names that language,
+and every section carries it as its `lang`, so that the report is read in its own language.
 
 *The release of an incident* is `IncidentReleaseView` on `ReleaseFlow` and adds no component. It is a sheet in the order of what the
 approver decides: the facts of the incident (the seal after the release, never before), the deadlines that are still a duty

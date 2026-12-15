@@ -309,7 +309,9 @@ pinned models, the trend of every scope, the create of a scope and of an assessm
 the evidence of an assessment and the refusal of every write to a released one (_SAMM Completion_). The state
 `content-language-de` is the installation whose content language (the configuration key `content-language`) is German:
 it answers the model in its German variant `samm-model-v2.2.0.de.json` and the Due list from
-`due-workshop-lifecycle-de.json`, where the review of a practice carries its German name; every other request is answered
+`due-workshop-lifecycle-de.json`, where the review of a practice carries its German name, and the report of each of the nine
+incidents in German (`incident-<slug>-report-de.json`, which names its `language` `de`; the reports of the incident states
+stay English, _Incident Reports_); every other request is answered
 by the routes of the scenario, not by the links of `ready`: the state has no links of its own, so a write that `ready`
 offers through a link (a new scope, for example) is not answered here. The profile answers the four
 requests of the lens *Reports* (the dashboard summary, the trend of every scope, the threat evaluation and the risk
@@ -1874,7 +1876,11 @@ The state `incident-created` adds a tenth incident, `01JZA8F0H2K4M6P8R0T2W4Y6A8`
 |`GET /api/v1/incidents/<year>/<id>/report`
 |The generated report of the saved state (`source` `generated`; `committed` for the three released incidents and, in `incident-released`, the
 *Credential stuffing*); the states that change what it says have a report of their own (`-in-review-report`, `-recorded-report`,
-`-missed-report`)
+`-missed-report`). Every report names its `language`: `en` here; in the state `content-language-de` the nine reports of this
+route are German (`-report-de`, `language` `de`). The five reports of the other states (`-in-review-report`,
+`-in-review-reopened-report`, `-recorded-report`, `-missed-report`, `-released-report`) are English and are served in
+the states that name them only, not in `content-language-de`, whose routes for the credential-stuffing and the
+phishing-link incident answer the German base reports
 
 |`GET …/documents/isms-incidents-2026/<credential-stuffing>/diff?from=released`
 |`from` `null`, `to` `working`, the sections `data`, `triage`, `response`, `review`, each change an addition at the first segment
@@ -1898,6 +1904,17 @@ of the pointer; no other incident has one (`404 NOT_FOUND`)
 `deadline` is `{rule, status}`; the address is `/incidents/2026/<id>?stage=notifications`. A met or late-sent deadline and one
 without a date is no item (_Limits_)
 |===
+
+*German terms of the reports to be confirmed by the owner.* The German reports of `content-language-de` use these terms,
+which neither `messages_de.properties` nor the cited sources give:
+
+* `Zusammenfassung` for the heading `Summary`
+* `Nichts erfasst.` for `Nothing recorded.`
+* `kein Datum` for the due value `no date` of a deadline
+* `nicht gesendet` for the sent value `not sent` of a deadline (the web app has only `Gesendet`)
+* `ja` and `nein` for the generated answers `yes` and `no`
+* `Eingetreten` and `Entdeckt` for the summary rows `Occurred` and `Detected`, shortened from the field labels
+`Eingetreten am` and `Entdeckt am`; `Weitere Meldung 1` likewise from `Weitere Meldungen`
 
 *The refusals of the base state* (`requires` `edit`):
 
@@ -2033,8 +2050,9 @@ two-column table: State, Severity, Occurred, Detected, Aware, Resolved, Classifi
 `== Deadlines` (`Deadline | Due | Status | Sent`, `*MISSED*` in bold, "No deadline applies."), `== Notifications` (`Notice | Sent |
 Recipient | Channel | Reference`, "Nothing recorded."), one section for each stage that applies (`Triage`, `Privacy assessment`, `Response`,
 `Review`; "Nothing recorded." for an empty one), and `== Course`, `== Root-cause analysis`, `== Lessons` where the review has them. It names
-no person, holds no script and no link, is English, and is at most 8 KB. The rules of the deadlines are the six of the contract; the
-labels of the template are English.
+no person, holds no script and no link, is in the language its `language` member names (English in the base fixtures, German in the
+`-report-de` ones of `content-language-de`), and is at most 8 KB. The rules of the deadlines are the six of the contract; the
+labels of the template are those of that language: English in the base fixtures, German in the `-report-de` ones.
 
 *Limits.*
 
@@ -2711,8 +2729,10 @@ is no release of a risk or a document (a commit of a save or a submit, `v8`) ans
 The explicit keys (`v9` and `zzz` of R-004, the unknown threat `T-99`) show the answers of the real server; the mock
 does not claim the others. A change of the engine, not of a fixture, would be needed (an owner question). The draft of a
 risk is the exception: its route without a query is the handler `risk-draft` (_ISMS_), so
-`GET /api/v1/isms/risks/draft?origin=` with an origin that has no key is drafted from the answers of the scenario, not
-answered `422 REQUIRED`.
+`GET /api/v1/isms/risks/draft?origin=<reference>` with a reference that no key lists is drafted from
+the gap and threat-model answers of the scenario, or refused: an origin that these answers do not hold, such as
+`threat-models:threat-model/payment-api-checkout-flow#T-98`, answers `404 NOT_FOUND`. An origin that is missing or holds blanks only answers
+`422 VALIDATION` with `/origin` `REQUIRED`, as _ISMS_ says.
 
 == Document Lifecycle
 

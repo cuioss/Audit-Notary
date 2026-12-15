@@ -38,6 +38,7 @@ import static de.cuioss.notary.audit.mock.IncidentFixtures.IDS;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.RELEASED;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.SLUGS;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.STAGES;
+import static de.cuioss.notary.audit.mock.IncidentFixtures.TEMPLATE_HEADINGS;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.data;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.read;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.repositoryOf;
@@ -65,8 +66,8 @@ class IncidentsTest {
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER, IncidentFixtures.CLASS_LOADER);
     private static final String ASOF = "2026-11-26T10:00:00Z";
-    private static final List<String> HEADINGS = List.of("Summary", "Affected services", "Deadlines", "Notifications", "Triage",
-            "Privacy assessment", "Response", "Review", "Course", "Root-cause analysis", "Lessons");
+    /** The level-2 headings of an English report, in order: the keys of the template's headings. */
+    private static final List<String> HEADINGS = List.copyOf(TEMPLATE_HEADINGS.sequencedKeySet());
 
     private static MockClient start(String profile) {
         return MockClient.start(profile).login();

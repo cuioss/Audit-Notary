@@ -1670,6 +1670,11 @@ export interface IncidentReport {
   /** `generated` for the working state (a preview), `committed` for a release. */
   source: 'generated' | 'committed';
   asOf: string;
+  /**
+   * The language the report is written in (`en`, `de`): the content language recorded with the incident at the first
+   * generation of its report, whatever language the interface shows (rest-api.adoc, the row of the report request).
+   */
+  language: string;
   adoc: string;
 }
 

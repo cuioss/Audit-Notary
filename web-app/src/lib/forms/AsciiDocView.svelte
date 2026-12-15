@@ -22,11 +22,17 @@
     fallback?: boolean;
     /** How many levels the rendered headings are moved down, for a preview inside a section (`SafeNodes`). */
     headingOffset?: number;
+    /**
+     * The language of the notes the view shows itself, which are the interface's and not the source's. Set it where the
+     * view stands in a part of another language (`lang`), so that a note is read in its own; unset, the note carries no
+     * `lang` of its own. The preformatted source never carries one: it keeps the language of the part around it.
+     */
+    noteLang?: string;
     /** A test id. */
     testId?: string;
   }
 
-  let { source, delay = 0, fallback = false, headingOffset = 0, testId }: Props = $props();
+  let { source, delay = 0, fallback = false, headingOffset = 0, noteLang, testId }: Props = $props();
 
   const services = useFormServices();
 
@@ -78,7 +84,7 @@
   {#if outcome === 'shown' || (outcome === 'rendering' && nodes.length > 0)}
     <RenderedHtml {nodes} {headingOffset} />
   {:else if outcome === 'too-large' || outcome === 'unavailable'}
-    <p class="asciidoc__note">
+    <p class="asciidoc__note" lang={noteLang}>
       {#if fallback}
         {$t('form.preview.not-rendered')}
       {:else}

@@ -460,7 +460,9 @@ released incident and of an earlier state), completing and reopening a stage (th
 stage that waits, a stage that changed meanwhile, save first, the markers), the review that asks for the identity again (the
 identity provider and the password), submit with its reason and the step to the release, saving the parts (two parts as two
 changes, the conflict decided per field, `STAGE_LOCKED`, the fields the server refused, the Git server down), the earlier
-states (`?at=v1`), the report preview (English only, rendered by section, committed or generated), the deadlines in the Due
+states (`?at=v1`), the report preview (rendered by section, committed or generated, in the content language: the English
+report of the base state and the German report of `workshop#content-language-de`, each in the English and the German interface,
+with the `lang` of its sections, the notice that names its language and axe on the page), the deadlines in the Due
 list, the live refresh on `document-saved` and `document-transitioned`, and German, with the amounts of time in the right
 case
 

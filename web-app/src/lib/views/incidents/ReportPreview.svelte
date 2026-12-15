@@ -8,13 +8,15 @@
   import { createFormServices, provideFormServices } from '../../forms/services';
   import { reportSections } from '../../incidents/report';
   import { formatDateTime } from '../../format';
-  import { currentLocale, t } from '../../i18n';
+  import { currentLocale, hasMessage, t } from '../../i18n';
 
   /**
    * The generated report of an incident, read on the page and never downloaded (UC-IR-3, AUN-IR-1): the working state's
    * preview from the saved data, or the report a release committed. The AsciiDoc is the server's; each section is rendered
    * by the server on its own (the request is limited to 65,536 bytes) and drawn with the app's own elements. The report is
-   * written in English whatever language the app shows, and the preview says so.
+   * written in the content language recorded with the incident, which the server answers as `language`; the preview names
+   * that language and each section carries it as `lang`, so assistive technology reads the report in its language (WCAG 2.2
+   * SC 3.1.2 Language of Parts, https://www.w3.org/TR/WCAG22/#language-of-parts).
    */
   interface Props {
     /** The year of the incident. */
@@ -53,6 +55,16 @@
   });
 
   let sections = $derived(report ? reportSections(report.adoc) : []);
+
+  /**
+   * @param language the report's language
+   * @param translate the translation function
+   * @returns the name of the language in the interface's language; a language the catalogue does not name is its code
+   */
+  function languageName(language: string, translate: (key: string) => string): string {
+    const key = `incidents.report.language-name.${language}`;
+    return hasMessage(key) ? translate(key) : language;
+  }
 </script>
 
 <div class="report" data-testid="report-preview">
@@ -66,11 +78,14 @@
         when: formatDateTime(report.asOf, $currentLocale),
       })}
     </p>
-    <p class="meta" data-testid="report-english">{$t('incidents.report.english')}</p>
+    <p class="meta" data-testid="report-language">
+      {$t('incidents.report.language', { language: languageName(report.language, $t) })}
+    </p>
     {#each sections as section (section.key)}
-      <!-- The report is English in both interfaces: its text carries its language (visual-design.adoc, Copy). -->
-      <section class="report__section" lang="en" data-testid="report-section">
-        <AsciiDocView source={section.source} fallback />
+      <!-- The report keeps its own language in both interfaces, so its text carries it (visual-design.adoc, The Incident
+           Reports); the note of a section that cannot be rendered is the interface's and carries the interface's. -->
+      <section class="report__section" lang={report.language} data-testid="report-section">
+        <AsciiDocView source={section.source} fallback noteLang={$currentLocale} />
       </section>
     {/each}
   {/if}
