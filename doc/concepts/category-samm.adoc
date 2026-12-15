@@ -181,7 +181,9 @@ use.
 * *Leaving a part out* marks it off (`off: true`), in SAMM's configuration view or in the file. The entry stays listed,
   so the file stays complete, and switching it on again removes the marker. A file that lacks an entry is refused by the
   validation, never read as off (xref:configurable-content.adoc#_removing_an_entry_and_migrating_the_file[Configurable
-  Content, Removing an Entry and Migrating the File]).
+  Content, Removing an Entry and Migrating the File]). The validation of the module files is the first step of the
+  xref:configurable-content.adoc#_implementation_order[Implementation Order of Configurable Content] and is not built
+  yet: the configuration loader reads `audit-notary.yaml` only.
 
 * *It names the ids of the read-only original*, the model version the release pins (the owner's decision (ab)). A
   language variant translates the texts of the model, not its ids, so one tailoring holds for every translation of that

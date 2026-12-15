@@ -657,10 +657,11 @@ the Model]
 "practices": [{"id", "off"}]}]}]}`, every business function and security practice of the version by its id, in the
 model's order; the names are those of `GET /api/v1/samm/models/{version}`. The form and the reports read it to know what
 is left out. The exact body is in <<_samm_tailoring>>
-|`403 FORBIDDEN` without `read` on `samm-assessments`; an empty `versions` for an installation that pins none
+|`403 FORBIDDEN` for a user who holds neither `read` on `samm-assessments` nor `administer-configuration`; an empty
+`versions` for an installation that pins none
 |xref:category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5], xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8],
 xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
-|`PROVISIONAL`
+|`PROVISIONAL`; not answered by the mock or the application yet
 
 |`PUT /api/v1/admin/modules/samm/tailoring`
 |`{"head", "modelVersion", "off", "password"}`: `head` is the `head` of the tailoring read, `off` the ids of the
@@ -674,7 +675,7 @@ does not have); `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `40
 |xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5], xref:category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8],
 xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
 |`SPECIFIED` as far as AUN-CONF-5 fixes the duties (validation, step-up, refusal of an overtaken save); method, path and
-bodies `PROVISIONAL`
+bodies `PROVISIONAL`; not answered by the mock or the application yet
 
 |`GET /api/v1/samm/scopes`
 |none
@@ -2910,8 +2911,10 @@ version, so the file stays complete; it validates the whole configuration, write
 
 and, as the configuration save does, `409 OVERTAKEN` with the new `head`, `409 NO_CHANGES`, `STEP_UP_REQUIRED` and
 `INVALID_CREDENTIALS`; `422 VALIDATION` names `/modelVersion` (`ENUM`, a version that is not pinned) or `/off/<n>`
-(`ENUM`, an id the version does not have). The event `configuration-applied` reaches the other tabs, and an open
-assessment sheet reads the assessment again.
+(`ENUM`, an id the version does not have). The event `configuration-applied` reaches the other tabs. The handler of the
+web app does not yet read an open assessment sheet again: it forgets the SAMM models and reads the session and the status
+again. The sheet doing the same is planned with the assessment form
+(xref:../concepts/category-samm.adoc#_implementation_order[SAMM, Implementation Order]).
 
 [#_reports_requests]
 == Reports Requests
@@ -8841,8 +8844,10 @@ not, and the owner may change each one:
 
 [start=172]
 
-. *The tailoring is read by a request of its own,* `GET /api/v1/samm/tailoring`, with `read` on `samm-assessments`: every
-pinned model version complete, ids and `off` only, the names left to the model read (<<_samm_tailoring>>).
+. *The tailoring is read by a request of its own,* `GET /api/v1/samm/tailoring`, with `read` on `samm-assessments` or
+with `administer-configuration`, so that a configuration administrator without `read` loads the switches and the `head`
+of the save: every pinned model version complete, ids and `off` only, the names left to the model read
+(<<_samm_tailoring>>).
 
 . *The tailoring is saved by a request of its own,* `PUT /api/v1/admin/modules/samm/tailoring`, with
 `administer-configuration`, step-up and the duties of AUN-CONF-5: the left-out ids of one version, the module file
@@ -8869,5 +8874,9 @@ still names the assessment and the practice.
 
 For the owner: saving the tailoring through a generic request for the module settings instead of a request of its own
 (173); the target of a left-out security practice, kept or removed (176); the gap list, which might list a left-out
-practice for information (177); and the ISMS bridge, which might mark the risk of a practice that was left out later
-(178).
+practice for information (177); which tailoring decides the target, the gap and the listing of a practice for a released
+assessment, the one recorded at its release (as the row of the gap list says) or the current one, when a practice in use
+at the release is left out later (176, 177); whether the read of the tailoring reports the own switches of the security
+practices of a business function that is off, apart from the exclusion the function causes, so that switching the
+function on again can restore them (172); and the ISMS bridge, which might mark the risk of a practice that was left out
+later (178).
