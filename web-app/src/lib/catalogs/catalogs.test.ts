@@ -185,7 +185,49 @@ describe('the declared catalogs', () => {
     const result = await loadDeclaredCatalogs(listing({ catalogs: [] }));
 
     expect(result).toEqual({ state: 'read', catalogs: [] });
+    expect(get(declaredCatalogs).state).toBe('read');
     expect(isCatalog('team')).toBe(false);
+  });
+
+  it.each([
+    ['a record that is no object', [null]],
+    ['a record without a descriptor', [{ id: 'team' }]],
+    ['a record whose descriptor is no object', [{ id: 'team', descriptor: 'Teams' }]],
+    ['a record without an id', [{ descriptor: {} }]],
+    ['a record whose id is no string', [{ id: 7, descriptor: {} }]],
+    ['a record whose id is empty', [{ id: '', descriptor: {} }]],
+  ])('fail closed on a list holding %s, and do not keep it', async (_, catalogs) => {
+    const client = listing({ catalogs } as unknown as DeclaredCatalogList);
+
+    const failed = await loadDeclaredCatalogs(client);
+
+    expect(failed.state).toBe('failed');
+    expect(failed.state === 'failed' && String(failed.error)).toContain('index 0');
+    expect(get(declaredCatalogs).state).toBe('failed');
+    expect(isCatalog('team')).toBe(false);
+
+    await loadDeclaredCatalogs(client);
+    expect(client.listCatalogs).toHaveBeenCalledTimes(2);
+  });
+
+  it('name the malformed record by its index, whatever the records before it', async () => {
+    const answer = { catalogs: [declared('team'), declared('role'), { id: 'service' }] };
+
+    const failed = await loadDeclaredCatalogs(listing(answer as unknown as DeclaredCatalogList));
+
+    expect(failed.state === 'failed' && String(failed.error)).toContain('index 2');
+    expect(isCatalog('team')).toBe(false);
+  });
+
+  it('read the list again after a malformed one, once the server answers a well-formed list', async () => {
+    const malformed = listing({ catalogs: [null] } as unknown as DeclaredCatalogList);
+    expect((await loadDeclaredCatalogs(malformed)).state).toBe('failed');
+
+    vi.restoreAllMocks();
+    const read = await loadDeclaredCatalogs(listing({ catalogs: [declared('team')] }));
+
+    expect(read.state).toBe('read');
+    expect(isCatalog('team')).toBe(true);
   });
 
   it('drop the answer of a read that was under way when they were forgotten', async () => {

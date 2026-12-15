@@ -9,6 +9,7 @@ import {
   fillNewService,
   newEntryAddress,
   requiredDimensions,
+  retiredEntries,
   retirePath,
 } from './helpers/catalogs.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
@@ -29,15 +30,6 @@ const ID_TAKEN = 'An entry with this id exists already';
 const REJECTED = 'The Git server refused the change.';
 const GIT_UNAVAILABLE = 'The Git server cannot be reached.';
 const NO_RIGHT = 'Changing the catalogs needs the right to administer them.';
-/** The retired entry of each catalog of the mock's fixtures that has one. */
-const RETIRED_ENTRY = {
-  team: 'legacy-billing',
-  role: 'release-manager',
-  service: 'ledger',
-  system: 'legacy-erp',
-  external: 'old-sms-gateway',
-  'data-class': 'financial',
-};
 
 // Room for the catalogs, the entries and the sheet side by side (the sheet asks for 780 px); the narrower window has
 // its own test, and the phone layout is in mobile.spec.js.
@@ -932,8 +924,8 @@ test.describe('retire an entry (UC-CAT-1)', () => {
     await expect(page.getByTestId('retire-block')).toHaveCount(0);
     await expect(page.getByTestId('entry-form').getByRole('textbox')).toHaveCount(0);
     await expect(page.getByTestId('entry-history')).toContainText('Retired the entry');
-    // Every catalog with a retired entry in the fixtures reads it only.
-    for (const [catalog, id] of Object.entries(RETIRED_ENTRY)) {
+    // Every retired entry the entry lists of the declared catalogs name reads only.
+    for (const { catalog, id } of await retiredEntries(page)) {
       await page.goto(entryAddress(catalog, id));
       await expect(page.getByTestId('retired-notice')).toBeVisible();
       await expect(page.getByTestId('save-entry')).toHaveCount(0);

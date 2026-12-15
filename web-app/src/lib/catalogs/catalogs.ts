@@ -45,19 +45,47 @@ let pending: Promise<DeclaredCatalogs> | null = null;
 let generation = 0;
 
 /**
+ * @param record one record of the declared list, as the server answered it
+ * @returns whether it holds what the web app reads of every declared catalog: an object with a non-empty string `id`
+ * and an object `descriptor` (whose members may each be absent)
+ */
+function isDeclaredCatalog(record: unknown): record is DeclaredCatalog {
+  return (
+    isObject(record) &&
+    typeof record.id === 'string' &&
+    record.id !== '' &&
+    isObject(record.descriptor)
+  );
+}
+
+/**
  * @param answer what `GET /api/v1/catalogs` answered: the client hands an empty or unparseable body on as `null`
- * @returns the list read, or the failed state for an answer that is no object holding a `catalogs` array
+ * @returns the list read, or the failed state for an answer that is no object holding a `catalogs` array, or whose array
+ * holds a record that is no object, has no non-empty string `id` or has no object `descriptor` (the error names the
+ * first such record by its index); an empty array is a list read
  */
 function declaredFrom(answer: unknown): DeclaredCatalogs {
-  return isObject(answer) && Array.isArray(answer.catalogs)
-    ? { state: 'read', catalogs: answer.catalogs as DeclaredCatalog[] }
-    : { state: 'failed', error: new Error('GET /api/v1/catalogs answered no list of catalogs') };
+  if (!isObject(answer) || !Array.isArray(answer.catalogs)) {
+    return {
+      state: 'failed',
+      error: new Error('GET /api/v1/catalogs answered no list of catalogs'),
+    };
+  }
+  const records: unknown[] = answer.catalogs;
+  const malformed = records.findIndex((record) => !isDeclaredCatalog(record));
+  if (malformed >= 0) {
+    return {
+      state: 'failed',
+      error: new Error(`GET /api/v1/catalogs answered a malformed catalog at index ${malformed}`),
+    };
+  }
+  return { state: 'read', catalogs: records as DeclaredCatalog[] };
 }
 
 /**
  * Reads the declared catalogs once per session (`GET /api/v1/catalogs`). A list that was read is kept and not asked
- * again; a read that failed, or answered no list, is kept as failed until the next call, which asks again
- * (*Try again*).
+ * again; a read that failed, answered no list, or answered a list holding a malformed record, is kept as failed until
+ * the next call, which asks again (*Try again*).
  *
  * @param client the client, {@link apiClient} by default
  * @returns what the store holds after the read; the promise never rejects
