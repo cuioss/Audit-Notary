@@ -62,10 +62,12 @@
    *
    * Focus shows it only when it is keyboard focus: the focused element matches `:focus-visible` (Selectors Level 4,
    * https://www.w3.org/TR/selectors-4/#the-focus-visible-pseudo), the heuristic by which the browser draws a focus ring
-   * for the keyboard and not for a click. A dialog opened by a key puts keyboard focus on its first act, so the tooltip of
-   * that act shows; inside the dialog Escape is the dialog's, and its first press closes the dialog (or asks to discard its
-   * changes) and the tooltip with it. Only a dialog opened by a click or a tap shows no tooltip on its first act: a
-   * focus that a script sets after a pointer is no keyboard focus.
+   * for the keyboard and not for a click. A dialog opened by a key whose first keyboard focus lands on an act shows the
+   * tooltip of that act (the shortcut help puts it on its close act); a dialog whose first focus lands on a field, such
+   * as the search of the command palette, shows none. Inside the dialog Escape is the dialog's: its first press closes
+   * the dialog (or asks to discard its changes) and the tooltip with it, unless a control inside consumes that press
+   * first, as an open `Combobox` list does by closing and leaving the dialog open. A dialog opened by a click or a tap
+   * shows no tooltip on its first act: a focus that a script sets after a pointer is no keyboard focus.
    *
    * It meets WCAG 2.1 SC 1.4.13 Content on Hover or Focus (https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus):
    * Escape dismisses it without moving the pointer or the focus; the pointer can move onto the tooltip without it

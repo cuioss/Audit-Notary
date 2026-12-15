@@ -207,10 +207,12 @@ the end states; the component neither filters nor announces. `PersonPicker` is b
 
 |`Tooltip`
 |The explanation of what the screen hides (AUN-WEB-10): opens on hover and on keyboard focus (a focus that matches
-`:focus-visible`). A dialog opened by a key puts keyboard focus on its first act, so the tooltip of that act shows; inside
-the dialog Escape is the dialog's, and its first press closes the dialog (or asks to discard its changes) and the tooltip
-with it. Only a dialog opened by a click or a tap shows no tooltip on its first act. Outside a dialog Escape dismisses
-the tooltip; the pointer can move onto it, and it stays until pointer and focus have left (WCAG 2.1 SC 1.4.13); the `tooltip` role, referenced by the trigger's
+`:focus-visible`). A dialog opened by a key whose first keyboard focus lands on an act shows the tooltip of that act (the
+shortcut help puts it on its close act); a dialog whose first focus lands on a field, such as the search of the command
+palette, shows none. Inside the dialog Escape is the dialog's: its first press closes the dialog (or asks to discard its
+changes) and the tooltip with it, unless a control inside consumes that press first, as an open `Combobox` list does by
+closing and leaving the dialog open. A dialog opened by a click or a tap shows no tooltip on its first act. Outside a
+dialog Escape dismisses the tooltip; the pointer can move onto it, and it stays until pointer and focus have left (WCAG 2.1 SC 1.4.13); the `tooltip` role, referenced by the trigger's
 `aria-describedby`, never its name. It wraps its trigger, or explains an `anchor` it does not hold with a controlled `open`
 (the lobes and the hub of `MaturitySeal`, whose figures come from `samm/figures.ts`, as the table's do); `repeatsName` shows a
 text that only repeats the trigger's name to the eye alone (`IconButton`, the collapsed rail, `ScoreMeter`). A trigger that
