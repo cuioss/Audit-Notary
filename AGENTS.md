@@ -106,9 +106,10 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
 6. Do not enable auto-merge by hand. Do not merge unless the user says so. The exception is a plan-marshall run
    (`final_merge_without_asking` is `true` in `.plan/marshal.json`, the owner's decision): it hands the pull request to
    the merge queue once the checks pass and the required reviewer (`coderabbit`) has reviewed. The plan hands the pull
-   request over only when `coderabbit` has reviewed the head that is merged, read at the provider; when it has not (its
-   rate limit, for example), the plan stops and reports, and the operator merges or waits. An earlier reviewed head is no
-   exemption. A pull request that changes `release.current-version` in `.github/project.yml` is a Maven Central release
+   request over only when `coderabbit` has reviewed the pull request at least once, read at the provider, and no review
+   thread is unresolved; when it has not (its rate limit, for example), the plan stops and reports, and the operator
+   merges or waits. A review of an earlier head counts: the plan does not wait for a re-review of a changed head
+   (`re_review_on_branch_cleanup` is `false` in `.plan/marshal.json`). A pull request that changes `release.current-version` in `.github/project.yml` is a Maven Central release
    (see _Releases_) and goes through the runbook only, never through this exception.
 7. Afterwards: `git checkout main && git pull`.
 
