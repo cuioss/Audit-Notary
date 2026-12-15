@@ -1115,6 +1115,23 @@ describe('the report', () => {
     expect(screen.getAllByTestId('report-section')[0]).toHaveAttribute('lang', 'fr');
   });
 
+  it('keeps the note of a section that cannot be rendered in the interface language, and the source in the report one', async () => {
+    await open('workshop#content-language-de', STUFFING, {}, 'en');
+    vi.spyOn(apiClient, 'renderAsciiDoc').mockRejectedValue(new Error('renderer down'));
+    await fireEvent.click(screen.getByTestId('report-toggle'));
+    const preview = await screen.findByTestId('report-preview');
+    await vi.waitFor(() =>
+      expect(preview.querySelectorAll('.asciidoc__source').length).toBeGreaterThan(0),
+    );
+    const section = within(preview).getAllByTestId('report-section')[0];
+    expect(section).toHaveAttribute('lang', 'de');
+    const note = section.querySelector('.asciidoc__note');
+    expect(note).toHaveAttribute('lang', 'en');
+    const source = section.querySelector('pre.asciidoc__source');
+    expect(source).not.toHaveAttribute('lang');
+    expect(source?.closest('[lang]')).toBe(section);
+  });
+
   it('says that the report of a released incident is the one the release committed, and is no download', async () => {
     await open('workshop', OUTAGE);
     await fireEvent.click(screen.getByTestId('report-toggle'));

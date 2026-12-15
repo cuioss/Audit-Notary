@@ -83,9 +83,9 @@
     </p>
     {#each sections as section (section.key)}
       <!-- The report keeps its own language in both interfaces, so its text carries it (visual-design.adoc, The Incident
-           Reports). -->
+           Reports); the note of a section that cannot be rendered is the interface's and carries the interface's. -->
       <section class="report__section" lang={report.language} data-testid="report-section">
-        <AsciiDocView source={section.source} fallback />
+        <AsciiDocView source={section.source} fallback noteLang={$currentLocale} />
       </section>
     {/each}
   {/if}
