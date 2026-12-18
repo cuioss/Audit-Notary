@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- theme-handling: A (theme-neutral); diagram type: block (layout panels).
+     Deviation recorded: this is a UI wireframe. No type standard covers wireframes, so it is drawn
+     with the block conventions of web-app-shell-layout.svg (rounded panels, 1.2 px borders, header and
+     item typography). Dashed 0.6 px boxes are form fields and the marker of the moved section;
+     the double vertical rule is the register margin. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 720"
+     role="img" aria-labelledby="title desc"
+     font-family="ui-sans-serif, -apple-system, system-ui, 'Segoe UI', sans-serif">
+  <title id="title">The configuration page at /settings/configuration after the move</title>
+  <desc id="desc">A dashboard page of the lens Settings with one sheet titled Configuration, the installation's own settings in audit-notary.yaml. Its record holds folded sections: Repositories, Rights per content element, Step-up, Content language with the choice English or German, Placement with the notice that an erased person's entry stays in the history of a repository that also holds persons, and Other settings. Where the switches of the modules and document categories and the rail stood, a dashed marker says that they are set under Settings, Content, with the link Open Content. The register margin holds the status with the one act Save for everyone, the file audit-notary.yaml, the note that administrators may also edit the file in Git, and the history of the whole configuration with the link Show differences.</desc>
+
+  <defs>
+    <style>
+      .stroke     { stroke: #6e7681; stroke-width: 1.2; fill: none; }
+      .thin       { stroke: #6e7681; stroke-width: 0.6; stroke-dasharray: 3 3; fill: none; }
+      .rule       { stroke: #6e7681; stroke-width: 0.6; fill: none; }
+      .hdr        { font-size: 15px; font-weight: 600; fill: #6e7681; }
+      .title      { font-size: 20px; fill: #6e7681; font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; }
+      .head       { font-size: 14px; fill: #6e7681; font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; }
+      .sub        { font-size: 11px; fill: #6e7681; font-style: italic; }
+      .item       { font-size: 12px; fill: #6e7681; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .label      { font-size: 13px; fill: #6e7681; }
+      .label-bold { font-size: 13px; font-weight: 600; fill: #6e7681; }
+      .small      { font-size: 12px; fill: #6e7681; }
+      .link       { font-size: 12px; fill: #6e7681; text-decoration: underline; }
+      .caption    { font-size: 11px; fill: #6e7681; text-anchor: middle; font-style: italic; }
+    </style>
+  </defs>
+
+  <!-- window -->
+  <rect class="stroke" x="24" y="24" width="852" height="648" rx="6"/>
+
+  <!-- NavRail -->
+  <rect class="stroke" x="40" y="40" width="160" height="616" rx="4"/>
+  <text x="56" y="64" class="hdr">NavRail</text>
+  <text x="56" y="80" class="sub">configured entries</text>
+  <text x="56" y="108" class="label">Due</text>
+  <text x="56" y="124" class="sub">Work</text>
+  <text x="56" y="144" class="label">SAMM</text>
+  <text x="56" y="166" class="label">Threat models</text>
+  <text x="56" y="188" class="label">ISMS</text>
+  <text x="56" y="210" class="sub">Documents</text>
+  <text x="56" y="230" class="label">Supplier assessments</text>
+  <text x="56" y="258" class="label">Catalogs</text>
+  <text x="56" y="280" class="label">Reports</text>
+  <line class="thin" x1="56" y1="298" x2="184" y2="298"/>
+  <text x="56" y="320" class="label-bold">Settings</text>
+
+  <!-- TopBar -->
+  <rect class="stroke" x="216" y="40" width="644" height="56" rx="4"/>
+  <text x="232" y="64" class="hdr">TopBar</text>
+  <text x="232" y="82" class="sub">breadcrumb: Settings › Configuration</text>
+  <text x="480" y="74" class="item">CommandPalette</text>
+  <text x="712" y="74" class="label">Profile</text>
+  <rect class="stroke" x="772" y="58" width="72" height="24" rx="4"/>
+  <text x="784" y="74" class="label">Sign out</text>
+
+  <!-- main: DashboardPage with one sheet -->
+  <rect class="stroke" x="216" y="112" width="644" height="544" rx="4"/>
+  <text x="232" y="136" class="hdr">DashboardPage</text>
+  <text x="232" y="152" class="sub">/settings/configuration</text>
+
+  <rect class="stroke" x="232" y="164" width="612" height="480" rx="2"/>
+  <line class="rule" x1="648" y1="176" x2="648" y2="632"/>
+  <line class="rule" x1="652" y1="176" x2="652" y2="632"/>
+
+  <text x="244" y="194" class="title">Configuration</text>
+  <text x="244" y="212" class="sub">the installation's own settings</text>
+
+  <!-- folded sections (Disclosure) -->
+  <text x="244" y="244" class="head">▸ Repositories</text>
+  <line class="rule" x1="244" y1="254" x2="636" y2="254"/>
+  <text x="244" y="278" class="head">▸ Rights per content element</text>
+  <line class="rule" x1="244" y1="288" x2="636" y2="288"/>
+  <text x="244" y="312" class="head">▸ Step-up</text>
+  <line class="rule" x1="244" y1="322" x2="636" y2="322"/>
+
+  <text x="244" y="346" class="head">▾ Content language</text>
+  <text x="264" y="368" class="sub">Language of the binding texts</text>
+  <rect class="thin" x="264" y="374" width="180" height="22" rx="3"/>
+  <text x="272" y="389" class="small">English ▾</text>
+  <text x="456" y="389" class="sub">English or German</text>
+  <line class="rule" x1="244" y1="408" x2="636" y2="408"/>
+
+  <text x="244" y="432" class="head">▸ Placement</text>
+  <text x="264" y="452" class="small">An erased person's entry stays in the history of a</text>
+  <text x="264" y="468" class="small">repository that also holds persons.</text>
+  <line class="rule" x1="244" y1="480" x2="636" y2="480"/>
+  <text x="244" y="504" class="head">▸ Other settings</text>
+  <line class="rule" x1="244" y1="514" x2="636" y2="514"/>
+
+  <!-- marker: where the switches and the rail stood -->
+  <rect class="thin" x="244" y="532" width="392" height="56" rx="4"/>
+  <text x="256" y="554" class="small">The switches of the modules and document categories and</text>
+  <text x="256" y="570" class="small">the rail are set under Settings › Content.</text>
+  <text x="532" y="570" class="link">Open Content</text>
+
+  <!-- register margin -->
+  <text x="664" y="194" class="sub">status</text>
+  <text x="664" y="212" class="small">Changed. Not saved yet.</text>
+  <rect class="stroke" x="664" y="224" width="168" height="30" rx="4"/>
+  <text x="680" y="244" class="label-bold">Save for everyone</text>
+
+  <text x="664" y="284" class="sub">File</text>
+  <text x="664" y="302" class="item">audit-notary.yaml</text>
+  <text x="664" y="324" class="small">Administrators may also</text>
+  <text x="664" y="340" class="small">edit the file in Git.</text>
+
+  <text x="664" y="376" class="head">History</text>
+  <line class="rule" x1="664" y1="384" x2="832" y2="384"/>
+  <text x="664" y="400" class="sub">the whole configuration</text>
+  <text x="664" y="420" class="small">Today 12:04, A. Weber</text>
+  <text x="664" y="440" class="small">8 Dec, B. Koch</text>
+  <text x="664" y="460" class="small">3 Dec, C. Lang</text>
+  <text x="664" y="484" class="link">Show differences</text>
+
+  <!-- caption -->
+  <text x="450" y="700" class="caption">Settings › Configuration after the move: the installation's own settings stay; the switches and the rail point to Settings › Content.</text>
+</svg>
