@@ -4,9 +4,11 @@
 
 ## START HERE
 
-**Resume anchor**: parallelization_scope is 1 (operator word 2026-12-15). PLAN-16 (#171) and PLAN-19 (#173, c3741ff0) are shipped, analysed and archived. 2026-12-18 next EMITTED PLAN-17 (administration views) and, on the operator's word 'emit another one', PLAN-24 (incident report leftovers); both rows are still staged and auto_emit is false: await the operator's confirmed launch of each (record launched, then running only on the operator's word). PLAN-23 is HELD back by the operator's overlap answer (3.0 weighted with PLAN-17: configurable-content.adoc, category-samm.adoc, rest-api.adoc); it is emitted after PLAN-17 lands. PLAN-06 (4.0) and PLAN-07 (3.0) also overlap PLAN-17 and wait. PLAN-21 waits on PLAN-17; PLAN-08 on PLAN-06; PLAN-22 stays last (depends on all). The earlier emit-record for PLAN-23 is withdrawn (operator: not emitted, not running). Lessons: PLAN-16's 11 routed and landed (cuioss/plan-marshall#2135); SIX of PLAN-19 (candidates -001 and -011 to -015) are HELD for the operator's word. PLAN-19's open verification is PLAN-24 deliverable 4. Operator-owned and open: the doubtful German translations (PLAN-14) and the Catalogs-lens capture. epic.md is 184604 bytes, above the 80000 knob: run cleanup. Parked: e2e sweep findings (a release stays blocked), license/cla optional.
+**Resume anchor**: parallelization_scope is 1 (operator word 2026-12-15). PLAN-16 (#171) and PLAN-19 (#173, c3741ff0) are shipped, analysed and archived. PLAN-24 (incident report leftovers) is RUNNING (operator word 2026-12-18). PLAN-17 (administration views) was emitted the same day and its row is still staged: await the operator's confirmed launch. auto_emit is false. PLAN-23 is HELD by the operator's overlap answer (3.0 weighted with PLAN-17: configurable-content.adoc, category-samm.adoc, rest-api.adoc); emit it after PLAN-17 lands. PLAN-06 (4.0) and PLAN-07 (3.0) also overlap PLAN-17 and wait. PLAN-21 waits on PLAN-17; PLAN-08 on PLAN-06; PLAN-22 stays last (depends on all). The earlier emit-record for PLAN-23 is withdrawn (not emitted, not running). Lessons: PLAN-16's 11 routed and landed (cuioss/plan-marshall#2135); SIX of PLAN-19 (candidates -001 and -011 to -015) are HELD for the operator's word. PLAN-19's open verification is PLAN-24 deliverable 4. Operator-owned and open: the doubtful German translations (PLAN-14) and the Catalogs-lens capture. epic.md is 184604 bytes, above the 80000 knob: run cleanup. Parked: e2e sweep findings (a release stays blocked), license/cla optional.
 **Phase**: orchestrating
 **Archived**: 16 rows in queue/archive/, 16 files in plans/archive/ and 5 charters in workstreams/archive/
+**Running**:
+- PLAN-24 (WS-08)
 **Queue** (staged, in order):
 1. PLAN-06 (WS-02)
 2. PLAN-07 (WS-05)
@@ -15,7 +17,6 @@
 5. PLAN-21 (WS-10)
 6. PLAN-22 (WS-11)
 7. PLAN-23 (WS-03)
-8. PLAN-24 (WS-08)
 
 ## Ordered Queue
 
@@ -28,4 +29,4 @@
 | 5 | PLAN-21 | WS-10 | staged | doc/concepts/application-architecture.adoc; doc/concepts/deployment.adoc; doc/concepts/visual-design.adoc; doc/concepts/web-app.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/category-samm.adoc; doc/specification/configuration.adoc; doc/specification/directory.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc | plan-marshall |
 | 6 | PLAN-22 | WS-11 | staged | AGENTS.md; README.md; doc/README.adoc; doc/adr/; doc/concepts/; doc/development/; doc/specification/; doc/use-cases/ | plan-marshall |
 | 7 | PLAN-23 | WS-03 | staged | doc/concepts/category-samm.adoc; doc/concepts/configurable-content.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/use-cases/04-samm.adoc | plan-marshall |
-| 8 | PLAN-24 | WS-08 | staged | .claude/skills/audit-notary-design/SKILL.md; doc/concepts/category-incident-reports.adoc; doc/concepts/visual-design.adoc; doc/specification/category-incident-reports.adoc; doc/specification/rest-api.adoc; web-app/src/lib/forms/AsciiDocView.svelte; web-app/src/lib/views/incidents/ReportPreview.svelte; web-app/src/lib/views/incidents/sheet.test.ts; web-mock/README.adoc; web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java; web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentReportLanguagesTest.java; web-mock/src/test/java/de/cuioss/notary/audit/mock/runtime/RiskDraftTest.java | plan-marshall |
+| 8 | PLAN-24 | WS-08 | running | .claude/skills/audit-notary-design/SKILL.md; doc/concepts/category-incident-reports.adoc; doc/concepts/visual-design.adoc; doc/specification/category-incident-reports.adoc; doc/specification/rest-api.adoc; web-app/src/lib/forms/AsciiDocView.svelte; web-app/src/lib/views/incidents/ReportPreview.svelte; web-app/src/lib/views/incidents/sheet.test.ts; web-mock/README.adoc; web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/RiskDraft.java; web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentReportLanguagesTest.java; web-mock/src/test/java/de/cuioss/notary/audit/mock/runtime/RiskDraftTest.java | plan-marshall |
