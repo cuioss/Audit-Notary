@@ -6142,8 +6142,9 @@ order of the file. `application-version` is not part of the value: it is read-on
 version at every save (AUN-CONF-5). `snapshot-defaults`, the defaults a `-SNAPSHOT` build recorded (AUN-CONF-1), is not part
 of the value either: it is read-only, and the server carries it over unchanged from the applied configuration at every save
 (AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `rail`, `step-up`,
-`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`, `content-language` (the languages that have a variant of
-the SAMM model, `en` and `de` for now); no key is required and no other key is allowed (every object of
+`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`, `content-language` (one of the fixed
+list `en`, `de` and refused otherwise, whether SAMM is switched on or off, xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1];
+the enumeration of the schema is static and does not follow the pinned model variants); no key is required and no other key is allowed (every object of
 the schema has `additionalProperties` `false`, so `application-version`, `snapshot-defaults` and a misspelled key are refused
 with `UNKNOWN_PROPERTY`).
 A period is the shape of ISO 8601 with at least one amount after `P` and after `T`; zero and size are the server's

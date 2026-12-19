@@ -137,7 +137,11 @@ no file of module settings, keeps `exclude-kinds` in its entry.
 
 The *content language* is no module setting. It is one setting of the installation, the key `content-language` of
 `audit-notary.yaml` (AUN-CONF-1, the owner's decision (l)), and it sits beside the files of the modules, not in each of
-them. A module that shows binding texts, SAMM today, shows them in it.
+them. A module that shows binding texts, SAMM today, shows them in it. Its value is one of the fixed list `en`, `de`, and
+any other value is refused, the same whether SAMM is switched on or off. The list does not follow what a module ships:
+where SAMM's pinned model has no variant in the content language, SAMM shows the official original, and a missing variant
+never refuses the configuration (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1],
+xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
 
 === Per Module
 
@@ -934,7 +938,11 @@ This list proposes; the orchestrator stages.
 . *The configuration format.* The key `rail`, the module files under `modules/`, the display block of `category.yaml` and
   `kinds.yaml`, their validation (unknown module, setting, part or icon; a part off that another relies on; the reserved
   segments), the defaults a module writes when it is switched on, and the mock serving all of it as configuration data
-  with the request that serves the rail's entries.
+  with the request that serves the rail's entries. This plan also builds:
+** the refusal of a `content-language` value outside `en`, `de`, the same with SAMM switched on and off
+   (xref:../specification/configuration.adoc#_validation[Configuration, Validation]);
+** the migration step that writes `content-language` into a configuration that lacks it
+   (xref:../specification/configuration.adoc#_migration[Configuration, Migration]).
 
 . *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
   lenses, modules and document categories; the module registry in the web app; the address form of decision (z) with the
