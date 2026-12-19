@@ -811,6 +811,13 @@ library reports the offending commit is its answer to R6; if it differs, this se
   the category's own files only, and a change of `audit-notary.yaml` by someone else does not overtake it
   (xref:rest-api.adoc#_category_activation[REST API Register, The Activation]). Every save, whichever file it writes, validates the whole resulting configuration, which is a
   requirement of its own. A save while the repository is frozen is refused (<<_frozen_repository>>).
+* A save of a view of a content element must also be refused as overtaken when the head of `main` is now a commit whose
+  status is not applied, even if no file of the view changed since the commit the view read: the view warned of the head
+  it read, not of this one. A head that moved with the status applied and changed no file of the view does not overtake
+  the save. A save of a view by a caller who holds `administer-categories` and not `administer-configuration` must be
+  refused while the head is not applied, because it replaces the head with a commit of the applied configuration, which
+  is a change outside `categories/`; a configuration administrator recovers the head
+  (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
   the history. The view of a content element says the same before its save, for a head that is rejected or was written

@@ -619,6 +619,44 @@ class ConfigurationAdminTest {
     }
 
     @Nested
+    @DisplayName("the save of a view")
+    class TheSaveOfAView {
+
+        /** The paragraph of the register that states the rules of the head for the save of a view. */
+        private String rules() {
+            try {
+                String text = Files.readString(REGISTER);
+                int start = text.indexOf("[#_the_head_of_main_for_a_view]");
+                assertTrue(start > 0, "the register has no [#_the_head_of_main_for_a_view]");
+                return text.substring(start, text.indexOf("=== The Empty Installation", start));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        @Test
+        @DisplayName("is refused as overtaken for a head that is not applied, also with no file changed, and not for an applied head that touched no file")
+        void shouldStateTheRuleOfTheOvertakenHead() {
+            var rules = rules();
+            assertAll(
+                    () -> assertTrue(rules.contains("The head now is not `base` and its `status` is not `APPLIED`"), "the refusal is by the status of the head"),
+                    () -> assertTrue(rules.contains("also when no file of the save changed after `base`"), "no file need have changed"),
+                    () -> assertTrue(rules.contains("A head that moved to a commit\n  with the `status` `APPLIED` and changed no file of the save does not refuse the save"),
+                            "an applied head that touched no file of the save does not overtake it"));
+        }
+
+        @Test
+        @DisplayName("is refused with 403 FORBIDDEN and the reason HEAD_NOT_APPLIED for administer-categories alone while the head is not applied")
+        void shouldStateTheRuleOfTheCategoryAdministrator() {
+            var rules = rules();
+            assertAll(
+                    () -> assertTrue(rules.contains("`administer-categories` and not `administer-configuration`"), "the rule names the caller"),
+                    () -> assertTrue(rules.contains("`403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`"), "the answer is named"),
+                    () -> assertTrue(rules.contains("who saves as before"), "a configuration administrator is not refused"));
+        }
+    }
+
+    @Nested
     @DisplayName("the expired repositories")
     class TheExpiredRepositories {
 

@@ -886,6 +886,29 @@
         }
       }
     },
+    "content-view-head-not-applied": {
+      "description": "The head of main is 9f3c2b8, a commit that was rejected: the save of the view of test-note by a caller with administer-categories alone (PUT /api/v1/admin/configuration/content/test-note) answers 403 FORBIDDEN with the reason HEAD_NOT_APPLIED and the head; a configuration administrator recovers the head. Only this answer is served; the four reads of the views are not (REST API Register, The Head of main for a View).",
+      "routes": {
+        "PUT /api/v1/admin/configuration/content/test-note": {
+          "status": 403,
+          "body": {
+            "outcome": "FORBIDDEN",
+            "reason": "HEAD_NOT_APPLIED",
+            "head": {
+              "commit": "9f3c2b8",
+              "at": "2026-11-25T18:02:00Z",
+              "by": null,
+              "applicationVersion": "0.1.0-SNAPSHOT",
+              "status": "REJECTED"
+            }
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-categories"
+          }
+        }
+      }
+    },
     "category-activation-invalid": {
       "description": "The draft is invalid by now: the activation answers 422 CATEGORY_INVALID with the five errors of category-draft-problems.",
       "routes": {

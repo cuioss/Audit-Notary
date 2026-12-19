@@ -570,6 +570,29 @@
         }
       }
     },
+    "content-view-head-moved": {
+      "description": "The head of main moved to 9f3c2b8, a commit that was rejected, after the view of test-note read d41c7a9, and no file of the view changed: the save of the view (PUT /api/v1/admin/configuration/content/test-note) answers OVERTAKEN with base d41c7a9 and the new head. Only this answer is served; the four reads of the views are not (REST API Register, The Head of main for a View).",
+      "routes": {
+        "PUT /api/v1/admin/configuration/content/test-note": {
+          "status": 409,
+          "body": {
+            "outcome": "OVERTAKEN",
+            "base": "d41c7a9",
+            "head": {
+              "commit": "9f3c2b8",
+              "at": "2026-11-25T18:02:00Z",
+              "by": null,
+              "applicationVersion": "0.1.0-SNAPSHOT",
+              "status": "REJECTED"
+            }
+          },
+          "requires": {
+            "repository": "configuration",
+            "action": "administer-configuration"
+          }
+        }
+      }
+    },
     "configuration-overtaken": {
       "description": "The reads are those of ready; Sam Okafor saved a19e3d4 while the person edited: the save (save-configuration) answers OVERTAKEN with the new head and moves to configuration-overtaken-reread.",
       "links": {

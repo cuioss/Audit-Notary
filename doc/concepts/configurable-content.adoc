@@ -880,7 +880,10 @@ Every view saves as the configuration page does
 confirmed last; the whole resulting configuration is validated before it is saved; a valid change is one commit, signed
 and carrying the author's pseudonym in its trailers, also when it writes more than one file; step-up is asked when it is
 enabled; and a save overtaken by another change is refused, not merged, and offered again on the new state. A save is
-overtaken when a file that the view writes has changed since the commit the view read; the overview writes
+overtaken when a file that the view writes has changed since the commit the view read, and also when the head is now a
+commit that is not applied, even if no file of the view changed: the person was shown the head the view read, and a save
+on top of another head that is not applied would leave out its changes without a warning of it. A head that moved with
+the status applied and changed no file of the view does not overtake the save. The overview writes
 `audit-notary.yaml`, a module's view its `modules/<id>.yaml`, and a document category's view its `category.yaml` and, for
 its switches, `audit-notary.yaml`. The activation of a document category is the one exception: a change of the
 category's own files overtakes it, a change of `audit-notary.yaml` by someone else does not
@@ -910,7 +913,11 @@ image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the 
 * *A document category's view* also opens for `administer-categories`, and the settings page lists the document
   categories for a user who holds only that right. With that right its display descriptor is editable, since it lies under `categories/`; the switches of the category and of its document types are read-only and
   say that a configuration administrator sets them, because they are entries of `audit-notary.yaml` the right does not
-  permit.
+  permit. While the head of `main` is not applied (rejected, or written by a newer version), a save of that view by a
+  caller with `administer-categories` alone is refused, because it would replace the head with a commit of the applied
+  configuration, which is a change outside `categories/`; the recovery of the head is left to a configuration
+  administrator
+  (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 
 * *The rights the views respect are the rights per content element* (the owner's decision (y), _Rights_ above): a view
   grants no right of its own, and the server refuses a save the user may not make, whatever the view offered.

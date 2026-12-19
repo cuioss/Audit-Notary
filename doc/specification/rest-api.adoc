@@ -1365,7 +1365,8 @@ xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
 content element and the rail; with step-up by password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the change saved as one signed
 commit, a module switched on for the first time with its complete module file, and applied (<<_content_requests>>)
-|`409 OVERTAKEN` with `base`; `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
+|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the overview did not show
+(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
 `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
 |`PROVISIONAL`
@@ -1387,9 +1388,11 @@ xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
 password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the files of the view saved as
 one signed commit and applied (<<_content_requests>>)
-|`409 OVERTAKEN` with `base`; `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
-`INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly`; `REJECTED`;
-`GIT_UNAVAILABLE`
+|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the view did not show
+(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
+`INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly` and, with
+`reason` `HEAD_NOT_APPLIED` and `head`, for a caller with `administer-categories` alone while the head is not applied
+(<<_the_head_of_main_for_a_view>>); `REJECTED`; `GIT_UNAVAILABLE`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5],
 xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
 |`PROVISIONAL`
@@ -6671,7 +6674,8 @@ They are not members of `GET` and `PUT /api/v1/admin/configuration`, for two rea
 * *An overtaken save is detected per file.* Each view writes its own files: the overview `audit-notary.yaml`, a module's
   view `modules/<id>.yaml`, a document category's view its
   `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and is refused
-  with `409 OVERTAKEN` when one of the files it writes changed since that commit; the answer names the new head, and the web
+  with `409 OVERTAKEN` when one of the files it writes changed since that commit, or when the head now is a commit
+  whose status is not `APPLIED` (<<_the_head_of_main_for_a_view>>); the answer names the new head, and the web
   app reads the view again and offers the person's value on the new state, as AUN-CONF-5 says of the configuration.
 
 Every write saves as the configuration does (<<_configuration_save>>): the *whole resulting configuration* is validated, the
@@ -6692,16 +6696,39 @@ The history of a view is the history of the configuration (<<_configuration_hist
 view names those files (`files` of the read) and reads the history and the differences with `element`
 (<<_history_of_a_view>>).
 
+[#_the_head_of_main_for_a_view]
 *The head of `main`.* The read of the overview and of a view carries `head` as the configuration read does
 (<<_configuration_read>>): `commit`, `at`, `by`, `applicationVersion`, `status`, `reason` and `violations`. Two commits
 are told apart: the value of a view is that of the applied configuration, and `base` is the `commit` of `head`, the head
 the view observed, which the save carries as the token of the overtaken check. When the head is applied they are the same
 commit. When it is not (a rejected head, or one written by a newer version), the value comes from the applied commit and
 `base` names the head, so that a head which changed a file of the view after the applied commit does not refuse every
-retry as overtaken: the save is refused only when a file it writes changed after `base`. A `head` whose `status` is not
-`APPLIED` is what the view says before the save: the change starts from the applied configuration and leaves out what the
-head holds (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). For a caller with `administer-categories`
+retry as overtaken. A `head` whose `status` is not `APPLIED` is what the view says before the save: the change starts from
+the applied configuration and leaves out what the head holds
+(xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). For a caller with `administer-categories`
 alone `violations` is `[]`, because the violations the boot validation names point into the whole configuration.
+
+The save of a view checks the head in this order, and the first rule that applies answers:
+
+. *A head the view did not show.* The head now is not `base` and its `status` is not `APPLIED`: the save is refused with
+  `409 OVERTAKEN`, also when no file of the save changed after `base`. The person was shown the head the view read, not
+  this one, and a save would start from the applied configuration and leave out what this head holds without a warning of
+  it. The answer carries `base` and `head`, the new head `{"commit", "at", "by", "applicationVersion", "status"}`, and the
+  web app reads the view again, which says the status of the new head before the next save. A head that moved to a commit
+  with the `status` `APPLIED` and changed no file of the save does not refuse the save: the value of the view is that of the
+  applied configuration, and the head the person was shown held nothing the applied one does not.
+
+. *A file of the save changed.* One of the files the view writes changed after `base`: `409 OVERTAKEN` with `base` and
+  `head`, as the rule above (<<_content_requests>>).
+
+. *A head that is not applied, and a caller with `administer-categories` alone.* While the head, `base` itself, has a
+  `status` other than `APPLIED`, a save of the view starts from the applied configuration and writes a commit that replaces
+  the head, which is a change of the configuration as a whole and not of `categories/` (the repair of a head that is not
+  applied, <<_configuration_save>>). A caller who holds `administer-categories` and not `administer-configuration` is
+  therefore refused with `403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`, and the answer carries `head`; the
+  recovery of the head is left to a configuration administrator, who saves as before. The read already carries `head`
+  with its `status`, from which the web app says so before the save. The rule applies to the save of every document
+  category's view; the overview and the view of a module are refused to this caller already.
 
 === The Empty Installation
 

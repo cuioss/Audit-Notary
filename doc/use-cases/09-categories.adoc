@@ -409,7 +409,12 @@ Variations::
   and the differences of its `category.yaml` and of the entries of its switches, and no other part of the configuration
   (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]).
 * *A head of `main` that is not applied*: before a save the view says that the change starts from the applied
-  configuration and leaves out what the head holds (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
+  configuration and leaves out what the head holds (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]). A head that moves to
+  a commit that is not applied while the view is open overtakes the save, so that the view is read again and says so
+  first. A category administrator (`administer-categories` alone) cannot save while the head is not applied, because
+  that save replaces the head with the applied configuration, which lies outside `categories/`; the save is refused and
+  a configuration administrator recovers the head
+  (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 Outcome:: exactly the configured categories and document types are in use; nothing was deleted.
 Open points:: none of its own; the switch is a change of the configuration (<<open-points>>, point 7).
 Changes:: <<change-conf-1>>, <<change-category-yaml>>.
