@@ -23,8 +23,9 @@ categories come from two places: the *modules*, whose category definitions are i
 (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008],
 xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]). The configuration says which categories, and which of their
 document types, are switched on. A category administrator creates and changes document categories in an editor in the
-web app; until the editor is built they are pushed there by hand, as the interim of
-xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] describes.
+web app; besides the editor, a configuration administrator may push signed commits under the configuration's path
+(xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+Two Writers]; xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 
 [#principles]
 == Principles

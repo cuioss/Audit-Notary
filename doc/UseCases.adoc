@@ -297,8 +297,8 @@ in the concept's _Open Questions_. This section lists every one of them; it hold
   xref:use-cases/05-threat-models.adoc#UC-TM-2[UC-TM-2];
   xref:concepts/category-threat-models.adoc#_open_questions[Threat Models, Open Questions]).
 
-* `UC-IR`: the schema of the report, the deadline rules the library still lacks, and how one document type
-  addresses a repository per year (xref:use-cases/06-incidents.adoc#UC-IR-1[UC-IR-1],
+* `UC-IR`: the schema of the report and the deadline rules the library still lacks
+  (xref:use-cases/06-incidents.adoc#UC-IR-1[UC-IR-1],
   xref:use-cases/06-incidents.adoc#UC-IR-2[UC-IR-2]).
 
 * `UC-ISMS`: the measurement of the index at register size before the register is built

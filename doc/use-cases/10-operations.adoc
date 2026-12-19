@@ -117,10 +117,12 @@ Variations::
 * *One retention period, one confidentiality class* per repository; data with different periods never share one.
 * *Remote missing or not reachable*: the configuration is applied, the repository's clone is retried with every
   fetch, and the application reports it as not yet served.
+* *A repository per year*: an organisation that keeps the incident reports of each year apart adds the year's
+  repository and rolls the element over to it from a date; the earlier reports stay where they are, and the old
+  repository is deleted when its retention period ends
+  (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008, The
+  Rollover]; xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 Outcome:: the repository is part of the application, with its rights, class and retention period.
-Open points:: how the one document type `incident` addresses a repository per year
-(xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data Protection and Repository Layout,
-Open Questions]).
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (repositories),
 xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1] (the repository cut).
 Design:: the configuration editor (<<UC-OPS-6>>).
@@ -285,10 +287,11 @@ Variations::
   the save that the change starts from the applied configuration and leaves out the newer version's changes, which
   stay in the history.
 * *Agents* neither read nor change the configuration; the MCP server has no tool for it.
-* *Until the editor is built*: the configuration, the document categories included, is pushed by hand as commits
-  signed with an operator's key that is listed in the allowed signers for that period only, each with
-  `application-version` set to the version of the application that will apply it
-  (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
+* *Besides the editor*: a configuration administrator may push commits signed with a key listed in the allowed
+  signers, only under the configuration's path, each with `application-version` set to the version of the application
+  that will apply it; they are verified and validated like every commit
+  (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+  Two Writers]; xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 Outcome:: the configuration is changed, recorded as a signed commit, and in effect.
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (configuration, validation),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] (applying the configuration),
