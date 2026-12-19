@@ -143,6 +143,7 @@ async function save(): Promise<void> {
 
 /** The eight sections of the page that fold, by their titles in English and the pointer of each. */
 const FOLDED_SECTIONS: Array<[string, string]> = [
+  ['Navigation', '/rail'],
   ['Confirming identity again', '/step-up'],
   ['Saving', '/save'],
   ['Drafts', '/drafts'],
@@ -166,7 +167,7 @@ function foldOf(title: string): HTMLElement {
 }
 
 describe('the folded sections of the form', () => {
-  it('folds the eight settings sections behind their headings and leaves the three tables open', async () => {
+  it('folds the nine settings sections behind their headings and leaves the three tables open', async () => {
     await open();
     const form = screen.getByTestId('configuration-form');
     const folds = [...form.querySelectorAll<HTMLElement>('.disclosure__toggle')];

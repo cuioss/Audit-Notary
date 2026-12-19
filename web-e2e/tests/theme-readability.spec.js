@@ -3741,7 +3741,7 @@ const CONFIGURATION_STATES = [
     'configuration-sheet',
     async () => {},
   ]),
-  // The eight settings sections start folded: the page is audited with every section open as well, so that the fields of
+  // The nine settings sections start folded: the page is audited with every section open as well, so that the fields of
   // the sections are audited in both themes and in both languages.
   inGermanToo([
     'the configuration with every section open',
