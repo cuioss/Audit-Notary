@@ -141,7 +141,7 @@ async function save(): Promise<void> {
   await fireEvent.click(screen.getByTestId('configuration-save'));
 }
 
-/** The eight sections of the page that fold, by their titles in English and the pointer of each. */
+/** The nine sections of the page that fold, by their titles in English and the pointer of each. */
 const FOLDED_SECTIONS: Array<[string, string]> = [
   ['Navigation', '/rail'],
   ['Confirming identity again', '/step-up'],
