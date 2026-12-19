@@ -305,8 +305,9 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   the clock has stopped and the list says so.
 . The release shows the diff by stage, then by field, with the sign-off of a stage as a row (the person, not the pseudonym); an
   open stage is not forecast, the server's `STAGES_OPEN` names the stages as links to their tabs.
-. A new incident is a title and, if known, the time of the awareness, made in the current year, or in the year before it for an
-  awareness of the last day of the year (51); the create can ask for step-up like every request that can ask.
+. A new incident is a title and, if known, the time of the awareness, made in the current year or in the year before it, the
+  latter for example for an awareness of the last day of the year, which is learned of and reported in the first days of the next
+  one (51); the first save needs no time of awareness, and the create can ask for step-up like every request that can ask.
 
 Register: points 46 to 51 (part B). For the owner: a release refused while a deadline is open (46); the stopped clock told after the
 release when no deadline was still a duty (46); whether a create may ask for step-up at all (48): under a multi-factor step-up the
