@@ -1328,6 +1328,50 @@ xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4], xref:../use-cases/10-operations
 |`SPECIFIED` as far as AUN-CONF-5 fixes the editor's duties (validation of the whole, step-up, refusal of an overtaken save);
 method, path, bodies and the codes `PROVISIONAL`
 
+|`GET /api/v1/admin/configuration/content`
+|none
+|The overview of the content elements: `{"base", "elements": [{"element", "source", "display", "state", "address"}],
+"rail"}`: `base` the commit read, one entry per module of the registry and per document category, `source` `module` or
+`category`, `display` its display descriptor, `state` `on` or `off`, `address` its configuration view; `rail` the groups
+and the order of the rail as `audit-notary.yaml` holds them (<<_content_requests>>)
+|`403 FORBIDDEN` without `administer-configuration`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5],
+xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/configuration/content`
+|`{"base", "elements": [{"element", "off"}], "rail", "password"}`: `base` the commit the overview read, the switch of every
+content element and the rail; with step-up by password `"password"`
+|`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the change saved as one signed
+commit, a module switched on for the first time with its complete module file, and applied (<<_content_requests>>)
+|`409 OVERTAKEN` with `base`; `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
+`409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
+|`PROVISIONAL`
+
+|`GET /api/v1/admin/configuration/content/{element}`
+|none
+|The configuration view of one content element: `{"element", "source", "base", "files", "value", "schema", "readOnly"}`:
+`files` the files the view writes, `value` what the view edits in the shape of its form (a module's display, parts,
+settings and catalogs; a document category's display and switches), `schema` the schema of that form, `readOnly` the
+JSON Pointers of the members the caller may not change (<<_content_requests>>)
+|`404 NOT_FOUND` for an element that is neither a module of the registry nor a document category; `403 FORBIDDEN`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8],
+xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/configuration/content/{element}`
+|`{"base", "value", "password"}`: `base` the commit the view read, `value` the whole value of the view; with step-up by
+password `"password"`
+|`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the files of the view saved as
+one signed commit and applied (<<_content_requests>>)
+|`409 OVERTAKEN` with `base`; `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
+`INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly`; `REJECTED`;
+`GIT_UNAVAILABLE`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5],
+xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
+|`PROVISIONAL`
+
 |`POST /api/v1/repositories/{alias}/deletion`
 |none, or `{"password"}`
 |`200 {"outcome": "DELETED", "alias", "deletedOn", "record"}`: the alias and the date are appended to
@@ -6432,8 +6476,9 @@ head moved meanwhile answers `409 OVERTAKEN` as well. The event is `configuratio
   applied configuration and leaves out the changes of the newer version, which stay in the history (AUN-CONF-5). The server needs
   no confirmation member for it (<<_decided_categories>>, point 116); the save is on top of the head too.
 
-* *The categories switches and the repository entries* are `categories` and `repositories` of the same value; there is no request
-  of their own. The category list of <<_category_list>> tells the form what exists and what a document type needs.
+* *The repository entries* are `repositories` of the same value; there is no request of their own. The switches of the
+  content elements and the rail are set in the administration views, through the requests of <<_content_requests>>. The
+  category list of <<_category_list>> tells the form what exists and what a document type needs.
 
 [#_configuration_codes]
 ==== The Codes of a Violation
@@ -6492,7 +6537,43 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |An enabled category with a document type whose repository alias is not in `repositories` (`detail.repository`)
 |===
 
-[#_empty_installation]
+[#_content_requests]
+=== The Administration Views of the Content Elements
+
+The overview of the content elements (`/settings/content`) and the configuration view of one content element
+(`/settings/content/<element>`) read and write through requests of their own, PROVISIONAL
+(xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13];
+xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views]).
+They are not members of `GET` and `PUT /api/v1/admin/configuration`, for two reasons:
+
+* *The rights differ.* A document category's view opens for `administer-categories` as well, whose writes are limited to
+  `categories/` of the configuration area (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). A request of the view writes
+  only the files of its element, so the server checks it against that limit; the configuration request writes
+  `audit-notary.yaml` as a whole and is for `administer-configuration` only.
+
+* *An overtaken save is detected per file.* Each view writes its own files: the overview `audit-notary.yaml`, a module's
+  view `modules/<id>.yaml`, a document category's view its
+  `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and is refused
+  with `409 OVERTAKEN` when one of the files it writes changed since that commit; the answer names the new head, and the web
+  app reads the view again and offers the person's value on the new state, as AUN-CONF-5 says of the configuration.
+
+Every write saves as the configuration does (<<_configuration_save>>): the *whole resulting configuration* is validated, the
+errors carry pointers into the `value` of the request and the codes of <<_configuration_codes>>; the validation precedes the
+step-up, which is asked when `step-up.enabled` of the applied configuration is `true`; a valid change is one commit signed
+with the commit-signing key, the author's pseudonym in its trailers, also when it writes more than one file; it is applied
+as a whole, and the event is `configuration-applied`. Switching a module on for the first time writes its complete module
+file, its entry in `rail` at the default place and its entry of the placement map with the default path in the same
+commit.
+
+`readOnly` of the read lists what the caller may not change: for a user who holds `administer-categories` and not
+`administer-configuration`, the view of a document category lists the category's switch and the switches of its document
+types (`/off`, `/exclude-kinds`), which are entries of `audit-notary.yaml`; the display descriptor stays editable, since it
+lies under `categories/`. A write that changes a member of `readOnly` is refused with `403 FORBIDDEN`. The overview and the
+view of a module answer `403 FORBIDDEN` without `administer-configuration`.
+
+The history of a view is the history of the configuration (<<_configuration_history>>) for the files the view writes; the
+view names those files (`files` of the read).
+
 === The Empty Installation
 
 UC-OPS-1 ends in the empty configuration when the repository has no commit or no commit that is signed, valid and of a known
