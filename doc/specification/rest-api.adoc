@@ -6665,10 +6665,14 @@ view names those files (`files` of the read) and reads the history and the diffe
 (<<_history_of_a_view>>).
 
 *The head of `main`.* The read of the overview and of a view carries `head` as the configuration read does
-(<<_configuration_read>>): `commit`, `at`, `by`, `applicationVersion`, `status`, `reason` and `violations`. `base` is the
-commit the value was read from, which the save carries. A `head` whose `status` is not `APPLIED` (a rejected head, or one
-written by a newer version) is what the view says before the save: the change starts from the applied configuration and
-leaves out what the head holds (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). For a caller with `administer-categories`
+(<<_configuration_read>>): `commit`, `at`, `by`, `applicationVersion`, `status`, `reason` and `violations`. Two commits
+are told apart: the value of a view is that of the applied configuration, and `base` is the `commit` of `head`, the head
+the view observed, which the save carries as the token of the overtaken check. When the head is applied they are the same
+commit. When it is not (a rejected head, or one written by a newer version), the value comes from the applied commit and
+`base` names the head, so that a head which changed a file of the view after the applied commit does not refuse every
+retry as overtaken: the save is refused only when a file it writes changed after `base`. A `head` whose `status` is not
+`APPLIED` is what the view says before the save: the change starts from the applied configuration and leaves out what the
+head holds (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). For a caller with `administer-categories`
 alone `violations` is `[]`, because the violations the boot validation names point into the whole configuration.
 
 === The Empty Installation

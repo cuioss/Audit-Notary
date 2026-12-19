@@ -15,12 +15,14 @@ the xref:02-documents.adoc[document use cases].
 
 Status:: `DRAFT`
 Actor:: an incident responder with `edit` on the incident reports, in the repository that the placement map names for
-them on the day the report is created, in the web app; or an AI agent drafting from the notes the user hands over.
+the incident type on the day the report is created (its entry `incident-reports/incident` when there is one, else the
+entry `incident-reports` of the element; xref:../specification/configuration.adoc#_placement[Configuration, Placement]),
+in the web app; or an AI agent drafting from the notes the user hands over.
 Goal:: record what happened, what it affected and what is done about it, in a structured report without personal
 details.
 Trigger:: the live phase of an incident is over, or a notification is due and the report has to start now.
-Preconditions:: the placement map has an entry for the incident reports that is in force, and the repository it names is
-configured (xref:10-operations.adoc#UC-OPS-2[UC-OPS-2]).
+Preconditions:: the placement map has an entry for the incident type or, failing that, for the incident reports, that is
+in force, and the repository it names is configured (xref:10-operations.adoc#UC-OPS-2[UC-OPS-2]).
 Flow::
 +
 [source,text]
@@ -47,7 +49,8 @@ Variations::
 * *Through an agent*: the agent drafts the report from notes with `write_draft`; the user checks and saves it.
 * *Personal details*: data subjects only as categories and approximate numbers; persons as pseudonyms; the free-text
   fields carry the hint that details belong in the ticket.
-Outcome:: a saved report at the place of the entry in force, its deadlines computed (<<UC-IR-2>>).
+Outcome:: a saved report at the place of the effective entry in force (the type's, else the element's), its deadlines
+computed (<<UC-IR-2>>).
 Open points:: the schema of the report; importing the timeline and proposing further affected services are deferred
 (xref:../concepts/category-incident-reports.adoc#_open_questions[Incident Reports, Open Questions]).
 Requirements:: xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1] (layout),
