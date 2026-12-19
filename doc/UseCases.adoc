@@ -193,12 +193,13 @@ date.
 |xref:use-cases/09-categories.adoc[09-categories.adoc]
 |Categories and their document types as configuration: supplying a document category at run time, inspecting and copying
 categories, creating and changing the schemas, workflows and templates of document categories in the editor, and
-switching categories and document types on or off.
+switching categories and document types on or off in the overview of the content elements and the view of each.
 
 |`UC-OPS`
 |xref:use-cases/10-operations.adoc[10-operations.adoc]
 |Running the application: installation, adding a repository, an unreachable Git server, deleting a repository after
-its retention period, monitoring, and administering the configuration in its repository.
+its retention period, monitoring, and administering the configuration in its repository: the installation's own
+settings on the configuration page, the content elements in their administration views.
 |===
 
 [#order]
@@ -236,7 +237,8 @@ catalogs of UC-CAT-6; the tags on persons and on documents wait for the librarie
 |UC-SAMM-1 to UC-SAMM-5, UC-SAMM-7, UC-SAMM-8
 |The core of the application; the gaps that become risks wait for the register (M8). The tailoring (UC-SAMM-8) comes
 with the module configuration it is saved in, SAMM's module file and its configuration view
-(xref:use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]; xref:concepts/configurable-content.adoc[Configurable Content]).
+(xref:use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6];
+xref:concepts/configurable-content.adoc#_samms_configuration_view[Configurable Content, SAMM's View]).
 
 |M5 Agents
 |UC-AGT-1, UC-AGT-2, and the MCP variations of UC-DOC

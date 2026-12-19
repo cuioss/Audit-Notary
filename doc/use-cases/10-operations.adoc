@@ -233,10 +233,11 @@ Design:: none.
 Status:: `DRAFT`
 Actor:: a configuration administrator (`administer-configuration`, a member of the groups of
 `audit-notary.configuration.administrators`), in the web app.
-Goal:: change the organisation's configuration (repositories, rights, categories, step-up, fetch, anchoring,
-sessions, directory) in the application, as a signed commit with history, and have it take effect without a restart.
-Trigger:: a new repository, a new group, a category to switch on, a policy that changes; or the first configuration
-of a new installation.
+Goal:: change the organisation's configuration (repositories, rights, step-up, the content language, the placement
+map, fetch, anchoring, sessions, directory, and the content elements in their own views) in the application, as a
+signed commit with history, and have it take effect without a restart.
+Trigger:: a new repository, a new group, a module or a document category to switch on, a policy that changes; or the
+first configuration of a new installation.
 Preconditions:: the user holds `administer-configuration`.
 Flow::
 +
@@ -270,6 +271,13 @@ Variations::
   corrected configuration on top of it.
 * *History*: the editor shows the history of the configuration, each commit with its author's pseudonym and time, and
   the difference to the one before.
+* *The content elements*: the switches of the modules and the document categories, the groups and the order of the
+  rail, and each module's parts, settings, display descriptor and module catalogs are not edited on
+  `/settings/configuration` but in the administration views: the overview `/settings/content` and the view of each
+  content element `/settings/content/<element>`
+  (xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration
+  Views]). They save by the same flow. `/settings/configuration` keeps the installation's own settings of
+  `audit-notary.yaml` and the history of the whole configuration, and links the overview where the switches stood.
 * *Document categories*: a category administrator (`administer-categories`) changes files under `categories/` in the
   same repository (xref:09-categories.adoc#UC-KND-1[UC-KND-1]); switching a category on stays with the configuration
   administrators (xref:09-categories.adoc#UC-KND-5[UC-KND-5]).
@@ -285,8 +293,10 @@ Outcome:: the configuration is changed, recorded as a signed commit, and in effe
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (configuration, validation),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] (applying the configuration),
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing the configuration),
-xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (`administer-configuration`).
-Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
+xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (`administer-configuration`),
+xref:../specification/web-app.adoc#AUN-WEB-13[AUN-WEB-13] (the administration views).
+Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
+xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views].
 Built: `ConfigurationView` at `/settings/configuration` (the form generated from the schema with `SchemaForm`,
 `HeadNotice`, `ConfigurationHistory`, `CategoryOverview`). Mock: `config-admin` (`configuration-saved`,
 `configuration-step-up`, `configuration-stepped-up`, `configuration-invalid`, `configuration-kind-required`,
