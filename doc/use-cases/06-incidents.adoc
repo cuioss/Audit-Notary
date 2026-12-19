@@ -14,12 +14,13 @@ the xref:02-documents.adoc[document use cases].
 == UC-IR-1: Write an Incident Report
 
 Status:: `DRAFT`
-Actor:: an incident responder with `edit` on the incident repository of the year, in the web app; or an AI agent
-drafting from the notes the user hands over.
+Actor:: an incident responder with `edit` on the incident reports, in the repository that the placement map names for
+them on the day the report is created, in the web app; or an AI agent drafting from the notes the user hands over.
 Goal:: record what happened, what it affected and what is done about it, in a structured report without personal
 details.
 Trigger:: the live phase of an incident is over, or a notification is due and the report has to start now.
-Preconditions:: the repository of the year of awareness is configured (xref:10-operations.adoc#UC-OPS-2[UC-OPS-2]).
+Preconditions:: the placement map has an entry for the incident reports that is in force, and the repository it names is
+configured (xref:10-operations.adoc#UC-OPS-2[UC-OPS-2]).
 Flow::
 +
 [source,text]
@@ -46,13 +47,13 @@ Variations::
 * *Through an agent*: the agent drafts the report from notes with `write_draft`; the user checks and saves it.
 * *Personal details*: data subjects only as categories and approximate numbers; persons as pseudonyms; the free-text
   fields carry the hint that details belong in the ticket.
-Outcome:: a saved report in the incident repository of the year, its deadlines computed (<<UC-IR-2>>).
+Outcome:: a saved report at the place of the entry in force, its deadlines computed (<<UC-IR-2>>).
 Open points:: the schema of the report; importing the timeline and proposing further affected services are deferred
 (xref:../concepts/category-incident-reports.adoc#_open_questions[Incident Reports, Open Questions]).
 Requirements:: xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1] (layout),
 xref:../specification/category-incident-reports.adoc#AUN-IR-4[AUN-IR-4] (affected services, protection needs),
 xref:../specification/data-protection.adoc#AUN-DP-5[AUN-DP-5] (no personal details),
-xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1] (repository per year).
+xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1] (repositories and placement).
 Design:: xref:../concepts/category-incident-reports.adoc#_asciidoc_is_the_output_not_the_truth[Incident Reports,
 AsciiDoc Is the Output, Not the Truth]. Decided provisionally for the web app: the report is a staged document, one tab per
 stage, created at `/incidents/<year>/new`, the stages are parts and the affected services' protection needs are derived
