@@ -885,7 +885,7 @@ overtaken when a file that the view writes has changed since the commit the view
 its switches, `audit-notary.yaml`. The first activation of a document category writes three entries of
 `audit-notary.yaml` in a commit of its own and is held to the same boundary. A change to another file does not overtake
 the save, and the whole resulting configuration is validated in every case, whichever file changed
-(xref:../specification/rest-api.adoc#_the_administration_views_of_the_content_elements[REST API Register, The
+(xref:../specification/rest-api.adoc#_content_requests[REST API Register, The
 Administration Views of the Content Elements]). A violation is named with its place in the view that caused it.
 
 [#_the_boundary]
