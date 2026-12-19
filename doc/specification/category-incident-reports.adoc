@@ -7,8 +7,11 @@
 xref:../README.adoc[Audit Notary documentation] » Specification
 
 The incident-report category as configuration (`categories/incident-reports/`). Reasoning:
-xref:../concepts/category-incident-reports.adoc[Incident Reports]. Repository: `isms-incidents-<year>` of the year of
-awareness.
+xref:../concepts/category-incident-reports.adoc[Incident Reports]. Repository and path: those of the placement entry in
+force on the day the report is created (the entry of the document type, else the element's,
+xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]), which is `isms-incidents-<year>` only where the installation places the
+incident type by year. The year of awareness is kept with the incident and groups it in the lens and in the addresses; it
+does not name the repository.
 
 [#AUN-IR-1]
 == AUN-IR-1: Report Layout and Generated Output

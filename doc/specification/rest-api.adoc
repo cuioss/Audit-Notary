@@ -926,8 +926,8 @@ written; `404 NOT_FOUND`; `403 FORBIDDEN` without `edit`; `GIT_UNAVAILABLE` does
 the user may read an incident, in the repositories that the placement map names for the incident type
 (xref:configuration.adoc#_placement[Configuration, Placement]). `repository` is the repository that holds the incidents
 of the year. `current` is `true` for the year of today, which is listed as soon as the entry in force names a configured
-repository, also without an incident; when it is not (no entry in force, or its repository is not configured), no year is
-marked `current`, which the page says (UC-OPS-2). The exact body is in <<_incident_years>>
+repository, also without an incident, and so is the year before it; when it is not (no entry in force, or its repository
+is not configured), no year is marked `current`, which the page says (UC-OPS-2). The exact body is in <<_incident_years>>
 |`403 FORBIDDEN` is not answered: a user without a right on any repository of the incident type gets `"years": []`
 (PROVISIONAL, as for the other lists). Served from the last fetched state while the Git server is unreachable
 |xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1], xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]
@@ -940,8 +940,8 @@ marked `current`, which the page says (UC-OPS-2). The exact body is in <<_incide
 "awareAt", "resolvedAt", "stages": [{"id", "status"}], "deadlines": {"open", "met", "missed", "next"}, "requested",
 "updatedAt", "updatedBy", "release"}], "truncated"}`, newest awareness first, at most 500. The stage statuses and the
 deadline figures are the index of the use case (<<_incident_list>>)
-|`404 NOT_FOUND` for a year that is not in the list of the years (no incident of the year that the user may read, and not
-the current year); `403 FORBIDDEN` is `404` (AUN-DP-2, PROVISIONAL)
+|`404 NOT_FOUND` for a year that is not in the list of the years (no incident of the year that the user may read, and neither
+the current year nor the year before it); `403 FORBIDDEN` is `404` (AUN-DP-2, PROVISIONAL)
 |xref:category-incident-reports.adoc#AUN-IR-2[AUN-IR-2], xref:../use-cases/06-incidents.adoc#UC-IR-2[UC-IR-2],
 xref:../concepts/staged-documents.adoc#_in_the_web_app[Staged Documents, In the Web App]
 |`PROVISIONAL`
@@ -4415,14 +4415,18 @@ year (31 December of the year for a repository of the year, or a later date that
 its retention, the day that `due` of the Due item names (<<_expired_repositories>>); it is `null` for a repository whose
 retention is `unlimited`, which is the default of `content` (AUN-DP-1). The years are the years of awareness (four digits)
 of the incidents the user may read in the repositories that the placement map names for the incident type, entries in
-force, ended and from a later date alike, newest first; the year of today is listed whenever an entry in force names a
-configured repository. `repository` of a year is the repository that holds its incidents; where a rollover split the year,
-it is the repository of the entry in force on the last day of the year (today for the current year). `"years": []` is an
-installation in which the user may read no incident and no entry is in force (the empty state tells the person to ask for
-it, UC-OPS-2). When no year is `current`, no entry names a configured repository for the day: the lens shows the older
-years and says so, and offers no *New incident*; the web app never creates a repository (AUN-DP-1). *New incident* is
-offered in a year whose `repository` is the one that the entry in force today names, so that a report started on 2 January
-for an awareness of 31 December is written in the repository of today under the year before.
+force, ended and from a later date alike, newest first; the year of today and the year before it are listed whenever an
+entry in force names a configured repository, also when they hold no incident. `repository` of a year is the repository
+that holds its incidents; where a rollover split the year, it is the repository of the entry in force on the last day of
+the year (today for the current year). `"years": []` is an installation in which the user may read no incident and no entry
+is in force (the empty state tells the person to ask for it, UC-OPS-2). When no year is `current`, no entry names a
+configured repository for the day: the lens shows the older years and says so, and offers no *New incident*; the web app
+never creates a repository (AUN-DP-1). *New incident* is offered in the year of today and in the year before it (PROVISIONAL,
+<<_decided_incidents>> point 51), to a person with `edit` on the repository of the entry in force today: the report is
+written in that repository, whatever repository holds the older incidents of the year before, and keeps the year of the
+column it was started from. A report started on 2 January for an awareness of 31 December is therefore written in the
+repository of today under the year before, also after a rollover that left the incidents of that year in the earlier
+repository, and the address of that year answers its list and not `404`.
 
 [#_incident_list]
 === The Incidents of a Year
@@ -4469,8 +4473,9 @@ for an awareness of 31 December is written in the repository of today under the 
 * `deadlines` counts the deadlines of the incident by status at `asOf`; `next` is the open deadline with the earliest `due`
   (`null` without a date or without an open one). `release` is `{"tag", "at"}` or `null`.
 
-* A year that is not in the list of the years (no incident of it that the user may read, and not the current year) answers
-  `404 NOT_FOUND`; the current year with no incident answers `"incidents": []`.
+* A year that is not in the list of the years (no incident of it that the user may read, and neither the current year nor
+  the year before it while an entry in force names a configured repository) answers `404 NOT_FOUND`; the current year and
+  the year before it with no incident answer `"incidents": []`.
 
 [#_incident_read]
 === An Incident
@@ -4757,10 +4762,12 @@ answers `201`
              "triage": { "blob": "3a8f10c", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
 ----
 
-The year of the address is the repository's: the first save needs no `aware-at`, but a save that sets `/triage/aware-at` to a
-time whose year (UTC) is not the year of the repository answers `422 VALIDATION` with `{"part": "triage", "pointer":
-"/aware-at", "code": "OUT_OF_YEAR"}` (PROVISIONAL, <<_decided_incidents>> point 24): the repository is the year of the
-awareness, and the person who learned of a breach on 31 December writes it in the year before. Only `/title` is mandatory (`{"part": "data", "pointer": "/title", "code": "REQUIRED"}`); the other
+The year of the address is the incident's own, the `year` of the create request that the part `data` keeps: the first save
+needs no `aware-at`, but a save that sets `/triage/aware-at` to a time whose year (UTC) is not that stored year answers
+`422 VALIDATION` with `{"part": "triage", "pointer": "/aware-at", "code": "OUT_OF_YEAR"}` (PROVISIONAL,
+<<_decided_incidents>> point 24). The comparison is with the stored year and never with the repository, which the placement
+map names and a rollover may change: the person who learned of a breach on 31 December writes it under the year before,
+in the repository of the entry in force on the day of the report. Only `/title` is mandatory (`{"part": "data", "pointer": "/title", "code": "REQUIRED"}`); the other
 mandatory fields are asked for by the completion of the stage and by the transition. The event `document-created` (`kind`
 `incident`) reaches the other tabs.
 
@@ -4888,7 +4895,7 @@ the instant `asOf`:
 
 * *`protection`* is derived as in <<_incident_read>>.
 * *`awareAt`, `resolvedAt`, `severity`, `categories`, `personalDataAffected`, `nis2Significant`* of a row are the values of the
-  parts, `null` when absent. The year of every `aware-at` is the year of the repository.
+  parts, `null` when absent. The year of every `aware-at` is the year of the incident, the one the part `data` keeps.
 
 * *The Due items* are those of <<_incident_deadlines>>.
 
@@ -8170,8 +8177,10 @@ clock, the notices and the report), so that no screen is blocked; the owner may 
 . *A year or an incident the person may not read is the not-found view* (the register answers `404`); a `403 FORBIDDEN` that still
   arrives, because a right was withdrawn while the page was open, is a notice in place of the column.
 
-. *`New incident` is offered on the year column* to a person with `edit` on the repository of the current year (`current: true`); the
-  addresses `incidents.new` and `incidents.release` are built by part B (points 46 to 50).
+. *`New incident` is offered on the year column* to a person with `edit` on the repository of the current year (`current: true`),
+  which is the repository a new incident is written in; the web app offers it in the current year only, until the screen offers
+  it in the year before as point 51 decides. The addresses `incidents.new` and `incidents.release` are built by part B
+  (points 46 to 50).
 
 . *The Due item of a deadline is worded by the web app:* the rule is read from the member `deadline`, and the title of the incident is
   the server's `title` without its ending `: <rule>`; a title that does not end so is shown as it is.
@@ -8206,7 +8215,8 @@ incident), so that no screen is blocked; the owner may change each one (the numb
   generalisation of <<_the_step_up_handler>>) and goes through the step-up handler, although the shipped workflows declare none for
   a create. The form asks for the title (mandatory) and the time the organisation became aware (optional, `OUT_OF_YEAR` is the text
   *This time is not in the year of the incident* at that field); a new incident is offered in the current year to a person with
-  `edit`, and for another year the sheet says that a new incident is made in the current year. The new page lands on the incident
+  `edit`, and for another year the sheet says that a new incident is made in the current year (the year before it follows
+  with point 51). The new page lands on the incident
   with `replace`, and the year and the years are read again.
 
 . *The mock has one release refusal for the stages and none for the deadlines.* The state `incident-release-stages-open` answers the
@@ -8215,6 +8225,16 @@ incident), so that no screen is blocked; the owner may change each one (the numb
   The diff of the *Credential stuffing* holds the `completion` of the review, so in the base state, where the review is still open,
   the release page of the draft shows a sign-off that the read does not yet have (the page then says that the incident must be
   submitted first, and the diff is not released).
+
+. *The year before today can start a new incident.* A report for an awareness of the last day of the year is started in the
+  first days of the next one, after the entry in force may have changed, and the year of that awareness must stay reachable.
+  Whenever an entry in force today names a configured repository, `GET /api/v1/incidents` lists the year before the year of
+  today beside it, also when it holds no incident, so that its address `/incidents/<year>` answers its list and not `404`;
+  *New incident* is offered in both years to a person with `edit` on the repository of that entry; the report is written
+  there, with the `year` of the column it was started from, whichever repository holds the older incidents of that year.
+  The year before today is the only earlier year offered; an older year is read and offers no new incident. The web app
+  offers the action in the current year until the screen follows, and the mock lists the year before today because it
+  holds incidents of it, with no state for an empty one.
 
 For the owner: whether the specification may follow the layout of point 1 (the stages as parts, the paths of the
 deadlines in them, which moves AUN-IR-1 to AUN-IR-3 and the deadline inputs of the concept); whether a kind may be bound to
@@ -8226,7 +8246,8 @@ release, and whether a release should be refused while a deadline is open (16); 
 report of a released incident is the next version of the same incident (18); whether the protection needs should be recorded
 at the release, as decided, or the revision of the catalog pinned in it (19); whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
 as Art. 33(1) says the notification is not due then (21; the rules of AUN-IR-2 do not know it); whether the server should
-refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report
+refuse an awareness outside the year of the incident (24) or let an incident move between the repositories; whether the year
+before today should be offered for a new incident and listed beside the year of today (51); whether a generated report
 should be rendered by section or the limit of the render request raised for it (25; its language is decided: the content
 language recorded with the incident, AUN-IR-1); and
 the two statements of <<_incident_sources>> that the tool of this change could not check against EUR-Lex (GDPR Art. 33,
