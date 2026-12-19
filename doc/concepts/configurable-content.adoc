@@ -137,11 +137,10 @@ no file of module settings, keeps `exclude-kinds` in its entry.
 
 The *content language* is no module setting. It is one setting of the installation, the key `content-language` of
 `audit-notary.yaml` (AUN-CONF-1, the owner's decision (l)), and it sits beside the files of the modules, not in each of
-them. A module that shows binding texts, SAMM today, shows them in it. Its value is one of the fixed list `en`, `de`, and
-any other value is refused, the same whether SAMM is switched on or off. The list does not follow what a module ships:
-where SAMM's pinned model has no variant in the content language, SAMM shows the official original, and a missing variant
-never refuses the configuration (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1],
-xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
+them. A module that shows binding texts, SAMM today, shows them in it. The values it may take are the one rule of
+xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]; where SAMM's pinned model has no variant in it, SAMM
+shows the official original
+(xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
 
 === Per Module
 
