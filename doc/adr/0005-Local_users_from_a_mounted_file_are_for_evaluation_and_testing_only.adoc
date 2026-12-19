@@ -17,11 +17,10 @@
 Accepted (2026-11-24, the owner's decisions on the purpose, the mode, Quarkus' realm, the MCP credential and the
 step-up switch).
 
-Amended by
-xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: the login
-provider and the users file are service-level settings (`audit-notary.login.provider`,
-`audit-notary.login.local.users-ref`), not keys of `audit-notary.yaml`; `step-up` stays in `audit-notary.yaml`, now in
-the configuration repository.
+The login provider and the users file are service-level settings (`audit-notary.login.provider`,
+`audit-notary.login.local.users-ref`), not keys of `audit-notary.yaml`; `step-up` is a key of `audit-notary.yaml` in
+the configuration
+(xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 
 == Context
 
@@ -146,7 +145,7 @@ accounts, not hardened.*
   directory and signed commits as in production.
 * Little own code: the config source for the users file, the warnings, the step-up password check and the logout
   endpoint. Quarkus checks the passwords and keeps the login.
-* One artifact for both providers; switching is a line of `audit-notary.yaml` and a restart.
+* One artifact for both providers; switching is one service-level setting and a restart.
 
 === Negative
 
@@ -172,8 +171,7 @@ contain it. *Rejected because* the owner wants local users as a configuration of
 
 === An own users file with PBKDF2 hashes
 
-A YAML file with salted PBKDF2-HMAC-SHA256 hashes and an own `IdentityProvider`, the first draft of this record.
-*Not chosen because* it is own code for a purpose Quarkus already serves; the stronger hash buys nothing for test
+A YAML file with salted PBKDF2-HMAC-SHA256 hashes and an own `IdentityProvider`. *Not chosen because* it is own code for a purpose Quarkus already serves; the stronger hash buys nothing for test
 accounts.
 
 === Local users on Token Sheriff's session layer

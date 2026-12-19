@@ -279,6 +279,74 @@
         "action": "administer-configuration"
       }
     },
+    "GET /api/v1/admin/configuration/history?element=samm": {
+      "status": 200,
+      "body_file": "admin-configuration-history-element-samm.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/history?element=test-note": {
+      "status": 200,
+      "body_file": "admin-configuration-history-element-test-note.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/history?element=nope": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=e4a1b73&element=samm": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-e4a1b73-samm.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=0b9d2e4&element=samm": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-0b9d2e4-samm.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=d41c7a9&element=samm": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=a5d03e8&element=test-note": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-a5d03e8-test-note.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
+    "GET /api/v1/admin/configuration/diff?to=c91e6d2&element=test-note": {
+      "status": 200,
+      "body_file": "admin-configuration-diff-c91e6d2-test-note.json",
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
     "PUT /api/v1/admin/configuration": {
       "status": 200,
       "body": {

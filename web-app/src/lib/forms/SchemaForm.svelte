@@ -86,7 +86,7 @@
     wide?: boolean;
     /**
      * Whether the titled sections at the top of the form fold behind their heading and start folded (the configuration page:
-     * eight settings sections behind their headings). A section that shows an error opens itself; a table, an untitled
+     * nine settings sections behind their headings). A section that shows an error opens itself; a table, an untitled
      * section and a nested section are not folded. Off by default: every other form shows its sections open. A section folds
      * as a heading of its level, so the form needs a `headingLevel` of 2 or more (a heading of level 1 is the page's own); with
      * a lower one the sections are drawn open.

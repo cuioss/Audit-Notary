@@ -1,0 +1,35 @@
+{
+  "element": "samm",
+  "files": [
+    "modules/samm.yaml"
+  ],
+  "commits": [
+    {
+      "commit": "e4a1b73",
+      "at": "2026-11-18T10:12:00Z",
+      "by": {
+        "pseudonym": "p-9e33a1",
+        "name": "Sam Okafor"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 1
+    },
+    {
+      "commit": "0b9d2e4",
+      "at": "2026-09-03T08:30:00Z",
+      "by": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 6
+    }
+  ],
+  "truncated": false
+}

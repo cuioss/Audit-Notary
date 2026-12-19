@@ -1,0 +1,16 @@
+{
+  "from": "c91e6d2",
+  "to": "a5d03e8",
+  "sections": [
+    {
+      "part": "categories/test-note/category.yaml",
+      "changes": [
+        {
+          "pointer": "/display/name/en",
+          "before": "Test note",
+          "after": "Test notes"
+        }
+      ]
+    }
+  ]
+}

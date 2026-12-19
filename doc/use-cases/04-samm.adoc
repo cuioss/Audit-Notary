@@ -364,10 +364,13 @@ tailoring a single stream or question and a tailoring per scope are deferred
 
 Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5] (scores, maximum achievable, the
 comparison), xref:../specification/category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8] (an open assessment follows, the record at
-the release), xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (the configuration change).
+the release), xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (the configuration change),
+xref:../specification/web-app.adoc#AUN-WEB-13[AUN-WEB-13] (the configuration view of a module).
 
 Design:: xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring], which states the tailoring section of SAMM's
-configuration view in words; PLAN-17 draws it. None built.
+configuration view in words, and
+xref:../concepts/configurable-content.adoc#_samms_configuration_view[Configurable Content, SAMM's View], which places it
+in the view `/settings/content/samm` with its wireframe. None built.
 
 [#changes-to-the-specification]
 == Changes to the Specification

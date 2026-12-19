@@ -61,7 +61,9 @@ The rail carries three kinds of item (xref:configurable-content.adoc[Configurabl
 * the *fixed lenses* of the shell, which are code: *Due*, the start page, a `DashboardPage` launcher of the deadlines,
   reviews and releases waiting for the user; *Catalogs*, catalog › entry as a `TriagePage`, with the pages of the
   directory; *Reports*, the trends, comparisons and reporting dates as a `DashboardPage`; and *Settings*, the own
-  directory entry as a `WizardPage`;
+  directory entry as a `WizardPage`, and for administrators the configuration page, the overview of the modules and
+  document categories and one view per content element, each a `DashboardPage`
+  (xref:configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views]);
 * the *modules*, each with a lens of its own, shown while the module is switched on: SAMM (scope › assessment ›
   practice, the practice as a `Sheet` in the last column), threat models (service › threat model), incident reports
   (year › incident) and the ISMS (risks › entry; documents), each a `TriagePage`;

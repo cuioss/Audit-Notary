@@ -207,11 +207,14 @@ This section states the language of the model only; where the model versions the
   in `modules/samm/models/<version>/` beside the module file `modules/samm.yaml` (<<_configuration>>). The release carries them only as the default that switching the SAMM module on writes; from then
   on the installation's copy in the configuration area is the one in use.
 
-* *Which one is shown.* Every view of the model, the reports included, shows the variant in the content language. A
-  pinned model version that has no variant in the content language is shown in its official original; a content
-  language in which no pinned version has a variant is refused while SAMM is switched on
-  (xref:configuration.adoc#_validation[Configuration, Validation]); a configuration in which SAMM was never switched on
-  has no pinned version and no variant to check against. Not built yet: the validation of a configuration does not read the content language.
+* *Which one is shown.* Which values `content-language` may take is the one rule of
+  xref:configuration.adoc#AUN-CONF-1[Configuration, AUN-CONF-1]: one of `en`, `de`, the same whether SAMM is switched
+  on or off. SAMM does not narrow it. Every view of the model, the reports included, shows as the binding text the
+  variant in the content language where the pinned model version has that variant, and its official original
+  otherwise; a missing variant never refuses the configuration. Not built yet: the validation of a configuration does
+  not read the content language; the configuration-format plan builds the rule
+  (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1,
+  _The configuration format_).
 
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.

@@ -34,8 +34,10 @@ Goal:: find the document I need, by its category and subject or by a search, amo
 Trigger:: the user opens a lens, or searches from the top bar.
 Preconditions:: the user has a session (or the agent a token with `audit-notary:read`).
 Flow::
-. *The lens.* The rail offers the lenses Due, SAMM, Threat models, Incidents, ISMS, Catalogs, Reports and Settings; a
-  lens shows its chain of levels, for example scope › assessment › practice.
+. *The lens.* The rail offers the fixed lenses Due, Catalogs, Reports and Settings, and an entry for every module and
+  every document category that is switched on and that the user may read, in the groups and the order of `rail`
+  (xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3]); a lens shows its chain of levels, for example scope ›
+  assessment › practice.
 . *The list.* Each level lists the documents with title and state, from the in-memory index, filtered to the
   repositories the user may read.
 . *The search.* A query matches the index across the categories and returns only what the user may read.

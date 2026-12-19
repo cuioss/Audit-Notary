@@ -1,0 +1,122 @@
+{
+  "from": null,
+  "to": "0b9d2e4",
+  "sections": [
+    {
+      "part": "modules/samm.yaml",
+      "changes": [
+        {
+          "pointer": "/module",
+          "before": null,
+          "after": "samm"
+        },
+        {
+          "pointer": "/display",
+          "before": null,
+          "after": {
+            "name": {
+              "en": "SAMM",
+              "de": "SAMM"
+            },
+            "description": {
+              "en": "OWASP SAMM assessments of teams and services",
+              "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+            },
+            "icon": "lens-samm",
+            "color": "blue"
+          }
+        },
+        {
+          "pointer": "/parts",
+          "before": null,
+          "after": [
+            {
+              "id": "scope",
+              "state": "used",
+              "name": {
+                "en": "Scopes",
+                "de": "Bereiche"
+              }
+            },
+            {
+              "id": "assessment",
+              "state": "used",
+              "name": {
+                "en": "Assessments",
+                "de": "Bewertungen"
+              }
+            },
+            {
+              "id": "targets",
+              "state": "used",
+              "name": {
+                "en": "Targets and roadmap",
+                "de": "Ziele und Fahrplan"
+              }
+            },
+            {
+              "id": "gaps",
+              "state": "used",
+              "name": {
+                "en": "Gaps",
+                "de": "Lücken"
+              }
+            },
+            {
+              "id": "risk-bridge",
+              "state": "used",
+              "name": {
+                "en": "Risks from gaps",
+                "de": "Risiken aus Lücken"
+              }
+            },
+            {
+              "id": "comparison",
+              "state": "used",
+              "name": {
+                "en": "Comparison",
+                "de": "Vergleich"
+              }
+            },
+            {
+              "id": "evidence",
+              "state": "used",
+              "name": {
+                "en": "Evidence",
+                "de": "Nachweise"
+              }
+            }
+          ]
+        },
+        {
+          "pointer": "/settings",
+          "before": null,
+          "after": {
+            "models": [
+              {
+                "version": "v2.2.0",
+                "source": "https://github.com/owaspsamm/core/tree/v2.2.0/model",
+                "checksum": "sha256:1b9d4e0c7a52f8316d0e94ab5c27f3d8e61a09b4c2d57e8f130a64b9c8d71e2f",
+                "default": true,
+                "variants": [
+                  "en",
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pointer": "/catalogs",
+          "before": null,
+          "after": {}
+        },
+        {
+          "pointer": "/labels",
+          "before": null,
+          "after": {}
+        }
+      ]
+    }
+  ]
+}

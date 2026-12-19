@@ -1,0 +1,36 @@
+{
+  "element": "test-note",
+  "files": [
+    "categories/test-note/category.yaml",
+    "audit-notary.yaml"
+  ],
+  "commits": [
+    {
+      "commit": "a5d03e8",
+      "at": "2026-11-05T09:20:00Z",
+      "by": {
+        "pseudonym": "p-4c1a9e",
+        "name": "Alex Example"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 1
+    },
+    {
+      "commit": "c91e6d2",
+      "at": "2026-10-08T09:45:00Z",
+      "by": {
+        "pseudonym": "p-9e33a1",
+        "name": "Sam Okafor"
+      },
+      "applicationVersion": "0.1.0-SNAPSHOT",
+      "status": "SUPERSEDED",
+      "reason": null,
+      "head": false,
+      "changes": 1
+    }
+  ],
+  "truncated": false
+}

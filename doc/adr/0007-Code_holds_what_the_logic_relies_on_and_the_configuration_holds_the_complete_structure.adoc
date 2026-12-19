@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A thing is defined in one of four places: code (the release), structure (the configuration), content (the content repositories) or start settings (the environment). What the application's logic relies on is code; what decides which parts are used and shown, and how they are named, is structure, and structure lives only in the configuration, complete and with no hidden default: switching a module on writes its whole configuration, an entry that can be marked off is marked, never removed, and a release migrates the configuration step by step with a three-way merge of a changed default. A configuration administrator may push signed commits under the configuration path besides the application's editor. Hidden is not computed; left out is declared, for SAMM with the rule settled by the owner. The user language is the interface's; the content language is structure, and every binding text is shown in it. Extends ADR-0006 and amends its rule that the application is the configuration's only writer.
+// summary: A thing is defined in one of four places: code (the release), structure (the configuration), content (the content repositories) or start settings (the environment). What the application's logic relies on is code; what decides which parts are used and shown, and how they are named, is structure, and structure lives only in the configuration, complete and with no hidden default: switching a module on writes its whole configuration, an entry that can be marked off is marked, never removed, and a release migrates the configuration step by step with a three-way merge of a changed default. A configuration administrator may push signed commits under the configuration path besides the application's editor. Hidden is not computed; left out is declared, for SAMM with the rule settled by the owner. The user language is the interface's; the content language is structure, and every binding text is shown in it. Extends ADR-0006 and takes precedence over its rule that the application is the configuration's only writer.
 // tags: configuration, structure, modules, categories, naming, languages, samm
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -18,14 +18,9 @@ Accepted (2026-12-10, the owner's decisions of 2026-12-09 on the line between co
 configuration, the migration, the second writer, SAMM's tailoring, the two languages and the names).
 
 This record extends
-xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006], which stays
-unchanged, and amends one of its rules: the application is no longer the configuration's only writer
-(<<_two_writers>>).
-
-Corrected (2026-12-15, the owner's decision): the first version of this record read a removed entry that can be marked
-off as _off_, and had the application's next write list it again. Validation refuses a configuration that lacks such an
-entry (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]), so the rule of _Removing_ below now says that
-the entry is marked off and stays listed, and the specification, the concept and the use cases state the same.
+xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006] and takes
+precedence over its rule that the application is the configuration's only writer: besides the application's editor, a
+configuration administrator may push signed commits under the configuration's path (<<_two_writers>>).
 
 == Context
 
@@ -133,9 +128,9 @@ adapted").
 * *Reconfiguring* is adapting a value or removing an entry, in the web app's editor or in the file.
 * *Removing.* An entry that can be marked off, a category or an entry of a list or of a set of parts that a module
   offers, is not removed to switch it off: it is marked _off_ or _left out_ and stays listed, so the file stays
-  complete; validation refuses a configuration that lacks it, and the migration lists every such entry explicitly, as
-  the administrator left it (see _Corrected_ above). The other lists
-  of `audit-notary.yaml`, such as `repositories` and `rights`, have no off marker: removing an entry removes it, the
+  complete; validation refuses a configuration that lacks it
+  (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]), and the migration lists every such entry
+  explicitly, as the administrator left it. The other lists of `audit-notary.yaml`, such as `repositories` and `rights`, have no off marker: removing an entry removes it, the
   next write does not list it again, and a removed repository is no longer served
   (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). A scalar setting cannot be removed: the
   validation names the missing key. An unknown key is refused.
@@ -216,10 +211,10 @@ again. A correction of a step is a further commit on top of the history, never a
   xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 * Everything else of xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] stands: every new commit is
   verified and validated, and an unsigned or invalid one is not applied.
-* The interim exception of xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5], the operator's own key
-  until the editor is built, becomes the permanent rule.
+* The second writer is permanent, not an exception until the editor is built
+  (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 
-This amends ADR-0006's rule "The Application Is Its Only Writer". Checking that a signer's key is allowed only under a
+This rule takes precedence over ADR-0006's rule "The Application Is Its Only Writer". Checking that a signer's key is allowed only under a
 path is not a function of the library yet: its allowed signers are "taken from configuration and never from the
 repository"
 (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
