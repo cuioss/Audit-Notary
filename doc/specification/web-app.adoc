@@ -915,7 +915,8 @@ catalogs and the person tags, and the tag filter of the document lists and of th
   (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of
   the Content Elements]). The overview, a module's view and a document category's view each write their own files, so a
   change to another file does not overtake the save. A save is overtaken as well when the head of `main` is now a commit
-  that is not applied, even if no file of the view changed, and a save of a document category's view by a caller with
+  that is not applied, even if no file of the view changed, or a different commit than the head the view read when that
+  head was not applied, and a save of a document category's view by a caller with
   `administer-categories` alone must be refused while the head is not applied
   (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 

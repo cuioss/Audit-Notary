@@ -882,8 +882,10 @@ and carrying the author's pseudonym in its trailers, also when it writes more th
 enabled; and a save overtaken by another change is refused, not merged, and offered again on the new state. A save is
 overtaken when a file that the view writes has changed since the commit the view read, and also when the head is now a
 commit that is not applied, even if no file of the view changed: the person was shown the head the view read, and a save
-on top of another head that is not applied would leave out its changes without a warning of it. A head that moved with
-the status applied and changed no file of the view does not overtake the save. The overview writes
+on top of another head that is not applied would leave out its changes without a warning of it. The same holds for every
+other head when the head the view read was not applied itself, because the view then shows the value of an older applied
+commit, which may differ from the applied head now. A head that moved with the status applied and changed no file of the
+view does not overtake the save only when the head the view read was applied. The overview writes
 `audit-notary.yaml`, a module's view its `modules/<id>.yaml`, and a document category's view its `category.yaml` and, for
 its switches, `audit-notary.yaml`. The activation of a document category is the one exception: a change of the
 category's own files overtakes it, a change of `audit-notary.yaml` by someone else does not

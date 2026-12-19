@@ -635,14 +635,16 @@ class ConfigurationAdminTest {
         }
 
         @Test
-        @DisplayName("is refused as overtaken for a head that is not applied, also with no file changed, and not for an applied head that touched no file")
+        @DisplayName("is refused as overtaken for a head that is not applied, also with no file changed, and for any other head when base was not applied; an applied head that touched no file passes only when base was applied")
         void shouldStateTheRuleOfTheOvertakenHead() {
             var rules = rules();
             assertAll(
                     () -> assertTrue(rules.contains("The head now is not `base` and its `status` is not `APPLIED`"), "the refusal is by the status of the head"),
                     () -> assertTrue(rules.contains("also when no file of the save changed after `base`"), "no file need have changed"),
-                    () -> assertTrue(rules.contains("A head that moved to a commit\n  with the `status` `APPLIED` and changed no file of the save does not refuse the save"),
-                            "an applied head that touched no file of the save does not overtake it"));
+                    () -> assertTrue(rules.contains("The same holds for every head that is not `base` when `base` itself was not applied"),
+                            "a base that was not applied makes every other head an overtaking one"),
+                    () -> assertTrue(rules.contains("and changed no file of the save does not refuse the save when `base` was applied itself"),
+                            "an applied head that touched no file of the save does not overtake it, but only when base was applied"));
         }
 
         @Test
