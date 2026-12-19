@@ -960,7 +960,8 @@ xref:../concepts/staged-documents.adoc[Staged Documents]
 |The generated report of the incident: `{"repository", "id", "title", "source", "asOf", "language", "adoc"}`. `source` is
 `generated` (a fresh generation from the saved working state, a preview) or `committed` (the `report.adoc` of the release).
 `language` is the language the report is written in: the content language recorded with the incident at the first
-generation of its report (xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]). The `adoc` is rendered by `POST /api/v1/render/asciidoc`. The exact body is in <<_incident_report>>
+generation of its report (xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]); the request that records it, a draft
+never generated and `at=` a revision from before the recording are owner questions (<<_incident_report_language>>). The `adoc` is rendered by `POST /api/v1/render/asciidoc`. The exact body is in <<_incident_report>>
 |`404 NOT_FOUND`; `422 VALIDATION` with the pointer `/at` and the code `FORMAT`; `503 GIT_UNAVAILABLE` does not apply
 (served from the last fetched state)
 |xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1], xref:../use-cases/06-incidents.adoc#UC-IR-3[UC-IR-3]
@@ -7991,6 +7992,14 @@ step-up, the multi-factor path leaves the page, and there is no draft of an inci
 time typed so far are lost across the redirect. Decided provisionally: leave it as it is (the password path stays on the page, and the
 shipped workflows ask for no step-up on a create); the options are a keep of its own (such as the session storage), a `beforeLeave` that
 refuses the create under multi-factor with a notice, or leaving the loss.
+
+[#_incident_report_language]
+For the owner, from the language of the report (AUN-IR-1: the first generation of the report records the language with the
+incident, and `GET …/report` is a read-only preview that records nothing), three questions that are not decided: which request
+performs the first generation and so records the language, the release, which commits `report.adoc`, or an earlier write of the
+incident; which language `language` names, and the template writes in, for a draft whose report was never generated and that
+therefore carries no recorded language; and which language `GET …/report?at=<revision>` answers for a revision from before the
+recording, which carries no recorded language either.
 
 [#_decided_isms]
 *Decided provisionally* with the ISMS (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3; UC-ISMS-3 is the page of the lens *Reports*,
