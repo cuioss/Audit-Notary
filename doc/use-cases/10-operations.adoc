@@ -281,9 +281,9 @@ Variations::
   Views]). They save by the same flow, and each shows the history and the differences of the files it writes
   (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]); before a save it
   says, as the editor does, when the head of `main` is not the applied configuration; a save is overtaken when the head
-  moved to a commit that is not applied, also if no file of the view changed, and a category administrator cannot save
-  while the head is not applied (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The
-  Head of `main`]). `/settings/configuration` keeps the
+  moved to a commit that is not applied, also if no file of the view changed, and a category administrator
+  (`administer-categories` alone) cannot save while the head is not applied
+  (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]). `/settings/configuration` keeps the
   installation's own settings of `audit-notary.yaml` and the history of the whole configuration, and links the overview
   where the switches stood.
 * *Document categories*: a category administrator (`administer-categories`) changes files under `categories/` in the
