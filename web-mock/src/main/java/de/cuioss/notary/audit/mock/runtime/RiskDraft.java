@@ -79,6 +79,8 @@ final class RiskDraft {
     private static final String ADDRESS = "address";
     private static final String OWNER = "/owner";
     private static final String TREATMENT = "/treatment";
+    private static final String TITLE_POINTER = "/title";
+    private static final String DESCRIPTION_POINTER = "/description";
     /** The language of a model answer whose gap prefill is written in German; every other language reads English. */
     private static final String GERMAN = "de";
 
@@ -179,12 +181,12 @@ final class RiskDraft {
                 .put(ADDRESS, "/samm/" + scopeId + "/" + assessment.path("id").asText() + "/" + practice);
         ObjectNode fields = body.putObject("fields");
         if (german) {
-            fields.put("/title", practiceName + " im Bereich " + scopeTitle + " liegt unter dem Ziel");
-            fields.put("/description", "Die freigegebene Bewertung " + assessmentTitle + " erreicht " + score + " für "
+            fields.put(TITLE_POINTER, practiceName + " im Bereich " + scopeTitle + " liegt unter dem Ziel");
+            fields.put(DESCRIPTION_POINTER, "Die freigegebene Bewertung " + assessmentTitle + " erreicht " + score + " für "
                     + practiceName + "; das Ziel des Bereichs ist " + target + ".");
         } else {
-            fields.put("/title", practiceName + " of the " + scopeTitle + " scope is below its target");
-            fields.put("/description", "The released assessment " + assessmentTitle + " scores " + score + " for "
+            fields.put(TITLE_POINTER, practiceName + " of the " + scopeTitle + " scope is below its target");
+            fields.put(DESCRIPTION_POINTER, "The released assessment " + assessmentTitle + " scores " + score + " for "
                     + practiceName + "; the target of the scope is " + target + ".");
         }
         scopeOwner(scope.path("subject"), answers).ifPresent(owner -> fields.put(OWNER, owner));
@@ -275,8 +277,8 @@ final class RiskDraft {
                 .put(ADDRESS, read.path(ADDRESS).asText("/threat-models/" + service + "/" + read.path("model")
                         .asText()));
         ObjectNode fields = body.putObject("fields");
-        fields.put("/title", threat.path("name").asText());
-        fields.put("/description", threat.path("description").asText());
+        fields.put(TITLE_POINTER, threat.path("name").asText());
+        fields.put(DESCRIPTION_POINTER, threat.path("description").asText());
         if (!service.isEmpty()) {
             serviceOwner(service, answers).ifPresent(owner -> fields.put(OWNER, owner));
         }
