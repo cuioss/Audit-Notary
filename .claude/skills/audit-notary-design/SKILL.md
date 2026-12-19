@@ -149,8 +149,10 @@ Decided against a lens; do not raise these again:
    `incident.<part>`, never the `completion`), what only this stage has (the title and the derived protection needs of the triage,
    `NotificationsTable` over the notices), and `StageActBar`: *Complete stage* / *Reopen stage* act on the saved part, ask to save first,
    say why they are disabled, and list the missing fields and the stages to complete first on a refusal. The report is `ReportPreview`:
-   read on demand, rendered by level-2 section, with the note that it is a preview and in English. `TransitionBar` takes `reasonFor`
-   for the reasons only a lens knows (the incident is not submitted while a stage is open).
+   read on demand, rendered by level-2 section, with the note that it is a preview and a line that names the report's language
+   (the content language the server answers as `language`); every section carries that language as its `lang`, and the note of
+   a section that cannot be rendered is the interface's and carries the interface's `lang` (`noteLang` of `AsciiDocView`).
+   `TransitionBar` takes `reasonFor` for the reasons only a lens knows (the incident is not submitted while a stage is open).
    The release of an incident is `IncidentReleaseView` on `ReleaseFlow` (the diff by stage from `incidents/release.ts`, the
    deadlines that are still a duty as a `DeadlineClock` in the flow's `since` section, the clock stopped after the release; the
    open deadlines never block it; `explain` tells `STAGES_OPEN` with a link to the tab of every stage; `mascot={false}`, because an incident's
@@ -431,8 +433,10 @@ AUN-WEB-10)
 - Never use the words *notarised* or *certified* for what the app does.
 - Texts of a document type's model (SAMM answers, quality criteria) are data served with the model, not catalogue
   keys.
-- A text in another language than the interface carries its `lang`: the report preview of an incident is English in
-  both interfaces.
+- A text in another language than the interface carries its `lang`. The report preview of an incident is written in the
+  report's language, whatever the interface: the preview names that language, every section carries it as its `lang`, and
+  the interface's note inside a section (a section that cannot be rendered) carries the interface's `lang` (`noteLang` of
+  `AsciiDocView`).
 
 ## 5. Accessibility checklist
 

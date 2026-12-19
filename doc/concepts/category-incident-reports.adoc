@@ -186,6 +186,13 @@ time; every regeneration uses the recorded language, and a released report keeps
 (xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]). A changed content language applies to the
 incidents whose report is generated for the first time after the change.
 
+A passage a user wrote inside a section keeps the language it was written in and is read with the language of the
+report. No request states the language of a text a user wrote, and the sanitizer of the preview
+(`web-app/src/lib/forms/sanitize.ts`, `ATTRIBUTES`) drops a `lang` inside the rendered section, so such a passage is not
+marked in its own language. That is a limit against WCAG 2.2 success criterion 3.1.2, under which the human language of
+each passage or phrase can be programmatically determined
+(link:https://www.w3.org/TR/WCAG22/#language-of-parts[Language of Parts]).
+
 Still open: a request is limited to 65,536 bytes, so the report is rendered and read by section; whether the limit is
 raised instead is a question for the owner (25).
 

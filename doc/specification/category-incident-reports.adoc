@@ -21,16 +21,23 @@ awareness.
 * `report.adoc` must be generated in the content language
   (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_languages[ADR-0007,
   Two Languages]): the headings, the fixed labels and the sentences the template writes are in that language.
-* The language must be recorded with the incident at the first generation of its report; every regeneration must use
-  the recorded language, and a released report keeps it, so that the CI check above holds when the content language
-  changes later.
+* The first generation of the report is the act that must record the language with the incident; every
+  regeneration must use the recorded language, and a released report keeps it, so that the CI check above holds when the
+  content language changes later. `GET …/report` is a read-only preview and records nothing. Which request performs the
+  first generation, which language a draft whose report was never generated answers, and which language `?at=` answers
+  for a revision from before the recording are questions for the owner
+  (xref:rest-api.adoc#_incident_report_language[REST API Register, The Language of the Report]).
 * A text a user wrote (the `title`, the narrative fragments, the entries of the `timeline`, the notes) must stay as
   written; only the generated parts follow the language.
 * A value of a module catalog or of an `enum` of the schema must be shown with its label in the content language; the
   labels are structure in the configuration (<<_configuration>>). Until the labels of the module's values are in the
-  configuration, the report shows the raw values: the state (`draft`), the severity (`high`), the ids of the
-  classification (`security-incident`, `personal-data-breach`), the kinds of an action (`containment`, `recovery`), the
-  channels (`reporting-portal` and the others of the catalog) and the references to roles (`role:developer`).
+  configuration, the report shows the raw values: the state (`draft`, `in-review`, `released`), the severity (`low`,
+  `medium`, `high`), the ids of the classification (`security-incident`, `personal-data-breach`), the risk to the persons
+  affected (`risk`, `high-risk`), the kinds of an action (`containment`, `recovery`, `other`), the channels
+  (`reporting-portal`, `email` and the others of the catalog), the categories of a root cause (`configuration`,
+  `access-control`, `process`, `software-defect`, `third-party`), the levels of the protection needs (`normal`, `high`,
+  `very-high`) and the references to roles (`role:developer`, `role:service-owner`, `role:security-champion`), to services
+  (`service:notification-service`) and to risks of the register (`isms-register:risk/R-021`).
 
 The reasoning is in xref:../concepts/category-incident-reports.adoc#_the_language_of_the_report[Incident Reports, The
 Language of the Report].

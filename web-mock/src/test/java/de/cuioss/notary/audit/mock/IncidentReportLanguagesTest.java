@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,7 +47,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  * level-2 sections in the same order (its headings are the English headings mapped through the template's German
  * headings) and each of the same shape (the number of its lines, table rows and description-list terms), and none of
  * the fixed English labels of the template (its headings and its table header rows) left in it. The state {@code content-language-de} of {@code workshop} answers each
- * report request of the base state with the German counterpart of the base state's English report.
+ * report request of the base state with the German counterpart of the base state's English report, with the status and
+ * the right ({@code requires}) of the base route; and every English report a route of the base state names has its German
+ * counterpart, unless it is a named exception.
  */
 @DisplayName("The language of the incident reports")
 class IncidentReportLanguagesTest {
@@ -69,9 +72,14 @@ class IncidentReportLanguagesTest {
     private static final String ADOC = "adoc";
     private static final String BODY_FILE = "body_file";
     private static final String ROUTES = "routes";
-    /** The number of incidents of the base state, each with one report request. */
-    private static final int INCIDENTS = 9;
+    private static final String STATUS = "status";
+    private static final String REQUIRES = "requires";
     private static final String HEADING_PREFIX = "== ";
+    /**
+     * The English reports a base route of {@code workshop} names that have no German counterpart, each named on purpose.
+     * Empty: every English report of the base state has its {@code -de} twin.
+     */
+    private static final Set<String> NO_TWIN_EXCEPTIONS = Set.of();
 
     private static JsonNode data(String name) {
         try {
@@ -224,14 +232,62 @@ class IncidentReportLanguagesTest {
         return reports;
     }
 
+    /** The English reports a set of routes names in its {@code body_file}, sorted. */
+    static List<String> englishReportsNamed(JsonNode routes) {
+        return routes.properties().stream()
+                .map(route -> route.getValue().path(BODY_FILE).asText())
+                .filter(file -> ENGLISH_REPORT.matcher(file).matches())
+                .distinct().sorted().toList();
+    }
+
+    /**
+     * The English reports, of those named, whose German counterpart is not among the German reports and which are not
+     * named as an exception.
+     */
+    static List<String> reportsWithoutTwin(List<String> englishNamed, List<String> german, Set<String> exceptions) {
+        return englishNamed.stream()
+                .filter(english -> !exceptions.contains(english))
+                .filter(english -> !german.contains(germanOf(english)))
+                .toList();
+    }
+
+    /**
+     * The report requests of the German routes whose {@code status} or {@code requires} differs from the base route of
+     * the same request, or that have no base route, each with what differs.
+     */
+    static List<String> routeDifferences(JsonNode baseRoutes, JsonNode germanRoutes) {
+        List<String> differences = new ArrayList<>();
+        for (var route : germanRoutes.properties()) {
+            if (!REPORT_ROUTE.matcher(route.getKey()).matches()) {
+                continue;
+            }
+            var base = baseRoutes.path(route.getKey());
+            if (base.isMissingNode()) {
+                differences.add(route.getKey() + ": no base route");
+                continue;
+            }
+            for (String member : List.of(STATUS, REQUIRES)) {
+                if (!base.path(member).equals(route.getValue().path(member))) {
+                    differences.add(route.getKey() + ": " + member);
+                }
+            }
+        }
+        return differences;
+    }
+
     @Nested
     @DisplayName("every report names its language")
     class NamedLanguage {
 
         @Test
-        @DisplayName("the data folder holds a German report for each of the nine incidents")
+        @DisplayName("the data folder holds a German report for each incident with a report request in the base state")
         void shouldShipTheGermanReports() {
-            assertEquals(INCIDENTS, germanReports().size(), germanReports()::toString);
+            // Arrange
+            int incidents = reportRoutes(workshop().path(ROUTES)).size();
+            // Act and Assert
+            assertAll(
+                    () -> assertTrue(incidents > 0, "the base state has no report request"),
+                    () -> assertEquals(incidents, germanReports().size(), germanReports()::toString));
         }
 
         @ParameterizedTest(name = "{0}")
@@ -346,19 +402,85 @@ class IncidentReportLanguagesTest {
     class GermanState {
 
         @Test
-        @DisplayName("answers every report request of the base state with the German counterpart of its English report")
+        @DisplayName("answers every report request of the base state with the German counterpart of its English report, with the status and the right of the base route")
         void shouldRouteTheGermanReports() {
             // Arrange
             var scenario = workshop();
-            Map<String, String> base = reportRoutes(scenario.path(ROUTES));
-            Map<String, String> german = reportRoutes(scenario.path("states").path(GERMAN_STATE).path(ROUTES));
+            var baseRoutes = scenario.path(ROUTES);
+            var germanRoutes = scenario.path("states").path(GERMAN_STATE).path(ROUTES);
+            Map<String, String> base = reportRoutes(baseRoutes);
+            Map<String, String> german = reportRoutes(germanRoutes);
             Map<String, String> expected = new TreeMap<>();
             base.forEach((route, file) -> expected.put(route, germanOf(file)));
+            // Act
+            var differences = routeDifferences(baseRoutes, germanRoutes);
+            // Assert
+            assertAll(
+                    () -> assertFalse(base.isEmpty(), "the base state has no report request"),
+                    () -> assertEquals(expected, german),
+                    () -> assertEquals(List.of(), differences, "German routes that differ from their base route"),
+                    () -> assertTrue(germanReports().containsAll(german.values()), german::toString));
+        }
+
+        @Test
+        @DisplayName("the route comparison finds a German route whose base route changed its right alone")
+        void shouldFindAChangedBaseRequires() {
+            // Arrange
+            String key = "GET /api/v1/incidents/2026/A1/report";
+            JsonNode german = json("{\"" + key + "\":{\"status\":200,\"body_file\":\"incident-a-report-de.json\","
+                    + "\"requires\":{\"repository\":\"isms-incidents-2026\",\"action\":\"read\"}}}");
+            JsonNode sameBase = json("{\"" + key + "\":{\"status\":200,\"body_file\":\"incident-a-report.json\","
+                    + "\"requires\":{\"repository\":\"isms-incidents-2026\",\"action\":\"read\"}}}");
+            JsonNode changedBase = json("{\"" + key + "\":{\"status\":200,\"body_file\":\"incident-a-report.json\","
+                    + "\"requires\":{\"repository\":\"isms-incidents-2026\",\"action\":\"edit\"}}}");
             // Act and Assert
             assertAll(
-                    () -> assertEquals(INCIDENTS, base.size(), base::toString),
-                    () -> assertEquals(expected, german),
-                    () -> assertTrue(germanReports().containsAll(german.values()), german::toString));
+                    () -> assertEquals(List.of(), routeDifferences(sameBase, german)),
+                    () -> assertEquals(List.of(key + ": requires"), routeDifferences(changedBase, german)));
+        }
+    }
+
+    @Nested
+    @DisplayName("the base state of workshop")
+    class BaseState {
+
+        @Test
+        @DisplayName("names only English reports that have a German counterpart, or that are named exceptions")
+        void shouldHaveATwinForEveryBaseReport() {
+            // Arrange
+            var named = englishReportsNamed(workshop().path(ROUTES));
+            // Act
+            var withoutTwin = reportsWithoutTwin(named, germanReports(), NO_TWIN_EXCEPTIONS);
+            // Assert
+            assertAll(
+                    () -> assertFalse(named.isEmpty(), "the base state names no English report"),
+                    () -> assertEquals(List.of(), withoutTwin, "English reports of the base state without a German twin"));
+        }
+
+        @Test
+        @DisplayName("the twin check finds a base report without a twin that is not a named exception")
+        void shouldFindABaseReportWithoutATwin() {
+            // Arrange
+            JsonNode routes = json("{\"GET /api/v1/incidents/2026/A1/report\":{\"body_file\":\"incident-a-report.json\"},"
+                    + "\"GET /api/v1/incidents/2026/B2/report\":{\"body_file\":\"incident-b-report.json\"},"
+                    + "\"GET /api/v1/status\":{\"body_file\":\"status.json\"}}");
+            List<String> german = List.of("incident-a-report-de.json");
+            // Act
+            var named = englishReportsNamed(routes);
+            // Assert
+            assertAll(
+                    () -> assertEquals(List.of("incident-a-report.json", "incident-b-report.json"), named),
+                    () -> assertEquals(List.of("incident-b-report.json"), reportsWithoutTwin(named, german, Set.of())),
+                    () -> assertEquals(List.of(), reportsWithoutTwin(named, german, Set.of("incident-b-report.json")),
+                            "a named exception is no missing twin"));
+        }
+    }
+
+    private static JsonNode json(String text) {
+        try {
+            return MockClient.MAPPER.readTree(text);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 }

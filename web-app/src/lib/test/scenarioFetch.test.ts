@@ -210,6 +210,70 @@ describe('scenarioFetch', () => {
       expect(body.fields['/treatment']).toBe('mitigate');
     });
 
+    /** The answers of a gap whose model answer names a language, the same as `gapOfALanguage` of `RiskDraftTest`. */
+    const gapOfALanguage = (language: string): Record<string, unknown> => ({
+      '/api/v1/samm/organisation/gaps': {
+        scope: 'organisation',
+        assessment: { id: 'h1', title: 'Assessment H1', modelVersion: 'v2' },
+        gaps: [
+          {
+            reference: 'samm-assessments:assessment/organisation-2026-h1#sm',
+            score: 1.0,
+            target: 2.5,
+            risk: null,
+          },
+        ],
+      },
+      '/api/v1/samm/models/v2': {
+        language,
+        functions: [{ practices: [{ id: 'sm', name: 'Strategy and Metrics' }] }],
+      },
+      '/api/v1/samm/scopes/organisation': {
+        title: 'Organisation',
+        subject: { kind: 'team', id: 'platform' },
+      },
+    });
+
+    it('writes the gap prefill in English when the model answer is English, as in the base state', async () => {
+      const { status, body } = await handle(
+        'samm-assessments:assessment/organisation-2026-h1#sm',
+        gapOfALanguage('en'),
+      );
+      expect(status).toBe(200);
+      expect(body.fields['/title']).toBe(
+        'Strategy and Metrics of the Organisation scope is below its target',
+      );
+      expect(body.fields['/description']).toBe(
+        'The released assessment Assessment H1 scores 1 for Strategy and Metrics; the target of the scope is 2.5.',
+      );
+    });
+
+    it('writes the gap prefill in German, with a decimal comma, when the model answer is German, as in content-language-de', async () => {
+      const { status, body } = await handle(
+        'samm-assessments:assessment/organisation-2026-h1#sm',
+        gapOfALanguage('de'),
+      );
+      expect(status).toBe(200);
+      expect(body.fields['/title']).toBe(
+        'Strategy and Metrics im Bereich Organisation liegt unter dem Ziel',
+      );
+      expect(body.fields['/description']).toBe(
+        'Die freigegebene Bewertung Assessment H1 erreicht 1 für Strategy and Metrics; das Ziel des Bereichs ist 2,5.',
+      );
+      expect(body.origin.title).toBe('Assessment H1, Strategy and Metrics');
+      expect(body.fields['/owner']).toBe('team:platform');
+      expect(body.fields['/treatment']).toBe('mitigate');
+    });
+
+    it('builds the draft of a gap in German in the state content-language-de of workshop', async () => {
+      const origin = 'samm-assessments:assessment/organisation-2026-h1#sm';
+      const { status, body } = await draft(scenarioFetch('workshop#content-language-de'), origin);
+      expect(status).toBe(200);
+      expect(body.fields['/title']).toMatch(/ liegt unter dem Ziel$/);
+      expect(body.fields['/description']).toContain('erreicht 1,125');
+      expect(body.fields['/description']).toContain('das Ziel des Bereichs ist 2,5.');
+    });
+
     it('builds the draft of an open threat without a countermeasure from the read of its model', async () => {
       const { status, body } = await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-01`);
       expect(status).toBe(200);

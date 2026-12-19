@@ -529,12 +529,28 @@ function serviceOwner(answers: Answers, service: string): string | undefined {
   return team === '' ? undefined : team;
 }
 
+/** The language of a model answer whose gap prefill is written in German, as the mock's `RiskDraft.GERMAN`. */
+const GERMAN = 'de';
+
+/**
+ * @param value a number of a gap answer
+ * @param german whether the prefill is German
+ * @returns the number as the mock's `RiskDraft.number` writes it: no trailing zeros, no exponent, and in German a
+ *   decimal comma
+ */
+function draftNumber(value: unknown, german: boolean): string {
+  const plain = asText(value);
+  return german ? plain.replace('.', ',') : plain;
+}
+
 /**
  * The answer of `GET /api/v1/isms/risks/draft?origin=` by the rules of the mock's `risk-draft` handler
  * (`RiskDraft.java`; rest-api.adoc, ISMS Origin): no `origin` is `422 REQUIRED`, one of neither form `422 PATTERN`; a gap
  * is looked up by its reference among the gap answers, a threat by its id in the read of its model; a gap with a risk
  * or a transferred threat is `409 ORIGIN_HAS_RISK`, a threat neither accepted nor open without a countermeasure
- * `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held `404 NOT_FOUND`; else `200` with the draft.
+ * `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held `404 NOT_FOUND`; else `200` with the draft. The title and the
+ * description of a gap draft are in the content language, learnt from the member `language` of the model answer:
+ * German for `de` (the state `content-language-de` of `workshop` answers the German model variant), English otherwise.
  *
  * @param context the request
  * @returns the answer
@@ -583,6 +599,9 @@ function riskDraftAnswer(context: HandlerContext): Response {
       if (subject.kind === 'team' && subjectId !== '') owner = `team:${subjectId}`;
       else if (subject.kind === 'service' && subjectId !== '')
         owner = serviceOwner(answers, subjectId);
+      const german = model.language === GERMAN;
+      const score = draftNumber(found.score, german);
+      const target = draftNumber(found.target, german);
       return answer({
         body: {
           origin: {
@@ -592,8 +611,15 @@ function riskDraftAnswer(context: HandlerContext): Response {
             address: `/samm/${scopeId}/${asText(assessment.id)}/${practice}`,
           },
           fields: {
-            '/title': `${practiceName} of the ${scopeTitle} scope is below its target`,
-            '/description': `The released assessment ${assessmentTitle} scores ${asText(found.score)} for ${practiceName}; the target of the scope is ${asText(found.target)}.`,
+            ...(german
+              ? {
+                  '/title': `${practiceName} im Bereich ${scopeTitle} liegt unter dem Ziel`,
+                  '/description': `Die freigegebene Bewertung ${assessmentTitle} erreicht ${score} für ${practiceName}; das Ziel des Bereichs ist ${target}.`,
+                }
+              : {
+                  '/title': `${practiceName} of the ${scopeTitle} scope is below its target`,
+                  '/description': `The released assessment ${assessmentTitle} scores ${score} for ${practiceName}; the target of the scope is ${target}.`,
+                }),
             ...(owner === undefined ? {} : { '/owner': owner }),
             '/treatment': 'mitigate',
           },

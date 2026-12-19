@@ -34,7 +34,10 @@ import java.util.regex.Pattern;
  * ({@code GET /api/v1/samm/<scope>/gaps}); a gap with a {@code risk} is {@code 409 ORIGIN_HAS_RISK} with that risk.
  * Otherwise the draft names the assessment and the practice (its name from the model the answer names,
  * {@code GET /api/v1/samm/models/<version>}), the owner is the team of the scope's subject, or the owning team of the
- * service a scope is about ({@code GET /api/v1/catalogs/service/<id>}), and the treatment is {@code mitigate}.</li>
+ * service a scope is about ({@code GET /api/v1/catalogs/service/<id>}), and the treatment is {@code mitigate}. The title
+ * and the description are written in the content language, which the handler learns from the member {@code language}
+ * of that model answer: German for {@code de} (the state {@code content-language-de} of {@code workshop} answers the
+ * German model variant), English for any other language or when no model is answered.</li>
  * <li>A threat is looked up by its id in the read of the threat model
  * ({@code GET /api/v1/documents/threat-models/<document>}): a transferred one is {@code 409 ORIGIN_HAS_RISK}, one that is
  * neither {@code accepted} nor {@code open} without a countermeasure {@code 409 ORIGIN_NOT_TRANSFERABLE}. Otherwise the
@@ -76,6 +79,10 @@ final class RiskDraft {
     private static final String ADDRESS = "address";
     private static final String OWNER = "/owner";
     private static final String TREATMENT = "/treatment";
+    private static final String TITLE_POINTER = "/title";
+    private static final String DESCRIPTION_POINTER = "/description";
+    /** The language of a model answer whose gap prefill is written in German; every other language reads English. */
+    private static final String GERMAN = "de";
 
     /** What the handler may read of the answers of the current state and the scenario. */
     interface Answers {
@@ -159,32 +166,40 @@ final class RiskDraft {
         String scopeId = answer.path("scope").asText();
         var assessment = answer.path("assessment");
         String assessmentTitle = assessment.path(TITLE).asText();
-        String practiceName = practiceName(assessment.path("modelVersion").asText(), practice, answers);
+        var model = answers.read("/api/v1/samm/models/" + assessment.path("modelVersion").asText())
+                .orElseGet(JsonNodeFactory.instance::missingNode);
+        String practiceName = practiceName(model, practice);
+        boolean german = GERMAN.equals(model.path("language").asText());
         var scope = answers.read("/api/v1/samm/scopes/" + scopeId).orElseGet(() -> scopeOfList(scopeId, answers));
         String scopeTitle = scope.path(TITLE).asText(scopeId);
+        String score = number(gap.path("score"), german);
+        String target = number(gap.path("target"), german);
 
         ObjectNode body = object();
         body.putObject("origin").put("ref", origin).put("kind", "samm-gap")
                 .put(TITLE, assessmentTitle + ", " + practiceName)
                 .put(ADDRESS, "/samm/" + scopeId + "/" + assessment.path("id").asText() + "/" + practice);
         ObjectNode fields = body.putObject("fields");
-        fields.put("/title", practiceName + " of the " + scopeTitle + " scope is below its target");
-        fields.put("/description", "The released assessment " + assessmentTitle + " scores " + number(gap.path("score"))
-                + " for " + practiceName + "; the target of the scope is " + number(gap.path("target")) + ".");
+        if (german) {
+            fields.put(TITLE_POINTER, practiceName + " im Bereich " + scopeTitle + " liegt unter dem Ziel");
+            fields.put(DESCRIPTION_POINTER, "Die freigegebene Bewertung " + assessmentTitle + " erreicht " + score + " für "
+                    + practiceName + "; das Ziel des Bereichs ist " + target + ".");
+        } else {
+            fields.put(TITLE_POINTER, practiceName + " of the " + scopeTitle + " scope is below its target");
+            fields.put(DESCRIPTION_POINTER, "The released assessment " + assessmentTitle + " scores " + score + " for "
+                    + practiceName + "; the target of the scope is " + target + ".");
+        }
         scopeOwner(scope.path("subject"), answers).ifPresent(owner -> fields.put(OWNER, owner));
         fields.put(TREATMENT, "mitigate");
         return new Answer(200, body);
     }
 
     /** The name of a practice in the model the scenario answers, else its id. */
-    private static String practiceName(String modelVersion, String practice, Answers answers) {
-        var model = answers.read("/api/v1/samm/models/" + modelVersion);
-        if (model.isPresent()) {
-            for (var function : model.get().path("functions")) {
-                for (var candidate : function.path("practices")) {
-                    if (practice.equals(candidate.path("id").asText())) {
-                        return candidate.path("name").asText(practice);
-                    }
+    private static String practiceName(JsonNode model, String practice) {
+        for (var function : model.path("functions")) {
+            for (var candidate : function.path("practices")) {
+                if (practice.equals(candidate.path("id").asText())) {
+                    return candidate.path("name").asText(practice);
                 }
             }
         }
@@ -262,8 +277,8 @@ final class RiskDraft {
                 .put(ADDRESS, read.path(ADDRESS).asText("/threat-models/" + service + "/" + read.path("model")
                         .asText()));
         ObjectNode fields = body.putObject("fields");
-        fields.put("/title", threat.path("name").asText());
-        fields.put("/description", threat.path("description").asText());
+        fields.put(TITLE_POINTER, threat.path("name").asText());
+        fields.put(DESCRIPTION_POINTER, threat.path("description").asText());
         if (!service.isEmpty()) {
             serviceOwner(service, answers).ifPresent(owner -> fields.put(OWNER, owner));
         }
@@ -286,9 +301,13 @@ final class RiskDraft {
         return object().put("id", id).put("entry", entry).put(TITLE, title).put(ADDRESS, "/isms/risks/" + entry);
     }
 
-    /** A number as the description writes it: no trailing zeros, no exponent ({@code 1.0} is {@code 1}). */
-    private static String number(JsonNode value) {
-        return value.decimalValue().stripTrailingZeros().toPlainString();
+    /**
+     * A number as the description writes it: no trailing zeros, no exponent ({@code 1.0} is {@code 1}), and in German a
+     * decimal comma ({@code 1,5}).
+     */
+    private static String number(JsonNode value, boolean german) {
+        String plain = value.decimalValue().stripTrailingZeros().toPlainString();
+        return german ? plain.replace('.', ',') : plain;
     }
 
     private static Answer invalid(String code) {

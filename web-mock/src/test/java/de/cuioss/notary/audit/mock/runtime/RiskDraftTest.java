@@ -168,6 +168,42 @@ class RiskDraftTest {
         assertEquals("mitigate", body.at("/fields/~1treatment").asText());
     }
 
+    /** The answers of a gap whose model answer names a language: the base state {@code en}, {@code content-language-de} {@code de}. */
+    private static Fake gapOfALanguage(String language) {
+        return new Fake().with(GAPS, gapAnswer(openGap("1.0", "2.5")))
+                .with("/api/v1/samm/models/v2", "{\"language\":\"" + language + "\",\"functions\":[{\"practices\":"
+                        + "[{\"id\":\"sm\",\"name\":\"Strategy and Metrics\"}]}]}")
+                .with("/api/v1/samm/scopes/organisation",
+                        "{\"title\":\"Organisation\",\"subject\":{\"kind\":\"team\",\"id\":\"platform\"}}");
+    }
+
+    @Test
+    @DisplayName("writes the gap prefill in English when the model answer is English, as in the base state")
+    void shouldDraftAGapInEnglish() {
+        var answer = RiskDraft.draft(GAP_ORIGIN, gapOfALanguage("en"));
+
+        assertEquals(200, answer.status());
+        assertEquals("Strategy and Metrics of the Organisation scope is below its target",
+                answer.body().at("/fields/~1title").asText());
+        assertEquals("The released assessment Assessment H1 scores 1 for Strategy and Metrics; the target of the scope"
+                + " is 2.5.", answer.body().at("/fields/~1description").asText());
+    }
+
+    @Test
+    @DisplayName("writes the gap prefill in German, with a decimal comma, when the model answer is German, as in content-language-de")
+    void shouldDraftAGapInGerman() {
+        var answer = RiskDraft.draft(GAP_ORIGIN, gapOfALanguage("de"));
+
+        assertEquals(200, answer.status());
+        var body = answer.body();
+        assertEquals("Strategy and Metrics im Bereich Organisation liegt unter dem Ziel", body.at("/fields/~1title").asText());
+        assertEquals("Die freigegebene Bewertung Assessment H1 erreicht 1 für Strategy and Metrics; das Ziel des Bereichs"
+                + " ist 2,5.", body.at("/fields/~1description").asText());
+        assertEquals("Assessment H1, Strategy and Metrics", body.at("/origin/title").asText());
+        assertEquals("team:platform", body.at("/fields/~1owner").asText());
+        assertEquals("mitigate", body.at("/fields/~1treatment").asText());
+    }
+
     @Test
     @DisplayName("takes the owner of a service scope from the catalog and the scope from the list of scopes")
     void shouldDraftAGapOfAServiceScope() {
