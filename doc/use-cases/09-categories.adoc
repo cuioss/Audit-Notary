@@ -402,7 +402,8 @@ Variations::
   declares this in its `category.yaml`.
 * *Deadlines and reminders* of a switched-off document type are no longer computed or shown.
 * *The category's definition*: the view of a document category links the editor of its definition
-  (`/categories/<category>/edit`, <<UC-KND-3>>); its files are changed there, not in the view.
+  (`/categories/<category>/edit`, <<UC-KND-3>>); its definition files are changed there, not in the view, with one
+  exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
 * *A category administrator* opens the view of a document category as well and may change its display descriptor
   there; the switches of the category and of its document types are read-only for that right.
 Outcome:: exactly the configured categories and document types are in use; nothing was deleted.
