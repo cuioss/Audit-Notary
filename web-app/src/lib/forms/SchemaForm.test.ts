@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadMessages } from '../../test/catalogue-fixture';
+import { CONFIGURATION_CATEGORY, CONFIGURATION_KIND } from '../configuration/model';
 import { currentLocale } from '../i18n';
-import type { JsonSchema } from './schema';
+import { isObject, messageKey, propertiesOf, resolveRef, type JsonSchema } from './schema';
 import SchemaForm from './SchemaForm.svelte';
 import { field, last, open } from './formHarness';
 import {
@@ -646,5 +648,40 @@ describe('SchemaForm: the texts of a draft', () => {
     await open('test-note', { actions: [{ what: 'Rotate the keys' }] }, { messages: TYPED });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
     expect(screen.getByLabelText(/^Task/)).toBeInTheDocument();
+  });
+});
+
+/**
+ * The property paths of a schema, as the form kit names their labels: a section adds its name, the rows of a table take
+ * the name of the table.
+ *
+ * @param schema a schema or subschema
+ * @param root the schema of the file, for `$ref`
+ * @param path the names from the root down to the schema
+ * @returns every path below the schema
+ */
+function propertyPaths(schema: JsonSchema, root: JsonSchema, path: string[] = []): string[][] {
+  const resolved = resolveRef(schema, root);
+  const rows = resolved.items;
+  if (isObject(rows)) return propertyPaths(rows as JsonSchema, root, path);
+  return propertiesOf(resolved).flatMap(([name, sub]) => [
+    [...path, name],
+    ...propertyPaths(sub, root, [...path, name]),
+  ]);
+}
+
+describe('SchemaForm: the labels of the configuration (AUN-WEB-4, Labels and Texts)', () => {
+  it('has a label for every property of the schema of audit-notary.yaml, in English and in German', async () => {
+    const kit = useProfile('config-admin');
+    const { schema } = await kit.client.getConfiguration();
+    const paths = propertyPaths(schema, schema);
+    expect(paths).toContainEqual(['categories', 'off']);
+    for (const lang of ['en', 'de'] as const) {
+      const messages = loadMessages(lang);
+      const missing = paths
+        .map((path) => messageKey(CONFIGURATION_CATEGORY, CONFIGURATION_KIND, path))
+        .filter((key) => !Object.hasOwn(messages, key));
+      expect(missing, `labels missing in messages_${lang}.properties`).toEqual([]);
+    }
   });
 });
