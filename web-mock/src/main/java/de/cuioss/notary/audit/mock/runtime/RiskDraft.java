@@ -165,7 +165,7 @@ final class RiskDraft {
         var assessment = answer.path("assessment");
         String assessmentTitle = assessment.path(TITLE).asText();
         var model = answers.read("/api/v1/samm/models/" + assessment.path("modelVersion").asText())
-                .orElseGet(() -> JsonNodeFactory.instance.missingNode());
+                .orElseGet(JsonNodeFactory.instance::missingNode);
         String practiceName = practiceName(model, practice);
         boolean german = GERMAN.equals(model.path("language").asText());
         var scope = answers.read("/api/v1/samm/scopes/" + scopeId).orElseGet(() -> scopeOfList(scopeId, answers));
