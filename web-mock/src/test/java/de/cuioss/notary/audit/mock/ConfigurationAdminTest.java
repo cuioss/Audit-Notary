@@ -525,6 +525,45 @@ class ConfigurationAdminTest {
         }
 
         @Test
+        @DisplayName("of a view lists the commits that change its scope, each with the number of changes of its scoped diff and the first one an addition")
+        void shouldListTheCommitsOfAView() {
+            var chain = list(data("admin-configuration-history.json").path("commits"));
+            for (var element : List.of("samm", "test-note")) {
+                var history = data("admin-configuration-history-element-" + element + ".json");
+                var rows = list(history.path("commits"));
+                var files = list(history.path("files")).stream().map(JsonNode::asText).toList();
+                assertAll(element,
+                        () -> assertEquals(element, history.path("element").asText()),
+                        () -> assertFalse(history.path("truncated").asBoolean()),
+                        () -> assertFalse(rows.isEmpty()));
+                for (int i = 0; i < rows.size(); i++) {
+                    var row = rows.get(i);
+                    var commit = row.path("commit").asText();
+                    var diff = data("admin-configuration-diff-" + commit + "-" + element + ".json");
+                    // the commits of the six keep their author and time; the others are the commits of the view's own files
+                    var inChain = chain.stream().filter(each -> commit.equals(each.path("commit").asText())).findFirst();
+                    inChain.ifPresent(each -> assertEquals(each.path("by"), row.path("by"), commit));
+                    inChain.ifPresent(each -> assertEquals(each.path("at"), row.path("at"), commit));
+                    var older = i + 1 < rows.size() ? rows.get(i + 1).path("commit").asText() : null;
+                    assertAll(element + " " + commit,
+                            () -> assertEquals(changeCount(diff), row.path("changes").asInt(), "changes is the number of changes of the scoped diff"),
+                            () -> assertEquals(commit, diff.path("to").asText()),
+                            () -> assertEquals(older, diff.path("from").isNull() ? null : diff.path("from").asText(),
+                                    "from is the commit before in the history of the scope, null for the first"),
+                            () -> assertFalse(row.path("head").asBoolean()),
+                            () -> assertTrue(list(diff.path("sections")).stream().allMatch(section -> files.contains(section.path("part").asText())),
+                                    "every section is a file of the scope"));
+                }
+                // the first commit of a scope creates its members: every change of it is an addition
+                var first = data("admin-configuration-diff-" + rows.getLast().path("commit").asText() + "-" + element + ".json");
+                assertTrue(first.path("from").isNull());
+                for (var section : first.path("sections")) {
+                    assertTrue(list(section.path("changes")).stream().allMatch(change -> change.path("before").isNull()), element);
+                }
+            }
+        }
+
+        @Test
         @DisplayName("has a diff per commit whose from is the parent and that gives the value of the commit when applied to the parent")
         void shouldChainTheDiffs() {
             JsonNode parent = MockClient.MAPPER.createObjectNode();

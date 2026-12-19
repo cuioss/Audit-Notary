@@ -1,0 +1,18 @@
+{
+  "from": null,
+  "to": "c91e6d2",
+  "sections": [
+    {
+      "part": "audit-notary.yaml",
+      "changes": [
+        {
+          "pointer": "/categories/4",
+          "before": null,
+          "after": {
+            "id": "test-note"
+          }
+        }
+      ]
+    }
+  ]
+}

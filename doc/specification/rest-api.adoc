@@ -1296,23 +1296,31 @@ form edits, the schema of that form and, per repository entry, whether it is ser
 xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]
 |`PROVISIONAL`; the management port's report of the applied commit is `SPECIFIED` (AUN-CONF-4), this read is not
 
-|`GET /api/v1/admin/configuration/history`
-|none
+|`GET /api/v1/admin/configuration/history?element=<element>`
+|none; `element` is optional and is the id of a module or of a document category: it limits the answer to the scope of that
+element's view (<<_history_of_a_view>>)
 |`{"commits": [{"commit", "at", "by", "applicationVersion", "status", "reason", "head", "changes"}], "truncated"}`: the
 commits of `audit-notary.yaml`, newest first, at most 100, each with the pseudonym of its author (`null` for a commit that
-carries none), its status and the number of its changes (<<_configuration_history>>)
-|`403 FORBIDDEN`
-|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
+carries none), its status and the number of its changes (<<_configuration_history>>); with `element` the commits that
+change the scope of that element's view, and the answer adds `element` and `files`
+|`404 NOT_FOUND` for an `element` that is neither a module of the registry nor a document category; `403 FORBIDDEN` without
+`administer-configuration`, except for an `element` that is a document category, which `administer-categories` alone may
+read
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]
 |`PROVISIONAL`
 
-|`GET /api/v1/admin/configuration/diff?to=<commit>&from=<commit>`
-|none; `to` is required, `from` is optional and is the parent of `to` by default
+|`GET /api/v1/admin/configuration/diff?to=<commit>&from=<commit>&element=<element>`
+|none; `to` is required, `from` is optional and is the commit before `to` in the history the read lists by default;
+`element` is optional and limits the answer to the scope of that element's view (<<_history_of_a_view>>)
 |The difference of two commits of `audit-notary.yaml` in the shape of the diff of a document: `{"from", "to", "sections":
 [{"part": "configuration", "changes": [{"pointer", "before", "after"}]}]}`; `from` is `null` for the first commit
-(<<_configuration_history>>)
+(<<_configuration_history>>); with `element` one section per file of the scope that changed, `part` the path of the file
 |`422 VALIDATION` with `/to` (`REQUIRED`, `FORMAT`) or `/from` (`FORMAT`); `404 NOT_FOUND` for a commit that is none of the
-history; `422 UNREADABLE` for a commit that cannot be read as a configuration; `403 FORBIDDEN`
-|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6]
+history the read lists, and for an `element` that is neither a module of the registry nor a document category; `422
+UNREADABLE` for a commit that cannot be read as a configuration; `403 FORBIDDEN` without `administer-configuration`, except
+for an `element` that is a document category, which `administer-categories` alone may read
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6],
+xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]
 |`PROVISIONAL`
 
 |`PUT /api/v1/admin/configuration`
@@ -1330,10 +1338,11 @@ method, path, bodies and the codes `PROVISIONAL`
 
 |`GET /api/v1/admin/configuration/content`
 |none
-|The overview of the content elements: `{"base", "elements": [{"element", "source", "display", "state", "address"}],
-"rail"}`: `base` the commit read, one entry per module of the registry and per document category, `source` `module` or
-`category`, `display` its display descriptor, `state` `on` or `off`, `address` its configuration view; `rail` the groups
-and the order of the rail as `audit-notary.yaml` holds them (<<_content_requests>>)
+|The overview of the content elements: `{"base", "head", "elements": [{"element", "source", "display", "state", "address"}],
+"rail"}`: `base` the commit read, `head` the head of `main` with its status as the configuration read reports it, one entry
+per module of the registry and per document category, `source` `module` or `category`, `display` its display descriptor,
+`state` `on` or `off`, `address` its configuration view; `rail` the groups and the order of the rail as `audit-notary.yaml`
+holds them (<<_content_requests>>)
 |`403 FORBIDDEN` without `administer-configuration`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5],
 xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
@@ -1351,10 +1360,11 @@ commit, a module switched on for the first time with its complete module file, a
 
 |`GET /api/v1/admin/configuration/content/{element}`
 |none
-|The configuration view of one content element: `{"element", "source", "base", "files", "value", "schema", "readOnly"}`:
-`files` the files the view writes, `value` what the view edits in the shape of its form (a module's display, parts,
-settings and catalogs; a document category's display and switches), `schema` the schema of that form, `readOnly` the
-JSON Pointers of the members the caller may not change (<<_content_requests>>)
+|The configuration view of one content element: `{"element", "source", "base", "head", "files", "value", "schema",
+"readOnly"}`: `base` the commit the view read, which a save carries, `head` the head of `main` with its status as the
+configuration read reports it, `files` the files the view writes, `value` what the view edits in the shape of its form (a
+module's display, parts, settings and catalogs; a document category's display and switches), `schema` the schema of that
+form, `readOnly` the JSON Pointers of the members the caller may not change (<<_content_requests>>)
 |`404 NOT_FOUND` for an element that is neither a module of the registry nor a document category; `403 FORBIDDEN`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8],
 xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
@@ -6440,8 +6450,9 @@ more):
 
 `status` is `APPLIED` (the commit in force), `SUPERSEDED` (applied once, replaced since), `REJECTED` (never applied: `reason` as
 in the read) or `SKIPPED` (written by a newer version, `reason` `NEWER_VERSION`). `changes` is the number of changes against
-the parent. The commits of the files under `categories/` are no part of this list; the history of a category is part of its
-definition (<<_category_definition>>).
+the parent. The commits of the files under `categories/` are no part of the list without `element`; the history of a
+category's definition is part of its definition (<<_category_definition>>), and the history of its view lists the commits of its
+`category.yaml` (<<_history_of_a_view>>).
 
 `GET /api/v1/admin/configuration/diff?to=d41c7a9` is the difference to the commit before, the diff of a document with one
 section `configuration` (an array, such as `rights` or `repositories`, is one change, as `applies-to` is in
@@ -6457,7 +6468,50 @@ section `configuration` (an array, such as `rights` or `repositories`, is one ch
 
 The first commit has `"from": null` and every key an addition. `from` is optional and may be any commit of the history. A
 rejected or a skipped commit has a diff like any other when it can be read as a configuration; `422 UNREADABLE` otherwise. The
-page shows the diff of the commit that `at` of `settings.configuration` names.
+page shows the diff of the commit that `at` of `settings.configuration` names. `from` is the commit before `to` in the
+history the read lists, which is the parent of `to` for the whole configuration and the previous commit of the scope for
+a view (<<_history_of_a_view>>).
+
+[#_history_of_a_view]
+==== The History of a View
+
+The view of a content element shows the history and the differences of what it writes (AUN-WEB-13). `element` on the two
+reads gives that history: the id of a module of the registry or of a document category. The *scope* of an element is its
+files and, within `audit-notary.yaml`, only the members the view shows:
+
+* A module's scope is its `modules/<id>.yaml`.
+* A document category's scope is its `categories/<id>/category.yaml` and, in `audit-notary.yaml`, the entry of the category
+  in `categories` and the entries of its document types in `exclude-kinds` (the members that the read of the view lists in
+  `readOnly`).
+
+The answers hold nothing else of `audit-notary.yaml`: the `rights`, the `repositories` and every other entry never appear
+in a scoped read.
+
+* *The history* lists the commits that change a member of the scope, newest first, at most 100; a commit that changes
+  nothing in the scope is not listed. `changes` counts the changes within the scope, and `status` is the status of the
+  commit as a commit of the configuration area, as above. The answer adds `element` and `files`, the files the view
+  names in the same words as its read:
+
+[source,json]
+----
+{ "element": "test-note",
+  "files": [ "categories/test-note/category.yaml", "audit-notary.yaml" ],
+  "commits": [
+    { "commit": "a5d03e8", "at": "2026-11-05T09:20:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+      "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 1 } ],
+  "truncated": false }
+----
+
+* *The diff* has one section per file of the scope that changed between the two commits, `part` the path of the file and
+  the pointers those of that file; of `audit-notary.yaml` it gives the members of the scope only. `to` must be a commit of
+  the history of the scope, otherwise `404 NOT_FOUND`; `from` is the commit before `to` in that history, or any other commit
+  of it. The first commit of the history is the one that created the members of the scope (a module's first switch-on, a
+  category's activation): its `from` is `null` and every change is an addition.
+
+* *Access.* The reads with `element` are for `administer-configuration`; for a document category they are also for
+  `administer-categories`, the right that opens the view of that category (<<_content_requests>>). A caller with
+  `administer-categories` alone who names a module, or names no element, is refused with `403 FORBIDDEN`. The right
+  `administer-categories` alone therefore reads no part of the configuration beyond the view it may open.
 
 [#_configuration_save]
 === Saving the Configuration
@@ -6607,7 +6661,15 @@ lies under `categories/`. A write that changes a member of `readOnly` is refused
 view of a module answer `403 FORBIDDEN` without `administer-configuration`.
 
 The history of a view is the history of the configuration (<<_configuration_history>>) for the files the view writes; the
-view names those files (`files` of the read).
+view names those files (`files` of the read) and reads the history and the differences with `element`
+(<<_history_of_a_view>>).
+
+*The head of `main`.* The read of the overview and of a view carries `head` as the configuration read does
+(<<_configuration_read>>): `commit`, `at`, `by`, `applicationVersion`, `status`, `reason` and `violations`. `base` is the
+commit the value was read from, which the save carries. A `head` whose `status` is not `APPLIED` (a rejected head, or one
+written by a newer version) is what the view says before the save: the change starts from the applied configuration and
+leaves out what the head holds (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). For a caller with `administer-categories`
+alone `violations` is `[]`, because the violations the boot validation names point into the whole configuration.
 
 === The Empty Installation
 
@@ -6702,9 +6764,14 @@ The files of the mock must agree with each other and with the earlier steps:
 
 * *The history of the configuration* is the chain of six commits of `audit-notary.yaml`, each the value of its parent with the
   change of its diff; the head `d41c7a9` is the applied configuration of the base state, the commits of the states
-  (`f2a5c88`, `a19e3d4`, `9f3c2b8`, `3e7b1c0`, `6a41d9e`, `1a2b3c4`) follow it. The expired repositories are computed from `retention` of
-  the entries (`isms-incidents-2018`: 31 December 2018 plus seven years; `pilot-notes`: created 14 March 2025 plus one year;
-  `isms-incidents-2019` ends on 31 December 2026 and is not listed).
+  (`f2a5c88`, `a19e3d4`, `9f3c2b8`, `3e7b1c0`, `6a41d9e`, `1a2b3c4`) follow it. The expired repositories are computed from
+  `retention` of the entries (`isms-incidents-2018`: 31 December 2018 plus seven years; `pilot-notes`: created 14 March 2025
+  plus one year; `isms-incidents-2019` ends on 31 December 2026 and is not listed).
+
+* *The history of a view* is made of the commits of that chain that change a member of its scope and of the commits of its
+  own files, which leave the value of `audit-notary.yaml` as it was: `modules/samm.yaml` changed in `e4a1b73` (18 November,
+  Sam Okafor), and for `test-note` the activation `c91e6d2` and the change of its display descriptor in `a5d03e8`
+  (5 November, Alex Example).
 
 [#_the_step_up_handler]
 == The Step-Up Handler

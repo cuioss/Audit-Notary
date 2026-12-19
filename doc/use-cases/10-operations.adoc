@@ -278,8 +278,11 @@ Variations::
   `/settings/configuration` but in the administration views: the overview `/settings/content` and the view of each
   content element `/settings/content/<element>`
   (xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration
-  Views]). They save by the same flow. `/settings/configuration` keeps the installation's own settings of
-  `audit-notary.yaml` and the history of the whole configuration, and links the overview where the switches stood.
+  Views]). They save by the same flow, and each shows the history and the differences of the files it writes
+  (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]); before a save it
+  says, as the editor does, when the head of `main` is not the applied configuration. `/settings/configuration` keeps the
+  installation's own settings of `audit-notary.yaml` and the history of the whole configuration, and links the overview
+  where the switches stood.
 * *Document categories*: a category administrator (`administer-categories`) changes files under `categories/` in the
   same repository (xref:09-categories.adoc#UC-KND-1[UC-KND-1]); switching a category on stays with the configuration
   administrators (xref:09-categories.adoc#UC-KND-5[UC-KND-5]).

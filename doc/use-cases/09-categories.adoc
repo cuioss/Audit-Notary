@@ -405,7 +405,11 @@ Variations::
   (`/categories/<category>/edit`, <<UC-KND-3>>); its definition files are changed there, not in the view, with one
   exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
 * *A category administrator* opens the view of a document category as well and may change its display descriptor
-  there; the switches of the category and of its document types are read-only for that right.
+  there; the switches of the category and of its document types are read-only for that right. The view shows the history
+  and the differences of its `category.yaml` and of the entries of its switches, and no other part of the configuration
+  (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]).
+* *A head of `main` that is not applied*: before a save the view says that the change starts from the applied
+  configuration and leaves out what the head holds (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
 Outcome:: exactly the configured categories and document types are in use; nothing was deleted.
 Open points:: none of its own; the switch is a change of the configuration (<<open-points>>, point 7).
 Changes:: <<change-conf-1>>, <<change-category-yaml>>.

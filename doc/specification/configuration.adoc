@@ -812,7 +812,9 @@ library reports the offending commit is its answer to R6; if it differs, this se
   requirement of its own. A save while the repository is frozen is refused (<<_frozen_repository>>).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
-  the history.
+  the history. The view of a content element says the same before its save, for a head that is rejected or was written
+  by a newer version; its read carries the head of `main` with its status for that purpose
+  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of the Content Elements]).
 
 The editor is part of the web app (xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]).
 

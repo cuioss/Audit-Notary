@@ -906,7 +906,9 @@ catalogs and the person tags, and the tag filter of the document lists and of th
   the web app where they are edited; a document category's view must hold its display descriptor and the switches of
   the category and of its document types, and must link the editor of its definition (`/categories/<category>/edit`).
 
-* Every view must name the file it writes, show the history and the differences of that file, and save as the
+* Every view must name the files it writes, show the history and the differences of what it writes
+  (xref:rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]), say before a save that the head of
+  `main` is not the applied configuration when it is not, and save as the
   configuration page does (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]): the whole resulting configuration validated,
   one signed commit, step-up when it is enabled, and a save refused and offered again on the new state when a file the
   view writes has changed since the commit the view read
@@ -916,8 +918,9 @@ catalogs and the person tags, and the tag filter of the document lists and of th
 
 * The overview, its switches and every module's view must open only for `administer-configuration`. A document
   category's view must open for `administer-categories` as well; with that right alone its display descriptor is
-  editable and the switches of the category and of its document types are read-only. A view must show only the
-  content elements the user holds the right for, and grants no right of its own.
+  editable and the switches of the category and of its document types are read-only, and it shows the history and the
+  differences of its own files and of the entries of its switches in `audit-notary.yaml`, and nothing else of that file.
+  A view must show only the content elements the user holds the right for, and grants no right of its own.
 
 * `/settings/configuration` must no longer hold the switches of the content elements or the rail; it keeps the
   installation's own settings and the history of the whole configuration, and links the overview where the switches
