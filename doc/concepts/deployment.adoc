@@ -30,7 +30,7 @@ separate port.
 every unsaved draft.
 
 |*Git server* (GitHub, GitLab, Gitea, Forgejo)
-|Source of truth and backup, the configuration repository included; protected branches and tags.
+|Source of truth and backup, the repository holding the configuration area included; protected branches and tags.
 
 |*Identity provider*
 |Authentication of people and agents; groups; step-up. The Token Sheriff libraries that talk to it run inside the
@@ -65,8 +65,8 @@ The release follows the cuioss release process of the application repository; pu
 == Configuration and Secrets
 
 The container gets only what it cannot start without, as environment variables (`AUDIT_NOTARY_*`) or system
-properties: the login with the group of the configuration administrators, the application's origin, the remote of the
-configuration repository with the Git credential, and the secrets and trust anchors
+properties: the login with the group of the configuration administrators, the application's origin, the place of the
+configuration area (a remote and a path) with the Git credential, and the secrets and trust anchors
 (xref:../specification/configuration.adoc#AUN-CONF-3[Configuration, AUN-CONF-3]). Everything else, from the list of
 repositories to the rights and the categories, is in the configuration area, which the administrators change in
 the web app and the application applies without a restart
@@ -85,7 +85,7 @@ one:
 
 * `audit-notary` on `${AUDIT_NOTARY_IMAGE}` with a named volume and its service-level settings;
 * Keycloak as identity provider with a realm for people (web login) and a client registration for an MCP client;
-* Gitea as Git server with the configuration repository and the repositories of the default cut;
+* Gitea as Git server with the repository holding the configuration area and the repositories of the default cut;
 * start and stop scripts and a check script that logs in, saves a draft and releases it.
 
 The integration tests use the same topology with additional variants.
@@ -110,14 +110,15 @@ The integration tests use the same topology with additional variants.
   (xref:data-protection-and-repository-layout.adoc#_what_is_agreed_with_the_data_protection_officer[Data Protection
   and Repository Layout, What Is Agreed with the Data Protection Officer]). An installation that keeps everything in
   one repository has no rotation.
-. Create the configuration repository, and the remote repository of every alias the configuration administrators
-  add, the incident repository of each new year included; the application creates no repository on the Git server
+. Create the repository that holds the configuration area, and the remote repository of every alias the
+  configuration administrators add, the incident repository of each new year included; the application creates no repository on the Git server
   (xref:../use-cases/10-operations.adoc#UC-OPS-2[UC-OPS-2]).
 . Protect `main` of every repository on the Git server so that nobody may force-push to it. On every repository but
-  the configuration repository, only the technical user may push to `main`. `main` of the configuration repository
-  accepts the pushes of the technical user and of the configuration administrators and of no one else; the
-  application verifies the commits of the configuration administrators against `audit-notary.signing.allowed-signers`. The application, not the protection of `main`, keeps such a commit to the
-  configuration's path: it skips a commit that changes anything outside it
+  the one holding the configuration area, only the technical user may push to `main`. `main` of the repository holding
+  the configuration area accepts the pushes of the technical user and of the configuration administrators and of no one
+  else; the application verifies the commits of the configuration administrators against
+  `audit-notary.signing.allowed-signers`. The application, not the protection of `main`, keeps such a commit to the
+  configuration area's path: a commit that changes anything outside it freezes the repository
   (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
   xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). That path scope is not enforced yet, because the
   library's allowed signers hold no path

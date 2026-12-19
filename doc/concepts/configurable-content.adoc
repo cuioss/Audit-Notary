@@ -272,8 +272,7 @@ in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]
 The display descriptor of each module's rail entry and the labels of its values belong to every module (_Common to
 Every Module_) and are not repeated in the table.
 
-*What was asked and is not a setting.* The leads named for this design were read before they were named, and the owner
-answered on 2026-12-14 for the two that no specification states as a setting:
+*What is not a setting.*
 
 * The *notification deadlines* of the incident reports are data of the workflow of the module's category definition,
   `deadlines` of `workflow.yaml` (AUN-IR-2), and change with the release. They are no module setting. An organisation
@@ -282,7 +281,8 @@ answered on 2026-12-14 for the two that no specification states as a setting:
 * The *rating and the treatments of a risk* and the severity of an audit finding are `enum`s of the ISMS's schemas, fixed
   by the module (AUN-ISMS-2). They are no module setting; only their labels are structure.
 
-* The *channels of a notification* are a tailorable module catalog since 2026-12-14 (AUN-IR-1), and stand in the table.
+* The *channels of a notification* are a tailorable module catalog (AUN-IR-1), and stand in the table.
+
 * The *review intervals* of a threat model (`P6M`, `P12M`, `P24M` by the highest protection need) are data of the module's
   document type (xref:../specification/category-threat-models.adoc#AUN-TM-3[AUN-TM-3]) and come with the release. No
   specification makes them a setting; making them one is a question for the owner (<<_open_questions>>).
@@ -915,8 +915,8 @@ is a code change.
 Icons of the installation's own, SVG files shipped in the configuration area, are a deferred extension (the owner's
 decision (ah) of 2026-12-09). Before it is built, three questions need an answer:
 
-* *Cleaning the file.* An SVG file can carry script and links; the application would have to reduce it to drawing
-  elements before it serves it.
+* *Cleaning the file.* The application would have to reduce a shipped SVG file to drawing elements before it serves
+  it.
 
 * *The page's policy for images.* An icon served from the configuration is an image source the Content Security Policy
   of the page must allow in `img-src` (xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]).

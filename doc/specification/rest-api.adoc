@@ -1276,7 +1276,7 @@ without a draft answers `"sections": []`
 |`{"draft", "acknowledgeFailing", "password"}`: `draft` is the `at` of the draft the review read; `acknowledgeFailing` says
 that the person has seen that saved documents would fail the new schema; with step-up by password `"password"`
 |`200 {"outcome": "ACTIVATED", "commit", "at", "enabled", "excludedKinds"}`: the draft is saved as one signed commit of the
-configuration repository and applied; `excludedKinds` are the document types the commit added to `exclude-kinds` of an
+repository holding the configuration area and applied; `excludedKinds` are the document types the commit added to `exclude-kinds` of an
 enabled category so that they stay off (<<_category_activation>>)
 |`409 DOCUMENTS_WOULD_FAIL` with `failing`, `released`; `409 CHANGED_SINCE_REVIEW`; `409 OVERTAKEN` with `active`;
 `409 NO_DRAFT`; `409 NO_CHANGES`; `409 DELIVERED`; `409 ID_TAKEN`; `422 CATEGORY_INVALID` with `problems`; `STEP_UP_REQUIRED`;
@@ -2937,7 +2937,7 @@ achievable of each side and `tailoringDiffers`, the ids of the security practice
   language variant).
 
 * A business function that is `off` has every security practice `off` as well.
-* `head` is the head of `main` of the configuration repository as read; the save names it.
+* `head` is the head of `main` of the repository holding the configuration area as read; the save names it.
 
 *The save*, `PUT /api/v1/admin/modules/samm/tailoring`, sends the left-out ids of one version:
 
@@ -6072,7 +6072,7 @@ answers `200`
 { "outcome": "ACTIVATED", "commit": "e3a9c52", "at": "2026-11-26T10:25:00Z", "enabled": true, "excludedKinds": [] }
 ----
 
-The draft is saved as one commit of the configuration repository, signed with the commit-signing key and carrying the
+The draft is saved as one commit of the repository holding the configuration area, signed with the commit-signing key and carrying the
 administrator's pseudonym in its trailers (AUN-AUTH-3), and applied at once without a restart (AUN-CONF-4): the new forms and
 saves of the category use the new schema, no document is rewritten, and the activation is one audit record with the pseudonym,
 the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it: listed by `categories` and not marked `"off": true`. A document type that the draft
@@ -6141,7 +6141,7 @@ repository*: `{"group", "repository", "actions"}`. The server converts in both d
 order of the file. `application-version` is not part of the value: it is read-only and the application sets it to the running
 version at every save (AUN-CONF-5). `snapshot-defaults`, the defaults a `-SNAPSHOT` build recorded (AUN-CONF-1), is not part
 of the value either: it is read-only, and the server carries it over unchanged from the applied configuration at every save
-(AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
+(AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `rail`, `step-up`,
 `save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`, `content-language` (the languages that have a variant of
 the SAMM model, `en` and `de` for now); no key is required and no other key is allowed (every object of
 the schema has `additionalProperties` `false`, so `application-version`, `snapshot-defaults` and a misspelled key are refused
@@ -6150,8 +6150,12 @@ A period is the shape of ISO 8601 with at least one amount after `P` and after `
 (`PERIOD`, <<_configuration_codes>>).
 
 The schema of the form is the answer's member `schema`, in the vocabulary of the form kit (<<_form_kit_requests>>), generated at
-every read: the two enumerations of `categories` (`id`, `exclude-kinds`) hold the categories and document types that exist, so that
-the form offers only those (the file below shows a placeholder). The bound `maxItems` of `categories` is generated with them: the
+every read: the enumerations of `categories` (`id`, `exclude-kinds`) and of `rail.groups[].entries` hold the categories and
+document types that exist, so that the form offers only those (the file below shows a placeholder). A module's entry of
+`categories` carries no `exclude-kinds`: its document types are parts switched in its file `modules/<id>.yaml`
+(xref:configuration.adoc#_module_files[Configuration, Module Files]), and the schema refuses the member on the ids of the
+modules. `rail` is the key of xref:configuration.adoc#_the_rail[Configuration, The Rail]; leaving an entry out of a group
+does not switch it off. The bound `maxItems` of `categories` is generated with them: the
 number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
 installation with fewer than 100 categories. The labels are the catalogue keys
 `category.configuration.audit-notary.field.<path>` (the form kit given the category `configuration` and the document type
@@ -6221,8 +6225,38 @@ a repository may be added in the same edit, and the server decides.
           "exclude-kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<document type ids>"]}},
           "off": {"type": "boolean"}
         },
+        "if": {"properties": {"id": {"enum": ["samm", "threat-models", "incident-reports", "isms"]}}},
+        "then": {"not": {"required": ["exclude-kinds"]}},
         "additionalProperties": false
       }
+    },
+    "rail": {
+      "type": "object",
+      "properties": {
+        "groups": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "entries"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+              "name": {
+                "type": "object",
+                "required": ["en", "de"],
+                "properties": {
+                  "en": {"type": "string", "minLength": 1, "maxLength": 64},
+                  "de": {"type": "string", "minLength": 1, "maxLength": 64}
+                },
+                "additionalProperties": false
+              },
+              "entries": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<category ids>"]}}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "step-up": {
       "type": "object",
@@ -6591,7 +6625,7 @@ above and needs no request of its own:
   the step-up of the applied configuration, which is the default one. The rights of the session are mapped again when the
   configuration is applied (`configuration-applied`).
 
-* A first start without a local copy of the configuration repository is not ready (AUN-CONF-4): the web app is not reached at all.
+* A first start without a local copy of the repository holding the configuration area is not ready (AUN-CONF-4): the web app is not reached at all.
   The service-level settings of UC-OPS-1 are the operator's, never a request.
 
 [#_expired_repositories]
@@ -8546,8 +8580,9 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   history of their category. The page `at` selects the commit whose diff is shown; an old configuration is not read as a whole,
   because the use case wants the difference to the one before.
 
-. *The switches and the repository entries are the same value.* `categories` (id, `exclude-kinds` and `off` per category, a
-  module's or a document category) and `repositories` are saved with the rest. A category that is switched off stays in the
+. *The switches and the repository entries are the same value.* `categories` (`id` and `off` per category, a module's or a
+  document category, and `exclude-kinds` per document category only; a module's document types are switched in its module
+  file) and `repositories` are saved with the rest. A category that is switched off stays in the
   saved value, marked `"off": true`, so that the file stays complete (AUN-CONF-5); a category left out of the value is no switch,
   and the save is refused as a violation of the category switch (AUN-CONF-1). The saved list therefore holds every category that exists, and the bound
   `maxItems` of `categories` in the schema of the form is generated as that number, never below 100 (100 for an installation with

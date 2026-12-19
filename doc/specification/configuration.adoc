@@ -150,8 +150,8 @@ configuration (<<_frozen_repository>>)
 
 |`categories`
 |no
-|The switch of every content element: one entry `{id, off, exclude-kinds}` per module (`samm`, `threat-models`,
-`incident-reports`, `isms`) and per document category under `categories/`. A module's behaviour comes from its
+|The switch of every content element: one entry `{id, off}` per module (`samm`, `threat-models`,
+`incident-reports`, `isms`) and one entry `{id, off, exclude-kinds}` per document category under `categories/`. A module's behaviour comes from its
 category definition in the Maven module `categories` and the named extension points
 (xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); its document types are module parts, switched in its file
 `modules/<id>.yaml` (<<_module_files>>), so a module's entry carries no `exclude-kinds`. A document category's entry
@@ -263,9 +263,12 @@ rail:
 
 * Each group has an `id`, a `name` in English and German, and `entries`, the ids of content elements of `categories` in
   the order of the rail.
-* The groups `work` and `documents` always exist. A switched-on module that no group lists stands at the end of the first
-  group, a switched-on document category that no group lists at the end of `documents`, and the application's next write
-  lists it there; leaving an entry out of `rail` does not switch it off.
+* The groups `work` and `documents` always exist.
+* This is the one rule of `rail.groups[].entries`: an entry that no group lists is not off, it falls to its default
+  place, and the application's next write lists it there again. A switched-on module falls to the end of the first group,
+  a switched-on document category to the end of `documents`. Switching off is the entry in `categories` alone; leaving
+  an entry out of `rail` does not switch it off, and the rule of <<AUN-CONF-5>> for a list without an off marker does
+  not govern `rail`.
 * The fixed lenses keep their places and are not listed: *Due* heads the first group, *Catalogs* and *Reports* form the
   last group, *Settings* stands at the rail's foot.
 * A group without a switched-on entry and without a fixed lens is not drawn: the group of *Due* and the group of
@@ -381,10 +384,20 @@ application wrote completely (the violation names the key), a `${` in a string v
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
 `web.information-text` that names no file under `texts/`. For the modules, the document categories and the rail
 (xref:../concepts/configurable-content.adoc[Configurable Content]): an entry of `categories` or a file under `modules/`
-naming a module the release does not know; a module file whose `module` differs from its file name; a setting or a part
-its module does not declare; a part its module declares, or an entry of a module catalog that the release offers, that
-the module file does not list (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>); a part that is `off` while a part of the same module that relies on it is `used` or
-`shown`; an `exclude-kinds` on a module's entry; an icon name outside the closed icon set, in a module file, a
+naming a module the release does not know; a module of the release or a document category under `categories/` that has
+no entry in `categories` (the violation names it, <<AUN-CONF-1>>); a module switched on in `categories` whose file
+`modules/<id>.yaml` is missing; a module file whose `module` differs from its file name; a setting or a part its module
+does not declare; a part its module declares, an entry of a module catalog that the release offers, or a business
+function or security practice of a pinned SAMM model version, that the module file does not list in `parts`, `catalogs`
+or the setting `tailoring` (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>;
+xref:../concepts/configurable-content.adoc#_removing_an_entry_and_migrating_the_file[Configurable Content, Removing an
+Entry and Migrating the File]); a part that is `off` while a part of the same module that relies on it is `used` or
+`shown`; an `exclude-kinds` on a module's entry; a category definition whose `messages_*.properties` still carries the
+key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the place of the display descriptor that
+replaces it, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
+Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
+translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
+Rule]); an icon name outside the closed icon set, in a module file, a
 `category.yaml` or a `kinds.yaml`; a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
 match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
@@ -754,7 +767,8 @@ library reports the offending commit is its answer to R6; if it differs, this se
   lists the file has is stated by its shape
   (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
   entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`
-  is no longer served (<<AUN-CONF-2>>). A scalar setting cannot be removed, and an unknown key is refused
+  is no longer served (<<AUN-CONF-2>>). This rule does not govern the entries of `rail`: an entry left out of a group
+  falls to its default place and the next write lists it again (<<_the_rail>>). A scalar setting cannot be removed, and an unknown key is refused
   (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
 * Every save must set `application-version` to the running application's version, and must carry `snapshot-defaults`

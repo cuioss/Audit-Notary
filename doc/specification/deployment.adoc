@@ -52,8 +52,8 @@ revision from build arguments `APP_VERSION`, `APP_REVISION`
 == AUN-OPS-2: Ports and Readiness
 
 * The application must serve HTTPS on 8443 and the management interface (readiness, liveness, metrics) on 9000.
-* Readiness must report `UP` only when the configuration repository and every repository of the configuration
-  applied at the start that is still in the applied configuration and not deleted
+* Readiness must report `UP` only when the repository holding the configuration area and every repository of the
+  configuration applied at the start that is still in the applied configuration and not deleted
   (xref:../use-cases/10-operations.adoc#UC-OPS-4[UC-OPS-4]) have a valid local repository (fetched in this process or
   kept from an earlier fetch), a configuration is applied, the person directory is loaded and the index is built; a
   later fetch failure, or a new configuration that is not applied (xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]),
@@ -81,7 +81,7 @@ local copy keeps its check `DOWN` until its first fetch succeeds, so the applica
 the Git server is unreachable. A repository added by a new configuration keeps readiness `UP` while it is cloned and
 is served once its clone is complete.
 
-Volume: `/app/data` holds the local repositories, the configuration repository's included, and the drafts. It is mounted from a persistent volume; the image
+Volume: `/app/data` holds the local repositories, the one holding the configuration area included, and the drafts. It is mounted from a persistent volume; the image
 declares no volume. `/app/data/config` (`XDG_CONFIG_HOME` of the image) holds the user config of JGit, which caches the
 file-time resolution of the file store there; the root file system is read-only, so the cache lives on the volume and
 survives restarts. The image seeds the file with `gc.auto = 0` and `gc.autoDetach = false`: the bare repositories are
@@ -108,7 +108,7 @@ a separate secret: the key of the login cookie. Only with the login provider `lo
 and tests, not for production (xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6])
 
 |Git credential of the technical user
-|`audit-notary.git.credential-ref`, one for every repository, the configuration repository included
+|`audit-notary.git.credential-ref`, one for every repository, the one holding the configuration area included
 
 |Commit-signing key
 |`audit-notary.signing.key-ref`: a `kms:` key id or a `file:` reference
@@ -140,14 +140,14 @@ Location: `deployment/compose-sample/`. Never builds an image; the image is `${A
 
 |`audit-notary`
 |The application, named volume `audit-notary-data`; the service-level settings as environment variables, the
-configuration repository in Gitea
+repository holding the configuration area in Gitea
 
 |`keycloak`
 |Realm `audit-notary` with users of each group, a confidential client for the web login and a client for an MCP
 agent
 
 |`gitea`
-|Git server with the configuration repository and the repositories of the default cut
+|Git server with the repository holding the configuration area and the repositories of the default cut
 |===
 
 Scripts in `scripts/`: `start-sample.sh`, `stop-sample.sh`, `check-sample.sh` (logs in as a test user, writes a SAMM

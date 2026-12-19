@@ -410,7 +410,9 @@ Open points:: none of its own; the switch is a change of the configuration (<<op
 Changes:: <<change-conf-1>>, <<change-category-yaml>>.
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`categories`, the list of enabled
 categories, boot validation), xref:../specification/web-app.adoc#AUN-WEB-13[AUN-WEB-13] (the overview and the
-view of a content element); the document-type switch: none yet.
+view of a content element); the document-type switch: AUN-CONF-1 (`exclude-kinds` of a document category's entry
+of `categories`) and xref:../specification/configuration.adoc#_module_files[Configuration, Module Files] (the state of
+a module's document-type part).
 Design:: the administration views
 (xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views]),
 saved as the configuration is (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
