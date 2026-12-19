@@ -802,8 +802,14 @@ library reports the offending commit is its answer to R6; if it differs, this se
   `categories` entry of the new category with `off: true`, its `placement` entry with the default path, and the
   addition of the new document type to `exclude-kinds`. `administer-categories` can therefore never switch a category
   on, move data or change any other entry of the file.
-* A save that is overtaken by another change of the configuration area must be refused, not merged, and offered again
-  on the new state. A save while the repository is frozen is refused (<<_frozen_repository>>).
+* A save that is overtaken by another change must be refused, not merged, and offered again on the new state. For the
+  editor of the configuration page, which writes `audit-notary.yaml` as a whole, the file and the area are the same. A
+  view of a content element writes its own files, and its save is overtaken when one of those files has changed since the
+  commit the view read; the first activation of a document category above belongs to that boundary, with the three
+  entries of `audit-notary.yaml` as its files
+  (xref:rest-api.adoc#_the_administration_views_of_the_content_elements[REST API Register, The Administration Views of
+  the Content Elements]). Every save, whichever file it writes, validates the whole resulting configuration, which is a
+  requirement of its own. A save while the repository is frozen is refused (<<_frozen_repository>>).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
   the history.

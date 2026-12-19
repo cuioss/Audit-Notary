@@ -879,8 +879,14 @@ Every view saves as the configuration page does
 (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]): one act, *Save for everyone*, with the identity
 confirmed last; the whole resulting configuration is validated before it is saved; a valid change is one commit, signed
 and carrying the author's pseudonym in its trailers, also when it writes more than one file; step-up is asked when it is
-enabled; and a save overtaken by another change of the configuration area is refused, not merged, and offered again on
-the new state. A violation is named with its place in the view that caused it.
+enabled; and a save overtaken by another change is refused, not merged, and offered again on the new state. A save is
+overtaken when a file that the view writes has changed since the commit the view read; the overview writes
+`audit-notary.yaml`, a module's view its `modules/<id>.yaml`, and a document category's view its `category.yaml` and, for
+its switches, `audit-notary.yaml`. The first activation of a document category writes three entries of
+`audit-notary.yaml` in a commit of its own and is held to the same boundary. A change to another file does not overtake
+the save, and the whole resulting configuration is validated in every case, whichever file changed
+(xref:../specification/rest-api.adoc#_the_administration_views_of_the_content_elements[REST API Register, The
+Administration Views of the Content Elements]). A violation is named with its place in the view that caused it.
 
 [#_the_boundary]
 === The Boundary

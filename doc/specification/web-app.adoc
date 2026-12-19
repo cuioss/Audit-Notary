@@ -908,8 +908,11 @@ catalogs and the person tags, and the tag filter of the document lists and of th
 
 * Every view must name the file it writes, show the history and the differences of that file, and save as the
   configuration page does (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]): the whole resulting configuration validated,
-  one signed commit, step-up when it is enabled, and a save overtaken by another change refused and offered again on the
-  new state.
+  one signed commit, step-up when it is enabled, and a save refused and offered again on the new state when a file the
+  view writes has changed since the commit the view read
+  (xref:rest-api.adoc#_the_administration_views_of_the_content_elements[REST API Register, The Administration Views of
+  the Content Elements]). The overview, a module's view and a document category's view each write their own files, so a
+  change to another file does not overtake the save.
 
 * The overview, its switches and every module's view must open only for `administer-configuration`. A document
   category's view must open for `administer-categories` as well; with that right alone its display descriptor is
