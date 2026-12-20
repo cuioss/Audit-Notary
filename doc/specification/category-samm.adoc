@@ -306,7 +306,7 @@ part is `used` or `shown`. Not built yet.
 
 |Part `comparison` of two released assessments
 |`used`
-|<<AUN-SAMM-5>>, second point
+|<<AUN-SAMM-5>>, fourth point
 |`assessment`
 
 |Part `evidence`: the links of an assessment
