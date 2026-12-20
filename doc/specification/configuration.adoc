@@ -96,6 +96,94 @@ The application sets these values; the column shows the application's value, not
 The configuration area may share its repository with other content elements; by default it lies beside the catalogs
 and the documents (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
+[#_configuration_contracts]
+=== The Configuration Files as Contracts
+
+Every kind of file in the configuration area is a contract between the person or the tool that writes it and the
+application that reads it. The table states, per kind, where its schema lives, the unknown-key policy, where it is
+validated, the shape of an error, the right that owns it and the signal that shows it in operation. The validation
+points are the editor's check of a draft (*draft*), a save in the web app (*save*), the application of a fetched commit
+(*apply*, <<AUN-CONF-4>>), the start (*start*) and `--validate-config` (*offline*, <<AUN-CONF-1>>).
+
+[cols="2,3,3,2,3,2,2"]
+|===
+|Files |Schema and version field |Unknown key |Validated |Error |Right |Signal
+
+|`audit-notary.yaml`
+|`schema/audit-notary.schema.json`, bundled with the release (<<_audit_notary_yaml>>); the version field is
+`application-version`, written by the application on every save
+|Refused: every object of the schema has `additionalProperties` `false`
+(xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form])
+|save, apply, start, offline
+.6+|The file, a JSON Pointer into it and a code of
+xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]; `detail` names a key, a file or
+another pointer, never a value of the configuration. In a draft of a category definition the pointer is a line and a
+column (xref:rest-api.adoc#_category_draft[REST API Register, The Draft and the Check]); on apply and at the start the
+record also names the commit (<<AUN-CONF-4>>)
+|`administer-configuration`; the three entries an activation writes also `administer-categories` (<<AUN-CONF-5>>)
+.6+|The commit of the applied configuration and whether it is the head of `main` (<<AUN-CONF-4>>)
+
+|A category definition: `category.yaml`, `kinds.yaml`, `<kind>/schema.json`, `<kind>/workflow.yaml`,
+`<kind>/template.adoc`, `recipes/<id>.yaml`, `messages_*.properties`
+(xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category])
+|Each file against its meta-schema (xref:../use-cases/09-categories.adoc#UC-KND-1[UC-KND-1]). `kinds.yaml` and
+`workflow.yaml` follow the library's formats
+(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]);
+the dialect of `schema.json` and the template engine are not decided, the library owns them
+(xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 6). No version field of its own: the
+versions of a definition are the commits of its files
+|Refused in `category.yaml`, `kinds.yaml` and the recipes, as in `audit-notary.yaml`; `schema.json` and
+`workflow.yaml` follow their meta-schemas; a message key that nothing uses is `UNUSED_MESSAGE`, a warning
+|draft, save (the activation), apply, start, offline
+|`administer-categories`, `administer-configuration`
+
+|The catalog declarations: `catalogs/<catalog>/`
+|The declaration, the schema of the entries, the display descriptor and the `tag` block of each organisation catalog
+(xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
+Live]); the file format of a declaration is not decided, the library owns it
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]
+to
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]).
+No version field of its own
+|Refused, as in `audit-notary.yaml`
+|save, apply, start, offline
+|`administer-configuration`; the entries of a catalog, which are content, `administer-catalogs`
+
+|`texts/`
+|No schema: a text is a file of text. `web.information-text` names one, and a name without a file is
+`FILE_NOT_FOUND`. No version field of its own
+|Does not apply: a text has no keys
+|save, apply, start, offline
+|`administer-configuration`
+
+|The module files: `modules/<id>.yaml`
+|The keys of <<_module_files>>; the parts, settings and module catalogs a module declares come with the release. No
+version field of its own
+|Refused, as in `audit-notary.yaml`; a setting or a part the module does not declare is refused (<<_validation>>)
+|save, apply, start, offline
+|`administer-configuration`
+
+|The SAMM model variants: `modules/samm/models/<version>/`
+|The official original of the pinned model version, which the release ships, and the structural rule
+(xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural Rule]); the version is the directory's
+name, the pinned model version
+|Refused, as in `audit-notary.yaml`; a translation that breaks the structural rule is refused as well (<<_validation>>)
+|save, apply, start, offline
+|`administer-configuration`
+|===
+
+The two writers of the configuration area (<<AUN-CONF-5>>) are held to the same contract: a configuration
+administrator's signed commit is validated like a save of the application.
+
+*Schema and policy.* The schema says what may appear: the keys, their types and their values. A named policy check, with
+a code of its own, says what must appear. The two are kept apart, and a rule of the second kind is never written into
+the schema. § _audit-notary.yaml_ states the first: "The schema requires no key but `application-version`". § _Validation_
+states the second: "a scalar setting missing from a configuration the application wrote completely" is refused, and
+so is a business function or security practice of a pinned SAMM model version that the module file does not list. Both
+are policy checks, not schema rules: the schema of a new installation's empty configuration cannot require them, and
+the check reads the configuration as a whole. Their codes are not listed among the codes of a violation yet; each is
+added there with its check.
+
 === audit-notary.yaml
 
 Validated against `schema/audit-notary.schema.json` (bundled). Top-level keys:

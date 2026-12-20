@@ -94,6 +94,12 @@ categories/                       in the configuration area, beside
                                   both languages hold the same keys
 ----
 
+An unknown key is refused in `category.yaml`, `kinds.yaml`, the recipes and the catalog declarations, as in
+`audit-notary.yaml`; `schema.json` and `workflow.yaml` follow their meta-schemas. Where each file's schema lives, where
+it is validated and who owns it is the contract of
+xref:../specification/configuration.adoc#_configuration_contracts[Configuration, The Configuration Files as
+Contracts].
+
 The editor's unactivated changes are drafts of the configuration area, kept on the volume and never pushed,
 like the drafts of every repository
 (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage
