@@ -407,7 +407,7 @@ settings:
       default: false
       variants: [en]                # the official original only
   tailoring:                        # a complete list per pinned model version: every business function and
-                                    # security practice of that version; off: true marks a part left out
+                                    # security practice of that version
     - version: v2.2.0
       functions:
         - id: governance
