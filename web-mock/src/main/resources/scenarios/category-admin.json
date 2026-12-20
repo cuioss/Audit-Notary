@@ -97,6 +97,54 @@
       "status": 200,
       "body_file": "catalogs-declared.json"
     },
+    "GET /api/v1/catalogs/incident-severity": {
+      "status": 200,
+      "body_file": "catalogs-incident-severity.json"
+    },
+    "GET /api/v1/catalogs/incident-severity/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-incident-severity.json"
+    },
+    "GET /api/v1/catalogs/incident-severity/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-incident-severity-entries.json"
+    },
+    "GET /api/v1/catalogs/response-action": {
+      "status": 200,
+      "body_file": "catalogs-response-action.json"
+    },
+    "GET /api/v1/catalogs/response-action/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-response-action.json"
+    },
+    "GET /api/v1/catalogs/response-action/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-response-action-entries.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category": {
+      "status": 200,
+      "body_file": "catalogs-root-cause-category.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-root-cause-category.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-root-cause-category-entries.json"
+    },
+    "GET /api/v1/catalogs/external-party-type": {
+      "status": 200,
+      "body_file": "catalogs-external-party-type.json"
+    },
+    "GET /api/v1/catalogs/external-party-type/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-external-party-type.json"
+    },
+    "GET /api/v1/catalogs/external-party-type/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-external-party-type-entries.json"
+    },
     "GET /api/v1/catalogs/service": {
       "status": 200,
       "body_file": "catalogs-service.json"

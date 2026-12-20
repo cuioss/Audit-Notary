@@ -9,7 +9,7 @@
         "id": "psp-provider",
         "name": "Payment service provider",
         "description": "Processes card and wallet payments for the shop.",
-        "kind": "provider"
+        "kind": "external-party-type:provider"
       },
       "effective": null,
       "at": "2026-02-11T13:00:00Z",
@@ -32,7 +32,7 @@
         "id": "cloud-hosting",
         "name": "Cloud hosting",
         "description": "Runs the servers of the core platform.",
-        "kind": "provider"
+        "kind": "external-party-type:provider"
       },
       "effective": null,
       "at": "2026-02-11T13:00:00Z",
@@ -55,7 +55,7 @@
         "id": "kyc-vendor",
         "name": "Identity verification supplier",
         "description": "Checks the identity of new business customers.",
-        "kind": "supplier"
+        "kind": "external-party-type:supplier"
       },
       "effective": null,
       "at": "2026-02-11T13:00:00Z",
@@ -78,7 +78,7 @@
         "id": "old-sms-gateway",
         "name": "SMS gateway (old)",
         "description": "Sent text messages before the notification service existed.",
-        "kind": "supplier"
+        "kind": "external-party-type:supplier"
       },
       "effective": null,
       "at": "2026-05-20T12:00:00Z",
@@ -91,6 +91,98 @@
             "name": "Noor Haddad"
           }
         },
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "state-data-protection-authority",
+      "name": "State data protection authority",
+      "retired": false,
+      "value": {
+        "id": "state-data-protection-authority",
+        "name": "State data protection authority",
+        "description": "The supervisory authority the organisation notifies of a personal data breach.",
+        "kind": "external-party-type:other"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bsi-bbk-reporting-office",
+      "name": "Joint reporting office BSI and BBK",
+      "retired": false,
+      "value": {
+        "id": "bsi-bbk-reporting-office",
+        "name": "Joint reporting office BSI and BBK",
+        "description": "The reporting office the organisation sends its NIS2 warnings, notifications and reports to.",
+        "kind": "external-party-type:other"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "customer-administrators",
+      "name": "Affected customers' administrators",
+      "retired": false,
+      "value": {
+        "id": "customer-administrators",
+        "name": "Affected customers' administrators",
+        "description": "The administrators of the business customers an incident affects.",
+        "kind": "external-party-type:other"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "newsletter-subscribers",
+      "name": "Affected subscribers",
+      "retired": false,
+      "value": {
+        "id": "newsletter-subscribers",
+        "name": "Affected subscribers",
+        "description": "The subscribers of the newsletter an incident affects.",
+        "kind": "external-party-type:other"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
         {
           "kind": "create",
           "at": "2026-02-11T13:00:00Z",

@@ -32,9 +32,13 @@ const DECLARED = [
   'service',
   'system',
   'external',
+  'external-party-type',
   'company',
   'data-class',
+  'incident-severity',
+  'response-action',
   'notification-channel',
+  'root-cause-category',
 ];
 
 describe('the catalogs', () => {
@@ -130,7 +134,7 @@ describe('the catalogs', () => {
 });
 
 describe('the descriptors of the declared catalogs', () => {
-  it('lists the eight catalogs of the workshop with name, icon and description, in declared order', async () => {
+  it('lists the declared catalogs of the workshop with name, icon and description, in declared order', async () => {
     await useProfile('workshop');
     render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
     const team = await screen.findByTestId('catalog-team');

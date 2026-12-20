@@ -1,0 +1,77 @@
+{
+  "catalog": "external-party-type",
+  "entries": [
+    {
+      "id": "supplier",
+      "name": "Supplier",
+      "retired": false,
+      "value": {
+        "id": "supplier",
+        "name": "Supplier",
+        "description": "A party that supplies a product or a part the organisation builds on",
+        "icon": "kind-entity",
+        "color": "blue"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "provider",
+      "name": "Provider",
+      "retired": false,
+      "value": {
+        "id": "provider",
+        "name": "Provider",
+        "description": "A party that runs a service the organisation uses",
+        "icon": "act-external",
+        "color": "green"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "retired": false,
+      "value": {
+        "id": "other",
+        "name": "Other",
+        "description": "Another party, such as an authority or a group of persons the organisation notifies",
+        "icon": "state-dot",
+        "color": "grey"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -96,6 +96,25 @@
       "tag": null
     },
     {
+      "id": "external-party-type",
+      "descriptor": {
+        "name": {
+          "en": "Kinds of external parties",
+          "de": "Arten externer Partner"
+        },
+        "description": {
+          "en": "What an external party is to the organisation, such as a supplier or a provider",
+          "de": "Was ein externer Partner für die Organisation ist, etwa Lieferant oder Anbieter"
+        },
+        "icon": "kind-entity",
+        "color": "grey"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": null
+    },
+    {
       "id": "company",
       "descriptor": {
         "name": {
@@ -139,6 +158,44 @@
       "tag": null
     },
     {
+      "id": "incident-severity",
+      "descriptor": {
+        "name": {
+          "en": "Incident severities",
+          "de": "Schweregrade von Vorfällen"
+        },
+        "description": {
+          "en": "The severities an incident is triaged with, tailored in the incident reports",
+          "de": "Die Schweregrade, mit denen ein Vorfall eingeschätzt wird, angepasst in den Vorfallsberichten"
+        },
+        "icon": "state-alert",
+        "color": "orange"
+      },
+      "readOnly": true,
+      "source": "category:incident-reports",
+      "tailoredIn": "incident-reports",
+      "tag": null
+    },
+    {
+      "id": "response-action",
+      "descriptor": {
+        "name": {
+          "en": "Response actions",
+          "de": "Reaktionsmaßnahmen"
+        },
+        "description": {
+          "en": "The kinds of action taken in response to an incident, tailored in the incident reports",
+          "de": "Die Arten von Maßnahmen, mit denen auf einen Vorfall reagiert wird, angepasst in den Vorfallsberichten"
+        },
+        "icon": "act-refresh",
+        "color": "green"
+      },
+      "readOnly": true,
+      "source": "category:incident-reports",
+      "tailoredIn": "incident-reports",
+      "tag": null
+    },
+    {
       "id": "notification-channel",
       "descriptor": {
         "name": {
@@ -151,6 +208,25 @@
         },
         "icon": "state-inbox",
         "color": "blue"
+      },
+      "readOnly": true,
+      "source": "category:incident-reports",
+      "tailoredIn": "incident-reports",
+      "tag": null
+    },
+    {
+      "id": "root-cause-category",
+      "descriptor": {
+        "name": {
+          "en": "Root-cause categories",
+          "de": "Ursachenkategorien"
+        },
+        "description": {
+          "en": "The categories a root cause of an incident is filed under, tailored in the incident reports",
+          "de": "Die Kategorien, unter denen eine Ursache eines Vorfalls eingeordnet wird, angepasst in den Vorfallsberichten"
+        },
+        "icon": "state-target",
+        "color": "pink"
       },
       "readOnly": true,
       "source": "category:incident-reports",

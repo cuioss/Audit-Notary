@@ -30,6 +30,38 @@
       },
       "retired": false
     },
-    { "id": "old-sms-gateway", "name": "SMS gateway (old)", "retired": true }
+    { "id": "old-sms-gateway", "name": "SMS gateway (old)", "retired": true },
+    {
+      "id": "state-data-protection-authority",
+      "name": {
+        "en": "State data protection authority",
+        "de": "State data protection authority"
+      },
+      "retired": false
+    },
+    {
+      "id": "bsi-bbk-reporting-office",
+      "name": {
+        "en": "Joint reporting office BSI and BBK",
+        "de": "Joint reporting office BSI and BBK"
+      },
+      "retired": false
+    },
+    {
+      "id": "customer-administrators",
+      "name": {
+        "en": "Affected customers' administrators",
+        "de": "Affected customers' administrators"
+      },
+      "retired": false
+    },
+    {
+      "id": "newsletter-subscribers",
+      "name": {
+        "en": "Affected subscribers",
+        "de": "Affected subscribers"
+      },
+      "retired": false
+    }
   ]
 }

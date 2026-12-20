@@ -13,6 +13,7 @@ package de.cuioss.notary.audit.mock;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
+import de.cuioss.notary.audit.mock.scenario.Handler;
 import de.cuioss.notary.audit.mock.scenario.Requirement;
 import de.cuioss.notary.audit.mock.scenario.Route;
 import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
@@ -48,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -58,15 +60,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DirectoryAndCatalogsTest {
 
     private static final Pattern SCHEMA_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z][a-z-]*)/schema");
-    private static final Map<String, Integer> COUNTS = Map.of("team", 5, "role", 6, "service", 8, "system", 3,
-            "external", 4, "company", 3, "data-class", 4, "notification-channel", 5);
-    private static final Map<String, List<String>> RETIRED = Map.of("team", List.of("legacy-billing"),
-            "role", List.of("release-manager"), "service", List.of("ledger"), "system", List.of("legacy-erp"),
-            "external", List.of("old-sms-gateway"), "company", List.of(), "data-class", List.of("financial"),
-            "notification-channel", List.of());
+    private static final Map<String, Integer> COUNTS = Map.ofEntries(Map.entry("team", 5), Map.entry("role", 6),
+            Map.entry("service", 8), Map.entry("system", 3), Map.entry("external", 8),
+            Map.entry("external-party-type", 3), Map.entry("company", 3), Map.entry("data-class", 4),
+            Map.entry("incident-severity", 4), Map.entry("response-action", 3), Map.entry("notification-channel", 5),
+            Map.entry("root-cause-category", 6));
+    private static final Map<String, List<String>> RETIRED = Map.ofEntries(Map.entry("team", List.of("legacy-billing")),
+            Map.entry("role", List.of("release-manager")), Map.entry("service", List.of("ledger")),
+            Map.entry("system", List.of("legacy-erp")), Map.entry("external", List.of("old-sms-gateway")),
+            Map.entry("external-party-type", List.<String>of()), Map.entry("company", List.<String>of()),
+            Map.entry("data-class", List.of("financial")), Map.entry("incident-severity", List.<String>of()),
+            Map.entry("response-action", List.<String>of()), Map.entry("notification-channel", List.<String>of()),
+            Map.entry("root-cause-category", List.<String>of()));
     private static final String CATALOGS_PATH = "/api/v1/catalogs";
     private static final String CATALOG = CATALOGS_PATH + "/";
-    private static final String READ_ONLY = "notification-channel";
+
+    /**
+     * The read-only catalogs of the modules, each with the id of one of its entries: the library delivers them
+     * ({@code tailoredIn} the incident reports), so every write answers 409 READ_ONLY from their declaration.
+     */
+    private static final Map<String, String> READ_ONLY_ENTRIES = Map.of("incident-severity", "low",
+            "response-action", "containment", "notification-channel", "email", "root-cause-category", "configuration");
+    private static final List<String> READ_ONLY = List.copyOf(READ_ONLY_ENTRIES.keySet().stream().sorted().toList());
+    private static final String NOTIFICATION_CHANNEL = "notification-channel";
+
+    /** The editable catalog whose entries an external party names as its kind. */
+    private static final String EXTERNAL_PARTY_TYPE = "external-party-type";
+
+    /** The catalogs this plan added to the scenarios; notification-channel was declared before. */
+    private static final List<String> NEW_CATALOGS = List.of("incident-severity", "response-action",
+            "root-cause-category", EXTERNAL_PARTY_TYPE);
     private static final String TAGGED = "company";
     private static final String DIRECTORY = "/api/v1/directory/";
     private static final String IMPORT = CATALOG + "import/backstage";
@@ -79,8 +102,8 @@ class DirectoryAndCatalogsTest {
     /** The catalogs, read from the schema routes of the workshop scenario: the scenario is the single definition. */
     private static final List<String> CATALOGS = catalogsOf("workshop");
 
-    /** The catalogs that take writes: every catalog of {@link #CATALOGS} except the read-only one. */
-    private static final List<String> WRITABLE = CATALOGS.stream().filter(catalog -> !READ_ONLY.equals(catalog)).toList();
+    /** The catalogs that take writes: every catalog of {@link #CATALOGS} except the read-only ones. */
+    private static final List<String> WRITABLE = CATALOGS.stream().filter(catalog -> !READ_ONLY.contains(catalog)).toList();
 
     /**
      * @param profile a profile
@@ -314,12 +337,13 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("write the service schema out, and the further properties of team and external")
+        @DisplayName("write the service schema out, and the further properties of team and external: the kind of an external party is a reference")
         void shouldWriteTheSchemasOut() {
             try (var client = start("workshop")) {
                 var service = get(client, CATALOG + "service/schema").path("schema");
                 var team = get(client, CATALOG + "team/schema").path("schema").path("properties");
                 var external = get(client, CATALOG + "external/schema").path("schema").path("properties");
+                var kind = external.path("kind");
                 assertAll(
                         () -> assertEquals(List.of("id", "name", "lifecycle", "owner", "protection-needs"),
                                 texts(service.path("required"))),
@@ -332,7 +356,10 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(List.of("normal", "high", "very-high"), texts(service.path("properties")
                                 .path("protection-needs").path("properties").path("integrity").path("enum"))),
                         () -> assertEquals("team", team.path("parent").path("x-catalog").asText()),
-                        () -> assertEquals(List.of("supplier", "provider", "other"), texts(external.path("kind").path("enum"))),
+                        () -> assertEquals("string", kind.path("type").asText()),
+                        () -> assertEquals("gdr-link", kind.path("format").asText()),
+                        () -> assertEquals(EXTERNAL_PARTY_TYPE, kind.path("x-catalog").asText()),
+                        () -> assertNull(kind.findValue("enum"), "the kind of an external party names no values: " + kind),
                         () -> assertFalse(get(client, CATALOG + "role/schema").path("schema").path("properties").has("parent")));
             }
         }
@@ -426,15 +453,16 @@ class DirectoryAndCatalogsTest {
 
         @ParameterizedTest
         @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
-        @DisplayName("list the eight catalogs in the declared order, each with a descriptor in English and German")
+        @DisplayName("list the twelve catalogs in the declared order, each with a descriptor in English and German")
         void shouldListTheDeclaredCatalogs(String profile) {
             try (var client = start(profile)) {
                 var response = client.get(CATALOGS_PATH);
                 var catalogs = byId(json(response));
                 assertAll(profile,
                         () -> assertEquals(200, response.statusCode()),
-                        () -> assertEquals(List.of("team", "role", "service", "system", "external", "company",
-                                "data-class", "notification-channel"), new ArrayList<>(catalogs.keySet())),
+                        () -> assertEquals(List.of("team", "role", "service", "system", "external", "external-party-type",
+                                "company", "data-class", "incident-severity", "response-action", "notification-channel",
+                                "root-cause-category"), new ArrayList<>(catalogs.keySet())),
                         () -> assertEquals(Set.copyOf(CATALOGS), catalogs.keySet()));
                 catalogs.forEach((id, catalog) -> {
                     var descriptor = catalog.path("descriptor");
@@ -453,34 +481,90 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("name the sources: team and role of the library, notification-channel of the incident reports, the rest of the application")
+        @DisplayName("name the sources: team and role of the library, the four read-only catalogs of the incident reports, the rest of the application")
         void shouldNameTheSources() {
             try (var client = start("workshop")) {
                 Map<String, String> sources = new LinkedHashMap<>();
                 byId(get(client, CATALOGS_PATH)).forEach((id, catalog) -> sources.put(id, catalog.path("source").asText()));
-                assertEquals(Map.of("team", "library", "role", "library", "service", "application", "system", "application",
-                        "external", "application", "company", "application", "data-class", "application",
-                        "notification-channel", "category:incident-reports"), sources);
+                assertEquals(Map.ofEntries(Map.entry("team", "library"), Map.entry("role", "library"),
+                        Map.entry("service", "application"), Map.entry("system", "application"),
+                        Map.entry("external", "application"), Map.entry(EXTERNAL_PARTY_TYPE, "application"),
+                        Map.entry("company", "application"), Map.entry("data-class", "application"),
+                        Map.entry("incident-severity", "category:incident-reports"),
+                        Map.entry("response-action", "category:incident-reports"),
+                        Map.entry(NOTIFICATION_CHANNEL, "category:incident-reports"),
+                        Map.entry("root-cause-category", "category:incident-reports")), sources);
             }
         }
 
         @Test
-        @DisplayName("mark notification-channel read-only, tailored in the incident reports, and every other catalog writable")
-        void shouldMarkTheReadOnlyCatalog() {
+        @DisplayName("mark incident-severity, response-action, notification-channel and root-cause-category read-only, tailored in the incident reports, and every other catalog writable")
+        void shouldMarkTheReadOnlyCatalogs() {
             try (var client = start("workshop")) {
                 var catalogs = byId(get(client, CATALOGS_PATH));
-                var readOnly = catalogs.get(READ_ONLY);
                 assertAll(
-                        () -> assertTrue(readOnly.path("readOnly").asBoolean()),
-                        () -> assertEquals("incident-reports", readOnly.path("tailoredIn").asText()),
-                        () -> assertTrue(readOnly.path("tag").isNull()),
+                        () -> assertEquals(Set.copyOf(READ_ONLY), Set.of("incident-severity", "response-action",
+                                NOTIFICATION_CHANNEL, "root-cause-category")),
                         () -> catalogs.forEach((id, catalog) -> {
-                            if (!READ_ONLY.equals(id)) {
+                            if (READ_ONLY.contains(id)) {
+                                assertAll(id,
+                                        () -> assertTrue(catalog.path("readOnly").asBoolean()),
+                                        () -> assertEquals("incident-reports", catalog.path("tailoredIn").asText()),
+                                        () -> assertTrue(catalog.path("tag").isNull()));
+                            } else {
                                 assertAll(id,
                                         () -> assertFalse(catalog.path("readOnly").asBoolean(true)),
                                         () -> assertTrue(catalog.path("tailoredIn").isNull()));
                             }
                         }));
+            }
+        }
+
+        @ParameterizedTest
+        @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
+        @DisplayName("declare notification-channel exactly once, and no catalog twice")
+        void shouldDeclareEveryCatalogOnce(String profile) {
+            try (var client = start(profile)) {
+                List<String> declared = ids(get(client, CATALOGS_PATH).path("catalogs"));
+                assertAll(profile,
+                        () -> assertEquals(1, declared.stream().filter(NOTIFICATION_CHANNEL::equals).count(), declared.toString()),
+                        () -> assertEquals(declared.size(), Set.copyOf(declared).size(), declared.toString()));
+            }
+        }
+
+        @Test
+        @DisplayName("declare external-party-type as an editable catalog of the application: writable, tailored nowhere, no tag")
+        void shouldDeclareTheKindsOfExternalPartiesAsEditable() {
+            try (var client = start("workshop")) {
+                var declared = byId(get(client, CATALOGS_PATH)).get(EXTERNAL_PARTY_TYPE);
+                assertAll(
+                        () -> assertFalse(declared.path("readOnly").asBoolean(true)),
+                        () -> assertEquals("application", declared.path("source").asText()),
+                        () -> assertTrue(declared.path("tailoredIn").isNull()),
+                        () -> assertTrue(declared.path("tag").isNull()),
+                        () -> assertTrue(WRITABLE.contains(EXTERNAL_PARTY_TYPE), WRITABLE.toString()),
+                        () -> assertFalse(READ_ONLY.contains(EXTERNAL_PARTY_TYPE), READ_ONLY.toString()),
+                        () -> assertEquals(List.of("supplier", "provider", "other"),
+                                ids(get(client, CATALOG + EXTERNAL_PARTY_TYPE).path("entries"))));
+            }
+        }
+
+        @Test
+        @DisplayName("hold the read-only and the writable catalogs of the tests equal to what the declaration says")
+        void shouldPartitionTheCatalogsAsTheDeclarationDoes() {
+            try (var client = start("workshop")) {
+                Set<String> readOnly = new TreeSet<>();
+                Set<String> writable = new TreeSet<>();
+                byId(get(client, CATALOGS_PATH)).forEach((id, catalog) -> {
+                    if (catalog.path("readOnly").asBoolean()) {
+                        readOnly.add(id);
+                    } else {
+                        writable.add(id);
+                    }
+                });
+                assertAll(
+                        () -> assertEquals(Set.copyOf(READ_ONLY), readOnly),
+                        () -> assertEquals(Set.copyOf(WRITABLE), writable));
             }
         }
 
@@ -507,12 +591,28 @@ class DirectoryAndCatalogsTest {
         void shouldListTheNotificationChannels() {
             try (var client = start("workshop")) {
                 assertEquals(List.of("reporting-portal", "email", "phone", "post", "other"),
-                        ids(get(client, CATALOG + READ_ONLY).path("entries")));
+                        ids(get(client, CATALOG + NOTIFICATION_CHANNEL).path("entries")));
+            }
+        }
+
+        @Test
+        @DisplayName("list the entries of the three further read-only catalogs of the incident reports")
+        void shouldListTheEntriesOfTheModuleCatalogs() {
+            try (var client = start("workshop")) {
+                assertAll(
+                        () -> assertEquals(List.of("low", "medium", "high", "critical"),
+                                ids(get(client, CATALOG + "incident-severity").path("entries"))),
+                        () -> assertEquals(List.of("containment", "recovery", "other"),
+                                ids(get(client, CATALOG + "response-action").path("entries"))),
+                        () -> assertEquals(List.of("configuration", "software-defect", "process", "access-control",
+                                        "third-party", "other"),
+                                ids(get(client, CATALOG + "root-cause-category").path("entries"))));
             }
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"company", "data-class", "notification-channel"})
+        @ValueSource(strings = {"company", "data-class", "notification-channel", "incident-severity", "response-action",
+                "root-cause-category", "external-party-type"})
         @DisplayName("carry the descriptor and readOnly of the catalog in its list, as the declared list holds them")
         void shouldCarryTheCatalogInItsList(String catalog) {
             try (var client = start("workshop")) {
@@ -543,22 +643,53 @@ class DirectoryAndCatalogsTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"catalog-admin", "catalog-admin#git-unavailable"})
-        @DisplayName("refuse the create, the change and the retirement in notification-channel with 409 READ_ONLY")
-        void shouldRefuseTheWritesOfTheReadOnlyCatalog(String reference) {
+        @DisplayName("refuse the create, the change and the retirement in each of the four read-only catalogs with 409 READ_ONLY")
+        void shouldRefuseTheWritesOfTheReadOnlyCatalogs(String reference) {
             try (var client = start(reference)) {
                 String state = stateOf(client);
-                for (String[] write : List.of(new String[]{"POST", CATALOG + READ_ONLY},
-                        new String[]{"PUT", CATALOG + READ_ONLY + "/email"},
-                        new String[]{"POST", CATALOG + READ_ONLY + "/email/retirement"})) {
-                    var response = client.change(write[0], write[1], "{}");
-                    assertAll(reference + " " + write[0] + " " + write[1],
-                            () -> assertEquals(409, response.statusCode()),
-                            () -> assertEquals("READ_ONLY", json(response).path("outcome").asText()),
-                            () -> assertEquals("incident-reports", json(response).path("tailoredIn").asText()));
+                for (String catalog : READ_ONLY) {
+                    String entry = READ_ONLY_ENTRIES.get(catalog);
+                    for (String[] write : List.of(new String[]{"POST", CATALOG + catalog},
+                            new String[]{"PUT", CATALOG + catalog + "/" + entry},
+                            new String[]{"POST", CATALOG + catalog + "/" + entry + "/retirement"})) {
+                        var response = client.change(write[0], write[1], "{}");
+                        assertAll(reference + " " + write[0] + " " + write[1],
+                                () -> assertEquals(409, response.statusCode()),
+                                () -> assertEquals("READ_ONLY", json(response).path("outcome").asText()),
+                                () -> assertEquals("incident-reports", json(response).path("tailoredIn").asText()));
+                    }
+                    assertEquals(200, client.get(CATALOG + catalog + "/" + entry).statusCode(), reference + " " + catalog);
                 }
-                assertAll(reference,
-                        () -> assertEquals(state, stateOf(client)),
-                        () -> assertEquals(200, client.get(CATALOG + READ_ONLY + "/email").statusCode()));
+                assertEquals(state, stateOf(client), reference);
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"catalog-admin", "catalog-admin#git-unavailable"})
+        @DisplayName("let external-party-type take the create, the change and the retirement like any other organisation catalog, and refuse them with 503 only while the Git server is down")
+        void shouldWriteTheKindsOfExternalParties(String reference) {
+            try (var client = start(reference)) {
+                boolean down = reference.endsWith("git-unavailable");
+                var create = client.change("POST", CATALOG + EXTERNAL_PARTY_TYPE, "{}");
+                var save = client.change("PUT", CATALOG + EXTERNAL_PARTY_TYPE + "/supplier", "{}");
+                var retire = client.change("POST", CATALOG + EXTERNAL_PARTY_TYPE + "/other/retirement", null);
+                if (down) {
+                    assertAll(reference,
+                            () -> assertEquals(503, create.statusCode()),
+                            () -> assertEquals("GIT_UNAVAILABLE", json(create).path("outcome").asText()),
+                            () -> assertEquals(503, save.statusCode()),
+                            () -> assertEquals(503, retire.statusCode()));
+                } else {
+                    assertAll(reference,
+                            () -> assertEquals(201, create.statusCode()),
+                            () -> assertEquals("CREATED", json(create).path("outcome").asText()),
+                            () -> assertEquals("authority", json(create).path("id").asText()),
+                            () -> assertEquals("/catalogs/external-party-type/authority", json(create).path("address").asText()),
+                            () -> assertEquals(200, save.statusCode()),
+                            () -> assertEquals("SAVED", json(save).path("outcome").asText()),
+                            () -> assertEquals(200, retire.statusCode()),
+                            () -> assertEquals("RETIRED", json(retire).path("outcome").asText()));
+                }
             }
         }
 
@@ -1127,10 +1258,10 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("creates an entry of the four other catalogs with its fixed id and address, without a state change")
+        @DisplayName("creates an entry of the five other editable catalogs with its fixed id and address, without a state change")
         void shouldCreateInTheOtherCatalogs() {
             Map<String, String> ids = Map.of("team", "platform", "role", "auditor", "system", "mobile-apps",
-                    "external", "audit-firm");
+                    "external", "audit-firm", EXTERNAL_PARTY_TYPE, "authority");
             try (var client = start("catalog-admin")) {
                 for (var entry : ids.entrySet()) {
                     var response = client.change("POST", CATALOG + entry.getKey(), "{}");
@@ -1354,7 +1485,8 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(200, client.get(CATALOG + "service/payment-api").statusCode()),
                         () -> assertEquals(8, get(client, CATALOG + "service").path("entries").size()),
                         () -> assertEquals(8, get(client, DIRECTORY + "persons").path("persons").size()),
-                        () -> assertEquals(409, client.change("POST", CATALOG + READ_ONLY, "{}").statusCode()),
+                        () -> READ_ONLY.forEach(catalog -> assertEquals(409,
+                                client.change("POST", CATALOG + catalog, "{}").statusCode(), catalog)),
                         () -> assertEquals("git-unavailable", stateOf(client)));
             }
         }
@@ -1715,11 +1847,12 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("serves the five schemas and lets Sam Firstuser write: the right is held")
+        @DisplayName("serves the nine schemas, the five of the organisation and the four the plan added, and lets Sam Firstuser write: the right is held")
         void shouldServeTheSchemasAndAnswerTheWrites() {
             try (var client = start("empty")) {
                 var catalogs = catalogsOf("empty");
-                assertEquals(List.of("external", "role", "service", "system", "team"), catalogs);
+                assertEquals(List.of("external", "external-party-type", "incident-severity", "response-action", "role",
+                        "root-cause-category", "service", "system", "team"), catalogs);
                 for (String catalog : catalogs) {
                     assertEquals(catalog, get(client, CATALOG + catalog + "/schema").path("catalog").asText());
                 }
@@ -1898,6 +2031,67 @@ class DirectoryAndCatalogsTest {
                     () -> assertFalse(references.isEmpty(), "no service names a data class"),
                     () -> assertEquals(List.of(), references.stream().filter(reference -> !known.contains(reference)).toList()),
                     () -> assertTrue(references.contains("data-class:financial"), "no service holds the retired data class"));
+        }
+
+        @Test
+        @DisplayName("every external party names its kind as a reference into external-party-type, and the schema keeps no enum for it")
+        void shouldReferenceTheKindsOfExternalParties() {
+            Set<String> known = new TreeSet<>();
+            data("catalog-external-party-type-entries.json").path("entries")
+                    .forEach(entry -> known.add(EXTERNAL_PARTY_TYPE + ":" + entry.path("id").asText()));
+            List<String> kinds = new ArrayList<>();
+            data("catalog-external-entries.json").path("entries")
+                    .forEach(entry -> kinds.add(entry.path("value").path("kind").asText()));
+            var schema = data("catalog-schema-external.json").path("schema");
+            var kind = schema.path("properties").path("kind");
+            assertAll(
+                    () -> assertFalse(kinds.isEmpty(), "no external party names a kind"),
+                    () -> assertEquals(List.of(), kinds.stream().filter(reference -> !known.contains(reference)).toList()),
+                    () -> assertEquals(Set.of("external-party-type:supplier", "external-party-type:provider",
+                            "external-party-type:other"), Set.copyOf(kinds)),
+                    () -> assertEquals("gdr-link", kind.path("format").asText()),
+                    () -> assertEquals(EXTERNAL_PARTY_TYPE, kind.path("x-catalog").asText()),
+                    () -> assertNull(schema.findValue("enum"), "the schema of external names an enum: " + schema));
+        }
+
+        @Test
+        @DisplayName("every scenario that answers the declared list also answers the read, the entries and the schema of the four added catalogs")
+        void shouldServeTheAddedCatalogsWhereverTheDeclaredListIsServed() throws Exception {
+            var declared = data("catalogs-declared.json");
+            List<String> serving = new ArrayList<>();
+            List<String> missing = new ArrayList<>();
+            List<String> names;
+            try (Stream<Path> files = Files.list(Path.of("src/main/resources/scenarios"))) {
+                names = files.map(file -> file.getFileName().toString()).filter(file -> file.endsWith(".json"))
+                        .map(file -> file.substring(0, file.length() - ".json".length())).sorted().toList();
+            }
+            for (String name : names) {
+                var routes = REGISTRY.resolve(name).orElseThrow().scenario().routes();
+                var list = routes.get("GET " + CATALOGS_PATH);
+                if (list == null || !declared.equals(list.body())) {
+                    continue;
+                }
+                serving.add(name);
+                for (String catalog : NEW_CATALOGS) {
+                    var read = routes.get("GET " + CATALOG + catalog);
+                    var schema = routes.get("GET " + CATALOG + catalog + "/schema");
+                    var entry = routes.get("GET " + CATALOG + catalog + "/{id}");
+                    if (read == null || !data("catalogs-" + catalog + ".json").equals(read.body())) {
+                        missing.add(name + " " + catalog + " list");
+                    }
+                    if (schema == null || !data("catalog-schema-" + catalog + ".json").equals(schema.body())) {
+                        missing.add(name + " " + catalog + " schema");
+                    }
+                    if (entry == null || entry.handler() != Handler.CATALOG_ENTRY
+                            || !data("catalog-" + catalog + "-entries.json").equals(entry.body())) {
+                        missing.add(name + " " + catalog + " entries");
+                    }
+                }
+            }
+            assertAll(
+                    () -> assertTrue(serving.containsAll(List.of("workshop", "read-only", "catalog-admin", "empty")),
+                            "the walk found no declared list in: " + serving),
+                    () -> assertEquals(List.of(), missing));
         }
 
         @Test

@@ -1,0 +1,60 @@
+{
+  "catalog": "external-party-type",
+  "readOnly": false,
+  "descriptor": {
+    "name": {
+      "en": "Kinds of external parties",
+      "de": "Arten externer Partner"
+    },
+    "description": {
+      "en": "What an external party is to the organisation, such as a supplier or a provider",
+      "de": "Was ein externer Partner für die Organisation ist, etwa Lieferant oder Anbieter"
+    },
+    "icon": "kind-entity",
+    "color": "grey"
+  },
+  "entries": [
+    {
+      "id": "supplier",
+      "name": {
+        "en": "Supplier",
+        "de": "Lieferant"
+      },
+      "description": {
+        "en": "A party that supplies a product or a part the organisation builds on",
+        "de": "Ein Partner, der ein Produkt oder einen Teil liefert, auf dem die Organisation aufbaut"
+      },
+      "icon": "kind-entity",
+      "color": "blue",
+      "retired": false
+    },
+    {
+      "id": "provider",
+      "name": {
+        "en": "Provider",
+        "de": "Anbieter"
+      },
+      "description": {
+        "en": "A party that runs a service the organisation uses",
+        "de": "Ein Partner, der einen Dienst betreibt, den die Organisation nutzt"
+      },
+      "icon": "act-external",
+      "color": "green",
+      "retired": false
+    },
+    {
+      "id": "other",
+      "name": {
+        "en": "Other",
+        "de": "Sonstige"
+      },
+      "description": {
+        "en": "Another party, such as an authority or a group of persons the organisation notifies",
+        "de": "Ein anderer Partner, etwa eine Behörde oder eine Gruppe von Personen, die die Organisation benachrichtigt"
+      },
+      "icon": "state-dot",
+      "color": "grey",
+      "retired": false
+    }
+  ]
+}
