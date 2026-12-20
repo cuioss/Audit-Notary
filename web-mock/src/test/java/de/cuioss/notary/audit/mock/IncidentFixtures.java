@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,6 +118,87 @@ final class IncidentFixtures {
 
     static List<String> texts(List<JsonNode> nodes) {
         return nodes.stream().map(JsonNode::asText).toList();
+    }
+
+    // ------------------------------------------------------------------------------------------- the catalog references
+    /**
+     * The five catalogs an incident refers to by a {@code <catalog>:<id>} reference instead of a fixed value: the severity,
+     * the kind of a response action, the channel and the recipient of a notice and the category of a root cause.
+     */
+    static final Set<String> REFERENCED_CATALOGS = Set.of("incident-severity", "response-action", "notification-channel",
+            "external", "root-cause-category");
+    /** The id part of a reference: lower-case words joined by single hyphens. */
+    private static final Pattern ENTRY_ID = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+
+    /** One stored value of a read that refers to a catalog entry: where it is, the catalog it must name and the value. */
+    record Reference(String pointer, String catalog, String value) {
+
+        /** Whether the value is {@code <catalog>:<id>} of this reference's catalog. */
+        boolean wellFormed() {
+            String prefix = catalog + ":";
+            return value.startsWith(prefix) && ENTRY_ID.matcher(value.substring(prefix.length())).matches();
+        }
+
+        /** The id of the entry the value names, or {@code null} when the value is not well formed. */
+        String entryId() {
+            return wellFormed() ? value.substring(catalog.length() + 1) : null;
+        }
+    }
+
+    private static void reference(List<Reference> out, String pointer, String catalog, JsonNode value) {
+        if (!value.isMissingNode() && !value.isNull()) {
+            out.add(new Reference(pointer, catalog, value.asText()));
+        }
+    }
+
+    private static void notice(List<Reference> out, String pointer, JsonNode notice) {
+        reference(out, pointer + "/recipient", "external", notice.path("recipient"));
+        reference(out, pointer + "/channel", "notification-channel", notice.path("channel"));
+    }
+
+    /**
+     * The values of the parts of a read that refer to a catalog: the severity of the triage, the kind of each response
+     * action, the recipient and the channel of each notice and the category of each root cause, each with its pointer.
+     */
+    static List<Reference> references(JsonNode parts) {
+        List<Reference> out = new ArrayList<>();
+        reference(out, "/triage/severity", "incident-severity", parts.path("triage").path("value").path("severity"));
+        var actions = parts.path("response").path("value").path("actions");
+        for (int i = 0; i < actions.size(); i++) {
+            reference(out, "/response/actions/" + i + "/kind", "response-action", actions.get(i).path("kind"));
+        }
+        for (var notice : parts.path("notifications").path("value").properties()) {
+            String pointer = "/notifications/" + notice.getKey();
+            if (notice.getValue().isArray()) {
+                for (int i = 0; i < notice.getValue().size(); i++) {
+                    notice(out, pointer + "/" + i, notice.getValue().get(i));
+                }
+            } else if (notice.getValue().isObject()) {
+                notice(out, pointer, notice.getValue());
+            }
+        }
+        var causes = parts.path("review").path("value").path("root-causes");
+        for (int i = 0; i < causes.size(); i++) {
+            reference(out, "/review/root-causes/" + i + "/category", "root-cause-category", causes.get(i).path("category"));
+        }
+        return out;
+    }
+
+    /** The ids of the entries of a catalog of the mock, from {@code catalog-<catalog>-entries.json}. */
+    static Set<String> entryIds(String catalog) {
+        Set<String> ids = new HashSet<>();
+        data("catalog-" + catalog + "-entries.json").path("entries").forEach(entry -> ids.add(entry.path("id").asText()));
+        return ids;
+    }
+
+    /** The name of an entry of a catalog of the mock, or {@code null} when the catalog has no such entry. */
+    static String entryName(String catalog, String id) {
+        for (var entry : data("catalog-" + catalog + "-entries.json").path("entries")) {
+            if (id.equals(entry.path("id").asText())) {
+                return entry.path("name").asText();
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------ the stages

@@ -35,7 +35,7 @@
         "categories": [
           "security-incident"
         ],
-        "severity": "high",
+        "severity": "incident-severity:high",
         "occurred-at": "2026-10-12T09:40:00Z",
         "detected-at": "2026-10-12T10:15:00Z",
         "aware-at": "2026-10-12T11:00:00Z",
@@ -71,7 +71,7 @@
       "value": {
         "actions": [
           {
-            "kind": "recovery",
+            "kind": "response-action:recovery",
             "what": "Roll back the failed deployment of the notification service",
             "role": "role:developer",
             "issues": [
@@ -80,7 +80,7 @@
             "done": true
           },
           {
-            "kind": "containment",
+            "kind": "response-action:containment",
             "what": "Pause the sending queue until the service is stable",
             "role": "role:service-owner",
             "issues": [
@@ -89,7 +89,7 @@
             "done": true
           },
           {
-            "kind": "other",
+            "kind": "response-action:other",
             "what": "Tell the administrators of the affected customers about the outage",
             "role": "role:security-champion",
             "issues": [],
@@ -132,34 +132,34 @@
       "value": {
         "nis2-early-warning": {
           "sent-at": "2026-10-13T09:30:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal",
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal",
           "reference": "BSI-2026-3120"
         },
         "nis2-notification": {
           "sent-at": "2026-10-14T16:00:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal"
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal"
         },
         "nis2-intermediate-reports": [
           {
             "sent-at": "2026-10-29T15:00:00Z",
-            "recipient": "Joint reporting office BSI and BBK",
-            "channel": "email",
+            "recipient": "external:bsi-bbk-reporting-office",
+            "channel": "notification-channel:email",
             "reference": "BSI-2026-3120-2",
             "due": "2026-10-30T12:00:00Z"
           }
         ],
         "nis2-final-report": {
           "sent-at": "2026-11-13T10:00:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal"
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal"
         },
         "others": [
           {
             "sent-at": "2026-10-13T10:00:00Z",
-            "recipient": "Affected customers' administrators",
-            "channel": "email",
+            "recipient": "external:customer-administrators",
+            "channel": "notification-channel:email",
             "comment": "Service status and the expected time of recovery."
           }
         ],
@@ -180,11 +180,11 @@
       "value": {
         "root-causes": [
           {
-            "category": "process",
+            "category": "root-cause-category:process",
             "description": "The deployment script did not wait for the health check of the new version."
           },
           {
-            "category": "configuration",
+            "category": "root-cause-category:configuration",
             "description": "The sending queue had no limit, so the backlog hit the service at once when it came back."
           }
         ],

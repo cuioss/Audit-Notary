@@ -425,6 +425,36 @@ class CategoryAdminTest {
         }
 
         @Test
+        @DisplayName("deliver the incident definition with catalog references for severity, response kind, channel, recipient and root-cause category, not enums")
+        void shouldDeliverTheIncidentCatalogReferences() {
+            // Arrange
+            var properties = parse(filesOf(data("admin-category-incident-reports.json")).get("incident/schema.json")
+                    .path("content").asText()).path("properties");
+            var notifications = properties.path("notifications").path("properties");
+            Map<String, JsonNode> fields = new LinkedHashMap<>();
+            fields.put("severity", properties.path("triage").path("properties").path("severity"));
+            fields.put("kind", properties.path("response").path("properties").path("actions").path("items").path("properties").path("kind"));
+            fields.put("category", properties.path("review").path("properties").path("root-causes").path("items").path("properties").path("category"));
+            notifications.properties().forEach(notice -> {
+                var noticeProperties = notice.getValue().has("items") ? notice.getValue().path("items").path("properties")
+                        : notice.getValue().path("properties");
+                if (noticeProperties.has("channel")) {
+                    fields.put(notice.getKey() + "/channel", noticeProperties.path("channel"));
+                    fields.put(notice.getKey() + "/recipient", noticeProperties.path("recipient"));
+                }
+            });
+            Map<String, String> catalogs = Map.of("severity", "incident-severity", "kind", "response-action",
+                    "category", "root-cause-category", "channel", "notification-channel", "recipient", "external");
+            // Act and Assert
+            assertTrue(fields.size() > 3, "no notice with a channel: " + fields.keySet());
+            fields.forEach((field, property) -> assertAll(field,
+                    () -> assertFalse(property.isMissingNode(), "the property is missing"),
+                    () -> assertFalse(property.has("enum"), "a fixed enum is left"),
+                    () -> assertEquals("gdr-link", property.path("format").asText()),
+                    () -> assertEquals(catalogs.get(field.substring(field.lastIndexOf('/') + 1)), property.path("x-catalog").asText())));
+        }
+
+        @Test
         @DisplayName("hold a workflow whose transitions carry the right and the step-up of the release, and a template whose placeholders are fields")
         void shouldHoldTheWorkflowsAndTemplates() {
             for (String id : IDS) {

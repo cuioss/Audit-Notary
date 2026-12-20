@@ -35,7 +35,7 @@
         "categories": [
           "personal-data-breach"
         ],
-        "severity": "medium",
+        "severity": "incident-severity:medium",
         "occurred-at": "2025-03-13T18:30:00Z",
         "detected-at": "2025-03-14T07:10:00Z",
         "aware-at": "2025-03-14T08:00:00Z",
@@ -90,7 +90,7 @@
       "value": {
         "actions": [
           {
-            "kind": "containment",
+            "kind": "response-action:containment",
             "what": "Lock the account of the laptop and revoke its certificates",
             "role": "role:service-owner",
             "issues": [
@@ -99,7 +99,7 @@
             "done": true
           },
           {
-            "kind": "recovery",
+            "kind": "response-action:recovery",
             "what": "Issue a replacement laptop with an encrypted disk and a separate recovery key",
             "role": "role:developer",
             "issues": [
@@ -136,8 +136,8 @@
       "value": {
         "supervisory-authority": {
           "sent-at": "2025-03-15T10:00:00Z",
-          "recipient": "State data protection authority",
-          "channel": "reporting-portal",
+          "recipient": "external:state-data-protection-authority",
+          "channel": "notification-channel:reporting-portal",
           "reference": "2025-0315-04"
         },
         "completion": {
@@ -157,7 +157,7 @@
       "value": {
         "root-causes": [
           {
-            "category": "process",
+            "category": "root-cause-category:process",
             "description": "The recovery key was kept with the laptop."
           }
         ],

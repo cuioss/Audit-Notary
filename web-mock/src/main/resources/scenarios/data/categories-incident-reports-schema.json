@@ -41,12 +41,8 @@
               },
               "severity": {
                 "type": "string",
-                "enum": [
-                  "low",
-                  "medium",
-                  "high",
-                  "critical"
-                ]
+                "format": "gdr-link",
+                "x-catalog": "incident-severity"
               },
               "occurred-at": {
                 "type": "string",
@@ -207,11 +203,8 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "enum": [
-                        "containment",
-                        "recovery",
-                        "other"
-                      ]
+                      "format": "gdr-link",
+                      "x-catalog": "response-action"
                     },
                     "what": {
                       "type": "string",
@@ -303,17 +296,13 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "maxLength": 200
+                    "format": "gdr-link",
+                    "x-catalog": "external"
                   },
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "reporting-portal",
-                      "email",
-                      "phone",
-                      "post",
-                      "other"
-                    ]
+                    "format": "gdr-link",
+                    "x-catalog": "notification-channel"
                   },
                   "reference": {
                     "type": "string",
@@ -335,17 +324,13 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "maxLength": 200
+                    "format": "gdr-link",
+                    "x-catalog": "external"
                   },
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "reporting-portal",
-                      "email",
-                      "phone",
-                      "post",
-                      "other"
-                    ]
+                    "format": "gdr-link",
+                    "x-catalog": "notification-channel"
                   },
                   "reference": {
                     "type": "string",
@@ -367,17 +352,13 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "maxLength": 200
+                    "format": "gdr-link",
+                    "x-catalog": "external"
                   },
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "reporting-portal",
-                      "email",
-                      "phone",
-                      "post",
-                      "other"
-                    ]
+                    "format": "gdr-link",
+                    "x-catalog": "notification-channel"
                   },
                   "reference": {
                     "type": "string",
@@ -399,17 +380,13 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "maxLength": 200
+                    "format": "gdr-link",
+                    "x-catalog": "external"
                   },
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "reporting-portal",
-                      "email",
-                      "phone",
-                      "post",
-                      "other"
-                    ]
+                    "format": "gdr-link",
+                    "x-catalog": "notification-channel"
                   },
                   "reference": {
                     "type": "string",
@@ -435,17 +412,13 @@
                     },
                     "recipient": {
                       "type": "string",
-                      "maxLength": 200
+                      "format": "gdr-link",
+                      "x-catalog": "external"
                     },
                     "channel": {
                       "type": "string",
-                      "enum": [
-                        "reporting-portal",
-                        "email",
-                        "phone",
-                        "post",
-                        "other"
-                      ]
+                      "format": "gdr-link",
+                      "x-catalog": "notification-channel"
                     },
                     "reference": {
                       "type": "string",
@@ -472,17 +445,13 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "maxLength": 200
+                    "format": "gdr-link",
+                    "x-catalog": "external"
                   },
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "reporting-portal",
-                      "email",
-                      "phone",
-                      "post",
-                      "other"
-                    ]
+                    "format": "gdr-link",
+                    "x-catalog": "notification-channel"
                   },
                   "reference": {
                     "type": "string",
@@ -504,17 +473,13 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "maxLength": 200
+                    "format": "gdr-link",
+                    "x-catalog": "external"
                   },
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "reporting-portal",
-                      "email",
-                      "phone",
-                      "post",
-                      "other"
-                    ]
+                    "format": "gdr-link",
+                    "x-catalog": "notification-channel"
                   },
                   "reference": {
                     "type": "string",
@@ -539,17 +504,13 @@
                     },
                     "recipient": {
                       "type": "string",
-                      "maxLength": 200
+                      "format": "gdr-link",
+                      "x-catalog": "external"
                     },
                     "channel": {
                       "type": "string",
-                      "enum": [
-                        "reporting-portal",
-                        "email",
-                        "phone",
-                        "post",
-                        "other"
-                      ]
+                      "format": "gdr-link",
+                      "x-catalog": "notification-channel"
                     },
                     "reference": {
                       "type": "string",
@@ -606,14 +567,8 @@
                   "properties": {
                     "category": {
                       "type": "string",
-                      "enum": [
-                        "configuration",
-                        "software-defect",
-                        "process",
-                        "access-control",
-                        "third-party",
-                        "other"
-                      ]
+                      "format": "gdr-link",
+                      "x-catalog": "root-cause-category"
                     },
                     "description": {
                       "type": "string",

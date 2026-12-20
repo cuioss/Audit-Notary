@@ -35,7 +35,7 @@
         "categories": [
           "personal-data-breach"
         ],
-        "severity": "medium",
+        "severity": "incident-severity:medium",
         "occurred-at": "2025-09-07T21:00:00Z",
         "detected-at": "2025-09-08T06:40:00Z",
         "aware-at": "2025-09-08T07:30:00Z",
@@ -91,7 +91,7 @@
       "value": {
         "actions": [
           {
-            "kind": "containment",
+            "kind": "response-action:containment",
             "what": "Stop the campaign and ask the mailing platform to recall the queued mails",
             "role": "role:service-owner",
             "issues": [
@@ -100,7 +100,7 @@
             "done": true
           },
           {
-            "kind": "recovery",
+            "kind": "response-action:recovery",
             "what": "Move the recipients to the blind copy field and check every template",
             "role": "role:developer",
             "issues": [
@@ -137,14 +137,14 @@
       "value": {
         "supervisory-authority": {
           "sent-at": "2025-09-12T09:00:00Z",
-          "recipient": "State data protection authority",
-          "channel": "reporting-portal",
+          "recipient": "external:state-data-protection-authority",
+          "channel": "notification-channel:reporting-portal",
           "reference": "2025-0912-31"
         },
         "data-subjects": {
           "sent-at": "2025-09-12T09:05:00Z",
-          "recipient": "Affected subscribers",
-          "channel": "email"
+          "recipient": "external:newsletter-subscribers",
+          "channel": "notification-channel:email"
         },
         "completion": {
           "at": "2025-09-12T09:10:00Z",
@@ -163,11 +163,11 @@
       "value": {
         "root-causes": [
           {
-            "category": "software-defect",
+            "category": "root-cause-category:software-defect",
             "description": "The template put the recipients in the visible address field."
           },
           {
-            "category": "third-party",
+            "category": "root-cause-category:third-party",
             "description": "The mailing platform did not warn about more than one visible recipient."
           }
         ],
