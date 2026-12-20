@@ -137,7 +137,9 @@ record also names the commit (<<AUN-CONF-4>>)
 (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]);
 the dialect of `schema.json` and the template engine are not decided, the library owns them
 (xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 6). No version field of its own: the
-versions of a definition are the commits of its files
+version of a document type's definition is the configuration commit in which its files were applied, and each saved
+document is to record it; the library does not record it yet
+(xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 2)
 |Refused in `category.yaml`, `kinds.yaml` and the recipes, as in `audit-notary.yaml`; `schema.json` and
 `workflow.yaml` follow their meta-schemas; a message key that nothing uses is `UNUSED_MESSAGE`, a warning
 |draft, save (the activation), apply, start, offline

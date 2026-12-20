@@ -458,8 +458,12 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
   configuration area; their activations are signed commits with the administrator in the trailers, and its
   history is the history of the category. There is no durable state outside Git.
 . *Schema evolution.* Documents saved under an earlier version of their schema, released ones above all, which are
-  immutable. Whether each document records the version or checksum of the schema it was saved with, so that it can
-  be shown and validated against that version, is open; the library has no notion of either.
+  immutable. The requirement: each saved document records the version of the schema it was saved with, so that the
+  compatibility report (<<UC-KND-4>>) has a baseline and a released document is shown and validated against the schema
+  it was saved with. The version is the commit of the configuration area in which the files of the document type were
+  applied (the owner's answer of 2026-12-20), so that no version field is maintained by hand. The library has no notion
+  of it: Audit Notary proposes to `libraries-iteration-2` that a save records the revision of the configuration it was
+  made under. The point stays open until that answer is read.
 . *Where a document category is shown.* Answered by
   xref:../concepts/configurable-content.adoc[Configurable Content]: each switched-on document category has an entry of
   its own in the rail, with its display descriptor (<<display-block>>), in the rail group and at the place `rail` of
