@@ -922,23 +922,29 @@ written; `404 NOT_FOUND`; `403 FORBIDDEN` without `edit`; `GIT_UNAVAILABLE` does
 |`GET /api/v1/incidents`
 |none
 |The first column of the lens *Incidents*, the years: `{"today", "years": [{"year", "repository", "current", "incidents",
-"open", "withMissedDeadline", "retentionEnd", "address"}]}`, newest year first, one entry per repository
-`isms-incidents-<year>` the user may read. `current` is `true` for the year of today; a year with no entry marked
-`current` has no repository yet, which the page says (UC-OPS-2). The exact body is in <<_incident_years>>
-|`403 FORBIDDEN` is not answered: a user without a right on any incident repository gets `"years": []`
+"open", "withMissedDeadline", "retentionEnd", "address"}]}`, newest year first, one entry per year of awareness in which
+the user may read an incident, in the repositories that the placement map names for the incident type
+(xref:configuration.adoc#_placement[Configuration, Placement]). `repository` and `retentionEnd` of a year describe one
+repository of the year, the one of the entry in force on its last day (for the current year the one in force today), or
+`null` when no entry was in force on that day, and are values for navigation and display: they are not the location of
+every report of the year nor the retention of every report, which follow the repository that holds each report
+(<<_incident_years>>). `current` is `true` for the year of today, which is listed as soon as the entry in force names a configured
+repository, also without an incident, and so is the year before it; when it is not (no entry in force, or its repository
+is not configured), no year is marked `current`, which the page says (UC-OPS-2). The exact body is in <<_incident_years>>
+|`403 FORBIDDEN` is not answered: a user without a right on any repository of the incident type gets `"years": []`
 (PROVISIONAL, as for the other lists). Served from the last fetched state while the Git server is unreachable
 |xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1], xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]
 |`PROVISIONAL`
 
 |`GET /api/v1/incidents/{year}`
 |none
-|The incidents of the year, the second column: `{"today", "asOf", "year", "repository", "incidents": [{"id", "title",
-"address", "state", "version", "frozen", "severity", "categories", "personalDataAffected", "nis2Significant",
+|The incidents of the year, the second column: `{"today", "asOf", "year", "repository", "incidents": [{"id", "repository",
+"title", "address", "state", "version", "frozen", "severity", "categories", "personalDataAffected", "nis2Significant",
 "awareAt", "resolvedAt", "stages": [{"id", "status"}], "deadlines": {"open", "met", "missed", "next"}, "requested",
 "updatedAt", "updatedBy", "release"}], "truncated"}`, newest awareness first, at most 500. The stage statuses and the
 deadline figures are the index of the use case (<<_incident_list>>)
-|`404 NOT_FOUND` for a year with no repository, or one the user may not read; `403 FORBIDDEN` is `404`
-(AUN-DP-2, PROVISIONAL)
+|`404 NOT_FOUND` for a year that is not in the list of the years (no incident of the year that the user may read, and neither
+the current year nor the year before it); `403 FORBIDDEN` is `404` (AUN-DP-2, PROVISIONAL)
 |xref:category-incident-reports.adoc#AUN-IR-2[AUN-IR-2], xref:../use-cases/06-incidents.adoc#UC-IR-2[UC-IR-2],
 xref:../concepts/staged-documents.adoc#_in_the_web_app[Staged Documents, In the Web App]
 |`PROVISIONAL`
@@ -975,9 +981,10 @@ never generated and `at=` a revision from before the recording are owner questio
 |xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4], xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1]
 |`PROVISIONAL`
 
-|`GET /api/v1/documents/isms-incidents-{year}`, `GET …/{id}`, `GET …/{id}/revisions`, `GET …/{id}/diff?from=released`
+|`GET /api/v1/documents/{repository}`, `GET …/{id}`, `GET …/{id}/revisions`, `GET …/{id}/diff?from=released`
 |none
-|The generic requests of <<_the_document_lifecycle>> for the repository of the year: the list (the `address` of a row is
+|The generic requests of <<_the_document_lifecycle>> for the repository that holds the incident (`repository` of the year
+and of the incident read): the list (the `address` of a row is
 `/incidents/<year>/<id>`), the document in the generic shape (the same body as the request by address above), its
 revisions and the diff against the last release, grouped by part, which is the stage (`data`, then the stages in the
 declared order), and within a part by the first segment of the pointer, the section. An incident has no earlier
@@ -988,33 +995,41 @@ by address above
 xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6]
 |`PROVISIONAL`
 
-|`POST /api/v1/documents/isms-incidents-{year}`
-|`{"kind": "incident", "parts": {"data": {"fields"}, "triage": {"fields"}}}`: the first save of a new incident, the
-generic create; `fields` as in the save, without `blob`
+|`POST /api/v1/documents/{repository}`
+|`{"kind": "incident", "year": 2026, "parts": {"data": {"fields"}, "triage": {"fields"}}}`: the first save of a new
+incident, the generic create; `fields` as in the save, without `blob`. `year` is the year of awareness the incident is
+listed under, the year of the address `/incidents/<year>/new` the form was opened on (default: the year of today, UTC;
+PROVISIONAL, <<_decided_incidents>>). `{repository}` is the repository of the placement entry in force on the day of the
+request for the incident type (the entry `incident-reports/incident`, else `incident-reports`), which the web app takes
+from `repository` of the current year in `GET /api/v1/incidents`
 |`201 {"outcome": "CREATED", "id", "repository", "address", "state": "draft", "version": 1, "at", "parts"}`: the server
-assigns the id (a ULID) and writes the first commit into the repository of the year; the part `triage` and every
-stage that carries a field are written, the others are absent until their first save
+assigns the id (a ULID) and writes the first commit into that repository, at the path of the entry, and records the
+`year` with the incident (the `address` is `/incidents/<year>/<id>`); the part `triage` and every stage that carries a
+field are written, the others are absent until their first save
 |`422 VALIDATION` per field (`part`, `pointer`, `code`; `/title` `REQUIRED` in the part `data` is the only mandatory
-field of a first save); `404 NOT_FOUND` for a year with no repository; `403 FORBIDDEN` without `edit`; `REJECTED`;
+field of a first save; `/year` `FORMAT` for a value that is not four digits); `404 NOT_FOUND` for a repository that the entry in force does not name for the incident type, or
+when no entry is in force or its repository is not configured (the rule of the generic create for an unknown `kind` of a
+repository); `403 FORBIDDEN` without `edit`; `REJECTED`;
 `GIT_UNAVAILABLE`; `STEP_UP_REQUIRED` and `INVALID_CREDENTIALS` as for every request that can ask, with the member `password`
 of the body (<<_decided_incidents>> point 48)
 |xref:../use-cases/06-incidents.adoc#UC-IR-1[UC-IR-1], xref:category-incident-reports.adoc#AUN-IR-3[AUN-IR-3]
 |`PROVISIONAL`
 
-|`PUT /api/v1/drafts/isms-incidents-{year}/{id}` and `POST /api/v1/documents/isms-incidents-{year}/{id}/save`
+|`PUT /api/v1/drafts/{repository}/{id}` and `POST /api/v1/documents/{repository}/{id}/save`
 |The generic body (<<_document_lifecycle_requests>>) with the parts in one request, any of `data` and the five stages;
 `fields` maps a JSON Pointer into the value of the part to its new value. Notes on the parts and on `completion`
 are in <<_incident_save>>
 |As the generic request: `DRAFT_SAVED`, `SAVED` with the new blob id of every part saved
 |`CONFLICT` per part with the fields that differ; `VALIDATION` per field, among them `REFERENCE_NOT_FOUND` for an
-affected service or a risk that is in no catalog or register and `READ_ONLY` for a pointer to `completion`;
+affected service or a risk that is in no catalog or register and `READ_ONLY` for a pointer to `completion` or to the
+`year` of the part `data`;
 `409 STAGE_LOCKED` with `stages` for a write into a completed stage; `409 DOCUMENT_RELEASED` with `tag` once the
 incident is released; `FORBIDDEN` without `edit`; `REJECTED`; `GIT_UNAVAILABLE`; `STEP_UP_REQUIRED`
 |xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5], xref:../concepts/staged-documents.adoc#_stage_status[Staged Documents, Stage
 Status]
 |`SPECIFIED`; body and answer `PROVISIONAL`; `STAGE_LOCKED` and the `READ_ONLY` of `completion` follow the concept
 
-|`POST /api/v1/documents/isms-incidents-{year}/{id}/stages/{stage}/complete`
+|`POST /api/v1/documents/{repository}/{id}/stages/{stage}/complete`
 |none, or `{"blob", "password"}`: `blob` is the blob id of the part the form loaded (optional), `password` the step-up
 password of a local user
 |`200 {"outcome": "COMPLETED", "stage", "status": "completed", "at", "completion": {"at", "by"}, "parts", "stages":
@@ -1029,7 +1044,7 @@ completed already; `409 CHANGED_SINCE_REVIEW` for a `blob` that is no longer cur
 |xref:../concepts/staged-documents.adoc#_stage_status[Staged Documents, Stage Status]
 |`PROVISIONAL`
 
-|`POST /api/v1/documents/isms-incidents-{year}/{id}/stages/{stage}/reopen`
+|`POST /api/v1/documents/{repository}/{id}/stages/{stage}/reopen`
 |none, or `{"blob", "password"}`
 |`200 {"outcome": "REOPENED", "stage", "status": "open", "at", "parts", "stages"}`: a save that removes `completion`;
 the earlier completion stays in the history. No other stage is reopened
@@ -1039,8 +1054,8 @@ without `edit`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:../concepts/staged-documents.adoc#_stage_status[Staged Documents, Stage Status]
 |`PROVISIONAL`
 
-|`POST /api/v1/documents/isms-incidents-{year}/{id}/transitions/incident.submit` and
-`POST /api/v1/releases/isms-incidents-{year}/{id}`
+|`POST /api/v1/documents/{repository}/{id}/transitions/incident.submit` and
+`POST /api/v1/releases/{repository}/{id}`
 |As the generic requests: none, or `{"password"}`
 |`TRANSITIONED` (`draft` to `in-review`, right `edit`, no step-up) and `RELEASED` with the tag `incidents/<id>/v1`
 (`in-review` to `released`, right `approve`, step-up, `incident.release`); the release also commits the generated
@@ -1276,7 +1291,7 @@ without a draft answers `"sections": []`
 |`{"draft", "acknowledgeFailing", "password"}`: `draft` is the `at` of the draft the review read; `acknowledgeFailing` says
 that the person has seen that saved documents would fail the new schema; with step-up by password `"password"`
 |`200 {"outcome": "ACTIVATED", "commit", "at", "enabled", "excludedKinds"}`: the draft is saved as one signed commit of the
-configuration repository and applied; `excludedKinds` are the document types the commit added to `exclude-kinds` of an
+repository holding the configuration area and applied; `excludedKinds` are the document types the commit added to `exclude-kinds` of an
 enabled category so that they stay off (<<_category_activation>>)
 |`409 DOCUMENTS_WOULD_FAIL` with `failing`, `released`; `409 CHANGED_SINCE_REVIEW`; `409 OVERTAKEN` with `active`;
 `409 NO_DRAFT`; `409 NO_CHANGES`; `409 DELIVERED`; `409 ID_TAKEN`; `422 CATEGORY_INVALID` with `problems`; `STEP_UP_REQUIRED`;
@@ -1296,23 +1311,31 @@ form edits, the schema of that form and, per repository entry, whether it is ser
 xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]
 |`PROVISIONAL`; the management port's report of the applied commit is `SPECIFIED` (AUN-CONF-4), this read is not
 
-|`GET /api/v1/admin/configuration/history`
-|none
+|`GET /api/v1/admin/configuration/history?element=<element>`
+|none; `element` is optional and is the id of a module or of a document category: it limits the answer to the scope of that
+element's view (<<_history_of_a_view>>)
 |`{"commits": [{"commit", "at", "by", "applicationVersion", "status", "reason", "head", "changes"}], "truncated"}`: the
 commits of `audit-notary.yaml`, newest first, at most 100, each with the pseudonym of its author (`null` for a commit that
-carries none), its status and the number of its changes (<<_configuration_history>>)
-|`403 FORBIDDEN`
-|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
+carries none), its status and the number of its changes (<<_configuration_history>>); with `element` the commits that
+change the scope of that element's view, and the answer adds `element` and `files`
+|`404 NOT_FOUND` for an `element` that is neither a module of the registry nor a document category; `403 FORBIDDEN` without
+`administer-configuration`, except for an `element` that is a document category, which `administer-categories` alone may
+read
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]
 |`PROVISIONAL`
 
-|`GET /api/v1/admin/configuration/diff?to=<commit>&from=<commit>`
-|none; `to` is required, `from` is optional and is the parent of `to` by default
+|`GET /api/v1/admin/configuration/diff?to=<commit>&from=<commit>&element=<element>`
+|none; `to` is required, `from` is optional and is the commit before `to` in the history the read lists by default;
+`element` is optional and limits the answer to the scope of that element's view (<<_history_of_a_view>>)
 |The difference of two commits of `audit-notary.yaml` in the shape of the diff of a document: `{"from", "to", "sections":
 [{"part": "configuration", "changes": [{"pointer", "before", "after"}]}]}`; `from` is `null` for the first commit
-(<<_configuration_history>>)
+(<<_configuration_history>>); with `element` one section per file of the scope that changed, `part` the path of the file
 |`422 VALIDATION` with `/to` (`REQUIRED`, `FORMAT`) or `/from` (`FORMAT`); `404 NOT_FOUND` for a commit that is none of the
-history; `422 UNREADABLE` for a commit that cannot be read as a configuration; `403 FORBIDDEN`
-|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6]
+history the read lists, and for an `element` that is neither a module of the registry nor a document category; `422
+UNREADABLE` for a commit that cannot be read as a configuration; `403 FORBIDDEN` without `administer-configuration`, except
+for an `element` that is a document category, which `administer-categories` alone may read
+|xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6],
+xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]
 |`PROVISIONAL`
 
 |`PUT /api/v1/admin/configuration`
@@ -1327,6 +1350,58 @@ signed with the commit-signing key and applied; the application sets `applicatio
 xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4], xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
 |`SPECIFIED` as far as AUN-CONF-5 fixes the editor's duties (validation of the whole, step-up, refusal of an overtaken save);
 method, path, bodies and the codes `PROVISIONAL`
+
+|`GET /api/v1/admin/configuration/content`
+|none
+|The overview of the content elements: `{"base", "head", "elements": [{"element", "source", "display", "state", "address"}],
+"rail"}`: `base` the commit read, `head` the head of `main` with its status as the configuration read reports it, one entry
+per module of the registry and per document category, `source` `module` or `category`, `display` its display descriptor,
+`state` `on` or `off`, `address` its configuration view; `rail` the groups and the order of the rail as `audit-notary.yaml`
+holds them (<<_content_requests>>)
+|`403 FORBIDDEN` without `administer-configuration`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5],
+xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/configuration/content`
+|`{"base", "baseStatus", "elements": [{"element", "off"}], "rail", "password"}`: `base` the commit the overview read,
+`baseStatus` the `status` of `head` the overview read, the switch of every content element and the rail; with step-up by
+password `"password"`
+|`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the change saved as one signed
+commit, a module switched on for the first time with its complete module file, and applied (<<_content_requests>>)
+|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the overview did not show, for
+any other head when `base` was not applied, and when `base` was not applied and its `status` is no longer `baseStatus`
+(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
+`409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
+|`PROVISIONAL`
+
+|`GET /api/v1/admin/configuration/content/{element}`
+|none
+|The configuration view of one content element: `{"element", "source", "base", "head", "files", "value", "schema",
+"readOnly"}`: `base` the commit the view read, which a save carries, `head` the head of `main` with its status as the
+configuration read reports it, `files` the files the view writes, `value` what the view edits in the shape of its form (a
+module's display, parts, settings and catalogs; a document category's display and switches), `schema` the schema of that
+form, `readOnly` the JSON Pointers of the members the caller may not change (<<_content_requests>>)
+|`404 NOT_FOUND` for an element that is neither a module of the registry nor a document category; `403 FORBIDDEN`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8],
+xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
+|`PROVISIONAL`
+
+|`PUT /api/v1/admin/configuration/content/{element}`
+|`{"base", "baseStatus", "value", "password"}`: `base` the commit the view read, `baseStatus` the `status` of `head` the
+view read, `value` the whole value of the view; with step-up by password `"password"`
+|`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the files of the view saved as
+one signed commit and applied (<<_content_requests>>)
+|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the view did not show, for any
+other head when `base` was not applied, and when `base` was not applied and its `status` is no longer `baseStatus`
+(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
+`INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly` and, with
+`reason` `HEAD_NOT_APPLIED` and `head`, for a caller with `administer-categories` alone while the head is not applied
+(<<_the_head_of_main_for_a_view>>); `REJECTED`; `GIT_UNAVAILABLE`
+|xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5],
+xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
+|`PROVISIONAL`
 
 |`POST /api/v1/repositories/{alias}/deletion`
 |none, or `{"password"}`
@@ -2893,7 +2968,7 @@ achievable of each side and `tailoringDiffers`, the ids of the security practice
   language variant).
 
 * A business function that is `off` has every security practice `off` as well.
-* `head` is the head of `main` of the configuration repository as read; the save names it.
+* `head` is the head of `main` of the repository holding the configuration area as read; the save names it.
 
 *The save*, `PUT /api/v1/admin/modules/samm/tailoring`, sends the left-out ids of one version:
 
@@ -3816,12 +3891,18 @@ otherwise; the decisions are in <<_decided_incidents>>. The values are those of 
 (<<_directory_and_catalog_requests>>), the people of the directory and today, 2026-11-26.
 
 An incident is a *staged document* (xref:../concepts/staged-documents.adoc[Staged Documents]) of the document type `incident`
-of the category `incident-reports`, in the repository `isms-incidents-<year>` of the year of awareness (AUN-DP-1). It uses the
+of the category `incident-reports`, in the repository and at the path that the placement map names for the incident type on
+the day the report is created (the entry `incident-reports/incident`, else `incident-reports`; AUN-DP-1,
+xref:configuration.adoc#_placement[Configuration, Placement]). The year of awareness groups the incidents in the lens and
+in the addresses; it does not name the repository. An incident uses the
 document lifecycle of <<_the_document_lifecycle>>: states `draft`, `in-review`, `released`, the transitions `incident.submit`
 (`draft` to `in-review`, right `edit`, no step-up) and `incident.release` (`in-review` to `released`, right `approve`,
 step-up; the tag is `incidents/<id>/v1`), and a save in the states `draft` and `in-review`. An incident is released once:
 afterwards it is `frozen` and every write answers `409 DOCUMENT_RELEASED` (the behaviour of a SAMM assessment). The rights are
-`read`, `edit` and `approve` on the repository of the year; completing and reopening a stage need `edit`.
+`read`, `edit` and `approve` on the repository that holds the incident; completing and reopening a stage need `edit`.
+
+The examples below are those of an installation that placed each year in a repository of its own, `isms-incidents-<year>`,
+which the placement map allows (the mock's); with the default placement every `repository` is `content`.
 
 [#_incident_addresses]
 === The Addresses
@@ -3837,7 +3918,7 @@ The lens *Incidents* had `/incidents`, `/incidents/{year}`, `/incidents/{year}/{
 |`incidents`
 |`/incidents`
 |none
-|The first column: the years with a repository (`GET /api/v1/incidents`)
+|The first column: the years of awareness (`GET /api/v1/incidents`)
 
 |`incidents.year`
 |`/incidents/{year}`
@@ -3876,8 +3957,8 @@ back to the same tab.
 [#_incident_data]
 === The Data Shape of an Incident
 
-An incident is a document of the document type `incident` in the repository `isms-incidents-<year>`, collection `incidents`.
-Its schema declares one split (`gdr-split`, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]) per stage, so the document has
+An incident is a document of the document type `incident` in the repository that the placement map names for it, collection
+`incidents` below the path of the placement entry. Its schema declares one split (`gdr-split`, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]) per stage, so the document has
 six files and the document read six parts (the layout of
 xref:../concepts/category-incident-reports.adoc#_asciidoc_is_the_output_not_the_truth[Incident Reports, AsciiDoc Is the Output, Not the Truth]):
 
@@ -3887,7 +3968,9 @@ xref:../concepts/category-incident-reports.adoc#_asciidoc_is_the_output_not_the_
 
 |`data`
 |`incidents/<ulid>/document.yaml`
-|`title`. The workflow state is the document's, not a field
+|`title`, and `year`, the year of awareness the incident is listed under: written by the first save from the `year` of the
+create request and `READ_ONLY` afterwards (PROVISIONAL, <<_decided_incidents>>). The workflow state is the document's,
+not a field
 
 |`triage`
 |`incidents/<ulid>/triage.yaml`
@@ -3915,8 +3998,9 @@ application joins them into the value of the part `review`, where the form edits
 Every stage object also carries `completion` (`at`, `by`), written only by the requests *complete* and *reopen*
 (<<_incident_stages_requests>>). The schema of the document type, `GET /api/v1/categories/incident-reports/schema`,
 `kinds[0]` (the form kit's vocabulary, xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]; the bounds and the lists of values are
-PROVISIONAL, <<_decided_incidents>>). The `repository` member is the pattern `isms-incidents-<year>` because one kind
-addresses one repository per year (open, xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data
+PROVISIONAL, <<_decided_incidents>>). The `repository` member is the pattern `isms-incidents-<year>`, the binding that a kind
+holds in its `kinds.yaml` until the placement map is built (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]); once it is, the
+placement map names the repository and the member goes (open, xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data
 Protection and Repository Layout, Open Questions]); the web app never reads it. The block is the copy that the mock holds,
 so it keeps the `recipient` of a notification a string of at most 200 characters until the catalog of external parties is
 built; the designed form is the reference `external:<id>` (<<_decided_incidents>>, point 20), and the schema changes together
@@ -4332,13 +4416,35 @@ an `open` stage; `[]` for the others
 ----
 
 `open` counts the incidents that are not released, `withMissedDeadline` those with a deadline `MISSED` at the time of the
-list (in a released one, at its release, <<_incident_deadlines>>). `retentionEnd` is the `start` of the repository
-(31 December of the year, or a later date that a rollover or a move gave, AUN-DP-4) plus its retention (`P5Y` by
-default, AUN-DP-1), the day that `due` of the Due item names (<<_expired_repositories>>). The years are those of the repositories the user may read,
-`isms-incidents-<year>` with a year of four digits, newest first. `"years": []` is an installation without an incident
-repository (the empty state tells the person to ask for it, UC-OPS-2). When no year is `current`, the repository of the
-year of today is not configured: the lens shows the older years and says so, and offers no *New incident*; the web app
-never creates a repository (AUN-DP-1).
+list (in a released one, at its release, <<_incident_deadlines>>). `retentionEnd` is the `start` of the repository of the
+year (31 December of the year for a repository of the year, or a later date that a rollover or a move gave, AUN-DP-4) plus
+its retention, the day that `due` of the Due item names (<<_expired_repositories>>); it is `null` for a repository whose
+retention is `unlimited`, which is the default of `content` (AUN-DP-1). The years are the years of awareness (four digits)
+of the incidents the user may read in the repositories that the placement map names for the incident type, entries in
+force, ended and from a later date alike, newest first; the year of today and the year before it are listed whenever an
+entry in force names a configured repository, also when they hold no incident. `repository` of a year is the repository
+of the entry in force on the last day of the year, and `retentionEnd` is that repository's; the current year is the
+exception, because its last day is still to come and a rollover may be scheduled before it: its `repository` is the one
+of the entry in force today, the one a new incident is written in, and its `retentionEnd` is that repository's. When no
+entry was in force on the last day of a year that is not the current one (an entry ended in the course of the year and
+none follows it, although the year can still list readable incidents), `repository` is `null` and so is `retentionEnd`;
+`retentionEnd` is `null` as well for a repository whose retention is `unlimited`, so a `null` `retentionEnd` with a
+`repository` names an unlimited retention, and a `null` `repository` names no entry in force. A row with a `null`
+`repository` leads to no repository: a consumer offers no navigation to one from the row and shows the year with its
+`address`, and *New incident* is not decided by the row, since it follows the entry in force today (below). `repository` and `retentionEnd` are values for navigation and display and say nothing about the other repositories of the year: a rollover or the
+placement decision can put reports of one awareness year into more than one repository (a report started on 2 January for
+an awareness of 31 December is written in the repository of today under the year before), so `repository` is not the
+location of every report of the year, and `retentionEnd` is not the retention of every report. A consumer finds one report
+with the `repository` of its row in the list of the year (<<_incident_list>>) or of its read, and the retention and the
+deletion of a report follow the repository that holds it and its Due item (<<_expired_repositories>>). `"years": []` is an installation in which the user may read no incident and no entry
+is in force (the empty state tells the person to ask for it, UC-OPS-2). When no year is `current`, no entry names a
+configured repository for the day: the lens shows the older years and says so, and offers no *New incident*; the web app
+never creates a repository (AUN-DP-1). *New incident* is offered in the year of today and in the year before it (PROVISIONAL,
+<<_decided_incidents>> point 51), to a person with `edit` on the repository of the entry in force today: the report is
+written in that repository, whatever repository holds the older incidents of the year before, and keeps the year of the
+column it was started from. A report started on 2 January for an awareness of 31 December is therefore written in the
+repository of today under the year before, also after a rollover that left the incidents of that year in the earlier
+repository, and the address of that year answers its list and not `404`.
 
 [#_incident_list]
 === The Incidents of a Year
@@ -4350,7 +4456,8 @@ never creates a repository (AUN-DP-1).
 {
   "today": "2026-11-26", "asOf": "2026-11-26T10:00:00Z", "year": 2026, "repository": "isms-incidents-2026",
   "incidents": [
-    { "id": "01JZA6D8F0H2K4M6P8R0T2W4Y6", "title": "Suspicious logins from an unknown network",
+    { "id": "01JZA6D8F0H2K4M6P8R0T2W4Y6", "repository": "isms-incidents-2026",
+      "title": "Suspicious logins from an unknown network",
       "address": "/incidents/2026/01JZA6D8F0H2K4M6P8R0T2W4Y6", "state": "draft", "version": 1, "frozen": false,
       "severity": null, "categories": ["security-incident"], "personalDataAffected": null, "nis2Significant": null,
       "awareAt": "2026-11-26T08:30:00Z", "resolvedAt": null,
@@ -4360,7 +4467,8 @@ never creates a repository (AUN-DP-1).
       "deadlines": { "open": 0, "met": 0, "missed": 0, "next": null },
       "requested": false, "updatedAt": "2026-11-26T08:40:00Z",
       "updatedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "release": null },
-    { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "title": "Card data exposed in the checkout log",
+    { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "repository": "isms-incidents-2026",
+      "title": "Card data exposed in the checkout log",
       "address": "/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K", "state": "draft", "version": 1, "frozen": false,
       "severity": "high", "categories": ["security-incident", "personal-data-breach"], "personalDataAffected": true,
       "nis2Significant": true, "awareAt": "2026-11-19T07:40:00Z", "resolvedAt": "2026-11-20T16:00:00Z",
@@ -4378,6 +4486,12 @@ never creates a repository (AUN-DP-1).
 * The rows are ordered by `awareAt`, newest first, a row without one last; `severity`, `personalDataAffected`,
   `nis2Significant` and `resolvedAt` are `null` while unanswered. `categories` is the list of the triage.
 
+* `repository` of a row is the repository that holds that incident: it is the one a lookup of the report uses and the one
+  whose retention and Due item (<<_expired_repositories>>) govern the report's deletion. After a rollover the rows of one
+  year can name different repositories, and `repository` of the list is then the repository of the entry in force on the
+  last day of the year (for the current year the one in force today, `null` when none was in force on that day), not the
+  one of every row.
+
 * `stages` has the five stages in the order of the declaration with the derived `status` (<<_incident_derivation>>), so a lens
   can show "triage open" or list every incident whose review is open
   (xref:../concepts/staged-documents.adoc#_in_the_web_app[Staged Documents, In the Web App]).
@@ -4385,8 +4499,9 @@ never creates a repository (AUN-DP-1).
 * `deadlines` counts the deadlines of the incident by status at `asOf`; `next` is the open deadline with the earliest `due`
   (`null` without a date or without an open one). `release` is `{"tag", "at"}` or `null`.
 
-* A year that has no repository, or that the user may not read, answers `404 NOT_FOUND`; a year with no incident answers
-  `"incidents": []`.
+* A year that is not in the list of the years (no incident of it that the user may read, and neither the current year nor
+  the year before it while an entry in force names a configured repository) answers `404 NOT_FOUND`; the current year and
+  the year before it with no incident answer `"incidents": []`.
 
 [#_incident_read]
 === An Incident
@@ -4592,7 +4707,7 @@ deadline that was sent late is no duty any more, it is only visible in the incid
 "/incidents/2026/<id>?stage=notifications", "due": "2026-11-22", "deadline": {"rule": "gdpr-art33", "status": "MISSED"}}`:
 `due` is the date of the due time in UTC, the member `deadline` is new (PROVISIONAL) so that the web app writes the
 localised name and marks a missed one without parsing the title. The items are for the users with `read` on the repository
-of the year (the incident responders, AUN-IR-2).
+that holds the incident (the incident responders, AUN-IR-2).
 
 [#_incident_stages_requests]
 === Completing and Reopening a Stage
@@ -4673,10 +4788,12 @@ answers `201`
              "triage": { "blob": "3a8f10c", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
 ----
 
-The year of the address is the repository's: the first save needs no `aware-at`, but a save that sets `/triage/aware-at` to a
-time whose year (UTC) is not the year of the repository answers `422 VALIDATION` with `{"part": "triage", "pointer":
-"/aware-at", "code": "OUT_OF_YEAR"}` (PROVISIONAL, <<_decided_incidents>> point 24): the repository is the year of the
-awareness, and the person who learned of a breach on 31 December writes it in the year before. Only `/title` is mandatory (`{"part": "data", "pointer": "/title", "code": "REQUIRED"}`); the other
+The year of the address is the incident's own, the `year` of the create request that the part `data` keeps: the first save
+needs no `aware-at`, but a save that sets `/triage/aware-at` to a time whose year (UTC) is not that stored year answers
+`422 VALIDATION` with `{"part": "triage", "pointer": "/aware-at", "code": "OUT_OF_YEAR"}` (PROVISIONAL,
+<<_decided_incidents>> point 24). The comparison is with the stored year and never with the repository, which the placement
+map names and a rollover may change: the person who learned of a breach on 31 December writes it under the year before,
+in the repository of the entry in force on the day of the report. Only `/title` is mandatory (`{"part": "data", "pointer": "/title", "code": "REQUIRED"}`); the other
 mandatory fields are asked for by the completion of the stage and by the transition. The event `document-created` (`kind`
 `incident`) reaches the other tabs.
 
@@ -4804,7 +4921,7 @@ the instant `asOf`:
 
 * *`protection`* is derived as in <<_incident_read>>.
 * *`awareAt`, `resolvedAt`, `severity`, `categories`, `personalDataAffected`, `nis2Significant`* of a row are the values of the
-  parts, `null` when absent. The year of every `aware-at` is the year of the repository.
+  parts, `null` when absent. The year of every `aware-at` is the year of the incident, the one the part `data` keeps.
 
 * *The Due items* are those of <<_incident_deadlines>>.
 
@@ -5785,7 +5902,8 @@ still holds two documents; `supplier-assessment` is off). The list is shortened 
 }
 ----
 
-The repository of the incident reports is the pattern `isms-incidents-<year>`: one repository per year. `documents` is the
+The repository of the incident reports is the one the placement map names (the example shows the mock's, the pattern
+`isms-incidents-<year>`, one repository per year). `documents` is the
 number of the document type's documents in every repository the type uses, whoever asks; the number of a category that
 holds documents the user may not read is not personal data. A category is `enabled: false` when the configuration does not list it
 and when it lists it with `"off": true`; the list shows both the same. A category that is `enabled: false` and holds documents is the
@@ -6028,7 +6146,7 @@ answers `200`
 { "outcome": "ACTIVATED", "commit": "e3a9c52", "at": "2026-11-26T10:25:00Z", "enabled": true, "excludedKinds": [] }
 ----
 
-The draft is saved as one commit of the configuration repository, signed with the commit-signing key and carrying the
+The draft is saved as one commit of the repository holding the configuration area, signed with the commit-signing key and carrying the
 administrator's pseudonym in its trailers (AUN-AUTH-3), and applied at once without a restart (AUN-CONF-4): the new forms and
 saves of the category use the new schema, no document is rewritten, and the activation is one audit record with the pseudonym,
 the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it: listed by `categories` and not marked `"off": true`. A document type that the draft
@@ -6097,17 +6215,22 @@ repository*: `{"group", "repository", "actions"}`. The server converts in both d
 order of the file. `application-version` is not part of the value: it is read-only and the application sets it to the running
 version at every save (AUN-CONF-5). `snapshot-defaults`, the defaults a `-SNAPSHOT` build recorded (AUN-CONF-1), is not part
 of the value either: it is read-only, and the server carries it over unchanged from the applied configuration at every save
-(AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `step-up`,
-`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`, `content-language` (the languages that have a variant of
-the SAMM model, `en` and `de` for now); no key is required and no other key is allowed (every object of
+(AUN-CONF-5). The sections are those of AUN-CONF-1: `repositories`, `rights`, `categories`, `rail`, `step-up`,
+`save`, `drafts`, `fetch`, `anchor`, `mcp`, `web`, `directory`, `content-language` (the values are the rule of
+xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1]; the enumeration of the schema is static and does not follow the pinned
+model variants); no key is required and no other key is allowed (every object of
 the schema has `additionalProperties` `false`, so `application-version`, `snapshot-defaults` and a misspelled key are refused
 with `UNKNOWN_PROPERTY`).
 A period is the shape of ISO 8601 with at least one amount after `P` and after `T`; zero and size are the server's
 (`PERIOD`, <<_configuration_codes>>).
 
 The schema of the form is the answer's member `schema`, in the vocabulary of the form kit (<<_form_kit_requests>>), generated at
-every read: the two enumerations of `categories` (`id`, `exclude-kinds`) hold the categories and document types that exist, so that
-the form offers only those (the file below shows a placeholder). The bound `maxItems` of `categories` is generated with them: the
+every read: the enumerations of `categories` (`id`, `exclude-kinds`) and of `rail.groups[].entries` hold the categories and
+document types that exist, so that the form offers only those (the file below shows a placeholder). A module's entry of
+`categories` carries no `exclude-kinds`: its document types are parts switched in its file `modules/<id>.yaml`
+(xref:configuration.adoc#_module_files[Configuration, Module Files]), and the schema refuses the member on the ids of the
+modules. `rail` is the key of xref:configuration.adoc#_the_rail[Configuration, The Rail]; leaving an entry out of a group
+does not switch it off. The bound `maxItems` of `categories` is generated with them: the
 number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
 installation with fewer than 100 categories. The labels are the catalogue keys
 `category.configuration.audit-notary.field.<path>` (the form kit given the category `configuration` and the document type
@@ -6177,8 +6300,38 @@ a repository may be added in the same edit, and the server decides.
           "exclude-kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<document type ids>"]}},
           "off": {"type": "boolean"}
         },
+        "if": {"properties": {"id": {"enum": ["samm", "threat-models", "incident-reports", "isms"]}}},
+        "then": {"not": {"required": ["exclude-kinds"]}},
         "additionalProperties": false
       }
+    },
+    "rail": {
+      "type": "object",
+      "properties": {
+        "groups": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "entries"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+              "name": {
+                "type": "object",
+                "required": ["en", "de"],
+                "properties": {
+                  "en": {"type": "string", "minLength": 1, "maxLength": 64},
+                  "de": {"type": "string", "minLength": 1, "maxLength": 64}
+                },
+                "additionalProperties": false
+              },
+              "entries": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["<category ids>"]}}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "step-up": {
       "type": "object",
@@ -6361,8 +6514,9 @@ more):
 
 `status` is `APPLIED` (the commit in force), `SUPERSEDED` (applied once, replaced since), `REJECTED` (never applied: `reason` as
 in the read) or `SKIPPED` (written by a newer version, `reason` `NEWER_VERSION`). `changes` is the number of changes against
-the parent. The commits of the files under `categories/` are no part of this list; the history of a category is part of its
-definition (<<_category_definition>>).
+the parent. The commits of the files under `categories/` are no part of the list without `element`; the history of a
+category's definition is part of its definition (<<_category_definition>>), and the history of its view lists the commits of its
+`category.yaml` (<<_history_of_a_view>>).
 
 `GET /api/v1/admin/configuration/diff?to=d41c7a9` is the difference to the commit before, the diff of a document with one
 section `configuration` (an array, such as `rights` or `repositories`, is one change, as `applies-to` is in
@@ -6378,7 +6532,50 @@ section `configuration` (an array, such as `rights` or `repositories`, is one ch
 
 The first commit has `"from": null` and every key an addition. `from` is optional and may be any commit of the history. A
 rejected or a skipped commit has a diff like any other when it can be read as a configuration; `422 UNREADABLE` otherwise. The
-page shows the diff of the commit that `at` of `settings.configuration` names.
+page shows the diff of the commit that `at` of `settings.configuration` names. `from` is the commit before `to` in the
+history the read lists, which is the parent of `to` for the whole configuration and the previous commit of the scope for
+a view (<<_history_of_a_view>>).
+
+[#_history_of_a_view]
+==== The History of a View
+
+The view of a content element shows the history and the differences of what it writes (AUN-WEB-13). `element` on the two
+reads gives that history: the id of a module of the registry or of a document category. The *scope* of an element is its
+files and, within `audit-notary.yaml`, only the members the view shows:
+
+* A module's scope is its `modules/<id>.yaml`.
+* A document category's scope is its `categories/<id>/category.yaml` and, in `audit-notary.yaml`, the entry of the category
+  in `categories` and the entries of its document types in `exclude-kinds` (the members that the read of the view lists in
+  `readOnly`).
+
+The answers hold nothing else of `audit-notary.yaml`: the `rights`, the `repositories` and every other entry never appear
+in a scoped read.
+
+* *The history* lists the commits that change a member of the scope, newest first, at most 100; a commit that changes
+  nothing in the scope is not listed. `changes` counts the changes within the scope, and `status` is the status of the
+  commit as a commit of the configuration area, as above. The answer adds `element` and `files`, the files the view
+  names in the same words as its read:
+
+[source,json]
+----
+{ "element": "test-note",
+  "files": [ "categories/test-note/category.yaml", "audit-notary.yaml" ],
+  "commits": [
+    { "commit": "a5d03e8", "at": "2026-11-05T09:20:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+      "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 1 } ],
+  "truncated": false }
+----
+
+* *The diff* has one section per file of the scope that changed between the two commits, `part` the path of the file and
+  the pointers those of that file; of `audit-notary.yaml` it gives the members of the scope only. `to` must be a commit of
+  the history of the scope, otherwise `404 NOT_FOUND`; `from` is the commit before `to` in that history, or any other commit
+  of it. The first commit of the history is the one that created the members of the scope (a module's first switch-on, a
+  category's activation): its `from` is `null` and every change is an addition.
+
+* *Access.* The reads with `element` are for `administer-configuration`; for a document category they are also for
+  `administer-categories`, the right that opens the view of that category (<<_content_requests>>). A caller with
+  `administer-categories` alone who names a module, or names no element, is refused with `403 FORBIDDEN`. The right
+  `administer-categories` alone therefore reads no part of the configuration beyond the view it may open.
 
 [#_configuration_save]
 === Saving the Configuration
@@ -6432,8 +6629,9 @@ head moved meanwhile answers `409 OVERTAKEN` as well. The event is `configuratio
   applied configuration and leaves out the changes of the newer version, which stay in the history (AUN-CONF-5). The server needs
   no confirmation member for it (<<_decided_categories>>, point 116); the save is on top of the head too.
 
-* *The categories switches and the repository entries* are `categories` and `repositories` of the same value; there is no request
-  of their own. The category list of <<_category_list>> tells the form what exists and what a document type needs.
+* *The repository entries* are `repositories` of the same value; there is no request of their own. The switches of the
+  content elements and the rail are set in the administration views, through the requests of <<_content_requests>>. The
+  category list of <<_category_list>> tells the form what exists and what a document type needs.
 
 [#_configuration_codes]
 ==== The Codes of a Violation
@@ -6492,7 +6690,94 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |An enabled category with a document type whose repository alias is not in `repositories` (`detail.repository`)
 |===
 
-[#_empty_installation]
+[#_content_requests]
+=== The Administration Views of the Content Elements
+
+The overview of the content elements (`/settings/content`) and the configuration view of one content element
+(`/settings/content/<element>`) read and write through requests of their own, PROVISIONAL
+(xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13];
+xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views]).
+They are not members of `GET` and `PUT /api/v1/admin/configuration`, for two reasons:
+
+* *The rights differ.* A document category's view opens for `administer-categories` as well, whose writes are limited to
+  `categories/` of the configuration area (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). A request of the view writes
+  only the files of its element, so the server checks it against that limit; the configuration request writes
+  `audit-notary.yaml` as a whole and is for `administer-configuration` only.
+
+* *An overtaken save is detected per file.* Each view writes its own files: the overview `audit-notary.yaml`, a module's
+  view `modules/<id>.yaml`, a document category's view its
+  `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and is refused
+  with `409 OVERTAKEN` when one of the files it writes changed since that commit, or when the head now is a commit
+  whose status is not `APPLIED`, or a different commit than `base` while `base` was not applied, or when `base` was not applied
+  and its status is no longer the `baseStatus` the write carries (<<_the_head_of_main_for_a_view>>); the answer names the new
+  head, and the web
+  app reads the view again and offers the person's value on the new state, as AUN-CONF-5 says of the configuration.
+
+Every write saves as the configuration does (<<_configuration_save>>): the *whole resulting configuration* is validated, the
+errors carry pointers into the `value` of the request and the codes of <<_configuration_codes>>; the validation precedes the
+step-up, which is asked when `step-up.enabled` of the applied configuration is `true`; a valid change is one commit signed
+with the commit-signing key, the author's pseudonym in its trailers, also when it writes more than one file; it is applied
+as a whole, and the event is `configuration-applied`. Switching a module on for the first time writes its complete module
+file, its entry in `rail` at the default place and its entry of the placement map with the default path in the same
+commit.
+
+`readOnly` of the read lists what the caller may not change: for a user who holds `administer-categories` and not
+`administer-configuration`, the view of a document category lists the category's switch and the switches of its document
+types (`/off`, `/exclude-kinds`), which are entries of `audit-notary.yaml`; the display descriptor stays editable, since it
+lies under `categories/`. A write that changes a member of `readOnly` is refused with `403 FORBIDDEN`. The overview and the
+view of a module answer `403 FORBIDDEN` without `administer-configuration`.
+
+The history of a view is the history of the configuration (<<_configuration_history>>) for the files the view writes; the
+view names those files (`files` of the read) and reads the history and the differences with `element`
+(<<_history_of_a_view>>).
+
+[#_the_head_of_main_for_a_view]
+*The head of `main`.* The read of the overview and of a view carries `head` as the configuration read does
+(<<_configuration_read>>): `commit`, `at`, `by`, `applicationVersion`, `status`, `reason` and `violations`. Two commits
+are told apart: the value of a view is that of the applied configuration, and `base` is the `commit` of `head`, the head
+the view observed, which the save carries as the token of the overtaken check. When the head is applied they are the same
+commit. When it is not (a rejected head, or one written by a newer version), the value comes from the applied commit and
+`base` names the head, so that a head which changed a file of the view after the applied commit does not refuse every
+retry as overtaken. A `head` whose `status` is not `APPLIED` is what the view says before the save: the change starts from
+the applied configuration and leaves out what the head holds
+(xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]). For a caller with `administer-categories`
+alone `violations` is `[]`, because the violations the boot validation names point into the whole configuration.
+
+The save of a view checks the head in this order, and the first rule that applies answers:
+
+. *A head the view did not show.* The head now is not `base` and its `status` is not `APPLIED`: the save is refused with
+  `409 OVERTAKEN`, also when no file of the save changed after `base`. The person was shown the head the view read, not
+  this one, and a save would start from the applied configuration and leave out what this head holds without a warning of
+  it. The same holds for every head that is not `base` when `base` itself was not applied: the value of the view then
+  comes from the applied commit older than `base`, which may differ from the applied head now in the files of the save,
+  and a save would replace the applied content with it. The answer carries `base` and `head`, the new head
+  `{"commit", "at", "by", "applicationVersion", "status"}`, and the web app reads the view again, which says the status of
+  the new head before the next save and shows the applied commit. A head that moved to a commit with the `status`
+  `APPLIED` and changed no file of the save does not refuse the save when `base` was applied itself, because the value of
+  the view is then the content of `base`, and the head the person was shown held nothing the applied one does not.
+  The rule compares the status as well as the commit: the save carries `baseStatus`, the `status` of `head` the view
+  read, and when `base` was not applied (`REJECTED` or `SKIPPED`) it is refused with `409 OVERTAKEN` once the `status` of
+  `base` is no longer `baseStatus`, also when the head is still `base` and no file changed. Such a change happens when
+  the application restarts on its own version and a commit it had skipped or rejected becomes `APPLIED`: the value of
+  the view came from an older applied commit, and a save would write it over the content that is now in force. An
+  applied `base` is exempt: its `status` becomes `SUPERSEDED` as soon as another applied commit replaces it as the head,
+  which is the normal course and not a reason to refuse, so the rule does not compare it; the rules above and the check
+  of the files of the save decide that case. A head that is still `base` with the same `status` is not a head the view
+  did not show: a retry while a rejected or skipped `base` stays the head, or while an applied `base` stays the head, is
+  not refused by this rule. The members `baseStatus` of both bodies are part of the endpoints, which stay `PROVISIONAL`.
+
+. *A file of the save changed.* One of the files the view writes changed after `base`: `409 OVERTAKEN` with `base` and
+  `head`, as the rule above (<<_content_requests>>).
+
+. *A head that is not applied, and a caller with `administer-categories` alone.* While the head, `base` itself, has a
+  `status` other than `APPLIED`, a save of the view starts from the applied configuration and writes a commit that replaces
+  the head, which is a change of the configuration as a whole and not of `categories/` (the repair of a head that is not
+  applied, <<_configuration_save>>). A caller who holds `administer-categories` and not `administer-configuration` is
+  therefore refused with `403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`, and the answer carries `head`; the
+  recovery of the head is left to a configuration administrator, who saves as before. The read already carries `head`
+  with its `status`, from which the web app says so before the save. The rule applies to the save of every document
+  category's view; the overview and the view of a module are refused to this caller already.
+
 === The Empty Installation
 
 UC-OPS-1 ends in the empty configuration when the repository has no commit or no commit that is signed, valid and of a known
@@ -6510,7 +6795,7 @@ above and needs no request of its own:
   the step-up of the applied configuration, which is the default one. The rights of the session are mapped again when the
   configuration is applied (`configuration-applied`).
 
-* A first start without a local copy of the configuration repository is not ready (AUN-CONF-4): the web app is not reached at all.
+* A first start without a local copy of the repository holding the configuration area is not ready (AUN-CONF-4): the web app is not reached at all.
   The service-level settings of UC-OPS-1 are the operator's, never a request.
 
 [#_expired_repositories]
@@ -6586,9 +6871,14 @@ The files of the mock must agree with each other and with the earlier steps:
 
 * *The history of the configuration* is the chain of six commits of `audit-notary.yaml`, each the value of its parent with the
   change of its diff; the head `d41c7a9` is the applied configuration of the base state, the commits of the states
-  (`f2a5c88`, `a19e3d4`, `9f3c2b8`, `3e7b1c0`, `6a41d9e`, `1a2b3c4`) follow it. The expired repositories are computed from `retention` of
-  the entries (`isms-incidents-2018`: 31 December 2018 plus seven years; `pilot-notes`: created 14 March 2025 plus one year;
-  `isms-incidents-2019` ends on 31 December 2026 and is not listed).
+  (`f2a5c88`, `a19e3d4`, `9f3c2b8`, `3e7b1c0`, `6a41d9e`, `1a2b3c4`) follow it. The expired repositories are computed from
+  `retention` of the entries (`isms-incidents-2018`: 31 December 2018 plus seven years; `pilot-notes`: created 14 March 2025
+  plus one year; `isms-incidents-2019` ends on 31 December 2026 and is not listed).
+
+* *The history of a view* is made of the commits of that chain that change a member of its scope and of the commits of its
+  own files, which leave the value of `audit-notary.yaml` as it was: `modules/samm.yaml` changed in `e4a1b73` (18 November,
+  Sam Okafor), and for `test-note` the activation `c91e6d2` and the change of its display descriptor in `a5d03e8`
+  (5 November, Alex Example).
 
 [#_the_step_up_handler]
 == The Step-Up Handler
@@ -7716,12 +8006,17 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   stage statuses and deadlines (`GET /api/v1/incidents/{year}`) and an incident by its address, with `stages`, `deadlines` and
   `protection` (`GET /api/v1/incidents/{year}/{incident}`), because the address names the year and the incident, never the
   repository, and the index of the lens needs figures the generic list does not carry. The lifecycle (create, save, draft,
-  submit, release, revisions, diff) is the generic requests of the repository `isms-incidents-<year>`; only the completion
+  submit, release, revisions, diff) is the generic requests of the repository that holds the incident; only the completion
   and the reopening of a stage and the report are requests of their own.
 
-. *One kind, one repository per year.* The schema answer names `isms-incidents-<year>` as the repository of the kind; the
-  web app learns the repositories from `GET /api/v1/incidents`. This does not close the open question of the library
-  (a kind is bound to one repository alias, GDR-FORMS-1).
+. *The repository is the placement map's, the year is the incident's.* The repository and the path of a new incident are
+  those of the placement entry in force on the day of the request (the entry of the type, else the element's, UC-IR-1);
+  the web app learns the repository from `GET /api/v1/incidents`, never builds a name from the year. The year of awareness
+  is the incident's own: the create request carries it as `year` and the part `data` keeps it, `READ_ONLY`, so that
+  `/incidents/<year>/<id>` stays one address while the repository changes with a rollover. The schema answer's
+  `repository` is the binding of the kind until the placement map is built (AUN-DP-1). This does not close the open
+  question of the library (a kind is bound to one repository alias, GDR-FORMS-1; further repositories by date are the
+  library requirement R7 of ADR-0008).
 
 . *The id of an incident is a ULID,* as of every document, and is the address segment; the earlier example `inc-0007` was a
   placeholder. There is no incident number. A readable label is the `title`.
@@ -7750,7 +8045,7 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
 . *Step-up asks for the completion of `review` only,* as the declaration of the concept says (`complete: {step-up: true}`);
   reopening a stage asks for none. The reasoning is the concept's: the review closes the file.
 
-. *The right is `edit` to complete and reopen,* `approve` to release, on the repository of the year; the concept leaves a
+. *The right is `edit` to complete and reopen,* `approve` to release, on the repository that holds the incident; the concept leaves a
   right of its own for a stage (for example the data protection officer for the assessment) open. The mock gives the user of
   the profile `workshop` the right `approve` on `isms-incidents-2026` and `read` on `isms-incidents-2025` (the year is
   released), so that the release of a review can be walked through; `release` keeps no right on the incident repositories.
@@ -7825,11 +8120,12 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   its value, so that the form edits them as `x-asciidoc` strings and the stage's mandatory fields include them; their files
   stay `narrative/*.adoc`.
 
-. *The first save needs only a title;* the address's year chooses the repository. A save of `/triage/aware-at` into another
-  year than the repository's answers `422 VALIDATION` with the code `OUT_OF_YEAR` (new, the year of the awareness is the rule
-  of AUN-IR, in the repository's name), so that the index of a year never holds an incident of another one; a report started
-  on 2 January for an awareness of 31 December is written in the repository of the year before (the person needs `edit`
-  there). There is no request that moves an incident to another repository.
+. *The first save needs only a title;* the address's year (`/incidents/<year>/new`) is the `year` of the create request and is
+  kept with the incident. A save of `/triage/aware-at` into another year than the incident's answers `422 VALIDATION`
+  with the code `OUT_OF_YEAR` (new, the year of the awareness is the rule of AUN-IR, kept in the incident), so that the index
+  of a year never holds an incident of another one; a report started on 2 January for an awareness of 31 December is
+  created under the year before, in the repository of the entry in force on 2 January (the person needs `edit` there).
+  There is no request that moves an incident to another repository or to another year.
 
 . *The report is read, not downloaded:* `GET …/report` answers the AsciiDoc source of the generated `report.adoc`
   (`generated` for the working state, `committed` for a release), the web app renders it through the render request, and no
@@ -7849,8 +8145,9 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
 . *No new event.* A completion is a save: `document-saved` with `part` the stage and `by`; a submit and a release are
   `document-transitioned`; the creation is `document-created`.
 
-. *The years are the repositories the user may read,* from `GET /api/v1/incidents`; `current` says whether the year of
-  today has one. Without a right on any, the list is empty and not `403`. The lens then shows the empty state.
+. *The years are the years of awareness of the incidents the user may read,* from `GET /api/v1/incidents`; `current` says
+  whether an entry in force names a configured repository for the day. Without a right on any repository of the type and
+  without such an entry, the list is empty and not `403`. The lens then shows the empty state.
 
 . *The new incident is a sheet of the lens* (the title and the triage form), not a page of its own: the person keeps the list
   of the year beside it; nothing is stored before the first save, so there is no draft of an incident that does not exist.
@@ -7916,8 +8213,10 @@ clock, the notices and the report), so that no screen is blocked; the owner may 
 . *A year or an incident the person may not read is the not-found view* (the register answers `404`); a `403 FORBIDDEN` that still
   arrives, because a right was withdrawn while the page was open, is a notice in place of the column.
 
-. *`New incident` is offered on the year column* to a person with `edit` on the repository of the current year (`current: true`); the
-  addresses `incidents.new` and `incidents.release` are built by part B (points 46 to 50).
+. *`New incident` is offered on the year column* to a person with `edit` on the repository of the current year (`current: true`),
+  which is the repository a new incident is written in; the web app offers it in the current year only, until the screen offers
+  it in the year before as point 51 decides. The addresses `incidents.new` and `incidents.release` are built by part B
+  (points 46 to 50).
 
 . *The Due item of a deadline is worded by the web app:* the rule is read from the member `deadline`, and the title of the incident is
   the server's `title` without its ending `: <rule>`; a title that does not end so is shown as it is.
@@ -7952,7 +8251,8 @@ incident), so that no screen is blocked; the owner may change each one (the numb
   generalisation of <<_the_step_up_handler>>) and goes through the step-up handler, although the shipped workflows declare none for
   a create. The form asks for the title (mandatory) and the time the organisation became aware (optional, `OUT_OF_YEAR` is the text
   *This time is not in the year of the incident* at that field); a new incident is offered in the current year to a person with
-  `edit`, and for another year the sheet says that a new incident is made in the current year. The new page lands on the incident
+  `edit`, and for another year the sheet says that a new incident is made in the current year (the year before it follows
+  with point 51). The new page lands on the incident
   with `replace`, and the year and the years are read again.
 
 . *The mock has one release refusal for the stages and none for the deadlines.* The state `incident-release-stages-open` answers the
@@ -7962,16 +8262,28 @@ incident), so that no screen is blocked; the owner may change each one (the numb
   the release page of the draft shows a sign-off that the read does not yet have (the page then says that the incident must be
   submitted first, and the diff is not released).
 
+. *The year before today can start a new incident.* A report for an awareness of the last day of the year is started in the
+  first days of the next one, after the entry in force may have changed, and the year of that awareness must stay reachable.
+  Whenever an entry in force today names a configured repository, `GET /api/v1/incidents` lists the year before the year of
+  today beside it, also when it holds no incident, so that its address `/incidents/<year>` answers its list and not `404`;
+  *New incident* is offered in both years to a person with `edit` on the repository of that entry; the report is written
+  there, with the `year` of the column it was started from, whichever repository holds the older incidents of that year.
+  The year before today is the only earlier year offered; an older year is read and offers no new incident. The web app
+  offers the action in the current year until the screen follows, and the mock lists the year before today because it
+  holds incidents of it, with no state for an empty one.
+
 For the owner: whether the specification may follow the layout of point 1 (the stages as parts, the paths of the
 deadlines in them, which moves AUN-IR-1 to AUN-IR-3 and the deadline inputs of the concept); whether a kind may be bound to
-a repository per year (4); whether `STAGES_OPEN` may replace `MANDATORY_FIELDS_MISSING` for a staged document (9) and
+a further repository by date, the rollover (4); whether the year of awareness may be a field of the part `data` that the
+create request sets and the save refuses to change, or should come from `/triage/aware-at` alone (4); whether `STAGES_OPEN` may replace `MANDATORY_FIELDS_MISSING` for a staged document (9) and
 whether the completion of a stage needs its own right (11); whether reopening a stage should ask for step-up, since it
 undoes a sign-off (10); whether a deadline sent late should read `MISSED` (15) and whether the clock should stop at the
 release, and whether a release should be refused while a deadline is open (16); whether the Due lens should list the deadlines as in point 17 and the incident in review; whether a corrected
 report of a released incident is the next version of the same incident (18); whether the protection needs should be recorded
 at the release, as decided, or the revision of the catalog pinned in it (19); whether an assessment that finds the breach unlikely to result in a risk (`notify-authority` is `false`) should switch the deadline `gdpr-art33` off,
 as Art. 33(1) says the notification is not due then (21; the rules of AUN-IR-2 do not know it); whether the server should
-refuse an awareness outside the year of the repository (24) or let an incident move between the repositories; whether a generated report
+refuse an awareness outside the year of the incident (24) or let an incident move between the repositories; whether the year
+before today should be offered for a new incident and listed beside the year of today (51); whether a generated report
 should be rendered by section or the limit of the render request raised for it (25; its language is decided: the content
 language recorded with the incident, AUN-IR-1); and
 the two statements of <<_incident_sources>> that the tool of this change could not check against EUR-Lex (GDPR Art. 33,
@@ -8465,8 +8777,9 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   history of their category. The page `at` selects the commit whose diff is shown; an old configuration is not read as a whole,
   because the use case wants the difference to the one before.
 
-. *The switches and the repository entries are the same value.* `categories` (id, `exclude-kinds` and `off` per category, a
-  module's or a document category) and `repositories` are saved with the rest. A category that is switched off stays in the
+. *The switches and the repository entries are the same value.* `categories` (`id` and `off` per category, a module's or a
+  document category, and `exclude-kinds` per document category only; a module's document types are switched in its module
+  file) and `repositories` are saved with the rest. A category that is switched off stays in the
   saved value, marked `"off": true`, so that the file stays complete (AUN-CONF-5); a category left out of the value is no switch,
   and the save is refused as a violation of the category switch (AUN-CONF-1). The saved list therefore holds every category that exists, and the bound
   `maxItems` of `categories` in the schema of the form is generated as that number, never below 100 (100 for an installation with

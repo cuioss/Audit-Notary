@@ -23,8 +23,9 @@ categories come from two places: the *modules*, whose category definitions are i
 (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008],
 xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]). The configuration says which categories, and which of their
 document types, are switched on. A category administrator creates and changes document categories in an editor in the
-web app; until the editor is built they are pushed there by hand, as the interim of
-xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] describes.
+web app; besides the editor, a configuration administrator may push signed commits under the configuration's path
+(xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+Two Writers]; xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 
 [#principles]
 == Principles
@@ -151,9 +152,11 @@ Flow::
        │                       of the configuration area, saved
        │                       as a signed commit (UC-OPS-6)
        ▼
-  [U] category.enable          a configuration administrator removes
-       │                       off: true from its entry in categories
-       │                       of audit-notary.yaml (UC-KND-5)
+  [U] category.enable          a configuration administrator switches
+       │                       it on in the overview /settings/content,
+       │                       which removes off: true from its entry
+       │                       in categories of audit-notary.yaml
+       │                       (UC-KND-5)
        ▼
   [S] configuration.apply      every category of the list, module or
        │                       document category, validated with its
@@ -367,12 +370,16 @@ Flow::
 +
 [source,text]
 ----
-  [U] categories.edit          the list categories in audit-notary.yaml:
-       │                       per category its id, off: true for one
-       │                       switched off, and for a document
-       │                       category the document types to leave
-       │                       out (exclude-kinds); a module's parts
-       │                       in its module file
+  [U] content.open             the overview /settings/content: one row
+       │                       per module and document category, with
+       │                       its state and its switch
+       ▼
+  [U] content.switch           a module or a document category switched
+       │                       on or off in its row; the document types
+       │                       of a document category switched in its
+       │                       view /settings/content/<category>, which
+       │                       write exclude-kinds; a module's parts in
+       │                       its view /settings/content/<module>
        ▼
   ↳ UC-OPS-6                   validated, saved, applied
        ├── unknown or missing category, unknown document type
@@ -394,14 +401,33 @@ Variations::
 * *Requires*: SAMM's `assessment` requires `scope`, so `scope` cannot be left out while assessments are on; a category
   declares this in its `category.yaml`.
 * *Deadlines and reminders* of a switched-off document type are no longer computed or shown.
+* *The category's definition*: the view of a document category links the editor of its definition
+  (`/categories/<category>/edit`, <<UC-KND-3>>); its definition files are changed there, not in the view, with one
+  exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
+* *A category administrator* opens the view of a document category as well and may change its display descriptor
+  there; the switches of the category and of its document types are read-only for that right. The view shows the history
+  and the differences of its `category.yaml` and of the entries of its switches, and no other part of the configuration
+  (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]).
+* *A head of `main` that is not applied*: before a save the view says that the change starts from the applied
+  configuration and leaves out what the head holds (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]). A head that moves to
+  a commit that is not applied while the view is open overtakes the save, so that the view is read again and says so
+  first. A category administrator (`administer-categories` alone) cannot save while the head is not applied, because
+  that save replaces the head with the applied configuration, which lies outside `categories/`; the save is refused and
+  a configuration administrator recovers the head
+  (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 Outcome:: exactly the configured categories and document types are in use; nothing was deleted.
 Open points:: none of its own; the switch is a change of the configuration (<<open-points>>, point 7).
 Changes:: <<change-conf-1>>, <<change-category-yaml>>.
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`categories`, the list of enabled
-categories, boot validation); the document-type switch: none yet.
-Design:: the configuration editor (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
-Built: `CategoryOverview` and the repository rows of the configuration editor at `/settings/configuration`. Mock:
-`config-admin`.
+categories, boot validation), xref:../specification/web-app.adoc#AUN-WEB-13[AUN-WEB-13] (the overview and the
+view of a content element); the document-type switch: AUN-CONF-1 (`exclude-kinds` of a document category's entry
+of `categories`) and xref:../specification/configuration.adoc#_module_files[Configuration, Module Files] (the state of
+a module's document-type part).
+Design:: the administration views
+(xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views]),
+saved as the configuration is (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
+Built today: `CategoryOverview` and the category rows of the configuration editor at
+`/settings/configuration`, which the views replace. Mock: `config-admin`.
 
 [#open-points]
 == Open Points

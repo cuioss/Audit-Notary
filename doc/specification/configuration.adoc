@@ -140,18 +140,21 @@ service level (<<AUN-CONF-3>>)
 |no
 |The content language of the installation: the language in which the application shows the reference data it ships,
 first the SAMM model (xref:category-samm.adoc#_language_variants[Category SAMM, Language Variants]), whatever the
-language of a user's interface. A language code, `en` or `de` for now; the proposed default is `en`, the language of
-the official model. Like every other key it is written complete, with no hidden default (ADR-0007): the migration step
-that ADR-0007 decides writes it into a configuration that lacks it (<<_migration>>), and the configuration-format plan
-cut from PLAN-03 builds that migration. While SAMM is switched on, a language in which no pinned model version has a variant is refused
-(<<_validation>>); while it is not, the language is not checked, because an installation that never switched SAMM on
-has no pinned model version. A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
+language of a user's interface. This is the one rule of the key: its value is one of the fixed list `en`, `de`, and
+any other value is refused (<<_validation>>), the same whether SAMM is switched on or off. The list does not depend on
+the pinned model versions: where a pinned SAMM model has no variant in the content language, SAMM shows the official
+original (xref:category-samm.adoc#_language_variants[Category SAMM, Language Variants]), and a missing variant never
+refuses the configuration. The proposed default is `en`, the language of the official model. Like every other key it is
+written complete, with no hidden default (ADR-0007): the migration step that ADR-0007 decides writes it into a
+configuration that lacks it (<<_migration>>), and the configuration-format plan
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1)
+builds that migration. A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
 configuration (<<_frozen_repository>>)
 
 |`categories`
 |no
-|The switch of every content element: one entry `{id, off, exclude-kinds}` per module (`samm`, `threat-models`,
-`incident-reports`, `isms`) and per document category under `categories/`. A module's behaviour comes from its
+|The switch of every content element: one entry `{id, off}` per module (`samm`, `threat-models`,
+`incident-reports`, `isms`) and one entry `{id, off, exclude-kinds}` per document category under `categories/`. A module's behaviour comes from its
 category definition in the Maven module `categories` and the named extension points
 (xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); its document types are module parts, switched in its file
 `modules/<id>.yaml` (<<_module_files>>), so a module's entry carries no `exclude-kinds`. A document category's entry
@@ -263,9 +266,12 @@ rail:
 
 * Each group has an `id`, a `name` in English and German, and `entries`, the ids of content elements of `categories` in
   the order of the rail.
-* The groups `work` and `documents` always exist. A switched-on module that no group lists stands at the end of the first
-  group, a switched-on document category that no group lists at the end of `documents`, and the application's next write
-  lists it there; leaving an entry out of `rail` does not switch it off.
+* The groups `work` and `documents` always exist.
+* This is the one rule of `rail.groups[].entries`: an entry that no group lists is not off, it falls to its default
+  place, and the application's next write lists it there again. A switched-on module falls to the end of the first group,
+  a switched-on document category to the end of `documents`. Switching off is the entry in `categories` alone; leaving
+  an entry out of `rail` does not switch it off, and the rule of <<AUN-CONF-5>> for a list without an off marker does
+  not govern `rail`.
 * The fixed lenses keep their places and are not listed: *Due* heads the first group, *Catalogs* and *Reports* form the
   last group, *Settings* stands at the rail's foot.
 * A group without a switched-on entry and without a fixed lens is not drawn: the group of *Due* and the group of
@@ -374,17 +380,27 @@ two entries of one repository whose paths are equal or one inside the other, an 
 `persons`, a `configuration` entry whose path differs from `audit-notary.configuration.path`, and a `catalogs` entry with a `from` date or as a
 list; a `rights` entry naming an unknown element,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
-`administer-configuration` in `rights`, while SAMM is switched on a `content-language` in which no pinned model version
-has a variant (the violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
+`administer-configuration` in `rights`, a `content-language` that is not one of `en`, `de`, whether SAMM is switched on
+or off (the violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
 `application-version` that is missing or no version, an unknown key, a scalar setting missing from a configuration the
 application wrote completely (the violation names the key), a `${` in a string value, an `mcp.canonical-uri` that is
 not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer than `web.session.max-lifetime`, and a
 `web.information-text` that names no file under `texts/`. For the modules, the document categories and the rail
 (xref:../concepts/configurable-content.adoc[Configurable Content]): an entry of `categories` or a file under `modules/`
-naming a module the release does not know; a module file whose `module` differs from its file name; a setting or a part
-its module does not declare; a part its module declares, or an entry of a module catalog that the release offers, that
-the module file does not list (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>); a part that is `off` while a part of the same module that relies on it is `used` or
-`shown`; an `exclude-kinds` on a module's entry; an icon name outside the closed icon set, in a module file, a
+naming a module the release does not know; a module of the release or a document category under `categories/` that has
+no entry in `categories` (the violation names it, <<AUN-CONF-1>>); a module switched on in `categories` whose file
+`modules/<id>.yaml` is missing; a module file whose `module` differs from its file name; a setting or a part its module
+does not declare; a part its module declares, an entry of a module catalog that the release offers, or a business
+function or security practice of a pinned SAMM model version, that the module file does not list in `parts`, `catalogs`
+or the setting `tailoring` (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>;
+xref:../concepts/configurable-content.adoc#_removing_an_entry_and_migrating_the_file[Configurable Content, Removing an
+Entry and Migrating the File]); a part that is `off` while a part of the same module that relies on it is `used` or
+`shown`; an `exclude-kinds` on a module's entry; a category definition whose `messages_*.properties` still carries the
+key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the place of the display descriptor that
+replaces it, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
+Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
+translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
+Rule]); an icon name outside the closed icon set, in a module file, a
 `category.yaml` or a `kinds.yaml`; a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
 match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
@@ -393,8 +409,10 @@ name in both languages. A part that relies on a part of another module is not re
 it is not offered, and a part that creates entries of that other part is not offered while it is `shown` either. Against the service-level settings: with the login provider
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
-The rule on `content-language` is not built yet: the validation of a configuration reads no model variant and no
-`content-language`, and it is the place that will run this rule.
+The rule on `content-language` is not built yet: the validation of a configuration reads no `content-language`. The
+configuration-format plan builds it, with the migration that writes the key
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1,
+_The configuration format_).
 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
@@ -754,7 +772,8 @@ library reports the offending commit is its answer to R6; if it differs, this se
   lists the file has is stated by its shape
   (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
   entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`
-  is no longer served (<<AUN-CONF-2>>). A scalar setting cannot be removed, and an unknown key is refused
+  is no longer served (<<AUN-CONF-2>>). This rule does not govern the entries of `rail`: an entry left out of a group
+  falls to its default place and the next write lists it again (<<_the_rail>>). A scalar setting cannot be removed, and an unknown key is refused
   (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
 * Every save must set `application-version` to the running application's version, and must carry `snapshot-defaults`
@@ -783,11 +802,34 @@ library reports the offending commit is its answer to R6; if it differs, this se
   `categories` entry of the new category with `off: true`, its `placement` entry with the default path, and the
   addition of the new document type to `exclude-kinds`. `administer-categories` can therefore never switch a category
   on, move data or change any other entry of the file.
-* A save that is overtaken by another change of the configuration area must be refused, not merged, and offered again
-  on the new state. A save while the repository is frozen is refused (<<_frozen_repository>>).
+* A save that is overtaken by another change must be refused, not merged, and offered again on the new state. For the
+  editor of the configuration page, which writes `audit-notary.yaml` as a whole, the file and the area are the same. A
+  view of a content element writes its own files, and its save is overtaken when one of those files has changed since the
+  commit the view read
+  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of
+  the Content Elements]). The activation of a document category above is the one exception: it is overtaken by a change of
+  the category's own files only, and a change of `audit-notary.yaml` by someone else does not overtake it
+  (xref:rest-api.adoc#_category_activation[REST API Register, The Activation]). Every save, whichever file it writes, validates the whole resulting configuration, which is a
+  requirement of its own. A save while the repository is frozen is refused (<<_frozen_repository>>).
+* A save of a view of a content element must also be refused as overtaken when the head of `main` is now a commit other
+  than the one the view read and its status is not applied, even if no file of the view changed since the commit the view
+  read: the view warned of the head it read, not of this one. A retry against the head the view read, which stays
+  unapplied, is not refused by this rule. The same holds for every other head when the head the view read was not applied itself: the
+  view then shows the value of an older applied commit, which may differ from the applied head now. A head that moved
+  with the status applied and changed no file of the view does not overtake the save only when the head the view read
+  was applied. The save also carries the status of the head the view read. When that commit was rejected or skipped, the
+  save must be refused as overtaken once its status is no longer the one the view read, also when the head is still that
+  commit: after a restart on the application's own version it is applied, so the value of the view is no longer the
+  content in force. An applied commit that another applied commit replaced as the head has become superseded, which is
+  the normal course and does not refuse the save by itself. A save of a view by a caller who holds `administer-categories` and not `administer-configuration` must be
+  refused while the head is not applied, because it replaces the head with a commit of the applied configuration, which
+  is a change outside `categories/`; a configuration administrator recovers the head
+  (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
-  the history.
+  the history. The view of a content element says the same before its save, for a head that is rejected or was written
+  by a newer version; its read carries the head of `main` with its status for that purpose
+  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of the Content Elements]).
 
 The editor is part of the web app (xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]).
 

@@ -1762,6 +1762,19 @@ class ProfilesTest {
             return node;
         }
 
+        /** The scoped history without a commit: the element and its files first, as the register shows it. */
+        private JsonNode noCommitsOfElement(String element, String... files) {
+            var node = MAPPER.createObjectNode();
+            node.put("element", element);
+            var names = node.putArray("files");
+            for (var file : files) {
+                names.add(file);
+            }
+            node.putArray("commits");
+            node.put("truncated", false);
+            return node;
+        }
+
         private void assertGet(MockClient client, String path, int status, JsonNode body) {
             var response = client.get(path);
             assertAll(path, () -> assertEquals(status, response.statusCode()), () -> assertEquals(body, json(response)));
@@ -1886,12 +1899,37 @@ class ProfilesTest {
                         () -> assertGet(client, ADMIN + "categories/isms", 200, file("admin-category-isms.json")),
                         () -> assertGet(client, ADMIN + "categories/nope", 404, "NOT_FOUND"),
                         () -> assertGet(client, ADMIN + "configuration", 200, file("admin-configuration.json")),
+                        () -> assertEquals(404, client.change("POST", ADMIN + "categories", "{}").statusCode()),
+                        () -> assertEquals(404, client.change("PUT", ADMIN + "categories/test-note/draft", "{}").statusCode()));
+                var saved = client.change("PUT", ADMIN + "configuration", "{}");
+                assertEquals(200, saved.statusCode());
+                assertEquals("f2a5c88", json(saved).path("commit").asText());
+                assertEquals("SAVED", json(saved).path("outcome").asText());
+            }
+        }
+
+        @Test
+        @DisplayName("config-admin reads the history of the configuration, the diffs of its commits and the scope of one element")
+        void shouldReadTheHistoryAndTheDiffsOfTheConfiguration() {
+            try (var client = MockClient.start("config-admin").login()) {
+                assertAll(
                         () -> assertGet(client, ADMIN + "configuration/history", 200, file("admin-configuration-history.json")),
                         () -> assertGet(client, ADMIN + "configuration/diff", 422, "VALIDATION"),
                         () -> assertGet(client, ADMIN + "configuration/diff?to=zzz", 422, "VALIDATION"),
                         () -> assertGet(client, ADMIN + "configuration/diff?to=0000000", 404, "NOT_FOUND"),
-                        () -> assertEquals(404, client.change("POST", ADMIN + "categories", "{}").statusCode()),
-                        () -> assertEquals(404, client.change("PUT", ADMIN + "categories/test-note/draft", "{}").statusCode()));
+                        // the history and the diff of a view: the scope of one element (rest-api.adoc, The History of a View)
+                        () -> assertGet(client, ADMIN + "configuration/history?element=samm", 200, file("admin-configuration-history-element-samm.json")),
+                        () -> assertGet(client, ADMIN + "configuration/history?element=test-note", 200,
+                                file("admin-configuration-history-element-test-note.json")),
+                        () -> assertGet(client, ADMIN + "configuration/history?element=nope", 404, "NOT_FOUND"),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=e4a1b73&element=samm", 200, file("admin-configuration-diff-e4a1b73-samm.json")),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=0b9d2e4&element=samm", 200, file("admin-configuration-diff-0b9d2e4-samm.json")),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=a5d03e8&element=test-note", 200,
+                                file("admin-configuration-diff-a5d03e8-test-note.json")),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=c91e6d2&element=test-note", 200,
+                                file("admin-configuration-diff-c91e6d2-test-note.json")),
+                        // d41c7a9 changes no member of the scope of samm: it is no commit of that history
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=d41c7a9&element=samm", 404, "NOT_FOUND"));
                 for (String commit : ConfigurationAdminTest.COMMITS) {
                     assertGet(client, ADMIN + "configuration/diff?to=" + commit, 200, file("admin-configuration-diff-" + commit + ".json"));
                 }
@@ -1899,10 +1937,6 @@ class ProfilesTest {
                 assertEquals("/to", missing.path("errors").get(0).path("pointer").asText());
                 assertEquals("REQUIRED", missing.path("errors").get(0).path("code").asText());
                 assertEquals("FORMAT", json(client.get(ADMIN + "configuration/diff?to=zzz")).path("errors").get(0).path("code").asText());
-                var saved = client.change("PUT", ADMIN + "configuration", "{}");
-                assertEquals(200, saved.statusCode());
-                assertEquals("f2a5c88", json(saved).path("commit").asText());
-                assertEquals("SAVED", json(saved).path("outcome").asText());
             }
         }
 
@@ -1920,6 +1954,9 @@ class ProfilesTest {
                         () -> assertGet(client, ADMIN + "categories", 200, file("admin-categories-delivered.json")),
                         () -> assertGet(client, ADMIN + "configuration", 200, file("admin-configuration-empty.json")),
                         () -> assertGet(client, ADMIN + "configuration/history", 200, noCommits()),
+                        // a view of an installation without a configuration has a scope and no commit in it
+                        () -> assertGet(client, ADMIN + "configuration/history?element=samm", 200, noCommitsOfElement("samm", "modules/samm.yaml")),
+                        () -> assertGet(client, ADMIN + "configuration/diff?to=1a2b3c4&element=samm", 404, "NOT_FOUND"),
                         () -> assertGet(client, ADMIN + "configuration/diff?to=1a2b3c4", 404, "NOT_FOUND"),
                         () -> assertGet(client, ADMIN + "configuration/diff", 404, "NOT_FOUND"));
                 // the first save needs the step-up of the default configuration: the first answer asks for it

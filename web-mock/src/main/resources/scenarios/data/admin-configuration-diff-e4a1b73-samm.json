@@ -1,0 +1,16 @@
+{
+  "from": "0b9d2e4",
+  "to": "e4a1b73",
+  "sections": [
+    {
+      "part": "modules/samm.yaml",
+      "changes": [
+        {
+          "pointer": "/parts/6/state",
+          "before": "used",
+          "after": "shown"
+        }
+      ]
+    }
+  ]
+}

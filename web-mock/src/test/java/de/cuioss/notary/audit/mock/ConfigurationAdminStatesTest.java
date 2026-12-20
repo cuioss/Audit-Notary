@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static de.cuioss.notary.audit.mock.CategoryAdminStatesTest.answer;
@@ -219,6 +220,29 @@ class ConfigurationAdminStatesTest {
                         () -> assertTrue(CategoryAdminTest.KINDS.get("samm").stream()
                                 .anyMatch(k -> "assessment".equals(k.getFirst()) && "scope".equals(k.get(2)))),
                         () -> assertTrue(list(switches).stream().allMatch(e -> resolves(faulty, e.path("pointer").asText()))));
+            }
+        }
+
+        @Test
+        @DisplayName("content-view-head-moved answers OVERTAKEN for the save of a view when the head moved to a rejected commit, whatever the files")
+        void shouldRefuseTheSaveOfAViewForAHeadItDidNotShow() {
+            try (var client = start("config-admin")) {
+                goTo(client, "content-view-head-moved");
+                var refused = client.change("PUT", CONFIG + "/content/test-note", "{\"base\":\"d41c7a9\",\"value\":{}}");
+                var head = json(refused).path("head");
+                var row = list(data("admin-configuration-history-rejected.json").path("commits")).stream()
+                        .filter(commit -> "9f3c2b8".equals(commit.path("commit").asText())).findFirst().orElseThrow();
+                assertAll(
+                        () -> assertEquals(409, refused.statusCode()),
+                        () -> assertEquals("OVERTAKEN", json(refused).path("outcome").asText()),
+                        () -> assertEquals(HEAD, json(refused).path("base").asText(), "base is the commit the view read"),
+                        () -> assertEquals("9f3c2b8", head.path("commit").asText()),
+                        () -> assertEquals("REJECTED", head.path("status").asText(), "the head is not applied"),
+                        () -> assertEquals(row.path("at").asText(), head.path("at").asText()),
+                        () -> assertEquals("REJECTED", row.path("status").asText(), "the history of the mock holds the same commit as rejected"),
+                        () -> assertEquals(Set.of("commit", "at", "by", "applicationVersion", "status"), Set.copyOf(IsmsTest.fieldNames(head)),
+                                "the head of the answer has the members of the register"),
+                        () -> assertEquals("content-view-head-moved", stateOf(client), "the state does not change"));
             }
         }
 

@@ -98,7 +98,8 @@ deadline inputs into the parts (`/triage/aware-at`) in one step.
 . *Machine-readable*: categories, times and root causes are fields, ready for evaluations across incidents; in
   Confluence they are free text.
 . *Links*: an incident leads to risks in the ISMS register and records its measures by issue id.
-. *Data protection and confidentiality*: a repository per year with a retention period (`isms-incidents-2026`),
+. *Data protection and confidentiality*: a repository with a retention period, which an installation that wants yearly
+  deletion places by year (`isms-incidents-2026`),
   no personal details in the report (they stay in the ticket system), read access for a small circle
   (xref:data-protection-and-repository-layout.adoc[Data Protection and Repository Layout]).
 
@@ -275,7 +276,7 @@ specification follows the layout of the stages as parts, which moves AUN-IR-1 to
 a right of its own for completing a stage (11); a deadline sent late as `MISSED` (15); the clock stopping at the release and a release
 refused while a deadline is open (16); the Due list of the deadlines and of an incident in review (17); a corrected report as the next
 version of the same incident (18); the protection needs recorded at the release or the catalog revision pinned (19); switching `gdpr-art33` off for an assessment that finds a risk unlikely,
-which Art. 33(1) says (21); an awareness outside the year of the repository (24); the render
+which Art. 33(1) says (21); an awareness outside the year of the incident (24); the year before today for a new incident (51); the render
 limit of a generated report, whose language is decided (25, <<_the_language_of_the_report>>); and the two statements of the sources section that were not checked against EUR-Lex
 (GDPR Art. 33, NIS2 Art. 23(4)), which the owner should verify before the rules are called `SPECIFIED`.
 
@@ -298,16 +299,17 @@ of the Due item (44); a first save of a part without a blob that sends no `blob`
 the server does (39); the inner mandatory fields of an optional section marked only once it is started (40).
 
 Decided provisionally with the lens *Incidents*, part B (the release and the form of a new incident), recorded in
-xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions], points 46 to 50; the owner may change each one:
+xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions], points 46 to 51; the owner may change each one:
 
 . The release lists the deadlines that are still a duty before the person confirms and does not refuse for them; after the release
   the clock has stopped and the list says so.
 . The release shows the diff by stage, then by field, with the sign-off of a stage as a row (the person, not the pseudonym); an
   open stage is not forecast, the server's `STAGES_OPEN` names the stages as links to their tabs.
-. A new incident is a title and, if known, the time of the awareness, made in the current year; the create can ask for step-up like
-  every request that can ask.
+. A new incident is a title and, if known, the time of the awareness, made in the current year or in the year before it, the
+  latter for example for an awareness of the last day of the year, which is learned of and reported in the first days of the next
+  one (51); the first save needs no time of awareness, and the create can ask for step-up like every request that can ask.
 
-Register: points 46 to 50 (part B). For the owner: a release refused while a deadline is open (46); the stopped clock told after the
+Register: points 46 to 51 (part B). For the owner: a release refused while a deadline is open (46); the stopped clock told after the
 release when no deadline was still a duty (46); whether a create may ask for step-up at all (48): under a multi-factor step-up the
 redirect loses the title and the time typed so far, because an incident that does not exist has no draft (31); decided provisionally to
 leave it, and the same question is asked for a new risk (ISMS, 89).

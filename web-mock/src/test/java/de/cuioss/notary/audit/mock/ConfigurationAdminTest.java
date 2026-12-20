@@ -73,14 +73,20 @@ class ConfigurationAdminTest {
         }
     }
 
-    /** The schema of a read: the file with the two enumerations of {@code categories} replaced by the ids that exist. */
+    /**
+     * The schema of a read: the file with the three enumerations replaced by the ids that exist, the two of
+     * {@code categories} and the one of {@code rail.groups[].entries}.
+     */
     static JsonNode withEnumerations(JsonNode placeholder, List<String> categories) {
         var schema = placeholder.deepCopy();
         var item = schema.path("properties").path("categories").path("items").path("properties");
         var categoryIds = (ObjectNode) item.path("id");
         var kindIds = (ObjectNode) item.path("exclude-kinds").path("items");
+        var railEntries = (ObjectNode) schema.path("properties").path("rail").path("properties").path("groups").path("items")
+                .path("properties").path("entries").path("items");
         categoryIds.set("enum", array(categories));
         kindIds.set("enum", array(categories.stream().flatMap(id -> KINDS.get(id).stream().map(kind -> kind.getFirst())).toList()));
+        railEntries.set("enum", array(categories));
         return schema;
     }
 
@@ -303,8 +309,8 @@ class ConfigurationAdminTest {
             assertAll(
                     () -> assertEquals(registerSchema(), schema),
                     () -> assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText()),
-                    () -> assertEquals(List.of("repositories", "rights", "categories", "step-up", "save", "drafts", "fetch", "anchor", "mcp", "web",
-                            "directory", "content-language"), fieldNames(schema.path("properties"))),
+                    () -> assertEquals(List.of("repositories", "rights", "categories", "rail", "step-up", "save", "drafts", "fetch", "anchor", "mcp",
+                            "web", "directory", "content-language"), fieldNames(schema.path("properties"))),
                     () -> assertEquals(SammModelVariantsTest.modelLanguages(), Set.copyOf(list(schema.path("properties")
                                     .path("content-language").path("enum")).stream().map(JsonNode::asText).toList()),
                             "only the languages that have a variant of the SAMM model"),
@@ -312,7 +318,9 @@ class ConfigurationAdminTest {
                     () -> assertEquals("<category ids>", schema.path("properties").path("categories").path("items").path("properties")
                             .path("id").path("enum").get(0).asText()),
                     () -> assertEquals("<document type ids>", schema.path("properties").path("categories").path("items").path("properties")
-                            .path("exclude-kinds").path("items").path("enum").get(0).asText()));
+                            .path("exclude-kinds").path("items").path("enum").get(0).asText()),
+                    () -> assertEquals("<category ids>", schema.path("properties").path("rail").path("properties").path("groups")
+                            .path("items").path("properties").path("entries").path("items").path("enum").get(0).asText()));
         }
 
         @Test
@@ -325,8 +333,9 @@ class ConfigurationAdminTest {
                 assertEquals(expected, schema, file);
                 var differing = new ArrayList<String>();
                 collectDifferences(placeholder, schema, "", differing);
-                assertEquals(List.of("/properties/categories/items/properties/id/enum", "/properties/categories/items/properties/exclude-kinds/items/enum"),
-                        differing, file + ": the two enumerations are the only difference");
+                assertEquals(List.of("/properties/categories/items/properties/id/enum", "/properties/categories/items/properties/exclude-kinds/items/enum",
+                                "/properties/rail/properties/groups/items/properties/entries/items/enum"),
+                        differing, file + ": the three enumerations are the only difference");
             }
         }
 
@@ -341,8 +350,11 @@ class ConfigurationAdminTest {
                 var ids = rows.stream().map(row -> row.path("id").asText()).toList();
                 var kinds = rows.stream().flatMap(row -> list(row.path("kinds")).stream()).map(kind -> kind.path("id").asText()).toList();
                 var item = data(pair.getFirst()).path("schema").path("properties").path("categories").path("items").path("properties");
+                var railEntries = data(pair.getFirst()).path("schema").path("properties").path("rail").path("properties").path("groups")
+                        .path("items").path("properties").path("entries").path("items");
                 assertAll(pair.toString(),
                         () -> assertEquals(ids, list(item.path("id").path("enum")).stream().map(JsonNode::asText).toList()),
+                        () -> assertEquals(ids, list(railEntries.path("enum")).stream().map(JsonNode::asText).toList()),
                         () -> assertEquals(kinds, list(item.path("exclude-kinds").path("items").path("enum")).stream().map(JsonNode::asText).toList()));
             }
         }
@@ -513,6 +525,45 @@ class ConfigurationAdminTest {
         }
 
         @Test
+        @DisplayName("of a view lists the commits that change its scope, each with the number of changes of its scoped diff and the first one an addition")
+        void shouldListTheCommitsOfAView() {
+            var chain = list(data("admin-configuration-history.json").path("commits"));
+            for (var element : List.of("samm", "test-note")) {
+                var history = data("admin-configuration-history-element-" + element + ".json");
+                var rows = list(history.path("commits"));
+                var files = list(history.path("files")).stream().map(JsonNode::asText).toList();
+                assertAll(element,
+                        () -> assertEquals(element, history.path("element").asText()),
+                        () -> assertFalse(history.path("truncated").asBoolean()),
+                        () -> assertFalse(rows.isEmpty()));
+                for (int i = 0; i < rows.size(); i++) {
+                    var row = rows.get(i);
+                    var commit = row.path("commit").asText();
+                    var diff = data("admin-configuration-diff-" + commit + "-" + element + ".json");
+                    // the commits of the six keep their author and time; the others are the commits of the view's own files
+                    var inChain = chain.stream().filter(each -> commit.equals(each.path("commit").asText())).findFirst();
+                    inChain.ifPresent(each -> assertEquals(each.path("by"), row.path("by"), commit));
+                    inChain.ifPresent(each -> assertEquals(each.path("at"), row.path("at"), commit));
+                    var older = i + 1 < rows.size() ? rows.get(i + 1).path("commit").asText() : null;
+                    assertAll(element + " " + commit,
+                            () -> assertEquals(changeCount(diff), row.path("changes").asInt(), "changes is the number of changes of the scoped diff"),
+                            () -> assertEquals(commit, diff.path("to").asText()),
+                            () -> assertEquals(older, diff.path("from").isNull() ? null : diff.path("from").asText(),
+                                    "from is the commit before in the history of the scope, null for the first"),
+                            () -> assertFalse(row.path("head").asBoolean()),
+                            () -> assertTrue(list(diff.path("sections")).stream().allMatch(section -> files.contains(section.path("part").asText())),
+                                    "every section is a file of the scope"));
+                }
+                // the first commit of a scope creates its members: every change of it is an addition
+                var first = data("admin-configuration-diff-" + rows.getLast().path("commit").asText() + "-" + element + ".json");
+                assertTrue(first.path("from").isNull());
+                for (var section : first.path("sections")) {
+                    assertTrue(list(section.path("changes")).stream().allMatch(change -> change.path("before").isNull()), element);
+                }
+            }
+        }
+
+        @Test
         @DisplayName("has a diff per commit whose from is the parent and that gives the value of the commit when applied to the parent")
         void shouldChainTheDiffs() {
             JsonNode parent = MockClient.MAPPER.createObjectNode();
@@ -565,6 +616,46 @@ class ConfigurationAdminTest {
             }
         }
         throw new AssertionError("no status in " + profile);
+    }
+
+    @Nested
+    @DisplayName("the save of a view")
+    class TheSaveOfAView {
+
+        /** The paragraph of the register that states the rules of the head for the save of a view. */
+        private String rules() {
+            try {
+                String text = Files.readString(REGISTER);
+                int start = text.indexOf("[#_the_head_of_main_for_a_view]");
+                assertTrue(start > 0, "the register has no [#_the_head_of_main_for_a_view]");
+                return text.substring(start, text.indexOf("=== The Empty Installation", start));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        @Test
+        @DisplayName("is refused as overtaken for a head that is not applied, also with no file changed, and for any other head when base was not applied; an applied head that touched no file passes only when base was applied")
+        void shouldStateTheRuleOfTheOvertakenHead() {
+            var rules = rules();
+            assertAll(
+                    () -> assertTrue(rules.contains("The head now is not `base` and its `status` is not `APPLIED`"), "the refusal is by the status of the head"),
+                    () -> assertTrue(rules.contains("also when no file of the save changed after `base`"), "no file need have changed"),
+                    () -> assertTrue(rules.contains("The same holds for every head that is not `base` when `base` itself was not applied"),
+                            "a base that was not applied makes every other head an overtaking one"),
+                    () -> assertTrue(rules.contains("and changed no file of the save does not refuse the save when `base` was applied itself"),
+                            "an applied head that touched no file of the save does not overtake it, but only when base was applied"));
+        }
+
+        @Test
+        @DisplayName("is refused with 403 FORBIDDEN and the reason HEAD_NOT_APPLIED for administer-categories alone while the head is not applied")
+        void shouldStateTheRuleOfTheCategoryAdministrator() {
+            var rules = rules();
+            assertAll(
+                    () -> assertTrue(rules.contains("`administer-categories` and not `administer-configuration`"), "the rule names the caller"),
+                    () -> assertTrue(rules.contains("`403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`"), "the answer is named"),
+                    () -> assertTrue(rules.contains("who saves as before"), "a configuration administrator is not refused"));
+        }
     }
 
     @Nested

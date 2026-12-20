@@ -1,0 +1,37 @@
+{
+  "from": null,
+  "to": "c91e6d2",
+  "sections": [
+    {
+      "part": "categories/test-note/category.yaml",
+      "changes": [
+        {
+          "pointer": "/id",
+          "before": null,
+          "after": "test-note"
+        },
+        {
+          "pointer": "/display",
+          "before": null,
+          "after": {
+            "name": {
+              "en": "Test note"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "part": "audit-notary.yaml",
+      "changes": [
+        {
+          "pointer": "/categories/4",
+          "before": null,
+          "after": {
+            "id": "test-note"
+          }
+        }
+      ]
+    }
+  ]
+}

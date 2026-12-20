@@ -213,10 +213,13 @@ The owner settled how a change of the tailoring reaches the assessments (decisio
   left out counts 0 in either, and show a notice that names the security practices whose tailoring differs. They do not
   refuse; only assessments of different model versions are refused (`MODEL_VERSIONS_DIFFER`).
 
+[#_the_tailoring_in_samms_configuration_view]
 === The Tailoring in SAMM's Configuration View
 
-SAMM's configuration view has a tailoring section (decision (n)); PLAN-17 draws it, since the views are its own
-(decision (r)). Stated in words, the section holds:
+SAMM's configuration view has a tailoring section (decision (n)); the view is drawn with the other administration views
+(decision (r);
+xref:configurable-content.adoc#_samms_configuration_view[Configurable Content, SAMM's View]). Stated in words, the
+section holds:
 
 * the five business functions in the model's order, each with its three security practices, and a switch for each of
   them; switching off a business function leaves out its security practices with it;
@@ -253,7 +256,8 @@ per pull request:
 . *The mock and the requests*: the tailoring in the mock's configuration data, the requests that read and save it, and
   the maximum achievable and the notice in the score responses.
 
-. *The settings editor*: the tailoring section of SAMM's configuration view, as PLAN-17 draws it.
+. *The settings editor*: the tailoring section of SAMM's configuration view, as
+  xref:configurable-content.adoc#_samms_configuration_view[Configurable Content, SAMM's View] draws it.
 
 . *The assessment form*: only the security practices in use are asked; an open assessment follows a change.
 

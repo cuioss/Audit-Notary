@@ -165,6 +165,10 @@ of a category, with the allowed query `file`) and `/categories/<category>/activa
 `edit` and `activate` are reserved as a document id. The list of the definitions and the creation of a category are acts of the
 lens *Documents*, not addresses.
 
+Provisionally (decided with the administration views, <<AUN-WEB-13>>): the lens *Settings* gains `/settings/content` (the
+overview of the content elements) and `/settings/content/<element>` (the configuration view of one content element, `<element>`
+its id); `content` is reserved as a section of the settings.
+
 Three more addresses are shown without the shell: `/login` (local users), `/signed-out` and `/login-problem`
 (provisional, xref:rest-api.adoc#_addresses_outside_the_shell[REST API Register, Addresses Outside the Shell]). They are
 in `canonical-addresses.json` as `outsideShell`, so the web app routes them and the check of a login's `return` refuses
@@ -889,3 +893,45 @@ empty list.
 |The rows of xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] for the
 catalogs and the person tags, and the tag filter of the document lists and of the search.
 |===
+
+[#AUN-WEB-13]
+== AUN-WEB-13: Administration Views of the Content Elements
+
+* The lens *Settings* must offer an overview of the content elements at `/settings/content`: one row per module of the
+  module registry and per document category of `categories`, each with its display descriptor, its kind, its state in
+  words, its switch and a link to its configuration view; the groups and the order of the rail must be edited there.
+
+* Every content element must have one configuration view at `/settings/content/<element>`. A module's view must hold
+  its display descriptor, its module parts, its module settings and its module catalogs, and must be the only place in
+  the web app where they are edited; a document category's view must hold its display descriptor and the switches of
+  the category and of its document types, and must link the editor of its definition (`/categories/<category>/edit`).
+
+* Every view must name the files it writes, show the history and the differences of what it writes
+  (xref:rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]), say before a save that the head of
+  `main` is not the applied configuration when it is not, and save as the
+  configuration page does (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]): the whole resulting configuration validated,
+  one signed commit, step-up when it is enabled, and a save refused and offered again on the new state when a file the
+  view writes has changed since the commit the view read
+  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of
+  the Content Elements]). The overview, a module's view and a document category's view each write their own files, so a
+  change to another file does not overtake the save. A save is overtaken as well when the head of `main` is now a commit
+  that is not applied and is not the head the view read, even if no file of the view changed (a retry against the same
+  head that stays unapplied is not overtaken by this rule), or a different commit than the head the view read when that
+  head was not applied. The save carries the status of the head the view read and, when that head was not applied, is
+  overtaken as well once its status has changed, also while the head is still the commit the view read; an applied head
+  that has become superseded by another applied commit does not overtake the save by itself. A save of a document category's view by a
+  caller with `administer-categories` alone must be refused while the head is not applied
+  (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
+
+* The overview, its switches and every module's view must open only for `administer-configuration`. A document
+  category's view must open for `administer-categories` as well; with that right alone its display descriptor is
+  editable and the switches of the category and of its document types are read-only, and it shows the history and the
+  differences of its own files and of the entries of its switches in `audit-notary.yaml`, and nothing else of that file.
+  A view must show only the content elements the user holds the right for, and grants no right of its own.
+
+* `/settings/configuration` must no longer hold the switches of the content elements or the rail; it keeps the
+  installation's own settings and the history of the whole configuration, and links the overview where the switches
+  stood.
+
+The design, the wireframes and the reasons are in
+xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views].

@@ -73,6 +73,21 @@
         "action": "administer-configuration"
       }
     },
+    "GET /api/v1/admin/configuration/history?element=samm": {
+      "status": 200,
+      "body": {
+        "element": "samm",
+        "files": [
+          "modules/samm.yaml"
+        ],
+        "commits": [],
+        "truncated": false
+      },
+      "requires": {
+        "repository": "configuration",
+        "action": "administer-configuration"
+      }
+    },
     "GET /api/v1/admin/configuration/diff": {
       "status": 404,
       "body": {

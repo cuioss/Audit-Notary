@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- theme-handling: A (theme-neutral); diagram type: block (layout panels).
+     Deviation recorded: this is a UI wireframe. No type standard covers wireframes, so it is drawn
+     with the block conventions of web-app-shell-layout.svg (rounded panels, 1.2 px borders, header and
+     item typography). Dashed 0.6 px boxes are controls; the double vertical rule is the register margin. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700"
+     role="img" aria-labelledby="title desc"
+     font-family="ui-sans-serif, -apple-system, system-ui, 'Segoe UI', sans-serif">
+  <title id="title">The overview of content elements at /settings/content</title>
+  <desc id="desc">A dashboard page of the lens Settings with one sheet titled Content. Its record lists one row per module and per document category: the icon and name with the description under it, the kind (module or document category), the switch with its state in words, and the link Configure to the element's configuration view. Here SAMM, Threat models and ISMS are on, Incident reports is off, and the document category Supplier assessments is on. Below the rows the section Rail: groups and order lists the group Work with SAMM, Threat models and ISMS and the group Documents with Supplier assessments, each entry with acts to move it up or down, and the act Add group; the fixed lenses keep their places. The register margin holds the status with the one act Save for everyone, the file the view writes, audit-notary.yaml, the note that administrators may also edit the file in Git, and the history of the configuration with the link Show differences. The rail beside the page shows only the switched-on elements, in the order of the groups.</desc>
+
+  <defs>
+    <style>
+      .stroke     { stroke: #6e7681; stroke-width: 1.2; fill: none; }
+      .thin       { stroke: #6e7681; stroke-width: 0.6; stroke-dasharray: 3 3; fill: none; }
+      .rule       { stroke: #6e7681; stroke-width: 0.6; fill: none; }
+      .knob       { fill: #6e7681; }
+      .hdr        { font-size: 15px; font-weight: 600; fill: #6e7681; }
+      .title      { font-size: 20px; fill: #6e7681; font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; }
+      .head       { font-size: 14px; fill: #6e7681; font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; }
+      .sub        { font-size: 11px; fill: #6e7681; font-style: italic; }
+      .item       { font-size: 12px; fill: #6e7681; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .label      { font-size: 13px; fill: #6e7681; }
+      .label-bold { font-size: 13px; font-weight: 600; fill: #6e7681; }
+      .small      { font-size: 12px; fill: #6e7681; }
+      .small-bold { font-size: 12px; font-weight: 600; fill: #6e7681; }
+      .link       { font-size: 12px; fill: #6e7681; text-decoration: underline; }
+      .caption    { font-size: 11px; fill: #6e7681; text-anchor: middle; font-style: italic; }
+    </style>
+  </defs>
+
+  <!-- window -->
+  <rect class="stroke" x="24" y="24" width="852" height="628" rx="6"/>
+
+  <!-- NavRail: only the switched-on elements, in the order of the groups -->
+  <rect class="stroke" x="40" y="40" width="160" height="596" rx="4"/>
+  <text x="56" y="64" class="hdr">NavRail</text>
+  <text x="56" y="80" class="sub">configured entries</text>
+  <text x="56" y="108" class="label">Due</text>
+  <text x="56" y="124" class="sub">Work</text>
+  <text x="56" y="144" class="label">SAMM</text>
+  <text x="56" y="166" class="label">Threat models</text>
+  <text x="56" y="188" class="label">ISMS</text>
+  <text x="56" y="210" class="sub">Documents</text>
+  <text x="56" y="230" class="label">Supplier assessments</text>
+  <text x="56" y="258" class="label">Catalogs</text>
+  <text x="56" y="280" class="label">Reports</text>
+  <line class="thin" x1="56" y1="298" x2="184" y2="298"/>
+  <text x="56" y="320" class="label-bold">Settings</text>
+
+  <!-- TopBar -->
+  <rect class="stroke" x="216" y="40" width="644" height="56" rx="4"/>
+  <text x="232" y="64" class="hdr">TopBar</text>
+  <text x="232" y="82" class="sub">breadcrumb: Settings › Content</text>
+  <text x="440" y="74" class="item">CommandPalette</text>
+  <text x="712" y="74" class="label">Profile</text>
+  <rect class="stroke" x="772" y="58" width="72" height="24" rx="4"/>
+  <text x="784" y="74" class="label">Sign out</text>
+
+  <!-- main: DashboardPage with one sheet -->
+  <rect class="stroke" x="216" y="112" width="644" height="524" rx="4"/>
+  <text x="232" y="136" class="hdr">DashboardPage</text>
+  <text x="232" y="152" class="sub">/settings/content</text>
+
+  <rect class="stroke" x="232" y="164" width="612" height="456" rx="2"/>
+  <line class="rule" x1="648" y1="176" x2="648" y2="608"/>
+  <line class="rule" x1="652" y1="176" x2="652" y2="608"/>
+
+  <!-- record: the content elements -->
+  <text x="244" y="194" class="title">Content</text>
+  <text x="244" y="212" class="sub">the modules and document categories of this installation</text>
+
+  <text x="244" y="240" class="head">Content elements</text>
+  <line class="rule" x1="244" y1="248" x2="636" y2="248"/>
+  <text x="244" y="266" class="sub">Element</text>
+  <text x="396" y="266" class="sub">Kind</text>
+  <text x="516" y="266" class="sub">Switch</text>
+
+  <!-- row: SAMM -->
+  <rect class="stroke" x="244" y="280" width="10" height="10" rx="2"/>
+  <text x="260" y="290" class="small-bold">SAMM</text>
+  <text x="260" y="304" class="sub">OWASP SAMM assessments</text>
+  <text x="396" y="290" class="small">Module</text>
+  <rect class="stroke" x="516" y="280" width="26" height="14" rx="7"/>
+  <circle class="knob" cx="535" cy="287" r="4.5"/>
+  <text x="548" y="291" class="small">On</text>
+  <text x="576" y="291" class="link">Configure</text>
+
+  <!-- row: Threat models -->
+  <rect class="stroke" x="244" y="316" width="10" height="10" rx="2"/>
+  <text x="260" y="326" class="small-bold">Threat models</text>
+  <text x="260" y="340" class="sub">The threat models of the services</text>
+  <text x="396" y="326" class="small">Module</text>
+  <rect class="stroke" x="516" y="316" width="26" height="14" rx="7"/>
+  <circle class="knob" cx="535" cy="323" r="4.5"/>
+  <text x="548" y="327" class="small">On</text>
+  <text x="576" y="327" class="link">Configure</text>
+
+  <!-- row: Incident reports, switched off -->
+  <rect class="stroke" x="244" y="352" width="10" height="10" rx="2"/>
+  <text x="260" y="362" class="small-bold">Incident reports</text>
+  <text x="260" y="376" class="sub">Incidents and their deadlines</text>
+  <text x="396" y="362" class="small">Module</text>
+  <rect class="stroke" x="516" y="352" width="26" height="14" rx="7"/>
+  <circle class="stroke" cx="523" cy="359" r="4.5"/>
+  <text x="548" y="363" class="small">Off</text>
+  <text x="576" y="363" class="link">Configure</text>
+
+  <!-- row: ISMS -->
+  <rect class="stroke" x="244" y="388" width="10" height="10" rx="2"/>
+  <text x="260" y="398" class="small-bold">ISMS</text>
+  <text x="260" y="412" class="sub">Policies, audits and the risk register</text>
+  <text x="396" y="398" class="small">Module</text>
+  <rect class="stroke" x="516" y="388" width="26" height="14" rx="7"/>
+  <circle class="knob" cx="535" cy="395" r="4.5"/>
+  <text x="548" y="399" class="small">On</text>
+  <text x="576" y="399" class="link">Configure</text>
+
+  <!-- row: a document category -->
+  <rect class="stroke" x="244" y="424" width="10" height="10" rx="2"/>
+  <text x="260" y="434" class="small-bold">Supplier assessments</text>
+  <text x="260" y="448" class="sub">Assessments of suppliers</text>
+  <text x="396" y="434" class="small">Document category</text>
+  <rect class="stroke" x="516" y="424" width="26" height="14" rx="7"/>
+  <circle class="knob" cx="535" cy="431" r="4.5"/>
+  <text x="548" y="435" class="small">On</text>
+  <text x="576" y="435" class="link">Configure</text>
+
+  <!-- record: the rail's groups and order -->
+  <text x="244" y="482" class="head">Rail: groups and order</text>
+  <line class="rule" x1="244" y1="490" x2="636" y2="490"/>
+  <text x="244" y="508" class="sub">Due, Catalogs, Reports and Settings keep their places.</text>
+
+  <text x="244" y="532" class="small-bold">Work</text>
+  <text x="244" y="552" class="small">1  SAMM</text>
+  <text x="244" y="572" class="small">2  Threat models</text>
+  <text x="244" y="592" class="small">3  ISMS</text>
+  <rect class="thin" x="384" y="541" width="36" height="16" rx="3"/>
+  <text x="392" y="553" class="small">↑ ↓</text>
+  <rect class="thin" x="384" y="561" width="36" height="16" rx="3"/>
+  <text x="392" y="573" class="small">↑ ↓</text>
+  <rect class="thin" x="384" y="581" width="36" height="16" rx="3"/>
+  <text x="392" y="593" class="small">↑ ↓</text>
+
+  <text x="440" y="532" class="small-bold">Documents</text>
+  <text x="440" y="552" class="small">1  Supplier assessments</text>
+  <rect class="thin" x="584" y="541" width="36" height="16" rx="3"/>
+  <text x="592" y="553" class="small">↑ ↓</text>
+  <rect class="stroke" x="440" y="578" width="84" height="22" rx="4"/>
+  <text x="452" y="593" class="small">Add group</text>
+
+  <!-- register margin -->
+  <text x="664" y="194" class="sub">status</text>
+  <text x="664" y="212" class="small">Changed. Not saved yet.</text>
+  <rect class="stroke" x="664" y="224" width="168" height="30" rx="4"/>
+  <text x="680" y="244" class="label-bold">Save for everyone</text>
+
+  <text x="664" y="284" class="sub">File</text>
+  <text x="664" y="302" class="item">audit-notary.yaml</text>
+  <text x="664" y="324" class="small">Administrators may also</text>
+  <text x="664" y="340" class="small">edit the file in Git.</text>
+
+  <text x="664" y="376" class="head">History</text>
+  <line class="rule" x1="664" y1="384" x2="832" y2="384"/>
+  <text x="664" y="404" class="small">Today 12:04, A. Weber</text>
+  <text x="664" y="424" class="small">8 Dec, B. Koch</text>
+  <text x="664" y="444" class="small">1 Dec, A. Weber</text>
+  <text x="664" y="468" class="link">Show differences</text>
+
+  <!-- caption -->
+  <text x="450" y="680" class="caption">Settings › Content: one row per content element with its switch and the link to its view, then the rail's groups and order.</text>
+</svg>

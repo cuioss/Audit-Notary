@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Amends ADR-0006 and ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
+// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Holds over ADR-0006's repository of its own for the configuration and over ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
 // tags: repositories, placement, topology, data-protection, rights, links, addresses, configuration
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -17,14 +17,14 @@
 Proposed (2026-12-12, for the owner's review; the owner's decisions (o), (x), (y) and (z) of 2026-12-09 and the
 answers recorded below are applied).
 
-This record amends two accepted records, neither of which is reworded:
+Where this record and two accepted records differ, this record holds:
 
 * xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: the
-  configuration no longer lives in a repository of its own, `configuration`, but in the configuration area, at the
-  place the start settings name (<<_the_placement_map>>).
+  configuration lives in the configuration area, at the place the start settings name, not in a repository of its
+  own, `configuration` (<<_the_placement_map>>).
 * xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]:
-  a configuration administrator's commit that changes anything outside the configuration's path is no longer skipped;
-  it freezes the repository until the tree outside the path is restored
+  a configuration administrator's commit that changes anything outside the configuration's path is not skipped; it
+  freezes the repository until the tree outside the path is restored
   (<<_the_path_scoped_human_signer_and_the_frozen_repository>>).
 
 Nothing of this record is built yet. The application follows the layout of ADR-0006 and of
@@ -50,12 +50,11 @@ for him". On references he decided (z): "if we follow rest principles we can mod
 it is uniform and expressive" and "isms/risk/R-042 is ok if it is complete". A configuration administrator's own
 commits stay limited to the configuration's path (decision (x)).
 
-*What the libraries decided, read again for this record.* The libraries' repository on 2026-12-12, at `fd28514` of
-`main`, holds the topology decision as a merged record, its ADR-0012, and as the requirements
+*What the libraries decided.* The libraries' repository on 2026-12-12, at `fd28514` of `main`, holds the topology
+decision as a merged record, its ADR-0012, and as the requirements
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7] and
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-8[GDR-GEN-8]; this
-record read those, not the staged plan of `libraries-iteration-2`. Nothing the plan of this record relied on, read at
-`0f7c7f8`, has changed or been reversed since:
+record reads those, not the staged plan of `libraries-iteration-2`:
 
 * The documented default installation has two repositories, `content` with the configuration, the catalogs and the
   documents, and `persons` with the person entries, `erasures.yaml` and the inbox; the catalogs stay in `content`; an

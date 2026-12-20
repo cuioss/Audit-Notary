@@ -143,8 +143,8 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
       page.getByTestId('configuration-form').getByRole('heading', { name: 'Saving', exact: true }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Repositories', exact: true })).toHaveCount(0);
-    // The eight settings sections start folded behind their headings; the fields are read with every section open.
-    // The helpers open the sections the form folds; the form folds exactly these eight, and a ninth fails here.
+    // The nine settings sections start folded behind their headings; the fields are read with every section open.
+    // The helpers open the sections the form folds; the form folds exactly these nine, and a tenth fails here.
     await expect(page.locator('section.section--folded[data-pointer]')).toHaveCount(
       FOLDED_SECTIONS.length,
     );

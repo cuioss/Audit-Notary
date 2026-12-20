@@ -206,14 +206,15 @@ export function toggleOf(page, pointer) {
 }
 
 /**
- * The eight settings sections that the form folds today, as the specs expect them: a spec that asserts the state of every
+ * The nine settings sections that the form folds today, as the specs expect them: a spec that asserts the state of every
  * section (`configuration.spec.js`, `mobile.spec.js`) names them here. The helpers below do not read this list: they find the
- * folded sections in the rendered form, so a ninth section is opened by them without an edit.
+ * folded sections in the rendered form, so a tenth section is opened by them without an edit.
  *
  * A spec of this suite finds no field of a section by a role query and cannot fill it while its section is folded (the first
  * desktop run of the fold failed on exactly that), so a spec opens the section first.
  */
 export const FOLDED_SECTIONS = [
+  '/rail',
   '/step-up',
   '/save',
   '/drafts',

@@ -414,6 +414,27 @@ class CategoryAdminStatesTest {
         }
 
         @Test
+        @DisplayName("content-view-head-not-applied refuses the save of a view by administer-categories alone while the head is not applied")
+        void shouldRefuseTheSaveOfAViewWhileTheHeadIsNotApplied() {
+            try (var client = start("category-admin")) {
+                goTo(client, "content-view-head-not-applied");
+                var response = client.change("PUT", "/api/v1/admin/configuration/content/test-note", "{\"base\":\"9f3c2b8\",\"value\":{}}");
+                var body = json(response);
+                assertAll(
+                        () -> assertEquals(403, response.statusCode()),
+                        () -> assertEquals("FORBIDDEN", body.path("outcome").asText()),
+                        () -> assertEquals("HEAD_NOT_APPLIED", body.path("reason").asText()),
+                        () -> assertEquals("9f3c2b8", body.path("head").path("commit").asText()),
+                        () -> assertEquals("REJECTED", body.path("head").path("status").asText()),
+                        () -> assertEquals(List.of("administer-categories"), list(get(client, "/api/v1/session").path("rights")).stream()
+                                        .filter(right -> "configuration".equals(right.path("repository").asText()))
+                                        .flatMap(right -> list(right.path("actions")).stream()).map(JsonNode::asText).toList(),
+                                "the caller holds administer-categories on the alias configuration and no other action"),
+                        () -> assertEquals("content-view-head-not-applied", stateOf(client), "the state does not change"));
+            }
+        }
+
+        @Test
         @DisplayName("has the states of the brief, and the links of the chain: one answer per state")
         void shouldHaveTheStatesAndTheLinks() {
             var scenario = IsmsTest.scenario("category-admin");
@@ -427,7 +448,7 @@ class CategoryAdminStatesTest {
             assertEquals(List.of("ready", "category-copied", "category-id-taken", "category-create-invalid", "category-draft-problems",
                     "category-preview-invalid", "category-preview-unavailable", "category-activation-acknowledged", "category-activated",
                     "category-activation-step-up", "category-activation-stepped-up", "category-compat-clean", "category-activation-overtaken",
-                    "category-activation-invalid", "category-changed-since-review", "category-git-unavailable"), List.copyOf(links.keySet()));
+                    "content-view-head-not-applied", "category-activation-invalid", "category-changed-since-review", "category-git-unavailable"), List.copyOf(links.keySet()));
         }
     }
 }

@@ -117,10 +117,12 @@ Variations::
 * *One retention period, one confidentiality class* per repository; data with different periods never share one.
 * *Remote missing or not reachable*: the configuration is applied, the repository's clone is retried with every
   fetch, and the application reports it as not yet served.
+* *A repository per year*: an organisation that keeps the incident reports of each year apart adds the year's
+  repository and rolls the element over to it from a date; the earlier reports stay where they are, and the old
+  repository is deleted when its retention period ends
+  (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008, The
+  Rollover]; xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 Outcome:: the repository is part of the application, with its rights, class and retention period.
-Open points:: how the one document type `incident` addresses a repository per year
-(xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data Protection and Repository Layout,
-Open Questions]).
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (repositories),
 xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1] (the repository cut).
 Design:: the configuration editor (<<UC-OPS-6>>).
@@ -233,10 +235,11 @@ Design:: none.
 Status:: `DRAFT`
 Actor:: a configuration administrator (`administer-configuration`, a member of the groups of
 `audit-notary.configuration.administrators`), in the web app.
-Goal:: change the organisation's configuration (repositories, rights, categories, step-up, fetch, anchoring,
-sessions, directory) in the application, as a signed commit with history, and have it take effect without a restart.
-Trigger:: a new repository, a new group, a category to switch on, a policy that changes; or the first configuration
-of a new installation.
+Goal:: change the organisation's configuration (repositories, rights, step-up, the content language, the placement
+map, fetch, anchoring, sessions, directory, and the content elements in their own views) in the application, as a
+signed commit with history, and have it take effect without a restart.
+Trigger:: a new repository, a new group, a module or a document category to switch on, a policy that changes; or the
+first configuration of a new installation.
 Preconditions:: the user holds `administer-configuration`.
 Flow::
 +
@@ -270,6 +273,19 @@ Variations::
   corrected configuration on top of it.
 * *History*: the editor shows the history of the configuration, each commit with its author's pseudonym and time, and
   the difference to the one before.
+* *The content elements*: the switches of the modules and the document categories, the groups and the order of the
+  rail, and each module's parts, settings, display descriptor and module catalogs are not edited on
+  `/settings/configuration` but in the administration views: the overview `/settings/content` and the view of each
+  content element `/settings/content/<element>`
+  (xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration
+  Views]). They save by the same flow, and each shows the history and the differences of the files it writes
+  (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]); before a save it
+  says, as the editor does, when the head of `main` is not the applied configuration; a save is overtaken when the head
+  moved to a commit that is not applied, also if no file of the view changed, and a category administrator
+  (`administer-categories` alone) cannot save while the head is not applied
+  (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]). `/settings/configuration` keeps the
+  installation's own settings of `audit-notary.yaml` and the history of the whole configuration, and links the overview
+  where the switches stood.
 * *Document categories*: a category administrator (`administer-categories`) changes files under `categories/` in the
   same repository (xref:09-categories.adoc#UC-KND-1[UC-KND-1]); switching a category on stays with the configuration
   administrators (xref:09-categories.adoc#UC-KND-5[UC-KND-5]).
@@ -277,16 +293,19 @@ Variations::
   the save that the change starts from the applied configuration and leaves out the newer version's changes, which
   stay in the history.
 * *Agents* neither read nor change the configuration; the MCP server has no tool for it.
-* *Until the editor is built*: the configuration, the document categories included, is pushed by hand as commits
-  signed with an operator's key that is listed in the allowed signers for that period only, each with
-  `application-version` set to the version of the application that will apply it
-  (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
+* *Besides the editor*: a configuration administrator may push commits signed with a key listed in the allowed
+  signers, only under the configuration's path, each with `application-version` set to the version of the application
+  that will apply it; they are verified and validated like every commit
+  (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+  Two Writers]; xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 Outcome:: the configuration is changed, recorded as a signed commit, and in effect.
 Requirements:: xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (configuration, validation),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] (applying the configuration),
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing the configuration),
-xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (`administer-configuration`).
-Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
+xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (`administer-configuration`),
+xref:../specification/web-app.adoc#AUN-WEB-13[AUN-WEB-13] (the administration views).
+Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
+xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views].
 Built: `ConfigurationView` at `/settings/configuration` (the form generated from the schema with `SchemaForm`,
 `HeadNotice`, `ConfigurationHistory`, `CategoryOverview`). Mock: `config-admin` (`configuration-saved`,
 `configuration-step-up`, `configuration-stepped-up`, `configuration-invalid`, `configuration-kind-required`,
