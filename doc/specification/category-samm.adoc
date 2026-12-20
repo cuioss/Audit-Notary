@@ -59,6 +59,13 @@ The `<ulid>` of an assessment names its directory, the working branch `refs/head
 * A save whose `subject` catalog reference does not resolve in the directory, or whose assessment `scope` reference
   does not resolve, must be rejected with a validation error naming the reference.
 
+The schema of the kind `scope` declares `subject` as a reference into the catalogs `team` and `service` (`x-catalog`
+naming both) or the literal `organisation`. The literal is no reference: the reference check of
+xref:data-protection.adoc#AUN-DP-2[AUN-DP-2] applies to the two reference forms only. The three kinds of subject are
+fixed by the module, because the scope list and the reports turn on them; their display descriptors are structure,
+under `labels` of the module file (`scope.subject`, <<_configuration>>), and the form of a new scope offers them in that
+order (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]).
+
 [#AUN-SAMM-3]
 == AUN-SAMM-3: Joint Editing
 

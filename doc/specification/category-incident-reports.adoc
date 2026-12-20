@@ -36,15 +36,15 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
   (xref:rest-api.adoc#_incident_report_language[REST API Register, The Language of the Report]).
 * A text a user wrote (the `title`, the narrative fragments, the entries of the `timeline`, the notes) must stay as
   written; only the generated parts follow the language.
-* A value of a module catalog or of an `enum` of the schema must be shown with its label in the content language; the
-  labels are structure in the configuration (<<_configuration>>). Until the labels of the module's values are in the
-  configuration, the report shows the raw values: the state (`draft`, `in-review`, `released`), the severity (`low`,
-  `medium`, `high`), the ids of the classification (`security-incident`, `personal-data-breach`), the risk to the persons
-  affected (`risk`, `high-risk`), the kinds of an action (`containment`, `recovery`, `other`), the channels
-  (`reporting-portal`, `email` and the others of the catalog), the categories of a root cause (`configuration`,
-  `access-control`, `process`, `software-defect`, `third-party`), the levels of the protection needs (`normal`, `high`,
-  `very-high`) and the references to roles (`role:developer`, `role:service-owner`, `role:security-champion`), to services
-  (`service:notification-service`) and to risks of the register (`isms-register:risk/R-021`).
+* A value of an `enum` of the schema must be shown with its label in the content language, and an entry of a catalog
+  with its name in that language; the labels of the `enum`s and the entries of the module catalogs are structure in the
+  configuration (<<_configuration>>). Until they are in the configuration, the report shows the stored values: the state
+  (`draft`, `in-review`, `released`), the ids of the classification (`security-incident`, `personal-data-breach`), the
+  risk to the persons affected (`unlikely`, `risk`, `high-risk`), the levels of the protection needs (`normal`, `high`,
+  `very-high`), and the references into the module catalogs (`incident-severity:high`, `response-action:containment`,
+  `notification-channel:reporting-portal`, `root-cause-category:process`), into the catalog of external parties
+  (`external:bsi-bbk-reporting-office`), to roles (`role:developer`, `role:service-owner`, `role:security-champion`), to
+  services (`service:notification-service`) and to risks of the register (`isms-register:risk/R-021`).
 
 The reasoning is in xref:../concepts/category-incident-reports.adoc#_the_language_of_the_report[Incident Reports, The
 Language of the Report].
@@ -82,24 +82,28 @@ are those of the mock's schema, `categories-incident-reports-schema.json`):
 
 |The classification, `triage.categories`
 |`security-incident`, `personal-data-breach`
-|The schema's `enum`, fixed by the module; its labels are structure in the configuration
+|The schema's `enum`, fixed by the module; its labels are structure in the configuration, under `labels` of the module
+file
 
 |The severity, `triage.severity`
 |`low`, `medium`, `high`, `critical`
-|The module catalog `incident-severity`, tailored by the installation; delivered with these four ids (the owner, 2026-12-14)
+|The module catalog `incident-severity`, tailored by the installation; delivered with these four ids (the owner,
+2026-12-14); stored as a catalog reference `incident-severity:<id>` (`x-catalog: incident-severity`)
 
 |The risk to the persons affected, `privacy-assessment.risk`
 |`unlikely`, `risk`, `high-risk`
-|The schema's `enum`, fixed by the module (GDPR Art. 33(1), Art. 34(1))
+|The schema's `enum`, fixed by the module (GDPR Art. 33(1), Art. 34(1)); its labels are structure in the
+configuration, under `labels` of the module file
 
 |The kind of a response action, `response.actions[].kind`
 |`containment`, `recovery`, `other`
 |The module catalog `response-action`, tailored by the installation; delivered with these three ids (the owner,
-2026-12-14)
+2026-12-14); stored as a catalog reference `response-action:<id>` (`x-catalog: response-action`)
 
 |The channel of a notification, `channel` of each notice in `notifications`
 |`reporting-portal`, `email`, `phone`, `post`, `other`
-|The module catalog `notification-channel`, tailored by the installation; delivered with these five ids
+|The module catalog `notification-channel`, tailored by the installation; delivered with these five ids; stored as a
+catalog reference `notification-channel:<id>` (`x-catalog: notification-channel`)
 
 |The recipient of a notification, `recipient` of each notice in `notifications`
 |An entry of the catalog of external parties
@@ -107,11 +111,16 @@ are those of the mock's schema, `categories-incident-reports-schema.json`):
 
 |The category of a root cause, `review.root-causes[].category`
 |`configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
-|The module catalog `root-cause-category`, tailored by the installation; delivered with these six ids
+|The module catalog `root-cause-category`, tailored by the installation; delivered with these six ids; stored as a
+catalog reference `root-cause-category:<id>` (`x-catalog: root-cause-category`)
 |===
 
-A module catalog of this module is edited only in the module's configuration view
-(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]). The table above and the mock's schema name the classification and the
+A catalog reference is stored in the form `<catalog>:<id>` until the libraries build logical references
+(xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
+Live]).
+
+A module catalog of this module is edited only in the module's configuration view; the Catalogs lens lists it read-only
+and links that view (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]). The table above and the mock's schema name the classification and the
 severity under `triage` and the root causes under `review`, while the path table of this requirement lists `category`,
 `severity` and `root-causes` at the top of `document.yaml`; which of the two layouts holds is not decided here.
 

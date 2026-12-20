@@ -45,8 +45,9 @@ The value sets of the module stay `enum`s of its schemas, fixed by the module: t
 `critical`), its treatment (`mitigate`, `accept`, `transfer`, `avoid`) and the severity of an audit finding (`major`,
 `minor`, `observation`). Their labels are structure in the configuration, and the register's filters offer the
 members in the order of the schema list
-(xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]). The module
-delivers no catalog.
+(xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]). The filter by
+state offers the workflow states of the document type `risk`, in the order of its workflow, as the server serves them
+(`GET /api/v1/categories/isms/states`, xref:rest-api.adoc[REST API Register]). The module delivers no catalog.
 
 [#AUN-ISMS-3]
 == AUN-ISMS-3: Reporting Dates

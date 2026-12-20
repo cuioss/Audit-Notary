@@ -283,9 +283,16 @@ in one list beside the fixed lenses
 |The rail groups, which content element stands in which, their order, and the place of the generic documents view
 |PLAN-03
 
-|`web-app/src/lib/api/types.ts`, `PROTECTION_LEVELS`, `PROTECTION_DIMENSIONS`, `RISK_RATINGS`, `RISK_TREATMENTS`,
-`THREAT_TREATMENTS`, `STRIDE_CATEGORIES`, `MITIGATION_STATUSES`
-|The value sets the modules offer, fixed as constants instead of module catalogs with their entries
+|`web-app/src/lib/api/types.ts`, `PROTECTION_LEVELS`, `RISK_RATINGS`, `RISK_TREATMENTS`, `THREAT_TREATMENTS`,
+`STRIDE_CATEGORIES`, `MITIGATION_STATUSES` and `WORKFLOW_STATES`
+|The value sets of the modules and of the service catalog and the states of a document, fixed as constants. Each goes
+to its place by the criterion of
+xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]: `RISK_RATINGS` and
+`RISK_TREATMENTS` to the `enum`s of the ISMS's risk schema, `THREAT_TREATMENTS`, `STRIDE_CATEGORIES` and
+`MITIGATION_STATUSES` to the `enum`s of the threat-model schema, each with its labels under `labels` of its module's
+file; `PROTECTION_LEVELS` to the `enum` of the service schema, with its labels in the configuration of the directory;
+`WORKFLOW_STATES` to the workflow states the server serves per document type. None of them becomes a catalog
+reference: the sets an installation tailors are the module catalogs of the incident reports
 |PLAN-06
 
 |`web-app/src/lib/api/types.ts`, `CATALOGS`
@@ -295,8 +302,8 @@ in one list beside the fixed lenses
 
 |`web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` and `messages_de.properties`
 |The modules' texts and display descriptors in the release: the labels of the modules' rail entries (`lens.*`), the
-titles of the rail groups (`shell.group.*`) and the labels of the modules' values (for example `catalogs.level.*`,
-`catalogs.dimension.*`, `reports.rating.*`)
+titles of the rail groups (`shell.group.*`) and the names of the dimensions of a protection need
+(`catalogs.dimension.*`)
 |PLAN-03
 
 |`web-app/src/lib/categories/model.ts`, `isChangeable`
@@ -327,9 +334,10 @@ the content language, and the language variants of a pinned version are not part
 |PLAN-09
 |===
 
-The other constants of `web-app/src/lib/api/types.ts` (`WORKFLOW_STATES`, `STAGE_STATUSES`, `THREAT_STATUSES`,
-`DUE_KINDS`, `LIFECYCLE_EVENTS`, `CATEGORY_EVENTS`) name states and events the application's logic turns on; they are
-code and stay in it. `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/MockEngine.java` and
+The other constants of `web-app/src/lib/api/types.ts` (`PROTECTION_DIMENSIONS`, `STAGE_STATUSES`, `THREAT_STATUSES`,
+`DUE_KINDS`, `LIFECYCLE_EVENTS`, `CATEGORY_EVENTS`) name fields, states and events the application's logic turns on;
+they are code and stay in it (xref:../concepts/choices-and-catalogs.adoc#_what_is_not_a_choice[Choices, Catalogs and
+Tags, What Is Not a Choice]). `web-mock/src/main/java/de/cuioss/notary/audit/mock/runtime/MockEngine.java` and
 `web-mock/src/main/java/de/cuioss/notary/audit/mock/scenario/ScenarioLoader.java` hold no structure: what the mock
 answers comes from its scenario and data files.
 
