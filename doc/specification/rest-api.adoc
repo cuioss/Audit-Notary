@@ -924,8 +924,10 @@ written; `404 NOT_FOUND`; `403 FORBIDDEN` without `edit`; `GIT_UNAVAILABLE` does
 |The first column of the lens *Incidents*, the years: `{"today", "years": [{"year", "repository", "current", "incidents",
 "open", "withMissedDeadline", "retentionEnd", "address"}]}`, newest year first, one entry per year of awareness in which
 the user may read an incident, in the repositories that the placement map names for the incident type
-(xref:configuration.adoc#_placement[Configuration, Placement]). `repository` is the repository that holds the incidents
-of the year. `current` is `true` for the year of today, which is listed as soon as the entry in force names a configured
+(xref:configuration.adoc#_placement[Configuration, Placement]). `repository` and `retentionEnd` of a year describe one
+repository of the year, the one of the entry in force on its last day, and are values for navigation and display: they
+are not the location of every report of the year nor the retention of every report, which follow the repository that
+holds each report (<<_incident_years>>). `current` is `true` for the year of today, which is listed as soon as the entry in force names a configured
 repository, also without an incident, and so is the year before it; when it is not (no entry in force, or its repository
 is not configured), no year is marked `current`, which the page says (UC-OPS-2). The exact body is in <<_incident_years>>
 |`403 FORBIDDEN` is not answered: a user without a right on any repository of the incident type gets `"years": []`
@@ -935,8 +937,8 @@ is not configured), no year is marked `current`, which the page says (UC-OPS-2).
 
 |`GET /api/v1/incidents/{year}`
 |none
-|The incidents of the year, the second column: `{"today", "asOf", "year", "repository", "incidents": [{"id", "title",
-"address", "state", "version", "frozen", "severity", "categories", "personalDataAffected", "nis2Significant",
+|The incidents of the year, the second column: `{"today", "asOf", "year", "repository", "incidents": [{"id", "repository",
+"title", "address", "state", "version", "frozen", "severity", "categories", "personalDataAffected", "nis2Significant",
 "awareAt", "resolvedAt", "stages": [{"id", "status"}], "deadlines": {"open", "met", "missed", "next"}, "requested",
 "updatedAt", "updatedBy", "release"}], "truncated"}`, newest awareness first, at most 500. The stage statuses and the
 deadline figures are the index of the use case (<<_incident_list>>)
@@ -4420,8 +4422,13 @@ retention is `unlimited`, which is the default of `content` (AUN-DP-1). The year
 of the incidents the user may read in the repositories that the placement map names for the incident type, entries in
 force, ended and from a later date alike, newest first; the year of today and the year before it are listed whenever an
 entry in force names a configured repository, also when they hold no incident. `repository` of a year is the repository
-that holds its incidents; where a rollover split the year, it is the repository of the entry in force on the last day of
-the year (today for the current year). `"years": []` is an installation in which the user may read no incident and no entry
+of the entry in force on the last day of the year (today for the current year), and `retentionEnd` is that repository's.
+Both are values for navigation and display and say nothing about the other repositories of the year: a rollover or the
+placement decision can put reports of one awareness year into more than one repository (a report started on 2 January for
+an awareness of 31 December is written in the repository of today under the year before), so `repository` is not the
+location of every report of the year, and `retentionEnd` is not the retention of every report. A consumer finds one report
+with the `repository` of its row in the list of the year (<<_incident_list>>) or of its read, and the retention and the
+deletion of a report follow the repository that holds it and its Due item (<<_expired_repositories>>). `"years": []` is an installation in which the user may read no incident and no entry
 is in force (the empty state tells the person to ask for it, UC-OPS-2). When no year is `current`, no entry names a
 configured repository for the day: the lens shows the older years and says so, and offers no *New incident*; the web app
 never creates a repository (AUN-DP-1). *New incident* is offered in the year of today and in the year before it (PROVISIONAL,
@@ -4441,7 +4448,8 @@ repository, and the address of that year answers its list and not `404`.
 {
   "today": "2026-11-26", "asOf": "2026-11-26T10:00:00Z", "year": 2026, "repository": "isms-incidents-2026",
   "incidents": [
-    { "id": "01JZA6D8F0H2K4M6P8R0T2W4Y6", "title": "Suspicious logins from an unknown network",
+    { "id": "01JZA6D8F0H2K4M6P8R0T2W4Y6", "repository": "isms-incidents-2026",
+      "title": "Suspicious logins from an unknown network",
       "address": "/incidents/2026/01JZA6D8F0H2K4M6P8R0T2W4Y6", "state": "draft", "version": 1, "frozen": false,
       "severity": null, "categories": ["security-incident"], "personalDataAffected": null, "nis2Significant": null,
       "awareAt": "2026-11-26T08:30:00Z", "resolvedAt": null,
@@ -4451,7 +4459,8 @@ repository, and the address of that year answers its list and not `404`.
       "deadlines": { "open": 0, "met": 0, "missed": 0, "next": null },
       "requested": false, "updatedAt": "2026-11-26T08:40:00Z",
       "updatedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "release": null },
-    { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "title": "Card data exposed in the checkout log",
+    { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "repository": "isms-incidents-2026",
+      "title": "Card data exposed in the checkout log",
       "address": "/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K", "state": "draft", "version": 1, "frozen": false,
       "severity": "high", "categories": ["security-incident", "personal-data-breach"], "personalDataAffected": true,
       "nis2Significant": true, "awareAt": "2026-11-19T07:40:00Z", "resolvedAt": "2026-11-20T16:00:00Z",
@@ -4468,6 +4477,11 @@ repository, and the address of that year answers its list and not `404`.
 
 * The rows are ordered by `awareAt`, newest first, a row without one last; `severity`, `personalDataAffected`,
   `nis2Significant` and `resolvedAt` are `null` while unanswered. `categories` is the list of the triage.
+
+* `repository` of a row is the repository that holds that incident: it is the one a lookup of the report uses and the one
+  whose retention and Due item (<<_expired_repositories>>) govern the report's deletion. After a rollover the rows of one
+  year can name different repositories, and `repository` of the list is then the repository of the entry in force on the
+  last day of the year, not the one of every row.
 
 * `stages` has the five stages in the order of the declaration with the derived `status` (<<_incident_derivation>>), so a lens
   can show "triage open" or list every incident whose review is open
