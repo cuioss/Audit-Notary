@@ -373,7 +373,9 @@ describe('the sheet of a model', () => {
     expect(screen.getByTestId('review-facts')).toHaveTextContent('Nov 27, 2025');
     // v1 held five threats, all open.
     expect(within(screen.getByTestId('threats-table')).getAllByRole('row')).toHaveLength(6);
-    expect(screen.queryByTestId('threat-status-T-01')).toHaveTextContent('Open');
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('threat-status-T-01')).toHaveTextContent('Open'),
+    );
   });
 
   it('is the not-found view for an earlier state that does not exist, and for one that is no revision', async () => {
@@ -409,7 +411,9 @@ describe('the sheet of a model', () => {
     expect(screen.queryByTestId('start-review')).toBeNull();
     expect(screen.queryByTestId('threats-add')).toBeNull();
     // The statuses are words, not controls.
-    expect(screen.getByTestId('threat-status-T-01')).toHaveTextContent('Open');
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('threat-status-T-01')).toHaveTextContent('Open'),
+    );
     expect(screen.getByTestId('threat-status-T-01').tagName).not.toBe('SELECT');
   });
 

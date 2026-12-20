@@ -16,7 +16,7 @@ import type {
   OtmThreat,
   ThreatTreatment,
 } from '../api/types';
-import { THREAT_TREATMENTS } from '../api/types';
+import { enumValues } from '../choices/choices';
 import type { SaveStateKind } from '../components/SaveState.svelte';
 import { checkReturn, formatAddress } from '../routes';
 
@@ -47,6 +47,32 @@ export const DATA_PART = 'data';
 
 /** The address of the evaluation of every service, the first column of the lens. */
 export const EVALUATION_ADDRESS = '/threat-models';
+
+/**
+ * The JSON Pointers, into the schema of the file of the model ({@link modelSchemaOf}), of the fields whose values are
+ * an `enum`: the status of a threat, its STRIDE categories, the status of a countermeasure and the type of a component.
+ */
+export const THREAT_STATUS_POINTER = '/properties/threats/items/properties/attributes/properties/status';
+export const THREAT_CATEGORY_POINTER = '/properties/threats/items/properties/categories/items';
+export const MITIGATION_STATUS_POINTER =
+  '/properties/mitigations/items/properties/attributes/properties/status';
+export const COMPONENT_TYPE_POINTER = '/properties/components/items/properties/type';
+
+/**
+ * The keys of the served labels (`GET /api/v1/labels/threat-models`) of the same fields, `<document type>.<path>`.
+ */
+export const THREAT_STATUS_LABELS = 'threat-model.model.threats.attributes.status';
+export const THREAT_CATEGORY_LABELS = 'threat-model.model.threats.categories';
+export const MITIGATION_STATUS_LABELS = 'threat-model.model.mitigations.attributes.status';
+export const COMPONENT_TYPE_LABELS = 'threat-model.model.components.type';
+
+/**
+ * @param modelSchema the schema of the file of the model ({@link modelSchemaOf}), or nothing while it is not read
+ * @returns the statuses of a threat the application knows: the `enum` of the schema, in its declared order
+ */
+export function threatStatusesOf(modelSchema: JsonSchema | null | undefined): string[] {
+  return enumValues(modelSchema, THREAT_STATUS_POINTER);
+}
 
 /**
  * @param service the service's address segment
@@ -157,12 +183,17 @@ export function isUntreated(threat: OtmThreat, mitigations: readonly OtmMitigati
 /**
  * @param threat a threat as it is saved
  * @param mitigations the countermeasures of the model as they are saved
+ * @param known the statuses of a threat the schema declares ({@link threatStatusesOf})
  * @returns whether the threat may be carried into the risk register: it is accepted, or open with no countermeasure, and it
  * is not transferred already (AUN-TM-4, rest-api.adoc, Risks from a Gap or a Threat)
  */
-export function isTransferable(threat: OtmThreat, mitigations: readonly OtmMitigation[]): boolean {
+export function isTransferable(
+  threat: OtmThreat,
+  mitigations: readonly OtmMitigation[],
+  known: readonly string[],
+): boolean {
   if (threat.attributes.transferred) return false;
-  const status = treatmentOf(threat.attributes.status);
+  const status = treatmentOf(threat.attributes.status, known);
   if (status === 'accepted') return true;
   return status === 'open' && !mitigations.some((entry) => entry.attributes.threat === threat.id);
 }
@@ -178,12 +209,11 @@ export function threatOrigin(document: string, threat: string): string {
 
 /**
  * @param status a status of a threat as the file holds it
- * @returns the status when it is one the application knows, `open` otherwise
+ * @param known the statuses of a threat the schema declares ({@link threatStatusesOf})
+ * @returns the status when it is one the schema declares, `open` otherwise
  */
-export function treatmentOf(status: string | undefined): ThreatTreatment {
-  return (THREAT_TREATMENTS as readonly string[]).includes(status ?? '')
-    ? (status as ThreatTreatment)
-    : 'open';
+export function treatmentOf(status: string | undefined, known: readonly string[]): ThreatTreatment {
+  return status !== undefined && known.includes(status) ? (status as ThreatTreatment) : 'open';
 }
 
 /**
@@ -364,6 +394,8 @@ type Translate = (key: string, params?: Record<string, string | number>) => stri
  * @param pointer the pointer of the list
  * @param value one side of the conflict
  * @param t the translation function
+ * @param statusLabel the words of a threat's status as the file holds it: the served label of the status the schema
+ * declares ({@link treatmentOf}, {@link THREAT_STATUS_LABELS})
  * @param other the other side of the conflict, when the caller has it
  * @returns the line, or `null` for a field that is no list of the model or whose sides differ beyond the line
  */
@@ -371,6 +403,7 @@ export function describeList(
   pointer: string,
   value: unknown,
   t: Translate,
+  statusLabel: (status: string | undefined) => string,
   other?: unknown,
 ): string | null {
   if (pointer !== '/threats' && pointer !== '/mitigations') return null;
@@ -390,7 +423,7 @@ export function describeList(
       const attributes = entry?.attributes ?? {};
       const note =
         pointer === '/threats'
-          ? t(`threats.status.${treatmentOf(attributes.status as string | undefined)}`)
+          ? statusLabel(attributes.status as string | undefined)
           : String(attributes.threat ?? '');
       return `${id}: ${name} (${note})`;
     })

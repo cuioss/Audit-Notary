@@ -10,18 +10,32 @@
   import RowLink from '../../components/RowLink.svelte';
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import { apiClient } from '../../api/client';
   import type { RegisterRisk } from '../../api/types';
-  import { RISK_RATINGS, RISK_TREATMENTS, WORKFLOW_STATES } from '../../api/types';
+  import {
+    descriptorOptions,
+    enumOptions,
+    enumValues,
+    labelsOf,
+    statesOf,
+    valueLabel,
+  } from '../../choices/choices';
+  import { Served, servedLabels, servedStates } from '../../choices/served.svelte';
   import { versionOfTag } from '../../documents/history';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
-  import { REGISTER_ADDRESS, reviewOf } from '../../isms/model';
+  import { ISMS_CATEGORY, REGISTER_ADDRESS, reviewOf } from '../../isms/model';
   import {
     NO_FILTER,
     filterRisks,
     isFiltered,
     newRiskAddress,
     ratingChoice,
+    RISK_KIND,
+    RISK_RATING_LABELS,
+    RISK_RATING_POINTER,
+    RISK_TREATMENT_LABELS,
+    RISK_TREATMENT_POINTER,
     stateChoice,
     treatmentChoice,
     type RiskFilter,
@@ -75,6 +89,28 @@
     typeof window === 'undefined' || typeof window.matchMedia !== 'function'
       ? true
       : !window.matchMedia(NARROW).matches;
+
+  /**
+   * What the filters offer, as the server serves it: the ratings and the treatments are the `enum`s of the schema of a
+   * risk with the served labels, the states the workflow states of the document type `risk`.
+   */
+  const schemas = new Served(() => apiClient.getCategorySchema(ISMS_CATEGORY));
+  const labels = servedLabels(ISMS_CATEGORY);
+  const states = servedStates(ISMS_CATEGORY);
+  let riskSchema = $derived(
+    schemas.current?.kinds.find((kind) => kind.id === RISK_KIND)?.schema ?? null,
+  );
+  let ratingLabels = $derived(labelsOf(labels.current, RISK_RATING_LABELS));
+  let treatmentLabels = $derived(labelsOf(labels.current, RISK_TREATMENT_LABELS));
+  let ratingOptions = $derived(
+    enumOptions(enumValues(riskSchema, RISK_RATING_POINTER), ratingLabels, $currentLocale),
+  );
+  let treatmentOptions = $derived(
+    enumOptions(enumValues(riskSchema, RISK_TREATMENT_POINTER), treatmentLabels, $currentLocale),
+  );
+  let stateOptions = $derived(
+    descriptorOptions(statesOf(states.current, RISK_KIND), $currentLocale),
+  );
 
   let filter = $state<RiskFilter>({ ...NO_FILTER });
   let shown = $derived(filterRisks(risks ?? [], filter));
@@ -174,32 +210,27 @@
       <div class="column__filters">
         <Select
           label={$t('isms.register.filter.rating')}
-          options={RISK_RATINGS.map((value) => ({ value, label: $t(`reports.rating.${value}`) }))}
+          options={ratingOptions}
           value={filter.rating}
           placeholder={$t('documents.list.filter.all')}
-          onchange={(value) => (filter = { ...filter, rating: ratingChoice(value) })}
+          onchange={(value) => (filter = { ...filter, rating: ratingChoice(value, ratingOptions) })}
           testId="filter-rating"
         />
         <Select
           label={$t('isms.register.filter.treatment')}
-          options={RISK_TREATMENTS.map((value) => ({
-            value,
-            label: $t(`reports.treatment.${value}`),
-          }))}
+          options={treatmentOptions}
           value={filter.treatment}
           placeholder={$t('documents.list.filter.all')}
-          onchange={(value) => (filter = { ...filter, treatment: treatmentChoice(value) })}
+          onchange={(value) =>
+            (filter = { ...filter, treatment: treatmentChoice(value, treatmentOptions) })}
           testId="filter-treatment"
         />
         <Select
           label={$t('documents.list.filter.state')}
-          options={WORKFLOW_STATES.map((value) => ({
-            value,
-            label: $t(`workflow.${value}`),
-          }))}
+          options={stateOptions}
           value={filter.state}
           placeholder={$t('documents.list.filter.all')}
-          onchange={(value) => (filter = { ...filter, state: stateChoice(value) })}
+          onchange={(value) => (filter = { ...filter, state: stateChoice(value, stateOptions) })}
           testId="filter-state"
         />
       </div>
@@ -237,7 +268,7 @@
                 {#if risk.rating}
                   <StatusLabel
                     tone={ratingTone(risk.rating)}
-                    label={$t(`reports.rating.${risk.rating}`)}
+                    label={valueLabel(risk.rating, ratingLabels, $currentLocale)}
                     testId="risk-rating-{risk.entry}"
                   />
                 {/if}
@@ -262,7 +293,7 @@
               <span class="row__meta">
                 {risk.treatment
                   ? $t('isms.risk.row.treatment', {
-                      treatment: $t(`reports.treatment.${risk.treatment}`),
+                      treatment: valueLabel(risk.treatment, treatmentLabels, $currentLocale),
                     })
                   : $t('isms.risk.row.treatment-none')}
               </span>

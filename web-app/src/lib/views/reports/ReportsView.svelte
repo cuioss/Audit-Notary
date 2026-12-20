@@ -6,9 +6,13 @@
   import ScoreMeter from '../../components/ScoreMeter.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey } from '../../api/errors';
-  import { RISK_RATINGS, type ReportsSummary } from '../../api/types';
+  import type { ReportsSummary } from '../../api/types';
+  import { enumValues, labelsOf, valueLabel } from '../../choices/choices';
+  import { Served, servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
+  import { ISMS_CATEGORY } from '../../isms/model';
+  import { RISK_KIND, RISK_RATING_LABELS, RISK_RATING_POINTER } from '../../isms/risks';
   import {
     RISK_REGISTER_ADDRESS,
     SAMM_COMPARE_ADDRESS,
@@ -46,6 +50,24 @@
   let empty = $derived(
     summary !== null && !summary.samm && !summary.threatModels && !summary.risks,
   );
+
+  /**
+   * The ratings of the risk register as the server serves them: the `enum` of the schema of a risk, the highest first, with
+   * the served labels. While the schema is not read, the ratings the summary counts are drawn, so that no figure is hidden.
+   */
+  const schemas = new Served(() => apiClient.getCategorySchema(ISMS_CATEGORY));
+  const ismsLabels = servedLabels(ISMS_CATEGORY);
+  let ratingLabels = $derived(labelsOf(ismsLabels.current, RISK_RATING_LABELS));
+  let ratings = $derived.by(() => {
+    const schema =
+      schemas.current?.kinds.find((kind) => kind.id === RISK_KIND)?.schema ?? null;
+    const served = enumValues(schema, RISK_RATING_POINTER);
+    return served.length > 0
+      ? served.toReversed()
+      : Object.keys(summary?.risks?.byRating ?? {});
+  });
+  /** The counts of the summary by the served rating ids, which are strings and not the type `RiskRating`. */
+  let countsByRating = $derived((summary?.risks?.byRating ?? {}) as Record<string, number>);
 </script>
 
 {#snippet figure(term: string, value: number, tone: 'plain' | 'danger' | 'attention' = 'plain')}
@@ -162,8 +184,11 @@
           <p class="part__lede">{$t('reports.risks.lede')}</p>
           <dl class="figures">
             {@render figure($t('reports.fig.risks'), risks.entries)}
-            {#each RISK_RATINGS.toReversed() as rating (rating)}
-              {@render figure($t(`reports.rating.${rating}`), risks.byRating[rating] ?? 0)}
+            {#each ratings as rating (rating)}
+              {@render figure(
+                valueLabel(rating, ratingLabels, $currentLocale),
+                countsByRating[rating] ?? 0,
+              )}
             {/each}
             {@render figure(
               $t('reports.fig.risk-reviews-overdue'),

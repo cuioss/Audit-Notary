@@ -313,6 +313,12 @@ describe('what the register may not show', () => {
       selected: null,
       canCreate: true,
     });
+    // The treatments are the options of the served schema of a risk, offered once it was read.
+    await vi.waitFor(() =>
+      expect(
+        screen.getByTestId('filter-treatment').querySelector('option[value="avoid"]'),
+      ).not.toBeNull(),
+    );
     await fireEvent.change(screen.getByTestId('filter-treatment'), {
       target: { value: 'avoid' },
     });

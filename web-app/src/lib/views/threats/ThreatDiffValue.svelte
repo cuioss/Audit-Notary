@@ -1,8 +1,16 @@
 <script lang="ts">
-  import type { OtmMitigation, OtmThreat } from '../../api/types';
+  import type { LabelsAnswer, OtmMitigation, OtmThreat } from '../../api/types';
+  import { labelsOf, valueLabel } from '../../choices/choices';
   import { formatList } from '../../format';
   import { currentLocale, t } from '../../i18n';
-  import { categorySlug, issuesText, riskOf, treatmentOf } from '../../threats/model';
+  import {
+    issuesText,
+    MITIGATION_STATUS_LABELS,
+    riskOf,
+    THREAT_CATEGORY_LABELS,
+    THREAT_STATUS_LABELS,
+    treatmentOf,
+  } from '../../threats/model';
 
   /**
    * One side of the change of a threat or a countermeasure in the diff of a release: what the entry says, in the words of
@@ -14,9 +22,18 @@
     list: 'threats' | 'mitigations';
     /** The entry; `null` for the side on which it does not exist. */
     entry: unknown;
+    /** The statuses of a threat the schema of the model declares (`threatStatusesOf`). */
+    statuses: readonly string[];
+    /** The served labels of the threat models, or nothing while they are not read: a value is then its plain id. */
+    labels: LabelsAnswer | null;
   }
 
-  let { list, entry }: Props = $props();
+  let { list, entry, statuses, labels }: Props = $props();
+
+  /** @returns the words of a value of the field whose served labels the key names */
+  function wordsOf(value: string, field: string): string {
+    return valueLabel(value, labelsOf(labels, field), $currentLocale);
+  }
 
   let threat = $derived(list === 'threats' && entry ? (entry as OtmThreat) : null);
   let risk = $derived(threat ? riskOf(threat.attributes.transferred) : null);
@@ -27,7 +44,7 @@
   {#if threat}
     <span class="entry__name">{threat.name}</span>
     <span class="entry__line">
-      {$t(`threats.status.${treatmentOf(threat.attributes.status)}`)}
+      {wordsOf(treatmentOf(threat.attributes.status, statuses), THREAT_STATUS_LABELS)}
     </span>
     <span class="entry__line">
       {$t('threats.likelihood')}: {threat.risk.likelihood}, {$t('threats.impact')}: {threat.risk
@@ -39,7 +56,7 @@
     {#if threat.categories && threat.categories.length > 0}
       <span class="entry__line">
         {formatList(
-          threat.categories.map((name) => $t(`threats.category.${categorySlug(name)}`)),
+          threat.categories.map((name) => wordsOf(name, THREAT_CATEGORY_LABELS)),
           $currentLocale,
         )}
       </span>
@@ -60,8 +77,8 @@
     {/if}
     <span class="entry__line">
       {mitigation.attributes.status
-        ? $t(`threats.mitigation.status.${mitigation.attributes.status}`)
-        : $t('threats.mitigation.status.none')}
+        ? wordsOf(mitigation.attributes.status, MITIGATION_STATUS_LABELS)
+        : $t('threats.mitigation.col.status.none')}
     </span>
     {#if mitigation.attributes.issues && mitigation.attributes.issues.length > 0}
       <span class="entry__line">

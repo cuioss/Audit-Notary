@@ -12,8 +12,12 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import type { RiskRegister, RiskRegisterTag } from '../../api/types';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { formatDate, formatDateTime } from '../../format';
   import { currentLocale, t } from '../../i18n';
+  import { ISMS_CATEGORY } from '../../isms/model';
+  import { RISK_RATING_LABELS, RISK_TREATMENT_LABELS } from '../../isms/risks';
   import { daysBetween } from '../../reports/chart';
   import {
     asOfErrorKey,
@@ -45,6 +49,11 @@
   const SOON_DAYS = 30;
 
   let { query = {}, onnavigate }: Props = $props();
+
+  /** The words of a rating and of a treatment, as the ISMS serves them. */
+  const labels = servedLabels(ISMS_CATEGORY);
+  let ratingLabels = $derived(labelsOf(labels.current, RISK_RATING_LABELS));
+  let treatmentLabels = $derived(labelsOf(labels.current, RISK_TREATMENT_LABELS));
 
   let asOf = $derived(query['as-of']);
   let register = $state<RiskRegister | null>(null);
@@ -313,11 +322,11 @@
               <td data-label={$t('reports.risk.col.rating')}>
                 <StatusLabel
                   tone={ratingTone(risk.rating)}
-                  label={$t(`reports.rating.${risk.rating}`)}
+                  label={valueLabel(risk.rating, ratingLabels, $currentLocale)}
                 />
               </td>
               <td data-label={$t('reports.risk.col.treatment')}>
-                {$t(`reports.treatment.${risk.treatment}`)}
+                {valueLabel(risk.treatment, treatmentLabels, $currentLocale)}
               </td>
               <td data-label={$t('reports.risk.col.owner')}>{risk.owner.name}</td>
               <td data-label={$t('reports.risk.col.version')}>

@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { DocumentDiff, JsonSchema, OtmMitigation, OtmThreat } from '../api/types';
+import type {
+  CategorySchema,
+  DocumentDiff,
+  JsonSchema,
+  LabelsAnswer,
+  OtmMitigation,
+  OtmThreat,
+} from '../api/types';
+import { enumValues, labelsOf, valueLabel } from '../choices/choices';
+import { bodyOf } from '../test/scenarioFetch';
 import {
   addMonths,
   categorySlug,
+  COMPONENT_TYPE_LABELS,
+  COMPONENT_TYPE_POINTER,
   componentNames,
   daysBetween,
   describeList,
@@ -13,6 +24,8 @@ import {
   issuesText,
   MAX_MITIGATIONS,
   MAX_THREATS,
+  MITIGATION_STATUS_LABELS,
+  MITIGATION_STATUS_POINTER,
   mitigationsOf,
   modelAddress,
   modelSchemaOf,
@@ -28,6 +41,11 @@ import {
   saveRank,
   serviceAddress,
   splitPointer,
+  THREAT_CATEGORY_LABELS,
+  THREAT_CATEGORY_POINTER,
+  THREAT_STATUS_LABELS,
+  THREAT_STATUS_POINTER,
+  threatStatusesOf,
   threatsOf,
   treatmentOf,
 } from './model';
@@ -35,6 +53,24 @@ import {
 /**
  * What the lens Threat models knows of a threat model, without a component (rest-api.adoc, Threat Model Requests).
  */
+
+/** The schema of the file of the model, as the mock serves the document type `threat-model`. */
+const MODEL_SCHEMA = modelSchemaOf(
+  (bodyOf({ body_file: 'categories-threat-models-schema.json' }) as CategorySchema).kinds.find(
+    (kind) => kind.id === 'threat-model',
+  )?.schema as JsonSchema,
+);
+
+/** The labels of the module, as the mock serves them. */
+const LABELS = bodyOf({ body_file: 'module-threat-models.json' }) as LabelsAnswer;
+
+/** The statuses of a threat the served schema declares. */
+const KNOWN = threatStatusesOf(MODEL_SCHEMA);
+
+/** The words of a threat's status as a view writes them: the served label of the status the schema declares. */
+const statusLabel = (status: string | undefined): string =>
+  valueLabel(treatmentOf(status, KNOWN), labelsOf(LABELS, THREAT_STATUS_LABELS), 'en');
+
 const threat = (id: string, status: OtmThreat['attributes']['status'] = 'open'): OtmThreat => ({
   id,
   name: `Name ${id}`,
@@ -121,10 +157,13 @@ describe('the lists of the file', () => {
     expect(isUntreated(transferred, [])).toBe(false);
   });
 
-  it('reads the status the application knows and takes any other for open', () => {
-    expect(treatmentOf('mitigated')).toBe('mitigated');
-    expect(treatmentOf('whatever')).toBe('open');
-    expect(treatmentOf(undefined)).toBe('open');
+  it('reads the status the schema declares and takes any other for open', () => {
+    expect(treatmentOf('mitigated', KNOWN)).toBe('mitigated');
+    expect(treatmentOf('accepted', KNOWN)).toBe('accepted');
+    expect(treatmentOf('whatever', KNOWN)).toBe('open');
+    expect(treatmentOf(undefined, KNOWN)).toBe('open');
+    expect(treatmentOf('mitigated', ['open'])).toBe('open');
+    expect(treatmentOf('mitigated', [])).toBe('open');
   });
 
   it('reads the names of the components, for the text of the diagram', () => {
@@ -250,6 +289,40 @@ describe('the schema of the parts', () => {
     expect(pickProperties({ type: 'object' }, ['a']).properties).toEqual({});
   });
 
+  it('reads the values of every choice of the model from the served schema, in their declared order', () => {
+    expect(KNOWN).toEqual(['open', 'mitigated', 'accepted']);
+    expect(enumValues(MODEL_SCHEMA, THREAT_CATEGORY_POINTER)).toEqual([
+      'Spoofing',
+      'Tampering',
+      'Repudiation',
+      'Information Disclosure',
+      'Denial of Service',
+      'Elevation of Privilege',
+    ]);
+    expect(enumValues(MODEL_SCHEMA, MITIGATION_STATUS_POINTER)).toEqual(['planned', 'implemented']);
+    expect(enumValues(MODEL_SCHEMA, COMPONENT_TYPE_POINTER)).toEqual([
+      'external-entity',
+      'process',
+      'data-store',
+    ]);
+    expect(threatStatusesOf(null)).toEqual([]);
+    expect(threatStatusesOf({ type: 'object' })).toEqual([]);
+  });
+
+  it('finds served labels for every value the schema declares', () => {
+    const pairs: [string, string][] = [
+      [THREAT_STATUS_POINTER, THREAT_STATUS_LABELS],
+      [THREAT_CATEGORY_POINTER, THREAT_CATEGORY_LABELS],
+      [MITIGATION_STATUS_POINTER, MITIGATION_STATUS_LABELS],
+      [COMPONENT_TYPE_POINTER, COMPONENT_TYPE_LABELS],
+    ];
+    for (const [pointer, key] of pairs) {
+      const values = enumValues(MODEL_SCHEMA, pointer);
+      expect(values.length).toBeGreaterThan(0);
+      expect(labelsOf(LABELS, key).map((descriptor) => descriptor.id)).toEqual(values);
+    }
+  });
+
   it('splits the pointer of a refusal of a step into the part and the place in it', () => {
     expect(splitPointer('/model/project/name')).toEqual({
       part: 'model',
@@ -265,39 +338,54 @@ describe('the words of a conflict over a list', () => {
   const t = (key: string, params?: Record<string, string | number>) =>
     `${key}${params ? JSON.stringify(params) : ''}`;
 
-  it('names the threats by id, name and status and the countermeasures by their threat', () => {
-    expect(describeList('/threats', [threat('T-01')], t)).toContain(
-      'Name T-01 (threats.status.open)',
+  it('names the threats by id, name and the served label of their status and the countermeasures by their threat', () => {
+    expect(describeList('/threats', [threat('T-01')], t, statusLabel)).toContain(
+      'T-01: Name T-01 (Open)',
     );
-    expect(describeList('/mitigations', [mitigation('M-01', 'T-01')], t)).toContain(
+    expect(describeList('/threats', [threat('T-01', 'accepted')], t, statusLabel)).toContain(
+      'T-01: Name T-01 (Accepted)',
+    );
+    expect(
+      describeList('/threats', [threat('T-01', 'whatever' as never)], t, statusLabel),
+    ).toContain('T-01: Name T-01 (Open)');
+    expect(describeList('/mitigations', [mitigation('M-01', 'T-01')], t, statusLabel)).toContain(
       'M-01: Name M-01 (T-01)',
     );
-    expect(describeList('/threats', [], t)).toBe('documents.value.entries{"count":0}');
+    expect(describeList('/threats', [], t, statusLabel)).toBe('documents.value.entries{"count":0}');
+  });
+
+  it('writes the plain id of a status the served labels do not name', () => {
+    const bare = (status: string | undefined) => valueLabel(treatmentOf(status, KNOWN), [], 'en');
+    expect(describeList('/threats', [threat('T-01', 'mitigated')], t, bare)).toContain(
+      'T-01: Name T-01 (mitigated)',
+    );
   });
 
   it('leaves both sides to the generic reading when they differ in a field the line does not name', () => {
     const own = [threat('T-01')];
     const other = [{ ...threat('T-01'), risk: { likelihood: 1, impact: 9 } }];
-    expect(describeList('/threats', own, t, other)).toBeNull();
-    expect(describeList('/threats', other, t, own)).toBeNull();
+    expect(describeList('/threats', own, t, statusLabel, other)).toBeNull();
+    expect(describeList('/threats', other, t, statusLabel, own)).toBeNull();
     const reduced = [{ ...mitigation('M-01', 'T-01'), riskReduction: 90 }];
-    expect(describeList('/mitigations', [mitigation('M-01', 'T-01')], t, reduced)).toBeNull();
     expect(
-      describeList('/mitigations', [mitigation('M-01', 'T-01')], t, [
+      describeList('/mitigations', [mitigation('M-01', 'T-01')], t, statusLabel, reduced),
+    ).toBeNull();
+    expect(
+      describeList('/mitigations', [mitigation('M-01', 'T-01')], t, statusLabel, [
         { ...mitigation('M-01', 'T-01'), description: 'new' },
       ]),
     ).toBeNull();
   });
 
   it('keeps its line when the sides differ only in what the line names', () => {
-    expect(describeList('/threats', [threat('T-01')], t, [threat('T-01', 'accepted')])).toContain(
-      'Name T-01 (threats.status.open)',
-    );
+    expect(
+      describeList('/threats', [threat('T-01')], t, statusLabel, [threat('T-01', 'accepted')]),
+    ).toContain('T-01: Name T-01 (Open)');
   });
 
   it('leaves every other field to the generic reading', () => {
-    expect(describeList('/project', [], t)).toBeNull();
-    expect(describeList('/threats', 'x', t)).toBeNull();
+    expect(describeList('/project', [], t, statusLabel)).toBeNull();
+    expect(describeList('/threats', 'x', t, statusLabel)).toBeNull();
   });
 });
 

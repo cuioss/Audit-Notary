@@ -1,7 +1,9 @@
 import { get } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/errors';
-import type { RegisterRisk } from '../api/types';
+import type { CategorySchema, CategoryStates, RegisterRisk } from '../api/types';
+import { descriptorOptions, enumOptions, enumValues, statesOf } from '../choices/choices';
+import { bodyOf } from '../test/scenarioFetch';
 import { isTransferable, threatOrigin } from '../threats/model';
 import { clearUnrecorded, markUnrecorded, unrecorded } from './pending';
 import {
@@ -30,6 +32,22 @@ import {
  * segment, the filters, what a refusal of an origin names, and the risks whose transfer is not written yet.
  */
 const GAP = 'samm-assessments:assessment/payments-2026-q2#st';
+
+/** The schema of the document type `risk` as the mock serves it, whose `enum`s are what the filters offer. */
+const RISK_SCHEMA = (bodyOf({ body_file: 'categories-isms-schema.json' }) as CategorySchema).kinds.find(
+  (kind) => kind.id === 'risk',
+)?.schema;
+
+/** The workflow states of the document type `risk` as the mock serves them. */
+const RISK_STATES = statesOf(
+  bodyOf({ body_file: 'categories-isms-states.json' }) as CategoryStates,
+  'risk',
+);
+
+/** The options of the three filters, as a view builds them from the served schema and states. */
+const RATINGS = enumOptions(enumValues(RISK_SCHEMA, '/properties/rating'), [], 'en');
+const TREATMENTS = enumOptions(enumValues(RISK_SCHEMA, '/properties/treatment'), [], 'en');
+const STATES = descriptorOptions(RISK_STATES, 'en');
 
 function risk(over: Partial<RegisterRisk>): RegisterRisk {
   return {
@@ -131,15 +149,34 @@ describe('the filters of the register', () => {
     expect(isFiltered({ ...NO_FILTER, treatment: 'avoid' })).toBe(true);
   });
 
-  it('takes a value of a select for a filter only when it is one', () => {
-    expect(ratingChoice('critical')).toBe('critical');
-    expect(ratingChoice('severe')).toBe('');
-    expect(treatmentChoice('transfer')).toBe('transfer');
-    expect(treatmentChoice('ignore')).toBe('');
-    expect(stateChoice('in-review')).toBe('in-review');
-    expect(stateChoice('draft')).toBe('draft');
-    expect(stateChoice('released')).toBe('released');
-    expect(stateChoice('closed')).toBe('');
+  it('offers the values the mock serves, in their declared order', () => {
+    expect(RATINGS.map((option) => option.value)).toEqual(['low', 'medium', 'high', 'critical']);
+    expect(TREATMENTS.map((option) => option.value)).toEqual([
+      'mitigate',
+      'accept',
+      'transfer',
+      'avoid',
+    ]);
+    expect(STATES.map((option) => option.value)).toEqual(['draft', 'in-review', 'released']);
+    expect(STATES.map((option) => option.label)).toEqual(['Draft', 'In review', 'Released']);
+  });
+
+  it('takes a value of a select for a filter only when it is one of the options offered', () => {
+    expect(ratingChoice('critical', RATINGS)).toBe('critical');
+    expect(ratingChoice('severe', RATINGS)).toBe('');
+    expect(treatmentChoice('transfer', TREATMENTS)).toBe('transfer');
+    expect(treatmentChoice('ignore', TREATMENTS)).toBe('');
+    expect(stateChoice('in-review', STATES)).toBe('in-review');
+    expect(stateChoice('draft', STATES)).toBe('draft');
+    expect(stateChoice('released', STATES)).toBe('released');
+    expect(stateChoice('closed', STATES)).toBe('');
+  });
+
+  it('takes no value while nothing is offered, and accepts the plain values of the options as well', () => {
+    expect(ratingChoice('critical', [])).toBe('');
+    expect(stateChoice('draft', [])).toBe('');
+    expect(treatmentChoice('avoid', ['accept', 'avoid'])).toBe('avoid');
+    expect(treatmentChoice('mitigate', ['accept', 'avoid'])).toBe('');
   });
 
   it('counts the entries in review', () => {
@@ -195,19 +232,36 @@ describe('the threats that may be transferred', () => {
   const treating = [
     { id: 'M-01', name: 'A measure', riskReduction: 50, attributes: { threat: 'T-01' } },
   ];
+  /** The statuses of a threat the mock's threat-model schema declares. */
+  const known = enumValues(
+    (bodyOf({ body_file: 'categories-threat-models-schema.json' }) as CategorySchema).kinds.find(
+      (kind) => kind.id === 'threat-model',
+    )?.schema,
+    '/properties/model/properties/threats/items/properties/attributes/properties/status',
+  );
 
   it('is an accepted threat, or an open one with no countermeasure', () => {
-    expect(isTransferable(threat('accepted') as never, [])).toBe(true);
-    expect(isTransferable(threat('accepted') as never, treating as never)).toBe(true);
-    expect(isTransferable(threat('open') as never, [])).toBe(true);
+    expect(known).toEqual(['open', 'mitigated', 'accepted']);
+    expect(isTransferable(threat('accepted') as never, [], known)).toBe(true);
+    expect(isTransferable(threat('accepted') as never, treating as never, known)).toBe(true);
+    expect(isTransferable(threat('open') as never, [], known)).toBe(true);
   });
 
   it('is no threat that has a countermeasure while it is open, is mitigated, or is transferred already', () => {
-    expect(isTransferable(threat('open') as never, treating as never)).toBe(false);
-    expect(isTransferable(threat('mitigated') as never, [])).toBe(false);
+    expect(isTransferable(threat('open') as never, treating as never, known)).toBe(false);
+    expect(isTransferable(threat('mitigated') as never, [], known)).toBe(false);
     expect(
-      isTransferable(threat('accepted', { transferred: 'isms-register:risk/R-009' }) as never, []),
+      isTransferable(
+        threat('accepted', { transferred: 'isms-register:risk/R-009' }) as never,
+        [],
+        known,
+      ),
     ).toBe(false);
+  });
+
+  it('reads a status the schema does not declare as open', () => {
+    expect(isTransferable(threat('accepted') as never, [], ['open', 'mitigated'])).toBe(true);
+    expect(isTransferable(threat('accepted') as never, treating as never, ['open'])).toBe(false);
   });
 
   it('names the origin of the risk by the document and the threat', () => {

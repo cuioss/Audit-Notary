@@ -11,8 +11,14 @@
   import TextArea from '../../components/TextArea.svelte';
   import TextField from '../../components/TextField.svelte';
   import { uniqueId } from '../../components/uniqueId';
-  import type { OtmMitigation, OtmThreat, ThreatTreatment } from '../../api/types';
-  import { STRIDE_CATEGORIES, THREAT_TREATMENTS } from '../../api/types';
+  import type {
+    JsonSchema,
+    LabelsAnswer,
+    OtmMitigation,
+    OtmThreat,
+    ThreatTreatment,
+  } from '../../api/types';
+  import { enumOptions, enumValues, labelsOf, valueLabel } from '../../choices/choices';
   import DataTable from '../../forms/DataTable.svelte';
   import { errorKey } from '../../forms/fieldErrors';
   import { jsonEqual } from '../../forms/schema';
@@ -29,7 +35,11 @@
     nextId,
     percentOf,
     riskOf,
+    THREAT_CATEGORY_LABELS,
+    THREAT_CATEGORY_POINTER,
+    THREAT_STATUS_LABELS,
     threatOrigin,
+    threatStatusesOf,
     treatmentOf,
     type RowErrors,
   } from '../../threats/model';
@@ -67,6 +77,13 @@
       /** Why no threat can be transferred now, `null` when one can. */
       reason: string | null;
     };
+    /**
+     * The schema of the file of the model: its `enum`s are the statuses and the kinds a threat may have, in their
+     * declared order.
+     */
+    modelSchema: JsonSchema | null;
+    /** The served labels of the threat models, or nothing while they are not read: a value is then its plain id. */
+    labels: LabelsAnswer | null;
     /** A test id prefix. */
     testId?: string;
   }
@@ -78,8 +95,18 @@
     errors = {},
     onchange,
     transfer,
+    modelSchema,
+    labels,
     testId = 'threats',
   }: Props = $props();
+
+  /** The statuses of a threat, in the order of the schema. */
+  let statuses = $derived(threatStatusesOf(modelSchema));
+  /** The kinds of a threat (STRIDE), in the order of the schema. */
+  let strideKinds = $derived(enumValues(modelSchema, THREAT_CATEGORY_POINTER));
+  let statusLabels = $derived(labelsOf(labels, THREAT_STATUS_LABELS));
+  let kindLabels = $derived(labelsOf(labels, THREAT_CATEGORY_LABELS));
+  let statusOptions = $derived(enumOptions(statuses, statusLabels, $currentLocale));
 
   let table: DataTable | undefined = $state();
   /** The threat in the editor: its position, or `null` for one to add; `undefined` while the editor is closed. */
@@ -214,10 +241,10 @@
     return {
       name: entry.name.trim(),
       description: (entry.description ?? '').trim(),
-      categories: STRIDE_CATEGORIES.filter((name) => entry.categories?.includes(name)),
+      categories: strideKinds.filter((name) => entry.categories?.includes(name)),
       likelihood: entry.risk.likelihood,
       impact: entry.risk.impact,
-      status: treatmentOf(entry.attributes.status),
+      status: treatmentOf(entry.attributes.status, statuses),
     };
   }
 
@@ -237,8 +264,8 @@
     descriptionText = held?.description ?? '';
     likelihoodText = String(held?.risk.likelihood ?? 50);
     impactText = String(held?.risk.impact ?? 50);
-    statusText = treatmentOf(held?.attributes.status);
-    kinds = STRIDE_CATEGORIES.filter((name) => held?.categories?.includes(name));
+    statusText = treatmentOf(held?.attributes.status, statuses);
+    kinds = strideKinds.filter((name) => held?.categories?.includes(name));
     openedText = editorText();
     showProblem = false;
     dialogNote = null;
@@ -277,7 +304,7 @@
     const mine: ThreatFields = {
       name: nameText.trim(),
       description: descriptionText.trim(),
-      categories: STRIDE_CATEGORIES.filter((name) => kinds.includes(name)),
+      categories: strideKinds.filter((name) => kinds.includes(name)),
       likelihood,
       impact,
       status: statusText,
@@ -316,7 +343,7 @@
       },
       attributes: { ...held?.attributes, status: merged.status },
     };
-    // A kind the threat holds that the six do not offer is not the dialog's to drop (AUN-TM-2: what the application does
+    // A kind the threat holds that the schema does not offer is not the dialog's to drop (AUN-TM-2: what the application does
     // not read is preserved on write): a change of the kinds writes the chosen ones after it.
     if (!untouched('categories')) next.categories = [...unofferedKinds(held), ...merged.categories];
     if (!untouched('description')) {
@@ -333,7 +360,7 @@
   }
 
   function setStatus(row: number, value: string) {
-    if (!(THREAT_TREATMENTS as readonly string[]).includes(value)) return;
+    if (!statuses.includes(value)) return;
     const held = threats[row];
     if (!held || held.attributes.status === value) return;
     onchange?.(
@@ -374,19 +401,18 @@
     await table?.focusRow(index);
   }
 
-  /** @returns the kinds a threat holds that the six do not offer, in its order; none for a new threat */
+  /** @returns the kinds a threat holds that the schema does not offer, in its order; none for a new threat */
   function unofferedKinds(held: OtmThreat | undefined): string[] {
-    return (held?.categories ?? []).filter(
-      (name) => !(STRIDE_CATEGORIES as readonly string[]).includes(name),
-    );
+    return (held?.categories ?? []).filter((name) => !strideKinds.includes(name));
   }
 
   /**
-   * Takes the kinds the group reports, by their slugs, back to the names of the model. The group holds the six only; a
-   * kind the threat holds that the six do not offer is neither shown nor dropped: `apply` keeps it from the stored threat.
+   * Takes the kinds the group reports, by their slugs, back to the names of the model. The group holds the kinds of the
+   * schema only; a kind the threat holds that the schema does not offer is neither shown nor dropped: `apply` keeps it
+   * from the stored threat.
    */
   function chooseKinds(slugs: string[]) {
-    kinds = STRIDE_CATEGORIES.filter((name) => slugs.includes(categorySlug(name)));
+    kinds = strideKinds.filter((name) => slugs.includes(categorySlug(name)));
   }
 </script>
 
@@ -432,7 +458,7 @@
           {#if threat.categories && threat.categories.length > 0}
             <span class="meta">
               {formatList(
-                threat.categories.map((name) => $t(`threats.category.${categorySlug(name)}`)),
+                threat.categories.map((name) => valueLabel(name, kindLabels, $currentLocale)),
                 $currentLocale,
               )}
             </span>
@@ -453,20 +479,21 @@
         <span class="cell">
           {#if readonly}
             <StatusLabel
-              tone={tone(treatmentOf(threat.attributes.status))}
-              label={$t(`threats.status.${treatmentOf(threat.attributes.status)}`)}
+              tone={tone(treatmentOf(threat.attributes.status, statuses))}
+              label={valueLabel(
+                treatmentOf(threat.attributes.status, statuses),
+                statusLabels,
+                $currentLocale,
+              )}
               testId="threat-status-{threat.id}"
             />
           {:else}
             <Select
-              label={$t('threats.status.of', { id: threat.id })}
+              label={$t('threats.col.status.of', { id: threat.id })}
               labelHidden
-              options={THREAT_TREATMENTS.map((value) => ({
-                value,
-                label: $t(`threats.status.${value}`),
-              }))}
-              value={treatmentOf(threat.attributes.status)}
-              placeholder={$t('threats.status.choose')}
+              options={statusOptions}
+              value={treatmentOf(threat.attributes.status, statuses)}
+              placeholder={$t('threats.col.status.choose')}
               onchange={(value) => setStatus(row, value)}
               testId="threat-status-{threat.id}"
             />
@@ -495,7 +522,7 @@
           {:else}
             <span class="meta">{$t('threats.treated.none')}</span>
           {/if}
-          {#if transfer && isTransferable(threat, mitigations)}
+          {#if transfer && isTransferable(threat, mitigations, statuses)}
             {@const address = tryNewRiskAddress(threatOrigin(transfer.document, threat.id))}
             {#if transfer.reason || !address}
               <!-- The act reads in the longer German words too: it may take a second line and never leaves the cell. -->
@@ -565,13 +592,11 @@
     />
     <CheckboxGroup
       legend={$t('threats.field.categories')}
-      options={STRIDE_CATEGORIES.map((name) => ({
+      options={strideKinds.map((name) => ({
         value: categorySlug(name),
-        label: $t(`threats.category.${categorySlug(name)}`),
+        label: valueLabel(name, kindLabels, $currentLocale),
       }))}
-      values={kinds
-        .filter((name) => (STRIDE_CATEGORIES as readonly string[]).includes(name))
-        .map((name) => categorySlug(name))}
+      values={kinds.filter((name) => strideKinds.includes(name)).map((name) => categorySlug(name))}
       onchange={chooseKinds}
       testId="{testId}-category"
     />
@@ -599,11 +624,11 @@
     </div>
     <Select
       label={$t('threats.col.status')}
-      options={THREAT_TREATMENTS.map((value) => ({ value, label: $t(`threats.status.${value}`) }))}
+      options={statusOptions}
       value={statusText}
-      placeholder={$t('threats.status.choose')}
+      placeholder={$t('threats.col.status.choose')}
       onchange={(value) => {
-        if ((THREAT_TREATMENTS as readonly string[]).includes(value)) {
+        if (statuses.includes(value)) {
           statusText = value as ThreatTreatment;
         }
       }}

@@ -7,6 +7,8 @@
   import SheetHead from '../../components/SheetHead.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { SammModelList, SammScopeList } from '../../api/types';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { formatScore } from '../../samm/scores';
@@ -37,6 +39,10 @@
   );
 
   let released = $derived(scopes?.scopes.filter((entry) => entry.latest !== null).length ?? 0);
+
+  /** The words of the kind of a scope's subject (team, service, organisation), as the SAMM module serves them. */
+  const sammLabels = servedLabels('samm');
+  let subjectLabels = $derived(labelsOf(sammLabels.current, 'scope.subject'));
 </script>
 
 <Sheet testId="samm-overview">
@@ -80,7 +86,7 @@
           <th scope="row">
             <span class="cell">
               <span class="register__name"><Link href="/samm/{entry.id}">{entry.title}</Link></span>
-              <span class="register__meta">{$t(`samm.subject.${entry.subject.kind}`)}</span>
+              <span class="register__meta">{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span>
             </span>
           </th>
           <td data-label={$t('samm.overview.latest')}>

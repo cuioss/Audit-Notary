@@ -1,8 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import type { ComponentProps } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { OtmMitigation, OtmThreat } from '../../api/types';
+import type {
+  CategorySchema,
+  JsonSchema,
+  LabelsAnswer,
+  OtmMitigation,
+  OtmThreat,
+} from '../../api/types';
 import { currentLocale, messagesStore } from '../../i18n';
-import { mockMessages } from '../../test/scenarioFetch';
+import { bodyOf, mockMessages } from '../../test/scenarioFetch';
+import { modelSchemaOf, threatStatusesOf } from '../../threats/model';
 import CountermeasureEditor from './CountermeasureEditor.svelte';
 import ThreatDiffValue from './ThreatDiffValue.svelte';
 import ThreatTable from './ThreatTable.svelte';
@@ -36,6 +44,33 @@ afterEach(() => {
   document.body.innerHTML = '';
   limit.threats = undefined;
 });
+
+/** The schema of the file of the model, as the mock serves the document type `threat-model`. */
+const MODEL_SCHEMA = modelSchemaOf(
+  (bodyOf({ body_file: 'categories-threat-models-schema.json' }) as CategorySchema).kinds.find(
+    (kind) => kind.id === 'threat-model',
+  )?.schema as JsonSchema,
+);
+
+/** The labels of the module, as the mock serves them. */
+const LABELS = bodyOf({ body_file: 'module-threat-models.json' }) as LabelsAnswer;
+
+/** The statuses of a threat the served schema declares. */
+const STATUSES = threatStatusesOf(MODEL_SCHEMA);
+
+type Served = 'modelSchema' | 'labels';
+
+/** Draws the table of the threats with the served schema and labels. */
+const renderThreats = (props: Omit<ComponentProps<typeof ThreatTable>, Served>) =>
+  render(ThreatTable, { modelSchema: MODEL_SCHEMA, labels: LABELS, ...props });
+
+/** Draws the table of the countermeasures with the served schema and labels. */
+const renderCountermeasures = (props: Omit<ComponentProps<typeof CountermeasureEditor>, Served>) =>
+  render(CountermeasureEditor, { modelSchema: MODEL_SCHEMA, labels: LABELS, ...props });
+
+/** Draws one side of a change in the diff with the served statuses and labels. */
+const renderDiff = (props: Omit<ComponentProps<typeof ThreatDiffValue>, 'statuses' | 'labels'>) =>
+  render(ThreatDiffValue, { statuses: STATUSES, labels: LABELS, ...props });
 
 function threat(id: string, over: Partial<OtmThreat> = {}): OtmThreat {
   return {
@@ -83,13 +118,13 @@ function addAct(): HTMLElement {
 
 describe('ThreatTable', () => {
   it('says that there is no threat and offers the first one', () => {
-    render(ThreatTable, { threats: [], mitigations: [] });
+    renderThreats({ threats: [], mitigations: [] });
     expect(screen.getByText('No threat yet. Add the first one.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add a threat' })).toBeInTheDocument();
   });
 
   it('shows the threats as read when it is read only: the words of the status, no act', () => {
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01', { attributes: { status: 'mitigated' } })],
       mitigations: [mitigation('M-01', 'T-01')],
       readonly: true,
@@ -100,7 +135,7 @@ describe('ThreatTable', () => {
   });
 
   it('names a transferred threat and shows no link for a reference the app does not know', () => {
-    render(ThreatTable, {
+    renderThreats({
       threats: [
         threat('T-01', {
           attributes: { status: 'accepted', transferred: 'isms-register:risk/R-9' },
@@ -122,7 +157,7 @@ describe('ThreatTable', () => {
 
   it('keeps the status it was given and ignores an empty choice', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, { threats: [threat('T-01')], mitigations: [], onchange });
+    renderThreats({ threats: [threat('T-01')], mitigations: [], onchange });
     await fireEvent.change(screen.getByTestId('threat-status-T-01'), { target: { value: '' } });
     await fireEvent.change(screen.getByTestId('threat-status-T-01'), { target: { value: 'open' } });
     expect(onchange).not.toHaveBeenCalled();
@@ -137,7 +172,7 @@ describe('ThreatTable', () => {
 
   it('refuses a name and a number that the schema would refuse, and says which', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, { threats: [], mitigations: [], onchange });
+    renderThreats({ threats: [], mitigations: [], onchange });
     await fireEvent.click(screen.getByRole('button', { name: 'Add a threat' }));
     await change('threats-field-name', 'x'.repeat(201));
     await change('threats-field-description', 'y'.repeat(2001));
@@ -150,7 +185,7 @@ describe('ThreatTable', () => {
 
   it('removes the description that was emptied and keeps the kinds in the order of the six', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01', { description: 'Old', categories: ['Tampering', 'Spoofing'] })],
       mitigations: [],
       onchange,
@@ -166,7 +201,7 @@ describe('ThreatTable', () => {
   });
 
   it('offers the six kinds of STRIDE as checkboxes of one group, not as switches (UA-053)', async () => {
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01', { categories: ['Spoofing'] })],
       mitigations: [],
       onchange: vi.fn(),
@@ -187,7 +222,7 @@ describe('ThreatTable', () => {
 
   it('checks no box for a stored kind that is not one of the six as written, keeps it on a write and never writes the canonical one for it', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01', { categories: ['spoofing', 'custom kind'] })],
       mitigations: [],
       onchange,
@@ -204,7 +239,7 @@ describe('ThreatTable', () => {
 
   it('keeps a stored kind the six do not offer when a box is unchecked and checked again', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01', { categories: ['Spoofing', 'custom kind'] })],
       mitigations: [],
       onchange,
@@ -220,7 +255,7 @@ describe('ThreatTable', () => {
 
   it('says so, and applies nothing, when the threat was removed by someone else while the dialog was open', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [],
       onchange,
@@ -236,7 +271,7 @@ describe('ThreatTable', () => {
 
   it('follows a threat that moved while the dialog was open, by its id', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [],
       onchange,
@@ -257,7 +292,7 @@ describe('ThreatTable', () => {
     limit.threats = 3;
     const onchange = vi.fn();
     const full = Array.from({ length: 3 }, (_, index) => threat(`T-${index + 1}`));
-    const { rerender } = render(ThreatTable, { threats: full.slice(1), mitigations: [], onchange });
+    const { rerender } = renderThreats({ threats: full.slice(1), mitigations: [], onchange });
     expect(addAct()).not.toHaveAttribute('aria-disabled', 'true');
     await fireEvent.click(addAct());
     await change('threats-field-name', 'One too many');
@@ -271,7 +306,7 @@ describe('ThreatTable', () => {
 
   it('moves a threat up and down, and a move drops the row numbers of an old refusal', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [],
       errors: { 0: { name: 'REQUIRED' } },
@@ -284,7 +319,7 @@ describe('ThreatTable', () => {
   });
 
   it('shows the refusal of the list itself under the table', () => {
-    render(ThreatTable, {
+    renderThreats({
       threats: [threat('T-01')],
       mitigations: [],
       errors: { [-1]: { list: 'MAX_ITEMS' } },
@@ -294,7 +329,7 @@ describe('ThreatTable', () => {
 
   it('ignores the removal of a threat that is already gone', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01')],
       mitigations: [],
       onchange,
@@ -310,7 +345,7 @@ describe('ThreatTable', () => {
 
   it('keeps the prompt on the threat it asked about when a newer list reorders the rows', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [mitigation('M-02', 'T-02')],
       onchange,
@@ -329,7 +364,7 @@ describe('ThreatTable', () => {
   });
 
   it('counts the countermeasures that go with the threat the prompt asked about', async () => {
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [mitigation('M-01', 'T-01')],
     });
@@ -345,7 +380,7 @@ describe('ThreatTable', () => {
 
   it('does not remove a different threat that got the id of the one the prompt asked about', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [],
       onchange,
@@ -365,7 +400,7 @@ describe('ThreatTable', () => {
 
   it('does not apply a dialog to a different threat that got the id of the one it opened on', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01'), threat('T-02')],
       mitigations: [],
       onchange,
@@ -387,7 +422,7 @@ describe('ThreatTable', () => {
 
   it('keeps what someone else changed meanwhile in a field the person did not touch', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01')],
       mitigations: [],
       onchange,
@@ -417,7 +452,7 @@ describe('ThreatTable', () => {
 
   it('writes a field the person left alone exactly as a newer list holds it', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01')],
       mitigations: [],
       onchange,
@@ -446,7 +481,7 @@ describe('ThreatTable', () => {
 
   it('tells a field that both changed to different values, and applies nothing', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(ThreatTable, {
+    const { rerender } = renderThreats({
       threats: [threat('T-01')],
       mitigations: [],
       onchange,
@@ -468,7 +503,7 @@ describe('ThreatTable', () => {
 
   it('applies a changed threat on the save key, as its apply act does, with the checks of the fields', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, { threats: [threat('T-01')], mitigations: [], onchange });
+    renderThreats({ threats: [threat('T-01')], mitigations: [], onchange });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
     const dialog = editorOf('threats-field-name');
     await waitFor(() =>
@@ -495,7 +530,7 @@ describe('ThreatTable', () => {
 
   it('asks before Escape closes a changed threat, while an unchanged one closes at once', async () => {
     const onchange = vi.fn();
-    render(ThreatTable, { threats: [threat('T-01')], mitigations: [], onchange });
+    renderThreats({ threats: [threat('T-01')], mitigations: [], onchange });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
     const unchanged = editorOf('threats-field-name');
     // Unchanged: Escape stays the browser's own close request, and Cancel closes without asking.
@@ -530,7 +565,7 @@ describe('ThreatTable', () => {
     'names the fields both changed as a list of the language, in %s',
     async (locale, text) => {
       const onchange = vi.fn();
-      const { rerender } = render(ThreatTable, {
+      const { rerender } = renderThreats({
         threats: [threat('T-01')],
         mitigations: [],
         onchange,
@@ -558,7 +593,7 @@ describe('ThreatTable', () => {
   ] as const)('names the kinds of a threat as a list of the language, in %s', (locale, text) => {
     currentLocale.set(locale);
     messagesStore.set(mockMessages(locale));
-    render(ThreatTable, {
+    renderThreats({
       threats: [
         threat('T-01', { categories: ['Spoofing', 'Tampering', 'Information Disclosure'] }),
       ],
@@ -571,7 +606,7 @@ describe('ThreatTable', () => {
 
 describe('CountermeasureEditor', () => {
   it('says that there is no countermeasure, and that a threat comes first when there is none', () => {
-    render(CountermeasureEditor, { mitigations: [], threats: [] });
+    renderCountermeasures({ mitigations: [], threats: [] });
     expect(screen.getByText(/No countermeasure yet/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add a countermeasure' })).toHaveAttribute(
       'aria-disabled',
@@ -583,7 +618,7 @@ describe('CountermeasureEditor', () => {
   });
 
   it('marks a countermeasure whose threat is not in the model', () => {
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-99')],
       threats: [threat('T-01')],
       readonly: true,
@@ -593,7 +628,7 @@ describe('CountermeasureEditor', () => {
   });
 
   it('shows what a countermeasure says: planned or not stated, the reduction, no issue named', () => {
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [
         mitigation('M-01', 'T-01'),
         mitigation('M-02', 'T-01', {
@@ -616,7 +651,7 @@ describe('CountermeasureEditor', () => {
 
   it('refuses what the schema would refuse, and says which field', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, { mitigations: [], threats: [threat('T-01')], onchange });
+    renderCountermeasures({ mitigations: [], threats: [threat('T-01')], onchange });
     await fireEvent.click(screen.getByRole('button', { name: 'Add a countermeasure' }));
     await change('mitigations-field-name', 'x'.repeat(201));
     await change('mitigations-field-description', 'y'.repeat(2001));
@@ -636,7 +671,7 @@ describe('CountermeasureEditor', () => {
 
   it('keeps the unknown members of a countermeasure and drops the status and the issues that were emptied', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [
         mitigation('M-01', 'T-01', {
           description: 'Old',
@@ -664,7 +699,7 @@ describe('CountermeasureEditor', () => {
 
   it('says so when the countermeasure or its threat was removed while the dialog was open', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(CountermeasureEditor, {
+    const { rerender } = renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -692,7 +727,7 @@ describe('CountermeasureEditor', () => {
 
   it('keeps what someone else changed meanwhile in a field the person did not touch', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(CountermeasureEditor, {
+    const { rerender } = renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -716,7 +751,7 @@ describe('CountermeasureEditor', () => {
 
   it('writes a field the person left alone exactly as a newer list holds it', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(CountermeasureEditor, {
+    const { rerender } = renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -737,7 +772,7 @@ describe('CountermeasureEditor', () => {
 
   it('tells a field that both changed to different values, and applies nothing', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(CountermeasureEditor, {
+    const { rerender } = renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -758,7 +793,7 @@ describe('CountermeasureEditor', () => {
 
   it('applies a changed countermeasure on the save key, as its apply act does, with the checks of the fields', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -792,7 +827,7 @@ describe('CountermeasureEditor', () => {
 
   it('asks before Escape closes a changed countermeasure, while an unchanged one closes at once', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -829,7 +864,7 @@ describe('CountermeasureEditor', () => {
     'names the fields both changed as a list of the language, in %s',
     async (locale, text) => {
       const onchange = vi.fn();
-      const { rerender } = render(CountermeasureEditor, {
+      const { rerender } = renderCountermeasures({
         mitigations: [mitigation('M-01', 'T-01')],
         threats: [threat('T-01')],
         onchange,
@@ -853,7 +888,7 @@ describe('CountermeasureEditor', () => {
 
   it('does not apply a dialog to, or remove, a different countermeasure that got the id', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(CountermeasureEditor, {
+    const { rerender } = renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -883,7 +918,7 @@ describe('CountermeasureEditor', () => {
 
   it('keeps the prompt on the countermeasure it asked about when a newer list reorders the rows', async () => {
     const onchange = vi.fn();
-    const { rerender } = render(CountermeasureEditor, {
+    const { rerender } = renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01'), mitigation('M-02', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -901,7 +936,7 @@ describe('CountermeasureEditor', () => {
 
   it('keeps an issue id that holds a separator when the person left the issue field alone', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [
         mitigation('M-01', 'T-01', {
           attributes: { threat: 'T-01', issues: ['OPS 123', 'SEC,42'] },
@@ -918,7 +953,7 @@ describe('CountermeasureEditor', () => {
 
   it('moves, removes after asking, and shows the refusal at the row', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01'), mitigation('M-02', 'T-01')],
       threats: [threat('T-01')],
       errors: { 1: { attributes: 'REFERENCE_NOT_FOUND' } },
@@ -938,7 +973,7 @@ describe('CountermeasureEditor', () => {
 
   it('moves a countermeasure down', async () => {
     const onchange = vi.fn();
-    render(CountermeasureEditor, {
+    renderCountermeasures({
       mitigations: [mitigation('M-01', 'T-01'), mitigation('M-02', 'T-01')],
       threats: [threat('T-01')],
       onchange,
@@ -953,7 +988,7 @@ describe('CountermeasureEditor', () => {
 
 describe('ThreatDiffValue', () => {
   it('reads a threat as the approver wants it: the name, the status, the numbers, the kinds and the risk', () => {
-    render(ThreatDiffValue, {
+    renderDiff({
       list: 'threats',
       entry: threat('T-07', {
         categories: ['Spoofing', 'Information Disclosure'],
@@ -971,7 +1006,7 @@ describe('ThreatDiffValue', () => {
   it('reads the kinds of a threat as a list of German', () => {
     currentLocale.set('de');
     messagesStore.set(mockMessages('de'));
-    render(ThreatDiffValue, {
+    renderDiff({
       list: 'threats',
       entry: threat('T-07', { categories: ['Spoofing', 'Information Disclosure'] }),
     });
@@ -979,7 +1014,7 @@ describe('ThreatDiffValue', () => {
   });
 
   it('reads a countermeasure with its threat, its status and its issues', () => {
-    render(ThreatDiffValue, {
+    renderDiff({
       list: 'mitigations',
       entry: mitigation('M-01', 'T-03', {
         attributes: { threat: 'T-03', status: 'planned', issues: ['A-1', 'A-2'] },
@@ -992,13 +1027,13 @@ describe('ThreatDiffValue', () => {
   });
 
   it('reads the description of a threat and of a countermeasure and the risk reduction of a countermeasure', () => {
-    const { unmount } = render(ThreatDiffValue, {
+    const { unmount } = renderDiff({
       list: 'threats',
       entry: threat('T-01', { description: 'Only this changed' }),
     });
     expect(screen.getByTestId('diff-entry')).toHaveTextContent('Description: Only this changed');
     unmount();
-    render(ThreatDiffValue, {
+    renderDiff({
       list: 'mitigations',
       entry: mitigation('M-01', 'T-03', { riskReduction: 90, description: 'Seen in release' }),
     });
@@ -1008,18 +1043,18 @@ describe('ThreatDiffValue', () => {
   });
 
   it('shows no description line for an entry that has none', () => {
-    render(ThreatDiffValue, { list: 'threats', entry: threat('T-01') });
+    renderDiff({ list: 'threats', entry: threat('T-01') });
     expect(screen.getByTestId('diff-entry')).not.toHaveTextContent('Description');
   });
 
   it('reads a countermeasure without a status, and an entry that is gone', () => {
-    const { unmount } = render(ThreatDiffValue, {
+    const { unmount } = renderDiff({
       list: 'mitigations',
       entry: mitigation('M-01', 'T-03'),
     });
     expect(screen.getByTestId('diff-entry')).toHaveTextContent('Not stated');
     unmount();
-    render(ThreatDiffValue, { list: 'threats', entry: null });
+    renderDiff({ list: 'threats', entry: null });
     expect(screen.getByTestId('diff-entry')).toHaveTextContent('Removed in this version');
   });
 });

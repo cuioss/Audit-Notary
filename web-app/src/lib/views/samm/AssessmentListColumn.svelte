@@ -5,6 +5,8 @@
   import ScoreMeter from '../../components/ScoreMeter.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { SammScope } from '../../api/types';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { assessmentScore, formatScore } from '../../samm/scores';
@@ -23,6 +25,10 @@
   }
 
   let { scope, selected }: Props = $props();
+
+  /** The words of the kind of a scope's subject (team, service, organisation), as the SAMM module serves them. */
+  const sammLabels = servedLabels('samm');
+  let subjectLabels = $derived(labelsOf(sammLabels.current, 'scope.subject'));
 
   /** The question count of each model version the list names, once its model is read. */
   let totals = $state<Record<string, number>>({});
@@ -53,7 +59,7 @@
   <p class="column__loading">{$t('common.loading')}</p>
 {:else}
   <ColumnHead kind="scope" kindLabel={$t('kind.scope')} title={scope.title} href="/samm/{scope.id}">
-    {#snippet meta()}{$t(`samm.subject.${scope.subject.kind}`)}{/snippet}
+    {#snippet meta()}{valueLabel(scope.subject.kind, subjectLabels, $currentLocale)}{/snippet}
   </ColumnHead>
   <ul class="column__list" role="list" data-testid="assessment-list">
     {#each scope.assessments as entry (entry.id)}
