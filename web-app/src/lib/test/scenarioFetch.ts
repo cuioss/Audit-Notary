@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
-import { THREAT_TREATMENTS } from '../api/types';
 
 /**
  * An in-memory `fetch` over the scenario files of `web-mock` (AUN-TEST-1, "Shared fixtures"): unit tests,
@@ -529,6 +528,39 @@ function serviceOwner(answers: Answers, service: string): string | undefined {
   return team === '' ? undefined : team;
 }
 
+/** The schema of the category threat models, whose `enum` names the statuses of a threat, as the mock's. */
+const THREAT_MODEL_SCHEMA = '/api/v1/categories/threat-models/schema';
+
+/** The path to the status of a threat in the schema of the document type `threat-model`, as the mock's `STATUS_ENUM`. */
+const STATUS_PATH = [
+  'properties',
+  'model',
+  'properties',
+  'threats',
+  'items',
+  'properties',
+  'attributes',
+  'properties',
+  'status',
+];
+
+/**
+ * The statuses of a threat the application knows, as the mock's `RiskDraft.threatStatuses`: the `enum` of the status in
+ * the schema of the document type `threat-model` the scenario serves. A scenario that serves no such schema knows no
+ * status, and every threat reads as `open`.
+ *
+ * @param answers the answers
+ * @returns the statuses the served schema declares
+ */
+function threatStatuses(answers: Answers): string[] {
+  const kinds = asList(asObject(answers.read(THREAT_MODEL_SCHEMA)).kinds);
+  const kind = kinds.find((candidate) => candidate.id === 'threat-model');
+  const status = STATUS_PATH.reduce<Json>((node, token) => asObject(node[token]), asObject(kind?.schema));
+  return Array.isArray(status.enum)
+    ? status.enum.filter((value): value is string => typeof value === 'string')
+    : [];
+}
+
 /** The language of a model answer whose gap prefill is written in German, as the mock's `RiskDraft.GERMAN`. */
 const GERMAN = 'de';
 
@@ -654,9 +686,9 @@ function riskDraftAnswer(context: HandlerContext): Response {
   const countered = new Set(
     asList(model.mitigations).map((mitigation) => asText(asObject(mitigation.attributes).threat)),
   );
-  // A status the application does not know reads as `open`, as `treatmentOf` of `threats/model.ts` does.
+  // A status the served schema does not declare reads as `open`, as `treatmentOf` of `threats/model.ts` does.
   const rawStatus = asText(attributes.status, 'open');
-  const status = (THREAT_TREATMENTS as readonly string[]).includes(rawStatus) ? rawStatus : 'open';
+  const status = threatStatuses(answers).includes(rawStatus) ? rawStatus : 'open';
   const accepted = status === 'accepted';
   if (!accepted && !(status === 'open' && !countered.has(id))) {
     return answer({ status: 409, body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' } });

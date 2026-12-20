@@ -2,8 +2,11 @@
   import GridTable from '../../components/GridTable.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import type { IncidentDeadline, JsonObject, JsonSchema } from '../../api/types';
-  import { labelOf, optionOf } from '../../forms/texts';
+  import type { CatalogEntry, IncidentDeadline, JsonObject, JsonSchema } from '../../api/types';
+  import { catalogLabel } from '../../choices/choices';
+  import { parseCatalogRef } from '../../forms/lookup.svelte';
+  import { useFormServices } from '../../forms/services';
+  import { labelOf } from '../../forms/texts';
   import { formatDateTime } from '../../format';
   import {
     deadlineJudges,
@@ -36,6 +39,41 @@
   const kind = partKind('notifications');
 
   let rows = $derived(notificationRows(value, schema));
+
+  const services = useFormServices();
+  /** The catalogs the recipients and channels of the rows refer into (`external`, `notification-channel`). */
+  let catalogs = $derived([
+    ...new Set(
+      rows
+        .flatMap((row) => [row.recipient, row.channel])
+        .map((reference) => parseCatalogRef(reference)?.catalog)
+        .filter((catalog): catalog is string => catalog !== undefined),
+    ),
+  ]);
+  /** The entries of those catalogs as they are read, retired ones included. */
+  let entries = $state.raw<Record<string, CatalogEntry[]>>({});
+  $effect(() => {
+    let live = true;
+    for (const catalog of catalogs) {
+      void services.catalog(catalog).then((answer) => {
+        if (live && answer.state === 'found') entries = { ...entries, [catalog]: answer.value };
+      });
+    }
+    return () => {
+      live = false;
+    };
+  });
+
+  /**
+   * @param reference a catalog reference, or a text the row holds
+   * @returns the name of the entry it refers to in the user's language; its id while the catalog is not read, and the
+   * text itself for one that is no reference
+   */
+  function entryWords(reference: string): string {
+    const parts = parseCatalogRef(reference);
+    if (!parts) return reference;
+    return catalogLabel(parts.id, entries[parts.catalog] ?? [], $currentLocale);
+  }
 </script>
 
 {#if rows.length === 0}
@@ -75,12 +113,12 @@
         </td>
         <td data-label={$t('incidents.notifications.col.recipient')}>
           <span class="cell">
-            {row.recipient}
+            {entryWords(row.recipient)}
             {#if row.comment}<span class="meta">{row.comment}</span>{/if}
           </span>
         </td>
         <td data-label={$t('incidents.notifications.col.channel')}>
-          {optionOf($messagesStore, INCIDENT_CATEGORY, kind, [row.member, 'channel'], row.channel)}
+          {entryWords(row.channel)}
         </td>
         <td data-label={$t('incidents.notifications.col.deadline')}>
           {#if deadline === null}

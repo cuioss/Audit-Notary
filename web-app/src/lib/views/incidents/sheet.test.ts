@@ -111,6 +111,18 @@ async function goTo(stage: string, kit: { onnavigate: ReturnType<typeof vi.fn> }
   });
 }
 
+/**
+ * Picks the recipient of the notice to the supervisory authority: an entry of the served catalog `external`, offered once
+ * the catalog was read.
+ *
+ * @param ref the reference of the entry, `external:<id>`
+ */
+async function pickRecipient(ref: string): Promise<void> {
+  const recipient = control('/supervisory-authority/recipient');
+  await vi.waitFor(() => expect(recipient.querySelector(`option[value="${ref}"]`)).not.toBeNull());
+  await fireEvent.change(recipient, { target: { value: ref } });
+}
+
 /** Waits until the polite region of the shell says the text: the sheet draws no region of its own (UA-031). */
 async function politelySays(text: string): Promise<void> {
   await vi.advanceTimersByTimeAsync(ANNOUNCE_DELAY_MS);
@@ -361,7 +373,10 @@ describe('the notices sent', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     const warning = screen.getByTestId('notification-nis2-early-warning');
     expect(warning).toHaveTextContent('NIS2 early warning');
-    expect(warning).toHaveTextContent('Joint reporting office BSI and BBK');
+    // The recipient and the channel are entries of the served catalogs, read after the incident.
+    await vi.waitFor(() =>
+      expect(warning).toHaveTextContent('Joint reporting office BSI and BBK'),
+    );
     expect(warning).toHaveTextContent('Reporting portal');
     expect(warning).toHaveTextContent('Reference BSI-2026-4417');
     expect(warning).toHaveTextContent('Met');
@@ -387,7 +402,7 @@ describe('the notices sent', () => {
       'No. 1',
     );
     const others = screen.getByTestId('notification-others-0');
-    expect(others).toHaveTextContent("Affected customers' administrators");
+    await vi.waitFor(() => expect(others).toHaveTextContent("Affected customers' administrators"));
     expect(others).toHaveTextContent('Service status and the expected time of recovery.');
     expect(others).toHaveTextContent('No deadline');
   });
@@ -414,7 +429,7 @@ describe('the notices sent', () => {
     await open('workshop', CARD, { stage: 'notifications' }, 'de');
     const warning = screen.getByTestId('notification-nis2-early-warning');
     expect(warning).toHaveTextContent('NIS2-Frühwarnung');
-    expect(warning).toHaveTextContent('Meldeportal');
+    await vi.waitFor(() => expect(warning).toHaveTextContent('Meldeportal'));
     expect(warning).toHaveTextContent('Aktenzeichen BSI-2026-4417');
     expect(screen.getByTestId('notification-nis2-notification')).toHaveTextContent(
       'Zu spät gesendet',
@@ -610,9 +625,7 @@ describe('saving a part', () => {
 
   it('flags the tab of a stage whose part is in conflict, and asks to decide before the next save', async () => {
     const kit = await open('workshop#incident-saved-by-other', CARD, { stage: 'notifications' });
-    await fireEvent.input(control('/supervisory-authority/recipient'), {
-      target: { value: 'State data protection authority' },
-    });
+    await pickRecipient('external:state-data-protection-authority');
     await fireEvent.input(control('/supervisory-authority/sent-at'), {
       target: { value: '2026-11-26T09:45' },
     });
@@ -649,9 +662,7 @@ describe('saving a part', () => {
 
   it('puts the errors of a refused save at the fields of their part', async () => {
     await open('workshop#incident-invalid', CARD, { stage: 'notifications' });
-    await fireEvent.input(control('/supervisory-authority/recipient'), {
-      target: { value: 'State data protection authority' },
-    });
+    await pickRecipient('external:state-data-protection-authority');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
       expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'failed'),

@@ -120,6 +120,7 @@ describe('the review', () => {
   it('reads a field as the form reads it: the words of the field and of its value, never a code', async () => {
     await open('workshop#incident-submitted');
     const triage = screen.getByTestId('record-triage');
+    await vi.waitFor(() => expect(triage).not.toHaveTextContent('incident-severity:medium'));
     expect(triage).toHaveTextContent('Severity');
     expect(triage).toHaveTextContent('Medium');
     expect(triage).toHaveTextContent('Became aware at');

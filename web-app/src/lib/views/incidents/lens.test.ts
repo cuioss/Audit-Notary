@@ -139,7 +139,8 @@ describe('the incidents of a year, the second column', () => {
     expect(card).toHaveAttribute('href', `/incidents/2026/${CARD}`);
     expect(card).toHaveTextContent('Card data exposed in the checkout log');
     expect(card).toHaveTextContent('Draft');
-    expect(card).toHaveTextContent('Severity: High');
+    // The name of the severity is read from its catalog after the row is drawn.
+    await vi.waitFor(() => expect(card).toHaveTextContent('Severity: High'));
     expect(card).toHaveTextContent('2 deadlines missed');
     expect(card).toHaveTextContent('1 open, 1 met');
     expect(card).toHaveTextContent('Next: NIS2 final report, Dec 22, 2026');
