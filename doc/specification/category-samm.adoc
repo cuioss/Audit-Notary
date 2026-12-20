@@ -98,8 +98,9 @@ releasing user in its trailers. Saves to a released assessment return `DOCUMENT_
   streams, business function and overall scores as averages, without rounding.
 
 * A security practice in use must be scored exactly as the toolbox scores it. A security practice left out by the
-  tailoring (<<_configuration>>, setting `tailoring`), alone or with its business function, must count as not performed
-  (0.0), with a target of 0, in the business function and overall averages.
+  tailoring (<<_configuration>>, setting `tailoring`), alone or with its business function, must count as not performed:
+  its score must be 0.0 and its target 0, and its score of 0.0 must be what it contributes to the business function and
+  overall averages; its target must be no part of an average.
 
 * Beside each business function score and the overall score the application must show the maximum achievable under
   the tailoring.
