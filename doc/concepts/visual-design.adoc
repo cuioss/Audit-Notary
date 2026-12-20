@@ -914,8 +914,12 @@ same setting as Settings does.
   _Open Questions_); the switch draws its thumb in `CanvasText`
   and, when on, its track in `Highlight`; the chosen segment, the chosen answer and the selected row of a list are marked by a
   `Highlight` border, apart from the focus outline; the active lens is outlined in `Highlight` in the rail and in the bottom
-  bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` checks each under the
-  emulation of forced colours.
+  bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` runs under the
+  emulation of forced colours. The test checks one element of each kind on one view — the focus outline and an icon of
+  the rail and the segmented control on a SAMM assessment, the answer scale on a practice, the selected row of the
+  Catalogs lens, the switch in a note's table row, a folded section of the configuration page and the bottom bar on a
+  phone — and not the seal or the meters; no view is checked as a whole, and neither `a11y-sweep.spec.js` nor
+  `theme-readability.spec.js` runs under forced colours.
 
 * The phone keeps every act: the save band stays above the record, the answers take two columns, the margin follows
   the record.
