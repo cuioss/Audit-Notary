@@ -1,7 +1,7 @@
 /**
  * The one place that turns what the server serves into the options of a choice and the label of a value (AUN-WEB-4,
  * Choices by Their Source; doc/concepts/choices-and-catalogs.adoc): the `enum` of a schema with the served labels
- * (`GET /api/v1/labels/{element}`), the entries of a catalog, and the workflow states of a document type
+ * (`GET /api/v1/labels/{element}`), the name of a catalog entry, and the workflow states of a document type
  * (`GET /api/v1/categories/{category}/states`).
  *
  * The web app holds no list of values: the set and the order come from the server, in its declared order, and a value
@@ -118,25 +118,6 @@ export function descriptorOptions(
     value: descriptor.id,
     label: localText(descriptor.name, locale) ?? descriptor.id,
   }));
-}
-
-/**
- * The options of a choice whose values are the entries of a catalog: the entries in the catalog's declared order, a
- * retired entry not offered, except the one the value holds, which is still shown.
- *
- * @param entries the entries of the catalog in its declared order
- * @param locale the user's language
- * @param held the entry id the value holds now, if any
- * @returns one option per entry offered, the value being the entry id
- */
-export function catalogOptions(
-  entries: readonly CatalogEntry[],
-  locale: string,
-  held?: string | null,
-): SelectOption[] {
-  return entries
-    .filter((entry) => entry.retired !== true || entry.id === held)
-    .map((entry) => ({ value: entry.id, label: entryName(entry.name, locale, entry.id) }));
 }
 
 /**
