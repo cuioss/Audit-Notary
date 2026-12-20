@@ -9230,10 +9230,10 @@ them. The owner may decide for tabs, or for a shorter form for the first save on
 wherever the column ends, so that a table never outgrows the form; a break after each slash (`<wbr>`) would read better and is not
 built. The first column, which names the row, breaks at its hyphens. The owner may want the breaks after the slashes.
 
-. *Every table has the same acts.* The add act of a table reads *Add row* (*Zeile hinzufügen*) whatever the table holds, and every
-table can move a row up or down. For a set (the rights of a group, the actions of a right) the order means nothing, and a label
-that names the thing (*Add a repository*) would say more. Decided provisionally: one label, and the moving stays; the owner may want a
-label per table and no moving for a set.
+. *Every table names its add act.* Decided by the owner on 2026-12-20: the add act of a table carries a label per table that names
+the thing it adds, for example *Add a repository*, not one label for every table. The change of the view is staged as a plan of its
+own; until it is built, the add act reads *Add row* (*Zeile hinzufügen*). Every table can move a row up or down, a set (the rights of
+a group, the actions of a right) included.
 
 . *The web app tolerates a server that is behind the register.* The application's own `GET /api/v1/status` has no `loginProvider` and
 no `stepUp` (the web app reads a status without them as `oidc` and, with it, as `mfa`, point 2 of the access points), its session has
@@ -9248,8 +9248,7 @@ For the owner, besides the questions of the earlier points: whether the sweep ta
 default end-to-end run, may drop the German-light pass (165);
 whether the rule that a mechanism is never a label covers a field label and the texts of a dialog (166); whether *Berechtigung* and
 *Überprüfung* are wanted (167); whether the configuration page should become tabs or a split page, beyond its folded sections (168); whether a web address in
-a cell should break after the slashes (169); whether a table should have an add label of its own and no moving for a set (170); and
-the implementation gap of the application's shell requests (171).
+a cell should break after the slashes (169); and the implementation gap of the application's shell requests (171).
 
 [#_decided_tailoring]
 *Decided provisionally* with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring],
