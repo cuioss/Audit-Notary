@@ -629,6 +629,14 @@
         "action": "read"
       }
     },
+    "GET /api/v1/categories/threat-models/states": {
+      "status": 200,
+      "body_file": "categories-threat-models-states.json",
+      "requires": {
+        "repository": "threat-models",
+        "action": "read"
+      }
+    },
     "GET /api/v1/categories/threat-models/recipes": {
       "status": 200,
       "body_file": "threat-model-recipes.json",
@@ -2021,6 +2029,14 @@
         "action": "read"
       }
     },
+    "GET /api/v1/categories/incident-reports/states": {
+      "status": 200,
+      "body_file": "categories-incident-reports-states.json",
+      "requires": {
+        "repository": "isms-incidents-2026",
+        "action": "read"
+      }
+    },
     "GET /api/v1/incidents": {
       "status": 200,
       "body_file": "incidents-years.json"
@@ -3349,6 +3365,14 @@
     "GET /api/v1/categories/isms/schema": {
       "status": 200,
       "body_file": "categories-isms-schema.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/categories/isms/states": {
+      "status": 200,
+      "body_file": "categories-isms-states.json",
       "requires": {
         "repository": "isms-register",
         "action": "read"

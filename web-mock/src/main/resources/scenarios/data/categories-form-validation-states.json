@@ -1,0 +1,13 @@
+{
+  "category": "form-validation",
+  "kinds": [
+    {
+      "id": "validation",
+      "states": [
+        {"id": "draft", "name": {"en": "Draft", "de": "Entwurf"}, "description": {"en": "Being written, not yet submitted", "de": "In Arbeit, noch nicht eingereicht"}, "icon": "state-dot", "color": "grey"},
+        {"id": "in-review", "name": {"en": "In review", "de": "In Prüfung"}, "description": {"en": "Submitted and waiting for its review", "de": "Eingereicht und wartet auf die Prüfung"}, "icon": "state-clock", "color": "blue"},
+        {"id": "released", "name": {"en": "Released", "de": "Freigegeben"}, "description": {"en": "Reviewed and released as the valid version", "de": "Geprüft und als gültige Fassung freigegeben"}, "icon": "state-seal", "color": "green"}
+      ]
+    }
+  ]
+}

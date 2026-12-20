@@ -383,15 +383,33 @@
       "status": 200,
       "body_file": "categories-test-note-schema.json"
     },
+    "GET /api/v1/categories/test-note/states": {
+      "status": 200,
+      "body_file": "categories-test-note-states.json"
+    },
     "GET /api/v1/categories/form-sections/schema": {
       "status": 200,
       "body_file": "categories-form-sections-schema.json"
+    },
+    "GET /api/v1/categories/form-sections/states": {
+      "status": 200,
+      "body_file": "categories-form-sections-states.json"
     },
     "GET /api/v1/categories/form-validation/schema": {
       "status": 200,
       "body_file": "categories-form-validation-schema.json"
     },
+    "GET /api/v1/categories/form-validation/states": {
+      "status": 200,
+      "body_file": "categories-form-validation-states.json"
+    },
     "GET /api/v1/categories/unknown-category/schema": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      }
+    },
+    "GET /api/v1/categories/unknown-category/states": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"
@@ -1033,6 +1051,10 @@
       "status": 200,
       "body_file": "categories-meeting-minutes-schema.json"
     },
+    "GET /api/v1/categories/meeting-minutes/states": {
+      "status": 200,
+      "body_file": "categories-meeting-minutes-states.json"
+    },
     "GET /api/v1/documents/meeting-minutes": {
       "status": 200,
       "body_file": "documents-meeting-minutes.json"
@@ -1539,6 +1561,14 @@
     "GET /api/v1/categories/threat-models/schema": {
       "status": 200,
       "body_file": "categories-threat-models-schema.json",
+      "requires": {
+        "repository": "threat-models",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/categories/threat-models/states": {
+      "status": 200,
+      "body_file": "categories-threat-models-states.json",
       "requires": {
         "repository": "threat-models",
         "action": "read"
@@ -2928,6 +2958,14 @@
         "action": "read"
       }
     },
+    "GET /api/v1/categories/incident-reports/states": {
+      "status": 200,
+      "body_file": "categories-incident-reports-states.json",
+      "requires": {
+        "repository": "isms-incidents-2026",
+        "action": "read"
+      }
+    },
     "GET /api/v1/incidents": {
       "status": 200,
       "body_file": "incidents-years.json"
@@ -3985,6 +4023,14 @@
     "GET /api/v1/categories/isms/schema": {
       "status": 200,
       "body_file": "categories-isms-schema.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/categories/isms/states": {
+      "status": 200,
+      "body_file": "categories-isms-states.json",
       "requires": {
         "repository": "isms-register",
         "action": "read"
