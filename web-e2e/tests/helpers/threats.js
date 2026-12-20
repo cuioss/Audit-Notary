@@ -73,6 +73,28 @@ export function modelPath(service, model) {
 /** The path of the schema of the document type. */
 export const SCHEMA_PATH = '/api/v1/categories/threat-models/schema';
 
+/** The path of the words the mock serves for the values a threat model keeps (statuses, kinds of threat). */
+export const LABELS_PATH = '/api/v1/labels/threat-models';
+
+/** The English words of the statuses of a threat: the status control of a row offers them. */
+export const THREAT_STATUS_WORDS = { open: 'Open', mitigated: 'Mitigated', accepted: 'Accepted' };
+
+/** The English words of the statuses of a countermeasure: the status field of its dialog offers them. */
+export const MEASURE_STATUS_WORDS = { planned: 'Planned', implemented: 'Implemented' };
+
+/** The English word of the kind of threat (STRIDE) that the dialog of a new threat checks. */
+export const KIND_WORDS = { Tampering: 'Tampering' };
+
+/**
+ * The words of the choices of the sheet by the key of the served labels they are read from. The specs pick a choice by
+ * its word; the first test of `threat-models.spec.js` compares the words with what the mock serves at `LABELS_PATH`.
+ */
+export const SERVED_WORDS = [
+  ['threat-model.model.threats.attributes.status', THREAT_STATUS_WORDS],
+  ['threat-model.model.mitigations.attributes.status', MEASURE_STATUS_WORDS],
+  ['threat-model.model.threats.categories', KIND_WORDS],
+];
+
 /** Today of the mock, the day the review is prefilled with. */
 export const TODAY = '2026-11-26';
 

@@ -96,7 +96,8 @@ test.describe('the catalogs and their entries (UC-CAT-1)', () => {
     await expect(page.getByTestId('catalog-service')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('entry-list').getByRole('link')).toHaveCount(8);
     await page.getByTestId('catalog-external').click();
-    await expect(page.getByTestId('entry-list').getByRole('link')).toHaveCount(4);
+    // The external parties include the authorities and the recipients an incident report notifies.
+    await expect(page.getByTestId('entry-list').getByRole('link')).toHaveCount(8);
     await expect(page.getByTestId('entry-old-sms-gateway')).toContainText('Retired');
     await page.getByTestId('catalog-role').click();
     await expect(page.getByTestId('entry-release-manager')).toContainText('Retired');
@@ -383,6 +384,36 @@ test.describe('a read-only catalog (UC-CAT-1)', () => {
     await expect(page.getByTestId('entry-form')).toHaveCount(0);
     await page.getByRole('link', { name: 'Back to the list' }).click();
     await expect(page).toHaveURL(catalogAddress('notification-channel'));
+  });
+
+  test('the catalogs the incident reports keep are read-only and tailored there; the kinds of external party are not', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await clearActs(request);
+    // The values an incident picks (severity, response action, channel, root-cause category) are catalogs of the
+    // module incident reports: the administrator reads them here and tailors them in its configuration.
+    for (const id of ['incident-severity', 'response-action', 'root-cause-category']) {
+      await login(page, catalogAddress(id));
+      await expect(page.getByTestId(`catalog-${id}-read-only`)).toHaveText('Read-only');
+      await expect(page.getByTestId('entry-list').getByRole('link').first()).toBeVisible();
+      await expect(page.getByTestId('new-entry')).toBeDisabled();
+      await expect(page.getByTestId('catalog-new')).toContainText(READ_ONLY);
+      await expect(page.getByTestId('catalog-source')).toContainText(
+        'Tailored in the configuration of',
+      );
+    }
+    // The kinds of external party are a catalog of the application: the administrator keeps its entries here.
+    await login(page, catalogAddress('external-party-type'));
+    await expect(page.getByTestId('catalog-external-party-type')).toContainText(
+      'Kinds of external parties',
+    );
+    await expect(page.getByTestId('catalog-external-party-type-read-only')).toHaveCount(0);
+    await expect(page.getByTestId('entry-list').getByRole('link').first()).toBeVisible();
+    await expect(page.getByTestId('new-entry')).toBeEnabled();
+    await expect(page.getByTestId('catalog-source')).toHaveCount(0);
+    expect(await writes(request)).toEqual([]);
   });
 
   test('the read-only catalog in German', async ({ page, request }) => {

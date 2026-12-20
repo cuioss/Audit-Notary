@@ -7,11 +7,16 @@ import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mo
 import { MODELS, WITHOUT_ALL, WITHOUT_MODEL, rowsOf } from './helpers/reports.js';
 import {
   CHECKOUT,
+  KIND_WORDS,
+  LABELS_PATH,
   LENS_ADDRESS,
   MEASURES,
+  MEASURE_STATUS_WORDS,
   REVIEW,
+  SERVED_WORDS,
   SERVICES,
   THREATS,
+  THREAT_STATUS_WORDS,
   TODAY,
   changes,
   draftPath,
@@ -132,6 +137,14 @@ test.describe('the fixtures of this spec', () => {
     expect(evaluation.withoutModel.map((entry) => entry.service.id)).toEqual(
       WITHOUT_MODEL.map((entry) => entry.service),
     );
+    // The words the choices of the sheet are picked by are the labels the mock serves for the values of the model.
+    const labels = (await read(LABELS_PATH)).labels;
+    for (const [key, words] of SERVED_WORDS) {
+      for (const [value, word] of Object.entries(words)) {
+        const served = labels[key]?.find((label) => label.id === value);
+        expect(served?.name.en, `${key}: ${value}`).toBe(word);
+      }
+    }
     // An earlier state: v1 holds five threats; v9 and a word that is no revision are refused.
     const first = await read(`${modelPath(CHECKOUT.service, CHECKOUT.model)}?at=v1`);
     expect(first.frozen).toBe(true);
@@ -461,6 +474,19 @@ function entry(list, id) {
   return list.find((item) => item.id === id);
 }
 
+/**
+ * Chooses the status of a threat in its row by the word the mock serves for it; the control offers the word once the
+ * labels are read.
+ *
+ * @param page the page
+ * @param threat the id of the threat
+ * @param status the status, as the model keeps it
+ */
+async function chooseStatus(page, threat, status) {
+  const word = THREAT_STATUS_WORDS[status];
+  await page.getByTestId(`threat-status-${threat}`).selectOption({ label: word });
+}
+
 /** Opens the dialog that adds a countermeasure and waits for it. */
 async function addMeasure(page) {
   await page.getByRole('button', { name: 'Add a countermeasure' }).click();
@@ -569,7 +595,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     await useScenario(request, 'workshop');
     await clearActs(request);
     await loginToSheet(page);
-    await page.getByTestId('threat-status-T-01').selectOption({ label: 'Accepted' });
+    await chooseStatus(page, 'T-01', 'accepted');
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     const fields = await draftFields(request, 'model');
     // The list is sent as a whole, in order: nine threats, and nothing else of the model.
@@ -620,7 +646,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     await expect(page.getByTestId('threats-table').locator('tbody tr')).toHaveCount(10);
     // The id is the next free number after the highest taken.
     await expect(page.getByTestId('threat-T-10')).toContainText('Log injection');
-    await expect(page.getByTestId('threat-T-10')).toContainText('Tampering');
+    await expect(page.getByTestId('threat-T-10')).toContainText(KIND_WORDS.Tampering);
     const fields = await draftFields(request, 'model');
     expect(entry(fields['/threats'], 'T-10')).toEqual({
       id: 'T-10',
@@ -711,7 +737,9 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     await expect(dialog).toContainText('Fill in this field.');
     await page.getByTestId('mitigations-field-name').fill('Validate the amount on the server');
     await page.getByTestId('mitigations-field-threat').selectOption({ value: 'T-01' });
-    await page.getByTestId('mitigations-field-status').selectOption({ label: 'Planned' });
+    await page.getByTestId('mitigations-field-status').selectOption({
+      label: MEASURE_STATUS_WORDS.planned,
+    });
     await page.getByTestId('mitigations-field-reduction').fill('80');
     // Commas, semicolons and spaces separate; an id named twice is one issue.
     await page
@@ -856,7 +884,7 @@ test.describe('the review (UC-TM-2)', () => {
     await useScenario(request, 'workshop');
     await clearActs(request);
     await loginToSheet(page);
-    await page.getByTestId('threat-status-T-02').selectOption({ label: 'Accepted' });
+    await chooseStatus(page, 'T-02', 'accepted');
     await page.getByTestId('start-review').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     await page.getByTestId('save-everyone').click();
@@ -875,7 +903,7 @@ test.describe('the review (UC-TM-2)', () => {
   }) => {
     await useScenario(request, 'workshop#threat-model-invalid');
     await loginToSheet(page);
-    await page.getByTestId('threat-status-T-01').selectOption({ label: 'Mitigated' });
+    await chooseStatus(page, 'T-01', 'mitigated');
     await page.getByTestId('start-review').click();
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('failure-notice')).toContainText(
@@ -908,7 +936,7 @@ test.describe('the review (UC-TM-2)', () => {
   }) => {
     await useScenario(request, 'workshop#threat-model-saved-by-other');
     await loginToSheet(page);
-    await page.getByTestId('threat-status-T-01').selectOption({ label: 'Mitigated' });
+    await chooseStatus(page, 'T-01', 'mitigated');
     await page.getByTestId('save-everyone').click();
     const panel = page.getByTestId('conflict-panel');
     await expect(panel).toBeVisible();
@@ -936,7 +964,7 @@ test.describe('the review (UC-TM-2)', () => {
   }) => {
     await useScenario(request, 'workshop#threat-model-git-unavailable');
     await loginToSheet(page);
-    await page.getByTestId('threat-status-T-01').selectOption({ label: 'Mitigated' });
+    await chooseStatus(page, 'T-01', 'mitigated');
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('failure-notice')).toContainText(
       'The Git server cannot be reached. Your work is kept; save again later.',
@@ -960,8 +988,8 @@ test.describe('the review (UC-TM-2)', () => {
     await expect(page.getByRole('button', { name: /^(Edit|Remove|Add|Move)/ })).toHaveCount(0);
     await expect(page.getByTestId('released-notice')).toHaveCount(0);
     // A status is a word and no control; the transfer is a link all the same.
-    await expect(page.getByTestId('threat-status-T-01')).toHaveText('Open');
-    await expect(page.getByTestId('threat-status-T-07')).toHaveText('Accepted');
+    await expect(page.getByTestId('threat-status-T-01')).toHaveText(THREAT_STATUS_WORDS.open);
+    await expect(page.getByTestId('threat-status-T-07')).toHaveText(THREAT_STATUS_WORDS.accepted);
     await expect(page.getByTestId('threats-table').locator('select')).toHaveCount(0);
     await expect(page.getByTestId('threat-transferred-T-07').getByRole('link')).toBeVisible();
     await expect(field(page, '/last-review').locator('input')).toHaveCount(0);
@@ -986,7 +1014,7 @@ test.describe('the earlier states of a model (UC-DOC-2)', () => {
     // v2 held T-01 to T-08, each as a word; nothing offers a change.
     await expect(page.getByTestId('threats-table').locator('tbody tr')).toHaveCount(8);
     await expect(page.getByTestId('threat-T-09')).toHaveCount(0);
-    await expect(page.getByTestId('threat-status-T-01')).toHaveText('Open');
+    await expect(page.getByTestId('threat-status-T-01')).toHaveText(THREAT_STATUS_WORDS.open);
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'read-only');
     await expect(page.getByTestId('save-everyone')).toHaveCount(0);
     await expect(page.getByTestId('start-review')).toHaveCount(0);
@@ -1041,7 +1069,7 @@ test.describe('submit and release (UC-TM-2, UC-DOC-6, UC-DOC-7)', () => {
     await loginToSheet(page);
     // The review: the date of the day, a threat changed, saved for everyone.
     await page.getByTestId('start-review').click();
-    await page.getByTestId('threat-status-T-03').selectOption({ label: 'Mitigated' });
+    await chooseStatus(page, 'T-03', 'mitigated');
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'saved');
     await expect(page.getByTestId('document-state')).toHaveText('Draft');
@@ -1250,7 +1278,7 @@ test.describe('the sheet follows the stream (AUN-WEB-5)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page);
-    await page.getByTestId('threat-status-T-01').selectOption({ label: 'Accepted' });
+    await chooseStatus(page, 'T-01', 'accepted');
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     await gotoState(request, 'threat-model-reopened');
     await expect(page.getByTestId('document-state')).toHaveText('Draft');
