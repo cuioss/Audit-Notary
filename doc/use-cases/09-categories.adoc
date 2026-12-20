@@ -75,8 +75,9 @@ categories/                       in the configuration area, beside
     category.yaml                 the category: its display descriptor
                                   (display), and which document types need
                                   which others (requires), so that they are
-                                  switched together
-    kinds.yaml                    the library's kinds configuration: per
+                                  switched together; optional, its owner
+                                  (owner: team:<id> or role:<id>)
+    kinds.yaml                   the library's kinds configuration: per
                                   document type its id, repository alias
                                   (one of repositories), collection,
                                   optional numbering, its files below, and
@@ -99,6 +100,11 @@ An unknown key is refused in `category.yaml`, `kinds.yaml`, the recipes and the 
 it is validated and who owns it is the contract of
 xref:../specification/configuration.adoc#_configuration_contracts[Configuration, The Configuration Files as
 Contracts].
+
+`owner` in `category.yaml` is optional: a team or a role, as a catalog reference `team:<id>` or `role:<id>`, that
+answers for the category and agrees its changes with its users. It is not a right: who may change the category is
+`administer-categories` (<<UC-KND-1>>). A module file names its owner in the same way
+(xref:../specification/configuration.adoc#_module_files[Configuration, Module Files]).
 
 The editor's unactivated changes are drafts of the configuration area, kept on the volume and never pushed,
 like the drafts of every repository
@@ -410,6 +416,9 @@ Variations::
 * *The category's definition*: the view of a document category links the editor of its definition
   (`/categories/<category>/edit`, <<UC-KND-3>>); its definition files are changed there, not in the view, with one
   exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
+* *The owner*: the view of a document category shows its owner, the team or role of `owner` in its `category.yaml`,
+  and the view of a module the owner of its module file; a category or a module without an owner shows none
+  (<<layout>>).
 * *A category administrator* opens the view of a document category as well and may change its display descriptor
   there; the switches of the category and of its document types are read-only for that right. The view shows the history
   and the differences of its `category.yaml` and of the entries of its switches, and no other part of the configuration

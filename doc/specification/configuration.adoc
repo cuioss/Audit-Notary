@@ -90,8 +90,14 @@ The application sets these values; the column shows the application's value, not
   modules/<id>.yaml               one file per module, written when the module is switched on
   modules/samm/models/<version>/  the language variants of a pinned SAMM model version
   categories/<category>/          the document categories, in the layout of a module's category definition
+  catalogs/<catalog>/             one directory per organisation catalog: its declaration, the schema of its entries,
+                                  its display descriptor and its tag block
   texts/                          texts the application shows, such as the information text of the directory
 ----
+
+A catalog's declaration is structure in the configuration
+(xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
+Live]); its entries are content and stay at the `catalogs` entry of the placement map (<<_placement>>).
 
 The configuration area may share its repository with other content elements; by default it lies beside the catalogs
 and the documents (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
@@ -407,7 +413,17 @@ out carries `off: true`
 |yes
 |The display descriptors of the values the module's logic turns on, per field (`<document type>.<path of the field>`), in
 the declared order
+
+|`owner`
+|no
+|Who answers for the module's configuration: a team or a role, as a catalog reference `team:<id>` or `role:<id>`
 |===
+
+An owner is not a right. A right says who may change a file (`administer-configuration`, `administer-categories`,
+`administer-catalogs`); the owner says who answers for it and agrees its changes with its users, and the administration
+views show it. A `category.yaml` names its owner in the same way
+(xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category]). The commit trailers name only the
+pseudonym of the person who saved, never the owner.
 
 The pinned versions of the SAMM model are the setting `models` of `modules/samm.yaml`, and their language variants lie
 in `modules/samm/models/<version>/` (xref:category-samm.adoc#_configuration[Category SAMM, Configuration]).
@@ -712,7 +728,8 @@ of AUN-AUTH-6; it is no violation.
   `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
   of each step as one signed commit (<<_migration>>).
 * A commit that a configuration administrator signed and whose tree outside the configuration area's path
-  (`audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`, <<_second_writer>>) differs from that of the last valid
+  (`audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/` and `texts/`, <<_second_writer>>)
+  differs from that of the last valid
   commit must freeze the repository, whether the commit itself changes it or inherits the change from a skipped commit
   below it: the
   application reads every element placed in it, the configuration included, at the last valid commit before it, logs
@@ -835,8 +852,8 @@ library reports the offending commit is its answer to R6; if it differs, this se
 
 * The configuration must have two writers: the application, through the editor of the web app, and a configuration
   administrator who pushes commits signed with a key listed in `audit-notary.signing.allowed-signers`, only under the
-  configuration area's path: `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`
-  (<<_second_writer>>). The MCP
+  configuration area's path: `audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/` and
+  `texts/` (<<_second_writer>>). The MCP
   server must have no tool that reads or changes it.
 * Switching a module on or adding a document category must write its entry of `placement` with the default path
   (<<_placement>>).
@@ -935,8 +952,9 @@ the rights per element are built (ADR-0008).
 A configuration administrator may change the configuration, the document categories included, without the editor: a
 key of their own is listed in `audit-notary.signing.allowed-signers`, and they push commits signed with it, each
 setting `application-version` to the version of the application that will apply it. Every such commit is verified and
-validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly four entries, the
-layout of <<_the_configuration_area>>: `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`. By default the
+validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly five entries, the
+layout of <<_the_configuration_area>>: `audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/`
+and `texts/`. By default the
 configuration area shares its repository with the catalogs and the documents, so the key is scoped to that path: a
 commit signed with it whose tree outside the path differs from that of the last valid commit freezes the repository at
 the last valid commit until the tree outside the path is restored (<<_frozen_repository>>). The test is on the

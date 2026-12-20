@@ -336,7 +336,8 @@ sees everything that can be changed.
     incident-reports.yaml
     isms.yaml
   categories/<id>/              the document categories, in the layout of a category definition
-  texts/                        the texts the application shows, such as the information text of the directory
+  catalogs/<catalog>/           the declarations of the organisation catalogs; their entries are content
+  texts/                      the texts the application shows, such as the information text of the directory
 ----
 
 The names `modules/<id>.yaml` and `modules/samm/` are this design's proposal. The pinned model versions of SAMM, today the
