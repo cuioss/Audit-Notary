@@ -1361,12 +1361,14 @@ xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
 |`PROVISIONAL`
 
 |`PUT /api/v1/admin/configuration/content`
-|`{"base", "elements": [{"element", "off"}], "rail", "password"}`: `base` the commit the overview read, the switch of every
-content element and the rail; with step-up by password `"password"`
+|`{"base", "baseStatus", "elements": [{"element", "off"}], "rail", "password"}`: `base` the commit the overview read,
+`baseStatus` the `status` of `head` the overview read, the switch of every content element and the rail; with step-up by
+password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the change saved as one signed
 commit, a module switched on for the first time with its complete module file, and applied (<<_content_requests>>)
-|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the overview did not show, and for
-any other head when `base` was not applied (<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
+|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the overview did not show, for
+any other head when `base` was not applied, and when the `status` of `base` is no longer `baseStatus`
+(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
 `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
 |`PROVISIONAL`
@@ -1384,12 +1386,13 @@ xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
 |`PROVISIONAL`
 
 |`PUT /api/v1/admin/configuration/content/{element}`
-|`{"base", "value", "password"}`: `base` the commit the view read, `value` the whole value of the view; with step-up by
-password `"password"`
+|`{"base", "baseStatus", "value", "password"}`: `base` the commit the view read, `baseStatus` the `status` of `head` the
+view read, `value` the whole value of the view; with step-up by password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the files of the view saved as
 one signed commit and applied (<<_content_requests>>)
-|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the view did not show, and for any
-other head when `base` was not applied (<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
+|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the view did not show, for any
+other head when `base` was not applied, and when the `status` of `base` is no longer `baseStatus`
+(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
 `INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly` and, with
 `reason` `HEAD_NOT_APPLIED` and `head`, for a caller with `administer-categories` alone while the head is not applied
 (<<_the_head_of_main_for_a_view>>); `REJECTED`; `GIT_UNAVAILABLE`
@@ -6682,8 +6685,9 @@ They are not members of `GET` and `PUT /api/v1/admin/configuration`, for two rea
   view `modules/<id>.yaml`, a document category's view its
   `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and is refused
   with `409 OVERTAKEN` when one of the files it writes changed since that commit, or when the head now is a commit
-  whose status is not `APPLIED`, or a different commit than `base` while `base` was not applied
-  (<<_the_head_of_main_for_a_view>>); the answer names the new head, and the web
+  whose status is not `APPLIED`, or a different commit than `base` while `base` was not applied, or when the status of
+  `base` is no longer the `baseStatus` the write carries (<<_the_head_of_main_for_a_view>>); the answer names the new
+  head, and the web
   app reads the view again and offers the person's value on the new state, as AUN-CONF-5 says of the configuration.
 
 Every write saves as the configuration does (<<_configuration_save>>): the *whole resulting configuration* is validated, the
@@ -6727,8 +6731,15 @@ The save of a view checks the head in this order, and the first rule that applie
   `{"commit", "at", "by", "applicationVersion", "status"}`, and the web app reads the view again, which says the status of
   the new head before the next save and shows the applied commit. A head that moved to a commit with the `status`
   `APPLIED` and changed no file of the save does not refuse the save when `base` was applied itself, because the value of
-  the view is then the content of `base`, and the head the person was shown held nothing the applied one does not. A head
-  that is still `base` is not a head the view did not show: a retry while it stays the head is not refused by this rule.
+  the view is then the content of `base`, and the head the person was shown held nothing the applied one does not.
+  The rule compares the status as well as the commit: the save carries `baseStatus`, the `status` of `head` the view
+  read, and it is refused with `409 OVERTAKEN` when the `status` of `base` is no longer `baseStatus`, also when the head
+  is still `base` and no file changed. Such a change happens when the application restarts on its own version and a
+  commit it had skipped or rejected becomes `APPLIED`: the value of the view came from an older applied commit, and a
+  save would write it over the content that is now in force. A head that is still `base` with the same `status` is not a
+  head the view did not show: a retry while a rejected or skipped `base` stays the head, or while an applied `base`
+  stays the head, is not refused by this rule. The members `baseStatus` of both bodies are part of the endpoints, which
+  stay `PROVISIONAL`.
 
 . *A file of the save changed.* One of the files the view writes changed after `base`: `409 OVERTAKEN` with `base` and
   `head`, as the rule above (<<_content_requests>>).

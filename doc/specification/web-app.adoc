@@ -917,8 +917,9 @@ catalogs and the person tags, and the tag filter of the document lists and of th
   change to another file does not overtake the save. A save is overtaken as well when the head of `main` is now a commit
   that is not applied and is not the head the view read, even if no file of the view changed (a retry against the same
   head that stays unapplied is not overtaken by this rule), or a different commit than the head the view read when that
-  head was not applied, and a save of a document category's view by a caller with
-  `administer-categories` alone must be refused while the head is not applied
+  head was not applied. The save carries the status of the head the view read and is overtaken as well when that
+  status has changed, also while the head is still the commit the view read. A save of a document category's view by a
+  caller with `administer-categories` alone must be refused while the head is not applied
   (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 
 * The overview, its switches and every module's view must open only for `administer-configuration`. A document
