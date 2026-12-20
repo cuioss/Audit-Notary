@@ -817,10 +817,11 @@ library reports the offending commit is its answer to R6; if it differs, this se
   unapplied, is not refused by this rule. The same holds for every other head when the head the view read was not applied itself: the
   view then shows the value of an older applied commit, which may differ from the applied head now. A head that moved
   with the status applied and changed no file of the view does not overtake the save only when the head the view read
-  was applied. The save also carries the status of the head the view read and must be refused as overtaken when the
-  status of that commit is no longer the one the view read, also when the head is still that commit: the view may have
-  read a commit that was rejected or skipped, and after a restart on the application's own version it is applied, so the
-  value of the view is no longer the content in force. A save of a view by a caller who holds `administer-categories` and not `administer-configuration` must be
+  was applied. The save also carries the status of the head the view read. When that commit was rejected or skipped, the
+  save must be refused as overtaken once its status is no longer the one the view read, also when the head is still that
+  commit: after a restart on the application's own version it is applied, so the value of the view is no longer the
+  content in force. An applied commit that another applied commit replaced as the head has become superseded, which is
+  the normal course and does not refuse the save by itself. A save of a view by a caller who holds `administer-categories` and not `administer-configuration` must be
   refused while the head is not applied, because it replaces the head with a commit of the applied configuration, which
   is a change outside `categories/`; a configuration administrator recovers the head
   (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).

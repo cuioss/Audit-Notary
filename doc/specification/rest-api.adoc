@@ -925,9 +925,10 @@ written; `404 NOT_FOUND`; `403 FORBIDDEN` without `edit`; `GIT_UNAVAILABLE` does
 "open", "withMissedDeadline", "retentionEnd", "address"}]}`, newest year first, one entry per year of awareness in which
 the user may read an incident, in the repositories that the placement map names for the incident type
 (xref:configuration.adoc#_placement[Configuration, Placement]). `repository` and `retentionEnd` of a year describe one
-repository of the year, the one of the entry in force on its last day, and are values for navigation and display: they
-are not the location of every report of the year nor the retention of every report, which follow the repository that
-holds each report (<<_incident_years>>). `current` is `true` for the year of today, which is listed as soon as the entry in force names a configured
+repository of the year, the one of the entry in force on its last day (for the current year the one in force today), or
+`null` when no entry was in force on that day, and are values for navigation and display: they are not the location of
+every report of the year nor the retention of every report, which follow the repository that holds each report
+(<<_incident_years>>). `current` is `true` for the year of today, which is listed as soon as the entry in force names a configured
 repository, also without an incident, and so is the year before it; when it is not (no entry in force, or its repository
 is not configured), no year is marked `current`, which the page says (UC-OPS-2). The exact body is in <<_incident_years>>
 |`403 FORBIDDEN` is not answered: a user without a right on any repository of the incident type gets `"years": []`
@@ -1369,7 +1370,7 @@ password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the change saved as one signed
 commit, a module switched on for the first time with its complete module file, and applied (<<_content_requests>>)
 |`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the overview did not show, for
-any other head when `base` was not applied, and when the `status` of `base` is no longer `baseStatus`
+any other head when `base` was not applied, and when `base` was not applied and its `status` is no longer `baseStatus`
 (<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
 `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
@@ -1393,7 +1394,7 @@ view read, `value` the whole value of the view; with step-up by password `"passw
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the files of the view saved as
 one signed commit and applied (<<_content_requests>>)
 |`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the view did not show, for any
-other head when `base` was not applied, and when the `status` of `base` is no longer `baseStatus`
+other head when `base` was not applied, and when `base` was not applied and its `status` is no longer `baseStatus`
 (<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
 `INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly` and, with
 `reason` `HEAD_NOT_APPLIED` and `head`, for a caller with `administer-categories` alone while the head is not applied
@@ -4422,8 +4423,15 @@ retention is `unlimited`, which is the default of `content` (AUN-DP-1). The year
 of the incidents the user may read in the repositories that the placement map names for the incident type, entries in
 force, ended and from a later date alike, newest first; the year of today and the year before it are listed whenever an
 entry in force names a configured repository, also when they hold no incident. `repository` of a year is the repository
-of the entry in force on the last day of the year (today for the current year), and `retentionEnd` is that repository's.
-Both are values for navigation and display and say nothing about the other repositories of the year: a rollover or the
+of the entry in force on the last day of the year, and `retentionEnd` is that repository's; the current year is the
+exception, because its last day is still to come and a rollover may be scheduled before it: its `repository` is the one
+of the entry in force today, the one a new incident is written in, and its `retentionEnd` is that repository's. When no
+entry was in force on the last day of a year that is not the current one (an entry ended in the course of the year and
+none follows it, although the year can still list readable incidents), `repository` is `null` and so is `retentionEnd`;
+`retentionEnd` is `null` as well for a repository whose retention is `unlimited`, so a `null` `retentionEnd` with a
+`repository` names an unlimited retention, and a `null` `repository` names no entry in force. A row with a `null`
+`repository` leads to no repository: a consumer offers no navigation to one from the row and shows the year with its
+`address`, and *New incident* is not decided by the row, since it follows the entry in force today (below). `repository` and `retentionEnd` are values for navigation and display and say nothing about the other repositories of the year: a rollover or the
 placement decision can put reports of one awareness year into more than one repository (a report started on 2 January for
 an awareness of 31 December is written in the repository of today under the year before), so `repository` is not the
 location of every report of the year, and `retentionEnd` is not the retention of every report. A consumer finds one report
@@ -4481,7 +4489,8 @@ repository, and the address of that year answers its list and not `404`.
 * `repository` of a row is the repository that holds that incident: it is the one a lookup of the report uses and the one
   whose retention and Due item (<<_expired_repositories>>) govern the report's deletion. After a rollover the rows of one
   year can name different repositories, and `repository` of the list is then the repository of the entry in force on the
-  last day of the year, not the one of every row.
+  last day of the year (for the current year the one in force today, `null` when none was in force on that day), not the
+  one of every row.
 
 * `stages` has the five stages in the order of the declaration with the derived `status` (<<_incident_derivation>>), so a lens
   can show "triage open" or list every incident whose review is open
@@ -6699,8 +6708,8 @@ They are not members of `GET` and `PUT /api/v1/admin/configuration`, for two rea
   view `modules/<id>.yaml`, a document category's view its
   `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and is refused
   with `409 OVERTAKEN` when one of the files it writes changed since that commit, or when the head now is a commit
-  whose status is not `APPLIED`, or a different commit than `base` while `base` was not applied, or when the status of
-  `base` is no longer the `baseStatus` the write carries (<<_the_head_of_main_for_a_view>>); the answer names the new
+  whose status is not `APPLIED`, or a different commit than `base` while `base` was not applied, or when `base` was not applied
+  and its status is no longer the `baseStatus` the write carries (<<_the_head_of_main_for_a_view>>); the answer names the new
   head, and the web
   app reads the view again and offers the person's value on the new state, as AUN-CONF-5 says of the configuration.
 
@@ -6747,13 +6756,15 @@ The save of a view checks the head in this order, and the first rule that applie
   `APPLIED` and changed no file of the save does not refuse the save when `base` was applied itself, because the value of
   the view is then the content of `base`, and the head the person was shown held nothing the applied one does not.
   The rule compares the status as well as the commit: the save carries `baseStatus`, the `status` of `head` the view
-  read, and it is refused with `409 OVERTAKEN` when the `status` of `base` is no longer `baseStatus`, also when the head
-  is still `base` and no file changed. Such a change happens when the application restarts on its own version and a
-  commit it had skipped or rejected becomes `APPLIED`: the value of the view came from an older applied commit, and a
-  save would write it over the content that is now in force. A head that is still `base` with the same `status` is not a
-  head the view did not show: a retry while a rejected or skipped `base` stays the head, or while an applied `base`
-  stays the head, is not refused by this rule. The members `baseStatus` of both bodies are part of the endpoints, which
-  stay `PROVISIONAL`.
+  read, and when `base` was not applied (`REJECTED` or `SKIPPED`) it is refused with `409 OVERTAKEN` once the `status` of
+  `base` is no longer `baseStatus`, also when the head is still `base` and no file changed. Such a change happens when
+  the application restarts on its own version and a commit it had skipped or rejected becomes `APPLIED`: the value of
+  the view came from an older applied commit, and a save would write it over the content that is now in force. An
+  applied `base` is exempt: its `status` becomes `SUPERSEDED` as soon as another applied commit replaces it as the head,
+  which is the normal course and not a reason to refuse, so the rule does not compare it; the rules above and the check
+  of the files of the save decide that case. A head that is still `base` with the same `status` is not a head the view
+  did not show: a retry while a rejected or skipped `base` stays the head, or while an applied `base` stays the head, is
+  not refused by this rule. The members `baseStatus` of both bodies are part of the endpoints, which stay `PROVISIONAL`.
 
 . *A file of the save changed.* One of the files the view writes changed after `base`: `409 OVERTAKEN` with `base` and
   `head`, as the rule above (<<_content_requests>>).
