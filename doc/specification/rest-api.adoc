@@ -6071,7 +6071,9 @@ answers `200`, with the problems of the check, none for a draft that is in order
   (a document type that has documents is no longer in the files, UC-KND-4), each of severity `error`; `UNUSED_MESSAGE`,
   `ICON_UNKNOWN` (`detail.icon`, an icon name outside the closed icon set in `category.yaml` or
   `kinds.yaml`) and `TEXT_NOT_TRANSLATED` (`detail.key`, a German text equal to the English one), each of severity
-  `warning`, as in <<_configuration_codes>>. `severity` `error` blocks an activation, `warning` does not.
+  `warning`, as in <<_configuration_codes>>. `severity` `error` blocks an activation, `warning` does not. A category
+  without `MESSAGES_MISSING` has a text for every key in both languages; whether a translation is adequate the check
+  does not tell.
 
 * *A draft with problems is kept.* It is a draft; only the activation refuses it. A draft that holds a file whose `path` is not
   a path of the layout is refused: `422 VALIDATION` `/files/<n>/path` `PATTERN`; more than 200 files `/files` `MAX_ITEMS`; a
@@ -6765,6 +6767,10 @@ languages (`detail.key`)
 
 A violation of severity `error` refuses the save or the apply; a violation of severity `warning` is shown in the
 administration views and refuses nothing (xref:configuration.adoc#_validation[AUN-CONF-1, Validation]).
+
+A configuration without `FILE_NOT_FOUND` names an information text that exists; whether the text meets GDPR Art. 13
+(link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU) 2016/679], as
+xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] cites it) the check does not tell.
 
 [#_content_requests]
 === The Administration Views of the Content Elements
