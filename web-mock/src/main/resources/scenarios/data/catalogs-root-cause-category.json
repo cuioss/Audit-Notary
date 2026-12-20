@@ -24,7 +24,7 @@
         "en": "A setting of a system or a service that was wrong or missing",
         "de": "Eine Einstellung eines Systems oder Dienstes, die falsch war oder fehlte"
       },
-      "icon": "nav-settings",
+      "icon": "lens-settings",
       "color": "blue",
       "retired": false
     },

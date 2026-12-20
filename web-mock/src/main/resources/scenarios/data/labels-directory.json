@@ -1,0 +1,25 @@
+{
+  "element": "directory",
+  "labels": {
+    "service.lifecycle": [
+      {"id": "planned", "name": {"en": "Planned", "de": "Geplant"}, "description": {"en": "Not running yet", "de": "Noch nicht in Betrieb"}, "icon": "state-clock", "color": "grey"},
+      {"id": "active", "name": {"en": "Active", "de": "Aktiv"}, "description": {"en": "Running and in use", "de": "In Betrieb und in Gebrauch"}, "icon": "state-done", "color": "green"},
+      {"id": "deprecated", "name": {"en": "Deprecated", "de": "Auslaufend"}, "description": {"en": "Still running, to be retired", "de": "Noch in Betrieb, wird abgelöst"}, "icon": "state-na", "color": "yellow"}
+    ],
+    "service.protection-needs.confidentiality": [
+      {"id": "normal", "name": {"en": "Normal", "de": "Normal"}, "description": {"en": "The usual protection is enough", "de": "Der übliche Schutz reicht aus"}, "icon": "state-dot", "color": "grey"},
+      {"id": "high", "name": {"en": "High", "de": "Hoch"}, "description": {"en": "A breach would do considerable harm", "de": "Eine Verletzung würde beträchtlichen Schaden anrichten"}, "icon": "state-alert", "color": "yellow"},
+      {"id": "very-high", "name": {"en": "Very high", "de": "Sehr hoch"}, "description": {"en": "A breach would threaten the organisation", "de": "Eine Verletzung würde die Organisation gefährden"}, "icon": "state-alert", "color": "orange"}
+    ],
+    "service.protection-needs.integrity": [
+      {"id": "normal", "name": {"en": "Normal", "de": "Normal"}, "description": {"en": "The usual protection is enough", "de": "Der übliche Schutz reicht aus"}, "icon": "state-dot", "color": "grey"},
+      {"id": "high", "name": {"en": "High", "de": "Hoch"}, "description": {"en": "A breach would do considerable harm", "de": "Eine Verletzung würde beträchtlichen Schaden anrichten"}, "icon": "state-alert", "color": "yellow"},
+      {"id": "very-high", "name": {"en": "Very high", "de": "Sehr hoch"}, "description": {"en": "A breach would threaten the organisation", "de": "Eine Verletzung würde die Organisation gefährden"}, "icon": "state-alert", "color": "orange"}
+    ],
+    "service.protection-needs.availability": [
+      {"id": "normal", "name": {"en": "Normal", "de": "Normal"}, "description": {"en": "The usual protection is enough", "de": "Der übliche Schutz reicht aus"}, "icon": "state-dot", "color": "grey"},
+      {"id": "high", "name": {"en": "High", "de": "Hoch"}, "description": {"en": "A breach would do considerable harm", "de": "Eine Verletzung würde beträchtlichen Schaden anrichten"}, "icon": "state-alert", "color": "yellow"},
+      {"id": "very-high", "name": {"en": "Very high", "de": "Sehr hoch"}, "description": {"en": "A breach would threaten the organisation", "de": "Eine Verletzung würde die Organisation gefährden"}, "icon": "state-alert", "color": "orange"}
+    ]
+  }
+}

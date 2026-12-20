@@ -9,7 +9,7 @@
         "id": "configuration",
         "name": "Configuration",
         "description": "A setting of a system or a service that was wrong or missing",
-        "icon": "nav-settings",
+        "icon": "lens-settings",
         "color": "blue"
       },
       "effective": null,

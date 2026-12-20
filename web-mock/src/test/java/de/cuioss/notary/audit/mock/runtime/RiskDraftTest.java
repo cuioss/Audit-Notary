@@ -97,6 +97,37 @@ class RiskDraftTest {
 
     private static final String SERVICE = "\"service\":{\"id\":\"payments\"},";
 
+    /** The schema of the category threat models, whose enum names the statuses of a threat the application knows. */
+    private static final String THREAT_MODEL_SCHEMA = "/api/v1/categories/threat-models/schema";
+
+    /** The statuses the threat-model schema of the scenarios declares. */
+    private static final String SERVED_STATUSES = "\"open\",\"mitigated\",\"accepted\"";
+
+    /** The JSON {@code leaf} nested in one object per key, the first key outermost. */
+    private static String nested(String leaf, String... keys) {
+        String json = leaf;
+        for (int index = keys.length - 1; index >= 0; index--) {
+            json = "{\"" + keys[index] + "\":" + json + "}";
+        }
+        return json;
+    }
+
+    /** A document type of the schema answer whose status of a threat is an enum of {@code statuses}. */
+    private static String kind(String id, String statuses) {
+        return "{\"id\":\"" + id + "\",\"schema\":" + nested("{\"enum\":[" + statuses + "]}", "properties", "model",
+                "properties", "threats", "items", "properties", "attributes", "properties", "status") + "}";
+    }
+
+    /** The answer of {@code GET /api/v1/categories/threat-models/schema} with the given document types. */
+    private static String schema(String... kinds) {
+        return "{\"kinds\":[" + String.join(",", kinds) + "]}";
+    }
+
+    /** The answers of a state that serves the threat model and the schema of the scenarios. */
+    private static Fake served(String model) {
+        return new Fake().with(THREAT_MODEL, model).with(THREAT_MODEL_SCHEMA, schema(kind("threat-model", SERVED_STATUSES)));
+    }
+
     private static void assertRefused(RiskDraft.Answer answer, int status, String outcome) {
         assertEquals(status, answer.status());
         assertEquals(outcome, answer.body().path("outcome").asText());
@@ -288,9 +319,44 @@ class RiskDraftTest {
     @DisplayName("refuses a threat that is not transferable, an unknown status reading as open")
     void shouldRefuseAThreatThatIsNotTransferable(String attributes) {
         var mitigations = "{\"attributes\":{\"threat\":\"T-01\"}}";
-        var fake = new Fake().with(THREAT_MODEL, threatModel(threat(attributes), mitigations, SERVICE));
+        var fake = served(threatModel(threat(attributes), mitigations, SERVICE));
 
         assertRefused(RiskDraft.draft(THREAT_ORIGIN, fake), 409, "ORIGIN_NOT_TRANSFERABLE");
+    }
+
+    @Test
+    @DisplayName("reads the statuses of a threat from the threat-model schema the state serves")
+    void shouldReadTheStatusesFromTheServedSchema() {
+        var mitigations = "{\"attributes\":{\"threat\":\"T-01\"}}";
+        var model = threatModel(threat("{\"status\":\"accepted\"}"), mitigations, SERVICE);
+        var known = served(model);
+        var otherKindOnly = new Fake().with(THREAT_MODEL, model)
+                .with(THREAT_MODEL_SCHEMA, schema(kind("other-model", SERVED_STATUSES)));
+        var withoutAccepted = new Fake().with(THREAT_MODEL, model)
+                .with(THREAT_MODEL_SCHEMA, schema(kind("threat-model", "\"open\",\"mitigated\"")));
+
+        var answer = RiskDraft.draft(THREAT_ORIGIN, known);
+
+        assertEquals(200, answer.status());
+        assertEquals("accept", answer.body().at("/fields/~1treatment").asText());
+        // A status only another document type declares, or one the schema leaves out, reads as open: countered, so refused.
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, otherKindOnly), 409, "ORIGIN_NOT_TRANSFERABLE");
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, withoutAccepted), 409, "ORIGIN_NOT_TRANSFERABLE");
+    }
+
+    @Test
+    @DisplayName("knows no status when the state serves no threat-model schema to the user, and reads every threat as open")
+    void shouldReadEveryStatusAsOpenWithoutTheSchema() {
+        var accepted = threatModel(threat("{\"status\":\"accepted\"}"), "{\"attributes\":{\"threat\":\"T-01\"}}", SERVICE);
+        var withoutSchema = new Fake().with(THREAT_MODEL, accepted);
+        var unreadableSchema = new Fake().with(THREAT_MODEL, accepted).unreadable(THREAT_MODEL_SCHEMA);
+        var uncountered = new Fake().with(THREAT_MODEL, threatModel(threat("{\"status\":\"accepted\"}"), "", SERVICE));
+
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, withoutSchema), 409, "ORIGIN_NOT_TRANSFERABLE");
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, unreadableSchema), 409, "ORIGIN_NOT_TRANSFERABLE");
+        var answer = RiskDraft.draft(THREAT_ORIGIN, uncountered);
+        assertEquals(200, answer.status());
+        assertTrue(answer.body().at("/fields/~1treatment").isMissingNode());
     }
 
     @Test
@@ -317,7 +383,7 @@ class RiskDraftTest {
     void shouldDraftAnAcceptedThreat() {
         var model = threatModel(threat("{\"status\":\"accepted\"}"), "{\"attributes\":{\"threat\":\"T-01\"}}", "")
                 .replace("\"model\":\"v3\"", "\"model\":\"v3\",\"address\":\"/threat-models/payments/v4\"");
-        var fake = new Fake().with(THREAT_MODEL, model);
+        var fake = served(model);
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
 
@@ -331,7 +397,7 @@ class RiskDraftTest {
     @ValueSource(strings = {"{\"status\":\"reviewed\"}", "{\"status\":\"\"}", "{\"status\":\"ACCEPTED\"}"})
     @DisplayName("drafts a threat of a status the application does not know as an open one, without a treatment")
     void shouldReadAnUnknownStatusAsOpen(String attributes) {
-        var fake = new Fake().with(THREAT_MODEL, threatModel(threat(attributes), "", SERVICE));
+        var fake = served(threatModel(threat(attributes), "", SERVICE));
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
 

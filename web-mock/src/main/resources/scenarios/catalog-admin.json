@@ -96,6 +96,48 @@
       "status": 200,
       "body_file": "categories-none.json"
     },
+    "GET /api/v1/labels/samm": {
+      "status": 200,
+      "body_file": "module-samm.json",
+      "requires": {
+        "repository": "samm-assessments",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/threat-models": {
+      "status": 200,
+      "body_file": "module-threat-models.json",
+      "requires": {
+        "repository": "threat-models",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/incident-reports": {
+      "status": 200,
+      "body_file": "module-incident-reports.json",
+      "requires": {
+        "repository": "isms-incidents-2026",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/isms": {
+      "status": 200,
+      "body_file": "module-isms.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/directory": {
+      "status": 200,
+      "body_file": "labels-directory.json"
+    },
+    "GET /api/v1/labels/{element}": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      }
+    },
     "GET /api/v1/catalogs/team": {
       "status": 200,
       "body_file": "catalogs-team.json"

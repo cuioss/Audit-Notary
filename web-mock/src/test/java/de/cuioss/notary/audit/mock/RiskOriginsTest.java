@@ -54,7 +54,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <li>{@code threat-models:threat-model/{document}#{threat}} of every transferable threat of a
  * {@code GET /api/v1/documents/threat-models/{document}} read: not transferred, and accepted or open without a
  * countermeasure, the rule of {@code isTransferable} in {@code web-app/src/lib/threats/model.ts}, where a status the
- * application does not know reads as {@code open}.</li>
+ * application does not know reads as {@code open}. The statuses the application knows are the {@code enum} of a threat's
+ * status in the schema of the document type {@code threat-model} the scenario serves in the state
+ * ({@code GET /api/v1/categories/threat-models/schema}), as {@code RiskDraft} reads them; a state that serves no such
+ * schema to the user knows no status.</li>
  * </ul>
  * An origin is answered when the draft is {@code 200} with the origin's reference and its title (the assessment's title for
  * a gap, {@code <model title>: <threat id>} for a threat) in {@code origin.title}, {@code 403 FORBIDDEN}, or, only for an
@@ -94,8 +97,12 @@ class RiskOriginsTest {
     private static final String DRAFT = "/api/v1/isms/risks/draft?origin=";
     private static final Pattern GAPS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
     private static final Pattern THREAT_MODEL = Pattern.compile("/api/v1/documents/threat-models/([^/?{}]+)");
-    /** The statuses of a threat the application knows ({@code THREAT_TREATMENTS} in {@code web-app/src/lib/api/types.ts}). */
-    private static final Set<String> TREATMENTS = Set.of("open", "mitigated", "accepted");
+    /** The schema of the category threat models, whose {@code enum} names the statuses of a threat the application knows. */
+    private static final String THREAT_MODEL_SCHEMA = "/api/v1/categories/threat-models/schema";
+    /** The {@code enum} of a threat's status in the schema of the document type {@code threat-model}. */
+    private static final String STATUS_ENUM = "/properties/model/properties/threats/items/properties/attributes/properties"
+            + "/status/enum";
+    private static final String OPEN = "open";
     private static final Set<String> REFUSALS = Set.of("ORIGIN_HAS_RISK", "ORIGIN_NOT_RELEASED", "ORIGIN_NOT_A_GAP", "ORIGIN_NOT_TRANSFERABLE");
     /** The answers whose links are checked: the Due lens, the register as of a day or a tag, the threat evaluation. */
     private static final Pattern LINK_ANSWERS = Pattern.compile("/api/v1/due|/api/v1/isms/risks(\\?as-of=[^&{}]+)?|/api/v1/reports/threat-evaluation");
@@ -222,6 +229,7 @@ class RiskOriginsTest {
                         gaps.path("gaps").forEach(gap -> link(gap.path("risk").path("address"), path, links));
                     }
                 }
+                Set<String> statuses = threatModelPaths.isEmpty() ? Set.of() : threatStatuses(client);
                 for (String path : threatModelPaths) {
                     var answer = client.get(path);
                     if (answer.statusCode() == 200) {
@@ -229,7 +237,7 @@ class RiskOriginsTest {
                         var matcher = THREAT_MODEL.matcher(path);
                         assertTrue(matcher.matches(), path);
                         var read = json(answer);
-                        threatOrigins(matcher.group(1), read, origins);
+                        threatOrigins(matcher.group(1), read, statuses, origins);
                         transferredRisks(read, path, links);
                     }
                 }
@@ -388,20 +396,37 @@ class RiskOriginsTest {
         }
     }
 
+    /**
+     * The statuses of a threat the application knows in the current state: the {@code enum} of the status in the schema
+     * of the document type {@code threat-model} the state serves to the user; none when it serves no such schema.
+     */
+    private static Set<String> threatStatuses(MockClient client) {
+        var answer = client.get(THREAT_MODEL_SCHEMA);
+        Set<String> statuses = new HashSet<>();
+        if (answer.statusCode() == 200) {
+            for (var kind : json(answer).path("kinds")) {
+                if ("threat-model".equals(kind.path("id").asText())) {
+                    kind.path("schema").at(STATUS_ENUM).forEach(value -> statuses.add(value.asText()));
+                }
+            }
+        }
+        return statuses;
+    }
+
     /** {@code threat-models:threat-model/{document}#{threat}} of every transferable threat; its draft is titled {@code <model title>: <threat id>}. */
-    private static void threatOrigins(String document, JsonNode read, Map<String, Origin> origins) {
+    private static void threatOrigins(String document, JsonNode read, Set<String> statuses, Map<String, Origin> origins) {
         var model = read.path("parts").path("model").path("value");
         Set<String> countered = new HashSet<>();
         model.path("mitigations").forEach(mitigation -> countered.add(mitigation.path("attributes").path("threat").asText()));
         for (var threat : model.path("threats")) {
             var attributes = threat.path("attributes");
             String id = threat.path("id").asText();
-            // A status the application does not know counts as open (treatmentOf in web-app/src/lib/threats/model.ts).
-            String raw = attributes.path("status").asText("open");
-            String status = TREATMENTS.contains(raw) ? raw : "open";
+            // A status the served schema does not know counts as open (treatmentOf in web-app/src/lib/threats/model.ts).
+            String raw = attributes.path("status").asText(OPEN);
+            String status = statuses.contains(raw) ? raw : OPEN;
             var mark = attributes.path("transferred");
             boolean transferred = mark.isObject() || mark.isTextual() && !mark.asText().isEmpty();
-            boolean transferable = !transferred && ("accepted".equals(status) || "open".equals(status) && !countered.contains(id));
+            boolean transferable = !transferred && ("accepted".equals(status) || OPEN.equals(status) && !countered.contains(id));
             if (transferable) {
                 String reference = "threat-models:threat-model/" + document + "#" + id;
                 origins.putIfAbsent(reference, new Origin(reference, read.path("title").asText() + ": " + id));
