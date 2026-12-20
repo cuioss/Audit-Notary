@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import de.cuioss.notary.audit.mock.IsmsTest.Endpoint;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -127,7 +128,8 @@ class LabelsTest {
                 var answer = client.get(LABELS + element.getKey());
                 if (mayRead(scenario, repository)) {
                     assertEquals(200, answer.statusCode(), name + " " + element.getKey());
-                    assertEquals(data(element.getValue()), json(answer), name + " " + element.getKey());
+                    assertEquals(projection(element.getKey(), data(element.getValue())), json(answer),
+                            name + " " + element.getKey());
                 } else {
                     assertEquals(403, answer.statusCode(), name + " " + element.getKey());
                     assertEquals("FORBIDDEN", json(answer).path("outcome").asText(), name + " " + element.getKey());
@@ -149,8 +151,17 @@ class LabelsTest {
                     () -> assertEquals(403, refused.statusCode()),
                     () -> assertEquals("FORBIDDEN", json(refused).path("outcome").asText()),
                     () -> assertEquals(200, answered.statusCode()),
-                    () -> assertEquals("samm", json(answered).path("module").asText()));
+                    () -> assertEquals(List.of("element", "labels"), fieldNames(json(answered))),
+                    () -> assertEquals("samm", json(answered).path("element").asText()));
         }
+    }
+
+    /** The documented answer {@code {"element", "labels"}}: the {@code labels} of the module file of the element. */
+    private static JsonNode projection(String element, JsonNode moduleFile) {
+        var answer = JsonNodeFactory.instance.objectNode();
+        answer.put("element", element);
+        answer.set("labels", moduleFile.path("labels"));
+        return answer;
     }
 
     @ParameterizedTest
