@@ -333,8 +333,10 @@ Flow::
   ↳ UC-OPS-6                   validated, step-up where it is enabled,
        │                       saved as a signed commit and applied
        ▼
-  [S] tailoring.apply          open assessments ask and count only the
-       │                       parts in use; released ones keep theirs
+  [S] tailoring.apply          open assessments ask only the parts in
+       │                       use and count a left-out security
+       │                       practice as not performed; released
+       │                       ones keep the tailoring they recorded
        ▼
   done
 ----

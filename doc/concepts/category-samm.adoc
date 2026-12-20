@@ -152,8 +152,9 @@ average of its streams, and the business function and overall scores are average
 Metrics, 2025-01-21]). A practice score never changes with the tailoring, since a security practice is either asked in
 full or left out. Tailoring touches only the two scores that average security practices:
 
-* *A left-out security practice counts as not performed*, 0.0, with a target of 0, in the business function and
-  overall averages (the owner's decision (k)). The SAMM core team advises assessing work an organisation chooses not to
+* *A left-out security practice counts as not performed*: it scores 0.0 and has a target of 0, and its score of 0.0 is
+  what it contributes to the business function and overall averages; the target is no part of an average (the owner's
+  decision (k)). The SAMM core team advises assessing work an organisation chooses not to
   do as "not performed" (0.0), in the baseline and in every roadmap target
   (https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28]), and
   gives what does not matter to an organisation "a low or even zero target score" (2025 post). A business function

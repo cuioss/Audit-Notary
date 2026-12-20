@@ -232,8 +232,9 @@ For SAMM the owner settled the rule on 2026-12-09:
   and keeps exactly the score the OWASP SAMM toolbox computes
   (xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]). Leaving out a single stream or question is a
   later extension.
-* A left-out security practice counts as not performed, with a target of 0, in the business function and overall
-  averages, and beside each of these scores the views show the maximum achievable under the tailoring. The SAMM core
+* A left-out security practice counts as not performed: it scores 0.0 and has a target of 0, and its score of 0.0 is
+  what it contributes to the business function and overall averages; the target is no part of an average. Beside each
+  of these scores the views show the maximum achievable under the tailoring. The SAMM core
   team scores work an organisation chooses not to do as "not performed", advises against changing the computation
   because the scores would no longer compare with other assessments or the benchmark, and recommends reporting progress
   against a maximum achievable score
