@@ -476,8 +476,16 @@ xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
 [#_validation]
 === Validation
 
-Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the two exceptions below; each
-violation produces one `ERROR` record. Besides the schema, the rules refuse what the schema cannot see: two
+Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the two exceptions below.
+Every rule has a severity
+(xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]). A violation of severity
+`error` refuses the save or the apply and produces one `ERROR` record; a violation of severity `warning` produces one
+`WARN` record, is shown in the administration views and refuses nothing. `--validate-config` exits with code `1` for
+an `error` only; a `warning` is printed and leaves the exit code at `0`. Three rules are warnings: an icon name outside
+the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml`; a German text equal to the English one,
+unless the key is on a named list of texts that are the same in both languages, which is designed with the rule; and a business function of a pinned
+SAMM model version whose security practices are all switched off in `tailoring`. Every other rule is an error. Besides
+the schema, the rules refuse what the schema cannot see: two
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
@@ -504,8 +512,7 @@ key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the p
 replaces it, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
 Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
 translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
-Rule]); an icon name outside the closed icon set, in a module file, a
-`category.yaml` or a `kinds.yaml`; a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
+Rule]); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
 match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
 that names no content element of `categories`, an entry listed twice, a group id listed twice, and a group without a
@@ -719,7 +726,8 @@ of AUN-AUTH-6; it is no violation.
   a rollback of the application is another such application, and the end of a move's placement counts from the latest
   of these days (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
-  is one `ERROR` record naming the commit.
+  of severity `error` is one `ERROR` record naming the commit. A violation of severity `warning` does not make a
+  configuration invalid: it is one `WARN` record and is shown in the administration views (<<_validation>>).
 * A configuration whose `application-version` is newer than the running application's must not be applied, even
   when it is valid: the application applies the newest commit of `main` that was written by its own or an earlier
   version, is signed and is valid, and logs one `WARN` record naming the skipped version and the applied commit.

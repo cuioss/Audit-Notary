@@ -108,7 +108,9 @@ configuration cannot make itself administrator of it.
 * After every fetch of `configuration` (the periodic fetch, and after its own saves), the application verifies the
   signature of every new commit of `main` against `signing.allowed-signers` and validates the configuration of the
   newest one. A valid, signed configuration is applied at once and as a whole; anything else is not applied, the last
-  applied configuration stays in force, and each violation is one `ERROR` record.
+  applied configuration stays in force, and each violation of severity `error` is one `ERROR` record. A violation of
+  severity `warning` is shown in the administration views and refuses nothing
+  (xref:../specification/configuration.adoc#_validation[Configuration, Validation]).
 * Every saved configuration records the version of the application that wrote it (`application-version`). A
   version never applies a configuration written by a newer one, even a valid one, since a key may have changed its
   meaning: after a rollback the application goes back to the newest configuration written by its own or an earlier

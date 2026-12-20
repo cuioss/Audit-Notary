@@ -334,11 +334,23 @@ No `quarkus-datasource` or Hibernate extension is on the class path; an enforcer
 
 * Every message at INFO and above must use a `LogRecord` documented in `LogMessages.adoc`.
 * The application must expose Prometheus metrics on the management port.
+* The metrics must show the drift of the configuration and of the stored documents:
+** the lag of the applied configuration commit behind the head of `main` of the repository holding the configuration
+   area, in commits (xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]);
+** the commits of that `main` that were rejected (unsigned or invalid) or skipped (written by a newer version);
+** the repositories that are frozen (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository]);
+** the result of a scheduled re-check of the stored documents against the current schemas: per document type, the
+   saved, unreleased documents that fail it, which makes the end date of a confirmed activation measurable
+   (xref:../use-cases/09-categories.adoc#UC-KND-4[UC-KND-4]).
 
 Logger: `de.cuioss.tools.logging.CuiLogger`; one `LogMessages` class per package root, DSL style, identifiers
 `AUDIT-NOTARY-<n>`. `LogMessages.adoc` lists every record (identifier, level, template, parameters, trigger) and is
 created with the code. Metrics: `quarkus-micrometer-registry-prometheus` at `/q/metrics`, names below
-`audit_notary_`.
+`audit_notary_`. The names of the drift signals are a design detail of this page:
+`audit_notary_configuration_commits_behind`, `audit_notary_configuration_commits_rejected_total` and
+`audit_notary_configuration_commits_skipped_total`, `audit_notary_repositories_frozen`, and
+`audit_notary_documents_failing_schema` with the label `kind`. The interval of the re-check is designed with the
+implementation.
 
 [#AUN-GEN-6]
 == AUN-GEN-6: Unreachable Git Server

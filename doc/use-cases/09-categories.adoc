@@ -353,6 +353,13 @@ Variations::
   can never switch a category on or move data; both stay with the configuration administrator
   (<<UC-KND-5>>, xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 * *A document that fails the new schema* stays as it is; its next save asks for the fields the new schema needs.
+* *A confirmed activation that leaves saved, unreleased documents invalid* is a recorded exception with an end date
+  that the category administrator chooses at the activation, 30 days after it by default. Until the documents validate
+  again, the exception is a Due item for the category administrators; after the end date, the documents that still
+  fail are a `warning` of the category in the administration views
+  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112). The
+  scheduled re-check of AUN-GEN-5 measures it
+  (xref:../specification/architecture-and-modules.adoc#AUN-GEN-5[AUN-GEN-5]).
 * *An open draft* of a changed document type is validated against the new schema at its next save.
 * *A document type with documents* cannot be removed from the category's files, because its documents must stay
   readable; to stop using it, a configuration administrator switches it off (<<UC-KND-5>>).
@@ -469,7 +476,10 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
 . *Blocking or confirming.* Whether a change that would make saved, unreleased documents invalid is refused, or
   activated after an explicit confirmation, as <<UC-KND-4>> proposes. Decided provisionally: confirmed, not blocked; released
   documents never count
-  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112).
+  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112). The
+  confirmation records an exception with an end date chosen at the activation, 30 days by default (the owner's answer of
+  2026-12-20): a Due item for the category administrators until the documents validate again, and a `warning` after the
+  end date (<<UC-KND-4>>, Variations).
 . *Template engine and schema dialect.* The editor checks templates and schemas with the engine and dialect the
   library has not chosen yet
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven
