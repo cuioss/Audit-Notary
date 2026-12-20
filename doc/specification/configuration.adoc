@@ -109,7 +109,11 @@ Every kind of file in the configuration area is a contract between the person or
 application that reads it. The table states, per kind, where its schema lives, the unknown-key policy, where it is
 validated, the shape of an error, the right that owns it and the signal that shows it in operation. The validation
 points are the editor's check of a draft (*draft*), a save in the web app (*save*), the application of a fetched commit
-(*apply*, <<AUN-CONF-4>>), the start (*start*) and `--validate-config` (*offline*, <<AUN-CONF-1>>).
+(*apply*, <<AUN-CONF-4>>), the start (*start*) and `--validate-config` (*offline*, <<AUN-CONF-1>>). The schemas the
+application owns are published with each release as files, so that a CI job and an editor can check a change before
+it is pushed; the offline check in the CI of the repository holding the configuration area is the recommended recipe of
+xref:../concepts/deployment.adoc#_check_the_configuration_before_it_is_pushed[Deployment, Check the Configuration
+Before It Is Pushed].
 
 [cols="2,3,3,2,3,2,2"]
 |===
@@ -194,7 +198,11 @@ added there with its check.
 
 === audit-notary.yaml
 
-Validated against `schema/audit-notary.schema.json` (bundled). Top-level keys:
+Validated against `schema/audit-notary.schema.json` (bundled). The schema is also published with each release as a
+file of its own, so that a CI job and an editor can use it before a change is pushed
+(<<_configuration_contracts>>). No schema file exists yet: the plan of the configuration format builds them
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1).
+Top-level keys:
 
 [cols="1,1,3"]
 |===

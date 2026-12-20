@@ -189,7 +189,9 @@ Variations::
   document category without an entry, pushed by hand, makes the configuration invalid
   (xref:../specification/configuration.adoc#_audit_notary_yaml[Configuration, `categories`]).
 * *Offline*: `--validate-config` checks a checkout of the configuration area with its categories, for example
-  in the CI of the Git server.
+  in the CI of the Git server
+  (xref:../concepts/deployment.adoc#_check_the_configuration_before_it_is_pushed[Deployment, Check the Configuration
+  Before It Is Pushed]).
 * *A change* takes effect when its commit is applied, without a restart; changes of a category in use go through the
   editor (<<UC-KND-4>>).
 * *No `categories/`*: the application runs with the modules only.
