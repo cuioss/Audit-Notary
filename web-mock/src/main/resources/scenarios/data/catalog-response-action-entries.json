@@ -1,0 +1,77 @@
+{
+  "catalog": "response-action",
+  "entries": [
+    {
+      "id": "containment",
+      "name": "Containment",
+      "retired": false,
+      "value": {
+        "id": "containment",
+        "name": "Containment",
+        "description": "An action that stops the harm from spreading",
+        "icon": "state-lock",
+        "color": "orange"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "name": "Recovery",
+      "retired": false,
+      "value": {
+        "id": "recovery",
+        "name": "Recovery",
+        "description": "An action that brings the affected services back to normal",
+        "icon": "act-refresh",
+        "color": "green"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "retired": false,
+      "value": {
+        "id": "other",
+        "name": "Other",
+        "description": "Another action, named in its description",
+        "icon": "state-dot",
+        "color": "grey"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

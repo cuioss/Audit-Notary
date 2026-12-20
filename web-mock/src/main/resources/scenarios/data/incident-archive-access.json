@@ -35,7 +35,7 @@
         "categories": [
           "security-incident"
         ],
-        "severity": "high",
+        "severity": "incident-severity:high",
         "occurred-at": "2026-10-04T23:00:00Z",
         "detected-at": "2026-10-05T07:05:00Z",
         "aware-at": "2026-10-05T08:00:00Z",
@@ -70,7 +70,7 @@
       "value": {
         "actions": [
           {
-            "kind": "containment",
+            "kind": "response-action:containment",
             "what": "Withdraw the access of the service account that was used",
             "role": "role:service-owner",
             "issues": [
@@ -79,7 +79,7 @@
             "done": true
           },
           {
-            "kind": "recovery",
+            "kind": "response-action:recovery",
             "what": "Check the archive against the last backup and restore what changed",
             "role": "role:developer",
             "issues": [
@@ -115,19 +115,19 @@
       "value": {
         "nis2-early-warning": {
           "sent-at": "2026-10-06T07:00:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal",
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal",
           "reference": "BSI-2026-3055"
         },
         "nis2-notification": {
           "sent-at": "2026-10-07T09:00:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal"
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal"
         },
         "nis2-progress-report": {
           "sent-at": "2026-11-06T10:00:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal",
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal",
           "reference": "BSI-2026-3055-P"
         }
       }

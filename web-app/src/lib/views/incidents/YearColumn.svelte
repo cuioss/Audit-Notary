@@ -5,7 +5,10 @@
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import type { IncidentRow, IncidentYearList } from '../../api/types';
+  import type { CatalogEntry, IncidentRow, IncidentYearList } from '../../api/types';
+  import { catalogLabel } from '../../choices/choices';
+  import { parseCatalogRef } from '../../forms/lookup.svelte';
+  import { useFormServices } from '../../forms/services';
   import { formatDate } from '../../format';
   import {
     INCIDENT_CATEGORY,
@@ -13,8 +16,7 @@
     newAddress,
     yearAddress,
   } from '../../incidents/model';
-  import { currentLocale, messagesStore, t } from '../../i18n';
-  import { optionOf } from '../../forms/texts';
+  import { currentLocale, t } from '../../i18n';
   import { stateTone } from '../samm/workflow';
 
   /**
@@ -41,11 +43,35 @@
     return $t(`category.${INCIDENT_CATEGORY}.stage.${id}`);
   }
 
-  /** @returns the line that names the severity in the words of the form, or `null` for an unanswered one */
+  const services = useFormServices();
+  /** The entries of the catalog of the severities (`incident-severity`), retired ones included, once they are read. */
+  let severities = $state.raw<CatalogEntry[]>([]);
+  /** The catalog the severities of the rows refer into; `null` while no row holds one. */
+  let severityCatalog = $derived(
+    list?.incidents
+      .map((row) => (row.severity === null ? null : parseCatalogRef(row.severity)?.catalog))
+      .find((catalog) => typeof catalog === 'string') ?? null,
+  );
+  $effect(() => {
+    const catalog = severityCatalog;
+    if (catalog === null) return;
+    let live = true;
+    void services.catalog(catalog).then((answer) => {
+      if (live && answer.state === 'found') severities = answer.value;
+    });
+    return () => {
+      live = false;
+    };
+  });
+
+  /**
+   * @returns the name of the severity's catalog entry in the user's language (its id while the catalog is read), or
+   * `null` for an unanswered one
+   */
   function severityOf(row: IncidentRow): string | null {
-    return row.severity === null
-      ? null
-      : optionOf($messagesStore, INCIDENT_CATEGORY, 'incident.triage', ['severity'], row.severity);
+    if (row.severity === null) return null;
+    const parts = parseCatalogRef(row.severity);
+    return parts ? catalogLabel(parts.id, severities, $currentLocale) : row.severity;
   }
 </script>
 

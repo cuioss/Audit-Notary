@@ -36,7 +36,7 @@
           "security-incident",
           "personal-data-breach"
         ],
-        "severity": "medium",
+        "severity": "incident-severity:medium",
         "occurred-at": "2026-11-24T06:40:00Z",
         "detected-at": "2026-11-24T08:20:00Z",
         "aware-at": "2026-11-24T09:10:00Z",
@@ -87,7 +87,7 @@
       "value": {
         "actions": [
           {
-            "kind": "containment",
+            "kind": "response-action:containment",
             "what": "Block the link in the mail gateway and have the forged page taken down",
             "role": "role:developer",
             "issues": [
@@ -96,7 +96,7 @@
             "done": true
           },
           {
-            "kind": "other",
+            "kind": "response-action:other",
             "what": "Warn the customers with a notice in the portal",
             "role": "role:security-champion",
             "issues": [],

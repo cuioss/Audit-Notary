@@ -126,6 +126,48 @@
       "status": 200,
       "body_file": "catalogs-role.json"
     },
+    "GET /api/v1/labels/samm": {
+      "status": 200,
+      "body_file": "module-samm.json",
+      "requires": {
+        "repository": "samm-assessments",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/threat-models": {
+      "status": 200,
+      "body_file": "module-threat-models.json",
+      "requires": {
+        "repository": "threat-models",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/incident-reports": {
+      "status": 200,
+      "body_file": "module-incident-reports.json",
+      "requires": {
+        "repository": "isms-incidents-2026",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/isms": {
+      "status": 200,
+      "body_file": "module-isms.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/directory": {
+      "status": 200,
+      "body_file": "labels-directory.json"
+    },
+    "GET /api/v1/labels/{element}": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      }
+    },
     "GET /api/v1/due": {
       "status": 200,
       "body_file": "due-workshop-lifecycle.json"
@@ -341,15 +383,33 @@
       "status": 200,
       "body_file": "categories-test-note-schema.json"
     },
+    "GET /api/v1/categories/test-note/states": {
+      "status": 200,
+      "body_file": "categories-test-note-states.json"
+    },
     "GET /api/v1/categories/form-sections/schema": {
       "status": 200,
       "body_file": "categories-form-sections-schema.json"
+    },
+    "GET /api/v1/categories/form-sections/states": {
+      "status": 200,
+      "body_file": "categories-form-sections-states.json"
     },
     "GET /api/v1/categories/form-validation/schema": {
       "status": 200,
       "body_file": "categories-form-validation-schema.json"
     },
+    "GET /api/v1/categories/form-validation/states": {
+      "status": 200,
+      "body_file": "categories-form-validation-states.json"
+    },
     "GET /api/v1/categories/unknown-category/schema": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      }
+    },
+    "GET /api/v1/categories/unknown-category/states": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"
@@ -422,6 +482,54 @@
     "GET /api/v1/catalogs/notification-channel/{id}": {
       "handler": "catalog-entry",
       "data_file": "catalog-notification-channel-entries.json"
+    },
+    "GET /api/v1/catalogs/incident-severity": {
+      "status": 200,
+      "body_file": "catalogs-incident-severity.json"
+    },
+    "GET /api/v1/catalogs/incident-severity/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-incident-severity.json"
+    },
+    "GET /api/v1/catalogs/incident-severity/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-incident-severity-entries.json"
+    },
+    "GET /api/v1/catalogs/response-action": {
+      "status": 200,
+      "body_file": "catalogs-response-action.json"
+    },
+    "GET /api/v1/catalogs/response-action/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-response-action.json"
+    },
+    "GET /api/v1/catalogs/response-action/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-response-action-entries.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category": {
+      "status": 200,
+      "body_file": "catalogs-root-cause-category.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-root-cause-category.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-root-cause-category-entries.json"
+    },
+    "GET /api/v1/catalogs/external-party-type": {
+      "status": 200,
+      "body_file": "catalogs-external-party-type.json"
+    },
+    "GET /api/v1/catalogs/external-party-type/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-external-party-type.json"
+    },
+    "GET /api/v1/catalogs/external-party-type/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-external-party-type-entries.json"
     },
     "GET /api/v1/catalogs/company": {
       "status": 200,
@@ -943,6 +1051,10 @@
       "status": 200,
       "body_file": "categories-meeting-minutes-schema.json"
     },
+    "GET /api/v1/categories/meeting-minutes/states": {
+      "status": 200,
+      "body_file": "categories-meeting-minutes-states.json"
+    },
     "GET /api/v1/documents/meeting-minutes": {
       "status": 200,
       "body_file": "documents-meeting-minutes.json"
@@ -1449,6 +1561,14 @@
     "GET /api/v1/categories/threat-models/schema": {
       "status": 200,
       "body_file": "categories-threat-models-schema.json",
+      "requires": {
+        "repository": "threat-models",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/categories/threat-models/states": {
+      "status": 200,
+      "body_file": "categories-threat-models-states.json",
       "requires": {
         "repository": "threat-models",
         "action": "read"
@@ -2838,6 +2958,14 @@
         "action": "read"
       }
     },
+    "GET /api/v1/categories/incident-reports/states": {
+      "status": 200,
+      "body_file": "categories-incident-reports-states.json",
+      "requires": {
+        "repository": "isms-incidents-2026",
+        "action": "read"
+      }
+    },
     "GET /api/v1/incidents": {
       "status": 200,
       "body_file": "incidents-years.json"
@@ -3895,6 +4023,14 @@
     "GET /api/v1/categories/isms/schema": {
       "status": 200,
       "body_file": "categories-isms-schema.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/categories/isms/states": {
+      "status": 200,
+      "body_file": "categories-isms-states.json",
       "requires": {
         "repository": "isms-register",
         "action": "read"
@@ -12034,14 +12170,14 @@
                     "pointer": "/supervisory-authority",
                     "own": {
                       "sent-at": "2026-11-26T09:45:00Z",
-                      "recipient": "State data protection authority",
-                      "channel": "reporting-portal",
+                      "recipient": "external:state-data-protection-authority",
+                      "channel": "notification-channel:reporting-portal",
                       "reference": "2026-1126-01"
                     },
                     "other": {
                       "sent-at": "2026-11-26T09:20:00Z",
-                      "recipient": "State data protection authority",
-                      "channel": "email"
+                      "recipient": "external:state-data-protection-authority",
+                      "channel": "notification-channel:email"
                     },
                     "by": {
                       "pseudonym": "p-2b7f10",

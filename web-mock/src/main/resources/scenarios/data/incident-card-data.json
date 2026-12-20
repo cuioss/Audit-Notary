@@ -36,7 +36,7 @@
           "security-incident",
           "personal-data-breach"
         ],
-        "severity": "high",
+        "severity": "incident-severity:high",
         "occurred-at": "2026-11-17T22:00:00Z",
         "detected-at": "2026-11-19T07:10:00Z",
         "aware-at": "2026-11-19T07:40:00Z",
@@ -84,7 +84,7 @@
       "value": {
         "actions": [
           {
-            "kind": "containment",
+            "kind": "response-action:containment",
             "what": "Mask the card number in the checkout log and purge the affected log index",
             "role": "role:developer",
             "issues": [
@@ -93,7 +93,7 @@
             "done": true
           },
           {
-            "kind": "recovery",
+            "kind": "response-action:recovery",
             "what": "Rotate the keys of the log store that held the card data",
             "role": "role:service-owner",
             "issues": [
@@ -130,14 +130,14 @@
       "value": {
         "nis2-early-warning": {
           "sent-at": "2026-11-20T06:55:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal",
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal",
           "reference": "BSI-2026-4417"
         },
         "nis2-notification": {
           "sent-at": "2026-11-22T10:20:00Z",
-          "recipient": "Joint reporting office BSI and BBK",
-          "channel": "reporting-portal"
+          "recipient": "external:bsi-bbk-reporting-office",
+          "channel": "notification-channel:reporting-portal"
         }
       }
     },

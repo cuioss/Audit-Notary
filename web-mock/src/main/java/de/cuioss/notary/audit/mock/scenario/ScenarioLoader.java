@@ -71,6 +71,10 @@ public final class ScenarioLoader {
     private static final String STATUS = "status";
     private static final String BODY = "body";
     private static final String BODY_FILE = "body_file";
+    private static final String LABELS_PATH = "/api/v1/labels/";
+    private static final String MODULE = "module";
+    private static final String ELEMENT = "element";
+    private static final String LABELS = "labels";
     private static final String DIRECTORY_CONFIRMATION_DUE = "directory_confirmation_due";
     private static final String REQUIRES = "requires";
     private static final String HANDLER = "handler";
@@ -311,7 +315,8 @@ public final class ScenarioLoader {
         var handler = node.path(HANDLER);
         var requires = requires(context, location, node);
         if (handler.isMissingNode()) {
-            return new Route(status(context, location, node), answerBody(context, location, node), null, requires);
+            return new Route(status(context, location, node), labelsAnswer(key, answerBody(context, location, node)), null,
+                    requires);
         }
         String handlerLocation = location + "." + HANDLER;
         String name = handler.asText("");
@@ -446,6 +451,22 @@ public final class ScenarioLoader {
             throw context.fail(location + "." + BODY_FILE, "an answer has either body or body_file");
         }
         return dataFile(context, location + "." + BODY_FILE, file);
+    }
+
+    /**
+     * The answer of {@code GET /api/v1/labels/{element}} is {@code {"element", "labels"}} (doc/specification/rest-api.adoc),
+     * while the mock keeps the labels in the module file of the element, which holds more. A route of the labels request
+     * that names a module file therefore answers the projection of the file; any other body (the directory's labels
+     * carry the shape already) stays as it is.
+     */
+    private static JsonNode labelsAnswer(RouteKey key, JsonNode body) {
+        if (!key.path().startsWith(LABELS_PATH) || !body.has(MODULE)) {
+            return body;
+        }
+        var answer = JsonNodeFactory.instance.objectNode();
+        answer.put(ELEMENT, key.path().substring(LABELS_PATH.length()));
+        answer.set(LABELS, body.path(LABELS));
+        return answer;
     }
 
     /** The JSON of the data file a member names. */

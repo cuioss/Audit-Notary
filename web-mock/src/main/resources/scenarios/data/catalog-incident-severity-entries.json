@@ -1,0 +1,101 @@
+{
+  "catalog": "incident-severity",
+  "entries": [
+    {
+      "id": "low",
+      "name": "Low",
+      "retired": false,
+      "value": {
+        "id": "low",
+        "name": "Low",
+        "description": "Little harm, handled in the normal course of work",
+        "icon": "state-dot",
+        "color": "green"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "medium",
+      "name": "Medium",
+      "retired": false,
+      "value": {
+        "id": "medium",
+        "name": "Medium",
+        "description": "Noticeable harm, handled with priority",
+        "icon": "state-dot",
+        "color": "yellow"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "high",
+      "name": "High",
+      "retired": false,
+      "value": {
+        "id": "high",
+        "name": "High",
+        "description": "Serious harm, handled at once by the security team",
+        "icon": "state-alert",
+        "color": "orange"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "critical",
+      "name": "Critical",
+      "retired": false,
+      "value": {
+        "id": "critical",
+        "name": "Critical",
+        "description": "Harm to the whole business, handled with the management",
+        "icon": "state-alert",
+        "color": "pink"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

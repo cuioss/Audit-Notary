@@ -1,0 +1,74 @@
+{
+  "catalog": "incident-severity",
+  "readOnly": true,
+  "descriptor": {
+    "name": {
+      "en": "Incident severities",
+      "de": "Schweregrade von Vorfällen"
+    },
+    "description": {
+      "en": "The severities an incident is triaged with, tailored in the incident reports",
+      "de": "Die Schweregrade, mit denen ein Vorfall eingeschätzt wird, angepasst in den Vorfallsberichten"
+    },
+    "icon": "state-alert",
+    "color": "orange"
+  },
+  "entries": [
+    {
+      "id": "low",
+      "name": {
+        "en": "Low",
+        "de": "Niedrig"
+      },
+      "description": {
+        "en": "Little harm, handled in the normal course of work",
+        "de": "Geringer Schaden, im normalen Arbeitsablauf behandelt"
+      },
+      "icon": "state-dot",
+      "color": "green",
+      "retired": false
+    },
+    {
+      "id": "medium",
+      "name": {
+        "en": "Medium",
+        "de": "Mittel"
+      },
+      "description": {
+        "en": "Noticeable harm, handled with priority",
+        "de": "Spürbarer Schaden, mit Vorrang behandelt"
+      },
+      "icon": "state-dot",
+      "color": "yellow",
+      "retired": false
+    },
+    {
+      "id": "high",
+      "name": {
+        "en": "High",
+        "de": "Hoch"
+      },
+      "description": {
+        "en": "Serious harm, handled at once by the security team",
+        "de": "Schwerer Schaden, sofort vom Sicherheitsteam behandelt"
+      },
+      "icon": "state-alert",
+      "color": "orange",
+      "retired": false
+    },
+    {
+      "id": "critical",
+      "name": {
+        "en": "Critical",
+        "de": "Kritisch"
+      },
+      "description": {
+        "en": "Harm to the whole business, handled with the management",
+        "de": "Schaden für das ganze Unternehmen, mit der Geschäftsleitung behandelt"
+      },
+      "icon": "state-alert",
+      "color": "pink",
+      "retired": false
+    }
+  ]
+}

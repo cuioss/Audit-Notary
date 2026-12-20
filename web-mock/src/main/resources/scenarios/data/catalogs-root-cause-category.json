@@ -1,0 +1,102 @@
+{
+  "catalog": "root-cause-category",
+  "readOnly": true,
+  "descriptor": {
+    "name": {
+      "en": "Root-cause categories",
+      "de": "Ursachenkategorien"
+    },
+    "description": {
+      "en": "The categories a root cause of an incident is filed under, tailored in the incident reports",
+      "de": "Die Kategorien, unter denen eine Ursache eines Vorfalls eingeordnet wird, angepasst in den Vorfallsberichten"
+    },
+    "icon": "state-target",
+    "color": "pink"
+  },
+  "entries": [
+    {
+      "id": "configuration",
+      "name": {
+        "en": "Configuration",
+        "de": "Konfiguration"
+      },
+      "description": {
+        "en": "A setting of a system or a service that was wrong or missing",
+        "de": "Eine Einstellung eines Systems oder Dienstes, die falsch war oder fehlte"
+      },
+      "icon": "lens-settings",
+      "color": "blue",
+      "retired": false
+    },
+    {
+      "id": "software-defect",
+      "name": {
+        "en": "Software defect",
+        "de": "Softwarefehler"
+      },
+      "description": {
+        "en": "An error in the code of a service",
+        "de": "Ein Fehler im Code eines Dienstes"
+      },
+      "icon": "state-error",
+      "color": "orange",
+      "retired": false
+    },
+    {
+      "id": "process",
+      "name": {
+        "en": "Process",
+        "de": "Prozess"
+      },
+      "description": {
+        "en": "A step of a process that was missing or not followed",
+        "de": "Ein Schritt eines Prozesses, der fehlte oder nicht befolgt wurde"
+      },
+      "icon": "state-history",
+      "color": "green",
+      "retired": false
+    },
+    {
+      "id": "access-control",
+      "name": {
+        "en": "Access control",
+        "de": "Zugriffskontrolle"
+      },
+      "description": {
+        "en": "An access that was granted too widely or not checked",
+        "de": "Ein Zugriff, der zu weit gewährt oder nicht geprüft wurde"
+      },
+      "icon": "state-lock",
+      "color": "yellow",
+      "retired": false
+    },
+    {
+      "id": "third-party",
+      "name": {
+        "en": "Third party",
+        "de": "Dritte"
+      },
+      "description": {
+        "en": "A cause at a supplier or a provider outside the organisation",
+        "de": "Eine Ursache bei einem Lieferanten oder Anbieter außerhalb der Organisation"
+      },
+      "icon": "act-external",
+      "color": "pink",
+      "retired": false
+    },
+    {
+      "id": "other",
+      "name": {
+        "en": "Other",
+        "de": "Sonstige"
+      },
+      "description": {
+        "en": "Another cause, named in its description",
+        "de": "Eine andere Ursache, in ihrer Beschreibung genannt"
+      },
+      "icon": "state-dot",
+      "color": "grey",
+      "retired": false
+    }
+  ]
+}

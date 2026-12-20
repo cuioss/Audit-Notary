@@ -487,6 +487,29 @@ catalogs); waits for no library plan, the states being the category's own
 |xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
 |`PROVISIONAL`
 
+|`GET /api/v1/labels/{element}`
+|none
+|`{"element", "labels": {"<document type>.<path of the field>": [{"id", "name", "description", "icon", "color"}]}}`: the
+display descriptors of the values of every `enum` the element keeps, per field and in the declared order of its values.
+`{element}` is a module (`samm`, `threat-models`, `incident-reports`, `isms`) or `directory`, the application's own
+catalog fields (the `lifecycle` of a service and the level of each dimension of its `protection-needs`). The key names
+the document type, or the catalog for `directory`, and the path of the field (`threat-model.model.threats.attributes.status`,
+`risk.rating`, `incident.triage.categories`, `service.lifecycle`, `service.protection-needs.confidentiality`); `name`
+and `description` are objects from language to text, `icon` and `color` names of the closed sets
+(xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display
+Descriptor]). The member `labels` has the shape of the key `labels` of a module file
+(xref:../concepts/configurable-content.adoc#_the_complete_module_configuration[Configurable Content, The Complete Module
+Configuration]): the ids are code, the descriptors structure of the configuration
+(xref:../concepts/choices-and-catalogs.adoc#_when_an_enum_when_a_catalog[Choices, Catalogs and Tags, When an Enum, When a
+Catalog]). A field whose values are a catalog has no labels here; its entries carry their own descriptors
+(`GET /api/v1/catalogs/{catalog}`). The same for every user who may read the element: a right on one of its repositories,
+for `directory` a mapped right. The web app reads it instead of labels of its own catalogue of texts
+(xref:web-app.adoc#_choices_by_their_source[AUN-WEB-4, Choices by Their Source]). First used by PLAN-06 (choices from
+catalogs); the mock answers it from its module-file fixtures until the configuration format is built
+|`404 NOT_FOUND` for an unknown element, or for a module that is switched off and holds no documents; `403 FORBIDDEN`
+|xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
+|`PROVISIONAL`
+
 |`POST /api/v1/render/asciidoc`
 |`{"source"}`: the AsciiDoc source, a string of at most 65,536 bytes in UTF-8
 |`{"html"}`: the source rendered by the server in safe mode `secure` as an embeddable fragment and sanitised against
@@ -2222,14 +2245,17 @@ The other four, with the same `id` pattern and the same `name` (required) and `d
 |none
 
 |`external`
-|`kind`: `supplier`, `provider` or `other`
+|`kind`: `gdr-link` with `x-catalog: external-party-type`, a reference into the organisation catalog of the kinds of an
+external party (`external-party-type:supplier`), delivered with the entries `supplier`, `provider` and `other`
 |===
 
 A further declared catalog has the same `id` pattern, `name` and `description`, and the fields of the entry's display
 descriptor where the catalog lets them be edited: `color`, an `enum` of the colour names of
 xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours], and `icon`, a name of
-the application's icon set written with `-`. The mock declares three such catalogs: `company` (a tag catalog),
-`data-class` and `notification-channel` (read-only).
+the application's icon set written with `-`. The mock declares seven such catalogs: the organisation catalogs `company`
+(a tag catalog), `data-class` and `external-party-type`, and the module catalogs of the incident reports,
+`incident-severity`, `response-action`, `notification-channel` and `root-cause-category` (read-only in the Catalogs lens,
+tailored in the module's configuration view, <<_declared_catalogs>>).
 
 `x-catalog` takes a catalog id or, for `dependsOn`, an array of them (<<_decided_directory>>, point 7). The data classes
 of a service are references, not free text: each item of `data-classes` must belong to the organisation catalog
@@ -2509,9 +2535,12 @@ marks the catalog.
 
 Until the library delivers the descriptor, `name` is the plain name as a string, the other members are absent and the
 entries come in id order; the web app reads both shapes. The mock answers the descriptor shape: every profile that
-serves a catalog list serves `GET /api/v1/catalogs` with eight catalogs in declared order (`team`, `role`, `service`,
-`system`, `external`, `company`, `data-class`, `notification-channel`), and the profiles `workshop`, `read-only` and
-`catalog-admin` serve the entries of all eight (web-mock `README.adoc`).
+serves a catalog list serves `GET /api/v1/catalogs` with twelve catalogs in declared order (`team`, `role`, `service`,
+`system`, `external`, `external-party-type`, `company`, `data-class`, `incident-severity`, `response-action`,
+`notification-channel`, `root-cause-category`), and the profiles `workshop`, `read-only` and `catalog-admin` serve the
+entries of all twelve (web-mock `README.adoc`). The four module catalogs of the incident reports have
+`"source": "category:incident-reports"`, `"readOnly": true` and `"tailoredIn": "incident-reports"`; `external-party-type`
+has `"source": "application"` and `"readOnly": false`.
 
 [#_the_tag_filter]
 === The Tag Filter
@@ -4007,10 +4036,13 @@ Every stage object also carries `completion` (`at`, `by`), written only by the r
 PROVISIONAL, <<_decided_incidents>>). The `repository` member is the pattern `isms-incidents-<year>`, the binding that a kind
 holds in its `kinds.yaml` until the placement map is built (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]); once it is, the
 placement map names the repository and the member goes (open, xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data
-Protection and Repository Layout, Open Questions]); the web app never reads it. The block is the copy that the mock holds,
-so it keeps the `recipient` of a notification a string of at most 200 characters until the catalog of external parties is
-built; the designed form is the reference `external:<id>` (<<_decided_incidents>>, point 20), and the schema changes together
-with the catalog and the mock:
+Protection and Repository Layout, Open Questions]); the web app never reads it. The block is the copy that the mock holds.
+The severity, the kind of a response action, the channel of a notification and the category of a root cause are
+references into the module catalogs `incident-severity`, `response-action`, `notification-channel` and
+`root-cause-category`, and the recipient of a notification is a reference into the catalog of external parties,
+`external:<id>` (<<_decided_incidents>>, points 20 and 22;
+xref:../concepts/choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices, Catalogs and Tags, The
+Schemas of the Modules and Categories]); the classification and the risk of the privacy assessment stay `enum`s:
 
 [source,json]
 ----
@@ -4037,7 +4069,7 @@ with the catalog and the mock:
                 "uniqueItems": true,
                 "items": {"type": "string", "enum": ["security-incident", "personal-data-breach"]}
               },
-              "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+              "severity": {"type": "string", "format": "gdr-link", "x-catalog": "incident-severity"},
               "occurred-at": {"type": "string", "format": "date-time"},
               "detected-at": {"type": "string", "format": "date-time"},
               "aware-at": {"type": "string", "format": "date-time"},
@@ -4106,7 +4138,7 @@ with the catalog and the mock:
                   "type": "object",
                   "required": ["kind", "what"],
                   "properties": {
-                    "kind": {"type": "string", "enum": ["containment", "recovery", "other"]},
+                    "kind": {"type": "string", "format": "gdr-link", "x-catalog": "response-action"},
                     "what": {"type": "string", "maxLength": 200},
                     "role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
                     "issues": {
@@ -4150,8 +4182,8 @@ with the catalog and the mock:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
-                  "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4160,8 +4192,8 @@ with the catalog and the mock:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
-                  "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4170,8 +4202,8 @@ with the catalog and the mock:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
-                  "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4180,8 +4212,8 @@ with the catalog and the mock:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
-                  "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4193,8 +4225,8 @@ with the catalog and the mock:
                   "required": ["due", "sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "maxLength": 200},
-                    "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                    "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                     "reference": {"type": "string", "maxLength": 100},
                     "due": {"type": "string", "format": "date-time"}
                   }
@@ -4205,8 +4237,8 @@ with the catalog and the mock:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
-                  "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4215,8 +4247,8 @@ with the catalog and the mock:
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "maxLength": 200},
-                  "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4228,8 +4260,8 @@ with the catalog and the mock:
                   "required": ["sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "maxLength": 200},
-                    "channel": {"type": "string", "enum": ["reporting-portal", "email", "phone", "post", "other"]},
+                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
+                    "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
                     "reference": {"type": "string", "maxLength": 100},
                     "comment": {"type": "string", "maxLength": 500, "x-free-text": true}
                   }
@@ -4255,10 +4287,7 @@ with the catalog and the mock:
                   "type": "object",
                   "required": ["category", "description"],
                   "properties": {
-                    "category": {
-                      "type": "string",
-                      "enum": ["configuration", "software-defect", "process", "access-control", "third-party", "other"]
-                    },
+                    "category": {"type": "string", "format": "gdr-link", "x-catalog": "root-cause-category"},
                     "description": {"type": "string", "maxLength": 500, "x-free-text": true}
                   }
                 }
@@ -4316,8 +4345,9 @@ What the shape says (the rules the server enforces, and the mock follows):
 * *The times* are instants in UTC, ISO 8601 with the `Z` suffix. `occurred-at` is optional and starts no deadline,
   `detected-at` and `aware-at` are mandatory, `aware-at` starts the deadlines (AUN-IR-1, AUN-IR-2).
 
-* *The classification* is `categories` (one or both of `security-incident`, `personal-data-breach`), `severity` (`low`,
-  `medium`, `high`, `critical`), and the two decisions that carry the deadlines, `personal-data-affected` and
+* *The classification* is `categories` (one or both of `security-incident`, `personal-data-breach`), `severity` (a
+  reference into the module catalog `incident-severity`, delivered with `low`, `medium`, `high` and `critical`:
+  `incident-severity:high`), and the two decisions that carry the deadlines, `personal-data-affected` and
   `nis2-significant`. A boolean that is absent is unanswered; `false` is an answer.
 
 * *The affected services* are references `service:<id>` of the service catalog (AUN-IR-4); the protection needs of the
@@ -4328,15 +4358,20 @@ What the shape says (the rules the server enforces, and the mock follows):
   of 8,000 characters each (<<_incident_report>>); a person is a pseudonym only where a field is an `x-person` (`completion.by`). A recipient of a notification
   is a reference `external:<id>` to an organisation or an office of the catalog of external parties, never a person.
 
-* *A notification* is an object with `sent-at`, `recipient` (the designed form is a reference `external:<id>`, checked on
-  save like every reference: `REFERENCE_NOT_FOUND`, AUN-DP-2; that check is target behaviour, and until the catalog of
-  external parties is built the mock accepts a string of at most 200 characters, as the schema above shows), `channel`
-  (`reporting-portal`, `email`, `phone`, `post`, `other`) and an optional `reference` (the number the authority gave). `supervisory-authority` (GDPR Art. 33),
+* *A notification* is an object with `sent-at`, `recipient` (a reference `external:<id>`, checked on save like every
+  reference: `REFERENCE_NOT_FOUND`, AUN-DP-2), `channel` (a reference into the module catalog `notification-channel`,
+  delivered with `reporting-portal`, `email`, `phone`, `post` and `other`: `notification-channel:reporting-portal`) and an
+  optional `reference` (the number the authority gave). `supervisory-authority` (GDPR Art. 33),
   `nis2-early-warning`, `nis2-notification`, `nis2-progress-report` and `nis2-final-report` are single objects;
   `nis2-intermediate-reports` is a list whose entries also carry the `due` the authority asked for; `data-subjects`
   (GDPR Art. 34, no deadline of the category) and `others` (a list, with a `comment`) record the other notices. The names
   are those of the deadline rules (AUN-IR-2) with the part `notifications` as their root; the table of the lens is these
   members, one row each, in this order.
+
+* *The kind of a response action and the category of a root cause* are references into the module catalogs
+  `response-action` (`response-action:containment`) and `root-cause-category` (`root-cause-category:configuration`).
+  The four module catalogs are tailored in the configuration view of the incident reports and read-only in the
+  Catalogs lens (<<_declared_catalogs>>); their labels are the descriptors of their entries, not texts of the web app.
 
 * *The ids of the lists* are not keys: a list is sent as a whole, as in the form kit.
 
@@ -4476,7 +4511,7 @@ repository, and the address of that year answers its list and not `404`.
     { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "repository": "isms-incidents-2026",
       "title": "Card data exposed in the checkout log",
       "address": "/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K", "state": "draft", "version": 1, "frozen": false,
-      "severity": "high", "categories": ["security-incident", "personal-data-breach"], "personalDataAffected": true,
+      "severity": "incident-severity:high", "categories": ["security-incident", "personal-data-breach"], "personalDataAffected": true,
       "nis2Significant": true, "awareAt": "2026-11-19T07:40:00Z", "resolvedAt": "2026-11-20T16:00:00Z",
       "stages": [ { "id": "triage", "status": "completed" }, { "id": "privacy-assessment", "status": "open" },
                   { "id": "response", "status": "open" }, { "id": "notifications", "status": "open" },
@@ -4490,7 +4525,8 @@ repository, and the address of that year answers its list and not `404`.
 ----
 
 * The rows are ordered by `awareAt`, newest first, a row without one last; `severity`, `personalDataAffected`,
-  `nis2Significant` and `resolvedAt` are `null` while unanswered. `categories` is the list of the triage.
+  `nis2Significant` and `resolvedAt` are `null` while unanswered. `severity` is the stored reference
+  (`incident-severity:high`); the web app shows the descriptor of the catalog entry. `categories` is the list of the triage.
 
 * `repository` of a row is the repository that holds that incident: it is the one a lookup of the report uses and the one
   whose retention and Due item (<<_expired_repositories>>) govern the report's deletion. After a rollover the rows of one
@@ -4526,7 +4562,7 @@ repository, and the address of that year answers its list and not `404`.
               "value": { "title": "Card data exposed in the checkout log" } },
     "triage": { "blob": "b81d4f3", "savedAt": "2026-11-19T09:30:00Z",
                 "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" },
-                "value": { "categories": ["security-incident", "personal-data-breach"], "severity": "high",
+                "value": { "categories": ["security-incident", "personal-data-breach"], "severity": "incident-severity:high",
                            "occurred-at": "2026-11-17T22:00:00Z", "detected-at": "2026-11-19T07:10:00Z",
                            "aware-at": "2026-11-19T07:40:00Z", "personal-data-affected": true, "nis2-significant": true,
                            "affected-services": ["service:payment-api", "service:customer-db"], "tickets": ["SEC-2210"],
@@ -4811,8 +4847,9 @@ part to its new value, the properties of the top level of the part as a whole (a
 { "parts": {
     "notifications": { "blob": "9d2b6e4", "fields": {
         "/supervisory-authority": { "sent-at": "2026-11-26T09:45:00Z", "recipient": "external:state-data-protection-authority",
-                                    "channel": "reporting-portal", "reference": "2026-1187" } } },
-    "response": { "blob": "c0a3f55", "fields": { "/actions": [ { "kind": "containment", "what": "Block the exposed log index" } ] } } } }
+                                    "channel": "notification-channel:reporting-portal", "reference": "2026-1187" } } },
+    "response": { "blob": "c0a3f55", "fields": { "/actions": [ { "kind": "response-action:containment",
+                                                                 "what": "Block the exposed log index" } ] } } } }
 ----
 
 * *`completion` is not a field of a save.* A save or a draft that sets, changes or removes a pointer below `/completion` of
@@ -8103,7 +8140,8 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
 . *The notifications are named members of the part `notifications`,* the names of AUN-IR-2 (`supervisory-authority`,
   `nis2-early-warning`, …), each `{sent-at, recipient, channel, reference}`, plus `data-subjects` (GDPR Art. 34, no deadline in
   the rules) and a list `others`; `nis2-intermediate-reports` is a list whose entries carry the `due` that the authority
-  asked for. The channels are `reporting-portal`, `email`, `phone`, `post`, `other`. The recipient is a reference into the
+  asked for. The channel is a reference into the module catalog `notification-channel`, delivered with
+  `reporting-portal`, `email`, `phone`, `post`, `other` (point 22). The recipient is a reference into the
   catalog of external parties, `external:<id>`, and never free text (decided by the operator): an authority is an entry of
   that catalog, and the application still connects to none of them. The table of the lens is these members.
 
@@ -8117,8 +8155,11 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   kind of an action the module catalog `response-action`, both tailored by the installation and delivered with `low`, `medium`,
   `high`, `critical` and with `containment`, `recovery`, `other`, as the owner answered on 2026-12-14
   (xref:../concepts/choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the Owner],
-  1 and 2); the category of a root cause is the module catalog `root-cause-category`, delivered with `configuration`,
-  `software-defect`, `process`, `access-control`, `third-party`, `other`; the classification (`security-incident`,
+  1 and 2); the channel of a notification is the module catalog `notification-channel`, delivered with
+  `reporting-portal`, `email`, `phone`, `post`, `other`; the category of a root cause is the module catalog
+  `root-cause-category`, delivered with `configuration`, `software-defect`, `process`, `access-control`, `third-party`,
+  `other`; a field of the schema names its catalog (`format: gdr-link`, `x-catalog`) and a value is the reference
+  `<catalog>:<id>` (`incident-severity:high`); the classification (`security-incident`,
   `personal-data-breach`) stays the schema's `enum`, since the privacy assessment counts only for a personal data breach. The
   bounds are those of the schema above.
 
@@ -8168,7 +8209,7 @@ clock, the notices and the report), so that no screen is blocked; the owner may 
 
 . *The labels of a stage's form are of the kind `incident.<part>`:* the key of a field is
   `category.incident-reports.incident.<part>.field.<path>` (`…incident.triage.field.severity`,
-  `…incident.notifications.field.supervisory-authority.channel.option.email`), and the title is
+  `…incident.notifications.field.supervisory-authority.channel`), and the title is
   `…incident.data.field.title`. This replaces the pattern `category.incident-reports.incident.field.<part>.<path>` of point 27: each
   form edits the value of one part, so its pointers have no part in them, and a stage that names a field like another
   (`data-subjects` of the privacy assessment and of the notices) keeps its own words. The form kit needs no change.

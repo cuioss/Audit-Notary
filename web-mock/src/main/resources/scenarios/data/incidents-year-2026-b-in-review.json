@@ -62,7 +62,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "medium",
+      "severity": "incident-severity:medium",
       "categories": [
         "security-incident",
         "personal-data-breach"
@@ -117,7 +117,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "high",
+      "severity": "incident-severity:high",
       "categories": [
         "security-incident",
         "personal-data-breach"
@@ -172,7 +172,7 @@
       "state": "in-review",
       "version": 1,
       "frozen": false,
-      "severity": "medium",
+      "severity": "incident-severity:medium",
       "categories": [
         "security-incident"
       ],
@@ -223,7 +223,7 @@
       "state": "released",
       "version": 1,
       "frozen": true,
-      "severity": "high",
+      "severity": "incident-severity:high",
       "categories": [
         "security-incident"
       ],
@@ -277,7 +277,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "high",
+      "severity": "incident-severity:high",
       "categories": [
         "security-incident"
       ],
@@ -328,7 +328,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "low",
+      "severity": "incident-severity:low",
       "categories": [
         "personal-data-breach"
       ],

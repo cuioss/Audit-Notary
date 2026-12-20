@@ -96,6 +96,48 @@
       "status": 200,
       "body_file": "categories-none.json"
     },
+    "GET /api/v1/labels/samm": {
+      "status": 200,
+      "body_file": "module-samm.json",
+      "requires": {
+        "repository": "samm-assessments",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/threat-models": {
+      "status": 200,
+      "body_file": "module-threat-models.json",
+      "requires": {
+        "repository": "threat-models",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/incident-reports": {
+      "status": 200,
+      "body_file": "module-incident-reports.json",
+      "requires": {
+        "repository": "isms-incidents-2026",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/isms": {
+      "status": 200,
+      "body_file": "module-isms.json",
+      "requires": {
+        "repository": "isms-register",
+        "action": "read"
+      }
+    },
+    "GET /api/v1/labels/directory": {
+      "status": 200,
+      "body_file": "labels-directory.json"
+    },
+    "GET /api/v1/labels/{element}": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      }
+    },
     "GET /api/v1/catalogs/team": {
       "status": 200,
       "body_file": "catalogs-team.json"
@@ -171,6 +213,54 @@
     "GET /api/v1/catalogs/notification-channel/{id}": {
       "handler": "catalog-entry",
       "data_file": "catalog-notification-channel-entries.json"
+    },
+    "GET /api/v1/catalogs/incident-severity": {
+      "status": 200,
+      "body_file": "catalogs-incident-severity.json"
+    },
+    "GET /api/v1/catalogs/incident-severity/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-incident-severity.json"
+    },
+    "GET /api/v1/catalogs/incident-severity/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-incident-severity-entries.json"
+    },
+    "GET /api/v1/catalogs/response-action": {
+      "status": 200,
+      "body_file": "catalogs-response-action.json"
+    },
+    "GET /api/v1/catalogs/response-action/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-response-action.json"
+    },
+    "GET /api/v1/catalogs/response-action/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-response-action-entries.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category": {
+      "status": 200,
+      "body_file": "catalogs-root-cause-category.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-root-cause-category.json"
+    },
+    "GET /api/v1/catalogs/root-cause-category/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-root-cause-category-entries.json"
+    },
+    "GET /api/v1/catalogs/external-party-type": {
+      "status": 200,
+      "body_file": "catalogs-external-party-type.json"
+    },
+    "GET /api/v1/catalogs/external-party-type/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-external-party-type.json"
+    },
+    "GET /api/v1/catalogs/external-party-type/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-external-party-type-entries.json"
     },
     "GET /api/v1/catalogs/company": {
       "status": 200,
@@ -434,6 +524,135 @@
         "outcome": "READ_ONLY",
         "tailoredIn": "incident-reports"
       },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/incident-severity": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/incident-severity/{id}": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/incident-severity/{id}/retirement": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/response-action": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/response-action/{id}": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/response-action/{id}/retirement": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/root-cause-category": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/root-cause-category/{id}": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/root-cause-category/{id}/retirement": {
+      "status": 409,
+      "body": {
+        "outcome": "READ_ONLY",
+        "tailoredIn": "incident-reports"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/external-party-type": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "external-party-type",
+        "id": "authority",
+        "address": "/catalogs/external-party-type/authority",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/external-party-type/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-external-party-type-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/external-party-type/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-external-party-type-entries.json",
       "requires": {
         "repository": "directory",
         "action": "administer-catalogs"
@@ -1066,6 +1285,24 @@
           }
         },
         "POST /api/v1/catalogs/external/{id}/retirement": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/external-party-type": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "PUT /api/v1/catalogs/external-party-type/{id}": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/external-party-type/{id}/retirement": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"

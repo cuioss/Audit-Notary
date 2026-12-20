@@ -1,0 +1,149 @@
+{
+  "catalog": "root-cause-category",
+  "entries": [
+    {
+      "id": "configuration",
+      "name": "Configuration",
+      "retired": false,
+      "value": {
+        "id": "configuration",
+        "name": "Configuration",
+        "description": "A setting of a system or a service that was wrong or missing",
+        "icon": "lens-settings",
+        "color": "blue"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "software-defect",
+      "name": "Software defect",
+      "retired": false,
+      "value": {
+        "id": "software-defect",
+        "name": "Software defect",
+        "description": "An error in the code of a service",
+        "icon": "state-error",
+        "color": "orange"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "process",
+      "name": "Process",
+      "retired": false,
+      "value": {
+        "id": "process",
+        "name": "Process",
+        "description": "A step of a process that was missing or not followed",
+        "icon": "state-history",
+        "color": "green"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "access-control",
+      "name": "Access control",
+      "retired": false,
+      "value": {
+        "id": "access-control",
+        "name": "Access control",
+        "description": "An access that was granted too widely or not checked",
+        "icon": "state-lock",
+        "color": "yellow"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "third-party",
+      "name": "Third party",
+      "retired": false,
+      "value": {
+        "id": "third-party",
+        "name": "Third party",
+        "description": "A cause at a supplier or a provider outside the organisation",
+        "icon": "act-external",
+        "color": "pink"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "retired": false,
+      "value": {
+        "id": "other",
+        "name": "Other",
+        "description": "Another cause, named in its description",
+        "icon": "state-dot",
+        "color": "grey"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

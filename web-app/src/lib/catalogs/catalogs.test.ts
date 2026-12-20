@@ -101,9 +101,13 @@ describe('the declared catalogs', () => {
       'service',
       'system',
       'external',
+      'external-party-type',
       'company',
       'data-class',
+      'incident-severity',
+      'response-action',
       'notification-channel',
+      'root-cause-category',
     ]);
   });
 

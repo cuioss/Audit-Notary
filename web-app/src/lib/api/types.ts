@@ -878,6 +878,41 @@ export interface CategorySchema {
   kinds: KindSchema[];
 }
 
+/**
+ * The display descriptor of one value of a kept `enum` or of one workflow state (PROVISIONAL): its id, the name and the
+ * description per language, an icon of the application's set written with `-` and a colour of the closed set. Every
+ * member but `id` may be absent.
+ */
+export interface ValueDescriptor {
+  id: string;
+  name?: LocalText;
+  description?: LocalText;
+  icon?: string;
+  color?: string;
+}
+
+/**
+ * `GET /api/v1/labels/{element}` (PROVISIONAL, rest-api.adoc): the descriptors of the values of every `enum` the element
+ * keeps, keyed by `<document type>.<path of the field>` (`risk.rating`, `service.lifecycle`), each list in the declared
+ * order of the values. A field whose values are a catalog has no labels here.
+ */
+export interface LabelsAnswer {
+  element?: string;
+  labels: Record<string, ValueDescriptor[]>;
+}
+
+/** The workflow states of one document type, in the order of its workflow. */
+export interface KindStates {
+  id: string;
+  states: ValueDescriptor[];
+}
+
+/** `GET /api/v1/categories/{category}/states` (PROVISIONAL, rest-api.adoc): the states of every document type. */
+export interface CategoryStates {
+  category: string;
+  kinds: KindStates[];
+}
+
 /** `POST /api/v1/render/asciidoc`: the sanitised HTML of the source (PROVISIONAL). */
 export interface RenderedAsciiDoc {
   html: string;

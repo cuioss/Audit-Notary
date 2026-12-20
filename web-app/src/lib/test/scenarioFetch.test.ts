@@ -60,6 +60,41 @@ describe('scenarioFetch', () => {
     expect(bodyOf({})).toEqual({});
   });
 
+  it('answers the labels of an element with its module file, as the mock does', async () => {
+    const scenario = scenarioFetch('workshop');
+    const isms = await scenario.fetch('/api/v1/labels/isms');
+    expect(isms.status).toBe(200);
+    expect(await isms.json()).toEqual(bodyOf({ body_file: 'module-isms.json' }));
+    const directory = await scenario.fetch('/api/v1/labels/directory');
+    expect(directory.status).toBe(200);
+    expect(await directory.json()).toEqual(bodyOf({ body_file: 'labels-directory.json' }));
+    const labels = (await (await scenario.fetch('/api/v1/labels/threat-models')).json()) as {
+      labels: Record<string, unknown[]>;
+    };
+    expect(Object.keys(labels.labels)).toContain('threat-model.model.threats.attributes.status');
+  });
+
+  it('answers an element the labels do not know with 404 NOT_FOUND, and a module the rights do not read with 403', async () => {
+    const workshop = scenarioFetch('workshop');
+    const unknown = await workshop.fetch('/api/v1/labels/unknown-element');
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toEqual({ outcome: 'NOT_FOUND' });
+    const release = scenarioFetch('release');
+    const refused = await release.fetch('/api/v1/labels/threat-models');
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ outcome: 'FORBIDDEN' });
+    expect((await release.fetch('/api/v1/labels/directory')).status).toBe(200);
+  });
+
+  it('answers the workflow states of a category with its states file, as the mock does', async () => {
+    const scenario = scenarioFetch('workshop');
+    const states = await scenario.fetch('/api/v1/categories/isms/states');
+    expect(states.status).toBe(200);
+    expect(await states.json()).toEqual(bodyOf({ body_file: 'categories-isms-states.json' }));
+    const unknown = await scenario.fetch('/api/v1/categories/unknown-category/states');
+    expect(unknown.status).toBe(404);
+  });
+
   it('refuses every request on a repository for a session without a right, and keeps the shell requests', async () => {
     const scenario = scenarioFetch('no-rights');
     const refused = await scenario.fetch('/api/v1/samm/scopes');

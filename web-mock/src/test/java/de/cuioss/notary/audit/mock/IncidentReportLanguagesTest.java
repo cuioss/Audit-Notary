@@ -476,6 +476,122 @@ class IncidentReportLanguagesTest {
         }
     }
 
+    /** The English reports whose read is in the data folder: {@code incident-<name>-report.json} beside {@code incident-<name>.json}. */
+    static List<String> englishReportsWithRead() {
+        return englishReports().stream()
+                .filter(report -> ScenarioRegistry.readDataFile(CLASS_LOADER, readOf(report)).isPresent())
+                .toList();
+    }
+
+    /** The read of an English report: the same file name without {@code -report}. */
+    private static String readOf(String report) {
+        return report.replaceFirst("-report\\.json$", ".json");
+    }
+
+    /** The value of the first line of a report that starts with a prefix, without the prefix, or {@code null}. */
+    private static String lineValue(String adoc, String prefix) {
+        return adoc.lines().filter(line -> line.startsWith(prefix)).map(line -> line.substring(prefix.length()).strip())
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * The rows of the table of the section {@code Notifications} of a report, each as {@code <recipient> | <channel>}, sorted;
+     * the header row is left out.
+     */
+    static List<String> noticeRows(String adoc) {
+        List<String> rows = new ArrayList<>();
+        for (List<String> section : sections(adoc)) {
+            if (!"== Notifications".equals(section.getFirst().strip())) {
+                continue;
+            }
+            var tableRows = section.stream().filter(line -> line.startsWith("|") && !TABLE_DELIMITER.equals(line.strip())).toList();
+            for (String row : tableRows.subList(Math.min(1, tableRows.size()), tableRows.size())) {
+                String[] cells = row.substring(1).split(" \\|", -1);
+                rows.add(cells[2].strip() + " | " + cells[3].strip());
+            }
+        }
+        return rows.stream().sorted().toList();
+    }
+
+    /**
+     * The rows the table of notices must show for the parts of a read, sorted: per notice the name of the external party
+     * its recipient names and the id of the channel its channel names, {@code -} for a value the notice does not hold.
+     */
+    static List<String> expectedNoticeRows(JsonNode parts) {
+        Map<String, String[]> notices = new TreeMap<>();
+        for (IncidentFixtures.Reference reference : IncidentFixtures.references(parts)) {
+            if (!reference.pointer().startsWith("/notifications/")) {
+                continue;
+            }
+            String notice = reference.pointer().substring(0, reference.pointer().lastIndexOf('/'));
+            String[] row = notices.computeIfAbsent(notice, key -> new String[]{"-", "-"});
+            assertTrue(reference.wellFormed(), reference.pointer() + ": " + reference.value());
+            if ("external".equals(reference.catalog())) {
+                row[0] = IncidentFixtures.entryName("external", reference.entryId());
+            } else {
+                row[1] = reference.entryId();
+            }
+        }
+        return notices.values().stream().map(row -> row[0] + " | " + row[1]).sorted().toList();
+    }
+
+    @Nested
+    @DisplayName("an English report keeps the wording of the values its read refers to")
+    class ReferencedWording {
+
+        @Test
+        @DisplayName("the data folder holds English reports beside their reads")
+        void shouldFindTheReportsWithARead() {
+            assertTrue(englishReportsWithRead().size() >= 10, englishReportsWithRead()::toString);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("de.cuioss.notary.audit.mock.IncidentReportLanguagesTest#englishReportsWithRead")
+        @DisplayName("it shows the id of the severity, and per notice the name of the recipient and the id of the channel")
+        void shouldShowTheReferencedValues(String report) {
+            // Arrange
+            String adoc = data(report).path(ADOC).asText();
+            var parts = data(readOf(report)).path("parts");
+            var severity = IncidentFixtures.references(parts).stream()
+                    .filter(reference -> "incident-severity".equals(reference.catalog())).findFirst();
+            // Act
+            List<String> expectedRows = expectedNoticeRows(parts);
+            // Assert
+            assertAll(report,
+                    () -> assertEquals(severity.map(IncidentFixtures.Reference::entryId).orElse("not answered"),
+                            lineValue(adoc, "|Severity |"), "the severity of the summary"),
+                    () -> assertEquals(severity.map(IncidentFixtures.Reference::entryId).orElse(null),
+                            lineValue(adoc, "Severity:: "), "the severity of the triage"),
+                    () -> assertEquals(expectedRows, noticeRows(adoc), "the recipient and the channel of each notice"));
+        }
+
+        @Test
+        @DisplayName("the notice check finds a recipient shown by its reference instead of its name")
+        void shouldFindARecipientShownByItsReference() {
+            // Arrange
+            String report = """
+                    = T
+                    
+                    == Notifications
+                    
+                    [cols="2,2,3,2,2"]
+                    |===
+                    |Notice |Sent |Recipient |Channel |Reference
+                    |NIS2 early warning |2026-11-20T06:55:00Z |%s |reporting-portal |-
+                    |===
+                    """;
+            JsonNode parts = json("{\"notifications\":{\"value\":{\"nis2-early-warning\":{\"sent-at\":\"2026-11-20T06:55:00Z\","
+                    + "\"recipient\":\"external:bsi-bbk-reporting-office\",\"channel\":\"notification-channel:reporting-portal\"}}}}");
+            // Act
+            List<String> expected = expectedNoticeRows(parts);
+            // Assert
+            assertAll(
+                    () -> assertEquals(List.of("Joint reporting office BSI and BBK | reporting-portal"), expected),
+                    () -> assertEquals(expected, noticeRows(report.formatted("Joint reporting office BSI and BBK"))),
+                    () -> assertNotEquals(expected, noticeRows(report.formatted("external:bsi-bbk-reporting-office"))));
+        }
+    }
+
     private static JsonNode json(String text) {
         try {
             return MockClient.MAPPER.readTree(text);

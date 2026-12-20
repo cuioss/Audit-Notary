@@ -1,0 +1,60 @@
+{
+  "catalog": "response-action",
+  "readOnly": true,
+  "descriptor": {
+    "name": {
+      "en": "Response actions",
+      "de": "Reaktionsmaßnahmen"
+    },
+    "description": {
+      "en": "The kinds of action taken in response to an incident, tailored in the incident reports",
+      "de": "Die Arten von Maßnahmen, mit denen auf einen Vorfall reagiert wird, angepasst in den Vorfallsberichten"
+    },
+    "icon": "act-refresh",
+    "color": "green"
+  },
+  "entries": [
+    {
+      "id": "containment",
+      "name": {
+        "en": "Containment",
+        "de": "Eindämmung"
+      },
+      "description": {
+        "en": "An action that stops the harm from spreading",
+        "de": "Eine Maßnahme, die verhindert, dass sich der Schaden ausbreitet"
+      },
+      "icon": "state-lock",
+      "color": "orange",
+      "retired": false
+    },
+    {
+      "id": "recovery",
+      "name": {
+        "en": "Recovery",
+        "de": "Wiederherstellung"
+      },
+      "description": {
+        "en": "An action that brings the affected services back to normal",
+        "de": "Eine Maßnahme, die die betroffenen Dienste wieder in den Normalbetrieb bringt"
+      },
+      "icon": "act-refresh",
+      "color": "green",
+      "retired": false
+    },
+    {
+      "id": "other",
+      "name": {
+        "en": "Other",
+        "de": "Sonstige"
+      },
+      "description": {
+        "en": "Another action, named in its description",
+        "de": "Eine andere Maßnahme, in ihrer Beschreibung genannt"
+      },
+      "icon": "state-dot",
+      "color": "grey",
+      "retired": false
+    }
+  ]
+}

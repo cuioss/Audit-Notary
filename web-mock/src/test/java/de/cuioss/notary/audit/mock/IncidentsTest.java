@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import de.cuioss.notary.audit.mock.IncidentFixtures.Deadline;
+import de.cuioss.notary.audit.mock.IncidentFixtures.Reference;
 import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,7 +31,9 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -226,6 +229,116 @@ class IncidentsTest {
         private static String group(String text, String regex) {
             var matcher = Pattern.compile(regex).matcher(text);
             return matcher.find() ? matcher.group(1) : null;
+        }
+
+        /** The incident reads of the data folder: every {@code incident-*.json} with parts and stages, sorted by name. */
+        private static List<String> readFiles() throws IOException {
+            try (Stream<Path> listing = Files.list(Path.of("src/main/resources/scenarios/data"))) {
+                return listing.map(file -> file.getFileName().toString())
+                        .filter(name -> name.startsWith("incident-") && name.endsWith(".json"))
+                        .filter(name -> data(name).path("parts").isObject() && data(name).path("stages").isArray())
+                        .sorted().toList();
+            }
+        }
+
+        /**
+         * Collects, from a schema, every property named after a catalog-referring field, keyed by its pointer. The
+         * field {@code category} is matched at its own path only ({@link #ROOT_CAUSE_CATEGORY_POINTER}): the
+         * data-subject category of the privacy assessment has the same name and is a free-text string.
+         */
+        private static void referringProperties(JsonNode node, String pointer, Map<String, JsonNode> out) {
+            if (node.isObject()) {
+                for (var member : node.properties()) {
+                    if ("properties".equals(member.getKey())) {
+                        for (var property : member.getValue().properties()) {
+                            if (refers(pointer + "/" + property.getKey(), property.getKey())) {
+                                out.put(pointer + "/" + property.getKey(), property.getValue());
+                            }
+                        }
+                    }
+                    referringProperties(member.getValue(), pointer + "/" + member.getKey(), out);
+                }
+            } else if (node.isArray()) {
+                for (int i = 0; i < node.size(); i++) {
+                    referringProperties(node.get(i), pointer + "/" + i, out);
+                }
+            }
+        }
+
+        /** The pointer, in the form the walker builds, of the root-cause category of the review. */
+        private static final String ROOT_CAUSE_CATEGORY_POINTER = "/properties/review/properties/root-causes/items/category";
+
+        /** Whether the property is a catalog reference: by its field name, and for {@code category} by its path. */
+        private static boolean refers(String propertyPointer, String field) {
+            if ("category".equals(field)) {
+                return ROOT_CAUSE_CATEGORY_POINTER.equals(propertyPointer);
+            }
+            return CATALOG_OF_FIELD.containsKey(field);
+        }
+
+        /** The catalog each catalog-referring field of the incident schema names. */
+        private static final Map<String, String> CATALOG_OF_FIELD = Map.of("severity", "incident-severity",
+                "kind", "response-action", "channel", "notification-channel", "recipient", "external",
+                "category", "root-cause-category");
+
+        @Test
+        @DisplayName("the schema declares severity, response kind, channel, recipient and root-cause category as catalog references, with no enum")
+        void shouldDeclareTheCatalogReferences() {
+            // Arrange
+            var schema = data("categories-incident-reports-schema.json").path("kinds").get(0).path("schema");
+            Map<String, JsonNode> found = new TreeMap<>();
+            // Act
+            referringProperties(schema, "", found);
+            Set<String> fields = new HashSet<>();
+            found.keySet().forEach(pointer -> fields.add(pointer.substring(pointer.lastIndexOf('/') + 1)));
+            // Assert
+            assertAll(
+                    () -> assertEquals(CATALOG_OF_FIELD.keySet(), fields, found.keySet()::toString),
+                    () -> found.forEach((pointer, property) -> {
+                        String field = pointer.substring(pointer.lastIndexOf('/') + 1);
+                        assertAll(pointer,
+                                () -> assertFalse(property.has("enum"), "a fixed enum is left"),
+                                () -> assertEquals("gdr-link", property.path("format").asText()),
+                                () -> assertEquals(CATALOG_OF_FIELD.get(field), property.path("x-catalog").asText()));
+                    }));
+        }
+
+        @Test
+        @DisplayName("every read stores severity, response kind, channel and root-cause category as <catalog>:<id> and the recipient as external:<id>, each naming an entry")
+        void shouldStoreCatalogReferences() throws Exception {
+            // Arrange
+            var files = readFiles();
+            Set<String> catalogsSeen = new HashSet<>();
+            int checked = 0;
+            // Act and Assert
+            for (String name : files) {
+                for (Reference reference : IncidentFixtures.references(data(name).path("parts"))) {
+                    checked++;
+                    catalogsSeen.add(reference.catalog());
+                    assertTrue(reference.wellFormed(), name + " " + reference.pointer() + ": " + reference.value());
+                    assertTrue(IncidentFixtures.entryIds(reference.catalog()).contains(reference.entryId()),
+                            name + " " + reference.pointer() + " names no entry: " + reference.value());
+                }
+            }
+            int references = checked;
+            assertAll(
+                    () -> assertTrue(files.size() >= 20, "the reads that were found: " + files.size()),
+                    () -> assertTrue(references > files.size(), "the references that were checked: " + references),
+                    () -> assertEquals(IncidentFixtures.REFERENCED_CATALOGS, catalogsSeen, "every catalog is referred to"));
+        }
+
+        @Test
+        @DisplayName("the reference check refuses a plain value, a reference to another catalog and a malformed id")
+        void shouldRefuseWhatIsNoReference() {
+            assertAll(
+                    () -> assertTrue(new Reference("/triage/severity", "incident-severity", "incident-severity:high").wellFormed()),
+                    () -> assertEquals("high", new Reference("/triage/severity", "incident-severity", "incident-severity:high").entryId()),
+                    () -> assertFalse(new Reference("/triage/severity", "incident-severity", "high").wellFormed()),
+                    () -> assertFalse(new Reference("/x/recipient", "external", "Joint reporting office BSI and BBK").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "external:email").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "notification-channel:Email").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "notification-channel:").wellFormed()),
+                    () -> assertNull(new Reference("/x/channel", "notification-channel", "email").entryId()));
         }
 
         @Test

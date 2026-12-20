@@ -1,0 +1,146 @@
+{
+  "module": "samm",
+  "display": {
+    "name": {"en": "SAMM", "de": "SAMM"},
+    "description": {"en": "OWASP SAMM assessments of teams and services", "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"},
+    "icon": "lens-samm",
+    "color": "blue"
+  },
+  "parts": [
+    {"id": "scope", "state": "used", "name": {"en": "Scopes", "de": "Bereiche"}},
+    {"id": "assessment", "state": "used", "name": {"en": "Assessments", "de": "Bewertungen"}},
+    {"id": "targets", "state": "used", "name": {"en": "Targets and roadmap", "de": "Ziele und Fahrplan"}},
+    {"id": "gaps", "state": "used", "name": {"en": "Gaps", "de": "Lücken"}},
+    {"id": "risk-bridge", "state": "used", "name": {"en": "Risks from gaps", "de": "Risiken aus Lücken"}},
+    {"id": "comparison", "state": "used", "name": {"en": "Comparison", "de": "Vergleich"}},
+    {"id": "evidence", "state": "used", "name": {"en": "Evidence", "de": "Nachweise"}}
+  ],
+  "settings": {
+    "models": [
+      {
+        "version": "v2.2.0",
+        "source": "https://github.com/owaspsamm/core/tree/v2.2.0/model",
+        "checksum": "sha256:1b9d4e0c7a52f8316d0e94ab5c27f3d8e61a09b4c2d57e8f130a64b9c8d71e2f",
+        "default": true,
+        "variants": ["en", "de"]
+      },
+      {
+        "version": "v2.1.0",
+        "source": "https://github.com/owaspsamm/core/tree/v2.1.0/model",
+        "checksum": "sha256:6e30a97d12c4b5f808e1d7a3490c6b2f5d81e3a07c94b6d2185f0e7a3c49d86b",
+        "default": false,
+        "variants": ["en"]
+      }
+    ],
+    "tailoring": [
+      {
+        "version": "v2.2.0",
+        "functions": [
+          {
+            "id": "governance",
+            "name": "Governance",
+            "practices": [
+              {"id": "sm", "name": "Strategy and Metrics"},
+              {"id": "pc", "name": "Policy and Compliance"},
+              {"id": "eg", "name": "Education and Guidance"}
+            ]
+          },
+          {
+            "id": "design",
+            "name": "Design",
+            "practices": [
+              {"id": "ta", "name": "Threat Assessment", "off": true},
+              {"id": "sr", "name": "Security Requirements"},
+              {"id": "sa", "name": "Secure Architecture"}
+            ]
+          },
+          {
+            "id": "implementation",
+            "name": "Implementation",
+            "practices": [
+              {"id": "sb", "name": "Secure Build"},
+              {"id": "sd", "name": "Secure Deployment"},
+              {"id": "dm", "name": "Defect Management"}
+            ]
+          },
+          {
+            "id": "verification",
+            "name": "Verification",
+            "practices": [
+              {"id": "aa", "name": "Architecture Assessment"},
+              {"id": "rt", "name": "Requirements-driven Testing"},
+              {"id": "st", "name": "Security Testing"}
+            ]
+          },
+          {
+            "id": "operations",
+            "name": "Operations",
+            "practices": [
+              {"id": "im", "name": "Incident Management"},
+              {"id": "em", "name": "Environment Management"},
+              {"id": "om", "name": "Operational Management"}
+            ]
+          }
+        ]
+      },
+      {
+        "version": "v2.1.0",
+        "functions": [
+          {
+            "id": "governance",
+            "name": "Governance",
+            "practices": [
+              {"id": "sm", "name": "Strategy and Metrics"},
+              {"id": "pc", "name": "Policy and Compliance"},
+              {"id": "eg", "name": "Education and Guidance"}
+            ]
+          },
+          {
+            "id": "design",
+            "name": "Design",
+            "practices": [
+              {"id": "ta", "name": "Threat Assessment"},
+              {"id": "sr", "name": "Security Requirements"},
+              {"id": "sa", "name": "Secure Architecture"}
+            ]
+          },
+          {
+            "id": "implementation",
+            "name": "Implementation",
+            "practices": [
+              {"id": "sb", "name": "Secure Build"},
+              {"id": "sd", "name": "Secure Deployment"},
+              {"id": "dm", "name": "Defect Management"}
+            ]
+          },
+          {
+            "id": "verification",
+            "name": "Verification",
+            "practices": [
+              {"id": "aa", "name": "Architecture Assessment"},
+              {"id": "rt", "name": "Requirements-driven Testing"},
+              {"id": "st", "name": "Security Testing"}
+            ]
+          },
+          {
+            "id": "operations",
+            "name": "Operations",
+            "practices": [
+              {"id": "im", "name": "Incident Management"},
+              {"id": "em", "name": "Environment Management"},
+              {"id": "om", "name": "Operational Management"}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "catalogs": {},
+  "labels": {
+    "scope.subject": [
+      {"id": "team", "name": {"en": "Team", "de": "Team"}, "description": {"en": "A team of the catalog", "de": "Ein Team des Katalogs"}, "icon": "kind-entity", "color": "grey"},
+      {"id": "service", "name": {"en": "Service", "de": "Dienst"}, "description": {"en": "A service of the catalog", "de": "Ein Dienst des Katalogs"}, "icon": "kind-entity", "color": "grey"},
+      {"id": "organisation", "name": {"en": "Organisation", "de": "Organisation"}, "description": {"en": "The whole organisation", "de": "Die ganze Organisation"}, "icon": "kind-entity", "color": "grey"}
+    ]
+  }
+}

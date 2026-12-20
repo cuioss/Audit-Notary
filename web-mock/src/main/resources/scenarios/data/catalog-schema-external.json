@@ -23,11 +23,8 @@
       },
       "kind": {
         "type": "string",
-        "enum": [
-          "supplier",
-          "provider",
-          "other"
-        ]
+        "format": "gdr-link",
+        "x-catalog": "external-party-type"
       }
     }
   }

@@ -69,8 +69,15 @@ final class RiskDraft {
     /** A threat origin: the document of the threat model and the id of the threat. */
     private static final Pattern THREAT = Pattern.compile("threat-models:threat-model/" + DOCUMENT + "#" + FRAGMENT);
 
-    /** The statuses of a threat the application knows; any other reads as {@code open}, as {@code treatmentOf} does. */
-    private static final Set<String> TREATMENTS = Set.of("open", "mitigated", "accepted");
+    /** The schema of the category threat models, whose enum names the statuses of a threat the application knows. */
+    private static final String THREAT_MODEL_SCHEMA = "/api/v1/categories/threat-models/schema";
+
+    /** The path of the enum of a threat's status in the schema of the document type {@code threat-model}. */
+    private static final String STATUS_ENUM = "/properties/model/properties/threats/items/properties/attributes/properties"
+            + "/status/enum";
+
+    /** The status a threat whose status the schema does not know reads as, as {@code treatmentOf} does. */
+    private static final String OPEN = "open";
 
     private static final Pattern GAP_ANSWERS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
     private static final String OUTCOME = "outcome";
@@ -264,10 +271,10 @@ final class RiskDraft {
         Set<String> countered = new HashSet<>();
         model.path("mitigations").forEach(mitigation -> countered.add(mitigation.path("attributes").path("threat")
                 .asText()));
-        String raw = attributes.path("status").asText("open");
-        String status = TREATMENTS.contains(raw) ? raw : "open";
+        String raw = attributes.path("status").asText(OPEN);
+        String status = threatStatuses(answers).contains(raw) ? raw : OPEN;
         boolean accepted = "accepted".equals(status);
-        if (!accepted && !("open".equals(status) && !countered.contains(id))) {
+        if (!accepted && !(OPEN.equals(status) && !countered.contains(id))) {
             return new Answer(409, object().put(OUTCOME, "ORIGIN_NOT_TRANSFERABLE"));
         }
         String service = read.path("service").path("id").asText();
@@ -286,6 +293,23 @@ final class RiskDraft {
             fields.put(TREATMENT, "accept");
         }
         return new Answer(200, body);
+    }
+
+    /**
+     * The statuses of a threat the application knows: the enum of the status in the schema of the document type
+     * {@code threat-model} the scenario serves ({@code GET /api/v1/categories/threat-models/schema}). When the scenario
+     * serves no such schema, no status is known and every threat reads as {@code open}.
+     */
+    private static Set<String> threatStatuses(Answers answers) {
+        Set<String> statuses = new HashSet<>();
+        answers.read(THREAT_MODEL_SCHEMA).ifPresent(schema -> {
+            for (var kind : schema.path("kinds")) {
+                if ("threat-model".equals(kind.path("id").asText())) {
+                    kind.path("schema").at(STATUS_ENUM).forEach(value -> statuses.add(value.asText()));
+                }
+            }
+        });
+        return statuses;
     }
 
     /**

@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
@@ -109,6 +110,24 @@ class MessagesTest {
                 () -> assertFalse(de.path("category.form-sections.name").asText().isBlank()),
                 () -> assertNotEquals(en.path("category.test-note.note.field.title").asText(),
                         de.path("category.test-note.note.field.title").asText()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "de"})
+    @DisplayName("holds no label of a module value: those are the labels of the module fixtures (GET /api/v1/labels)")
+    void shouldHoldNoModuleValueLabel(String language) throws Exception {
+        // Arrange
+        var modules = List.of("samm", "samm-assessments", "threat-models", "incident-reports", "isms");
+        // Act
+        var keys = fixtureKeys(language);
+        // Assert
+        var moduleValueLabels = keys.stream().filter(key -> key.contains(".option.") || key.contains(".value."))
+                .filter(key -> modules.stream().anyMatch(module -> key.startsWith("category." + module + ".")))
+                .toList();
+        assertAll(
+                () -> assertFalse(keys.isEmpty()),
+                () -> assertTrue(moduleValueLabels.isEmpty(), "module value labels in messages_" + language + ": "
+                        + moduleValueLabels));
     }
 
     @Test

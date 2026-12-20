@@ -1,0 +1,52 @@
+{
+  "module": "incident-reports",
+  "display": {
+    "name": {"en": "Incident reports", "de": "Vorfallberichte"},
+    "description": {"en": "Security incidents and personal data breaches with their deadlines", "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"},
+    "icon": "lens-incidents",
+    "color": "pink"
+  },
+  "parts": [
+    {"id": "incident", "state": "used", "name": {"en": "Incidents", "de": "Vorfälle"}}
+  ],
+  "settings": {},
+  "catalogs": {
+    "incident-severity": [
+      {"id": "low", "name": {"en": "Low", "de": "Niedrig"}, "description": {"en": "Little harm, handled in the normal course of work", "de": "Geringer Schaden, im normalen Arbeitsablauf behandelt"}, "icon": "state-dot", "color": "green"},
+      {"id": "medium", "name": {"en": "Medium", "de": "Mittel"}, "description": {"en": "Noticeable harm, handled with priority", "de": "Spürbarer Schaden, mit Vorrang behandelt"}, "icon": "state-dot", "color": "yellow"},
+      {"id": "high", "name": {"en": "High", "de": "Hoch"}, "description": {"en": "Serious harm, handled at once by the security team", "de": "Ernster Schaden, sofort vom Sicherheitsteam behandelt"}, "icon": "state-alert", "color": "orange"},
+      {"id": "critical", "name": {"en": "Critical", "de": "Kritisch"}, "description": {"en": "Harm to the whole business, handled with the management", "de": "Schaden für den ganzen Betrieb, mit der Leitung behandelt"}, "icon": "state-alert", "color": "pink"}
+    ],
+    "response-action": [
+      {"id": "containment", "name": {"en": "Containment", "de": "Eindämmung"}, "description": {"en": "An action that stops the harm from spreading", "de": "Eine Maßnahme, die die Ausbreitung des Schadens stoppt"}, "icon": "state-lock", "color": "orange"},
+      {"id": "recovery", "name": {"en": "Recovery", "de": "Wiederherstellung"}, "description": {"en": "An action that brings the affected services back to normal", "de": "Eine Maßnahme, die die betroffenen Dienste wieder in den Normalbetrieb bringt"}, "icon": "act-refresh", "color": "green"},
+      {"id": "other", "name": {"en": "Other", "de": "Sonstiges"}, "description": {"en": "Another action, named in its description", "de": "Eine andere Maßnahme, in ihrer Beschreibung benannt"}, "icon": "state-dot", "color": "grey"}
+    ],
+    "notification-channel": [
+      {"id": "reporting-portal", "name": {"en": "Reporting portal", "de": "Meldeportal"}, "description": {"en": "The online portal of the authority", "de": "Das Online-Portal der Behörde"}, "icon": "act-external", "color": "blue"},
+      {"id": "email", "name": {"en": "Email", "de": "E-Mail"}, "description": {"en": "An email to the reporting address of the authority", "de": "Eine E-Mail an die Meldeadresse der Behörde"}, "icon": "act-external", "color": "green"},
+      {"id": "phone", "name": {"en": "Phone", "de": "Telefon"}, "description": {"en": "A call to the reporting line of the authority", "de": "Ein Anruf bei der Meldestelle der Behörde"}, "icon": "act-external", "color": "orange"},
+      {"id": "post", "name": {"en": "Post", "de": "Post"}, "description": {"en": "A letter to the authority", "de": "Ein Brief an die Behörde"}, "icon": "act-external", "color": "yellow"},
+      {"id": "other", "name": {"en": "Other", "de": "Sonstiges"}, "description": {"en": "Another channel, named in the report", "de": "Ein anderer Weg, im Bericht benannt"}, "icon": "act-external", "color": "grey"}
+    ],
+    "root-cause-category": [
+      {"id": "configuration", "name": {"en": "Configuration", "de": "Konfiguration"}, "description": {"en": "A setting of a system or a service that was wrong or missing", "de": "Eine Einstellung eines Systems oder Dienstes, die falsch war oder fehlte"}, "icon": "lens-settings", "color": "blue"},
+      {"id": "software-defect", "name": {"en": "Software defect", "de": "Softwarefehler"}, "description": {"en": "An error in the code of a service", "de": "Ein Fehler im Code eines Dienstes"}, "icon": "state-error", "color": "orange"},
+      {"id": "process", "name": {"en": "Process", "de": "Prozess"}, "description": {"en": "A step of a process that was missing or not followed", "de": "Ein Schritt eines Prozesses, der fehlte oder nicht befolgt wurde"}, "icon": "state-history", "color": "green"},
+      {"id": "access-control", "name": {"en": "Access control", "de": "Zugriffskontrolle"}, "description": {"en": "An access that was granted too widely or not checked", "de": "Ein Zugriff, der zu weit gewährt oder nicht geprüft wurde"}, "icon": "state-lock", "color": "yellow"},
+      {"id": "third-party", "name": {"en": "Third party", "de": "Dritte"}, "description": {"en": "A cause at a supplier or a provider outside the organisation", "de": "Eine Ursache bei einem Lieferanten oder Anbieter außerhalb der Organisation"}, "icon": "act-external", "color": "pink"},
+      {"id": "other", "name": {"en": "Other", "de": "Sonstiges"}, "description": {"en": "Another cause, named in its description", "de": "Eine andere Ursache, in ihrer Beschreibung benannt"}, "icon": "state-dot", "color": "grey"}
+    ]
+  },
+  "labels": {
+    "incident.triage.categories": [
+      {"id": "security-incident", "name": {"en": "Security incident", "de": "Sicherheitsvorfall"}, "description": {"en": "An incident that affects security", "de": "Ein Vorfall, der die Sicherheit betrifft"}, "icon": "state-alert", "color": "orange"},
+      {"id": "personal-data-breach", "name": {"en": "Personal data breach", "de": "Verletzung des Schutzes personenbezogener Daten"}, "description": {"en": "A breach of the security of personal data", "de": "Ein Vorfall, der die Sicherheit personenbezogener Daten verletzt"}, "icon": "state-person", "color": "pink"}
+    ],
+    "incident.privacy-assessment.risk": [
+      {"id": "unlikely", "name": {"en": "Unlikely to result in a risk", "de": "Voraussichtlich kein Risiko"}, "description": {"en": "The breach is unlikely to put the persons at risk", "de": "Die Verletzung gefährdet die Personen voraussichtlich nicht"}, "icon": "state-dot", "color": "grey"},
+      {"id": "risk", "name": {"en": "Risk", "de": "Risiko"}, "description": {"en": "The breach puts the persons at risk", "de": "Die Verletzung gefährdet die Personen"}, "icon": "state-alert", "color": "yellow"},
+      {"id": "high-risk", "name": {"en": "High risk", "de": "Hohes Risiko"}, "description": {"en": "The breach puts the persons at high risk", "de": "Die Verletzung gefährdet die Personen erheblich"}, "icon": "state-alert", "color": "pink"}
+    ]
+  }
+}
