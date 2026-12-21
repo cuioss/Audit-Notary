@@ -246,7 +246,7 @@ dark and system themes. The top bar is opaque (`--color-bg-app`, no translucency
 `tokens.test.ts` checks hold on it too, whatever the page scrolls under it.
 
 At its end the top bar carries the account. The avatar and the name are one link to the own entry (`/settings/profile`);
-signing out is a separate act beside it. The link is named "Your profile, signed in as" and the name, so the name the person
+signing out is a separate act beside it. The link is named "Your entry, signed in as" and the name, so the name the person
 sees is part of the name it is announced with (WCAG 2.1 success criterion 2.5.3,
 link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]). While the entry is open, the link is the current page
 (`aria-current="page"`). Below 1024 px the name gives way and the avatar alone is the link; on the phone, 767 px and below,
@@ -283,7 +283,8 @@ first. A mark beside a field
 A value found by typing is a `Combobox`: a field with the full boundary of every field, the held value as a chip before the
 input (its button removes it, named "Remove …"), and under it a listbox popup whose options stand in groups under a quiet
 heading. An option of a person carries the initials in an avatar before the name and a muted detail line under it (the role,
-the mark *not yet bound*); an option that narrows the list (a team) sets a chip of its own in the field instead of a value.
+the mark *not yet bound*); an option that narrows the list (a team, or a tag of a tag catalog that applies to persons)
+sets a chip of its own in the field instead of a value.
 The focus stays in the input while the arrow keys, Home and End move through the options, Escape closes the popup first, and
 the open button stays outside the tab order, after the WAI-ARIA combobox pattern
 (link:https://www.w3.org/WAI/ARIA/apg/patterns/combobox/[ARIA Authoring Practices Guide, Combobox Pattern], "Keyboard
@@ -367,6 +368,17 @@ shows it as text (the first column). A colour outside the set is drawn grey and 
 Catalogs lens says so beside the name (*Colour not shown*, *Icon not shown*), every other place shows only what it can
 draw. Every picker and every reading of a catalog reference uses the same label, and the options of a picker come in the
 catalog's declared order.
+
+*A tag* is shown with the same label, as a chip: the icon, the name, the colour as the swatch drawn through the tokens
+above, and the description as the tooltip of the name. A retired tag that a person still holds keeps its name and says
+*Retired* with a dot, never a box, because nobody has to act. The chips of a person stand in the order of the tag
+catalogs, then of the entries in each catalog. A tag field is a `Combobox`, one per tag catalog that applies to persons,
+labelled by the catalog's name with its description as the hint: a catalog of cardinality `many` holds several tags as
+chips in the field, a catalog of `one` holds one. Its options are the tags that are not retired, each with its icon,
+colour and description; a held retired tag keeps its mark and stays until it is removed. The tag filter of the persons
+table is three such fields that each hold several tags, *Has all of*, *Has any of* and *Has none of*, combined with
+"and"; it offers the retired tags as well, marked, since a filter may name one. A tag the server does not know is a
+refusal at its field, never an empty table.
 
 *A read-only catalog* (one the category fixes, or one a module's configuration tailors) is read in the lens like an entry
 without the right. *New* stays and says why it cannot be taken, and in the sheet *Save* and *Retire* stay and say why as
@@ -575,10 +587,11 @@ the release page and the comparison draw it the same way, and what a value is dr
 
 Three pages belong to the lens *Catalogs* and *Settings* but are not a chain of columns, because each is a task, not an
 object: the persons (`/directory/persons`), the Backstage import (`/directory/import`) and the own entry
-(`/settings/profile`). Each is a single column on the desk. The persons page is a dashboard page: a search, then the
-table of the persons (name, team and role in words, the state as a dot — *bound to a login*, *not yet bound* — and, with
-the right, the act *Erase*), then the entry of several persons at once as rows divided by hairlines, each a name and its
-memberships, with the one primary act at the end. The table is `GridTable`: on a narrow column each row stands as a block
+(`/settings/profile`). Each is a single column on the desk. The persons page is a dashboard page: a search and the tag
+filter, then the table of the persons (name, team and role in words, the tags as chips, the state as a dot — *bound to a
+login*, *not yet bound* — and, with the right, the act *Erase*), then the entry of several persons at once as rows
+divided by hairlines, each a name, its memberships and its tag fields, with the one primary act at the end. How many
+persons the search and the filter leave is announced once the server has answered, or that nobody matches. The table is `GridTable`: on a narrow column each row stands as a block
 of labelled lines, so nothing scrolls sideways. Erasing asks first in a dialog that names the person by the name the table
 shows and says that it cannot be undone; a directory kept in the organisation's own source is one notice that says nothing
 was changed. Without the right the page says so once, in a notice, and shows neither act. The notices of the page stand in
@@ -598,7 +611,8 @@ is fetched from Backstage) is not said again in the notice of the check, which s
 reference of the left-out table is read whole: its column keeps room, so an id is not broken in the middle.
 
 The own entry is the form of the first login in the register's layout: the name, the memberships as rows of a team and a
-role, the information on data processing. When the confirmation is due, the question *Is this still right?* stands above
+role, the tag fields under the heading *Tags*, the information on data processing. Its page title and the account link
+say the one name *Your entry* (German *Ihr Eintrag*). When the confirmation is due, the question *Is this still right?* stands above
 the form with its one act; while there are unsaved changes that act says why it cannot be taken ("Save your changes first."), because the
 question already says that saving confirms as well, and the reason does not say it again. Elsewhere in the shell the due confirmation is an information notice with a link, on every view but this one.
 
@@ -861,7 +875,11 @@ it.
 
 * One listener per scope: global, lens, sheet and dialog. When scopes overlap, the topmost handles the key — an open dialog
   before the sheet, the sheet before the lens, the lens before the global scope — so a dialog's save key never saves the
-  sheet under it. A binding of an act that is not available only moves the focus to the act, where its reason stands.
+  sheet under it. The one exception is the key that completes a sequence another scope waits on: it belongs to that
+  sequence, so the scope of the sequence handles it although a scope above is mounted, and no other scope takes it as a
+  single stroke. G then 1 inside a sheet whose digits answer goes to the lens through the global scope, and the sheet
+  answers nothing; a digit pressed alone, or after the wait that follows G, answers in the sheet. A binding of an act that
+  is not available only moves the focus to the act, where its reason stands.
 
 === The Help
 

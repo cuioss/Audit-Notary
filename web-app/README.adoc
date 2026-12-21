@@ -58,7 +58,8 @@ whose two live regions `LiveRegions` draws from the root layout), the page templ
 
 |`src/lib/forms/`
 |The form kit (AUN-WEB-4): `SchemaForm` and its fields (`DateTimeField`, `TableField` with the `DataTable` and its `RowEditor`,
-`CatalogPicker`, `PersonPicker` on the `Combobox`, which finds a person by name, initials or team, `AsciiDocField`,
+`CatalogPicker`, which offers each entry with its icon, colour and description, `PersonPicker`, which finds a person by
+name, initials, team or tag, both on the `Combobox`, `AsciiDocField`,
 `DocumentRefField`), the choice of the component (`schema.ts`), the
 browser validation without a validator library (`validate.ts`), the allow-list of the preview (`sanitize.ts`, drawn by
 `RenderedHtml` and `SafeNodes`) and the reading services (`services.ts`). Its tests read the `workshop` and `read-only`
@@ -141,7 +142,11 @@ releases on their own addresses
 |`views/catalogs/`, `views/directory/`
 |Catalogs
 |The declared catalogs and their entries as a `TriagePage` (a read-only catalog reads and links the configuration that
-tailors it, a tag catalog says what it tags), the import of Backstage files, the persons and their erasure, the own entry
+tailors it, a tag catalog says what it tags), the import of Backstage files, the persons and their erasure, the own entry.
+The tags on persons (PROVISIONAL, served by the mock): a tag field per tag catalog that applies to persons
+(`TagsEditor`) in the own entry and in the entry of prefilled persons, the tags as chips (`CatalogLabel`) in the persons
+table and its tag filter *all of*, *any of*, *none of* (`TagFilter`); the order of the chips and the words of the
+filter's outcome are in `directory/directory.ts`
 
 |`views/categories/`
 |Documents, the definitions of the categories
@@ -206,10 +211,12 @@ that wraps a button with `aria-expanded`, so a folded section keeps its place in
 with an `error`, every checkbox carries `aria-invalid`
 
 |`Combobox`
-|A text field that finds a value in a list, after the WAI-ARIA combobox pattern: the held value as a chip before the input, a
-listbox popup with options in groups, the initials of a person in an avatar and a detail line under the label, and an option
-that narrows the list instead of being held (a team). The focus stays in the input; the caller hands in the options and says
-the end states; the component neither filters nor announces. `PersonPicker` is built on it
+|A text field that finds a value in a list, after the WAI-ARIA combobox pattern: the held value as a chip before the input
+(several chips in the mode `multiple`), a listbox popup with options in groups, the initials of a person in an avatar and a
+detail line under the label, an option's descriptor (icon, colour, description) drawn with `CatalogLabel`, and an option
+that narrows the list instead of being held (a team or a tag). The focus stays in the input; the caller hands in the
+options and says the end states; the component neither filters nor announces. `PersonPicker`, `CatalogPicker`, the tag
+fields and the tag filter are built on it
 
 |`CatalogLabel`
 |The label of a catalog or of a catalog entry from its display descriptor, used by the Catalogs lens, every picker and every
