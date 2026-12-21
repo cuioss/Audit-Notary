@@ -13,8 +13,9 @@ export class Served<T> {
   current = $state.raw<T | null>(null);
   /** Whether the last read failed; it is `false` again as soon as the read is made again. */
   failed = $state(false);
-  /** Counts the requests to read again, so that `retry` runs the read of the effect once more. */
-  #attempt = $state(0);
+  readonly #read: () => Promise<T> | null;
+  /** Ends the read that is under way: its answer, or its failure, is then not taken. */
+  #stop: (() => void) | null = null;
 
   /**
    * Must be built while a component is initialised: the read runs in an effect of that component.
@@ -22,28 +23,35 @@ export class Served<T> {
    * @param read reads the answer; what it reads reactively reads it again when it changes
    */
   constructor(read: () => Promise<T> | null) {
+    this.#read = read;
     $effect(() => {
-      void this.#attempt;
-      let live = true;
-      this.current = null;
-      this.failed = false;
-      read()?.then(
-        (answer) => {
-          if (live) this.current = answer;
-        },
-        () => {
-          if (live) this.failed = true;
-        },
-      );
-      return () => {
-        live = false;
-      };
+      this.#stop = this.#start();
+      return () => this.#stop?.();
     });
   }
 
   /** Reads the answer again, after it failed. */
   retry(): void {
-    this.#attempt += 1;
+    this.#stop?.();
+    this.#stop = this.#start();
+  }
+
+  /** @returns what ends this read */
+  #start(): () => void {
+    let live = true;
+    this.current = null;
+    this.failed = false;
+    this.#read()?.then(
+      (answer) => {
+        if (live) this.current = answer;
+      },
+      () => {
+        if (live) this.failed = true;
+      },
+    );
+    return () => {
+      live = false;
+    };
   }
 }
 
