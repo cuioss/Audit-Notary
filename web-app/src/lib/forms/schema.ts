@@ -11,6 +11,7 @@ export type { JsonObject, JsonValue } from '../api/types';
 
 /** The components of "Choosing the Component", by the name of the kit's component; a section has none of its own. */
 export type FieldKind =
+  | 'tag'
   | 'catalog'
   | 'person'
   | 'asciidoc'
@@ -26,10 +27,11 @@ export type FieldKind =
   | 'plain';
 
 /**
- * The kinds that read one value in one line: every kind but the structures (`section`, `table`) and the plain data. The
- * record is exhaustive on purpose, so that a kind added to {@link FieldKind} has to be classified here.
+ * The kinds that read one value in one line: every kind but the structures (`section`, `table`), the plain data and the
+ * tag field, which holds one tag or a list of them. The record is exhaustive on purpose, so that a kind added to
+ * {@link FieldKind} has to be classified here.
  */
-const SCALAR_KINDS: Record<Exclude<FieldKind, 'section' | 'table' | 'plain'>, true> = {
+const SCALAR_KINDS: Record<Exclude<FieldKind, 'tag' | 'section' | 'table' | 'plain'>, true> = {
   catalog: true,
   person: true,
   asciidoc: true,
@@ -250,14 +252,50 @@ export function catalogsOf(schema: JsonSchema): string[] {
 }
 
 /**
- * The kind of a scalar property, by rules 3 to 11 of "Choosing the Component" (rule 2, the tag field, is not built
- * yet).
+ * Whether a schema is one tag (rule 2 of "Choosing the Component", PROVISIONAL): a string of the format `gdr-tag` whose
+ * `x-catalog` names its one tag catalog.
+ *
+ * @param schema a resolved schema
+ * @returns whether it is one tag
+ */
+function isTagString(schema: JsonSchema): boolean {
+  return (
+    schema.type === 'string' &&
+    stringKeyword(schema, 'format') === 'gdr-tag' &&
+    typeof schema['x-catalog'] === 'string' &&
+    schema['x-catalog'] !== ''
+  );
+}
+
+/**
+ * The tag field of a property (rule 2): one tag, or a list whose items are one tag each.
+ *
+ * @param schema a resolved schema
+ * @param root the schema of the file
+ * @returns the tag catalog and whether the field holds a list; `null` for a property that is no tag field
+ */
+export function tagFieldOf(
+  schema: JsonSchema,
+  root: JsonSchema,
+): { catalog: string; list: boolean } | null {
+  if (isTagString(schema)) return { catalog: schema['x-catalog'] as string, list: false };
+  if (schema.type === 'array' && isObject(schema.items)) {
+    const items = resolveRef(schema.items, root);
+    if (isTagString(items)) return { catalog: items['x-catalog'] as string, list: true };
+  }
+  return null;
+}
+
+/**
+ * The kind of a scalar property, by rules 2 to 11 of "Choosing the Component": rule 2 for one tag, before the catalog
+ * of rule 3 (a list of tags is chosen by {@link chooseKind}).
  *
  * @param schema a resolved schema
  * @returns the kind, or `null` when none of those rules matches
  */
 function scalarKind(schema: JsonSchema): FieldKind | null {
   const type = schema.type;
+  if (isTagString(schema)) return 'tag';
   if (type === 'string') {
     if (catalogsOf(schema).length > 0) return 'catalog';
     if (schema['x-person'] === true) return 'person';
@@ -297,6 +335,8 @@ export function chooseKind(
 ): FieldKind {
   const scalar = scalarKind(schema);
   if (scalar) return scalar;
+  // Rule 2 before rule 13: a list of tags is one tag field with its tags as chips, never a table of one column.
+  if (tagFieldOf(schema, root)) return 'tag';
   if (schema.type === 'object' && propertiesOf(schema).length > 0) return 'section';
   if (schema.type === 'array' && isObject(schema.items)) {
     const items = resolveRef(schema.items, root);

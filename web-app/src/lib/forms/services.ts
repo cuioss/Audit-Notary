@@ -9,6 +9,8 @@ import { ApiClient, apiClient, MAX_REFERENCES_PER_REQUEST } from '../api/client'
 import { isApiError } from '../api/errors';
 import type {
   CatalogEntry,
+  CatalogTag,
+  DeclaredCatalog,
   PersonDetail,
   PersonList,
   PersonSummary,
@@ -50,6 +52,12 @@ export interface FormServices {
   reference(ref: string): Promise<Lookup<ReferenceAnswer>>;
   /** @returns the preview of a source */
   render(source: string): Promise<Rendered>;
+  /**
+   * @returns the tag block of a declared catalog (what its tags apply to, how many a document holds; AUN-WEB-12), `null`
+   * for a catalog that tags nothing or is not declared; the declared list is read once per form. Absent, a tag field
+   * does not know the block and offers the catalog's entries without its limits.
+   */
+  tagBlock?(catalog: string): Promise<Lookup<CatalogTag | null>>;
 }
 
 /**
@@ -70,6 +78,7 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
   const references = new Map<string, Promise<Lookup<ReferenceAnswer>>>();
   const tagCatalogs = new Map<string, Promise<Lookup<TagCatalog[]>>>();
   let list: Promise<Lookup<PersonList>> | null = null;
+  let declared: Promise<Lookup<DeclaredCatalog[]>> | null = null;
   let queue: { ref: string; settle: (answer: Lookup<ReferenceAnswer>) => void }[] = [];
 
   /** Remembers a lookup that was answered; a failure is asked again next time. */
@@ -161,6 +170,23 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
             if (queue.length === 1) setTimeout(flushReferences, 0);
           }),
       ),
+
+    tagBlock: (catalog) => {
+      declared ??= client.listCatalogs().then(
+        (answer): Lookup<DeclaredCatalog[]> => ({ state: 'found', value: answer.catalogs }),
+        (): Lookup<DeclaredCatalog[]> => ({ state: 'failed' }),
+      );
+      const current = declared;
+      return current.then((result): Lookup<CatalogTag | null> => {
+        if (result.state !== 'found') {
+          // A read that failed is asked again by the next field.
+          if (declared === current) declared = null;
+          return { state: 'failed' };
+        }
+        const found = result.value.find((candidate) => candidate.id === catalog);
+        return { state: 'found', value: found?.tag ?? null };
+      });
+    },
 
     render: async (source) => {
       if (exceedsRenderLimit(source)) return { state: 'too-large' };

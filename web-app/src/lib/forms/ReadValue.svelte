@@ -5,7 +5,15 @@
   import AsciiDocView from './AsciiDocView.svelte';
   import { useForm } from './context';
   import ResolvedValue from './ResolvedValue.svelte';
-  import { catalogsOf, enumMembers, itemNode, jsonEqual, type FieldNode } from './schema';
+  import { heldValues } from '../catalogs/tags';
+  import {
+    catalogsOf,
+    enumMembers,
+    itemNode,
+    jsonEqual,
+    tagFieldOf,
+    type FieldNode,
+  } from './schema';
   import { optionOf } from './texts';
   import { isEmptyValue } from './validate';
 
@@ -67,6 +75,10 @@
   }
 
   let text = $derived(typeof value === 'string' ? value : '');
+  /** The tag catalog of a tag field. */
+  let tagCatalog = $derived(
+    node.kind === 'tag' ? (tagFieldOf(node.schema, form.root)?.catalog ?? '') : '',
+  );
   /** A length of time of the configuration is read as words, `7 years`, wherever it is shown without being typed. */
   let period = $derived(
     isPeriodField(form.category, node.name)
@@ -91,6 +103,13 @@
   <span>{optionText(value)}</span>
 {:else if node.kind === 'toggle'}
   <span>{value === true ? $t('form.read.yes') : $t('form.read.no')}</span>
+{:else if node.kind === 'tag'}
+  <!-- Each tag by its entry's name, icon and colour, a retired one with its mark (AUN-WEB-12). -->
+  <ul class="read__tags">
+    {#each heldValues(value) as tag (tag)}
+      <li><ResolvedValue kind="catalog" value={tag} catalog={tagCatalog} /></li>
+    {/each}
+  </ul>
 {:else if node.kind === 'catalog'}
   <ResolvedValue kind="catalog" value={text} catalog={catalogsOf(node.schema)} />
 {:else if node.kind === 'person'}
@@ -113,6 +132,15 @@
   .read__text--lines {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .read__tags {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
   }
 
   .read__number {

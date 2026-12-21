@@ -35,8 +35,11 @@
     kind?: 'option' | 'narrow';
   }
 
-  /** The mark of a held value, as `ResolvedValue` shows it. */
-  export type ComboboxMark = 'retired' | 'former' | 'unknown';
+  /**
+   * The mark of a held value, as `ResolvedValue` shows it: `unknown` for a person the directory does not know,
+   * `not-found` for a reference that names no entry.
+   */
+  export type ComboboxMark = 'retired' | 'former' | 'unknown' | 'not-found';
 
   /** How a held value is shown: its label and its mark. */
   export interface ComboboxHeld {
@@ -366,6 +369,7 @@
     retired: 'form.mark.retired',
     former: 'form.mark.former',
     unknown: 'form.mark.unknown-person',
+    'not-found': 'form.mark.not-found',
   } as const;
 </script>
 
@@ -395,8 +399,8 @@
                 size={16}
               /></button
             >
-            {#if entry.mark === 'unknown'}
-              <ReasonBadge label={$t(MARK_TEXT.unknown)} />
+            {#if entry.mark === 'unknown' || entry.mark === 'not-found'}
+              <ReasonBadge label={$t(MARK_TEXT[entry.mark])} />
             {:else if entry.mark}
               <StatusLabel
                 tone={entry.mark === 'retired' ? 'attention' : 'neutral'}
