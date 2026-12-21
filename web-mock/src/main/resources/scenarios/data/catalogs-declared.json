@@ -139,6 +139,30 @@
       }
     },
     {
+      "id": "skill",
+      "descriptor": {
+        "name": {
+          "en": "Skills",
+          "de": "Fähigkeiten"
+        },
+        "description": {
+          "en": "What a person is known for, any number per person",
+          "de": "Wofür eine Person bekannt ist, beliebig viele je Person"
+        },
+        "icon": "lens-catalogs",
+        "color": "grey"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": {
+        "appliesTo": [
+          "persons"
+        ],
+        "cardinality": "many"
+      }
+    },
+    {
       "id": "data-class",
       "descriptor": {
         "name": {

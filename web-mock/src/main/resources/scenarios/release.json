@@ -29,6 +29,10 @@
   "first_login_required": false,
   "start": "review",
   "routes": {
+    "GET /api/v1/directory/me": {
+      "status": 200,
+      "body_file": "directory-me-noor.json"
+    },
     "GET /api/v1/status": {
       "status": 200,
       "body": {

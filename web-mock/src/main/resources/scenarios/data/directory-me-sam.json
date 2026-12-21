@@ -13,6 +13,9 @@
         "role": "role:ciso"
       }
     ],
+    "tags": [
+      "company:gip"
+    ],
     "confirmedAt": "2026-04-01",
     "confirmationDue": false
   }

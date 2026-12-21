@@ -62,14 +62,14 @@ class DirectoryAndCatalogsTest {
     private static final Pattern SCHEMA_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z][a-z-]*)/schema");
     private static final Map<String, Integer> COUNTS = Map.ofEntries(Map.entry("team", 5), Map.entry("role", 6),
             Map.entry("service", 8), Map.entry("system", 3), Map.entry("external", 8),
-            Map.entry("external-party-type", 3), Map.entry("company", 3), Map.entry("data-class", 4),
+            Map.entry("external-party-type", 3), Map.entry("company", 3), Map.entry("skill", 4), Map.entry("data-class", 4),
             Map.entry("incident-severity", 4), Map.entry("response-action", 3), Map.entry("notification-channel", 5),
             Map.entry("root-cause-category", 6));
     private static final Map<String, List<String>> RETIRED = Map.ofEntries(Map.entry("team", List.of("legacy-billing")),
             Map.entry("role", List.of("release-manager")), Map.entry("service", List.of("ledger")),
             Map.entry("system", List.of("legacy-erp")), Map.entry("external", List.of("old-sms-gateway")),
             Map.entry("external-party-type", List.<String>of()), Map.entry("company", List.<String>of()),
-            Map.entry("data-class", List.of("financial")), Map.entry("incident-severity", List.<String>of()),
+            Map.entry("skill", List.of("trainee")), Map.entry("data-class", List.of("financial")), Map.entry("incident-severity", List.<String>of()),
             Map.entry("response-action", List.<String>of()), Map.entry("notification-channel", List.<String>of()),
             Map.entry("root-cause-category", List.<String>of()));
     private static final String CATALOGS_PATH = "/api/v1/catalogs";
@@ -91,6 +91,9 @@ class DirectoryAndCatalogsTest {
     private static final List<String> NEW_CATALOGS = List.of("incident-severity", "response-action",
             "root-cause-category", EXTERNAL_PARTY_TYPE);
     private static final String TAGGED = "company";
+
+    /** The second tag catalog of persons: any number of skills per person, one of them retired. */
+    private static final String SKILL = "skill";
     private static final String DIRECTORY = "/api/v1/directory/";
     private static final String IMPORT = CATALOG + "import/backstage";
     private static final List<String> LENS_PROFILES = List.of("workshop", "read-only", "catalog-admin");
@@ -453,7 +456,7 @@ class DirectoryAndCatalogsTest {
 
         @ParameterizedTest
         @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
-        @DisplayName("list the twelve catalogs in the declared order, each with a descriptor in English and German")
+        @DisplayName("list the thirteen catalogs in the declared order, each with a descriptor in English and German")
         void shouldListTheDeclaredCatalogs(String profile) {
             try (var client = start(profile)) {
                 var response = client.get(CATALOGS_PATH);
@@ -461,8 +464,8 @@ class DirectoryAndCatalogsTest {
                 assertAll(profile,
                         () -> assertEquals(200, response.statusCode()),
                         () -> assertEquals(List.of("team", "role", "service", "system", "external", "external-party-type",
-                                "company", "data-class", "incident-severity", "response-action", "notification-channel",
-                                "root-cause-category"), new ArrayList<>(catalogs.keySet())),
+                                "company", SKILL, "data-class", "incident-severity", "response-action",
+                                "notification-channel", "root-cause-category"), new ArrayList<>(catalogs.keySet())),
                         () -> assertEquals(Set.copyOf(CATALOGS), catalogs.keySet()));
                 catalogs.forEach((id, catalog) -> {
                     var descriptor = catalog.path("descriptor");
@@ -489,7 +492,8 @@ class DirectoryAndCatalogsTest {
                 assertEquals(Map.ofEntries(Map.entry("team", "library"), Map.entry("role", "library"),
                         Map.entry("service", "application"), Map.entry("system", "application"),
                         Map.entry("external", "application"), Map.entry(EXTERNAL_PARTY_TYPE, "application"),
-                        Map.entry("company", "application"), Map.entry("data-class", "application"),
+                        Map.entry("company", "application"), Map.entry(SKILL, "application"),
+                        Map.entry("data-class", "application"),
                         Map.entry("incident-severity", "category:incident-reports"),
                         Map.entry("response-action", "category:incident-reports"),
                         Map.entry(NOTIFICATION_CHANNEL, "category:incident-reports"),
@@ -569,20 +573,43 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("give company the tag block of persons, one each, and no other catalog a tag")
-        void shouldTagTheCompanies() {
+        @DisplayName("give company the tag block of persons, one each, skill the one of persons, any number, and no other catalog a tag")
+        void shouldTagTheCompaniesAndTheSkills() {
             try (var client = start("workshop")) {
                 var catalogs = byId(get(client, CATALOGS_PATH));
-                var tag = catalogs.get(TAGGED).path("tag");
+                var company = catalogs.get(TAGGED).path("tag");
+                var skill = catalogs.get(SKILL).path("tag");
                 assertAll(
-                        () -> assertEquals(List.of("persons"), texts(tag.path("appliesTo"))),
-                        () -> assertEquals("one", tag.path("cardinality").asText()),
+                        () -> assertEquals(List.of("persons"), texts(company.path("appliesTo"))),
+                        () -> assertEquals("one", company.path("cardinality").asText()),
+                        () -> assertEquals(List.of("persons"), texts(skill.path("appliesTo"))),
+                        () -> assertEquals("many", skill.path("cardinality").asText()),
                         () -> assertEquals(List.of("gip", "google", "amazon"), ids(get(client, CATALOG + TAGGED).path("entries"))),
                         () -> catalogs.forEach((id, catalog) -> {
-                            if (!TAGGED.equals(id)) {
+                            if (!TAGGED.equals(id) && !SKILL.equals(id)) {
                                 assertTrue(catalog.path("tag").isNull(), id);
                             }
                         }));
+            }
+        }
+
+        @ParameterizedTest
+        @MethodSource("de.cuioss.notary.audit.mock.DirectoryAndCatalogsTest#lensProfiles")
+        @DisplayName("answer the entries of skill with their descriptors in English and German, an icon and a colour, trainee retired")
+        void shouldServeTheSkills(String profile) {
+            try (var client = start(profile)) {
+                var entries = get(client, CATALOG + SKILL).path("entries");
+                assertEquals(List.of("threat-modelling", "secure-coding", "incident-response", "trainee"), ids(entries),
+                        profile);
+                entries.forEach(entry -> assertAll(profile + " " + entry.path("id").asText(),
+                        () -> assertFalse(entry.path("name").path("en").asText().isBlank()),
+                        () -> assertFalse(entry.path("name").path("de").asText().isBlank()),
+                        () -> assertFalse(entry.path("description").path("en").asText().isBlank()),
+                        () -> assertFalse(entry.path("description").path("de").asText().isBlank()),
+                        () -> assertTrue(ICON.matcher(entry.path("icon").asText()).matches(), entry.toString()),
+                        () -> assertTrue(COLOURS.contains(entry.path("color").asText()), entry.toString()),
+                        () -> assertEquals("trainee".equals(entry.path("id").asText()),
+                                entry.path("retired").asBoolean())));
             }
         }
 
@@ -611,7 +638,7 @@ class DirectoryAndCatalogsTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"company", "data-class", "notification-channel", "incident-severity", "response-action",
+        @ValueSource(strings = {"company", "skill", "data-class", "notification-channel", "incident-severity", "response-action",
                 "root-cause-category", "external-party-type"})
         @DisplayName("carry the descriptor and readOnly of the catalog in its list, as the declared list holds them")
         void shouldCarryTheCatalogInItsList(String catalog) {
@@ -962,8 +989,38 @@ class DirectoryAndCatalogsTest {
                     assertAll(entry.path("pseudonym").asText(),
                             () -> assertEquals(entry.path("name"), person.path("name")),
                             () -> assertEquals(entry.path("state"), person.path("state")),
-                            () -> assertEquals(entry.path("memberships"), person.path("memberships")));
+                            () -> assertEquals(entry.path("memberships"), person.path("memberships")),
+                            () -> assertEquals(entry.path("tags"), person.path("tags")));
                 }
+            }
+        }
+
+        @Test
+        @DisplayName("carry the tags of a person in the row and in the read: Alex Example with gip and threat modelling")
+        void shouldCarryTheTagsOfAPerson() {
+            try (var client = start("workshop")) {
+                var row = get(client, DIRECTORY + "persons").path("persons").get(0);
+                var person = get(client, DIRECTORY + "persons/p-4c1a9e");
+                assertAll(
+                        () -> assertEquals("p-4c1a9e", row.path("pseudonym").asText()),
+                        () -> assertEquals(List.of("company:gip", "skill:threat-modelling"), texts(row.path("tags"))),
+                        () -> assertEquals(row.path("tags"), person.path("tags")));
+            }
+        }
+
+        @Test
+        @DisplayName("persons-tags-invalid: the prefill answers 422 with REFERENCE_NOT_FOUND at the first tag of the first person")
+        void shouldRefuseAnUnknownTagOfAPrefilledPerson() {
+            try (var client = start("catalog-admin#persons-tags-invalid")) {
+                var response = client.change("POST", DIRECTORY + "persons", "{}");
+                var errors = json(response).path("errors");
+                assertAll(
+                        () -> assertEquals(422, response.statusCode()),
+                        () -> assertEquals("VALIDATION", json(response).path("outcome").asText()),
+                        () -> assertEquals(1, errors.size()),
+                        () -> assertEquals("/persons/0/tags/0", errors.get(0).path("pointer").asText()),
+                        () -> assertEquals("REFERENCE_NOT_FOUND", errors.get(0).path("code").asText()),
+                        () -> assertEquals(8, get(client, DIRECTORY + "persons").path("persons").size()));
             }
         }
 
@@ -1086,7 +1143,7 @@ class DirectoryAndCatalogsTest {
         void shouldTruncateTheLargeDirectory() {
             try (var large = start("workshop#large-directory"); var workshop = start("workshop")) {
                 var all = get(large, DIRECTORY + "persons");
-                var base = get(workshop, DIRECTORY + "persons?q=zzz&team=nope");
+                var base = get(workshop, DIRECTORY + "persons");
                 assertAll(
                         () -> assertEquals(100, all.path("persons").size()),
                         () -> assertTrue(all.path("truncated").asBoolean()),
@@ -1547,7 +1604,7 @@ class DirectoryAndCatalogsTest {
                     () -> assertEquals("ready", scenario.start()),
                     () -> assertEquals(List.of("ready", "service-created", "service-retired", "catalog-invalid", "catalog-id-taken",
                                     "catalog-rejected", "catalog-changed-elsewhere", "import-invalid", "import-too-large",
-                                    "import-nothing-new", "persons-invalid", "persons-added", "person-erased",
+                                    "import-nothing-new", "persons-invalid", "persons-tags-invalid", "persons-added", "person-erased",
                                     "erase-managed-by-source", "git-unavailable", "repository-deleted", "repository-deleted-pilot",
                                     "repository-deleted-both", "repository-deletion-step-up", "repository-deletion-stepped-up",
                                     "repository-deletion-git-unavailable"),
@@ -1574,6 +1631,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(List.of("payments"), texts(me.path("teams"))),
                         () -> assertEquals("p-4c1a9e", me.path("entry").path("pseudonym").asText()),
                         () -> assertEquals("role:security-champion", me.path("entry").path("memberships").get(0).path("role").asText()),
+                        () -> assertEquals(List.of("company:gip", "skill:threat-modelling"), texts(me.path("entry").path("tags"))),
                         () -> assertEquals("2026-01-14", me.path("entry").path("confirmedAt").asText()),
                         () -> assertFalse(me.path("entry").path("confirmationDue").asBoolean(true)),
                         () -> assertFalse(me.path("informationText").asText().isBlank()),
@@ -1698,6 +1756,24 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
+        @DisplayName("entry-tags-invalid: saving answers 422 with the four tag refusals at /tags/0 to /tags/3")
+        void shouldRefuseTheTagsOfTheOwnEntry() {
+            try (var client = start("workshop#entry-tags-invalid")) {
+                var response = client.change("PUT", DIRECTORY + "me", "{}");
+                List<String> refusals = new ArrayList<>();
+                json(response).path("errors").forEach(error -> refusals.add(error.path("pointer").asText() + " "
+                        + error.path("code").asText()));
+                assertAll(
+                        () -> assertEquals(422, response.statusCode()),
+                        () -> assertEquals("VALIDATION", json(response).path("outcome").asText()),
+                        () -> assertEquals(List.of("/tags/0 REFERENCE_NOT_FOUND", "/tags/1 TAG_NOT_APPLICABLE",
+                                "/tags/2 MAX_ITEMS", "/tags/3 TAG_RETIRED"), refusals),
+                        () -> assertEquals("entry-tags-invalid", stateOf(client)),
+                        () -> assertEquals(200, client.get(DIRECTORY + "me").statusCode()));
+            }
+        }
+
+        @Test
         @DisplayName("entry-git-unavailable: saving and confirming answer 503 GIT_UNAVAILABLE, the read stays")
         void shouldAnswerGitUnavailable() {
             try (var client = start("workshop#entry-git-unavailable")) {
@@ -1720,10 +1796,11 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("describes the four new workshop states")
+        @DisplayName("describes the five workshop states of the own entry")
         void shouldDescribeTheStates() {
             var scenario = REGISTRY.resolve("workshop").orElseThrow().scenario();
-            for (String state : List.of("confirmation-due", "confirmation-done", "entry-invalid", "entry-git-unavailable")) {
+            for (String state : List.of("confirmation-due", "confirmation-done", "entry-invalid", "entry-tags-invalid",
+                    "entry-git-unavailable")) {
                 assertFalse(scenario.state(state).orElseThrow().description().isBlank(), state);
             }
         }

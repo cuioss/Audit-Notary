@@ -274,6 +274,18 @@
       "handler": "catalog-entry",
       "data_file": "catalog-company-entries.json"
     },
+    "GET /api/v1/catalogs/skill": {
+      "status": 200,
+      "body_file": "catalogs-skill.json"
+    },
+    "GET /api/v1/catalogs/skill/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-skill.json"
+    },
+    "GET /api/v1/catalogs/skill/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json"
+    },
     "GET /api/v1/catalogs/data-class": {
       "status": 200,
       "body_file": "catalogs-data-class.json"
@@ -461,6 +473,36 @@
     "POST /api/v1/catalogs/company/{id}/retirement": {
       "handler": "catalog-entry",
       "data_file": "catalog-company-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/skill": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "skill",
+        "id": "forensics",
+        "address": "/catalogs/skill/forensics",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/skill/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/skill/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json",
       "requires": {
         "repository": "directory",
         "action": "administer-catalogs"
@@ -1122,8 +1164,25 @@
         }
       }
     },
+    "persons-tags-invalid": {
+      "description": "Prefilling persons is refused: the first tag of the first person is in no tag catalog.",
+      "routes": {
+        "POST /api/v1/directory/persons": {
+          "status": 422,
+          "body": {
+            "outcome": "VALIDATION",
+            "errors": [
+              {
+                "pointer": "/persons/0/tags/0",
+                "code": "REFERENCE_NOT_FOUND"
+              }
+            ]
+          }
+        }
+      }
+    },
     "persons-added": {
-      "description": "Nadia Kovac and Omar Haddad were prefilled: the table lists them as unbound.",
+      "description": "Nadia Kovac and Omar Haddad were prefilled: the table lists them as unbound, Nadia Kovac with her tags.",
       "routes": {
         "GET /api/v1/directory/persons": {
           "status": 200,
@@ -1132,7 +1191,7 @@
       }
     },
     "person-erased": {
-      "description": "Jordan Weber was erased: the table no longer lists the person and the read shows a former person without a name.",
+      "description": "Jordan Weber was erased: the table no longer lists the person and the read shows a former person without a name and without tags.",
       "routes": {
         "GET /api/v1/directory/persons": {
           "status": 200,
@@ -1321,6 +1380,24 @@
           }
         },
         "POST /api/v1/catalogs/company/{id}/retirement": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/skill": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "PUT /api/v1/catalogs/skill/{id}": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/skill/{id}/retirement": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"

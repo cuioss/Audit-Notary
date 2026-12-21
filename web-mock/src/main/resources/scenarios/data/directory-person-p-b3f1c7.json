@@ -8,5 +8,8 @@
       "role": "role:developer"
     }
   ],
+  "tags": [
+    "company:amazon"
+  ],
   "erasedOn": null
 }

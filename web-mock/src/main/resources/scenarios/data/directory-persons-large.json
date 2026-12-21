@@ -12,6 +12,10 @@
     { "id": "android", "parent": "team:mobile" },
     { "id": "security-office" }
   ],
+  "tagCatalogs": [
+    { "id": "company", "appliesTo": ["persons"], "entries": [ { "id": "gip", "retired": false }, { "id": "google", "retired": false }, { "id": "amazon", "retired": false } ] },
+    { "id": "skill", "appliesTo": ["persons"], "entries": [ { "id": "threat-modelling", "retired": false }, { "id": "secure-coding", "retired": false }, { "id": "incident-response", "retired": false }, { "id": "trainee", "retired": true } ] }
+  ],
   "persons": [
     { "pseudonym": "p-4c1a9e", "name": "Alex Example", "initials": "AE", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:security-champion" } ] },
     { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "initials": "JW", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:developer" } ] },

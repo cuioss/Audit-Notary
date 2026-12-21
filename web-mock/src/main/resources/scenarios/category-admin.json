@@ -192,8 +192,8 @@
       "body_file": "catalogs-service.json"
     },
     "GET /api/v1/directory/persons": {
-      "status": 200,
-      "body_file": "directory-persons.json"
+      "handler": "directory-persons",
+      "data_file": "directory-persons.json"
     },
     "POST /api/v1/render/asciidoc": {
       "handler": "render-asciidoc"

@@ -1,4 +1,32 @@
 {
+  "teams": [
+    { "id": "payments" },
+    { "id": "identity" },
+    { "id": "mobile" },
+    { "id": "security-office" },
+    { "id": "legacy-billing", "parent": "team:payments", "retired": true }
+  ],
+  "tagCatalogs": [
+    {
+      "id": "company",
+      "appliesTo": ["persons"],
+      "entries": [
+        { "id": "gip", "retired": false },
+        { "id": "google", "retired": false },
+        { "id": "amazon", "retired": false }
+      ]
+    },
+    {
+      "id": "skill",
+      "appliesTo": ["persons"],
+      "entries": [
+        { "id": "threat-modelling", "retired": false },
+        { "id": "secure-coding", "retired": false },
+        { "id": "incident-response", "retired": false },
+        { "id": "trainee", "retired": true }
+      ]
+    }
+  ],
   "persons": [
     {
       "pseudonym": "p-4c1a9e",
@@ -10,6 +38,10 @@
           "team": "team:payments",
           "role": "role:security-champion"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:threat-modelling"
       ]
     },
     {
@@ -22,6 +54,10 @@
           "team": "team:payments",
           "role": "role:developer"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:secure-coding"
       ]
     },
     {
@@ -34,6 +70,11 @@
           "team": "team:identity",
           "role": "role:product-owner"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:incident-response",
+        "skill:trainee"
       ]
     },
     {
@@ -46,6 +87,9 @@
           "team": "team:mobile",
           "role": "role:developer"
         }
+      ],
+      "tags": [
+        "company:google"
       ]
     },
     {
@@ -58,7 +102,8 @@
           "team": "team:payments",
           "role": "role:developer"
         }
-      ]
+      ],
+      "tags": []
     }
   ],
   "truncated": false

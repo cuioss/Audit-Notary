@@ -8,5 +8,9 @@
       "role": "role:ciso"
     }
   ],
+  "tags": [
+    "company:gip",
+    "skill:incident-response"
+  ],
   "erasedOn": null
 }

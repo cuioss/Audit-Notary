@@ -1,0 +1,74 @@
+{
+  "catalog": "skill",
+  "readOnly": false,
+  "descriptor": {
+    "name": {
+      "en": "Skills",
+      "de": "Fähigkeiten"
+    },
+    "description": {
+      "en": "What a person is known for, any number per person",
+      "de": "Wofür eine Person bekannt ist, beliebig viele je Person"
+    },
+    "icon": "lens-catalogs",
+    "color": "grey"
+  },
+  "entries": [
+    {
+      "id": "threat-modelling",
+      "name": {
+        "en": "Threat modelling",
+        "de": "Bedrohungsmodellierung"
+      },
+      "description": {
+        "en": "Leads threat modelling workshops",
+        "de": "Leitet Workshops zur Bedrohungsmodellierung"
+      },
+      "color": "pink",
+      "icon": "state-seal",
+      "retired": false
+    },
+    {
+      "id": "secure-coding",
+      "name": {
+        "en": "Secure coding",
+        "de": "Sichere Programmierung"
+      },
+      "description": {
+        "en": "Reviews code for security defects",
+        "de": "Prüft Code auf Sicherheitsmängel"
+      },
+      "color": "blue",
+      "icon": "lens-catalogs",
+      "retired": false
+    },
+    {
+      "id": "incident-response",
+      "name": {
+        "en": "Incident response",
+        "de": "Vorfallbehandlung"
+      },
+      "description": {
+        "en": "Takes part in handling security incidents",
+        "de": "Wirkt bei der Behandlung von Sicherheitsvorfällen mit"
+      },
+      "color": "orange",
+      "icon": "act-external",
+      "retired": false
+    },
+    {
+      "id": "trainee",
+      "name": {
+        "en": "Trainee",
+        "de": "Auszubildende"
+      },
+      "description": {
+        "en": "In the security training programme; no longer assigned",
+        "de": "Im Sicherheits-Ausbildungsprogramm; wird nicht mehr vergeben"
+      },
+      "color": "yellow",
+      "icon": "state-seal",
+      "retired": true
+    }
+  ]
+}

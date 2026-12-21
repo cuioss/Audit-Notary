@@ -226,9 +226,18 @@ describe('every kind of user', () => {
     );
   const forbidden = () =>
     new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
+  /**
+   * A read of the own entry that fails with no word the page knows: every scenario with a signed-in user answers the
+   * own entry, so the failure is stubbed, as the neighbouring "says that the entry cannot be read" test does.
+   */
+  const failedRead = () => ({
+    'GET /api/v1/directory/me': new Response(JSON.stringify({ outcome: 'MOCK_NO_ROUTE' }), {
+      status: 404,
+    }),
+  });
 
   it('a local user whose entry cannot be read is told so and can read it again', async () => {
-    const kit = await useProfile('local');
+    const kit = await useProfile('local', 'en', failedRead());
     render(ProfileView);
     const failed = await screen.findByTestId('profile-read-failed');
     expect(failed).toHaveTextContent(unexpected);
@@ -244,11 +253,11 @@ describe('every kind of user', () => {
   });
 
   it('a user without rights reaches the page, and once the entry is read sees it', async () => {
-    const kit = await useProfile('no-rights');
+    const kit = await useProfile('no-rights', 'en', failedRead());
     expect(get(session)?.rights).toEqual([]);
     render(ProfileView);
     const failed = await screen.findByTestId('profile-read-failed');
-    // The read is the shell's own request: it is not refused for want of a right.
+    // The read is the shell's own request: a failed read says so, and nothing says it is refused for want of a right.
     expect(failed).toHaveTextContent(unexpected);
     expect(screen.queryByText('You have no right for this action.')).toBeNull();
     expect(kit.requests).toContain('GET /api/v1/directory/me');
@@ -272,7 +281,7 @@ describe('every kind of user', () => {
   });
 
   it('moves no focus for a read again that ends after the page was left and opened again', async () => {
-    await useProfile('no-rights');
+    await useProfile('no-rights', 'en', failedRead());
     render(ProfileView);
     await screen.findByTestId('profile-read-failed');
     await useProfile('no-rights', 'en', workshopReads());

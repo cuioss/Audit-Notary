@@ -1,0 +1,109 @@
+{
+  "catalog": "skill",
+  "entries": [
+    {
+      "id": "threat-modelling",
+      "name": "Threat modelling",
+      "retired": false,
+      "value": {
+        "id": "threat-modelling",
+        "name": "Threat modelling",
+        "description": "Leads threat modelling workshops",
+        "color": "pink",
+        "icon": "state-seal"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "secure-coding",
+      "name": "Secure coding",
+      "retired": false,
+      "value": {
+        "id": "secure-coding",
+        "name": "Secure coding",
+        "description": "Reviews code for security defects",
+        "color": "blue",
+        "icon": "lens-catalogs"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "incident-response",
+      "name": "Incident response",
+      "retired": false,
+      "value": {
+        "id": "incident-response",
+        "name": "Incident response",
+        "description": "Takes part in handling security incidents",
+        "color": "orange",
+        "icon": "act-external"
+      },
+      "effective": null,
+      "at": "2026-02-11T13:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trainee",
+      "name": "Trainee",
+      "retired": true,
+      "value": {
+        "id": "trainee",
+        "name": "Trainee",
+        "description": "In the security training programme; no longer assigned",
+        "color": "yellow",
+        "icon": "state-seal"
+      },
+      "effective": null,
+      "at": "2026-06-15T09:00:00Z",
+      "history": [
+        {
+          "kind": "retire",
+          "at": "2026-06-15T09:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        },
+        {
+          "kind": "create",
+          "at": "2026-02-11T13:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

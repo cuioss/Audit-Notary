@@ -543,6 +543,18 @@
       "handler": "catalog-entry",
       "data_file": "catalog-company-entries.json"
     },
+    "GET /api/v1/catalogs/skill": {
+      "status": 200,
+      "body_file": "catalogs-skill.json"
+    },
+    "GET /api/v1/catalogs/skill/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-skill.json"
+    },
+    "GET /api/v1/catalogs/skill/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json"
+    },
     "GET /api/v1/catalogs/data-class": {
       "status": 200,
       "body_file": "catalogs-data-class.json"
@@ -556,8 +568,8 @@
       "data_file": "catalog-data-class-entries.json"
     },
     "GET /api/v1/directory/persons": {
-      "status": 200,
-      "body_file": "directory-persons.json"
+      "handler": "directory-persons",
+      "data_file": "directory-persons.json"
     },
     "GET /api/v1/directory/persons/p-4c1a9e": {
       "status": 200,
@@ -7296,6 +7308,35 @@
               {
                 "pointer": "/memberships/0/team",
                 "code": "REFERENCE_NOT_FOUND"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "entry-tags-invalid": {
+      "description": "Saving the own entry is refused for its tags: an unknown tag, a tag of a catalog that does not apply to persons, a second tag of the one-cardinality catalog company and a retired tag.",
+      "routes": {
+        "PUT /api/v1/directory/me": {
+          "status": 422,
+          "body": {
+            "outcome": "VALIDATION",
+            "errors": [
+              {
+                "pointer": "/tags/0",
+                "code": "REFERENCE_NOT_FOUND"
+              },
+              {
+                "pointer": "/tags/1",
+                "code": "TAG_NOT_APPLICABLE"
+              },
+              {
+                "pointer": "/tags/2",
+                "code": "MAX_ITEMS"
+              },
+              {
+                "pointer": "/tags/3",
+                "code": "TAG_RETIRED"
               }
             ]
           }

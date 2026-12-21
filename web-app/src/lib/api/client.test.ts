@@ -252,6 +252,37 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
     ]);
   });
 
+  it('repeats tagAll, tagAny and tagNone once per tag, encodes each and leaves out empty tags', async () => {
+    fetchMock.mockImplementation(async () => json(200, { persons: [], truncated: false }));
+    await client.listPersons({ tagAll: ['company:gip'] });
+    await client.listPersons({ tagAll: ['company:gip', 'skill:secure-coding'] });
+    await client.listPersons({ tagAny: ['skill:threat-modelling', ''], tagNone: ['company:google'] });
+    await client.listPersons({ query: 'lea', team: 'identity', tagAll: ['skill:a&b'] });
+    await client.listPersons({ tagAll: [], tagAny: [''], tagNone: [] });
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      '/api/v1/directory/persons?tagAll=company%3Agip',
+      '/api/v1/directory/persons?tagAll=company%3Agip&tagAll=skill%3Asecure-coding',
+      '/api/v1/directory/persons?tagAny=skill%3Athreat-modelling&tagNone=company%3Agoogle',
+      '/api/v1/directory/persons?q=lea&team=identity&tagAll=skill%3Aa%26b',
+      '/api/v1/directory/persons',
+    ]);
+  });
+
+  it('passes the refusal of an unknown tag on with its pointer', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(422, {
+        outcome: 'VALIDATION',
+        errors: [{ pointer: '/tagAny/1', code: 'REFERENCE_NOT_FOUND' }],
+      }),
+    );
+    await expect(
+      client.listPersons({ tagAny: ['company:gip', 'company:nope'] }),
+    ).rejects.toMatchObject({
+      outcome: 'VALIDATION',
+      status: 422,
+    });
+  });
+
   it('posts the source for the preview with the anti-CSRF header', async () => {
     fetchMock
       .mockResolvedValueOnce(json(200, SESSION))
@@ -499,6 +530,35 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
     expect(JSON.parse(calls[4][1].body)).toEqual({ documents });
     expect(JSON.parse(calls[5][1].body)).toEqual({ persons: [{ name: 'Nadia', memberships }] });
     expect(JSON.parse(calls[6][1].body)).toEqual({ pseudonym: 'p-2b7f10' });
+  });
+
+  it('sends the tags of the own entry and of each prefilled person in the body', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, SESSION))
+      .mockResolvedValueOnce(json(200, { outcome: 'SAVED', pseudonym: 'p-4c1a9e' }))
+      .mockResolvedValueOnce(json(201, { outcome: 'CREATED', persons: [] }));
+    const memberships = [{ team: 'team:payments', role: 'role:developer' }];
+    await client.putDirectoryMe({
+      name: 'Alex Example',
+      memberships,
+      tags: ['company:gip', 'skill:threat-modelling'],
+    });
+    await client.createPersons([
+      { name: 'Nadia Kovac', memberships, tags: ['company:google'] },
+      { name: 'Omar Haddad', memberships },
+    ]);
+    const calls = fetchMock.mock.calls.slice(1);
+    expect(JSON.parse(calls[0][1].body)).toEqual({
+      name: 'Alex Example',
+      memberships,
+      tags: ['company:gip', 'skill:threat-modelling'],
+    });
+    expect(JSON.parse(calls[1][1].body)).toEqual({
+      persons: [
+        { name: 'Nadia Kovac', memberships, tags: ['company:google'] },
+        { name: 'Omar Haddad', memberships },
+      ],
+    });
   });
 
   it('keeps the members of the refusals that carry more than a word', async () => {

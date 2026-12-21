@@ -10,6 +10,10 @@
           "team": "team:payments",
           "role": "role:security-champion"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:threat-modelling"
       ]
     },
     {
@@ -22,6 +26,10 @@
           "team": "team:payments",
           "role": "role:developer"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:secure-coding"
       ]
     },
     {
@@ -34,6 +42,11 @@
           "team": "team:identity",
           "role": "role:product-owner"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:incident-response",
+        "skill:trainee"
       ]
     },
     {
@@ -46,6 +59,9 @@
           "team": "team:mobile",
           "role": "role:developer"
         }
+      ],
+      "tags": [
+        "company:google"
       ]
     },
     {
@@ -58,7 +74,8 @@
           "team": "team:payments",
           "role": "role:developer"
         }
-      ]
+      ],
+      "tags": []
     },
     {
       "pseudonym": "p-7d2e58",
@@ -70,6 +87,10 @@
           "team": "team:security-office",
           "role": "role:ciso"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:incident-response"
       ]
     },
     {
@@ -82,6 +103,9 @@
           "team": "team:mobile",
           "role": "role:developer"
         }
+      ],
+      "tags": [
+        "company:amazon"
       ]
     },
     {
@@ -94,7 +118,8 @@
           "team": "team:identity",
           "role": "role:security-champion"
         }
-      ]
+      ],
+      "tags": []
     }
   ],
   "truncated": false

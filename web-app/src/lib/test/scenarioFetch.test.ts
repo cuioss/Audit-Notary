@@ -1056,10 +1056,83 @@ describe('scenarioFetch', () => {
       }
     });
 
-    it('answers the data file of the base workshop as written, without reading q or team', async () => {
-      const expected = bodyOf({ body_file: 'directory-persons.json' });
-      expect(await persons('workshop', '?q=zzz&team=nope')).toEqual(expected);
-      expect((expected as { persons: unknown[] }).persons).toHaveLength(5);
+    // The tag filter over the tagged persons of the base workshop; the cases are the ones of the mock's
+    // DirectoryPersonsHandlerTest, so the twin and the mock answer the same.
+    const tagged = async (query: string) =>
+      (await persons('workshop', query)).persons.map((person) => person.name);
+
+    it('answers the five persons of the base workshop, each with the tags of its row', async () => {
+      const all = (await persons('workshop', '')) as {
+        persons: { name: string; tags?: string[] }[];
+        truncated: boolean;
+      };
+      expect(all.truncated).toBe(false);
+      expect(all.persons.map((person) => person.name)).toEqual([
+        'Alex Example',
+        'Jordan Weber',
+        'Lea Brandt',
+        'Mira Haas',
+        'Sam Okafor',
+      ]);
+      expect(all.persons[0].tags).toEqual(['company:gip', 'skill:threat-modelling']);
+    });
+
+    it('keeps by tagAll, tagAny and tagNone alone, each given once or repeated', async () => {
+      expect(await tagged('?tagAll=company%3Agip')).toEqual([
+        'Alex Example',
+        'Jordan Weber',
+        'Lea Brandt',
+      ]);
+      expect(await tagged('?tagAll=company%3Agip&tagAll=skill%3Asecure-coding')).toEqual([
+        'Jordan Weber',
+      ]);
+      expect(await tagged('?tagAny=skill%3Athreat-modelling')).toEqual(['Alex Example']);
+      expect(await tagged('?tagAny=skill%3Athreat-modelling&tagAny=company%3Agoogle')).toEqual([
+        'Alex Example',
+        'Mira Haas',
+      ]);
+      expect(await tagged('?tagNone=company%3Agip')).toEqual(['Mira Haas', 'Sam Okafor']);
+      expect(await tagged('?tagNone=company%3Agip&tagNone=company%3Agoogle')).toEqual([
+        'Sam Okafor',
+      ]);
+    });
+
+    it('narrows by tagAll, tagAny, tagNone, q and team together', async () => {
+      expect(
+        await tagged(
+          '?tagAll=company%3Agip&tagAny=skill%3Athreat-modelling&tagAny=skill%3Aincident-response&tagNone=skill%3Asecure-coding',
+        ),
+      ).toEqual(['Alex Example', 'Lea Brandt']);
+      expect(
+        await tagged('?tagAll=company%3Agip&team=payments&tagNone=skill%3Asecure-coding'),
+      ).toEqual(['Alex Example']);
+      expect(await tagged('?q=lea&tagAll=company%3Agip')).toEqual(['Lea Brandt']);
+    });
+
+    it('counts an empty or blank tag value as absent, and accepts a retired tag', async () => {
+      const everybody = await tagged('');
+      expect(everybody).toHaveLength(5);
+      expect(await tagged('?tagAll=&tagAny=&tagNone=')).toEqual(everybody);
+      expect(await tagged('?tagAll=%20&tagAny')).toEqual(everybody);
+      expect(await tagged('?tagAll=&tagAll=skill%3Asecure-coding')).toEqual(['Jordan Weber']);
+      expect(await tagged('?tagAll=skill%3Atrainee')).toEqual(['Lea Brandt']);
+    });
+
+    it('refuses an unknown tag and a tag of a catalog that does not apply to persons with REFERENCE_NOT_FOUND at the pointer of the value', async () => {
+      for (const [query, pointer] of [
+        ['?tagAll=company%3Anope', '/tagAll/0'],
+        ['?tagAny=company%3Agip&tagAny=team%3Apayments', '/tagAny/1'],
+        ['?tagNone=&tagNone=service%3Apayment-api', '/tagNone/1'],
+        ['?tagAll=company%3Agip&tagNone=nope', '/tagNone/0'],
+      ]) {
+        const answer = await scenarioFetch('workshop').fetch(`/api/v1/directory/persons${query}`);
+        expect(answer.status, query).toBe(422);
+        const body = (await answer.json()) as Record<string, unknown>;
+        expect(body, query).toEqual({
+          outcome: 'VALIDATION',
+          errors: [{ pointer, code: 'REFERENCE_NOT_FOUND' }],
+        });
+      }
     });
   });
 });

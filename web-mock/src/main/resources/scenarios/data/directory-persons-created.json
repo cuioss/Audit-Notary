@@ -11,6 +11,10 @@
           "team": "team:payments",
           "role": "role:developer"
         }
+      ],
+      "tags": [
+        "company:gip",
+        "skill:secure-coding"
       ]
     },
     {
@@ -23,7 +27,8 @@
           "team": "team:mobile",
           "role": "role:developer"
         }
-      ]
+      ],
+      "tags": []
     }
   ]
 }
