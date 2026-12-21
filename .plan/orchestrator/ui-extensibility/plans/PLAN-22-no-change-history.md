@@ -108,15 +108,24 @@ is asked of the owner at this plan's outline and never decided in the spec.
 ## Claim Labels
 
 - OBSERVED: `doc/` holds 60 AsciiDoc files and the repository 7 module `README.adoc` files besides the root `README.md` —
-  read at `cf0f4575`.
+  read at `cf0f4575`. Re-grounded 2026-12-21 at `b2c73c84` (cleanup): `doc/` holds 60 and the repository 5 module
+  `README.adoc` files (`audit-notary`, `integration-tests`, `web-app`, `web-e2e`, `web-mock`).
+  - verdict: contradicted | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: yes | evidence: At b2c73c84 doc/ holds 60 AsciiDoc files (as stated) but the repository holds 5 module README.adoc files besides the root README.md (audit-notary, integration-tests, web-app, web-e2e, web-mock), not 7; the spec's outline recounts, so the counts are corrected in place
 - OBSERVED: `git grep -E 'PLAN-[0-9]+'` finds 64 lines in 15 of them (`rest-api.adoc` 16, `configurable-content.adoc` 13,
   ADR-0007 10, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); a decision letter `(decision|decided) ([a-z])`
   36 lines in 8 (`configurable-content.adoc` 12, ADR-0008 12, `choices-and-catalogs.adoc` 4, ADR-0009 4) — read at `cf0f4575`.
-  Some of the plan ids are the library's or Token Sheriff's and not this epic's: each is judged.
+  Some of the plan ids are the library's or Token Sheriff's and not this epic's: each is judged. Re-grounded 2026-12-21
+  at `b2c73c84` (cleanup): the plan-id pattern finds 54 lines in 13 files (`rest-api.adoc` 17, ADR-0007 10,
+  `configurable-content.adoc` 5, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); the decision-letter
+  count was not re-measured, the outline counts it again.
+  - verdict: contradicted | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: yes | evidence: git grep -E 'PLAN-[0-9]+' over *.adoc and README.md at b2c73c84 finds 54 lines in 13 files (rest-api.adoc 17, ADR-0007 10, configurable-content.adoc 5, authentication-and-identity.adoc 5, ADR-0008 5, ADR-0004 4), not 64 in 15; the decision-letter count was not re-measured (the pattern of the spec is not restated)
 - OBSERVED: a date of the form `YYYY-MM-DD` appears on 471 lines in 38 files; most are not history (sample data, citations,
-  the status line of an ADR), so the count is the population to judge, not the work — read at `cf0f4575`.
+  the status line of an ADR), so the count is the population to judge, not the work — read at `cf0f4575`. Re-grounded
+  2026-12-21 at `b2c73c84` (cleanup): 482 lines in 39 files of `*.adoc` and `README.md`.
+  - verdict: contradicted | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: yes | evidence: A YYYY-MM-DD date appears on 482 lines in 39 files of *.adoc and README.md at b2c73c84, not 471 in 38; the count is the population to judge, not the work
 - HYPOTHESIS: the other plans of the epic add more of the same to the pages they write (PLAN-16, PLAN-19, PLAN-06, PLAN-07,
   PLAN-08, PLAN-17, PLAN-21); the sweep is therefore sequenced after all of them and counts again at its outline.
+  - verdict: unverifiable | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: A forecast about plans not yet landed; PLAN-06 has landed and changed the same pages (category-*.adoc, rest-api.adoc, directory.adoc), and the sweep recounts at its outline
 
 ## Expected Surface
 

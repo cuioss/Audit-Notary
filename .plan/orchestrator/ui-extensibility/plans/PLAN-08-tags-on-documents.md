@@ -94,20 +94,23 @@ called a version).
   `release.check.freeze`, `release.done.intro`, `release.done.body`, `documents.release.intro`,
   `documents.release.done.intro`, `documents.release.check.tag`, `reports.risk.lede`, `reports.risk.asof*`
   (`messages_en.properties` lines 123 to 1097 at `9a4ceb5`).
-  - verdict: corroborated | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: All message keys exist in messages_en.properties (sheet.tag:167 to reports.risk.asof*:1146-1155); the cited range drifted [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
-- OBSERVED: `DocumentListColumn.svelte` filters by state (`WORKFLOW_STATES`) and title in a `Disclosure` (read by the
-  decompose leaf at `9a4ceb5`); no list shows tags.
-  - verdict: corroborated | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: DocumentListColumn.svelte:43 STATES = WORKFLOW_STATES, Disclosure :143, filters :150,53,64,155; no tags in the document views [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
+  - verdict: corroborated | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: all ten key groups still exist in messages_en.properties (sheet.tag, release.record.since, release.check.freeze, release.done.intro, release.done.body, documents.release.intro, documents.release.done.intro, documents.release.check.tag, reports.risk.lede, reports.risk.asof* x10); line numbers drifted
+- OBSERVED: `DocumentListColumn.svelte` filters by state and title in a `Disclosure` (read by the decompose leaf at
+  `9a4ceb5`); no list shows tags. Re-grounded 2026-12-21 at `b2c73c84` (cleanup, after PLAN-06): the state options are no
+  longer the constant `WORKFLOW_STATES` (removed by PLAN-06) but the states the server serves for the category's
+  document types (`servedStates`, `choices/served.svelte`; `DocumentListColumn.svelte:14-15,49-53`); the `Disclosure`
+  with the filters is at `:158`; no list shows tags.
+  - verdict: contradicted | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: yes | evidence: PLAN-06 landed (#187-#189): DocumentListColumn.svelte no longer reads WORKFLOW_STATES; it filters by the states the server serves for the category's document types (servedStates, choices/served.svelte, DocumentListColumn.svelte:14-15,49-53) in a Disclosure at :158; the title filter and no tags remain; the spec's wording is corrected in place
 - OBSERVED: libraries-iteration-2 PLAN-20 adds the `gdr-tag` format, one library index entry with tags and
   `find(DocumentQuery)` (`git-document-repository` `.plan/orchestrator/libraries-iteration-2/plans/PLAN-20-document-search-and-labels.md`
   at `7a24435`); not landed on 2026-12-08.
-  - verdict: unverifiable | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Concerns a plan in the git-document-repository ledger; gdr-tag occurs in no code or mock [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
+  - verdict: corroborated | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: library PLAN-20 spec read at git-document-repository 9639744: gdr-tag format at :24 of PLAN-20-document-search-and-labels.md; its row is staged, so not landed
 - HYPOTHESIS: the threat-model and incident lists are `views/threats/ServiceColumn.svelte` / `ThreatModelsView.svelte`
   and `views/incidents/YearColumn.svelte` — confirm at outline (verify-at-outline).
-  - verdict: corroborated | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/threats/ServiceColumn.svelte, ThreatModelsView.svelte and views/incidents/YearColumn.svelte exist [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
+  - verdict: corroborated | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: views/threats/ServiceColumn.svelte, ThreatModelsView.svelte and views/incidents/YearColumn.svelte exist at b2c73c84
 - Verify-first clause: the plan re-grounds against PLAN-02's concept, PLAN-04's `Combobox`, PLAN-05's catalogs and
   PLAN-06's references before scoping, and records the state of libraries-iteration-2 PLAN-20.
-  - verdict: unverifiable | checked_at: c3741ff0 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; PLAN-06 is not merged (WORKFLOW_STATES and THREAT_TREATMENTS still exist at types.ts:490,1256) [re-grounded c3741ff0 by ui-extensibility/cleanup: the cited paths are unchanged in 6f8cc87..c3741ff0 (git diff of them is empty; types.ts changes only at :1673, messages_en.properties only at :1503); verdict stands]
+  - verdict: unverifiable | checked_at: b2c73c84e36b0b5732f7d614823e350213b94f41 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: An instruction to the plan; its premises are now merged: PLAN-06 landed as #187-#189 (b2c73c84), the four constants are gone; the library PLAN-20 is staged and unlanded
 
 ## Expected Surface
 

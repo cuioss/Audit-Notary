@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-06",
+  "slug": "choices-from-catalogs",
+  "workstream": "WS-02",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "plan-06-choices-from-catalogs",
+  "pr": "189",
+  "landing": "landings/PLAN-06.md",
+  "seq": 6
+}
