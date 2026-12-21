@@ -60,8 +60,10 @@ whose two live regions `LiveRegions` draws from the root layout), the page templ
 |The form kit (AUN-WEB-4): `SchemaForm` and its fields (`DateTimeField`, `TableField` with the `DataTable` and its `RowEditor`,
 `CatalogPicker`, which offers each entry with its icon, colour and description, `PersonPicker`, which finds a person by
 name, initials, team or tag, both on the `Combobox`, `AsciiDocField`,
-`DocumentRefField`), the choice of the component (`schema.ts`), the
-browser validation without a validator library (`validate.ts`), the allow-list of the preview (`sanitize.ts`, drawn by
+`DocumentRefField`, and `TagField`, the tag field of a `gdr-tag` property, also on the `Combobox`), the choice of the
+component (`schema.ts`), the browser validation without a validator library (`validate.ts`), the catalogue keys of a
+refusal (`fieldErrors.ts`: at a tag field `form.tag.error.<code>` where the catalogue has it, `form.error.<code>`
+otherwise), the allow-list of the preview (`sanitize.ts`, drawn by
 `RenderedHtml` and `SafeNodes`) and the reading services (`services.ts`). Its tests read the `workshop` and `read-only`
 profiles of `web-mock`
 
@@ -79,7 +81,11 @@ no list of catalogs: `catalogs/catalogs.ts` keeps the store of the declared cata
 session from `GET /api/v1/catalogs` by `loadDeclaredCatalogs`, and `isCatalog` and `refAddress` answer from that store
 only, so a list that is not read, or could not be read, names no catalog and links no reference. The same file reads a
 display descriptor: the name in the user's language (`entryName`, `catalogTitle`), the colour token of a colour name
-(`colourToken`) and the icon of the set (`iconName`)
+(`colourToken`) and the icon of the set (`iconName`). `catalogs/tags.ts` takes the tag catalogs from that same store: the
+declared catalogs whose tag block names what is tagged (`documents` or `persons`), read with their entries by
+`loadTagCatalogs`, the tags a field offers (not retired) and a filter offers (retired ones included), the order of the
+chips of a row, and the tag filter of a list (`tagsMatch` in the browser, `tagFilterErrors` for the refusals the server
+places at `/tagAll/<n>`, `/tagAny/<n>` and `/tagNone/<n>`); it holds no list of tag catalogs of its own
 
 |`src/lib/views/`, `src/routes/`
 |The views and the router; one catch-all route stub (`src/routes/[...path]`) renders `AppRouter`. The views are grouped by
@@ -137,16 +143,21 @@ or a threat
 |Documents (generic categories)
 |The list of a category, `DocumentSheet`, `NewDocumentSheet`, `ConflictPanel`, `TransitionBar`, `RevisionPicker`, the release
 (`ReleaseFlow`, `DocumentReleaseView`, `DiffRecord`, `DiffValue`); the same pieces serve the ISMS and the incident
-releases on their own addresses
+releases on their own addresses. The tags on documents (PROVISIONAL, served by the mock): the rows of the list of a
+category carry their tags as chips (`TagChips`) and the filters hold the tag filter (`TagFilter`). The list filters in
+the browser while it is complete; while the server cut it at its limit, `DocumentsView` reads it again with the filter,
+and a refused tag stands at its field. The lists of the ISMS documents and risks (the documents read again with the filter
+by `isms/lists.svelte.ts` while they are cut), of the threat models of a service and of the incidents of a year carry the
+same chips and filter
 
 |`views/catalogs/`, `views/directory/`
 |Catalogs
 |The declared catalogs and their entries as a `TriagePage` (a read-only catalog reads and links the configuration that
 tailors it, a tag catalog says what it tags), the import of Backstage files, the persons and their erasure, the own entry.
 The tags on persons (PROVISIONAL, served by the mock): a tag field per tag catalog that applies to persons
-(`TagsEditor`) in the own entry and in the entry of prefilled persons, the tags as chips (`CatalogLabel`) in the persons
-table and its tag filter *all of*, *any of*, *none of* (`TagFilter`); the order of the chips and the words of the
-filter's outcome are in `directory/directory.ts`
+(`TagsEditor`) in the own entry and in the entry of prefilled persons, the tags as chips (`TagChips`) in the persons
+table and its tag filter *all of*, *any of*, *none of* (`TagFilter`); the words of the filter's outcome are in
+`directory/directory.ts`
 
 |`views/categories/`
 |Documents, the definitions of the categories
@@ -223,6 +234,15 @@ fields and the tag filter are built on it
 reading of a catalog reference: the icon of the set, the name in the user's language, the colour as a swatch beside the
 name (never alone, never as the colour of the text), the description as a `Tooltip` and the mark *retired*. A colour outside
 the set is drawn grey and an unknown icon is left out; with `marks` (the Catalogs lens) the label says so
+
+|`TagChips` and `TagFilter`
+|The tags of a row and the tag filter of a list, one pair for the persons and the documents (AUN-WEB-12). `TagChips` draws
+each tag with `CatalogLabel` in the order of the declared catalogs and their entries, a retired one with its mark, a
+reference the catalogs do not list as the reference (or by its id, for the persons); never the monospace `Chip`.
+`TagFilter` is three `Combobox` fields, *all of*, *any of* and *none of*, combined with "and", each holding several tags of
+every catalog it is given, grouped by catalog, retired ones offered and marked. It asks nothing itself: its holder filters
+the rows or asks the server, and hands the refusals back by field. The count of a filter is said by `filterAnnouncer`
+(`shell/filterAnnouncer.ts`) once the filter has rested, and only after the answer when the list is read again for it
 
 |`Tooltip`
 |The explanation of what the screen hides (AUN-WEB-10): opens on hover and on keyboard focus (a focus that matches
