@@ -1974,6 +1974,38 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
+        @DisplayName("lets Sam Firstuser create, change and retire a company and a skill: the tag catalogs answer their writes as in catalog-admin")
+        void shouldWriteTheTagCatalogs() {
+            Map<String, List<String>> writes = Map.of(TAGGED, List.of("microsoft", "google", "amazon"),
+                    SKILL, List.of("forensics", "secure-coding", "incident-response"));
+            try (var client = start("empty")) {
+                for (var write : writes.entrySet()) {
+                    String catalog = write.getKey();
+                    var create = client.change("POST", CATALOG + catalog, "{}");
+                    var save = client.change("PUT", CATALOG + catalog + "/" + write.getValue().get(1), "{}");
+                    var retire = client.change("POST", CATALOG + catalog + "/" + write.getValue().get(2) + "/retirement", null);
+                    assertAll(catalog,
+                            () -> assertEquals(201, create.statusCode()),
+                            () -> assertEquals("CREATED", json(create).path("outcome").asText()),
+                            () -> assertEquals(catalog, json(create).path("catalog").asText()),
+                            () -> assertEquals(write.getValue().get(0), json(create).path("id").asText()),
+                            () -> assertEquals("/catalogs/" + catalog + "/" + write.getValue().get(0),
+                                    json(create).path("address").asText()),
+                            () -> assertEquals(200, save.statusCode()),
+                            () -> assertEquals("SAVED", json(save).path("outcome").asText()),
+                            () -> assertEquals(write.getValue().get(1), json(save).path("id").asText()),
+                            () -> assertEquals(200, retire.statusCode()),
+                            () -> assertEquals("RETIRED", json(retire).path("outcome").asText()),
+                            () -> assertEquals(write.getValue().get(2), json(retire).path("id").asText()));
+                }
+                assertAll(
+                        () -> assertEquals(409, client.change("PUT", CATALOG + SKILL + "/trainee", "{}").statusCode()),
+                        () -> assertEquals(404, client.change("PUT", CATALOG + TAGGED + "/no-such", "{}").statusCode()),
+                        () -> assertEquals("ready", stateOf(client)));
+            }
+        }
+
+        @Test
         @DisplayName("reads the own entry of Sam Firstuser, saves and confirms it")
         void shouldReadTheOwnEntry() {
             try (var client = start("empty")) {

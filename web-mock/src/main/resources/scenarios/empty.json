@@ -471,6 +471,66 @@
         "action": "administer-catalogs"
       }
     },
+    "POST /api/v1/catalogs/company": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "company",
+        "id": "microsoft",
+        "address": "/catalogs/company/microsoft",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/company/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/company/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/skill": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "skill",
+        "id": "forensics",
+        "address": "/catalogs/skill/forensics",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "PUT /api/v1/catalogs/skill/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/skill/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
     "POST /api/v1/catalogs/import/backstage/preview": {
       "status": 200,
       "body_file": "catalog-import-preview.json",

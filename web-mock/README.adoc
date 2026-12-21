@@ -1142,8 +1142,8 @@ dependency of `reporting` and does not count. `payment-api`, `customer-portal`, 
 it answers `403 FORBIDDEN`. In `catalog-admin` and `empty`:
 
 * `POST /api/v1/catalogs/<catalog>` answers `201 CREATED` with a fixed id: `notification-gateway` (`service`), `platform`
-(`team`), `auditor` (`role`), `mobile-apps` (`system`), `audit-firm` (`external`), and in `catalog-admin` also `microsoft`
-(`company`) and `health` (`data-class`); the address is
+(`team`), `auditor` (`role`), `mobile-apps` (`system`), `audit-firm` (`external`), `microsoft` (`company`), `forensics`
+(`skill`), and in `catalog-admin` also `health` (`data-class`); the address is
 `/catalogs/<catalog>/<id>`. *Limit of the fixed ids:* only `notification-gateway` is in the data (and, in `catalog-admin`,
 read after the create); a read of the others is `404`, and a second create answers `201` again unless a state says otherwise.
 
