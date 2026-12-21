@@ -50,13 +50,12 @@ export const EVALUATION_ADDRESS = '/threat-models';
 
 /**
  * The JSON Pointers, into the schema of the file of the model ({@link modelSchemaOf}), of the fields whose values are
- * an `enum`: the status of a threat, its STRIDE categories, the status of a countermeasure and the type of a component.
+ * an `enum`: the status of a threat, its STRIDE categories and the status of a countermeasure.
  */
 export const THREAT_STATUS_POINTER = '/properties/threats/items/properties/attributes/properties/status';
 export const THREAT_CATEGORY_POINTER = '/properties/threats/items/properties/categories/items';
 export const MITIGATION_STATUS_POINTER =
   '/properties/mitigations/items/properties/attributes/properties/status';
-export const COMPONENT_TYPE_POINTER = '/properties/components/items/properties/type';
 
 /**
  * The keys of the served labels (`GET /api/v1/labels/threat-models`) of the same fields, `<document type>.<path>`.
@@ -64,7 +63,6 @@ export const COMPONENT_TYPE_POINTER = '/properties/components/items/properties/t
 export const THREAT_STATUS_LABELS = 'threat-model.model.threats.attributes.status';
 export const THREAT_CATEGORY_LABELS = 'threat-model.model.threats.categories';
 export const MITIGATION_STATUS_LABELS = 'threat-model.model.mitigations.attributes.status';
-export const COMPONENT_TYPE_LABELS = 'threat-model.model.components.type';
 
 /**
  * @param modelSchema the schema of the file of the model ({@link modelSchemaOf}), or nothing while it is not read

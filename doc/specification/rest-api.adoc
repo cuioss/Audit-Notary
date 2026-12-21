@@ -8133,9 +8133,11 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   `protection-needs` among the fields of the file; a stored copy of a working incident would drift from the catalog
   (AUN-DIR-5). The read carries the maximum per dimension over the effective needs of the affected services and, per
   dimension, the first service that decides it. The release writes the derived values and the titles of the affected services
-  into the release commit (`protection.yaml`), and a released incident and its revisions read them from there: otherwise a
-  later change of a protection need in the catalog would make a fresh generation differ from the committed `report.adoc`,
-  which the CI check of AUN-IR-1 forbids. The alternative is to pin the revision of the catalog in the release.
+  into the release commit (`protection.yaml`), and the names of the catalog entries the report shows (the roles, the
+  external parties and the entries of the module catalogs) into the same commit; a released incident and its
+  revisions read them from there: otherwise a later change of a protection need, or the rename of an entry, in the catalog
+  would make a fresh generation differ from the committed `report.adoc`, which the CI check of AUN-IR-1 forbids. The
+  alternative is to pin the revision of the catalog in the release.
 
 . *The notifications are named members of the part `notifications`,* the names of AUN-IR-2 (`supervisory-authority`,
   `nis2-early-warning`, …), each `{sent-at, recipient, channel, reference}`, plus `data-subjects` (GDPR Art. 34, no deadline in

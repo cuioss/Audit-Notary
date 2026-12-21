@@ -301,7 +301,8 @@ test.describe('the dashboard', () => {
     );
     expect(await figuresOf(page.getByTestId('reports-samm'))).toEqual(SUMMARY.samm);
     expect(await figuresOf(page.getByTestId('reports-threats'))).toEqual(SUMMARY.threatModels);
-    expect(await figuresOf(page.getByTestId('reports-risks'))).toEqual(SUMMARY.risks);
+    // The ratings, their order and their words are the ones the ISMS serves: they are read after the summary.
+    await expect.poll(() => figuresOf(page.getByTestId('reports-risks'))).toEqual(SUMMARY.risks);
     await expect(page.getByTestId('reports-risks')).toContainText('Last release Nov 12, 2026');
     // A figure that needs the person is told in its colour and in its term: overdue and due soon, never a plain one.
     const threats = page.getByTestId('reports-threats');
@@ -378,7 +379,7 @@ test.describe('the dashboard', () => {
     await expect(page.getByTestId('reports-risks')).toBeVisible();
     await expect(page.getByTestId('reports-threats')).toHaveCount(0);
     await expect(page.getByTestId('reports-open-threats')).toHaveCount(0);
-    expect(await figuresOf(page.getByTestId('reports-risks'))).toEqual(SUMMARY.risks);
+    await expect.poll(() => figuresOf(page.getByTestId('reports-risks'))).toEqual(SUMMARY.risks);
   });
 
   test('a person who may read no register is told so, in words', async ({ page, request }) => {
@@ -446,7 +447,9 @@ test.describe('the dashboard', () => {
       await useScenario(request, profile);
       await loginToReports(page, REPORTS_ADDRESS, 'reports-view');
       expect(await figuresOf(page.getByTestId('reports-samm')), profile).toEqual(SUMMARY.samm);
-      expect(await figuresOf(page.getByTestId('reports-risks')), profile).toEqual(SUMMARY.risks);
+      await expect
+        .poll(() => figuresOf(page.getByTestId('reports-risks')), { message: profile })
+        .toEqual(SUMMARY.risks);
     }
   });
 
@@ -1114,8 +1117,9 @@ test.describe('the threat evaluation', () => {
       const row = page.getByTestId(`threat-row-${model.service}-${model.model}`);
       await expect(row.locator('th a')).toHaveText(model.name);
       await expect(row.locator('th')).toContainText(`Model ${model.model}`);
+      // The protection need is a word the directory serves: it is read after the table.
+      await expect(row.locator('td').first(), model.service).toHaveText(model.need);
       const cells = await row.locator('td').allTextContents();
-      expect(cells[0].trim(), model.service).toBe(model.need);
       expect(
         cells.slice(3).map((cell) => cell.trim()),
         model.service,

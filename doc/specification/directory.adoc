@@ -144,16 +144,34 @@ placement; the mock answers the catalog requests from the fixture data of its ca
 |Field |Required |Semantics
 
 |`system` |no |`system:<id>`, the product above
-|`lifecycle` |yes |`planned`, `active`, `deprecated`; a retired service has `retired: true` like every catalog entry
+|`lifecycle` |yes |`planned`, `active`, `deprecated`, an `enum` of the service schema; a retired service has
+`retired: true` like every catalog entry
 |`owner.team`, `owner.role` |yes |references into the team and role catalogs
 |`repositories` |no |list of repository URLs
 |`dependsOn` |no |`service:` or `external:` references
-|`protection-needs` |yes |`confidentiality`, `integrity`, `availability`: `normal`, `high`, `very-high`
+|`protection-needs` |yes |`confidentiality`, `integrity`, `availability`, each an `enum` of the service schema:
+`normal`, `high`, `very-high`
 |`data-classes` |no |list of references into the organisation catalog of data classes (`data-class:<id>`); a data class
 is a choice, so no free text (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags])
 |===
 
 `dependsOn` keeps the spelling of Backstage, from which it is taken; the other fields are written in kebab-case.
+
+The lifecycle and the levels of the protection needs are the application's own sets, the same in every installation:
+the review interval of a threat model (xref:category-threat-models.adoc#AUN-TM-3[AUN-TM-3]) and the classification of
+an incident turn on the levels, and the Backstage import maps foreign lifecycle values onto `lifecycle`
+(<<AUN-DIR-6>>). Their ids stay `enum`s of the service schema; their display descriptors are structure in the
+configuration (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]),
+per field (`service.lifecycle`, `service.protection-needs.confidentiality`, `service.protection-needs.integrity`,
+`service.protection-needs.availability`). The three dimensions are fields of the schema, not a choice.
+
+An entry of the catalog of external parties (`external:`) has the fields `id`, `name`, `description` and `kind`. Its
+`kind` is a reference into the organisation catalog of the types of an external party, `external-party-type:<id>`
+(`x-catalog: external-party-type`), not an `enum`: an organisation extends the set, and neither the logic nor a method
+fixes it (the owner, 2026-12-14,
+xref:../concepts/choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the
+Owner]). The catalog `external-party-type` is maintained with *administer catalogs* in the Catalogs lens, like every
+organisation catalog (<<AUN-DIR-4>>).
 
 [#AUN-DIR-6]
 == AUN-DIR-6: Import from Backstage

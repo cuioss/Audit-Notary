@@ -266,7 +266,6 @@
             choices={subjectChoices}
             value={kind}
             onchange={(next) => {
-              if (!subjectChoices.some((choice) => choice.value === next)) return;
               kind = next as SubjectKind;
               reference = undefined;
             }}

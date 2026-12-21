@@ -58,6 +58,12 @@ test.describe('find the documents (UC-DOC-1)', () => {
     await useScenario(request, 'workshop');
     await login(page, LENS);
     const list = page.getByTestId('document-list');
+    // The state filter offers the workflow states the mock serves for the document type, in their order.
+    await expect(page.getByTestId('filter-state').locator('option:not([value=""])')).toHaveText([
+      'Draft',
+      'In review',
+      'Released',
+    ]);
     await page.getByTestId('filter-state').selectOption('in-review');
     await expect(list.getByRole('link')).toHaveCount(2);
     await expect(list).toContainText('Supplier security questionnaire');

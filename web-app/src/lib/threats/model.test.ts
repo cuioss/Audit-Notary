@@ -12,8 +12,6 @@ import { bodyOf } from '../test/scenarioFetch';
 import {
   addMonths,
   categorySlug,
-  COMPONENT_TYPE_LABELS,
-  COMPONENT_TYPE_POINTER,
   componentNames,
   daysBetween,
   describeList,
@@ -300,11 +298,6 @@ describe('the schema of the parts', () => {
       'Elevation of Privilege',
     ]);
     expect(enumValues(MODEL_SCHEMA, MITIGATION_STATUS_POINTER)).toEqual(['planned', 'implemented']);
-    expect(enumValues(MODEL_SCHEMA, COMPONENT_TYPE_POINTER)).toEqual([
-      'external-entity',
-      'process',
-      'data-store',
-    ]);
     expect(threatStatusesOf(null)).toEqual([]);
     expect(threatStatusesOf({ type: 'object' })).toEqual([]);
   });
@@ -314,7 +307,6 @@ describe('the schema of the parts', () => {
       [THREAT_STATUS_POINTER, THREAT_STATUS_LABELS],
       [THREAT_CATEGORY_POINTER, THREAT_CATEGORY_LABELS],
       [MITIGATION_STATUS_POINTER, MITIGATION_STATUS_LABELS],
-      [COMPONENT_TYPE_POINTER, COMPONENT_TYPE_LABELS],
     ];
     for (const [pointer, key] of pairs) {
       const values = enumValues(MODEL_SCHEMA, pointer);

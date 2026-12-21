@@ -87,6 +87,17 @@ function writes(sent) {
   return changes(sent).filter((act) => act !== 'POST /api/v1/render/asciidoc');
 }
 
+/**
+ * Picks the recipient of a notice: an entry of the catalog `external`, chosen by its name. The field holds the reference
+ * to the entry, `external:<id>`.
+ *
+ * @param notice the field of the notice
+ * @param name the name of the entry
+ */
+async function pickRecipient(notice, name) {
+  await notice.getByLabel('Recipient').selectOption({ label: name });
+}
+
 /** @returns the status of every stage of a row of the list of a year, in the order shown */
 async function rowStatuses(page, incident) {
   return page
@@ -806,7 +817,9 @@ test.describe('the notices sent (UC-IR-2)', () => {
     await expect(clockRow(page, 'gdpr-art33')).toHaveAttribute('data-status', 'OPEN');
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-    await authority.getByLabel('Recipient').fill('State data protection authority');
+    // The recipient and the channel are entries of the catalogs `external` and `notification-channel`,
+    // picked by their names.
+    await pickRecipient(authority, 'State data protection authority');
     await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
     await authority.getByLabel('Reference').fill('2026-1126-02');
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
@@ -818,13 +831,14 @@ test.describe('the notices sent (UC-IR-2)', () => {
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'saved');
     const saves = sentTo(await acts(request), savePath(PHISHING), 'POST');
     expect(saves).toHaveLength(1);
-    // The whole entry goes as one change of the part, with the time as the instant the person typed in their zone.
+    // The whole entry goes as one change of the part, with the time as the instant the person typed in their zone and the
+    // recipient and the channel as references into their catalogs.
     expect(Object.keys(saves[0].body.parts)).toEqual(['notifications']);
     expect(saves[0].body.parts.notifications.fields).toEqual({
       '/supervisory-authority': {
         'sent-at': '2026-11-26T09:45:00Z',
-        recipient: 'State data protection authority',
-        channel: 'reporting-portal',
+        recipient: 'external:state-data-protection-authority',
+        channel: 'notification-channel:reporting-portal',
         reference: '2026-1126-02',
       },
     });
@@ -1589,7 +1603,8 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     expect(saves[0].body.parts.data.fields).toEqual({
       '/title': 'Suspicious logins from an unknown network, second wave',
     });
-    expect(saves[1].body.parts.triage.fields).toEqual({ '/severity': 'high' });
+    // The severity is an entry of the catalog `incident-severity`: the part holds the reference.
+    expect(saves[1].body.parts.triage.fields).toEqual({ '/severity': 'incident-severity:high' });
   });
 
   test('a change that another person made to the same field is decided per field, with both versions told', async ({
@@ -1600,7 +1615,7 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await loginToSheet(page, CARD_DATA, 'notifications');
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-    await authority.getByLabel('Recipient').fill('State data protection authority');
+    await pickRecipient(authority, 'State data protection authority');
     await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'conflict');
@@ -1628,7 +1643,7 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await expect(page.getByTestId('save-everyone')).not.toHaveAttribute('aria-disabled', 'true');
     await expect(
       field(page.getByTestId('stage-form'), '/supervisory-authority').getByLabel('Recipient'),
-    ).toHaveValue('State data protection authority');
+    ).toHaveValue('external:state-data-protection-authority');
   });
 
   test('taking the other version puts it in the form', async ({ page, request }) => {
@@ -1636,7 +1651,7 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await loginToSheet(page, CARD_DATA, 'notifications');
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-    await authority.getByLabel('Recipient').fill('State data protection authority');
+    await pickRecipient(authority, 'State data protection authority');
     await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
     await page.getByTestId('save-everyone').click();
     await page.getByTestId('take-other-/supervisory-authority').click();
@@ -1672,14 +1687,16 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await loginToSheet(page, CARD_DATA, 'notifications');
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-    await authority.getByLabel('Recipient').fill('State data protection authority');
+    await pickRecipient(authority, 'State data protection authority');
     await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
     await expect(
       field(page.getByTestId('stage-form'), '/supervisory-authority/sent-at'),
     ).toContainText('format');
-    await expect(authority.getByLabel('Recipient')).toHaveValue('State data protection authority');
+    await expect(authority.getByLabel('Recipient')).toHaveValue(
+      'external:state-data-protection-authority',
+    );
     await expectNoSeriousViolations(page, 'incident: invalid');
   });
 

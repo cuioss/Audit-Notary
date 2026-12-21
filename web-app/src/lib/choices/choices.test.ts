@@ -10,7 +10,6 @@ import type {
 import { bodyOf } from '../test/scenarioFetch';
 import {
   catalogLabel,
-  catalogOptions,
   descriptorOf,
   descriptorOptions,
   enumOptions,
@@ -190,7 +189,7 @@ describe('the options of an enum', () => {
   });
 });
 
-describe('the options of a catalog', () => {
+describe('the name of a catalog entry', () => {
   const entries: CatalogEntry[] = [
     { id: 'containment', name: { en: 'Containment', de: 'Eindämmung' } },
     { id: 'legacy', name: { en: 'Legacy action', de: 'Alte Maßnahme' }, retired: true },
@@ -199,46 +198,22 @@ describe('the options of a catalog', () => {
     { id: 'blank', name: '  ' },
   ];
 
-  it('offers the entries in the declared order, in the user language, and no retired entry', () => {
-    expect(catalogOptions(entries, 'en')).toEqual([
-      { value: 'containment', label: 'Containment' },
-      { value: 'recovery', label: 'Recovery' },
-      { value: 'other', label: 'Sonstiges' },
-      { value: 'blank', label: 'blank' },
-    ]);
-    expect(catalogOptions(entries, 'de')[0]).toEqual({ value: 'containment', label: 'Eindämmung' });
-    expect(catalogOptions(entries, 'en', null).map((option) => option.value)).not.toContain(
-      'legacy',
-    );
-  });
-
-  it('still shows the retired entry the value holds, in its place', () => {
-    expect(catalogOptions(entries, 'en', 'legacy').map((option) => option.value)).toEqual([
-      'containment',
-      'legacy',
-      'recovery',
-      'other',
-      'blank',
-    ]);
-    expect(catalogOptions(entries, 'de', 'legacy')[1].label).toBe('Alte Maßnahme');
-  });
-
   it('names an entry, a retired one as any other, and an unknown id by itself', () => {
     expect(catalogLabel('legacy', entries, 'en')).toBe('Legacy action');
     expect(catalogLabel('containment', entries, 'de')).toBe('Eindämmung');
     expect(catalogLabel('other', entries, 'en')).toBe('Sonstiges');
     expect(catalogLabel('gone', entries, 'en')).toBe('gone');
+    expect(catalogLabel('blank', entries, 'en')).toBe('blank');
   });
 
-  it('reads the served entries of a module catalog', () => {
+  it('names the entries of a served module catalog', () => {
     const served = bodyOf({ body_file: 'catalogs-response-action.json' }) as {
       entries: CatalogEntry[];
     };
-    const options = catalogOptions(served.entries, 'en');
-    expect(options.length).toBeGreaterThan(0);
-    expect(options.map((option) => option.value)).toEqual(
-      served.entries.filter((entry) => entry.retired !== true).map((entry) => entry.id),
-    );
+    expect(served.entries.length).toBeGreaterThan(0);
+    for (const entry of served.entries) {
+      expect(catalogLabel(entry.id, served.entries, 'en')).not.toBe('');
+    }
   });
 });
 

@@ -2076,7 +2076,10 @@ const INCIDENT_STATES = [
     async (page) => {
       const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
       await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-      await authority.getByLabel('Recipient').fill('State data protection authority');
+      // The recipient is an entry of the catalog `external`, picked by its name.
+      await authority.getByLabel('Recipient').selectOption({
+        label: 'State data protection authority',
+      });
       await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
       await page.getByTestId('save-everyone').click();
     },
@@ -2103,7 +2106,10 @@ const INCIDENT_STATES = [
     async (page) => {
       const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
       await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-      await authority.getByLabel('Recipient').fill('State data protection authority');
+      // The recipient is an entry of the catalog `external`, picked by its name.
+      await authority.getByLabel('Recipient').selectOption({
+        label: 'State data protection authority',
+      });
       await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
       await page.getByTestId('save-everyone').click();
       await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');

@@ -196,6 +196,32 @@ export const REGISTER_PATH = '/api/v1/isms/register';
 /** The path of the draft of a risk from an origin at the mock. */
 export const DRAFT_PATH = '/api/v1/isms/risks/draft';
 
+/** The path of the words the mock serves for the values the module ISMS keeps (rating, treatment). */
+export const LABELS_PATH = '/api/v1/labels/isms';
+
+/** The path of the workflow states the mock serves for the document types of the category ISMS. */
+export const STATES_PATH = '/api/v1/categories/isms/states';
+
+/**
+ * The English words of the ratings of a risk, in the declared order: the rating filter offers them. They are the served
+ * labels of the `enum` of the schema of a risk; `isms-risks.spec.js` compares them with what the mock serves.
+ */
+export const RATING_WORDS = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
+
+/** The English words of the treatments of a risk, in the declared order: the treatment filter offers them. */
+export const TREATMENT_WORDS = {
+  mitigate: 'Mitigate',
+  accept: 'Accept',
+  transfer: 'Transfer',
+  avoid: 'Avoid',
+};
+
+/**
+ * The English words of the workflow states of a risk, in the order of its workflow: the state filter offers them. They are
+ * the states the mock serves for the document type `risk`.
+ */
+export const STATE_WORDS = { draft: 'Draft', 'in-review': 'In review', released: 'Released' };
+
 /** Signs in and waits for the register. */
 export async function loginToRegister(page) {
   await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
@@ -277,11 +303,11 @@ export async function fillNewRisk(page, title = 'Backups are kept on the product
   await page
     .locator('[data-pointer="/rating"]')
     .getByRole('combobox')
-    .selectOption({ label: 'High' });
+    .selectOption({ label: RATING_WORDS.high });
   await page
     .locator('[data-pointer="/treatment"]')
     .getByRole('combobox')
-    .selectOption({ label: 'Mitigate' });
+    .selectOption({ label: TREATMENT_WORDS.mitigate });
   await page
     .locator('[data-pointer="/owner"]')
     .getByRole('combobox')

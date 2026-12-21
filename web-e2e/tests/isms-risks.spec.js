@@ -15,12 +15,17 @@ import {
   GAP_SM,
   GAP_ST,
   IN_REVIEW,
+  LABELS_PATH,
   OVERDUE,
+  RATING_WORDS,
   REGISTER_PATH,
   RISKS,
   riskById,
+  STATES_PATH,
+  STATE_WORDS,
   THREAT_T02,
   THREAT_T07,
+  TREATMENT_WORDS,
   fillNewRisk,
   followAddRisk,
   listedRisks,
@@ -59,6 +64,44 @@ import { patchRead } from './helpers/samm.js';
 function notices(page) {
   return page.getByTestId('release-view').getByTestId('notice');
 }
+
+test.describe('the fixtures of this spec', () => {
+  test('the words the filters are picked by are the labels and the states the mock serves', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToRegister(page);
+    const read = async (path) => {
+      const answer = await page.request.get(path);
+      expect(answer.status(), path).toBe(200);
+      return answer.json();
+    };
+    // The ratings and the treatments: the labels of the `enum`s of a risk, in their declared order.
+    const labels = (await read(LABELS_PATH)).labels;
+    for (const [key, words] of [
+      ['risk.rating', RATING_WORDS],
+      ['risk.treatment', TREATMENT_WORDS],
+    ]) {
+      expect(
+        labels[key].map((label) => [label.id, label.name.en]),
+        key,
+      ).toEqual(Object.entries(words));
+    }
+    // The states: the workflow states of the document type `risk`, in the order of its workflow.
+    const risk = (await read(STATES_PATH)).kinds.find((kind) => kind.id === 'risk');
+    expect(risk.states.map((state) => [state.id, state.name.en])).toEqual(
+      Object.entries(STATE_WORDS),
+    );
+    // What a row says of a risk is a word of the filters.
+    for (const entry of RISKS) {
+      expect(Object.values(RATING_WORDS), entry.id).toContain(entry.rating);
+      if (entry.treatment) {
+        expect(Object.values(TREATMENT_WORDS), entry.id).toContain(entry.treatment);
+      }
+    }
+  });
+});
 
 test.describe('the list of the risk register (UC-ISMS-2)', () => {
   test('lists the eight risks by number, each with its rating, its state in words and its review date', async ({
@@ -175,19 +218,20 @@ test.describe('the list of the risk register (UC-ISMS-2)', () => {
     await useScenario(request, 'workshop');
     await loginToRegister(page);
     await expect(page.getByTestId('risk-filters')).toBeVisible();
-    await page.getByTestId('filter-rating').selectOption({ label: 'High' });
+    // The filters offer the served words: the ratings and treatments of the schema, the states of a risk.
+    await page.getByTestId('filter-rating').selectOption({ label: RATING_WORDS.high });
     expect(await listedRisks(page)).toEqual(['R-004', 'R-012', 'R-018', 'R-042']);
     await expect(page.getByTestId('risks-column')).toContainText('4 of 8 risks');
-    await page.getByTestId('filter-treatment').selectOption({ label: 'Mitigate' });
+    await page.getByTestId('filter-treatment').selectOption({ label: TREATMENT_WORDS.mitigate });
     expect(await listedRisks(page)).toEqual(['R-004', 'R-012', 'R-018']);
-    await page.getByTestId('filter-state').selectOption({ label: 'In review' });
+    await page.getByTestId('filter-state').selectOption({ label: STATE_WORDS['in-review'] });
     expect(await listedRisks(page)).toEqual(['R-018']);
     await expect(page.getByTestId('risks-column')).toContainText('1 of 8 risks');
     await page.getByTestId('filter-rating').selectOption({ label: 'All' });
     await page.getByTestId('filter-treatment').selectOption({ label: 'All' });
-    await page.getByTestId('filter-state').selectOption({ label: 'Released' });
+    await page.getByTestId('filter-state').selectOption({ label: STATE_WORDS.released });
     expect(await listedRisks(page)).toEqual(['R-004', 'R-007', 'R-009', 'R-012', 'R-015', 'R-021']);
-    await page.getByTestId('filter-state').selectOption({ label: 'Draft' });
+    await page.getByTestId('filter-state').selectOption({ label: STATE_WORDS.draft });
     expect(await listedRisks(page)).toEqual(['R-042']);
     await expectNoSeriousViolations(page, 'risk register filtered');
   });
@@ -195,8 +239,8 @@ test.describe('the list of the risk register (UC-ISMS-2)', () => {
   test('filters that match nothing say so, and one act clears them', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToRegister(page);
-    await page.getByTestId('filter-rating').selectOption({ label: 'Low' });
-    await page.getByTestId('filter-treatment').selectOption({ label: 'Mitigate' });
+    await page.getByTestId('filter-rating').selectOption({ label: RATING_WORDS.low });
+    await page.getByTestId('filter-treatment').selectOption({ label: TREATMENT_WORDS.mitigate });
     await expect(page.getByTestId('register-none-match')).toContainText('No risk matches');
     await expect(page.getByTestId('register-none-match')).toContainText(
       'Change the filters to see more.',

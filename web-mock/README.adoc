@@ -300,7 +300,7 @@ the plan, because UC-ACC-6 needs it); `preview-hostile` makes the renderer answe
 (_Fixture Categories_) and the document lifecycle of the test category (_Document Lifecycle_) for the repository
 `test-notes` (rights `read`, `edit` and `approve`): ten notes in every state, their revisions, the search, create, draft,
 save, submit and release, and three more items in the Due list (a review, a review with a release request, a
-release request). The eight declared catalogs, their schemas and entries and the person directory are readable; the user does not
+release request). The twelve declared catalogs, their schemas and entries and the person directory are readable; the user does not
 hold `administer-catalogs`, so every catalog and directory write answers `403 FORBIDDEN`; the own entry is read and saved
 (_Directory and Catalogs_). `confirmation-due`: the session says `directoryConfirmationDue: true` and the own entry is
 older than the interval, confirming it or saving it moves to `confirmation-done`; `entry-invalid` refuses saving the own
@@ -339,7 +339,7 @@ the requests decides)
 |The right `read` only (also on `test-notes`), with the SAMM data and the form kit requests of `workshop` (the two
 preview states included) and the reads of the document lifecycle (list, notes, revisions, diffs, search; the search index
 holds the SAMM assessments too); the writes of the own entry (`PUT /api/v1/directory/me`, `POST …/confirmation`) answer
-`FORBIDDEN`, and so does every write on `test-notes` (draft, save, submit, release, create). It reads the eight declared catalogs
+`FORBIDDEN`, and so does every write on `test-notes` (draft, save, submit, release, create). It reads the twelve declared catalogs
 and the person directory as `workshop` does (_Directory and Catalogs_); every catalog and directory write answers
 `403 FORBIDDEN` (`requires`, no right `administer-catalogs`). It reads the pinned models and the four trends of the SAMM
 lens; creating a scope, creating an assessment and saving the targets answer `403 FORBIDDEN` (`requires`, no right `edit`
@@ -790,11 +790,14 @@ revisions, the category lists of the states `category-*` and the search index wi
 of the schemas and the samples of the unit tests)
 
 |`catalogs-declared.json`
-|The answer of `GET /api/v1/catalogs`: the eight declared catalogs in their order, each with its descriptor
-(_Directory and Catalogs_)
+|The answer of `GET /api/v1/catalogs`: the twelve declared catalogs in their order, each with its descriptor, `readOnly`,
+`source` and `tailoredIn`: the library's `team` and `role`, the organisation catalogs `service`, `system`, `external`,
+`external-party-type`, `company` and `data-class`, and the four module catalogs of the incident reports
+(`incident-severity`, `response-action`, `notification-channel`, `root-cause-category`), which are read-only there and
+name `incident-reports` in `tailoredIn` (_Directory and Catalogs_)
 
 |`catalogs-<catalog>.json`, `catalogs-service-created.json`, `catalogs-service-retired.json`
-|The entry lists of the eight catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
+|The entry lists of the twelve catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
 per entry `name` in English and German, `description`, `color`, `icon`, `retired`) (_Directory and Catalogs_) and the two
 lists of the states `service-created` and `service-retired`; the list of `service` holds the eight entries of the table
 without `notification-gateway`; in the list of `team`, `legacy-billing` carries `parent` `team:payments`
@@ -806,7 +809,20 @@ teams with `parent` and 138 persons with `initials`) and the team list of that s
 
 |`catalog-schema-<catalog>.json`, `catalog-<catalog>-entries.json`, `catalog-<catalog>-empty.json`
 |The schema, the entries (the data file of the handler `catalog-entry`, with `value`, `effective` and `history`) and the
-empty data file (`empty`) of each catalog
+empty data file (`empty`) of each catalog; the schema of `external` declares `kind` as a reference into
+`external-party-type` (`x-catalog`)
+
+|`module-<module>.json`, `labels-directory.json`
+|The answers of `GET /api/v1/labels/{element}`: per module (`samm`, `threat-models`,
+`incident-reports`, `isms`, each behind the right `read` on its repository) the module file with its `labels`, the
+display descriptors of the values its schemas fix as `enum` (for example `risk.rating`), and for `directory` the labels
+of the service schema's `lifecycle` and of its three protection-need dimensions; another element answers
+`404 NOT_FOUND`
+
+|`categories-<category>-states.json`
+|The answers of `GET /api/v1/categories/{category}/states`: per document type the workflow states in the order of its
+workflow, each with its descriptor, for `threat-models`, `incident-reports`, `isms`, `test-note`, `meeting-minutes`,
+`form-sections` and `form-validation`; `unknown-category` answers `404 NOT_FOUND`
 
 |`catalog-service-customer-portal-retired.json`, `catalog-service-payment-api-changed.json`
 |The entry reads of the states `service-retired` and `catalog-changed-elsewhere`
@@ -872,7 +888,7 @@ as one-column tables, a `$ref`, plain data) and `form-validation` (kind `validat
 `categories-<category>-schema.json`. `unknown-category` answers `404 NOT_FOUND`; any other category `404 MOCK_NO_ROUTE`
 
 |`GET /api/v1/catalogs/<catalog>`
-|`catalogs-<catalog>.json` for each of the eight declared catalogs (_Directory and Catalogs_): `ledger`, `legacy-billing`,
+|`catalogs-<catalog>.json` for each of the twelve declared catalogs (_Directory and Catalogs_): `ledger`, `legacy-billing`,
 `release-manager`, `legacy-erp` and `old-sms-gateway` are `"retired": true`
 
 |`GET /api/v1/directory/persons`
@@ -1025,19 +1041,29 @@ The requests of UC-ACC-4, UC-ACC-5 and UC-CAT-1 to UC-CAT-5 (`doc/specification/
 Requests_; everything PROVISIONAL unless the register says otherwise).
 
 *The declared catalogs.* `GET /api/v1/catalogs` answers `catalogs-declared.json` in `workshop`, `read-only`,
-`catalog-admin`, `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release`: eight catalogs in their
-declared order, `team`, `role`, `service`, `system`, `external`, `company`, `data-class` and `notification-channel`, each
-with its descriptor (name and description in English and German, icon, colour). `company` is a tag catalog
-(`appliesTo` persons, one tag each); `notification-channel` is read-only, its source is the category `incident-reports`
-and it is tailored in the configuration of `incident-reports` (`tailoredIn`). The web app holds no list of its own, so a
-profile without this route names no catalog.
+`catalog-admin`, `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release`: twelve catalogs in their
+declared order, `team`, `role`, `service`, `system`, `external`, `external-party-type`, `company`, `data-class`,
+`incident-severity`, `response-action`, `notification-channel` and `root-cause-category`, each with its descriptor (name
+and description in English and German, icon, colour). `company` is a tag catalog (`appliesTo` persons, one tag each).
+`external-party-type` is the organisation catalog of the kinds of an external party (`supplier`, `provider`, `other`),
+which the field `kind` of an entry of `external` references. The four module catalogs of the incident reports are
+read-only: their source is the category `incident-reports` and they are tailored in its configuration (`tailoredIn`), so
+in `catalog-admin` a create, a save or a retirement of one of their entries answers `409 READ_ONLY` naming
+`incident-reports`, while `external-party-type` is written like the other organisation catalogs. The web app holds no
+list of its own, so a profile without this route names no catalog.
+
+*The labels and the states.* `GET /api/v1/labels/{element}` answers the labels of a module or of the directory, the
+display descriptors of the values a schema fixes as `enum` (`module-<module>.json`, `labels-directory.json`);
+`GET /api/v1/categories/{category}/states` answers the workflow states of a document type
+(`categories-<category>-states.json`). The web app takes the label of such a value and the choices of a state filter
+from these answers, not from its message catalogue (_Data Files_).
 
 In `first-login` the list is answered only after the registration: `GET /api/v1/catalogs` is not among the requests the
 engine answers during the first login (`FIRST_LOGIN_ALLOWED` in `MockEngine`), so before it the gate answers
 `403 FIRST_LOGIN_REQUIRED`. The welcome form does not need the list; it reads `GET /api/v1/catalogs/team` and
 `GET /api/v1/catalogs/role` directly, which the gate lets through.
 
-*The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all eight: the lists, the schemas
+*The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all twelve: the lists, the schemas
 and the entry reads, the person directory and the own entry. The lists are the same set in the three profiles. Every list
 is in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and per entry `name` in English and German,
 `description`, `color`, `icon`, `retired`). `empty` serves the five catalogs of the directory only, inline and in the shape
