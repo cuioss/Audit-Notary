@@ -17,7 +17,20 @@
  *   away (the sections of the configuration form). A row that folds is listed twice, as it stands and with everything
  *   revealed, so that the passes look at the folded page and at the page with every part shown.
  */
+import { openCatalogPicker } from './catalogs.js';
 import { openAllSections } from './configuration.js';
+import { chooseTag } from './directory.js';
+import { field } from './documents.js';
+
+/** Narrows the persons table to the persons of company:gip; the tag is named alike in both languages. */
+async function filterByGip(page) {
+  await chooseTag(page, 'persons-filter-all', 'GIP');
+}
+
+/** Opens the list of the catalog picker of the owner team, with its options and their descriptors. */
+async function openOwnerTeamPicker(page) {
+  await openCatalogPicker(field(page, '/owner/team'));
+}
 
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
 const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
@@ -312,6 +325,15 @@ export const SHELL_VIEWS = [
     'catalogs-view',
   ],
   [
+    'catalogs.entry with the catalog picker of the owner team open',
+    'catalogs.entry',
+    'catalog-admin',
+    '/catalogs/service/payment-api',
+    'catalogs-view',
+    'entry-sheet',
+    openOwnerTeamPicker,
+  ],
+  [
     'catalogs.entry of a team',
     'catalogs.entry',
     'workshop',
@@ -343,6 +365,23 @@ export const SHELL_VIEWS = [
   ],
   ['catalogs.import', 'catalogs.import', 'catalog-admin', '/directory/import', 'import-view'],
   ['catalogs.persons', 'catalogs.persons', 'catalog-admin', '/directory/persons', 'persons-view'],
+  [
+    'catalogs.persons with tags and the filter',
+    'catalogs.persons',
+    'workshop',
+    '/directory/persons',
+    'persons-view',
+    'persons-filter',
+  ],
+  [
+    'catalogs.persons filtered by a tag',
+    'catalogs.persons',
+    'workshop',
+    '/directory/persons',
+    'persons-view',
+    'persons-filter',
+    filterByGip,
+  ],
 
   ['reports', 'reports', 'workshop', '/reports', 'reports-view'],
   ['reports without registers', 'reports', 'empty', '/reports', 'reports-view'],
@@ -391,6 +430,14 @@ export const SHELL_VIEWS = [
 
   ['settings', 'settings', 'workshop', '/settings', 'settings-view'],
   ['settings.profile', 'settings.profile', 'workshop', '/settings/profile', 'profile-view'],
+  [
+    'settings.profile with its tags',
+    'settings.profile',
+    'workshop',
+    '/settings/profile',
+    'profile-view',
+    'profile-tags',
+  ],
   [
     'settings.configuration',
     'settings.configuration',

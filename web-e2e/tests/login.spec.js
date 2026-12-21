@@ -15,7 +15,7 @@ test('a deep link without session returns to the same address after the login', 
   await page.goto('/samm/payments/2026-q4');
   await expect(page).toHaveURL('/samm/payments/2026-q4');
   await expect(
-    page.getByRole('link', { name: 'Your profile, signed in as Alex Example' }),
+    page.getByRole('link', { name: 'Your entry, signed in as Alex Example' }),
   ).toBeVisible();
   await expect(page.getByTestId('assessment-sheet')).toBeVisible();
 });

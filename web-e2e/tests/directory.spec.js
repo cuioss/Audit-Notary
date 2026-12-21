@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
-import { sentTo, useLanguage } from './helpers/documents.js';
+import { NOTES, field, noteAddress, sentTo, useLanguage } from './helpers/documents.js';
 import {
   CANDIDATES,
   CONFIRM_PATH,
@@ -19,11 +19,14 @@ import {
   PSEUDONYM,
   READ_PERSONS,
   WELCOME_ADDRESS,
+  chooseTag,
   fillPerson,
+  heldTag,
   loginToDirectory,
   pasteDescriptor,
+  removeTag,
 } from './helpers/directory.js';
-import { login } from './helpers/login.js';
+import { login, loginLocal } from './helpers/login.js';
 import { acts, clearActs, useScenario } from './helpers/mock.js';
 
 /**
@@ -1019,6 +1022,8 @@ test.describe('the own entry (UC-ACC-5)', () => {
         { team: 'team:payments', role: 'role:security-champion' },
         { team: 'team:identity', role: 'role:developer' },
       ],
+      // The tags stand on the page, so they are sent as they are: the whole list, unchanged.
+      tags: ['company:gip', 'skill:threat-modelling'],
     });
     // What was saved is the new state: nothing to save, and no write for the confirmation.
     await expect(page.getByTestId('profile-save')).toBeDisabled();
@@ -1114,6 +1119,175 @@ test.describe('the own entry (UC-ACC-5)', () => {
     await page.getByTestId('nav-catalogs').click();
     await expect(page).toHaveURL(/\/catalogs/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+test.describe('tags on persons', () => {
+  /** The refusals of a tag the server names at `/tags/<n>`, with the sentence the field says. */
+  const TAG_REFUSALS = [
+    ['REFERENCE_NOT_FOUND', /This reference leads nowhere/],
+    ['TAG_NOT_APPLICABLE', /This tag cannot be set on a person\. Remove it\./],
+    ['MAX_ITEMS', /A person holds fewer tags of this catalog\. Remove one\./],
+    ['TAG_RETIRED', /This tag is retired and cannot be newly set\. Remove it\./],
+  ];
+
+  test('a user sets and removes own tags, and the save sends the whole list', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToDirectory(page, PROFILE_ADDRESS, 'profile-view');
+    await clearActs(request);
+    await expect(heldTag(page, 'profile-tags-company', 'GIP')).toBeVisible();
+    await expect(heldTag(page, 'profile-tags-skill', 'Threat modelling')).toBeVisible();
+    // A catalog that tags documents only has no field here.
+    await expect(page.getByTestId('profile-tags-data-class')).toHaveCount(0);
+    await removeTag(page, 'profile-tags-skill', 'Threat modelling');
+    await expect(page.getByTestId('profile-save')).toBeEnabled();
+    await chooseTag(page, 'profile-tags-skill', 'Secure coding');
+    await chooseTag(page, 'profile-tags-skill', 'Incident response');
+    await page.getByTestId('profile-save').click();
+    await expect(page.getByTestId('profile-done')).toContainText('Saved.');
+    const sent = sentTo(await acts(request), ME_PATH, 'PUT');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body.tags).toEqual([
+      'company:gip',
+      'skill:secure-coding',
+      'skill:incident-response',
+    ]);
+    // The saved tags are the new state: nothing is left to save.
+    await expect(page.getByTestId('profile-save')).toBeDisabled();
+    await expectNoSeriousViolations(page, 'profile with tags');
+  });
+
+  test('each refusal of a tag is shown at the field of its catalog, and the chosen tags stay', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToDirectory(page, PROFILE_ADDRESS, 'profile-view');
+    let code = '';
+    await page.route(`**${ME_PATH}`, (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({
+            status: 422,
+            json: { outcome: 'VALIDATION', errors: [{ pointer: '/tags/1', code }] },
+          })
+        : route.fallback(),
+    );
+    // Sent as [company:gip, skill:secure-coding]: the pointer /tags/1 names the skill.
+    await removeTag(page, 'profile-tags-skill', 'Threat modelling');
+    await chooseTag(page, 'profile-tags-skill', 'Secure coding');
+    const skill = page.getByTestId('profile-tags-skill');
+    for (const [refusal, text] of TAG_REFUSALS) {
+      code = refusal;
+      await page.getByTestId('profile-save').click();
+      await expect(skill, refusal).toHaveAccessibleDescription(text);
+      await expect(skill).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('profile-tags-company')).not.toHaveAttribute('aria-invalid');
+      await expect(heldTag(page, 'profile-tags-skill', 'Secure coding')).toBeVisible();
+    }
+    await expectNoSeriousViolations(page, 'profile tag refused');
+  });
+
+  test('an administrator tags a prefilled person, and the tags are sent with the person', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'catalog-admin');
+    await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
+    await clearActs(request);
+    await fillPerson(page, 0, { name: 'Nadia Kovac' });
+    await chooseTag(page, 'person-row-0-tags-company', 'GIP');
+    await chooseTag(page, 'person-row-0-tags-skill', 'Secure coding');
+    await page.getByTestId('persons-submit').click();
+    // The mock answers with a canned two-person body, so the text counts the mock's answer, not what was sent.
+    await expect(page.getByTestId('persons-done')).toHaveText('2 persons were added.');
+    const sent = sentTo(await acts(request), PERSONS_PATH, 'POST');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toEqual({
+      persons: [
+        {
+          name: 'Nadia Kovac',
+          memberships: [{ team: 'team:payments', role: 'role:developer' }],
+          tags: ['company:gip', 'skill:secure-coding'],
+        },
+      ],
+    });
+  });
+
+  test('the table shows the tags as labels, and the filter keeps every person of company:gip', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
+    const rows = page.getByTestId('persons-table').locator('tbody tr');
+    await expect(page.getByTestId('person-p-4c1a9e-tags')).toContainText('GIP');
+    await expect(page.getByTestId('person-p-4c1a9e-tags')).toContainText('Threat modelling');
+    await expect(page.getByTestId('person-p-7d52e8-tags')).toContainText('Google');
+    const asked = page.waitForRequest((sent) =>
+      sent.url().includes(`${PERSONS_PATH}?tagAll=company%3Agip`),
+    );
+    await chooseTag(page, 'persons-filter-all', 'GIP');
+    await asked;
+    await expect(rows).toHaveText([/Alex Example/, /Jordan Weber/, /Lea Brandt/]);
+    await expectNoSeriousViolations(page, 'persons filtered by a tag');
+    // "Has none of" the same tag leaves the others.
+    await removeTag(page, 'persons-filter-all', 'GIP');
+    await chooseTag(page, 'persons-filter-none', 'GIP');
+    await expect(rows).toHaveText([/Mira Haas/, /Sam Okafor/]);
+    await removeTag(page, 'persons-filter-none', 'GIP');
+    await expect(rows).toHaveCount(READ_PERSONS.length);
+  });
+
+  test('the person picker narrows by a tag to the persons who carry it', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, noteAddress(NOTES.N3));
+    await expect(page.getByTestId('document-sheet')).toBeVisible();
+    const owner = field(page, '/owner');
+    const input = owner.getByRole('combobox');
+    await input.focus();
+    await input.press('Alt+ArrowDown');
+    const list = owner.getByRole('listbox');
+    const companies = list.getByRole('group', { name: 'Find by Companies' });
+    await expect(companies).toBeVisible();
+    // A retired tag is not offered to narrow by.
+    await expect(list.getByRole('option', { name: /^Trainee/ })).toHaveCount(0);
+    await companies.getByRole('option', { name: /^GIP/ }).click();
+    await expect(owner.getByRole('button', { name: 'Remove the filter GIP' })).toBeVisible();
+    for (const name of ['Alex Example', 'Jordan Weber', 'Lea Brandt']) {
+      await expect(list.getByRole('option', { name }).first()).toBeVisible();
+    }
+    for (const name of ['Mira Haas', 'Sam Okafor']) {
+      await expect(list.getByRole('option', { name })).toHaveCount(0);
+    }
+  });
+
+  test('after an erasure no tag of the person is shown', async ({ page, request }) => {
+    await useScenario(request, 'catalog-admin');
+    await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
+    await expect(page.getByTestId('person-p-2b7f10-tags')).toContainText('Secure coding');
+    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId('erase-confirm').click();
+    await expect(page.getByTestId('persons-done')).toHaveText('Jordan Weber is erased.');
+    await expect(page.getByTestId('person-p-2b7f10-tags')).toHaveCount(0);
+    // The read of the former person carries neither a name nor a tag.
+    await useScenario(request, 'catalog-admin#person-erased');
+    const former = await (await page.request.get(`${PERSONS_PATH}/p-2b7f10`)).json();
+    expect(former.name).toBeNull();
+    expect(former.tags ?? []).toEqual([]);
+  });
+
+  test('the profile in local shows the entry, not an error', async ({ page, request }) => {
+    await useScenario(request, 'local');
+    await loginLocal(page, PROFILE_ADDRESS);
+    await expect(page.getByTestId('profile-view')).toBeVisible();
+    await expect(page.getByTestId('profile-name')).toHaveValue('Alex Example');
+    await expect(page.getByTestId('profile-view')).not.toContainText('Something went wrong');
   });
 });
 
