@@ -2761,3 +2761,32 @@ Settled 2026-12-15: the operator's chore pull request #174 (merge commit `b56308
 
 - **PLAN-06's branch is over the 100-file limit** (observed 2026-12-20 at PLAN-23's analysis, read-only: `git diff --stat main...feature/plan-06-choices-from-catalogs` reads 136 files changed, 6465 insertions, 805 deletions, 8 commits; the owner's rule of 2026-11-25 and the project memory allow at most 100 files per pull request, mock first, then UI, docs separate). PLAN-06 is running and its branch merges against `main` without a conflict; the count is the lane's to resolve (split or an owner-accepted exception) before the push. Reported to the operator, not acted on.
   - Settled 2026-12-21 at PLAN-06's analysis: the plan shipped as three stacked pull requests of 99, 39 and 22 files (#187 to #189), each inside the limit (#187 at it); the lane's outline cut by layer had put 116 files in the first one, and the operator corrected the split twice before the push (held lesson `plan-06-choices-from-catalogs-018`). Retired on that positive account.
+
+## Proposals for the configuration-format concepts (settled Watch, relocated 2026-12-21 from epic.md § Watches)
+
+- **Proposals for the configuration-format concepts: configuration files as contracts** (inbox
+  `data-contracts-ingestion-2026-12-14-001.md`, a `finding` from the orchestrator of the ingestion session
+  `data-contracts-ingestion-2026-12-14`, archived 2026-12-14; absorbed as `observed`; the message's own proposals and its
+  placement advice are leads, not instructions). Its source is a trade-press article on data contracts (Ole Bause, heise
+  Developer, 2026-12-11), cited and not read here, and a read-only analysis of this repository at `f1013f4`; a sibling message with
+  the library side went to `libraries-iteration-2`. **Re-read at `fa8acc5`:** the "built today" statements hold at the lines
+  it cites (unknown keys refused for `audit-notary.yaml`, `configuration.adoc:257-261`; no second approval, `:617`; the
+  configuration area holds exactly three entries, `:660-664`; the open point "Schema evolution", `09-categories.adoc:365-367`;
+  "confirmed, not blocked", `:378-381`; `severity` `error`/`warning` of the category codes, `rest-api.adoc:5704-5710`; no
+  `*.schema.json` file in the repository). **One of them is a defect and went into a plan** (decision (ak)): two pages define a
+  switched-off category differently (`configuration.adoc:129-136` keeps it in the list marked `off: true`;
+  `09-categories.adoc:403-405` says anything not listed is off), so PLAN-03 got deliverable 5 (5 deliverables). **The ten
+  proposals are not leftovers** (none is a major, a false claim or a cannot-fail test) and, under the `default` plan profile, none
+  becomes a deliverable without the operator's word; the message's remark that items fitting no staged plan "go to PLAN-20" is a
+  misreading of decision (ak), which covers defects only. Its proposals with the plan it names: C1 one configuration contract per file
+  kind, C2 the split schema against policy, C5 a version of the category definition recorded with each saved document (needs the
+  library), C8 a named owner per category and module, C9 the layout of the configuration area (all PLAN-03, deliverables 1 and 3);
+  C3 a severity per rule and C6 a time-boxed "confirmed, not blocked" and C7 drift monitors (PLAN-17, deliverables 1 and 3); C10 name
+  the limit of each presence check (PLAN-14, deliverable 3: PLAN-14 is running, so a mailbox finding only, not yet sent); C4
+  published schema files and CI validation of the configuration repository (the implementation plan of the configuration
+  format, not staged; "recommended or required" is the owner's). Nothing else in the message is checked here.
+  - [decided: handle-open 2026-12-14 at 70, 90% > 70 — the one defect is placed (PLAN-03 deliverable 5, spec re-read); the ten proposals stay with the operator, who may fold them while PLAN-03 is unlaunched]
+  - [decided: handle-open 2026-12-14, the operator worded a separate collection plan — C1 to C9 are placed in **PLAN-21** (staged, WS-10, 5 deliverables; follows PLAN-03 and PLAN-17), not in PLAN-03; C10 stays PLAN-14's mailbox finding, not yet sent. PLAN-03 launches as staged. See Decisions 2026-12-14 PLAN-21]
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — C10 is placed in **PLAN-21** deliverable 7 (PLAN-14 shipped, so no mailbox; see Decisions, "Proposal C10 ... placed in PLAN-21")]
+  - [update 2026-12-21: PLAN-21 landed (#190, `e4e25e6f`, landings/PLAN-21.md): C1 to C10 are all written into the pages as design (contract table, owner, severities, version of a category definition, schema publication and the CI recipe, the per-table Add row wording, the limit of the presence check, forced colours). Two gaps went to Open Defects (the place of the catalog declarations, the carrier of the warnings and the owner in the register); what stays the operator's is whether the proposals are "recommended or required" and the one-line fixes of the landing record]
+  - [decided: analyze 2026-12-21 — the trigger "armed until PLAN-21 lands" has fired and every proposal is placed; retired on that positive account, the two remaining gaps have their own Open Defects]
