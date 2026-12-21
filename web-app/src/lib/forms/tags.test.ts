@@ -242,9 +242,12 @@ describe('the refusals of a tag at the tag field', () => {
     for (const { code, pointer } of REFUSALS) {
       it(`shows ${code} at ${pointer} with its own text at the field, in ${lang}`, async () => {
         const words = mockMessages(lang);
-        const key = errorKeyOf(code);
-        // The code has a text of its own, not the general one.
+        // The text the tag field of a document words: its own key where it has one, else the general one of the code.
+        const own = `form.tag.error.${code.toLowerCase().replaceAll('_', '-')}`;
+        const key = Object.hasOwn(words, own) ? own : errorKeyOf(code);
         expect(Object.hasOwn(words, key)).toBe(true);
+        // Not the text the directory shows for a person.
+        if (Object.hasOwn(words, own)) expect(words[own]).not.toBe(words[errorKeyOf(code)]);
         await openNote(
           { tags: ['topic:paper-archive', 'topic:retention'] },
           { props: { errors: [{ pointer, code }] } },
@@ -264,8 +267,8 @@ describe('the refusals of a tag at the tag field', () => {
 
   it('words the refusals of a tag in German with the word Tag', () => {
     const de = mockMessages('de');
-    expect(de['form.error.tag-retired']).toMatch(/\bTag\b/);
-    expect(de['form.error.tag-not-applicable']).toMatch(/\bTags\b/);
+    expect(de['form.tag.error.tag-retired']).toMatch(/\bTag\b/);
+    expect(de['form.tag.error.tag-not-applicable']).toMatch(/\bTags\b/);
     expect(de['form.tag.retired']).toMatch(/\bTag\b/);
     expect(de['form.tag.nothing']).toMatch(/\bTag\b/);
   });
