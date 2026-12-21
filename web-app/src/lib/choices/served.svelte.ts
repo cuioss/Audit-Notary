@@ -2,8 +2,8 @@
  * What a view reads of the served options (AUN-WEB-4, Choices by Their Source): the labels of an element and the
  * workflow states of a category, read when the view is drawn and again when what they are read for changes.
  *
- * A read that fails leaves nothing: a value is then shown by its plain id (`valueLabel` of `choices.ts`) and a choice offers the
- * values the schema declares, so a missing label never hides a value or blocks an edit.
+ * A read that fails leaves nothing: a value is then shown by its plain id (`valueLabel` of `choices.ts`). A view that has no
+ * other source for the options of a choice says so where they would stand and offers `retry`, as every read of the app does.
  */
 import { apiClient } from '../api/client';
 import type { CategoryStates, LabelsAnswer } from '../api/types';
@@ -11,6 +11,10 @@ import type { CategoryStates, LabelsAnswer } from '../api/types';
 /** The answer of one served read; `current` is `null` while it is read, or when it could not be read. */
 export class Served<T> {
   current = $state.raw<T | null>(null);
+  /** Whether the last read failed; it is `false` again as soon as the read is made again. */
+  failed = $state(false);
+  /** Counts the requests to read again, so that `retry` runs the read of the effect once more. */
+  #attempt = $state(0);
 
   /**
    * Must be built while a component is initialised: the read runs in an effect of that component.
@@ -19,18 +23,27 @@ export class Served<T> {
    */
   constructor(read: () => Promise<T> | null) {
     $effect(() => {
+      void this.#attempt;
       let live = true;
       this.current = null;
+      this.failed = false;
       read()?.then(
         (answer) => {
           if (live) this.current = answer;
         },
-        () => {},
+        () => {
+          if (live) this.failed = true;
+        },
       );
       return () => {
         live = false;
       };
     });
+  }
+
+  /** Reads the answer again, after it failed. */
+  retry(): void {
+    this.#attempt += 1;
   }
 }
 

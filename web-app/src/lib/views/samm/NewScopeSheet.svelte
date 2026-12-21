@@ -251,31 +251,42 @@
       />
 
       <div class="subject">
-        <ChoiceGroup
-          legend={$t('samm.new.scope.subject')}
-          choices={subjectChoices}
-          value={kind}
-          onchange={(next) => {
-            if (!subjectChoices.some((choice) => choice.value === next)) return;
-            kind = next as SubjectKind;
-            reference = undefined;
-          }}
-          testId="new-scope-kind"
-        />
-        {#if kind !== 'organisation'}
-          {#key kind}
-            <CatalogPicker
-              label={valueLabel(kind, subjectLabels, $currentLocale)}
-              catalog={kind}
-              value={reference}
-              mark={$t('form.required')}
-              error={errorOf('subject')}
-              onchange={(next) => (reference = next)}
-              testId="new-scope-subject"
-            />
-          {/key}
-        {:else if errorOf('subject')}
-          <p class="error">{errorOf('subject')}</p>
+        {#if sammLabels.failed}
+          <!-- Without the served kinds there is nothing to offer, and none is written out here: the read is made again. -->
+          <Notice tone="danger" title={$t('samm.new.scope.subject-failed')} live>
+            {#snippet actions()}
+              <Button onclick={() => sammLabels.retry()} data-testid="new-scope-kind-retry">
+                {$t('common.retry')}
+              </Button>
+            {/snippet}
+          </Notice>
+        {:else}
+          <ChoiceGroup
+            legend={$t('samm.new.scope.subject')}
+            choices={subjectChoices}
+            value={kind}
+            onchange={(next) => {
+              if (!subjectChoices.some((choice) => choice.value === next)) return;
+              kind = next as SubjectKind;
+              reference = undefined;
+            }}
+            testId="new-scope-kind"
+          />
+          {#if kind !== 'organisation'}
+            {#key kind}
+              <CatalogPicker
+                label={valueLabel(kind, subjectLabels, $currentLocale)}
+                catalog={kind}
+                value={reference}
+                mark={$t('form.required')}
+                error={errorOf('subject')}
+                onchange={(next) => (reference = next)}
+                testId="new-scope-subject"
+              />
+            {/key}
+          {:else if errorOf('subject')}
+            <p class="error">{errorOf('subject')}</p>
+          {/if}
         {/if}
       </div>
 

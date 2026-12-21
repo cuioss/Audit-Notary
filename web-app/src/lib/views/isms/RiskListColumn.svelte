@@ -112,6 +112,12 @@
     descriptorOptions(statesOf(states.current, RISK_KIND), $currentLocale),
   );
 
+  /** The filters hold only *All* while a read of their options failed: the column says so and reads again. */
+  let optionsFailed = $derived(schemas.failed || labels.failed || states.failed);
+  function retryOptions() {
+    for (const read of [schemas, labels, states]) if (read.failed) read.retry();
+  }
+
   let filter = $state<RiskFilter>({ ...NO_FILTER });
   let shown = $derived(filterRisks(risks ?? [], filter));
   let filtered = $derived(isFiltered(filter));
@@ -208,6 +214,15 @@
     <Disclosure open={object && roomForFilters} testId="risk-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
+        {#if optionsFailed}
+          <Notice tone="attention" title={$t('isms.register.filter.failed')} live>
+            {#snippet actions()}
+              <Button onclick={retryOptions} data-testid="filter-options-retry">
+                {$t('common.retry')}
+              </Button>
+            {/snippet}
+          </Notice>
+        {/if}
         <Select
           label={$t('isms.register.filter.rating')}
           options={ratingOptions}

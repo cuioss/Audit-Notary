@@ -152,6 +152,19 @@ describe('NewScopeSheet', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Not stored yet.');
   });
 
+  it('says that the kinds of subject could not be read and offers them again after a retry', async () => {
+    const { models } = await useProfile('workshop');
+    vi.spyOn(apiClient, 'getLabels').mockRejectedValueOnce(new Error('network'));
+    render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
+    expect(await screen.findByText('The choice of who is assessed could not be read.')).toBeVisible();
+    expect(screen.queryByTestId('new-scope-kind')).toBeNull();
+    expect(screen.queryByTestId('new-scope-subject')).toBeNull();
+    await fireEvent.click(screen.getByTestId('new-scope-kind-retry'));
+    await chooseKind('organisation');
+    expect(screen.queryByTestId('new-scope-kind-retry')).toBeNull();
+    expect(screen.getByTestId('new-scope-kind-organisation')).toBeChecked();
+  });
+
   it('creates a scope for a team with its targets and moves to the address the server names', async () => {
     const { models, state } = await useProfile('workshop');
     const create = vi.spyOn(apiClient, 'createSammScope');

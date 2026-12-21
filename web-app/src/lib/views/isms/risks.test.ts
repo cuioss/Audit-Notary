@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
 import { idOf, riskAddress } from '../../isms/risks';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -284,6 +285,24 @@ describe('what the register may not show', () => {
     expect(within(screen.getByTestId('risk-list')).getAllByRole('link')).toHaveLength(8);
     await fireEvent.click(screen.getByTestId('register-retry'));
     expect(onretry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when the options of the filters could not be read and offers them again after a retry', async () => {
+    await useProfile('workshop');
+    const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
+      risks: RegisterRisk[];
+    };
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValueOnce(new Error('network'));
+    render(RiskListColumn, { risks, selected: null, canCreate: true });
+    expect(await screen.findByText('The choices of the filters could not be read.')).toBeInTheDocument();
+    expect(screen.getByTestId('filter-treatment').querySelector('option[value="avoid"]')).toBeNull();
+    await fireEvent.click(screen.getByTestId('filter-options-retry'));
+    await vi.waitFor(() =>
+      expect(
+        screen.getByTestId('filter-treatment').querySelector('option[value="avoid"]'),
+      ).not.toBeNull(),
+    );
+    expect(screen.queryByText('The choices of the filters could not be read.')).toBeNull();
   });
 
   it('shows the failure of a refresh above the empty answer when the register read before was empty', async () => {
