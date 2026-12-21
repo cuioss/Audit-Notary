@@ -28,6 +28,9 @@ import Link from './Link.svelte';
 import Notice from './Notice.svelte';
 import Select from './Select.svelte';
 import { activeBindings, setCharacterKeys } from './shortcuts';
+import TagChips from './TagChips.svelte';
+import TagFilter from './TagFilter.svelte';
+import type { TagCatalog, TagFilterState } from '../catalogs/tags';
 import Stepper from './Stepper.svelte';
 import TextField from './TextField.svelte';
 import Tooltip, { placeTooltip, TOOLTIP_EDGE } from './Tooltip.svelte';
@@ -2154,5 +2157,196 @@ describe('Disclosure as a section heading (design question 18)', () => {
     });
     expect(container.querySelector('details > summary')).toHaveTextContent('Plain');
     expect(screen.queryByRole('heading', { name: 'Plain' })).toBeNull();
+  });
+});
+
+/**
+ * The two tag catalogs of the documents as `loadTagCatalogs` hands them over, in declared order: the companies (one
+ * entry with a description) and the topics, whose declared order is not the order of their ids and of which one is
+ * retired.
+ */
+const TAG_CATALOGS: TagCatalog[] = [
+  {
+    catalog: {
+      id: 'company',
+      descriptor: { name: { en: 'Companies', de: 'Unternehmen' } },
+      readOnly: false,
+      source: 'application',
+      tailoredIn: null,
+      tag: { appliesTo: ['persons', 'documents'], cardinality: 'one' },
+    },
+    entries: [
+      {
+        id: 'gip',
+        name: 'GIP',
+        description: { en: 'The own company', de: 'Das eigene Unternehmen' },
+      },
+      { id: 'google', name: 'Google' },
+    ],
+  },
+  {
+    catalog: {
+      id: 'topic',
+      descriptor: { name: { en: 'Topics', de: 'Themen' } },
+      readOnly: false,
+      source: 'application',
+      tailoredIn: null,
+      tag: { appliesTo: ['documents'], cardinality: 'many' },
+    },
+    entries: [
+      { id: 'retention', name: { en: 'Retention', de: 'Aufbewahrung' } },
+      { id: 'key-management', name: { en: 'Key management', de: 'Schlüsselverwaltung' } },
+      {
+        id: 'paper-archive',
+        name: { en: 'Paper archive', de: 'Papierarchiv' },
+        description: { en: 'Records on paper', de: 'Akten auf Papier' },
+        retired: true,
+      },
+    ],
+  },
+];
+
+describe('TagChips (AUN-WEB-12)', () => {
+  /** @returns the names of the chips, in the order they stand */
+  const names = (): string[] =>
+    [...screen.getByRole('list', { name: 'Tags' }).querySelectorAll(':scope > li')].map(
+      (item) => item.querySelector('.label__text')?.textContent?.trim() ?? '',
+    );
+
+  it('draws each tag by the descriptor of its entry, in the order of the declared catalogs and their entries', () => {
+    render(TagChips, {
+      catalogs: TAG_CATALOGS,
+      tags: ['topic:key-management', 'company:gip', 'topic:retention'],
+      label: 'Tags',
+      testId: 'row',
+    });
+    expect(names()).toEqual(['GIP', 'Retention', 'Key management']);
+    // The description of the entry is the tooltip of its chip.
+    expect(screen.getByTestId('row-tag-company:gip-about')).toHaveTextContent('The own company');
+    // Never the monospace chip of an identifier.
+    expect(screen.getByRole('list', { name: 'Tags' }).querySelector('code')).toBeNull();
+  });
+
+  it('keeps the name of a retired tag and says that it is retired', () => {
+    render(TagChips, {
+      catalogs: TAG_CATALOGS,
+      tags: ['topic:paper-archive', 'topic:retention'],
+      label: 'Tags',
+      testId: 'row',
+    });
+    expect(names()).toEqual(['Retention', 'Paper archive']);
+    expect(screen.getByTestId('row-tag-topic:paper-archive')).toHaveTextContent('Retired');
+    expect(screen.getByTestId('row-tag-topic:retention')).not.toHaveTextContent('Retired');
+  });
+
+  it('shows a reference the catalogs do not list as the reference, after the others, or by its id where asked', () => {
+    const view = render(TagChips, {
+      catalogs: TAG_CATALOGS,
+      tags: ['company:vanished', 'topic:retention', 'other:thing'],
+      label: 'Tags',
+    });
+    expect(names()).toEqual(['Retention', 'company:vanished', 'other:thing']);
+    view.unmount();
+    render(TagChips, {
+      catalogs: TAG_CATALOGS,
+      tags: ['company:vanished', 'company:gip'],
+      label: 'Tags',
+      unresolved: 'id',
+    });
+    expect(names()).toEqual(['GIP', 'vanished']);
+  });
+
+  it('shows the words for no tag where given, and nothing without them', () => {
+    const view = render(TagChips, { catalogs: TAG_CATALOGS, tags: [], label: 'Tags', none: 'None' });
+    expect(screen.queryByRole('list', { name: 'Tags' })).toBeNull();
+    expect(screen.getByText('None')).toBeInTheDocument();
+    view.unmount();
+    const { container } = render(TagChips, { catalogs: TAG_CATALOGS, tags: [], label: 'Tags' });
+    // Svelte leaves only its anchor comment: no element and no text.
+    expect(container.children).toHaveLength(0);
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('TagFilter (AUN-WEB-12)', () => {
+  /**
+   * @param filter the filter to start with
+   * @param errors the refusals by field
+   * @returns the change handler the filter calls
+   */
+  function renderFilter(
+    filter: TagFilterState = { all: [], any: [], none: [] },
+    errors: Partial<Record<'all' | 'any' | 'none', string>> = {},
+  ) {
+    const onchange = vi.fn();
+    render(TagFilter, { catalogs: TAG_CATALOGS, filter, errors, onchange, testId: 'tags' });
+    return onchange;
+  }
+
+  it('offers three fields in a group, all of, any of and none of', () => {
+    renderFilter();
+    const group = screen.getByRole('group', { name: 'Filter by tags' });
+    expect(group).toBe(screen.getByTestId('tags'));
+    expect(screen.getByTestId('tags-all')).toHaveAccessibleName('Tagged with all of');
+    expect(screen.getByTestId('tags-any')).toHaveAccessibleName('Tagged with any of');
+    expect(screen.getByTestId('tags-none')).toHaveAccessibleName('Tagged with none of');
+  });
+
+  it('offers the tags of every catalog grouped by catalog, the retired one as well and marked', async () => {
+    renderFilter();
+    await fireEvent.input(screen.getByTestId('tags-any'), { target: { value: '' } });
+    await fireEvent.focus(screen.getByTestId('tags-any'));
+    const listbox = await screen.findByRole('listbox', { name: 'Tagged with any of' });
+    expect(within(listbox).getByRole('group', { name: 'Companies' })).toHaveTextContent('GIP');
+    const topics = within(listbox).getByRole('group', { name: 'Topics' });
+    expect(within(topics).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      expect.stringContaining('Retention'),
+      expect.stringContaining('Key management'),
+      expect.stringContaining('Paper archive'),
+    ]);
+    // A filter accepts a retired tag, as a document may still carry it: it is offered and says so.
+    expect(within(topics).getByRole('option', { name: /Paper archive/ })).toHaveTextContent(
+      'Retired',
+    );
+  });
+
+  it('narrows the offer to the tags whose name holds the text typed, upper and lower case alike', async () => {
+    renderFilter();
+    await fireEvent.input(screen.getByTestId('tags-all'), { target: { value: 'KEY' } });
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining('Key management'),
+    ]);
+  });
+
+  it('hands the filter after the change to its holder, the other fields kept', async () => {
+    const onchange = renderFilter({ all: [], any: [], none: ['topic:retention'] });
+    await fireEvent.input(screen.getByTestId('tags-all'), { target: { value: 'gip' } });
+    await fireEvent.click(await screen.findByRole('option', { name: /GIP/ }));
+    expect(onchange).toHaveBeenLastCalledWith({
+      all: ['company:gip'],
+      any: [],
+      none: ['topic:retention'],
+    });
+  });
+
+  it('shows a held tag by its name, a retired one marked, and an unlisted one by its id', () => {
+    renderFilter({ all: ['company:gip', 'company:vanished'], any: ['topic:paper-archive'], none: [] });
+    expect(screen.getByRole('button', { name: 'Remove GIP' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove vanished' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Paper archive' })).toBeInTheDocument();
+  });
+
+  it('places a refusal at its own field only', () => {
+    renderFilter(
+      { all: ['company:gip'], any: [], none: [] },
+      { all: 'form.error.reference-not-found' },
+    );
+    expect(screen.getByTestId('tags-all')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('tags-all')).toHaveAccessibleDescription(
+      /This reference leads nowhere/,
+    );
+    expect(screen.getByTestId('tags-any')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByTestId('tags-none')).not.toHaveAttribute('aria-invalid');
   });
 });

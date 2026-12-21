@@ -259,6 +259,95 @@ describe('the documents group', () => {
   });
 });
 
+describe('the search by tag (AUN-WEB-12)', () => {
+  /** Types into the field of the tag, chooses the tag of that name and lets the pause and the answer pass. */
+  async function chooseTag(typed: string, option: RegExp) {
+    await fireEvent.input(await screen.findByTestId('search-tag'), { target: { value: typed } });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+    await vi.advanceTimersByTimeAsync(300);
+  }
+
+  it('finds a document by the tag company:gip alone, without a text', async () => {
+    const kit = await open();
+    expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Search by tag');
+    await chooseTag('gip', /GIP/);
+    await vi.waitFor(() =>
+      expect(searches(kit)).toEqual(['GET /api/v1/search?tagAll=company%3Agip']),
+    );
+    expect(await screen.findByTestId(`search-document-${N1}`)).toHaveTextContent(
+      'Key rotation, decision of 24 November',
+    );
+    expect(screen.getByTestId('search-status')).toHaveTextContent('One document matches.');
+  });
+
+  it('finds a document by the tag together with the text, and the text never matches a tag', async () => {
+    const kit = await open('rotation');
+    await chooseTag('gip', /GIP/);
+    await vi.waitFor(() =>
+      expect(searches(kit)).toContain('GET /api/v1/search?q=rotation&tagAll=company%3Agip'),
+    );
+    expect(await screen.findByTestId(`search-document-${N1}`)).toBeInTheDocument();
+    expect(screen.getByTestId('search-status')).toHaveTextContent('One document matches.');
+    // N2 is about retention but carries Google: the text and the tag together find nothing.
+    await type('retention');
+    await vi.waitFor(() =>
+      expect(searches(kit)).toContain('GET /api/v1/search?q=retention&tagAll=company%3Agip'),
+    );
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('search-status')).toHaveTextContent('No document matches.'),
+    );
+    // The name of the tag as a text finds no document that is only tagged with it.
+    await type('');
+    await type('GIP');
+    expect(searches(kit)).toContain('GET /api/v1/search?q=GIP&tagAll=company%3Agip');
+  });
+
+  it('offers the tags of every catalog of the documents, a retired one as well and marked', async () => {
+    await open();
+    await fireEvent.input(await screen.findByTestId('search-tag'), { target: { value: 'paper' } });
+    expect(await screen.findByRole('option', { name: /Paper archive/ })).toHaveTextContent(
+      'Retired',
+    );
+  });
+
+  it('says a refused tag at the field of the tag, and lists no document', async () => {
+    await open('', 'workshop', 'en', {
+      'GET /api/v1/search': new Response(
+        JSON.stringify({
+          outcome: 'VALIDATION',
+          errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+        }),
+        { status: 422 },
+      ),
+    });
+    await chooseTag('gip', /GIP/);
+    const field = screen.getByTestId('search-tag');
+    await vi.waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    expect(field).toHaveAccessibleDescription(/This reference leads nowhere/);
+    expect(screen.queryByTestId('search-documents')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('calls a tag Tag in German', async () => {
+    await open('', 'workshop', 'de');
+    expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Nach Tag suchen');
+  });
+
+  it('known gap: offers no field of the tag when the tag catalogs cannot be read, and says nothing of it', async () => {
+    await open('rotation', 'workshop', 'en', {
+      'GET /api/v1/catalogs/company': Response.json(
+        { outcome: 'GIT_UNAVAILABLE' },
+        { status: 503 },
+      ),
+    });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(screen.queryByTestId('search-tag')).toBeNull();
+    // The text search still works; nothing tells the person that the search by tag is missing.
+    expect(screen.getByTestId(`search-document-${N1}`)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('the keyboard', () => {
   it('opens the first document on Enter when no view matches', async () => {
     const { onnavigate } = await open('rotation');

@@ -5,7 +5,7 @@ import { announcements, clearAnnouncements } from '../../shell/announcer.svelte'
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import DocumentsView from './DocumentsView.svelte';
-import { N1, N2, N6, REPOSITORY, resetKit, useProfile } from './testkit';
+import { N1, N2, N3, N6, REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
 
 /**
  * The documents lens against the `workshop` and `read-only` profiles of the scenario mock (AUN-TEST-1): the categories,
@@ -20,6 +20,12 @@ const CATEGORY = { route: 'categories.category', params: { category: 'test-note'
 function categories(...list: Record<string, unknown>[]) {
   return { categories: list };
 }
+
+/**
+ * @param list the document list
+ * @returns its rows: the items directly under it, never the chips of the tags inside a row, which are items too
+ */
+const rows = (list: HTMLElement) => list.querySelectorAll(':scope > li');
 
 const TEST_NOTE = {
   id: 'test-note',
@@ -103,7 +109,7 @@ describe('the document list', () => {
     await useProfile();
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     const list = await screen.findByTestId('document-list');
-    expect(list.querySelectorAll('li')).toHaveLength(9);
+    expect(rows(list)).toHaveLength(9);
     const row = screen.getByTestId(`document-${N1}`);
     expect(row).toHaveTextContent('Key rotation, decision of 24 November');
     expect(row).toHaveTextContent('Released');
@@ -126,11 +132,11 @@ describe('the document list', () => {
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     const list = await screen.findByTestId('document-list');
     await fireEvent.change(screen.getByTestId('filter-state'), { target: { value: 'released' } });
-    expect(list.querySelectorAll('li')).toHaveLength(2);
+    expect(rows(list)).toHaveLength(2);
     await fireEvent.input(screen.getByLabelText('Filter by title'), {
       target: { value: 'KEY ROT' },
     });
-    expect(list.querySelectorAll('li')).toHaveLength(1);
+    expect(rows(list)).toHaveLength(1);
     await fireEvent.input(screen.getByLabelText('Filter by title'), { target: { value: 'zzz' } });
     expect(await screen.findByText('No document matches')).toBeInTheDocument();
   });
@@ -161,7 +167,7 @@ describe('the document list', () => {
       // Nothing is said while the person is still typing: no state in between.
       expect(announcements.polite).toEqual([]);
       await vi.advanceTimersByTimeAsync(300);
-      const shown = screen.getByTestId('document-list').querySelectorAll('li').length;
+      const shown = rows(screen.getByTestId('document-list')).length;
       expect(announcements.polite).toEqual([
         shown === 1 ? 'One document matches.' : `${shown} documents match.`,
       ]);
@@ -398,6 +404,248 @@ describe('the document list', () => {
     expect(get(breadcrumb)).toEqual([{ label: 'Test notes', href: '/categories/test-note' }]);
     view.unmount();
     expect(get(breadcrumb)).toEqual([]);
+  });
+});
+
+describe('the tags of the documents (AUN-WEB-12)', () => {
+  beforeEach(clearAnnouncements);
+  afterEach(clearAnnouncements);
+
+  /**
+   * @param id the id of a document
+   * @returns the names of the chips of its row, in the order they stand
+   */
+  const chips = (id: string): string[] =>
+    [
+      ...within(screen.getByTestId(`document-${id}`))
+        .getByRole('list', { name: 'Tags' })
+        .querySelectorAll(':scope > li'),
+    ].map((item) => item.querySelector('.label__text')?.textContent?.trim() ?? '');
+
+  /** @returns the ids of the rows of the list, in their order */
+  const listed = (): string[] =>
+    [...rows(screen.getByTestId('document-list'))].map((row) =>
+      (row.querySelector('[data-testid^="document-"]')?.getAttribute('data-testid') ?? '').replace(
+        /^document-/,
+        '',
+      ),
+    );
+
+  /** Opens the list of the test notes and waits for the tag catalogs. */
+  async function openList(): Promise<void> {
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    await screen.findByTestId('filter-tags');
+  }
+
+  /** Types into a field of the tag filter and chooses the tag of that name. */
+  async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
+    await fireEvent.input(screen.getByTestId(`filter-tags-${field}`), { target: { value: typed } });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+
+  /**
+   * Answers the list of the test notes as cut at its limit, holding every note but N1, and sends every read with a tag
+   * filter to the scenario, whose handler applies the filter to all the notes.
+   *
+   * @param tagged what answers a read with a tag filter; the scenario by default
+   * @returns the kit
+   */
+  async function useCutList(
+    tagged?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
+  ): Promise<Kit> {
+    const first = await useProfile();
+    const full = await (
+      await first.scenario.fetch(new Request(`http://localhost/api/v1/documents/${REPOSITORY}`))
+    ).json();
+    const kit = await useProfile('workshop', 'en', {
+      [`GET /api/v1/documents/${REPOSITORY}`]: {
+        ...full,
+        documents: full.documents.filter((entry: { id: string }) => entry.id !== N1),
+        truncated: true,
+      },
+    });
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname !== `/api/v1/documents/${REPOSITORY}` || !/tag(All|Any|None)=/.test(url.search))
+        return inner(input, init);
+      kit.requests.push(`GET ${url.pathname}${url.search}`);
+      return tagged ? tagged(input, init) : kit.scenario.fetch(input, init);
+    });
+    return kit;
+  }
+
+  it('shows the tags of a document as chips in the order of the catalogs, a retired one marked', async () => {
+    await useProfile();
+    await openList();
+    await screen.findByTestId(`document-${N1}-tag-company:gip`);
+    expect(chips(N1)).toEqual(['GIP', 'Key management']);
+    expect(chips(N2)).toEqual(['Google', 'Retention', 'Paper archive']);
+    expect(screen.getByTestId(`document-${N2}-tag-topic:paper-archive`)).toHaveTextContent(
+      'Retired',
+    );
+    expect(screen.getByTestId(`document-${N1}-tag-company:gip`)).not.toHaveTextContent('Retired');
+    // A note without tags has no list of them.
+    expect(
+      within(screen.getByTestId(`document-${N3}`)).queryByRole('list', { name: 'Tags' }),
+    ).toBeNull();
+  });
+
+  it('offers the three lists of the tag filter, all of, any of and none of', async () => {
+    await useProfile();
+    await openList();
+    expect(screen.getByRole('group', { name: 'Filter by tags' })).toBe(
+      screen.getByTestId('filter-tags'),
+    );
+    expect(screen.getByTestId('filter-tags-all')).toHaveAccessibleName('Tagged with all of');
+    expect(screen.getByTestId('filter-tags-any')).toHaveAccessibleName('Tagged with any of');
+    expect(screen.getByTestId('filter-tags-none')).toHaveAccessibleName('Tagged with none of');
+  });
+
+  it('filtered all of company:gip shows only the documents tagged company:gip, and the announcer says the count', async () => {
+    const kit = await useProfile();
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    expect(listed()).toEqual([N1]);
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['One document matches.']), {
+      timeout: 2000,
+    });
+    // The list is complete, so the filter works in the browser and asks the server nothing.
+    expect(kit.requests.filter((request) => request.includes('tagAll'))).toEqual([]);
+  });
+
+  it('keeps the documents with at least one tag of any of, and leaves out those with a tag of none of', async () => {
+    await useProfile();
+    await openList();
+    await choose('any', 'gip', /GIP/);
+    await choose('any', 'goo', /Google/);
+    expect(listed()).toEqual(expect.arrayContaining([N1, N2]));
+    expect(listed()).toHaveLength(2);
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['2 documents match.']), {
+      timeout: 2000,
+    });
+    for (const chip of screen.getAllByRole('button', { name: /^Remove / })) {
+      await fireEvent.click(chip);
+    }
+    await choose('none', 'gip', /GIP/);
+    expect(listed()).toHaveLength(8);
+    expect(listed()).not.toContain(N1);
+  });
+
+  it('finds a retired tag: the filter offers it, and the document that still carries it', async () => {
+    await useProfile();
+    await openList();
+    await choose('all', 'paper', /Paper archive/);
+    expect(listed()).toEqual([N2]);
+  });
+
+  it('says that no document matches a filter no row passes, never an empty category', async () => {
+    await useProfile();
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await choose('none', 'key', /Key management/);
+    expect(await screen.findByText('No document matches')).toBeInTheDocument();
+    expect(screen.queryByText('No documents yet')).toBeNull();
+    await vi.waitFor(
+      () =>
+        expect(announcements.polite).toEqual([
+          'No document matches. Change the filter to see more.',
+        ]),
+      { timeout: 2000 },
+    );
+  });
+
+  it('asks the server for the tag filter while the list is cut, and says the count once the answer is in', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let scenario: Kit['scenario'] | null = null;
+    const kit = await useCutList(async (input, init) => {
+      await gate;
+      return (scenario as Kit['scenario']).fetch(input, init);
+    });
+    scenario = kit.scenario;
+    await openList();
+    expect(listed()).not.toContain(N1);
+    await choose('all', 'gip', /GIP/);
+    await vi.waitFor(() =>
+      expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}?tagAll=company%3Agip`),
+    );
+    // The filter rests, but the read for it is still out: no count of the list the filter has left is said.
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(announcements.polite).toEqual([]);
+    release();
+    // The server finds N1, which the cut list did not hold.
+    await vi.waitFor(() => expect(listed()).toEqual([N1]));
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['One document matches.']));
+    // Without the filter the list is read again as it was.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await vi.waitFor(() => expect(listed()).toHaveLength(8));
+    expect(listed()).not.toContain(N1);
+  });
+
+  it('shows a tag the server refuses at its field and in a notice, never as an empty list', async () => {
+    await useCutList(async () =>
+      Response.json(
+        {
+          outcome: 'VALIDATION',
+          errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+        },
+        { status: 422 },
+      ),
+    );
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    expect(await screen.findByTestId('filter-tags-refused')).toHaveTextContent(
+      'The filter names a tag that documents cannot carry. Remove it from the filter.',
+    );
+    expect(screen.getByTestId('filter-tags-all')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('filter-tags-any')).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByTestId('document-list')).toBeNull();
+    expect(screen.queryByText('No document matches')).toBeNull();
+    // The refusal is the one notice: it is no failure of the read.
+    expect(screen.getAllByTestId('notice')).toHaveLength(1);
+    await vi.waitFor(
+      () =>
+        expect(announcements.polite).toEqual([
+          'The filter names a tag that documents cannot carry. Remove it from the filter.',
+        ]),
+      { timeout: 2000 },
+    );
+    // Removing the refused tag lists the documents again.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    expect(await screen.findByTestId('document-list')).toBeInTheDocument();
+    expect(screen.queryByTestId('filter-tags-refused')).toBeNull();
+    expect(screen.getByTestId('filter-tags-all')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('known gap: when the tag catalogs cannot be read, shows the tags as references, offers no tag filter and says nothing of it', async () => {
+    await useProfile('workshop', 'en', {
+      'GET /api/v1/catalogs/company': Response.json(
+        { outcome: 'GIT_UNAVAILABLE' },
+        { status: 503 },
+      ),
+    });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    // The references as the server listed them: without the catalogs there is no declared order either.
+    await vi.waitFor(() => expect(chips(N1)).toEqual(['topic:key-management', 'company:gip']));
+    expect(screen.queryByTestId('filter-tags')).toBeNull();
+    // Nothing tells the person why the tags stand as references and the filter is missing.
+    expect(queryAlert()).toBeNull();
+  });
+
+  it('calls a tag Tag in German, at the chips and at the filter', async () => {
+    await useProfile('workshop', 'de');
+    await openList();
+    expect(screen.getByRole('group', { name: 'Nach Tags filtern' })).toBeInTheDocument();
+    expect(screen.getByTestId('filter-tags-all')).toHaveAccessibleName('Mit allen diesen Tags');
+    expect(screen.getByTestId('filter-tags-any')).toHaveAccessibleName('Mit einem dieser Tags');
+    expect(screen.getByTestId('filter-tags-none')).toHaveAccessibleName('Ohne diese Tags');
+    await screen.findByTestId(`document-${N1}-tag-company:gip`);
+    expect(
+      within(screen.getByTestId(`document-${N1}`)).getByRole('list', { name: 'Tags' }),
+    ).toBeInTheDocument();
   });
 });
 

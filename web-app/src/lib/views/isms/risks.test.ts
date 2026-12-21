@@ -216,6 +216,50 @@ describe('the filters', () => {
     expect(screen.getByTestId('risks-column')).toHaveTextContent('8 risks');
   });
 
+  describe('by tags (AUN-WEB-12)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    /** Types into a field of the tag filter and chooses the tag of that name. */
+    async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
+      await fireEvent.input(await screen.findByTestId(`filter-tags-${field}`), {
+        target: { value: typed },
+      });
+      await fireEvent.click(await screen.findByRole('option', { name: option }));
+    }
+
+    it('shows the tags of a risk as chips, and none on a risk without them', async () => {
+      await open();
+      expect(await screen.findByTestId('risk-r-004-tag-topic:key-management')).toHaveTextContent(
+        'Key management',
+      );
+      expect(
+        within(screen.getByTestId('risk-r-007')).queryByRole('list', { name: 'Tags' }),
+      ).toBeNull();
+    });
+
+    it('filters by all of, any of and none of, says the count, and clears the tags with the other filters', async () => {
+      await open();
+      await screen.findByTestId('risk-list');
+      expect(await screen.findByRole('group', { name: 'Filter by tags' })).toBeInTheDocument();
+      await choose('all', 'key', /Key management/);
+      expect(rows()).toEqual(['risk-r-004']);
+      expect(screen.getByTestId('risks-column')).toHaveTextContent('1 of 8 risks');
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['One document matches.']), {
+        timeout: 2000,
+      });
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove Key management' }));
+      await choose('none', 'key', /Key management/);
+      expect(rows()).toHaveLength(7);
+      expect(rows()).not.toContain('risk-r-004');
+      await choose('any', 'supp', /Suppliers/);
+      expect(screen.getByTestId('register-none-match')).toHaveTextContent('No risk matches');
+      await fireEvent.click(screen.getByTestId('filter-clear'));
+      expect(rows()).toHaveLength(8);
+      expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
+    });
+  });
+
   it('lets a choice that is no filter pass everything', async () => {
     await open();
     await screen.findByTestId('risk-list');

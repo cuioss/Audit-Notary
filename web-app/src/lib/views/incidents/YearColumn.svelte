@@ -1,11 +1,23 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
+  import Disclosure from '../../components/Disclosure.svelte';
   import Icon from '../../components/Icon.svelte';
   import Link from '../../components/Link.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import TagChips from '../../components/TagChips.svelte';
+  import TagFilter from '../../components/TagFilter.svelte';
   import type { CatalogEntry, IncidentRow, IncidentYearList } from '../../api/types';
+  import {
+    emptyTagFilter,
+    loadTagCatalogs,
+    tagFilterSet,
+    tagsMatch,
+    type TagCatalog,
+    type TagFilterState,
+  } from '../../catalogs/tags';
   import { catalogLabel } from '../../choices/choices';
   import { parseCatalogRef } from '../../forms/lookup.svelte';
   import { useFormServices } from '../../forms/services';
@@ -17,13 +29,15 @@
     yearAddress,
   } from '../../incidents/model';
   import { currentLocale, t } from '../../i18n';
+  import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { stateTone } from '../samm/workflow';
 
   /**
    * The second column of the lens Incidents (UC-IR-1, UC-IR-2): the incidents of a year, newest awareness first. Each
-   * row says where the report stands in words (the state, the severity), the status of each stage, and the deadlines:
-   * how many are missed, which is next. A missed deadline is a box because it needs the person; everything else is
-   * information.
+   * row says where the report stands in words (the state, the severity), the status of each stage, the deadlines (how
+   * many are missed, which is next) and its tags as chips. A missed deadline is a box because it needs the person;
+   * everything else is information. The incidents are filtered by their tags (all of, any of, none of) in the browser,
+   * and the count that matches is announced once the filter rests.
    */
   interface Props {
     /** The year's incidents, or `null` while they are read. */
@@ -73,6 +87,33 @@
     const parts = parseCatalogRef(row.severity);
     return parts ? catalogLabel(parts.id, severities, $currentLocale) : row.severity;
   }
+
+  /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  onMount(() => {
+    let live = true;
+    loadTagCatalogs().then(
+      (catalogs) => {
+        if (live) tagCatalogs = catalogs;
+      },
+      () => {
+        if (live) tagCatalogs = [];
+      },
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  let tagFilter = $state<TagFilterState>(emptyTagFilter());
+  let shown = $derived((list?.incidents ?? []).filter((row) => tagsMatch(row.tags, tagFilter)));
+
+  const announcer = filterAnnouncer(() =>
+    shown.length === 0
+      ? $t('documents.list.none-match.announce')
+      : $t('documents.list.matches', { count: shown.length }),
+  );
+  onDestroy(() => announcer.stop());
 </script>
 
 <ColumnHead
@@ -95,88 +136,117 @@
     {$t('incidents.year.empty', { year })}
   </p>
 {:else}
-  <ul class="column__list" data-testid="incident-list">
-    {#each list.incidents as row (row.id)}
-      <li>
-        <RowLink
-          href={row.address || incidentAddress(year, row.id)}
-          selected={row.id === selected}
-          testId="incident-{row.id}"
-        >
-          <span class="row__title">{row.title}</span>
-          <span class="row__line">
-            <StatusLabel
-              tone={stateTone(row.state)}
-              label={row.release
-                ? $t('workflow.released-as', { version: `v${row.version}` })
-                : $t(`workflow.${row.state}`)}
-            />
-            {#if severityOf(row)}
-              <span class="row__meta">
-                {$t('incidents.row.severity', { severity: severityOf(row) ?? '' })}
-              </span>
-            {/if}
-          </span>
-          <ul class="row__stages" aria-label={$t('incidents.row.stages')}>
-            {#each row.stages as stage (stage.id)}
-              <li class="stage stage--{stage.status}" data-status={stage.status}>
-                <span class="stage__mark" aria-hidden="true">
-                  {#if stage.status === 'completed'}
-                    <Icon name="state.check" size={16} />
-                  {:else if stage.status === 'open'}
-                    <span class="stage__open"></span>
-                  {:else}
-                    <span class="stage__none"></span>
-                  {/if}
+  {#if tagCatalogs && tagCatalogs.length > 0}
+    <div class="column__filters">
+      <Disclosure testId="incident-filters">
+        {#snippet summary()}{$t('documents.list.filter')}{/snippet}
+        <div class="column__filter">
+          <TagFilter
+            catalogs={tagCatalogs}
+            bind:filter={tagFilter}
+            onchange={() => announcer.changed()}
+            testId="filter-tags"
+          />
+        </div>
+      </Disclosure>
+    </div>
+  {/if}
+  {#if shown.length === 0 && tagFilterSet(tagFilter)}
+    <p class="column__empty" data-testid="incident-none-match">
+      {$t('documents.list.none-match.announce')}
+    </p>
+  {:else}
+    <ul class="column__list" data-testid="incident-list">
+      {#each shown as row (row.id)}
+        <li>
+          <RowLink
+            href={row.address || incidentAddress(year, row.id)}
+            selected={row.id === selected}
+            testId="incident-{row.id}"
+          >
+            <span class="row__title">{row.title}</span>
+            <span class="row__line">
+              <StatusLabel
+                tone={stateTone(row.state)}
+                label={row.release
+                  ? $t('workflow.released-as', { version: `v${row.version}` })
+                  : $t(`workflow.${row.state}`)}
+              />
+              {#if severityOf(row)}
+                <span class="row__meta">
+                  {$t('incidents.row.severity', { severity: severityOf(row) ?? '' })}
                 </span>
-                <span class="stage__name">{stageName(stage.id)}</span>
-                <span class="sr-only">{$t(`incidents.stage.status.${stage.status}`)}</span>
-              </li>
-            {/each}
-          </ul>
-          <span class="row__line">
-            {#if row.deadlines.missed > 0}
-              {#if row.frozen}
-                <!-- A released incident: a deadline missed is a fact of the record, nothing is left to do. The state is
-                     the row's one dot, so the fact is a line of meta text (one tag per fact). -->
-                <span class="row__meta" data-testid="incident-missed-{row.id}">
-                  {$t('incidents.row.missed', { count: row.deadlines.missed })}
-                </span>
-              {:else}
-                <ReasonBadge
-                  tone="danger"
-                  label={$t('incidents.row.missed', { count: row.deadlines.missed })}
-                />
               {/if}
-            {/if}
-            {#if row.deadlines.open + row.deadlines.met + row.deadlines.missed === 0}
-              <span class="row__meta">{$t('incidents.row.no-deadlines')}</span>
-            {:else}
+            </span>
+            <ul class="row__stages" aria-label={$t('incidents.row.stages')}>
+              {#each row.stages as stage (stage.id)}
+                <li class="stage stage--{stage.status}" data-status={stage.status}>
+                  <span class="stage__mark" aria-hidden="true">
+                    {#if stage.status === 'completed'}
+                      <Icon name="state.check" size={16} />
+                    {:else if stage.status === 'open'}
+                      <span class="stage__open"></span>
+                    {:else}
+                      <span class="stage__none"></span>
+                    {/if}
+                  </span>
+                  <span class="stage__name">{stageName(stage.id)}</span>
+                  <span class="sr-only">{$t(`incidents.stage.status.${stage.status}`)}</span>
+                </li>
+              {/each}
+            </ul>
+            <span class="row__line">
+              {#if row.deadlines.missed > 0}
+                {#if row.frozen}
+                  <!-- A released incident: a deadline missed is a fact of the record, nothing is left to do. The state
+                       is the row's one dot, so the fact is a line of meta text (one tag per fact). -->
+                  <span class="row__meta" data-testid="incident-missed-{row.id}">
+                    {$t('incidents.row.missed', { count: row.deadlines.missed })}
+                  </span>
+                {:else}
+                  <ReasonBadge
+                    tone="danger"
+                    label={$t('incidents.row.missed', { count: row.deadlines.missed })}
+                  />
+                {/if}
+              {/if}
+              {#if row.deadlines.open + row.deadlines.met + row.deadlines.missed === 0}
+                <span class="row__meta">{$t('incidents.row.no-deadlines')}</span>
+              {:else}
+                <span class="row__meta">
+                  {$t('incidents.row.deadlines', {
+                    open: row.deadlines.open,
+                    met: row.deadlines.met,
+                  })}
+                </span>
+              {/if}
+            </span>
+            {#if row.deadlines.next}
               <span class="row__meta">
-                {$t('incidents.row.deadlines', {
-                  open: row.deadlines.open,
-                  met: row.deadlines.met,
+                {$t('incidents.row.next', {
+                  rule: $t(`category.${INCIDENT_CATEGORY}.deadline.${row.deadlines.next.rule}`),
+                  when: formatDate(row.deadlines.next.due, $currentLocale),
                 })}
               </span>
             {/if}
-          </span>
-          {#if row.deadlines.next}
-            <span class="row__meta">
-              {$t('incidents.row.next', {
-                rule: $t(`category.${INCIDENT_CATEGORY}.deadline.${row.deadlines.next.rule}`),
-                when: formatDate(row.deadlines.next.due, $currentLocale),
-              })}
-            </span>
-          {/if}
-          {#if row.awareAt}
-            <span class="row__meta">
-              {$t('incidents.row.aware', { date: formatDate(row.awareAt, $currentLocale) })}
-            </span>
-          {/if}
-        </RowLink>
-      </li>
-    {/each}
-  </ul>
+            {#if row.awareAt}
+              <span class="row__meta">
+                {$t('incidents.row.aware', { date: formatDate(row.awareAt, $currentLocale) })}
+              </span>
+            {/if}
+            {#if tagCatalogs}
+              <TagChips
+                catalogs={tagCatalogs}
+                tags={row.tags ?? []}
+                label={$t('documents.list.tags')}
+                testId="incident-{row.id}"
+              />
+            {/if}
+          </RowLink>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   {#if list.truncated}
     <p class="column__note" data-testid="incident-list-truncated">
       {$t('incidents.year.truncated', { count: list.incidents.length })}
@@ -196,6 +266,15 @@
   .column__empty {
     padding: var(--space-4);
     color: var(--color-text-muted);
+  }
+
+  .column__filters {
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .column__filter {
+    padding-block-end: var(--space-3);
+    max-inline-size: 20rem;
   }
 
   .column__note {

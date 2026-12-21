@@ -1,20 +1,180 @@
 /**
  * What the web app knows of the tag catalogs (AUN-WEB-12, PROVISIONAL; rest-api.adoc, the tag block of
- * `GET /api/v1/catalogs`): which declared catalogs tag what, how many tags of one a document holds, the entries a tag
- * field offers, and how a held tag `<catalog>:<id>` is shown. The tag field of the form kit and the tag filter of a list
- * read it; it holds no list of catalogs of its own, only what the server declares.
+ * `GET /api/v1/catalogs` and The Tag Filter): which declared catalogs tag what, how many tags of one a document holds,
+ * the entries a tag field offers, how a held tag `<catalog>:<id>` is shown, the order of the chips of a row, and the tag
+ * filter of a list (all of, any of, none of). The tag field of the form kit, the tag chips and the tag filter of the
+ * lists, the person directory and the command palette read it; it holds no list of catalogs of its own, only what the
+ * server declares.
  */
+import { apiClient, type ApiClient } from '../api/client';
+import type { FieldError } from '../api/errors';
 import type { CatalogEntry, CatalogTag, DeclaredCatalog } from '../api/types';
+import { errorKey } from '../forms/fieldErrors';
 import {
   catalogTitle,
   declaredCatalog,
   entryName,
+  loadDeclaredCatalogs,
   localText,
   type DeclaredCatalogs,
 } from './catalogs';
 
 /** What a tag applies to that the documents' forms and lists ask about. */
 export const DOCUMENTS = 'documents';
+
+/** What a tag applies to that the person directory asks about. */
+export const PERSONS = 'persons';
+
+/** A tag catalog with its entries: what the chips of a row show and what a tag filter offers. */
+export interface TagCatalog {
+  catalog: DeclaredCatalog;
+  /** The entries in their declared order, retired ones included (a field does not offer a retired entry it does not hold). */
+  entries: CatalogEntry[];
+}
+
+/**
+ * @param entry an entry of a tag catalog
+ * @param locale the user's language
+ * @returns its display descriptor as the combobox draws it: icon, colour and the description in the user's language
+ */
+export function tagDescriptor(entry: CatalogEntry, locale: string): TagDescriptor {
+  return {
+    icon: entry.icon ?? null,
+    color: entry.color ?? null,
+    description: localText(entry.description, locale),
+  };
+}
+
+/**
+ * @param tag a tag reference, `company:gip`
+ * @returns the id of its catalog, `company`, or `null` for a text that is no reference
+ */
+export function tagCatalogOf(tag: string): string | null {
+  const split = tag.indexOf(':');
+  return split > 0 ? tag.slice(0, split) : null;
+}
+
+/**
+ * @param tag a tag reference
+ * @param catalogs the tag catalogs with their entries
+ * @returns the entry the reference names, or `null` when its catalog or its entry is not listed there
+ */
+export function tagEntry(tag: string, catalogs: readonly TagCatalog[]): CatalogEntry | null {
+  const id = tag.slice(tag.indexOf(':') + 1);
+  return (
+    catalogs
+      .find((candidate) => candidate.catalog.id === tagCatalogOf(tag))
+      ?.entries.find((candidate) => candidate.id === id) ?? null
+  );
+}
+
+/**
+ * @param tags tag references of a row, in whatever order the server listed them
+ * @param catalogs the tag catalogs in declared order, with their entries
+ * @returns the tags in the order their chips stand: by the declared order of their catalog, then by the order of the
+ * entry in it; a tag of a catalog or an entry not listed there follows the others, in the order it came
+ */
+export function orderTags(tags: readonly string[], catalogs: readonly TagCatalog[]): string[] {
+  const rank = (tag: string): number => {
+    const catalog = tagCatalogOf(tag);
+    const at = catalogs.findIndex((candidate) => candidate.catalog.id === catalog);
+    if (at < 0) return Number.MAX_SAFE_INTEGER;
+    const id = tag.slice(tag.indexOf(':') + 1);
+    const entry = catalogs[at].entries.findIndex((candidate) => candidate.id === id);
+    if (entry < 0) return Number.MAX_SAFE_INTEGER;
+    return at * 100_000 + entry;
+  };
+  return tags
+    .map((tag, position) => ({ tag, position, rank: rank(tag) }))
+    .sort((left, right) => left.rank - right.rank || left.position - right.position)
+    .map((item) => item.tag);
+}
+
+/**
+ * Reads the tag catalogs that apply to a target and their entries: the declared list once per session, then the entries
+ * of each such catalog.
+ *
+ * @param target what is tagged, the documents by default
+ * @param client the client, {@link apiClient} by default
+ * @returns the tag catalogs in declared order with their entries; empty when no declared catalog tags the target
+ * @throws the error of the declared list or of a catalog's entries when either cannot be read
+ */
+export async function loadTagCatalogs(
+  target: string = DOCUMENTS,
+  client: ApiClient = apiClient,
+): Promise<TagCatalog[]> {
+  const declared = await loadDeclaredCatalogs(client);
+  if (declared.state === 'failed') throw declared.error;
+  if (declared.state !== 'read') return [];
+  const catalogs = tagCatalogsFor(declared, target);
+  const lists = await Promise.all(catalogs.map((catalog) => client.getCatalog(catalog.id)));
+  return catalogs.map((catalog, index) => ({ catalog, entries: lists[index].entries }));
+}
+
+/** The three fields of a tag filter: the field names, as the filter state holds them. */
+export const TAG_FILTER_FIELDS = ['all', 'any', 'none'] as const;
+
+/** A field of a tag filter. */
+export type TagFilterField = (typeof TAG_FILTER_FIELDS)[number];
+
+/**
+ * A tag filter of a list (rest-api.adoc, The Tag Filter, PROVISIONAL): the tags a row must all carry, the tags of which a
+ * row must carry at least one, and the tags a row must carry none of; the three combined with "and".
+ */
+export type TagFilterState = Record<TagFilterField, string[]>;
+
+/** The query parameter of each field of a tag filter. */
+const TAG_FILTER_PARAMETERS = { all: 'tagAll', any: 'tagAny', none: 'tagNone' } as const;
+
+/** @returns a tag filter that keeps every row */
+export function emptyTagFilter(): TagFilterState {
+  return { all: [], any: [], none: [] };
+}
+
+/**
+ * @param filter a tag filter
+ * @returns whether it names a tag in any field
+ */
+export function tagFilterSet(filter: TagFilterState): boolean {
+  return TAG_FILTER_FIELDS.some((field) => filter[field].length > 0);
+}
+
+/**
+ * @param tags the tags of a row; none when the row leaves them out
+ * @param filter a tag filter
+ * @returns whether the tags pass the filter as the server applies it: every tag of `all`, at least one of `any` when it
+ * names one, none of `none`
+ */
+export function tagsMatch(tags: readonly string[] | undefined, filter: TagFilterState): boolean {
+  const held = new Set(tags ?? []);
+  return (
+    filter.all.every((tag) => held.has(tag)) &&
+    (filter.any.length === 0 || filter.any.some((tag) => held.has(tag))) &&
+    !filter.none.some((tag) => held.has(tag))
+  );
+}
+
+/**
+ * Places the refusals of a tag filter at its fields: a pointer `/tagAll/<n>` names the n-th tag of the field "all of"
+ * as it was sent (rest-api.adoc, The Tag Filter).
+ *
+ * @param errors the field errors of a `422 VALIDATION` of a request that carried the filter
+ * @returns the catalogue key of the first error of each field, by field
+ */
+export function tagFilterErrors(
+  errors: readonly FieldError[],
+): Partial<Record<TagFilterField, string>> {
+  const result: Partial<Record<TagFilterField, string>> = {};
+  for (const field of TAG_FILTER_FIELDS) {
+    const base = `/${TAG_FILTER_PARAMETERS[field]}/`;
+    const error = errors.find(
+      (candidate) =>
+        candidate.pointer.startsWith(base) && /^\d+$/.test(candidate.pointer.slice(base.length)),
+    );
+    if (error) result[field] = errorKey(error.code);
+  }
+  return result;
+}
 
 /** One tag as a field or a filter offers it: the reference it stores and the name it is shown by. */
 export interface TagOption {
@@ -44,19 +204,6 @@ export interface HeldTag {
   state: 'current' | 'retired' | 'unknown';
   /** The entry's descriptor; none for a tag that names no entry, or while the entries are not read. */
   descriptor?: TagDescriptor;
-}
-
-/**
- * @param entry an entry of a tag catalog
- * @param locale the user's language
- * @returns its display descriptor: icon, colour and the description in the user's language
- */
-export function describeTag(entry: CatalogEntry, locale: string): TagDescriptor {
-  return {
-    icon: entry.icon ?? null,
-    color: entry.color ?? null,
-    description: localText(entry.description, locale),
-  };
 }
 
 /**
@@ -116,7 +263,7 @@ export function tagOptions(
     label: entryName(entry.name, locale, entry.id),
     group,
     retired: entry.retired === true,
-    descriptor: describeTag(entry, locale),
+    descriptor: tagDescriptor(entry, locale),
   }));
 }
 
@@ -179,7 +326,7 @@ export function heldTag(
     value,
     label: entryName(entry.name, locale, id),
     state: entry.retired === true ? 'retired' : 'current',
-    descriptor: describeTag(entry, locale),
+    descriptor: tagDescriptor(entry, locale),
   };
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
@@ -10,8 +11,18 @@
   import RowLink from '../../components/RowLink.svelte';
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import TagChips from '../../components/TagChips.svelte';
+  import TagFilter from '../../components/TagFilter.svelte';
   import { apiClient } from '../../api/client';
   import type { RegisterRisk } from '../../api/types';
+  import {
+    emptyTagFilter,
+    loadTagCatalogs,
+    tagFilterSet,
+    tagsMatch,
+    type TagCatalog,
+    type TagFilterState,
+  } from '../../catalogs/tags';
   import {
     descriptorOptions,
     enumOptions,
@@ -41,15 +52,17 @@
     type RiskFilter,
   } from '../../isms/risks';
   import { ratingTone } from '../../reports/reports';
+  import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { now } from '../../stores/clock';
 
   /**
    * The list of the risk register (UC-ISMS-2): every entry in every state, ordered by its running number. A row says what the
    * register is about, the risk with its number, its rating and, in words, where it stands: the release it holds, the working
-   * version with who changed it last, the treatment, the owning team and the review date. A risk with a release request
-   * waiting is a box, because someone needs to act. The list is filtered by rating, treatment and state in the browser, which
-   * is complete while the server holds no more entries than the list (`truncated`); the act *New risk* needs the edit right
-   * and says so when it is missing.
+   * version with who changed it last, the treatment, the owning team, the review date and its tags as chips. A risk with a
+   * release request waiting is a box, because someone needs to act. The list is filtered by rating, treatment, state and
+   * tags (all of, any of, none of) in the browser, which is complete while the server holds no more entries than the list
+   * (`truncated`); a change of the tags is announced once the filter rests. The act *New risk* needs the edit right and says
+   * so when it is missing.
    */
   interface Props {
     /** The entries, or `null` while they are read. */
@@ -119,8 +132,40 @@
   }
 
   let filter = $state<RiskFilter>({ ...NO_FILTER });
-  let shown = $derived(filterRisks(risks ?? [], filter));
-  let filtered = $derived(isFiltered(filter));
+  let tagFilter = $state<TagFilterState>(emptyTagFilter());
+  let shown = $derived(
+    filterRisks(risks ?? [], filter).filter((risk) => tagsMatch(risk.tags, tagFilter)),
+  );
+  let filtered = $derived(isFiltered(filter) || tagFilterSet(tagFilter));
+
+  /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  onMount(() => {
+    let live = true;
+    loadTagCatalogs().then(
+      (catalogs) => {
+        if (live) tagCatalogs = catalogs;
+      },
+      () => {
+        if (live) tagCatalogs = [];
+      },
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  const announcer = filterAnnouncer(() =>
+    shown.length === 0
+      ? $t('documents.list.none-match.announce')
+      : $t('documents.list.matches', { count: shown.length }),
+  );
+  onDestroy(() => announcer.stop());
+
+  function clearFilters() {
+    filter = { ...NO_FILTER };
+    tagFilter = emptyTagFilter();
+  }
 
   /** @returns the sentence of the review date of an entry, in words: the date alone while it is far off */
   function reviewText(date: string | null): string | null {
@@ -248,6 +293,14 @@
           onchange={(value) => (filter = { ...filter, state: stateChoice(value, stateOptions) })}
           testId="filter-state"
         />
+        {#if tagCatalogs && tagCatalogs.length > 0}
+          <TagFilter
+            catalogs={tagCatalogs}
+            bind:filter={tagFilter}
+            onchange={() => announcer.changed()}
+            testId="filter-tags"
+          />
+        {/if}
       </div>
     </Disclosure>
 
@@ -261,7 +314,7 @@
             : $t('isms.register.none-match.body')}
         >
           {#snippet actions()}
-            <Button onclick={() => (filter = { ...NO_FILTER })} data-testid="filter-clear">
+            <Button onclick={clearFilters} data-testid="filter-clear">
               {$t('isms.register.filter.clear')}
             </Button>
           {/snippet}
@@ -326,6 +379,14 @@
                 <span class="row__meta">
                   {$t('isms.risk.row.origin', { title: risk.origin.title })}
                 </span>
+              {/if}
+              {#if tagCatalogs}
+                <TagChips
+                  catalogs={tagCatalogs}
+                  tags={risk.tags ?? []}
+                  label={$t('documents.list.tags')}
+                  testId="risk-{risk.entry}"
+                />
               {/if}
             </RowLink>
           </li>

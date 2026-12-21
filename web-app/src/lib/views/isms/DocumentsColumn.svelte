@@ -1,24 +1,42 @@
 <script lang="ts">
+  import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
+  import Disclosure from '../../components/Disclosure.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Link from '../../components/Link.svelte';
+  import Notice from '../../components/Notice.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import TagChips from '../../components/TagChips.svelte';
+  import TagFilter from '../../components/TagFilter.svelte';
   import type { DocumentSummary } from '../../api/types';
+  import {
+    emptyTagFilter,
+    loadTagCatalogs,
+    tagFilterSet,
+    tagsMatch,
+    type TagCatalog,
+    type TagFilterField,
+    type TagFilterState,
+  } from '../../catalogs/tags';
   import { kindName } from '../../documents/categories';
   import { versionOfTag } from '../../documents/history';
   import { formatDate } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { ISMS_CATEGORY, documentsAddress, newDocumentAddress } from '../../isms/model';
+  import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { stateTone } from '../samm/workflow';
 
   /**
    * The second column of the lens ISMS (UC-ISMS-1): the documents of one type, or of every type, newest change first. A row
    * says where the document stands: its state, the release it holds (a document is released more than once, so the version
-   * of the last release says how many there were), and who changed it last. A document with a release request waiting is a
-   * box, because someone needs to act; the act *New document* needs the edit right and says so when it is missing.
+   * of the last release says how many there were), who changed it last, and its tags as chips. A document with a release
+   * request waiting is a box, because someone needs to act; the act *New document* needs the edit right and says so when it
+   * is missing. The tags filter the list (all of, any of, none of): in the browser while the list is complete, else the
+   * holder of the filter asks the server; a refused tag is said at the filter, never as an empty list, and the count of
+   * the documents that match is announced once the filter rests.
    */
   interface Props {
     /** The document type; `null` lists every type. */
@@ -33,11 +51,69 @@
     canCreate: boolean;
     /** Whether the list is the page's object, with no document beside it: it has room. */
     object?: boolean;
+    /** The tag filter, bindable. */
+    tagFilter?: TagFilterState;
+    /** The server's refusals of the tag filter, by field; the list is not shown while the filter is refused. */
+    tagErrors?: Partial<Record<TagFilterField, string>>;
+    /** Whether the list is being read again for the tag filter: its count is said once the answer is in. */
+    reading?: boolean;
   }
 
-  let { kind, documents, truncated = false, selected, canCreate, object = false }: Props = $props();
+  let {
+    kind,
+    documents,
+    truncated = false,
+    selected,
+    canCreate,
+    object = false,
+    tagFilter = $bindable(emptyTagFilter()),
+    tagErrors = {},
+    reading = false,
+  }: Props = $props();
 
-  let shown = $derived((documents ?? []).filter((entry) => kind === null || entry.kind === kind));
+  /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  onMount(() => {
+    let live = true;
+    loadTagCatalogs().then(
+      (catalogs) => {
+        if (live) tagCatalogs = catalogs;
+      },
+      () => {
+        if (live) tagCatalogs = [];
+      },
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  /** On a phone the documents come first: the filter stands folded, one tap away. */
+  const NARROW = '(max-width: 599px)';
+  const roomForFilters =
+    typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? true
+      : !window.matchMedia(NARROW).matches;
+
+  let ofKind = $derived((documents ?? []).filter((entry) => kind === null || entry.kind === kind));
+  let shown = $derived(ofKind.filter((entry) => tagsMatch(entry.tags, tagFilter)));
+  let tagged = $derived(tagFilterSet(tagFilter));
+  let refused = $derived(Object.keys(tagErrors).length > 0);
+
+  const announcer = filterAnnouncer(
+    () =>
+      refused
+        ? $t('documents.list.filter.tags.refused')
+        : shown.length === 0
+          ? $t('documents.list.none-match.announce')
+          : $t('documents.list.matches', { count: shown.length }),
+    () => reading,
+  );
+  onDestroy(() => announcer.stop());
+  // A count held back while the list was read again for the tag filter is said once the answer is in.
+  $effect(() => {
+    if (!reading) untrack(() => announcer.settled());
+  });
 </script>
 
 <div class={['column', object && 'column--object']} data-testid="documents-column">
@@ -75,8 +151,34 @@
     {/if}
   </div>
 
+  {#if documents !== null && tagCatalogs && tagCatalogs.length > 0 && (ofKind.length > 0 || tagged || refused)}
+    <Disclosure open={object && roomForFilters} testId="document-filters">
+      {#snippet summary()}{$t('documents.list.filter')}{/snippet}
+      <div class="column__filters">
+        <TagFilter
+          catalogs={tagCatalogs}
+          bind:filter={tagFilter}
+          errors={tagErrors}
+          onchange={() => announcer.changed()}
+          testId="filter-tags"
+        />
+      </div>
+    </Disclosure>
+  {/if}
+
   {#if documents === null}
     <p class="column__loading">{$t('common.loading')}</p>
+  {:else if refused}
+    <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
+    <div class="column__refused" data-testid="filter-tags-refused">
+      <Notice tone="danger" title={$t('documents.list.filter.tags.refused')} />
+    </div>
+  {:else if shown.length === 0 && tagged}
+    <EmptyState
+      icon="state.na"
+      title={$t('documents.list.none-match.title')}
+      body={$t('documents.list.none-match.body')}
+    />
   {:else if shown.length === 0 && truncated}
     <!-- The page holds none of this type, but the server holds more: the list is not complete, so it is no empty list. -->
     <p class="column__note" data-testid="documents-incomplete">
@@ -129,6 +231,14 @@
                 })}
               </span>
             {/if}
+            {#if tagCatalogs}
+              <TagChips
+                catalogs={tagCatalogs}
+                tags={entry.tags ?? []}
+                label={$t('documents.list.tags')}
+                testId="document-{entry.id}"
+              />
+            {/if}
           </RowLink>
         </li>
       {/each}
@@ -148,6 +258,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .column__filters {
+    padding-block-end: var(--space-3);
+    max-inline-size: 20rem;
+  }
+
+  .column__refused {
     padding-block: var(--space-3);
   }
 

@@ -370,6 +370,81 @@ describe('the document in the chain', () => {
   });
 });
 
+describe('the tags of the documents (AUN-WEB-12)', () => {
+  beforeEach(clearAnnouncements);
+  afterEach(clearAnnouncements);
+
+  /** @returns the ids of the rows of the list of documents, in their order */
+  const listed = (): string[] =>
+    within(screen.getByTestId('document-list'))
+      .getAllByRole('link')
+      .map((row) => (row.getAttribute('data-testid') ?? '').replace(/^document-/, ''));
+
+  /** Types into a field of the tag filter and chooses the tag of that name. */
+  async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
+    await fireEvent.input(await screen.findByTestId(`filter-tags-${field}`), {
+      target: { value: typed },
+    });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+
+  it('shows the tags of a document as chips, and none on a document without them', async () => {
+    await open('workshop', 'isms.documents', { kind: 'policy' });
+    const chip = await screen.findByTestId(`document-${POLICY}-tag-topic:supplier`);
+    expect(chip).toHaveTextContent('Suppliers');
+    expect(
+      within(screen.getByTestId(`document-${ACCESS}`)).queryByRole('list', { name: 'Tags' }),
+    ).toBeNull();
+  });
+
+  it('filters the documents by the three lists of the tag filter and says the count', async () => {
+    await open('workshop', 'isms.documents');
+    expect(await screen.findByRole('group', { name: 'Filter by tags' })).toBeInTheDocument();
+    await choose('all', 'supp', /Suppliers/);
+    expect(listed()).toEqual([POLICY]);
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['One document matches.']), {
+      timeout: 2000,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Suppliers' }));
+    await choose('none', 'supp', /Suppliers/);
+    expect(listed()).toHaveLength(7);
+    expect(listed()).not.toContain(POLICY);
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Suppliers' }));
+    await choose('any', 'key', /Key management/);
+    expect(await screen.findByText('No document matches')).toBeInTheDocument();
+  });
+
+  it('asks the server for the filter while the list is cut at its limit', async () => {
+    const page = await policiesOnlyPage();
+    const kit = await open('workshop', 'isms.documents', {}, {}, 'en', page);
+    await screen.findByTestId('document-list');
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname === '/api/v1/documents/isms-core' && url.search.includes('tagAll=')) {
+        kit.requests.push(`GET ${url.pathname}${url.search}`);
+        return kit.scenario.fetch(input, init);
+      }
+      return inner(input, init);
+    });
+    await choose('all', 'supp', /Suppliers/);
+    await vi.waitFor(() =>
+      expect(kit.requests).toContain('GET /api/v1/documents/isms-core?tagAll=topic%3Asupplier'),
+    );
+    await vi.waitFor(() => expect(listed()).toEqual([POLICY]));
+  });
+
+  it('calls a tag Tag in German', async () => {
+    await open('workshop', 'isms.documents', { kind: 'policy' }, {}, 'de');
+    expect(await screen.findByRole('group', { name: 'Nach Tags filtern' })).toBeInTheDocument();
+    expect(screen.getByTestId('filter-tags-all')).toHaveAccessibleName('Mit allen diesen Tags');
+    await screen.findByTestId(`document-${POLICY}-tag-topic:supplier`);
+    expect(
+      within(screen.getByTestId(`document-${POLICY}`)).getByRole('list', { name: 'Tags' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('a register that cannot be read', () => {
   it('is no failure of the documents: no banner, and the documents are drawn', async () => {
     await open('workshop', 'isms', {}, {}, 'en', {
