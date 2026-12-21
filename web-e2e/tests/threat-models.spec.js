@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
+import { heldCatalogEntry } from './helpers/catalogs.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
 import { login } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
@@ -517,7 +518,8 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     ]) {
       await expect(review).toContainText(text);
     }
-    await expect(field(page, '/owner').getByRole('combobox')).toHaveValue('role:service-owner');
+    // The owner (the reference role:service-owner) is held as the combobox shows it: by the entry's name on its chip.
+    await expect(heldCatalogEntry(field(page, '/owner'), 'Service Owner')).toBeVisible();
     await expect(field(page, '/last-review').locator('input')).toHaveValue('2026-06-01');
     // The diagram is the data URL of the read, drawn as an image that loaded.
     const image = page.getByTestId('diagram-image');

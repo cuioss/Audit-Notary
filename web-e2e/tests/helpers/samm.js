@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { chooseCatalogEntry } from './catalogs.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
@@ -138,7 +139,8 @@ export async function loginToSamm(page, address) {
 }
 
 /**
- * Chooses an option of a native select by its label.
+ * Chooses an option of a native select by its label: the model version of a new scope and the targets of a practice.
+ * Who is assessed is an entry of a catalog, chosen through its combobox with `chooseSubject`.
  *
  * @param page the page
  * @param testId the test id of the select
@@ -149,6 +151,27 @@ export async function choose(page, testId, label) {
 }
 
 /**
+ * The picker of who is assessed in a new scope, a catalog picker (a combobox) of the teams or of the services: the
+ * element that holds its input (test id `new-scope-subject`), its chip and its list, and no other combobox.
+ *
+ * @param page the page, at `/samm/new`
+ * @returns the holder of the picker
+ */
+export function subjectPicker(page) {
+  return page.locator('.combobox').filter({ has: page.getByTestId('new-scope-subject') });
+}
+
+/**
+ * Chooses who is assessed in a new scope, an entry of the picker's catalog, by its name through the combobox.
+ *
+ * @param page the page, at `/samm/new`
+ * @param name the entry's name as the picker shows it
+ */
+export async function chooseSubject(page, name) {
+  await chooseCatalogEntry(subjectPicker(page), name);
+}
+
+/**
  * Types a title, chooses a team and the targets of the created scope of the mock (`sm` 2, `ta` 2.5 due 2027-03-31,
  * `sb` 1.5), the values the data file shows afterwards.
  *
@@ -156,7 +179,7 @@ export async function choose(page, testId, label) {
  */
 export async function fillNewScope(page) {
   await page.getByTestId('new-scope-title').fill('Mobile Apps');
-  await choose(page, 'new-scope-subject', 'Mobile Apps');
+  await chooseSubject(page, 'Mobile Apps');
   await expect(page.getByTestId('new-scope-targets-editor-sm-target')).toBeVisible();
   await choose(page, 'new-scope-targets-editor-sm-target', '2');
   await choose(page, 'new-scope-targets-editor-ta-target', '2.5');

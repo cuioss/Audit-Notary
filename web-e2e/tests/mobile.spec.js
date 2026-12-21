@@ -6,6 +6,7 @@ import { DANGER_NOTICE } from './helpers/notices.js';
 import { NOTES, field, loginToDocuments, noteAddress } from './helpers/documents.js';
 import {
   catalogAddress,
+  chooseCatalogEntry,
   entryAddress,
   fillNewService,
   loginToCatalogs,
@@ -17,6 +18,7 @@ import {
   RELEASED,
   assessmentAddress,
   choose,
+  chooseSubject,
   fillNewAssessment,
   loginToSamm,
   newAssessmentAddress,
@@ -797,7 +799,7 @@ test.describe('at 390 px', () => {
     await useScenario(request, 'workshop#scope-invalid');
     await loginToSamm(page, NEW_SCOPE_ADDRESS);
     await page.getByTestId('new-scope-title').fill('Bad');
-    await choose(page, 'new-scope-subject', 'Payments');
+    await chooseSubject(page, 'Payments');
     await choose(page, 'new-scope-targets-editor-ta-target', '2.5');
     await page.getByTestId('create-scope').scrollIntoViewIfNeeded();
     await page.getByTestId('create-scope').click();
@@ -1743,8 +1745,10 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('notification-nis2-notification')).toContainText('Sent late');
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await expectTarget(authority.getByLabel('Sent at'));
-    await expectTarget(authority.getByLabel('Recipient'));
-    await expectTarget(authority.getByLabel('Channel'));
+    // The recipient and the channel are catalog pickers: the target is the input of each combobox (its list carries
+    // the same name, so the input is found by its role).
+    await expectTarget(authority.getByRole('combobox', { name: 'Recipient' }));
+    await expectTarget(authority.getByRole('combobox', { name: 'Channel' }));
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'incident notices (phone)');
     await loginToIncident(page, ARCHIVE, 'notifications');
@@ -1823,11 +1827,16 @@ test.describe('at 390 px', () => {
     await page.goto(incidentAddress(CARD_DATA, { stage: 'notifications' }));
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-    // The recipient is an entry of the catalog `external`, picked by its name.
-    await authority.getByLabel('Recipient').selectOption({
-      label: 'State data protection authority',
-    });
-    await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+    // The recipient and the channel are entries of the catalogs `external` and `notification-channel`, chosen by their
+    // names through their comboboxes.
+    await chooseCatalogEntry(
+      field(authority, '/supervisory-authority/recipient'),
+      'State data protection authority',
+    );
+    await chooseCatalogEntry(
+      field(authority, '/supervisory-authority/channel'),
+      'Reporting portal',
+    );
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('conflict-panel')).toBeVisible();
     await page.getByTestId('conflict-panel').scrollIntoViewIfNeeded();

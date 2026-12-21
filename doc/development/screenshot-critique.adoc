@@ -182,6 +182,31 @@ _Record a notice_ says it six times.
 |An accepted limit.
 |===
 
+== The Catalog Picker With Its Descriptors
+
+PLAN-07 moved `CatalogPicker` (`web-app/src/lib/forms/CatalogPicker.svelte`) from the native select to the `Combobox`.
+Each offered entry now shows its name in the language of the interface, its icon, its colour and its description; a held
+retired entry stands as a chip with its icon and colour and keeps the mark _retired_ below the field. The capture of
+this picker is owed to the critique of the plan, which runs before the pull request is created:
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What is to be captured
+
+|The open list of a catalog picker
+|Not seen
+|The capture is taken before the pull request is created. The list of a field of one catalog
+(the field _Service_ of the profile `workshop`, the subject of a new SAMM scope) and the grouped list of a field of
+several catalogs (_Depends on_ of the service catalog): each option with its name, its icon, its colour swatch and its
+description as the second line. At 1440, 1024 and 390 px, light and dark, English and German.
+
+|A held retired entry
+|Not seen
+|The capture is taken before the pull request is created. A field that holds a retired entry (the service _Ledger_ of
+the profile `workshop`): the chip with the entry's name, its icon and its colour, and the mark _retired_ below the field. At
+the same widths, themes and languages.
+|===
+
 == Findings Handed On
 
 Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's

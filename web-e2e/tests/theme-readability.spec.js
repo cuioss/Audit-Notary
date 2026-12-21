@@ -16,6 +16,7 @@ import {
 } from './helpers/directory.js';
 import {
   catalogAddress,
+  chooseCatalogEntry,
   entryAddress,
   fillNewService,
   newEntryAddress,
@@ -26,6 +27,7 @@ import {
   RELEASED,
   assessmentAddress,
   choose,
+  chooseSubject,
   fillNewAssessment,
   newAssessmentAddress,
   patchRead,
@@ -751,7 +753,7 @@ const SAMM_COMPLETION_STATES = [
     'notice',
     async (page) => {
       await page.getByTestId('new-scope-title').fill('Bad');
-      await choose(page, 'new-scope-subject', 'Payments');
+      await chooseSubject(page, 'Payments');
       await choose(page, 'new-scope-targets-editor-ta-target', '2.5');
       await page.getByTestId('create-scope').click();
     },
@@ -2076,11 +2078,16 @@ const INCIDENT_STATES = [
     async (page) => {
       const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
       await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-      // The recipient is an entry of the catalog `external`, picked by its name.
-      await authority.getByLabel('Recipient').selectOption({
-        label: 'State data protection authority',
-      });
-      await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+      // The recipient and the channel are entries of the catalogs `external` and `notification-channel`, chosen by
+      // their names through their comboboxes.
+      await chooseCatalogEntry(
+        field(authority, '/supervisory-authority/recipient'),
+        'State data protection authority',
+      );
+      await chooseCatalogEntry(
+        field(authority, '/supervisory-authority/channel'),
+        'Reporting portal',
+      );
       await page.getByTestId('save-everyone').click();
     },
   ],
@@ -2106,11 +2113,16 @@ const INCIDENT_STATES = [
     async (page) => {
       const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
       await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
-      // The recipient is an entry of the catalog `external`, picked by its name.
-      await authority.getByLabel('Recipient').selectOption({
-        label: 'State data protection authority',
-      });
-      await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+      // The recipient and the channel are entries of the catalogs `external` and `notification-channel`, chosen by
+      // their names through their comboboxes.
+      await chooseCatalogEntry(
+        field(authority, '/supervisory-authority/recipient'),
+        'State data protection authority',
+      );
+      await chooseCatalogEntry(
+        field(authority, '/supervisory-authority/channel'),
+        'Reporting portal',
+      );
       await page.getByTestId('save-everyone').click();
       await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
     },

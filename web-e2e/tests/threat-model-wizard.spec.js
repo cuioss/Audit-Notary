@@ -946,7 +946,9 @@ test.describe('the last page and the create (UC-TM-1)', () => {
     const data = page.getByTestId('review-data');
     await expect(data).toContainText('Owner and review date');
     await expect(data.getByLabel(/^Review date/)).toHaveValue(TODAY);
+    // The owner's combobox holds no entry and no typed text.
     await expect(data.getByRole('combobox', { name: /^Owner/ })).toHaveValue('');
+    await expect(data.getByRole('button', { name: /^Remove / })).toHaveCount(0);
     await expect(page.getByTestId('create-model')).toHaveText('Create threat model');
     await expect(page.getByTestId('step-next')).toHaveCount(0);
     await expect(state(page)).toHaveAttribute('data-state', 'draft');
@@ -1002,10 +1004,11 @@ test.describe('the last page and the create (UC-TM-1)', () => {
       if (path === EVALUATION_PATH) reads.evaluation += 1;
       if (path === servicePath(SERVICE.id)) reads.service += 1;
     });
-    await page
-      .getByTestId('review-data')
-      .getByRole('combobox', { name: /^Owner/ })
-      .selectOption({ label: 'Security Champion' });
+    // The owner is an entry of a catalog, chosen through its combobox: typing narrows the list, the option is chosen.
+    const data = page.getByTestId('review-data');
+    await data.getByRole('combobox', { name: /^Owner/ }).fill('Security Champion');
+    await data.getByRole('option', { name: /^Security Champion/ }).click();
+    await expect(data.getByRole('button', { name: /Security Champion/ })).toBeVisible();
     await expect(state(page)).toHaveAttribute('data-state', 'changed');
     await expect(state(page)).toHaveText(
       'Nothing is created yet. Creating saves the model for everyone as a draft.',

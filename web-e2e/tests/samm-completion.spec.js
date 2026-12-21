@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
+import { heldCatalogEntry } from './helpers/catalogs.js';
 import { pickPerson, useLanguage } from './helpers/documents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
@@ -19,6 +20,7 @@ import {
   assessmentAddress,
   assessmentsPath,
   choose,
+  chooseSubject,
   comparePath,
   csrf,
   draftPath,
@@ -29,6 +31,7 @@ import {
   patchRead,
   releasePath,
   savePath,
+  subjectPicker,
   submitPath,
   trendPath,
 } from './helpers/samm.js';
@@ -182,7 +185,7 @@ test.describe('a new scope', () => {
     await clearActs(request);
     await loginToSamm(page, NEW_SCOPE_ADDRESS);
     await page.getByTestId('new-scope-title').fill('Mobile Apps');
-    await choose(page, 'new-scope-subject', 'Mobile Apps');
+    await chooseSubject(page, 'Mobile Apps');
     const target = 'new-scope-targets-editor-ta-target';
     await expect(page.getByTestId('new-scope-targets-editor-ta-due')).toHaveCount(0);
     await choose(page, target, '2.5');
@@ -205,9 +208,11 @@ test.describe('a new scope', () => {
     await clearActs(request);
     await loginToSamm(page, NEW_SCOPE_ADDRESS);
     await page.getByTestId('new-scope-title').fill('Whole');
-    await choose(page, 'new-scope-subject', 'Mobile Apps');
+    await chooseSubject(page, 'Mobile Apps');
     await page.getByTestId('new-scope-kind-service').check({ force: true });
     await expect(page.getByTestId('new-scope-subject')).toHaveValue('');
+    // The picked team is dropped, not held over into the picker of the services.
+    await expect(heldCatalogEntry(subjectPicker(page), 'Mobile Apps')).toHaveCount(0);
     await expect(page.getByText('Choose who is assessed first.')).toBeVisible();
     await page.getByTestId('new-scope-kind-organisation').check({ force: true });
     await expect(page.getByTestId('new-scope-subject')).toHaveCount(0);
@@ -274,7 +279,7 @@ test.describe('a new scope', () => {
     await clearActs(request);
     await loginToSamm(page, NEW_SCOPE_ADDRESS);
     await page.getByTestId('new-scope-title').fill('Bad');
-    await choose(page, 'new-scope-subject', 'Payments');
+    await chooseSubject(page, 'Payments');
     await choose(page, 'new-scope-targets-editor-ta-target', '2.5');
     await page.getByTestId('new-scope-targets-editor-ta-due').fill('2027-03-31');
     await choose(page, 'new-scope-targets-editor-rt-target', '1');
@@ -357,7 +362,7 @@ test.describe('a new scope', () => {
     await expect(page.getByTestId('samm-overview')).toContainText('0 scopes');
     await page.getByTestId('new-scope').click();
     await page.getByTestId('new-scope-title').fill('Mobile Apps');
-    await choose(page, 'new-scope-subject', 'Mobile Apps');
+    await chooseSubject(page, 'Mobile Apps');
     await page.getByTestId('create-scope').click();
     await expect(page).toHaveURL(CREATED.scope.address);
     await expect(page.getByTestId('scope-sheet')).toBeVisible();
@@ -388,7 +393,7 @@ test.describe('a new scope', () => {
     await expect(page.getByText('Geben Sie zuerst einen Titel ein.')).toBeVisible();
     await expect(page.getByTestId('save-state')).toContainText('Noch nichts gespeichert.');
     await page.getByTestId('new-scope-title').fill('Schlecht');
-    await choose(page, 'new-scope-subject', 'Payments');
+    await chooseSubject(page, 'Payments');
     await page.getByTestId('create-scope').click();
     await expect(page.getByTestId('save-state')).toContainText(
       'Einige Angaben müssen korrigiert werden. Es wurde nichts angelegt.',

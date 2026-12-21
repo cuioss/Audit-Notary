@@ -15,18 +15,47 @@ import type { JsonObject } from './schema';
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** @returns the texts of the options of a select */
-function options(select: HTMLElement): string[] {
-  return [...(select as HTMLSelectElement).options].map((option) => option.textContent ?? '');
+/**
+ * @param label the start of the label
+ * @param holder the element the field stands in; the whole document by default
+ * @returns the input of the catalog field whose label starts with the text
+ */
+function catalogField(label: string, holder: HTMLElement = document.body): HTMLElement {
+  // eslint-disable-next-line security/detect-non-literal-regexp -- a label of a test
+  return within(holder).getByRole('combobox', { name: new RegExp(`^${label}`) });
+}
+
+/** @returns the field around a combobox: its label, the box with the held chip, the list and the notes below */
+function frameOf(input: HTMLElement): HTMLElement {
+  return input.closest('.combobox') as HTMLElement;
+}
+
+/** @returns the labels of the held chips of a combobox */
+function heldOf(input: HTMLElement): string[] {
+  return [...frameOf(input).querySelectorAll('.combobox__chip-text')].map(
+    (chip) => chip.textContent?.trim() ?? '',
+  );
+}
+
+/** @returns the labels of the options a combobox offers, in the order of the list */
+function offeredOf(input: HTMLElement): string[] {
+  return labelsIn(listOf(input));
+}
+
+/** Opens the list of a combobox and chooses the option whose label is the text, as a pointer does. */
+async function chooseOption(input: HTMLElement, label: string): Promise<void> {
+  await openList(input);
+  const [option] = optionsNamed(input, label);
+  expect(option).toBeDefined();
+  await fireEvent.click(option);
 }
 
 describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
   it('offers the entries that are not retired, and stores the reference', async () => {
     const { onchange } = await open('test-note');
-    const service = field('Service') as HTMLSelectElement;
-    await waitFor(() => expect(options(service)).toContain('Payment API'));
-    expect(options(service)).toEqual([
-      'Choose…',
+    const service = catalogField('Service');
+    await waitFor(() => expect(offeredOf(service)).toContain('Payment API'));
+    expect(offeredOf(service)).toEqual([
       'Payment API',
       'Customer Portal',
       'Identity Provider',
@@ -35,60 +64,62 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
       'Report scheduler',
       'Notification service',
     ]);
-    await fireEvent.change(service, { target: { value: 'service:payment-api' } });
+    await chooseOption(service, 'Payment API');
     expect(last(onchange)).toEqual({ service: 'service:payment-api' });
-    await fireEvent.change(service, { target: { value: '' } });
+    await waitFor(() => expect(heldOf(service)).toEqual(['Payment API']));
+    await fireEvent.click(
+      within(frameOf(service)).getByRole('button', { name: 'Remove Payment API' }),
+    );
     expect(last(onchange)).toEqual({});
   });
 
   it('shows a held retired entry with its name and the mark retired, and lets it be kept or replaced', async () => {
     const { onchange } = await open('test-note', { ...MARKED_NOTE });
-    const service = field('Service') as HTMLSelectElement;
-    await waitFor(() => expect(service.selectedOptions[0].textContent).toBe('Ledger'));
-    const frame = service.closest('.field') as HTMLElement;
+    const service = catalogField('Service');
+    await waitFor(() => expect(heldOf(service)).toEqual(['Ledger']));
+    const frame = frameOf(service);
     await within(frame).findByText('Retired');
-    // The mark below the select is part of its description (UA-043).
+    // The mark below the field is part of its description (UA-043).
     expect(service).toHaveAccessibleDescription(/Retired/);
-    expect(options(service)).toContain('Payment API');
-    await fireEvent.change(service, { target: { value: 'service:reporting' } });
-    expect(last(onchange).service).toBe('service:reporting');
+    expect(offeredOf(service)).toContain('Payment API');
+    expect(offeredOf(service)).not.toContain('Ledger');
+    await chooseOption(service, 'Payment API');
+    expect(last(onchange).service).toBe('service:payment-api');
     await waitFor(() => expect(within(frame).queryByText('Retired')).toBeNull());
   });
 
-  it('leaves nothing below the select for a held entry that has no mark', async () => {
+  it('leaves nothing below the field for a held entry that has no mark', async () => {
     await open('test-note', { ...CLEAN_NOTE });
-    const service = field('Service') as HTMLSelectElement;
-    await waitFor(() => expect(service.selectedOptions[0].textContent).toBe('Payment API'));
-    const frame = service.closest('.field') as HTMLElement;
-    // No holder, no resolved value, so the field keeps no blank line (the whitespace of a hidden mark broke `:empty`).
-    expect(frame.querySelector('.field__after')?.childElementCount ?? 0).toBe(0);
+    const service = catalogField('Service');
+    await waitFor(() => expect(heldOf(service)).toEqual(['Payment API']));
+    const frame = frameOf(service);
+    // No note, no resolved value, so the field keeps no blank line (the whitespace of a hidden mark broke `:empty`).
+    expect(frame.querySelector('.combobox__after')?.childElementCount ?? 0).toBe(0);
     expect(within(frame).queryByTestId('resolved-catalog')).toBeNull();
   });
 
   it('shows a held reference that names no entry as the reference, marked not found', async () => {
     await open('test-note', { service: 'service:unknown-service' });
-    const service = field('Service') as HTMLSelectElement;
-    expect(service.selectedOptions[0].textContent).toBe('service:unknown-service');
-    await within(service.closest('.field') as HTMLElement).findByText('Not found');
+    const service = catalogField('Service');
+    expect(heldOf(service)).toEqual(['service:unknown-service']);
+    await within(frameOf(service)).findByText('Not found');
   });
 
   it('marks a held reference that is malformed or names another catalog as not found', async () => {
     for (const held of ['no-colon', 'team:payments']) {
       await open('test-note', { service: held });
-      const service = field('Service') as HTMLSelectElement;
-      expect(service.selectedOptions[0].textContent).toBe(held);
-      await within(service.closest('.field') as HTMLElement).findByText('Not found');
+      const service = catalogField('Service');
+      expect(heldOf(service)).toEqual([held]);
+      await within(frameOf(service)).findByText('Not found');
       cleanup();
     }
   });
 
   it('says that a list that could not be read could not be read, and keeps the held value', async () => {
     await open('test-note', { service: 'service:payment-api' }, {}, 'no-rights');
-    const service = field('Service') as HTMLSelectElement;
-    await within(service.closest('.field') as HTMLElement).findByText(
-      'The list could not be loaded.',
-    );
-    expect(service.selectedOptions[0].textContent).toBe('service:payment-api');
+    const service = catalogField('Service');
+    await within(frameOf(service)).findByText('The list could not be loaded.');
+    expect(heldOf(service)).toEqual(['service:payment-api']);
   });
 
   it('picks entries of a catalog in a list of references, and the held ones in a row', async () => {
@@ -136,18 +167,16 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
       within(screen.getByTestId('table--dependsOn')).getByRole('button', { name: 'Add row' }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Depends on: new row' });
-    const select = within(dialog).getByLabelText(/^Depends on/) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('optgroup')).toHaveLength(2));
-    const groups = [...select.querySelectorAll('optgroup')].map((group) => [
-      group.label,
-      [...group.querySelectorAll('option')].map((option) => option.textContent),
-    ]);
-    expect(groups[0][0]).toBe('Services');
-    expect(groups[1][0]).toBe('External parties');
+    const input = catalogField('Depends on', dialog);
+    await openList(input);
+    await waitFor(() =>
+      expect(groupsOf(input).map(([heading]) => heading)).toEqual(['Services', 'External parties']),
+    );
+    const groups = groupsOf(input);
     expect(groups[0][1]).toContain('Payment API');
     expect(groups[0][1]).not.toContain('Ledger');
     expect(groups[1][1]).toContain('Payment service provider');
-    await fireEvent.change(select, { target: { value: 'external:psp-provider' } });
+    await fireEvent.click(optionsNamed(input, 'Payment service provider')[0]);
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     expect(last(onchange)).toEqual({ dependsOn: ['external:psp-provider'] });
   });
@@ -193,9 +222,10 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
     const dialogs = await screen.findAllByRole('dialog', { name: 'Depends on: new row' });
     const dialog = dialogs[dialogs.length - 1];
     expect(await within(dialog).findByText('The list could not be loaded.')).toBeInTheDocument();
-    const select = within(dialog).getByLabelText(/^Depends on/) as HTMLSelectElement;
-    expect(select.querySelector('optgroup[label="Services"]')).not.toBeNull();
-    expect(select.querySelector('optgroup[label="External parties"]')).toBeNull();
+    const input = catalogField('Depends on', dialog);
+    await openList(input);
+    await waitFor(() => expect(groupsOf(input).map(([heading]) => heading)).toEqual(['Services']));
+    expect(groupsOf(input)[0][1]).toContain('Payment API');
   });
 });
 
@@ -205,10 +235,15 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
     {
       id: 'zeta',
       name: { en: 'Platform', de: 'Plattform' },
+      description: { en: 'Runs the shared platform', de: 'Betreibt die gemeinsame Plattform' },
       icon: 'state-lock',
       color: 'blue',
     },
-    { id: 'alpha', name: { en: 'Payments', de: 'Zahlungsverkehr' } },
+    {
+      id: 'alpha',
+      name: { en: 'Payments', de: 'Zahlungsverkehr' },
+      description: { en: 'Takes the payments', de: 'Wickelt die Zahlungen ab' },
+    },
     { id: 'old', name: { en: 'Old Team', de: 'Altes Team' }, retired: true, color: 'grey' },
     { id: 'mid', name: 'Mobile Apps' },
   ];
@@ -217,11 +252,9 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
    * Draws the form of one team field over the declared list.
    *
    * @param value the held reference, or nothing
-   * @returns the select of the field and its frame
+   * @returns the input of the field and its frame
    */
-  async function openTeam(
-    value?: string,
-  ): Promise<{ select: HTMLSelectElement; frame: HTMLElement }> {
+  async function openTeam(value?: string): Promise<{ input: HTMLElement; frame: HTMLElement }> {
     const kit = useProfile();
     const original = kit.client.getCatalog.bind(kit.client);
     vi.spyOn(kit.client, 'getCatalog').mockImplementation(async (catalog) =>
@@ -235,13 +268,13 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
       services: createFormServices(kit.client),
       onchange: vi.fn(),
     });
-    const select = container.querySelector('select') as HTMLSelectElement;
-    return { select, frame: select.closest('.field') as HTMLElement };
+    const input = within(container).getByRole('combobox');
+    return { input, frame: frameOf(input) };
   }
 
-  /** @returns the values of the options a select offers, the empty choice left out */
-  function offered(select: HTMLSelectElement): string[] {
-    return [...select.options].map((option) => option.value).filter((value) => value !== '');
+  /** @returns the glyphs (icon and colour) an element draws for the eye, or null */
+  function glyphsIn(element: Element): HTMLElement | null {
+    return element.querySelector<HTMLElement>('.label__name');
   }
 
   afterEach(() => {
@@ -251,61 +284,101 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
 
   it('keeps the declared order of the catalog, not the order of the ids', async () => {
     useMessages('en');
-    const { select } = await openTeam();
-    await waitFor(() => expect(options(select)).toContain('Platform'));
-    expect(offered(select)).toEqual(['team:zeta', 'team:alpha', 'team:mid']);
-    expect(options(select).slice(1)).toEqual(['Platform', 'Payments', 'Mobile Apps']);
+    const { input } = await openTeam();
+    await waitFor(() => expect(offeredOf(input)).toContain('Platform'));
+    expect(offeredOf(input)).toEqual(['Platform', 'Payments', 'Mobile Apps']);
   });
 
-  it('names the entries in the language of the user, and changes the names when the language changes', async () => {
+  it('offers each entry with its icon and colour before the name and its description below, an entry without them plainly', async () => {
+    useMessages('en');
+    const { input } = await openTeam();
+    await waitFor(() => expect(offeredOf(input)).toContain('Platform'));
+    const [platform] = optionsNamed(input, 'Platform');
+    expect(platform.querySelector('.combobox__option-detail')?.textContent?.trim()).toBe(
+      'Runs the shared platform',
+    );
+    const glyphs = glyphsIn(platform);
+    expect(glyphs).not.toBeNull();
+    // The glyphs repeat the name for the eye only: hidden from assistive technology, before the label that names it.
+    expect(glyphs).toHaveAttribute('aria-hidden', 'true');
+    expect(glyphs?.querySelector('[data-icon="state.lock"]')).not.toBeNull();
+    expect(glyphs?.querySelector('.label__swatch')).not.toBeNull();
+    // A description without icon or colour is the detail line alone.
+    const [payments] = optionsNamed(input, 'Payments');
+    expect(payments.querySelector('.combobox__option-detail')?.textContent?.trim()).toBe(
+      'Takes the payments',
+    );
+    expect(glyphsIn(payments)).toBeNull();
+    const [mobile] = optionsNamed(input, 'Mobile Apps');
+    expect(mobile.querySelector('.combobox__option-detail')).toBeNull();
+    expect(glyphsIn(mobile)).toBeNull();
+  });
+
+  it('names the entries and their descriptions in the language of the user, and changes them when the language changes', async () => {
     currentLocale.set('de');
     useMessages('de');
-    const { select } = await openTeam();
-    await waitFor(() => expect(options(select)).toContain('Plattform'));
-    expect(options(select).slice(1)).toEqual(['Plattform', 'Zahlungsverkehr', 'Mobile Apps']);
+    const { input } = await openTeam();
+    await waitFor(() => expect(offeredOf(input)).toContain('Plattform'));
+    expect(offeredOf(input)).toEqual(['Plattform', 'Zahlungsverkehr', 'Mobile Apps']);
+    expect(
+      optionsNamed(input, 'Plattform')[0].querySelector('.combobox__option-detail')?.textContent,
+    ).toContain('Betreibt die gemeinsame Plattform');
     currentLocale.set('en');
     useMessages('en');
-    await waitFor(() =>
-      expect(options(select).slice(1)).toEqual(['Platform', 'Payments', 'Mobile Apps']),
-    );
+    await waitFor(() => expect(offeredOf(input)).toEqual(['Platform', 'Payments', 'Mobile Apps']));
+    expect(
+      optionsNamed(input, 'Platform')[0].querySelector('.combobox__option-detail')?.textContent,
+    ).toContain('Runs the shared platform');
   });
 
   it('holds a retired entry with its name and the mark retired, and does not offer it', async () => {
     currentLocale.set('de');
     useMessages('de');
-    const { select, frame } = await openTeam('team:old');
-    await waitFor(() => expect(select.selectedOptions[0].textContent).toBe('Altes Team'));
+    const { input, frame } = await openTeam('team:old');
+    await waitFor(() => expect(heldOf(input)).toEqual(['Altes Team']));
     expect(await within(frame).findByText('Stillgelegt')).toBeInTheDocument();
-    // The held entry stands once, as the held choice; the offered ones are the entries that are not retired.
-    expect(offered(select).filter((ref) => ref === 'team:old')).toHaveLength(1);
-    expect(offered(select).filter((ref) => ref !== 'team:old')).toEqual([
-      'team:zeta',
-      'team:alpha',
-      'team:mid',
-    ]);
+    // The held entry stands once, as the held chip; the offered ones are the entries that are not retired.
+    expect(offeredOf(input)).toEqual(['Plattform', 'Zahlungsverkehr', 'Mobile Apps']);
   });
 
-  it('stands the icon and the colour of the held entry before the choice that names it, never on their own', async () => {
+  it('keeps the mark of a held retired entry while the person searches, and with the list open', async () => {
+    currentLocale.set('de');
+    useMessages('de');
+    const { input, frame } = await openTeam('team:old');
+    await within(frame).findByText('Stillgelegt');
+    await fireEvent.input(input, { target: { value: 'Platt' } });
+    await openList(input);
+    expect(offeredOf(input)).toEqual(['Plattform']);
+    expect(heldOf(input)).toEqual(['Altes Team']);
+    expect(within(frame).getByText('Stillgelegt')).toBeInTheDocument();
+    // The mark is part of the field's description (UA-043), also while the list is open.
+    expect(input).toHaveAccessibleDescription(/Stillgelegt/);
+  });
+
+  it('stands the icon and the colour of the held entry on the chip that names it, never on their own', async () => {
     useMessages('en');
-    const { select, frame } = await openTeam('team:zeta');
-    await waitFor(() => expect(select.selectedOptions[0].textContent).toBe('Platform'));
-    const swatch = frame.querySelector('.label__swatch') as HTMLElement;
+    const { input, frame } = await openTeam('team:zeta');
+    await waitFor(() => expect(heldOf(input)).toEqual(['Platform']));
+    const chip = within(frame).getByRole('button', { name: 'Remove Platform' });
+    const swatch = chip.querySelector('.label__swatch') as HTMLElement;
     expect(swatch).not.toBeNull();
-    // The glyphs repeat the name for the eye only: hidden from assistive technology, beside the select that names it.
+    // The glyphs repeat the name for the eye only: hidden from assistive technology, inside the chip that names it.
     expect(swatch.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(swatch.closest('.field__control')?.contains(select)).toBe(true);
+    expect(chip.querySelector('[data-icon="state.lock"]')).not.toBeNull();
   });
 
   it('draws no swatch and no icon without a held entry, or for an entry that has neither', async () => {
     useMessages('en');
     const empty = await openTeam();
-    await waitFor(() => expect(options(empty.select)).toContain('Platform'));
-    expect(empty.frame.querySelector('.label__swatch')).toBeNull();
+    await waitFor(() => expect(offeredOf(empty.input)).toContain('Platform'));
+    expect(empty.frame.querySelector('.combobox__box .label__swatch')).toBeNull();
+    expect(empty.frame.querySelector('.combobox__chip')).toBeNull();
     cleanup();
     const plain = await openTeam('team:mid');
-    await waitFor(() => expect(plain.select.selectedOptions[0].textContent).toBe('Mobile Apps'));
-    expect(plain.frame.querySelector('.label__swatch')).toBeNull();
-    expect(plain.frame.querySelector('.field__control [aria-hidden="true"]')).toBeNull();
+    await waitFor(() => expect(heldOf(plain.input)).toEqual(['Mobile Apps']));
+    const chip = plain.frame.querySelector('.combobox__chip') as HTMLElement;
+    expect(glyphsIn(chip)).toBeNull();
+    expect(chip.querySelector('.label__swatch')).toBeNull();
   });
 });
 

@@ -538,7 +538,8 @@ describe('a new entry', () => {
 
   it('opens the form of a catalog with another schema', async () => {
     await openNew('external');
-    expect(await screen.findByLabelText(/^Kind/)).toBeInTheDocument();
+    // The Kind field is a catalogue combobox: its held chip and list carry the label as well, the input has the role.
+    expect(await screen.findByRole('combobox', { name: /^Kind/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New entry');
   });
 });

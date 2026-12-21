@@ -165,7 +165,10 @@
     onnarrow?: (option: ComboboxOption | null) => void;
     /** Content below the field: notes of what is offered or held, part of the field's description. */
     after?: Snippet;
-    /** A test id, on the input. */
+    /**
+     * A test id, on the input; in the single mode the icon and the colour of the held value carry it with the suffix
+     * `-glyphs`.
+     */
     testId?: string;
   }
 
@@ -386,6 +389,7 @@
                   icon={entry.descriptor.icon}
                   color={entry.descriptor.color}
                   glyphsOnly
+                  testId={testId && !multiple ? `${testId}-glyphs` : undefined}
                 />{/if}<span class="combobox__chip-text">{entry.label}</span><Icon
                 name="act.close"
                 size={16}

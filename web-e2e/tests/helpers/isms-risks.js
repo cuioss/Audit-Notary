@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
+import { chooseCatalogEntry } from './catalogs.js';
 import { pinClock } from './incidents.js';
 import { loginToIsms, REGISTER_ADDRESS } from './isms.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
@@ -308,8 +309,6 @@ export async function fillNewRisk(page, title = 'Backups are kept on the product
     .locator('[data-pointer="/treatment"]')
     .getByRole('combobox')
     .selectOption({ label: TREATMENT_WORDS.mitigate });
-  await page
-    .locator('[data-pointer="/owner"]')
-    .getByRole('combobox')
-    .selectOption({ label: 'Security Office' });
+  // The owner is an entry of a catalog, chosen through its combobox.
+  await chooseCatalogEntry(page.locator('[data-pointer="/owner"]'), 'Security Office');
 }

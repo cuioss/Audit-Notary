@@ -112,15 +112,33 @@ async function goTo(stage: string, kit: { onnavigate: ReturnType<typeof vi.fn> }
 }
 
 /**
- * Picks the recipient of the notice to the supervisory authority: an entry of the served catalog `external`, offered once
- * the catalog was read.
+ * Picks an entry of a catalog field, a combobox in single mode: opens its list as Alt+Down does, waits until the
+ * entry is offered (once the served catalog was read) and clicks it, as a pointer does.
  *
- * @param ref the reference of the entry, `external:<id>`
+ * @param pointer the pointer of the field
+ * @param label the name of the entry as the list offers it
  */
-async function pickRecipient(ref: string): Promise<void> {
-  const recipient = control('/supervisory-authority/recipient');
-  await vi.waitFor(() => expect(recipient.querySelector(`option[value="${ref}"]`)).not.toBeNull());
-  await fireEvent.change(recipient, { target: { value: ref } });
+async function pickEntry(pointer: string, label: string): Promise<void> {
+  const holder = document.querySelector<HTMLElement>(`[data-pointer="${pointer}"]`);
+  if (!holder) throw new Error(`no field at ${pointer}`);
+  const input = within(holder).getByRole('combobox');
+  await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+  const list = () => document.getElementById(input.getAttribute('aria-controls') ?? '');
+  const optionNamed = () =>
+    [...(list()?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].find(
+      (option) => option.querySelector('.combobox__option-label')?.textContent?.trim() === label,
+    );
+  const option = await vi.waitFor(() => {
+    const found = optionNamed();
+    expect(found).toBeDefined();
+    return found as HTMLElement;
+  });
+  await fireEvent.click(option);
+}
+
+/** Picks the recipient of the notice to the supervisory authority: an entry of the served catalog `external`. */
+async function pickRecipient(label: string): Promise<void> {
+  await pickEntry('/supervisory-authority/recipient', label);
 }
 
 /** Waits until the polite region of the shell says the text: the sheet draws no region of its own (UA-031). */
@@ -625,11 +643,11 @@ describe('saving a part', () => {
 
   it('flags the tab of a stage whose part is in conflict, and asks to decide before the next save', async () => {
     const kit = await open('workshop#incident-saved-by-other', CARD, { stage: 'notifications' });
-    await pickRecipient('external:state-data-protection-authority');
+    await pickRecipient('State data protection authority');
     await fireEvent.input(control('/supervisory-authority/sent-at'), {
       target: { value: '2026-11-26T09:45' },
     });
-    await fireEvent.change(control('/supervisory-authority/channel'), { target: { value: '0' } });
+    await pickEntry('/supervisory-authority/channel', 'Reporting portal');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() => expect(tab('notifications')).toHaveTextContent('Conflict'));
     expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'conflict');
@@ -662,7 +680,7 @@ describe('saving a part', () => {
 
   it('puts the errors of a refused save at the fields of their part', async () => {
     await open('workshop#incident-invalid', CARD, { stage: 'notifications' });
-    await pickRecipient('external:state-data-protection-authority');
+    await pickRecipient('State data protection authority');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
       expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'failed'),

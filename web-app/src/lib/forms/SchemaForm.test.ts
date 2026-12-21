@@ -32,14 +32,15 @@ describe('SchemaForm: labels, marks and hints', () => {
       'Title',
       'Noted at',
       'Status',
-      'Service',
       'Related document',
       'Summary',
       'Details',
     ]) {
       expect(field(label)).toBeInTheDocument();
     }
-    // The person field is a combobox whose list carries the label as well: the input is the one with the role.
+    // The catalogue and the person fields are comboboxes whose held chip and list carry the label as well: the
+    // input is the one with the role.
+    expect(screen.getByRole('combobox', { name: /^Service/ })).toBeInTheDocument();
     const owner = screen.getByRole('combobox', { name: /^Owner/ });
     expect(owner).toBeInTheDocument();
     expect(field('Title').closest('.field')).toHaveTextContent('required');
