@@ -2,8 +2,8 @@
   import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
   import type { CatalogEntry, Membership, PersonSummary } from '../api/types';
-  import { catalogTitle, entryName, localText } from '../catalogs/catalogs';
-  import { personInitials, personMatches } from '../directory/directory';
+  import { catalogTitle, entryName } from '../catalogs/catalogs';
+  import { personInitials, personMatches, tagDescriptor } from '../directory/directory';
   import { currentLocale, t } from '../i18n';
   import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
@@ -286,11 +286,7 @@
           group: $t('form.person.group.tags', {
             catalog: catalogTitle(tagCatalog.catalog, $currentLocale),
           }),
-          descriptor: {
-            icon: entry.icon ?? null,
-            color: entry.color ?? null,
-            description: localText(entry.description, $currentLocale),
-          },
+          descriptor: tagDescriptor(entry, $currentLocale),
           kind: 'narrow' as const,
         })),
     );

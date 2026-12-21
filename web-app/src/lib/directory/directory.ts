@@ -25,7 +25,7 @@ import type {
 import { humanizeKey, hasMessage } from '../i18n';
 import { errorKey } from '../forms/fieldErrors';
 import { labelOf } from '../forms/texts';
-import { CATALOG_CATEGORY, entryName, loadDeclaredCatalogs } from '../catalogs/catalogs';
+import { CATALOG_CATEGORY, entryName, loadDeclaredCatalogs, localText } from '../catalogs/catalogs';
 
 export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PER_REQUEST };
 
@@ -297,6 +297,22 @@ export interface TagCatalog {
   catalog: DeclaredCatalog;
   /** The entries in their declared order, retired ones included (a field does not offer a retired entry it does not hold). */
   entries: CatalogEntry[];
+}
+
+/**
+ * @param entry an entry of a tag catalog
+ * @param locale the user's language
+ * @returns its display descriptor as the combobox draws it: icon, colour and the description in the user's language
+ */
+export function tagDescriptor(
+  entry: CatalogEntry,
+  locale: string,
+): { icon: string | null; color: string | null; description: string | null } {
+  return {
+    icon: entry.icon ?? null,
+    color: entry.color ?? null,
+    description: localText(entry.description, locale),
+  };
 }
 
 /**

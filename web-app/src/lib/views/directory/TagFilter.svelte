@@ -8,6 +8,7 @@
   import {
     TAG_FILTER_FIELDS,
     tagCatalogOf,
+    tagDescriptor,
     type TagCatalog,
     type TagFilter,
     type TagFilterField,
@@ -54,18 +55,6 @@
 
   /**
    * @param entry an entry of a tag catalog
-   * @returns its descriptor as the combobox draws it
-   */
-  function descriptorOf(entry: CatalogEntry) {
-    return {
-      icon: entry.icon ?? null,
-      color: entry.color ?? null,
-      description: localText(entry.description, $currentLocale),
-    };
-  }
-
-  /**
-   * @param entry an entry of a tag catalog
    * @returns the detail line of its option: the description, and the mark of a retired entry
    */
   function detailOf(entry: CatalogEntry): string | undefined {
@@ -91,7 +80,7 @@
           label: nameOf(entry),
           group: catalogTitle(tagCatalog.catalog, $currentLocale),
           detail: detailOf(entry),
-          descriptor: descriptorOf(entry),
+          descriptor: tagDescriptor(entry, $currentLocale),
         })),
     );
   }
@@ -112,7 +101,7 @@
         value: tag,
         label: nameOf(entry),
         mark: entry.retired ? 'retired' : undefined,
-        descriptor: descriptorOf(entry),
+        descriptor: tagDescriptor(entry, $currentLocale),
       };
     });
   }

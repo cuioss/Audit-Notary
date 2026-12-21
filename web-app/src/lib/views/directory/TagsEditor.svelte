@@ -4,13 +4,8 @@
     type ComboboxOption,
   } from '../../components/Combobox.svelte';
   import type { CatalogEntry } from '../../api/types';
-  import {
-    catalogDescription,
-    catalogTitle,
-    entryName,
-    localText,
-  } from '../../catalogs/catalogs';
-  import { tagCatalogOf, type TagCatalog } from '../../directory/directory';
+  import { catalogDescription, catalogTitle, entryName } from '../../catalogs/catalogs';
+  import { tagCatalogOf, tagDescriptor, type TagCatalog } from '../../directory/directory';
   import { currentLocale, t } from '../../i18n';
 
   /**
@@ -47,18 +42,6 @@
   }
 
   /**
-   * @param entry an entry of a tag catalog
-   * @returns its descriptor as the combobox draws it
-   */
-  function descriptorOf(entry: CatalogEntry) {
-    return {
-      icon: entry.icon ?? null,
-      color: entry.color ?? null,
-      description: localText(entry.description, $currentLocale),
-    };
-  }
-
-  /**
    * @param tagCatalog a tag catalog with its entries
    * @returns the entries that are not retired and whose name contains the typed text, upper and lower case alike
    */
@@ -70,7 +53,7 @@
       .map((entry) => ({
         value: `${tagCatalog.catalog.id}:${entry.id}`,
         label: nameOf(entry),
-        descriptor: descriptorOf(entry),
+        descriptor: tagDescriptor(entry, $currentLocale),
       }));
   }
 
@@ -96,7 +79,7 @@
         value: tag,
         label: nameOf(entry),
         mark: entry.retired ? 'retired' : undefined,
-        descriptor: descriptorOf(entry),
+        descriptor: tagDescriptor(entry, $currentLocale),
       };
     });
   }
