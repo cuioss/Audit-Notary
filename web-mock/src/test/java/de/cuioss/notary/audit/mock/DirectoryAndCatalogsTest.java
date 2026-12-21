@@ -999,7 +999,7 @@ class DirectoryAndCatalogsTest {
         @DisplayName("keep the tags of every person of the large directory that has a read equal to the tags of its row")
         void shouldKeepTheTagsOfTheLargeListAndTheReadsConsistent() throws Exception {
             try (var client = start("workshop#large-directory");
-                    var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
+                 var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
                 List<String> compared = new ArrayList<>();
                 for (var row : MockClient.MAPPER.readTree(in).path("persons")) {
                     String pseudonym = row.path("pseudonym").asText();
