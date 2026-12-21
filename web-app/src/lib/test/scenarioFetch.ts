@@ -875,14 +875,36 @@ function teamAndBelow(
   return found;
 }
 
+/** The tag filter parameters of the person list, in the order the mock checks them. */
+const TAG_FILTERS = ['tagAll', 'tagAny', 'tagNone'] as const;
+
 /**
- * The answer of `GET /api/v1/directory/persons?q=&team=` by the rules of the mock's `directory-persons` handler
- * (`MockEngine.directoryPersons`, rest-api.adoc, the row of the request), over its data file
- * `{"teams": [{"id", "parent", "retired"}], "persons": [...]}`: `q` keeps the persons whose name contains the text or
- * whose initials (derived from the name) start with it, compared folded; `team` keeps the persons with a membership in
- * that team or in a team below it, and an unknown or retired team answers an empty list; both together narrow by both,
- * and an empty value counts as absent. The answer is ordered by the folded name, then by the name, holds at most 100
- * persons and says with `truncated` whether more matched.
+ * @param catalogs the tag catalogs of the data file
+ * @returns the tag references `<catalog>:<entry>` of every tag catalog whose `appliesTo` names `persons`, retired
+ * entries included, as the mock's `personTags`
+ */
+function personTags(
+  catalogs: { id: string; appliesTo?: string[]; entries?: { id: string }[] }[],
+): Set<string> {
+  return new Set(
+    catalogs
+      .filter((catalog) => (catalog.appliesTo ?? []).includes('persons'))
+      .flatMap((catalog) => (catalog.entries ?? []).map((entry) => `${catalog.id}:${entry.id}`)),
+  );
+}
+
+/**
+ * The answer of `GET /api/v1/directory/persons?q=&team=&tagAll=&tagAny=&tagNone=` by the rules of the mock's
+ * `directory-persons` handler (`MockEngine.directoryPersons`, rest-api.adoc, the row of the request and its section The
+ * Tag Filter), over its data file `{"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo",
+ * "entries": [{"id", "retired"}]}], "persons": [...]}`: `q` keeps the persons whose name contains the text or whose
+ * initials (derived from the name) start with it, compared folded; `team` keeps the persons with a membership in that
+ * team or in a team below it, and an unknown or retired team answers an empty list. `tagAll`, `tagAny` and `tagNone` are
+ * read as often as they are given and keep the persons whose `tags` hold every, at least one or none of the tags named.
+ * All filters narrow together, and an empty value counts as absent. A tag that is in no tag catalog of the data, or in
+ * one whose `appliesTo` does not name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of
+ * the value (`/tagAny/1`); a retired tag is accepted. The answer is ordered by the folded name, then by the name, holds
+ * at most 100 persons and says with `truncated` whether more matched.
  *
  * @param context the request
  * @returns the answer
@@ -890,16 +912,37 @@ function teamAndBelow(
 function directoryPersonsAnswer(context: HandlerContext): Response {
   const data = context.data as {
     teams?: { id: string; parent?: string; retired?: boolean }[];
-    persons?: { name: string; memberships?: { team: string }[] }[];
+    tagCatalogs?: { id: string; appliesTo?: string[]; entries?: { id: string }[] }[];
+    persons?: { name: string; memberships?: { team: string }[]; tags?: string[] }[];
   };
   const present = (name: string): string | null => {
     const value = context.url.searchParams.get(name)?.trim() ?? '';
     return value === '' ? null : value;
   };
+  const known = personTags(data.tagCatalogs ?? []);
+  const tagFilters = new Map<string, string[]>();
+  for (const parameter of TAG_FILTERS) {
+    const values = context.url.searchParams.getAll(parameter).map((value) => value.trim());
+    // The index of the pointer counts the empty values too, as the mock's does.
+    const unknown = values.findIndex((value) => value !== '' && !known.has(value));
+    if (unknown !== -1) {
+      return answer({
+        status: 422,
+        body: {
+          outcome: 'VALIDATION',
+          errors: [{ pointer: `/${parameter}/${unknown}`, code: 'REFERENCE_NOT_FOUND' }],
+        },
+      });
+    }
+    tagFilters.set(parameter, values.filter((value) => value !== ''));
+  }
   const query = present('q');
   const text = query === null ? null : folded(query);
   const team = present('team');
   const teams = team === null ? new Set<string>() : teamAndBelow(data.teams ?? [], team);
+  const all = tagFilters.get('tagAll') ?? [];
+  const any = tagFilters.get('tagAny') ?? [];
+  const none = tagFilters.get('tagNone') ?? [];
   const hits = (data.persons ?? []).filter((person) => {
     const textMatches =
       text === null ||
@@ -907,7 +950,12 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
       folded(initialsOf(person.name)).startsWith(text);
     const teamMatches =
       team === null || (person.memberships ?? []).some((membership) => teams.has(membership.team));
-    return textMatches && teamMatches;
+    const held = new Set(person.tags ?? []);
+    const tagsMatch =
+      all.every((tag) => held.has(tag)) &&
+      (any.length === 0 || any.some((tag) => held.has(tag))) &&
+      none.every((tag) => !held.has(tag));
+    return textMatches && teamMatches && tagsMatch;
   });
   const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   hits.sort((a, b) => compare(folded(a.name), folded(b.name)) || compare(a.name, b.name));

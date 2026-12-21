@@ -51,6 +51,19 @@ lie in different modules by design.
 key it presses). The suite and the web app are different modules (`audit-notary-web-e2e-npm` and the two modules of the web
 app), so a spec and the component it drives, changed in one task, lie in different modules by design.
 
+|`web-e2e/tests/`
+|`web-app/src/lib/forms/`
+|An end-to-end spec drives a form component of the web app (the catalog picker, which the specs choose a catalog field
+through). The suite and the web app are different modules (`audit-notary-web-e2e-npm` and the two modules of the web
+app), so a spec and the picker it drives, changed in one task, lie in different modules by design.
+
+|`web-e2e/tests/`
+|`web-mock/src/main/resources/scenarios/`
+|An end-to-end spec (`catalogs.spec.js`) keeps a hand list of the declared catalogs that mirrors the scenario data
+`catalogs-declared.json` of the mock. The suite and the mock are different modules (`audit-notary-web-e2e-npm` /
+`audit-notary-web-e2e-maven` and `audit-notary-web-mock`), so the spec and the scenario data it mirrors, changed in one
+task, lie in different modules by design.
+
 |`web-e2e/unit/`
 |`web-e2e/`
 |The unit test of a helper of the end-to-end suite (the port derivation of `web-e2e/tests/helpers/ports.js`) and the

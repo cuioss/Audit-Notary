@@ -1,9 +1,11 @@
 /**
  * What the pages of the directory know (rest-api.adoc, Directory and Catalog Requests): who may administer it, the
  * limits of the import and of the prefill, the words of a person and of a membership, the reasons the import leaves an
- * entity out, and whether the own entry is due for its confirmation.
+ * entity out, whether the own entry is due for its confirmation, and the tags of a person: their catalogs, the order of
+ * their chips and the tag filter of the persons table.
  */
 import {
+  ApiClient,
   apiClient,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_DOCUMENTS,
@@ -13,6 +15,7 @@ import {
 import type { FieldError } from '../api/errors';
 import type {
   CatalogEntry,
+  DeclaredCatalog,
   ImportDocument,
   Membership,
   PersonState,
@@ -22,7 +25,7 @@ import type {
 import { humanizeKey, hasMessage } from '../i18n';
 import { errorKey } from '../forms/fieldErrors';
 import { labelOf } from '../forms/texts';
-import { CATALOG_CATEGORY, entryName } from '../catalogs/catalogs';
+import { CATALOG_CATEGORY, entryName, loadDeclaredCatalogs, localText } from '../catalogs/catalogs';
 
 export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PER_REQUEST };
 
@@ -287,6 +290,237 @@ export function membershipsComplete(memberships: Membership[]): boolean {
     memberships.length <= MAX_MEMBERSHIPS &&
     memberships.every((membership) => membership.team !== '' && membership.role !== '')
   );
+}
+
+/** A tag catalog that applies to persons, with its entries: what a tag field of a person offers. */
+export interface TagCatalog {
+  catalog: DeclaredCatalog;
+  /** The entries in their declared order, retired ones included (a field does not offer a retired entry it does not hold). */
+  entries: CatalogEntry[];
+}
+
+/**
+ * @param entry an entry of a tag catalog
+ * @param locale the user's language
+ * @returns its display descriptor as the combobox draws it: icon, colour and the description in the user's language
+ */
+export function tagDescriptor(
+  entry: CatalogEntry,
+  locale: string,
+): { icon: string | null; color: string | null; description: string | null } {
+  return {
+    icon: entry.icon ?? null,
+    color: entry.color ?? null,
+    description: localText(entry.description, locale),
+  };
+}
+
+/**
+ * @param catalogs the declared catalogs in their declared order
+ * @returns the tag catalogs whose `appliesTo` names `persons`, in the same order (rest-api.adoc, the row of
+ * `GET /api/v1/catalogs`, PROVISIONAL)
+ */
+export function personTagCatalogs(catalogs: readonly DeclaredCatalog[]): DeclaredCatalog[] {
+  return catalogs.filter((catalog) => catalog.tag?.appliesTo.includes('persons') === true);
+}
+
+/**
+ * Reads the tag catalogs that apply to persons and their entries: the declared list once per session, then the entries of
+ * each such catalog.
+ *
+ * @param client the client, {@link apiClient} by default
+ * @returns the tag catalogs in declared order with their entries; empty when no declared catalog tags persons
+ * @throws the error of the declared list or of a catalog's entries when either cannot be read
+ */
+export async function loadPersonTagCatalogs(client: ApiClient = apiClient): Promise<TagCatalog[]> {
+  const declared = await loadDeclaredCatalogs(client);
+  if (declared.state === 'failed') throw declared.error;
+  if (declared.state !== 'read') return [];
+  const catalogs = personTagCatalogs(declared.catalogs);
+  const lists = await Promise.all(catalogs.map((catalog) => client.getCatalog(catalog.id)));
+  return catalogs.map((catalog, index) => ({ catalog, entries: lists[index].entries }));
+}
+
+/**
+ * @param tag a tag reference, `company:gip`
+ * @returns the id of its catalog, `company`, or `null` for a text that is no reference
+ */
+export function tagCatalogOf(tag: string): string | null {
+  const split = tag.indexOf(':');
+  return split > 0 ? tag.slice(0, split) : null;
+}
+
+/**
+ * @param left tag references
+ * @param right tag references
+ * @returns whether both hold the same tags, in whatever order: a person's tags are a set
+ */
+export function sameTags(left: readonly string[], right: readonly string[]): boolean {
+  const held = new Set(left);
+  return held.size === new Set(right).size && right.every((tag) => held.has(tag));
+}
+
+/**
+ * @param code the code of a refusal of a tag
+ * @returns the catalogue key of its text: `MAX_ITEMS` says that the catalog takes fewer tags, every other code has the
+ * text of the form kit (`REFERENCE_NOT_FOUND`, `TAG_NOT_APPLICABLE`, `TAG_RETIRED`)
+ */
+function tagErrorKey(code: string): string {
+  return code === 'MAX_ITEMS' ? 'directory.tags.error.max-items' : errorKey(code);
+}
+
+/**
+ * Places the refusals of tags at the field of their catalog: a pointer `<base>/<n>` names the n-th tag of the list as it
+ * was sent, and that tag's catalog is the field (rest-api.adoc, the rows of `PUT /api/v1/directory/me`, `/tags/<n>`, and
+ * of `POST /api/v1/directory/persons`, `/persons/<r>/tags/<n>`).
+ *
+ * @param errors the field errors of a `422 VALIDATION`
+ * @param base the pointer of the tag list, `/tags` or `/persons/0/tags`
+ * @param sent the tag list as it was sent
+ * @returns the catalogue key of the first error of each catalog, by catalog id
+ */
+export function tagErrors(
+  errors: readonly FieldError[],
+  base: string,
+  sent: readonly string[],
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const error of errors) {
+    if (!error.pointer.startsWith(`${base}/`)) continue;
+    const rest = error.pointer.slice(base.length + 1);
+    if (!/^\d+$/.test(rest)) continue;
+    const tag = sent[Number(rest)];
+    const catalog = tag === undefined ? null : tagCatalogOf(tag);
+    if (catalog !== null && !Object.hasOwn(result, catalog)) result[catalog] = tagErrorKey(error.code);
+  }
+  return result;
+}
+
+/**
+ * @param tags tag references of a person, in whatever order the server listed them
+ * @param catalogs the tag catalogs that apply to persons, in declared order, with their entries
+ * @returns the tags in the order their chips stand: by the declared order of their catalog, then by the order of the
+ * entry in it; a tag of a catalog or an entry not listed there follows the others, in the order it came
+ */
+export function orderTags(tags: readonly string[], catalogs: readonly TagCatalog[]): string[] {
+  const rank = (tag: string): number => {
+    const catalog = tagCatalogOf(tag);
+    const at = catalogs.findIndex((candidate) => candidate.catalog.id === catalog);
+    if (at < 0) return Number.MAX_SAFE_INTEGER;
+    const id = tag.slice(tag.indexOf(':') + 1);
+    const entry = catalogs[at].entries.findIndex((candidate) => candidate.id === id);
+    if (entry < 0) return Number.MAX_SAFE_INTEGER;
+    return at * 100_000 + entry;
+  };
+  return tags
+    .map((tag, position) => ({ tag, position, rank: rank(tag) }))
+    .sort((left, right) => left.rank - right.rank || left.position - right.position)
+    .map((item) => item.tag);
+}
+
+/** The three fields of the tag filter of the persons table: the field names, as the filter state holds them. */
+export const TAG_FILTER_FIELDS = ['all', 'any', 'none'] as const;
+
+/** A field of the tag filter. */
+export type TagFilterField = (typeof TAG_FILTER_FIELDS)[number];
+
+/**
+ * The tag filter of the persons table (rest-api.adoc, The Tag Filter, PROVISIONAL): the tags a person must all carry,
+ * the tags of which a person must carry at least one, and the tags a person must carry none of; the three combined with
+ * "and".
+ */
+export type TagFilter = Record<TagFilterField, string[]>;
+
+/** The query parameter of each field of the tag filter. */
+const TAG_FILTER_PARAMETERS = { all: 'tagAll', any: 'tagAny', none: 'tagNone' } as const;
+
+/** @returns a tag filter that keeps every person */
+export function emptyTagFilter(): TagFilter {
+  return { all: [], any: [], none: [] };
+}
+
+/**
+ * @param filter a tag filter
+ * @returns whether it names a tag in any field
+ */
+export function tagFilterSet(filter: TagFilter): boolean {
+  return TAG_FILTER_FIELDS.some((field) => filter[field].length > 0);
+}
+
+/**
+ * @param filter a tag filter
+ * @returns the filter as the parameters of `GET /api/v1/directory/persons`, `tagAll`, `tagAny`, `tagNone`
+ */
+export function tagFilterParameters(filter: TagFilter): {
+  tagAll: string[];
+  tagAny: string[];
+  tagNone: string[];
+} {
+  return { tagAll: [...filter.all], tagAny: [...filter.any], tagNone: [...filter.none] };
+}
+
+/**
+ * @param person a person of the directory
+ * @param filter a tag filter
+ * @returns whether the tags of the person's row pass the filter as the server applies it: every tag of `all`, at least
+ * one of `any` when it names one, none of `none`
+ */
+export function personMatchesTags(person: PersonSummary, filter: TagFilter): boolean {
+  const held = new Set(person.tags ?? []);
+  return (
+    filter.all.every((tag) => held.has(tag)) &&
+    (filter.any.length === 0 || filter.any.some((tag) => held.has(tag))) &&
+    !filter.none.some((tag) => held.has(tag))
+  );
+}
+
+/**
+ * Places the refusals of the tag filter at its fields: a pointer `/tagAll/<n>` names the n-th tag of the field "all of"
+ * as it was sent (rest-api.adoc, The Tag Filter).
+ *
+ * @param errors the field errors of a `422 VALIDATION` of the persons request
+ * @returns the catalogue key of the first error of each field, by field
+ */
+export function tagFilterErrors(
+  errors: readonly FieldError[],
+): Partial<Record<TagFilterField, string>> {
+  const result: Partial<Record<TagFilterField, string>> = {};
+  for (const field of TAG_FILTER_FIELDS) {
+    const base = `/${TAG_FILTER_PARAMETERS[field]}/`;
+    const error = errors.find(
+      (candidate) =>
+        candidate.pointer.startsWith(base) && /^\d+$/.test(candidate.pointer.slice(base.length)),
+    );
+    if (error) result[field] = errorKey(error.code);
+  }
+  return result;
+}
+
+/** What the persons table says of its search and its filter once the answer is known. */
+export interface FilterOutcome {
+  /** The catalogue key of the sentence. */
+  key: string;
+  /** The count of the persons the table lists. */
+  count: number;
+}
+
+/**
+ * @param searched whether a search text is set
+ * @param filter the tag filter
+ * @param count the number of persons the table lists for them
+ * @returns the sentence the table says of the search and the filter: how many persons it lists, or that nobody matches;
+ * `null` when neither a search nor a tag narrows the table
+ */
+export function filterOutcome(
+  searched: boolean,
+  filter: TagFilter,
+  count: number,
+): FilterOutcome | null {
+  if (!searched && !tagFilterSet(filter)) return null;
+  return {
+    key: count === 0 ? 'directory.persons.filter.none' : 'directory.persons.filter.count',
+    count,
+  };
 }
 
 /**

@@ -27,6 +27,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URISyntaxException;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -83,6 +85,98 @@ class ProfilesTest {
                     () -> assertEquals(200, client.get("/api/v1/messages").statusCode()),
                     () -> linked.forEach(address -> assertEquals(address, addresses.checkReturn(address),
                             name + " links a non-canonical address " + address)));
+        }
+    }
+
+    /**
+     * The primary profiles, then every other scenario of the class path folder {@value ScenarioRegistry#FOLDER}: the
+     * profiles {@code local}, {@code release} and the others are no primary profile, yet a user signs in to them.
+     */
+    static Stream<String> everyScenario() {
+        List<String> names = new ArrayList<>(REGISTRY.primaryNames());
+        try (var files = Files.list(Path.of(CLASS_LOADER.getResource(ScenarioRegistry.PRIMARY_LIST).toURI()).getParent())) {
+            files.map(file -> file.getFileName().toString()).filter(file -> file.endsWith(".json"))
+                    .map(file -> file.substring(0, file.length() - ".json".length())).sorted()
+                    .filter(name -> !names.contains(name)).toList().forEach(names::add);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        return names.stream();
+    }
+
+    /**
+     * Signs in to the start state of a scenario the way the scenario names: the form login of its first local user, or
+     * the emulated login of the identity provider.
+     *
+     * @return the answer of the login, which carries the session cookie when a user is signed in
+     */
+    private static HttpResponse<String> signIn(MockClient client, String name) {
+        var login = REGISTRY.resolve(name).orElseThrow().scenario().login();
+        if (login.isLocal()) {
+            var user = login.users().getFirst();
+            return client.sendForm(user.username(), user.password());
+        }
+        return client.send("GET", "/api/v1/auth/login?return=/", null, Map.of());
+    }
+
+    private static boolean signedIn(HttpResponse<String> login) {
+        return login.headers().firstValue("Set-Cookie").isPresent();
+    }
+
+    @ParameterizedTest
+    @MethodSource("everyScenario")
+    @DisplayName("answer GET /api/v1/directory/me with the own entry in every scenario a user signs in to")
+    void shouldAnswerTheOwnEntryWhenSignedIn(String name) {
+        try (var client = MockClient.start(name)) {
+            var login = signIn(client, name);
+            if (!signedIn(login)) {
+                // No user signs in to the start state (login-trouble): no session, so no own entry to read.
+                assertEquals(401, client.get("/api/v1/session").statusCode(), name);
+                return;
+            }
+            client.adopt(login);
+            var me = client.get("/api/v1/directory/me");
+            assertEquals(200, me.statusCode(), name + " answers no own entry: " + me.body());
+        }
+    }
+
+    @Test
+    @DisplayName("sign a user in to every primary profile, to local and to release, so the own-entry check reaches them")
+    void shouldSignInToTheProfilesOfTheOwnEntryCheck() {
+        List<String> names = everyScenario().toList();
+        List<String> signedIn = new ArrayList<>();
+        for (String name : names) {
+            try (var client = MockClient.start(name)) {
+                if (signedIn(signIn(client, name))) {
+                    signedIn.add(name);
+                }
+            }
+        }
+        assertAll(
+                () -> assertTrue(names.containsAll(REGISTRY.primaryNames()), names.toString()),
+                () -> assertTrue(signedIn.containsAll(REGISTRY.primaryNames()), signedIn.toString()),
+                () -> assertTrue(signedIn.containsAll(List.of("local", "release", "catalog-admin")), signedIn.toString()),
+                () -> assertFalse(signedIn.contains("login-trouble"), signedIn.toString()));
+    }
+
+    @Test
+    @DisplayName("name no tag of the erased person after the erasure in catalog-admin, neither in the read nor in the list")
+    void shouldNameNoTagOfAnErasedPerson() {
+        try (var client = MockClient.start("catalog-admin").login()) {
+            var before = json(client.get("/api/v1/directory/persons/p-2b7f10"));
+            var erasure = client.change("POST", "/api/v1/directory/erasures", "{\"pseudonym\":\"p-2b7f10\"}");
+            var former = json(client.get("/api/v1/directory/persons/p-2b7f10"));
+            var list = json(client.get("/api/v1/directory/persons")).path("persons");
+            List<String> listed = new ArrayList<>();
+            list.forEach(person -> listed.add(person.path("pseudonym").asText()));
+            assertAll(
+                    () -> assertFalse(before.path("tags").isEmpty(), "the person carries tags before the erasure"),
+                    () -> assertEquals(200, erasure.statusCode()),
+                    () -> assertEquals("former", former.path("state").asText()),
+                    () -> assertFalse(former.has("tags"), former.toString()),
+                    () -> assertFalse(listed.contains("p-2b7f10"), listed.toString()));
         }
     }
 
@@ -494,8 +588,8 @@ class ProfilesTest {
         @DisplayName("logs out to /signed-out, and never records a password in the acts")
         void shouldLogOutAndKeepNoPassword() {
             try (var client = MockClient.start("local").loginLocal("alex", "local-password")) {
-                client.change("PUT", "/api/v1/directory/me", null);
-                var form = client.send("PUT", "/api/v1/directory/me", "j_password=secret&x=1", Map.of(
+                client.change("PUT", "/api/v1/no-such-route", null);
+                var form = client.send("PUT", "/api/v1/no-such-route", "j_password=secret&x=1", Map.of(
                         "X-CSRF-Token", client.csrfToken(), "Content-Type", FORM));
                 var acts = client.get("/mock/acts");
                 var logout = client.change("POST", "/api/v1/auth/logout", null);
@@ -837,7 +931,8 @@ class ProfilesTest {
                     assertAll(pseudonym,
                             () -> assertEquals(entry.path("name"), person.path("name")),
                             () -> assertEquals(entry.path("state"), person.path("state")),
-                            () -> assertEquals(entry.path("memberships"), person.path("memberships")));
+                            () -> assertEquals(entry.path("memberships"), person.path("memberships")),
+                            () -> assertEquals(entry.path("tags"), person.path("tags")));
                 });
                 assertEquals(5, persons.size());
             }

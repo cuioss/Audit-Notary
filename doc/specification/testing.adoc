@@ -138,19 +138,24 @@ retention has ended, which it deletes, with states for the step-up and the outag
 copy and the activation of a category, with states for each refusal), `config-admin` (the right `administer-configuration`: the
 configuration with its six commits, and a state for each outcome of the save and for each kind of head) and `new-installation`
 (the empty installation, whose first save writes the configuration); the directory and the catalogs: every profile
-that answers a catalog list answers the declared catalogs (`GET /api/v1/catalogs`, eight in declared order), `first-login`
-only after the registration (before it the first-login gate answers `403 FIRST_LOGIN_REQUIRED`, and the welcome form reads
-the lists of `team` and `role` directly); the declared list says which catalogs exist, not which entries a profile
-serves: `category-admin` answers the list of `service` only, `first-login`, `local` and `release` the lists of `team` and
-`role` only, and `degraded` no list of `company`, `data-class` or `notification-channel`, so a list or an entry the
-profile does not route answers `404 MOCK_NO_ROUTE` and the lens shows its entries error (checked against the profile
-files under `web-mock/src/main/resources/scenarios/`);
-`workshop`, `read-only` and `catalog-admin` answer all eight with their schemas and their entries with display
-descriptors: the five of the directory (`team`, `role`, `service`, `system`, `external`), the tag catalog `company`
-(applies to persons, one each), the catalog `data-class` that the data classes of a service refer to, and the read-only
-catalog `notification-channel` that the incident reports tailor, whose writes `catalog-admin` refuses with
-`409 READ_ONLY`; `empty` answers the five catalogs of the directory with plain names, the shape before the library
-delivers the descriptor; `workshop`, `read-only` and `catalog-admin` answer the effective protection needs of a service
+that answers a catalog list answers the declared catalogs (`GET /api/v1/catalogs`, the thirteen of
+`catalogs-declared.json` in declared order), `first-login` only after the registration (before it the first-login gate
+answers `403 FIRST_LOGIN_REQUIRED`, and the welcome form reads the lists of `team` and `role` directly); the declared
+list says which catalogs exist, not which entries a profile serves. Besides the lists of `incident-severity`,
+`response-action`, `root-cause-category` and `external-party-type`, which every one of these profiles answers,
+`category-admin` answers the list of `service` only, `local` the lists of `team`, `role`, `company` and `skill`, and
+`degraded`, `first-login` and `release` the lists of `team` and `role` only; so `degraded` has no list of `service`,
+`system`, `external`, `company`, `skill`, `data-class` or `notification-channel`, a list or an entry the profile does
+not route answers `404 MOCK_NO_ROUTE`, and the lens shows its entries error (checked against `category-admin.json`,
+`degraded.json`, `first-login.json`, `local.json` and `release.json` under `web-mock/src/main/resources/scenarios/`);
+`workshop`, `read-only` and `catalog-admin` answer all thirteen with their schemas and their entries with display
+descriptors: the five of the directory (`team`, `role`, `service`, `system`, `external`), `external-party-type`, the tag
+catalogs `company` (applies to persons, one each) and `skill` (applies to persons, several each), the catalog
+`data-class` that the data classes of a service refer to, and the four module catalogs that the incident reports tailor
+(`incident-severity`, `response-action`, `notification-channel`, `root-cause-category`), whose writes `catalog-admin`
+refuses with `409 READ_ONLY`; `degraded`, `empty`, `first-login`, `local` and `release` answer the lists of `team` and
+`role` with plain names (`{id, name}`), the shape before the library delivers the descriptor, and `empty` answers
+`service`, `system` and `external` as empty lists (`empty.json`); `workshop`, `read-only` and `catalog-admin` answer the effective protection needs of a service
 (with one cycle), and the four answer the person directory;
 `read-only` refuses every catalog and directory write with `403 FORBIDDEN` (no right `administer-catalogs`);
 `workshop` refuses the administrative writes (the catalog writes, the Backstage import, `POST /api/v1/directory/persons`

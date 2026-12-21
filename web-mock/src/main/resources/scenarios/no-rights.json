@@ -43,6 +43,10 @@
         ]
       }
     },
+    "GET /api/v1/directory/me": {
+      "status": 200,
+      "body_file": "directory-me-sam-outsider.json"
+    },
     "GET /api/v1/due": {
       "status": 200,
       "body": {

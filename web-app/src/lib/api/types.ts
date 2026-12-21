@@ -126,6 +126,11 @@ export interface OwnEntry {
   confirmedAt: string;
   /** Whether `confirmedAt` is older than the server's interval. */
   confirmationDue: boolean;
+  /**
+   * The tag references set on the own entry, `company:gip` (PROVISIONAL, rest-api.adoc, the row of
+   * `GET /api/v1/directory/me`); absent from a server that does not carry tags.
+   */
+  tags?: string[];
 }
 
 /**
@@ -335,6 +340,11 @@ export interface DirectoryEntry {
 export interface OwnEntryChange {
   name: string;
   memberships: Membership[];
+  /**
+   * The whole list of tag references of the own entry (PROVISIONAL, rest-api.adoc, the row of
+   * `PUT /api/v1/directory/me`); left out, the tags stay as they are.
+   */
+  tags?: string[];
 }
 
 /** The answer of a successful save of the own entry; `confirmedAt` is there for a change of an existing entry. */
@@ -397,6 +407,8 @@ export interface ImportResult {
 export interface PersonDraft {
   name: string;
   memberships: Membership[];
+  /** The tag references of the person (PROVISIONAL, rest-api.adoc, the row of `POST /api/v1/directory/persons`). */
+  tags?: string[];
 }
 
 /** The answer of `POST /api/v1/directory/persons`. */
@@ -933,6 +945,11 @@ export interface PersonSummary {
    * (`personInitials` of `directory.ts`).
    */
   initials?: string | null;
+  /**
+   * The tag references set on the person (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/directory/persons`); a
+   * former member has none, and an older server leaves the member out.
+   */
+  tags?: string[];
 }
 
 /** `GET /api/v1/directory/persons`: at most 100 entries, `truncated` when more matched. */

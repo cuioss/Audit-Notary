@@ -14,7 +14,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -71,6 +73,28 @@ public record MockRequest(String method, String path, String query, Map<String, 
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Every value of a query parameter that is given several times, such as {@code tagAll=a&tagAll=b}.
+     *
+     * @param name the parameter name
+     * @return the decoded values in the order sent, a parameter without {@code =} as the empty value; empty when the
+     *         parameter is absent
+     */
+    public List<String> queryParameterValues(String name) {
+        List<String> values = new ArrayList<>();
+        for (String pair : query.split("&")) {
+            if (pair.isEmpty()) {
+                continue;
+            }
+            int equals = pair.indexOf('=');
+            String key = equals < 0 ? pair : pair.substring(0, equals);
+            if (URLDecoder.decode(key, StandardCharsets.UTF_8).equals(name)) {
+                values.add(equals < 0 ? "" : URLDecoder.decode(pair.substring(equals + 1), StandardCharsets.UTF_8));
+            }
+        }
+        return List.copyOf(values);
     }
 
     /**

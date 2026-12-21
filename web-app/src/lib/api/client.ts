@@ -663,22 +663,43 @@ export class ApiClient {
 
   /**
    * The person entries a document may reference: the bound and the prefilled ones, at most 100, ordered by name.
-   * PROVISIONAL (rest-api.adoc, the row of `GET /api/v1/directory/persons` with `q` and `team`, and the row of the
-   * team list `GET /api/v1/catalogs/team`, whose `parent` the team filter follows).
+   * PROVISIONAL (rest-api.adoc, the row of `GET /api/v1/directory/persons` with `q`, `team` and the tag filter, the
+   * section The Tag Filter, and the row of the team list `GET /api/v1/catalogs/team`, whose `parent` the team filter
+   * follows).
    *
    * @param filter what narrows the list; an empty value is left out of the request
    * @param filter.query the typed text (`q`); the server keeps the entries whose name contains it or whose initials
    * start with it, upper and lower case and diacritics alike
    * @param filter.team the id of a team (`team`); the server keeps the members of the team and of the teams below it
+   * @param filter.tagAll tag references (`company:gip`) the person must all carry, one `tagAll` each
+   * @param filter.tagAny tag references of which the person must carry at least one, one `tagAny` each
+   * @param filter.tagNone tag references the person must carry none of, one `tagNone` each
    * @returns the persons, and whether more entries matched
+   * @throws ApiError `VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of a tag no tag catalog of persons holds
+   * (`/tagAny/1`)
    */
-  listPersons(filter: { query?: string; team?: string } = {}): Promise<PersonList> {
+  listPersons(
+    filter: {
+      query?: string;
+      team?: string;
+      tagAll?: string[];
+      tagAny?: string[];
+      tagNone?: string[];
+    } = {},
+  ): Promise<PersonList> {
     const parameters: string[] = [];
     if (filter.query !== undefined && filter.query !== '') {
       parameters.push(`q=${encodeURIComponent(filter.query)}`);
     }
     if (filter.team !== undefined && filter.team !== '') {
       parameters.push(`team=${encodeURIComponent(filter.team)}`);
+    }
+    for (const name of ['tagAll', 'tagAny', 'tagNone'] as const) {
+      for (const tag of filter[name] ?? []) {
+        if (tag !== '') {
+          parameters.push(`${name}=${encodeURIComponent(tag)}`);
+        }
+      }
     }
     const query = parameters.length === 0 ? '' : `?${parameters.join('&')}`;
     return this.request<PersonList>('GET', `/api/v1/directory/persons${query}`);
@@ -714,12 +735,13 @@ export class ApiClient {
 
   /**
    * Saves the own directory entry: the first login (one team and one role, `binding` after `BINDING_CANDIDATES`) or, for
-   * a user who has an entry, a change of its name and memberships, which counts as a confirmation. No step-up.
+   * a user who has an entry, a change of its name, memberships and tags, which counts as a confirmation. No step-up.
    *
-   * @param entry the first-login entry, or the change of the own entry
+   * @param entry the first-login entry, or the change of the own entry; its `tags`, when given, are the whole list of
+   * the entry's tag references (PROVISIONAL), and left out they stay as they are
    * @returns the saved entry's pseudonym (and, for a change, the day it is confirmed)
-   * @throws ApiError `VALIDATION`, `BINDING_CANDIDATES` (`details.candidates`), `NOT_BINDABLE`, `GIT_UNAVAILABLE`,
-   * `REJECTED`
+   * @throws ApiError `VALIDATION` (for a tag `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`
+   * at `/tags/<n>`), `BINDING_CANDIDATES` (`details.candidates`), `NOT_BINDABLE`, `GIT_UNAVAILABLE`, `REJECTED`
    */
   putDirectoryMe(entry: DirectoryEntry | OwnEntryChange): Promise<DirectorySaved> {
     return this.request<DirectorySaved>('PUT', '/api/v1/directory/me', entry);
@@ -765,9 +787,11 @@ export class ApiClient {
   /**
    * Saves person entries that no login has bound yet, all in one commit. PROVISIONAL.
    *
-   * @param persons one to {@link MAX_PERSONS_PER_REQUEST} persons, each with a name and one to five memberships
+   * @param persons one to {@link MAX_PERSONS_PER_REQUEST} persons, each with a name, one to five memberships and
+   * optionally its tag references (`tags`, PROVISIONAL)
    * @returns the saved entries in the order sent
-   * @throws ApiError `FORBIDDEN`, `VALIDATION` (`/persons/<n>/…`), `MANAGED_BY_SOURCE`, `GIT_UNAVAILABLE`, `REJECTED`
+   * @throws ApiError `FORBIDDEN`, `VALIDATION` (`/persons/<n>/…`, a tag at `/persons/<n>/tags/<m>`),
+   * `MANAGED_BY_SOURCE`, `GIT_UNAVAILABLE`, `REJECTED`
    */
   createPersons(persons: PersonDraft[]): Promise<PersonsCreated> {
     return this.request<PersonsCreated>('POST', '/api/v1/directory/persons', { persons });

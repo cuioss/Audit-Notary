@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { chooseCatalogEntry, heldCatalogEntry } from './catalogs.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
@@ -190,4 +191,56 @@ export async function fillPerson(page, row, { name, team = 'Payments', role = 'D
   await page.getByTestId(`person-row-${row}-name`).fill(name);
   await page.getByTestId(`person-row-${row}-membership-0-team`).selectOption({ label: team });
   await page.getByTestId(`person-row-${row}-membership-0-role`).selectOption({ label: role });
+}
+
+/**
+ * The holder of a tag field or of a field of the tag filter: the frame around the combobox, with its label, its chips,
+ * its list, its hint and its error, and no other combobox. The test id is the one of the combobox: `profile-tags-<catalog>`
+ * and `person-row-<n>-tags-<catalog>` for the tags of a person, `persons-filter-all`, `-any` and `-none` for the filter.
+ *
+ * @param page the page
+ * @param testId the test id of the combobox
+ * @returns the holder of the field
+ */
+export function tagField(page, testId) {
+  return page
+    .getByTestId(testId)
+    .locator(
+      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " frame ")][1]',
+    );
+}
+
+/**
+ * Chooses a tag in a tag field or in a field of the tag filter, through the combobox: types the name, chooses the option
+ * whose name begins with it, and waits for the chip of the held tag.
+ *
+ * @param page the page
+ * @param testId the test id of the combobox
+ * @param name the tag's name as the field shows it
+ */
+export async function chooseTag(page, testId, name) {
+  await chooseCatalogEntry(tagField(page, testId), name);
+}
+
+/**
+ * Removes a held tag of a tag field or of a field of the tag filter by its chip, and waits until the chip is gone.
+ *
+ * @param page the page
+ * @param testId the test id of the combobox
+ * @param name the tag's name as the chip names it
+ */
+export async function removeTag(page, testId, name) {
+  const chip = heldTag(page, testId, name);
+  await chip.click();
+  await expect(chip).toHaveCount(0);
+}
+
+/**
+ * @param page the page
+ * @param testId the test id of the combobox
+ * @param name the tag's name as the chip names it
+ * @returns the chip of a held tag, a button that removes it
+ */
+export function heldTag(page, testId, name) {
+  return heldCatalogEntry(tagField(page, testId), name);
 }

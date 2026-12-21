@@ -27,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The handler {@code directory-persons} over the person list of the state {@code large-directory} of
- * {@code workshop} (doc/specification/rest-api.adoc, the row of {@code GET /api/v1/directory/persons}).
+ * {@code workshop} (doc/specification/rest-api.adoc, the row of {@code GET /api/v1/directory/persons}), and its tag
+ * filter over the tagged persons of the state {@code ready} of {@code workshop}.
  */
 @DisplayName("The directory-persons handler, over the large directory")
 class DirectoryPersonsHandlerTest {
@@ -158,6 +159,83 @@ class DirectoryPersonsHandlerTest {
             assertAll(query,
                     () -> assertEquals(0, answer.path("persons").size()),
                     () -> assertFalse(answer.path("truncated").asBoolean(true)));
+        }
+    }
+
+    /** The names the persons of {@code workshop} answer, whose rows carry tags of company and skill. */
+    private static List<String> tagged(MockClient workshop, String query) {
+        var response = workshop.get(PERSONS + query);
+        assertEquals(200, response.statusCode(), query);
+        List<String> names = new ArrayList<>();
+        json(response).path("persons").forEach(person -> names.add(person.path("name").asText()));
+        return names;
+    }
+
+    @Test
+    @DisplayName("keeps by tagAll, tagAny and tagNone alone, each given once or repeated")
+    void shouldFilterByEachTagParameter() {
+        try (var workshop = MockClient.start("workshop").login()) {
+            assertAll(
+                    () -> assertEquals(List.of("Alex Example", "Jordan Weber", "Lea Brandt"),
+                            tagged(workshop, "?tagAll=company%3Agip")),
+                    () -> assertEquals(List.of("Jordan Weber"),
+                            tagged(workshop, "?tagAll=company%3Agip&tagAll=skill%3Asecure-coding")),
+                    () -> assertEquals(List.of("Alex Example"), tagged(workshop, "?tagAny=skill%3Athreat-modelling")),
+                    () -> assertEquals(List.of("Alex Example", "Mira Haas"),
+                            tagged(workshop, "?tagAny=skill%3Athreat-modelling&tagAny=company%3Agoogle")),
+                    () -> assertEquals(List.of("Mira Haas", "Sam Okafor"), tagged(workshop, "?tagNone=company%3Agip")),
+                    () -> assertEquals(List.of("Sam Okafor"),
+                            tagged(workshop, "?tagNone=company%3Agip&tagNone=company%3Agoogle")));
+        }
+    }
+
+    @Test
+    @DisplayName("narrows by tagAll, tagAny, tagNone, q and team together")
+    void shouldNarrowByTheTagParametersTogether() {
+        try (var workshop = MockClient.start("workshop").login()) {
+            assertAll(
+                    () -> assertEquals(List.of("Alex Example", "Lea Brandt"), tagged(workshop,
+                            "?tagAll=company%3Agip&tagAny=skill%3Athreat-modelling&tagAny=skill%3Aincident-response"
+                                    + "&tagNone=skill%3Asecure-coding")),
+                    () -> assertEquals(List.of("Alex Example"),
+                            tagged(workshop, "?tagAll=company%3Agip&team=payments&tagNone=skill%3Asecure-coding")),
+                    () -> assertEquals(List.of("Lea Brandt"), tagged(workshop, "?q=lea&tagAll=company%3Agip")));
+        }
+    }
+
+    @Test
+    @DisplayName("counts an empty or blank tag value as absent, and accepts a retired tag")
+    void shouldTakeEmptyValuesAndRetiredTags() {
+        try (var workshop = MockClient.start("workshop").login()) {
+            var everybody = tagged(workshop, "");
+            assertAll(
+                    () -> assertEquals(5, everybody.size()),
+                    () -> assertEquals(everybody, tagged(workshop, "?tagAll=&tagAny=&tagNone=")),
+                    () -> assertEquals(everybody, tagged(workshop, "?tagAll=%20&tagAny")),
+                    () -> assertEquals(List.of("Jordan Weber"),
+                            tagged(workshop, "?tagAll=&tagAll=skill%3Asecure-coding")),
+                    () -> assertEquals(List.of("Lea Brandt"), tagged(workshop, "?tagAll=skill%3Atrainee")));
+        }
+    }
+
+    @Test
+    @DisplayName("refuses an unknown tag and a tag of a catalog that does not apply to persons with REFERENCE_NOT_FOUND at the pointer of the value")
+    void shouldRefuseAnUnknownTag() {
+        try (var workshop = MockClient.start("workshop").login()) {
+            for (var refusal : List.of(
+                    new String[]{"?tagAll=company%3Anope", "/tagAll/0"},
+                    new String[]{"?tagAny=company%3Agip&tagAny=team%3Apayments", "/tagAny/1"},
+                    new String[]{"?tagNone=&tagNone=service%3Apayment-api", "/tagNone/1"},
+                    new String[]{"?tagAll=company%3Agip&tagNone=nope", "/tagNone/0"})) {
+                var response = workshop.get(PERSONS + refusal[0]);
+                var answer = json(response);
+                assertAll(refusal[0],
+                        () -> assertEquals(422, response.statusCode()),
+                        () -> assertEquals("VALIDATION", answer.path("outcome").asText()),
+                        () -> assertEquals(refusal[1], answer.path("errors").get(0).path("pointer").asText()),
+                        () -> assertEquals("REFERENCE_NOT_FOUND", answer.path("errors").get(0).path("code").asText()),
+                        () -> assertFalse(answer.has("persons"), "a refusal answers no list"));
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
+import { chooseCatalogEntry, heldCatalogEntry } from './helpers/catalogs.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
 import {
   ARCHIVE,
@@ -88,14 +89,34 @@ function writes(sent) {
 }
 
 /**
- * Picks the recipient of a notice: an entry of the catalog `external`, chosen by its name. The field holds the reference
- * to the entry, `external:<id>`.
+ * @param notice the field of a notice
+ * @param part the name of one of its fields, `recipient` or `channel`
+ * @returns the holder of that field of the notice: its label, its combobox, its chip and its list
+ */
+function noticePart(notice, part) {
+  return notice.locator(`[data-pointer$="/${part}"]`);
+}
+
+/**
+ * Picks the recipient of a notice: an entry of the catalog `external`, chosen by its name through the combobox. The field
+ * holds the reference to the entry, `external:<id>`.
  *
  * @param notice the field of the notice
  * @param name the name of the entry
  */
 async function pickRecipient(notice, name) {
-  await notice.getByLabel('Recipient').selectOption({ label: name });
+  await chooseCatalogEntry(noticePart(notice, 'recipient'), name);
+}
+
+/**
+ * Picks the channel of a notice: an entry of the catalog `notification-channel`, chosen by its name through the
+ * combobox. The field holds the reference to the entry, `notification-channel:<id>`.
+ *
+ * @param notice the field of the notice
+ * @param name the name of the entry
+ */
+async function pickChannel(notice, name) {
+  await chooseCatalogEntry(noticePart(notice, 'channel'), name);
 }
 
 /** @returns the status of every stage of a row of the list of a year, in the order shown */
@@ -820,7 +841,7 @@ test.describe('the notices sent (UC-IR-2)', () => {
     // The recipient and the channel are entries of the catalogs `external` and `notification-channel`,
     // picked by their names.
     await pickRecipient(authority, 'State data protection authority');
-    await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+    await pickChannel(authority, 'Reporting portal');
     await authority.getByLabel('Reference').fill('2026-1126-02');
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     // The table reads what the person typed before it is saved; nothing is sent to the mock but the draft.
@@ -1587,9 +1608,8 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await field(page.getByTestId('title-form'), '/title')
       .getByRole('textbox')
       .fill('Suspicious logins from an unknown network, second wave');
-    await field(page.getByTestId('stage-form'), '/severity')
-      .getByRole('combobox')
-      .selectOption({ label: 'High' });
+    // The severity is an entry of the catalog `incident-severity`, chosen by its name through the combobox.
+    await chooseCatalogEntry(field(page.getByTestId('stage-form'), '/severity'), 'High');
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     await expect(page.getByTestId('save-everyone')).not.toHaveAttribute('aria-disabled', 'true');
     await expect
@@ -1616,7 +1636,7 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
     await pickRecipient(authority, 'State data protection authority');
-    await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+    await pickChannel(authority, 'Reporting portal');
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'conflict');
     // The tab of the stage says that it holds a conflict, so the person finds it from another tab.
@@ -1641,9 +1661,13 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await expect(page.getByTestId('conflict-/supervisory-authority')).toHaveCount(0);
     await expect(tab(page, 'notifications')).not.toContainText('Conflict');
     await expect(page.getByTestId('save-everyone')).not.toHaveAttribute('aria-disabled', 'true');
+    // The recipient kept (the reference external:state-data-protection-authority) is held by the entry's name on its chip.
     await expect(
-      field(page.getByTestId('stage-form'), '/supervisory-authority').getByLabel('Recipient'),
-    ).toHaveValue('external:state-data-protection-authority');
+      heldCatalogEntry(
+        noticePart(field(page.getByTestId('stage-form'), '/supervisory-authority'), 'recipient'),
+        'State data protection authority',
+      ),
+    ).toBeVisible();
   });
 
   test('taking the other version puts it in the form', async ({ page, request }) => {
@@ -1652,11 +1676,12 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
     await pickRecipient(authority, 'State data protection authority');
-    await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+    await pickChannel(authority, 'Reporting portal');
     await page.getByTestId('save-everyone').click();
     await page.getByTestId('take-other-/supervisory-authority').click();
     await expect(page.getByTestId('conflict-/supervisory-authority')).toHaveCount(0);
-    await expect(authority.getByLabel('Channel').locator('option:checked')).toHaveText('Email');
+    // The other version's channel is held by the entry's name on its chip.
+    await expect(heldCatalogEntry(noticePart(authority, 'channel'), 'Email')).toBeVisible();
   });
 
   test('a stage that was completed meanwhile keeps the changes of the person on the page and says how to save them', async ({
@@ -1688,15 +1713,16 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     const authority = field(page.getByTestId('stage-form'), '/supervisory-authority');
     await authority.getByLabel('Sent at').fill('2026-11-26T10:45');
     await pickRecipient(authority, 'State data protection authority');
-    await authority.getByLabel('Channel').selectOption({ label: 'Reporting portal' });
+    await pickChannel(authority, 'Reporting portal');
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
     await expect(
       field(page.getByTestId('stage-form'), '/supervisory-authority/sent-at'),
     ).toContainText('format');
-    await expect(authority.getByLabel('Recipient')).toHaveValue(
-      'external:state-data-protection-authority',
-    );
+    // The recipient typed stays, held by the entry's name on its chip.
+    await expect(
+      heldCatalogEntry(noticePart(authority, 'recipient'), 'State data protection authority'),
+    ).toBeVisible();
     await expectNoSeriousViolations(page, 'incident: invalid');
   });
 

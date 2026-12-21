@@ -2,8 +2,8 @@
   import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
   import StatusLabel from '../components/StatusLabel.svelte';
   import type { CatalogEntry, Membership, PersonSummary } from '../api/types';
-  import { entryName } from '../catalogs/catalogs';
-  import { personInitials, personMatches } from '../directory/directory';
+  import { catalogTitle, entryName } from '../catalogs/catalogs';
+  import { personInitials, personMatches, tagDescriptor } from '../directory/directory';
   import { currentLocale, t } from '../i18n';
   import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
@@ -11,21 +11,23 @@
 
   /**
    * The pick of a person from the directory (AUN-WEB-4, The Pickers): a combobox that finds a person by part of the name
-   * or by the initials, upper and lower case and diacritics alike, or by choosing a team first. The document stores the
-   * pseudonym, never a name, and the pseudonym is never shown (AUN-DP-5): every held value is handed to the combobox with
-   * its words.
+   * or by the initials, upper and lower case and diacritics alike, or by choosing a team or a tag first. The document
+   * stores the pseudonym, never a name, and the pseudonym is never shown (AUN-DP-5): every held value is handed to the
+   * combobox with its words, and a person without a name is a former member.
    *
-   * With nothing typed and no team chosen, the teams come first as options that narrow the list, in the order of their
-   * hierarchy and named by their path ("Platform › Payments"); a chosen team keeps its members and those of the teams
-   * below it. The persons stand under the team they belong to, once per team, with their initials and their role in that
-   * team; an entry no login has bound yet is marked *not yet bound* and may be referenced all the same. An erased person is
-   * a former member: the held value shows the team and the role the entry held and the mark, and the list does not offer
+   * With nothing typed and no team or tag chosen, the teams come first as options that narrow the list, in the order of
+   * their hierarchy and named by their path ("Platform › Payments"); a chosen team keeps its members and those of the
+   * teams below it. Beside them stand the tags of the tag catalogs that apply to persons, one group per catalog, each tag
+   * with its icon, colour and description; a chosen tag keeps the persons who carry it ("every person of `company:gip`").
+   * The persons stand under the team they belong to, once per team, with their initials and their role in that team; an
+   * entry no login has bound yet is marked *not yet bound* and may be referenced all the same. An erased person is a
+   * former member: the held value shows the team and the role the entry held and the mark, and the list does not offer
    * such a person. A pseudonym that resolves to nobody is an unknown person.
    *
-   * A list cut off by the server is narrowed by the server after a pause in the typing (`?q=`, `?team=`); until it has
-   * answered, the local filter of the cut-off list is not said to be the whole answer. Once the list for the typed text or
-   * the chosen team is known, how many people it offers, or that nobody matches, is announced politely through the shell's
-   * announcer.
+   * A list cut off by the server is narrowed by the server after a pause in the typing (`?q=`, `?team=`, `?tagAll=`);
+   * until it has answered, the local filter of the cut-off list is not said to be the whole answer. Once the list for the
+   * typed text or the chosen team or tag is known, how many people it offers, or that nobody matches, is announced
+   * politely through the shell's announcer.
    */
   interface Props {
     /** The label. */
@@ -53,6 +55,7 @@
   const everyone = useLookup(() => services.persons());
   const teamCatalog = useLookup(() => services.catalog('team'));
   const roleCatalog = useLookup(() => services.catalog('role'));
+  const tagCatalogs = useLookup(() => services.personTags());
 
   let text = $state('');
   let narrowing = $state<ComboboxOption | null>(null);
@@ -65,8 +68,19 @@
     return () => clearTimeout(timer);
   });
 
+  /** The prefix of the value of a narrowing option of a tag; a team's value is its catalog reference. */
+  const TAG_PREFIX = 'tag:';
+
   /** The chosen team, a catalog reference (`team:payments`), or empty. */
-  let team = $derived(narrowing?.value ?? '');
+  let team = $derived(
+    narrowing && !narrowing.value.startsWith(TAG_PREFIX) ? narrowing.value : '',
+  );
+  /** The chosen tag, a tag reference (`company:gip`), or empty. */
+  let tag = $derived(
+    narrowing?.value.startsWith(TAG_PREFIX) ? narrowing.value.slice(TAG_PREFIX.length) : '',
+  );
+  /** Whether a team or a tag narrows the list. */
+  let chosenNarrow = $derived(team !== '' || tag !== '');
 
   let teams = $derived(teamCatalog.current.state === 'found' ? teamCatalog.current.value : []);
   let teamsById = $derived(new Map(teams.map((entry) => [entry.id, entry])));
@@ -171,15 +185,20 @@
 
   let truncated = $derived(everyone.current.state === 'found' && everyone.current.value.truncated);
   /**
-   * The server is asked only for a list it cut off, after the pause in the typing or at once for a chosen team; `team`
-   * goes as the id without its prefix (rest-api.adoc, the row of `GET /api/v1/directory/persons`).
+   * The server is asked only for a list it cut off, after the pause in the typing or at once for a chosen team or tag;
+   * `team` goes as the id without its prefix, the tag as `tagAll` (rest-api.adoc, the row of
+   * `GET /api/v1/directory/persons` and The Tag Filter).
    */
   const narrowed = useLookup(() =>
-    truncated && (query !== '' || team !== '')
-      ? services.persons(query === '' ? undefined : query, team === '' ? undefined : idOf(team))
+    truncated && (query !== '' || chosenNarrow)
+      ? services.persons(
+          query === '' ? undefined : query,
+          team === '' ? undefined : idOf(team),
+          tag === '' ? undefined : tag,
+        )
       : null,
   );
-  let asking = $derived(truncated && (query !== '' || team !== ''));
+  let asking = $derived(truncated && (query !== '' || chosenNarrow));
 
   /** The answer the options are taken from: the server's answer to the narrowed question, else the whole list. */
   let answer = $derived(
@@ -205,6 +224,7 @@
     const result: PersonRow[] = [];
     for (const person of listed) {
       if (person.state === 'former' || !personMatches(person, typed)) continue;
+      if (tag !== '' && !(person.tags ?? []).includes(tag)) continue;
       const byTeam = new Map<string | null, string[]>();
       for (const membership of person.memberships) {
         const id = membership.team ? idOf(membership.team) : null;
@@ -237,9 +257,9 @@
       : $t('form.person.option-marked', { option: detail, mark: $t('form.mark.unbound') });
   }
 
-  /** The teams offered to narrow the list: with nothing typed and no team chosen, every team not retired. */
+  /** The teams offered to narrow the list: with nothing typed and no team or tag chosen, every team not retired. */
   let teamOptions = $derived.by((): ComboboxOption[] => {
-    if (typed !== '' || team !== '') return [];
+    if (typed !== '' || chosenNarrow) return [];
     return teamOrder
       .filter((id) => teamsById.get(id)?.retired !== true)
       .map((id) => ({
@@ -250,8 +270,31 @@
       }));
   });
 
+  /**
+   * The tags offered to narrow the list beside the teams: with nothing typed and no team or tag chosen, every tag not
+   * retired of the tag catalogs that apply to persons, one group per catalog in declared order, each with its
+   * descriptor. Nothing when the tag catalogs could not be read: the teams still narrow.
+   */
+  let tagOptions = $derived.by((): ComboboxOption[] => {
+    if (typed !== '' || chosenNarrow || tagCatalogs.current.state !== 'found') return [];
+    return tagCatalogs.current.value.flatMap((tagCatalog) =>
+      tagCatalog.entries
+        .filter((entry) => !entry.retired)
+        .map((entry) => ({
+          value: `${TAG_PREFIX}${tagCatalog.catalog.id}:${entry.id}`,
+          label: nameOf(entry),
+          group: $t('form.person.group.tags', {
+            catalog: catalogTitle(tagCatalog.catalog, $currentLocale),
+          }),
+          descriptor: tagDescriptor(entry, $currentLocale),
+          kind: 'narrow' as const,
+        })),
+    );
+  });
+
   let options = $derived.by((): ComboboxOption[] => [
     ...teamOptions,
+    ...tagOptions,
     ...rows.map((row) => ({
       value: row.person.pseudonym,
       label: personName(row.person),
@@ -320,7 +363,7 @@
       (!asking || narrowed.current.state === 'found'),
   );
   /** Whether the list is known to hold nobody for the typed text or the chosen team. */
-  let nobody = $derived(settled && (typed !== '' || team !== '') && count === 0);
+  let nobody = $derived(settled && (typed !== '' || chosenNarrow) && count === 0);
 
   /**
    * What the list holds for the typed text or the chosen team, once it is known: the count of the people offered, or
@@ -328,7 +371,7 @@
    * for the server, or when the server could not narrow it.
    */
   let outcome = $derived.by((): string | null => {
-    if ((typed === '' && team === '') || !settled) return null;
+    if ((typed === '' && !chosenNarrow) || !settled) return null;
     return nobody ? $t('form.person.none') : $t('form.person.count', { count });
   });
 

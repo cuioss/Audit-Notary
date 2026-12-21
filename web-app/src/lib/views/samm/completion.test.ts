@@ -217,8 +217,16 @@ describe('NewScopeSheet', () => {
     render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'X' } });
     await choose('new-scope-subject', 'Payments');
+    expect(screen.getByRole('button', { name: 'Remove Payments' })).toBeInTheDocument();
     await chooseKind('service');
-    expect(screen.getByTestId('new-scope-subject')).toHaveValue('');
+    const subject = screen.getByTestId('new-scope-subject');
+    expect(subject).toHaveValue('');
+    // The picked team is dropped, not held over into the picker of the services.
+    expect(
+      within(subject.closest('.combobox') as HTMLElement).queryByRole('button', {
+        name: /^Remove/,
+      }),
+    ).toBeNull();
     expect(screen.getByText('Choose who is assessed first.')).toBeInTheDocument();
   });
 

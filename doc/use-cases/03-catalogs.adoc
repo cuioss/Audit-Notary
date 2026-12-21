@@ -313,8 +313,9 @@ Variations::
 * *Personal data*: a person's tags appear in no address and no log line, and no right derives from them; the erasure
   drops them (xref:#UC-CAT-5[UC-CAT-5]).
 Outcome:: the person entry carries the chosen tags, held only with the entry in `persons`.
-Open points:: the register has no request yet with which a catalog administrator sets the tags of another person's
-entry; it is added as a row of the register before the screen that uses it.
+Open points:: a catalog administrator sets the tags of a person when entering the prefilled entry
+(`POST /api/v1/directory/persons`); the register has no request yet with which the administrator changes the tags of
+an entry that already exists. It is added as a row of the register before the screen that uses it.
 Requirements:: xref:../specification/directory.adoc#AUN-DIR-9[AUN-DIR-9] (tags on persons, the check, the erasure,
 no address and no log line), xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (tag catalogs that apply to
 persons), xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (the reference check),
@@ -326,3 +327,8 @@ member `tags` of `GET /api/v1/directory/persons/{pseudonym}`
 (xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
 Requests]; xref:../specification/rest-api.adoc#_the_tag_filter[The Tag Filter]), all `PROVISIONAL` and waiting for the
 libraries' tags on persons.
+Built in the mock: the tag fields of `ProfileView` at `/settings/profile` (one field per tag catalog that applies to
+persons) and of the prefill in `PersonsView`, the tags as chips in the table of `PersonsView` with the filter *all of*,
+*any of*, *none of*, and the narrowing of `PersonPicker` by a tag. The server waits for the libraries' tags on persons.
+Mock: `company` and `skill` are the tag catalogs; `workshop` (`entry-tags-invalid`, the four refusals at the field) and
+`catalog-admin` (`persons-tags-invalid`, `persons-added`, `person-erased`: the erasure leaves no tag).

@@ -3,11 +3,15 @@ import { expectNoSeriousViolations } from './helpers/a11y.js';
 import {
   catalogAddress,
   changePath,
+  chooseCatalogEntry,
+  chooseFirstCatalogEntry,
   createPath,
   declaredCatalogs,
   entryAddress,
   fillNewService,
+  heldCatalogEntry,
   newEntryAddress,
+  openCatalogPicker,
   requiredDimensions,
   retiredEntries,
   retirePath,
@@ -139,8 +143,8 @@ test.describe('the catalogs and their entries (UC-CAT-1)', () => {
     await expect(field(page, '/name').getByRole('textbox')).toHaveValue('Payment API');
     await expect(field(page, '/id')).toContainText('payment-api');
     await expect(field(page, '/lifecycle').locator('option:checked')).toHaveText('Active');
-    await expect(field(page, '/owner/team').locator('option:checked')).toHaveText('Payments');
-    await expect(field(page, '/owner/role').locator('option:checked')).toHaveText('Service Owner');
+    await expect(heldCatalogEntry(field(page, '/owner/team'), 'Payments')).toBeVisible();
+    await expect(heldCatalogEntry(field(page, '/owner/role'), 'Service Owner')).toBeVisible();
     await expect(field(page, '/name')).toContainText('required');
     // The signed history stands in the margin, the newest first.
     const history = page.getByTestId('entry-history');
@@ -535,7 +539,7 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     await expect(field(page, '/owner')).toHaveCount(0);
     await field(page, '/id').getByRole('textbox').fill('platform');
     await field(page, '/name').getByRole('textbox').fill('Platform');
-    await field(page, '/parent').getByRole('combobox').selectOption({ label: 'Payments' });
+    await chooseCatalogEntry(field(page, '/parent'), 'Payments');
     await page.getByTestId('save-entry').click();
     await expect
       .poll(async () => sentTo(await acts(request), createPath('team'), 'POST'))
@@ -554,9 +558,9 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
   }) => {
     await useScenario(request, 'catalog-admin');
     await login(page, newEntryAddress('service'));
-    const team = field(page, '/owner/team').getByRole('combobox');
-    await expect(team.locator('option')).toContainText([
-      'Choose…',
+    // Each picker is a combobox whose list holds the offered entries in the declared order, with no placeholder.
+    const team = await openCatalogPicker(field(page, '/owner/team'));
+    await expect(team.getByRole('option')).toContainText([
       'Payments',
       'Identity Platform',
       'Mobile Apps',
@@ -564,11 +568,11 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     ]);
     await expect(team).not.toContainText('Legacy Billing');
     // Each picker reads its catalog on its own: a retired entry is absent only once an offered one is there.
-    const role = field(page, '/owner/role').getByRole('combobox');
-    await expect(role.locator('option')).toContainText(['Choose…', 'Developer', 'Service Owner']);
+    const role = await openCatalogPicker(field(page, '/owner/role'));
+    await expect(role.getByRole('option')).toContainText(['Developer', 'Service Owner']);
     await expect(role).not.toContainText('Release Manager');
-    const system = field(page, '/system').getByRole('combobox');
-    await expect(system.locator('option')).toContainText(['Choose…', 'Web shop', 'Core platform']);
+    const system = await openCatalogPicker(field(page, '/system'));
+    await expect(system.getByRole('option')).toContainText(['Web shop', 'Core platform']);
     await expect(system).not.toContainText('Legacy ERP');
   });
 
@@ -591,9 +595,8 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     await expect(field(page, '/name')).toContainText('Fill in this field.');
     await expect(page).toHaveURL(newEntryAddress('service'));
     await expect(field(page, '/id').getByRole('textbox')).toHaveValue('notification-gateway');
-    await expect(field(page, '/owner/role').getByRole('combobox')).toHaveValue(
-      'role:service-owner',
-    );
+    // The held role is kept, shown as the combobox shows it: by the entry's name on its chip.
+    await expect(heldCatalogEntry(field(page, '/owner/role'), 'Service Owner')).toBeVisible();
     await expectNoSeriousViolations(page, 'catalog entry with field errors');
   });
 
@@ -681,8 +684,8 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     await field(page, '/id').getByRole('textbox').fill('ledger');
     await field(page, '/name').getByRole('textbox').fill('Hauptbuch');
     await field(page, '/lifecycle').getByRole('combobox').selectOption({ label: 'Aktiv' });
-    await field(page, '/owner/team').getByRole('combobox').selectOption({ label: 'Payments' });
-    await field(page, '/owner/role').getByRole('combobox').selectOption({ index: 1 });
+    await chooseCatalogEntry(field(page, '/owner/team'), 'Payments');
+    await chooseFirstCatalogEntry(field(page, '/owner/role'));
     for (const dimension of await requiredDimensions(page)) {
       await field(page, `/protection-needs/${dimension}`)
         .getByRole('combobox')
@@ -746,7 +749,7 @@ test.describe('change an entry (UC-CAT-1, UC-CAT-2)', () => {
     await field(page, '/protection-needs/availability')
       .getByRole('combobox')
       .selectOption({ label: 'Very high' });
-    await field(page, '/system').getByRole('combobox').selectOption({ label: 'Core platform' });
+    await chooseCatalogEntry(field(page, '/system'), 'Core platform');
     await page.getByTestId('save-entry').click();
     await expect
       .poll(async () =>
@@ -975,12 +978,12 @@ test.describe('retire an entry (UC-CAT-1)', () => {
     // The dependencies are picked from services and external parties, grouped, without the retired ones.
     await field(page, '/dependsOn').getByRole('button', { name: 'Add row' }).click();
     const editor = page.getByRole('dialog');
-    const picker = editor.getByRole('combobox');
+    const picker = await openCatalogPicker(editor);
     await expect(picker).toContainText('Payment API');
     await expect(picker).toContainText('Cloud hosting');
     await expect(picker).not.toContainText('Ledger');
     await expect(picker).not.toContainText('SMS gateway (old)');
-    await expect(picker.locator('optgroup')).toHaveCount(2);
+    await expect(picker.getByRole('group')).toHaveCount(2);
   });
 
   test('a retirement the Git server cannot take is told, and the entry stays', async ({

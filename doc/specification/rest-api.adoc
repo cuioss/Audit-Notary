@@ -258,21 +258,22 @@ PROVISIONAL). `name` is the one of the token, `teams` the candidates from the gr
 login is required and, once the entry is saved, the own entry `{"pseudonym", "name", "memberships": [{"team", "role"}],
 "confirmedAt", "confirmationDue"}` (PROVISIONAL, <<_directory_and_catalog_requests>>). `memberships` are catalog
 references (`team:payments`); `confirmedAt` is a date; `confirmationDue` is `true` when `confirmedAt` is older than
-`directory.confirmation-interval` (<<_decided_directory>>, point 13). PROVISIONAL, first used by PLAN-07 (tags on
-persons) and waiting for the libraries' PLAN-18 of `libraries-iteration-2`: the own entry gains `tags`, the list of tag
-references (`<catalog>:<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`
+`directory.confirmation-interval` (<<_decided_directory>>, point 13). The own entry carries `tags` (PROVISIONAL), the
+list of tag references (`<catalog>:<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`.
+The mock serves the member `tags` since PLAN-07 (tags on persons) and answers the request in every profile with a
+signed-in user; the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
 |none
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
 xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
-|`SPECIFIED`; the members `entry` and `tags` `PROVISIONAL`
+|`SPECIFIED`; the members `entry` and `tags` `PROVISIONAL`, answered by the mock and read by the web app
 
 |`PUT /api/v1/directory/me`
 |First login: `{"name", "team", "role"}`, with `binding` (`new` or a pseudonym) after `BINDING_CANDIDATES`; `team` and
 `role` are catalog ids without the prefix. Own entry (PROVISIONAL): `{"name", "memberships": [{"team", "role"}]}`, one
 to five memberships, the references with their prefix. Both forms are accepted; a user who has an entry sends the
-second. PROVISIONAL, first used by PLAN-07 (tags on persons) and waiting for the libraries' PLAN-18 of
-`libraries-iteration-2`: the own entry's body may carry `tags`, the whole list of tag references, from tag catalogs
-whose `appliesTo` names `persons`; absent leaves the tags unchanged
+second. The own entry's body may carry `tags` (PROVISIONAL), the whole list of tag references, from tag catalogs whose
+`appliesTo` names `persons`; absent leaves the tags unchanged. The mock serves the member and the four tag refusals
+since PLAN-07 (tags on persons); the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
 |`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation
 |`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, `/memberships/0/team` or `/tags/0`), and for a tag
 `TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons) or
@@ -281,7 +282,8 @@ whose `appliesTo` names `persons`; absent leaves the tags unchanged
 <<_directory_and_catalog_requests>>
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
 xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
-|`SPECIFIED`; the second body, `confirmedAt`, `tags`, the tag codes and the two statuses `PROVISIONAL`
+|`SPECIFIED`; the second body, `confirmedAt`, `tags`, the tag codes and the two statuses `PROVISIONAL`; `tags` and the
+tag codes answered by the mock and sent by the web app
 
 |`POST /api/v1/directory/me/confirmation`
 |none
@@ -306,8 +308,14 @@ entries of `team` carry the member `parent` as well (PROVISIONAL): the team refe
 (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its schemas name
 (<<_form_kit_requests>>). There is no cut-off. The descriptor waits for the libraries' PLAN-19 of
 `libraries-iteration-2` and the requirement of 2026-12-08: until the library delivers it, `name` is the plain name as a
-string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes; the
-mock answers the descriptor shape for every catalog (<<_declared_catalogs>>)
+string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes. The
+mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all thirteen declared catalogs, and
+in `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release` for the other lists they route
+(`service` in `category-admin`; `company` and `skill` in `local`; `incident-severity`, `response-action`,
+`root-cause-category` and `external-party-type` in each of the six). `degraded`, `empty`, `first-login`, `local` and
+`release` answer the lists of `team` and `role` in the plain shape, entries of `{id, name}` only, and `empty` answers
+`service`, `system` and `external` as empty lists without a descriptor. Checked against the profile files `degraded.json`, `empty.json`, `first-login.json`, `local.json`, `release.json` and
+`category-admin.json` under `web-mock/src/main/resources/scenarios/` (<<_declared_catalogs>>)
 |`404 NOT_FOUND`
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
 |`SPECIFIED` for `team` and `role`; the other catalogs, the member `retired`, the member `parent` of `team`, the
@@ -392,17 +400,20 @@ for text that is no YAML); `413 TOO_LARGE` with `limit`
 |`SPECIFIED`; body and answer `PROVISIONAL`
 
 |`POST /api/v1/directory/persons`
-|`{"persons": [{"name", "memberships": [{"team", "role"}]}]}`: one to 100 entries, each with a name and one to five
-memberships (catalog references)
-|`201 {"outcome": "CREATED", "persons": [{"pseudonym", "name", "initials", "state", "memberships"}]}`: the saved,
-unbound entries, in the order sent, in one commit; `initials` (PROVISIONAL) is derived from the name as in the list
-`GET /api/v1/directory/persons`
+|`{"persons": [{"name", "memberships": [{"team", "role"}], "tags"}]}`: one to 100 entries, each with a name, one to
+five memberships (catalog references) and optionally `tags` (PROVISIONAL), the tag references (`<catalog>:<id>`) of tag
+catalogs whose `appliesTo` names `persons`; absent sets no tag
+|`201 {"outcome": "CREATED", "persons": [{"pseudonym", "name", "initials", "state", "memberships", "tags"}]}`: the
+saved, unbound entries, in the order sent, in one commit; `initials` (PROVISIONAL) is derived from the name as in the
+list `GET /api/v1/directory/persons`
 |Right `administer-catalogs`; `422 VALIDATION`, pointers such as `/persons/1/memberships/0/team`
 (`REFERENCE_NOT_FOUND`), `/persons/0/name` (`REQUIRED`, `MAX_LENGTH`), `/persons/0/memberships` (`MIN_ITEMS`),
-`/persons` (`TOO_MANY`); a person directory that is not `git` answers `409 MANAGED_BY_SOURCE`; `REJECTED`;
-`GIT_UNAVAILABLE`
-|xref:directory.adoc#AUN-DIR-8[AUN-DIR-8]
-|`SPECIFIED`; body and answer `PROVISIONAL`, the member `initials` included
+`/persons` (`TOO_MANY`), and for a tag `/persons/0/tags/0` with the four tag codes of `PUT /api/v1/directory/me`:
+`REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`; a person directory that is not `git` answers
+`409 MANAGED_BY_SOURCE`; `REJECTED`; `GIT_UNAVAILABLE`. The mock serves the member `tags` and its refusal since PLAN-07
+(tags on persons); the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
+|xref:directory.adoc#AUN-DIR-8[AUN-DIR-8], xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
+|`SPECIFIED`; body and answer `PROVISIONAL`, the members `initials` and `tags` and the tag codes included
 
 |`POST /api/v1/directory/erasures`
 |`{"pseudonym"}`
@@ -414,9 +425,10 @@ the requirement; the answer names no person); `404 NOT_FOUND` for a pseudonym wi
 |xref:data-protection.adoc#AUN-DP-3[AUN-DP-3]
 |`SPECIFIED`; body, answer and the outcome name `PROVISIONAL`
 
-|`GET /api/v1/directory/persons?q=<text>&team=<id>`
-|none; `q` and `team` optional
-|`{"persons": [{"pseudonym", "name", "initials", "state", "memberships": [{"team", "role"}]}], "truncated"}`: the person
+|`GET /api/v1/directory/persons?q=<text>&team=<id>&tagAll=<tag>&tagAny=<tag>&tagNone=<tag>`
+|none; `q`, `team` and the tag filter optional
+|`{"persons": [{"pseudonym", "name", "initials", "state", "memberships": [{"team", "role"}], "tags"}], "truncated"}`:
+the person
 entries a document may reference, the bound ones (`state` `bound`) and the prefilled, unbound ones (`unbound`), ordered
 by name, at most 100; `truncated` is `true` when more entries matched. `team` and `role` are catalog references
 (`team:payments`). The erased are not listed. `initials` (PROVISIONAL) is derived by the server from the name, not
@@ -428,28 +440,30 @@ keeps the entries with a membership in that team or in a team below it (`parent`
 an empty value counts as absent. A client filters the entries it received by the typed text as well, which covers only
 a complete answer: with `truncated` `true` the answer is incomplete, and the client asks again with `q` and `team` and
 does not present its local filter as the full set of matches. The server filters by `q` and `team`. The exact body is
-in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list. First used by PLAN-07 (tags
-on persons) and waiting for the libraries' PLAN-18 of `libraries-iteration-2`: every entry gains `tags`, and the tag
-filter of <<_the_tag_filter>> (`tagAll`, `tagAny`, `tagNone`) narrows the list further
+in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list. Every entry carries `tags`
+(PROVISIONAL), the tag references set on the person, and the tag filter of <<_the_tag_filter>> (`tagAll`, `tagAny`,
+`tagNone`) narrows the list further, together with `q` and `team`. The mock serves the member and the filter since
+PLAN-07 (tags on persons); the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
 xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
 filter (pointer `/tagAll/0`), never an empty list
 |xref:data-protection.adoc#AUN-DP-5[AUN-DP-5], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4],
 xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12], xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
 |`PROVISIONAL`, the member `initials`, the initials of `q`, the diacritics-insensitive match, the filter `team`, the
-member `tags` and the tag filter included
+member `tags` and the tag filter included; answered by the mock and read by the web app
 
 |`GET /api/v1/directory/persons/{pseudonym}`
 |none
 |One person as the form shows them: `{"pseudonym", "name", "state", "memberships", "erasedOn"}`; `state` is `bound`,
 `unbound` or `former`. A former member, an erased person, has `name: null`, the memberships recorded at the
-erasure and `erasedOn`, the date of the erasure; the other states have `erasedOn: null`. PROVISIONAL, first used by
-PLAN-07 (tags on persons), waiting for the libraries' PLAN-18 of `libraries-iteration-2`: a bound or unbound person
-gains `tags`; a former member has none, because the erasure dropped them
+erasure and `erasedOn`, the date of the erasure; the other states have `erasedOn: null`. A bound or unbound person
+carries `tags` (PROVISIONAL), the same as its row of the list; a former member has none, because the erasure dropped
+them. The mock serves the member since PLAN-07 (tags on persons); the server waits for the libraries' PLAN-18 of
+`libraries-iteration-2`
 |`404 NOT_FOUND` for a pseudonym that resolves to no entry and to no erasure; `403 FORBIDDEN` as above
 |xref:data-protection.adoc#AUN-DP-3[AUN-DP-3], xref:data-protection.adoc#AUN-DP-5[AUN-DP-5],
 https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]
-|`PROVISIONAL`
+|`PROVISIONAL`, the member `tags` included; answered by the mock and read by the web app
 
 6+h|Forms
 
@@ -2418,7 +2432,8 @@ The answer of the preview (`PREVIEW`) and of the import (`IMPORTED`) has one sha
 [source,json]
 ----
 { "persons": [
-    { "name": "Nadia Kovac", "memberships": [ { "team": "team:payments", "role": "role:developer" } ] },
+    { "name": "Nadia Kovac", "memberships": [ { "team": "team:payments", "role": "role:developer" } ],
+      "tags": [ "company:gip", "skill:secure-coding" ] },
     { "name": "Omar Haddad", "memberships": [ { "team": "team:mobile", "role": "role:developer" } ] } ] }
 ----
 
@@ -2428,13 +2443,16 @@ answers `201`
 ----
 { "outcome": "CREATED", "persons": [
     { "pseudonym": "p-5c2d19", "name": "Nadia Kovac", "initials": "NK", "state": "unbound",
-      "memberships": [ { "team": "team:payments", "role": "role:developer" } ] },
+      "memberships": [ { "team": "team:payments", "role": "role:developer" } ],
+      "tags": [ "company:gip", "skill:secure-coding" ] },
     { "pseudonym": "p-a7e341", "name": "Omar Haddad", "initials": "OH", "state": "unbound",
-      "memberships": [ { "team": "team:mobile", "role": "role:developer" } ] } ] }
+      "memberships": [ { "team": "team:mobile", "role": "role:developer" } ], "tags": [] } ] }
 ----
 
 and a team that is in no catalog answers `422` with `{"pointer": "/persons/1/memberships/0/team", "code":
-"REFERENCE_NOT_FOUND"}`; nothing is saved when one entry fails. The same name twice is allowed (two people may share a
+"REFERENCE_NOT_FOUND"}`, a tag in no tag catalog `{"pointer": "/persons/0/tags/0", "code": "REFERENCE_NOT_FOUND"}`,
+and a tag that is retired, of a catalog that does not apply to persons or one too many for its catalog's `cardinality`
+the same pointer with `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`; nothing is saved when one entry fails. The same name twice is allowed (two people may share a
 name); the page warns about a name that is already in the table.
 
 `POST /api/v1/directory/erasures` with `{"pseudonym": "p-2b7f10"}` answers `200`
@@ -2453,6 +2471,7 @@ confirmation says so and names the person only by the name the table shows.
 { "name": "Alex Example", "teams": ["payments"], "informationText": "…",
   "entry": { "pseudonym": "p-4c1a9e", "name": "Alex Example",
              "memberships": [ { "team": "team:payments", "role": "role:security-champion" } ],
+             "tags": [ "company:gip", "skill:threat-modelling" ],
              "confirmedAt": "2026-01-14", "confirmationDue": false } }
 ----
 
@@ -2535,10 +2554,11 @@ marks the catalog.
 
 Until the library delivers the descriptor, `name` is the plain name as a string, the other members are absent and the
 entries come in id order; the web app reads both shapes. The mock answers the descriptor shape: every profile that
-serves a catalog list serves `GET /api/v1/catalogs` with twelve catalogs in declared order (`team`, `role`, `service`,
-`system`, `external`, `external-party-type`, `company`, `data-class`, `incident-severity`, `response-action`,
+serves a catalog list serves `GET /api/v1/catalogs` with thirteen catalogs in declared order (`team`, `role`, `service`,
+`system`, `external`, `external-party-type`, `company`, `skill`, `data-class`, `incident-severity`, `response-action`,
 `notification-channel`, `root-cause-category`), and the profiles `workshop`, `read-only` and `catalog-admin` serve the
-entries of all twelve (web-mock `README.adoc`). The four module catalogs of the incident reports have
+entries of all thirteen (web-mock `README.adoc`). Two of them are tag catalogs that apply to persons: `company` with
+`cardinality` `one` and `skill` with `cardinality` `many`, the second holding the retired entry `trainee`. The four module catalogs of the incident reports have
 `"source": "category:incident-reports"`, `"readOnly": true` and `"tailoredIn": "incident-reports"`; `external-party-type`
 has `"source": "application"` and `"readOnly": false`.
 
@@ -7503,7 +7523,8 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   language), not texts of the message catalogue. A read-only catalog is read in the lens, and its writes answer
   `409 READ_ONLY` with `tailoredIn`.
 
-. *The list is light, the entry is whole.* `GET /api/v1/catalogs/{catalog}` carries what the pickers and the lens show:
+. *The list carries what is shown, the entry carries the whole.* `GET /api/v1/catalogs/{catalog}` carries what the
+  pickers and the lens show:
   per entry `{id, name, description, icon, color, retired}`, the display descriptor in the catalog's declared order,
   with `name` and `description` per language, and for the catalog its `descriptor` and `readOnly`. The list of `team`
   has one member more: `parent`, the team above (PROVISIONAL), because the person picker needs the hierarchy of every

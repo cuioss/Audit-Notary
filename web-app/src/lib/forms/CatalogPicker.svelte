@@ -1,6 +1,9 @@
 <script lang="ts">
-  import CatalogLabel from '../components/CatalogLabel.svelte';
-  import Select, { type SelectOption } from '../components/Select.svelte';
+  import Combobox, {
+    type ComboboxDescriptor,
+    type ComboboxHeld,
+    type ComboboxOption,
+  } from '../components/Combobox.svelte';
   import { currentLocale, t } from '../i18n';
   import type { CatalogEntry } from '../api/types';
   import {
@@ -9,23 +12,27 @@
     declaredCatalogs,
     entryName,
     loadDeclaredCatalogs,
+    localText,
   } from '../catalogs/catalogs';
+  import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
   import type { Lookup } from './services';
   import ResolvedValue from './ResolvedValue.svelte';
   import { useFormServices } from './services';
 
   /**
-   * The pick of an entry of a catalog (AUN-WEB-4, The Pickers). The list holds the retired entries too, because a
-   * reference to one still resolves, but the picker offers only the entries that are not retired. A held value that
-   * names a retired entry is shown with the name and the mark *retired* and can be kept or replaced; a held value that
-   * names no entry is shown as the reference itself with the mark *not found*. The value is `<catalog>:<id>`.
+   * The pick of an entry of a catalog (AUN-WEB-4, The Pickers): a combobox in the single mode that finds an entry by part
+   * of its name. The list holds the retired entries too, because a reference to one still resolves, but the picker offers
+   * only the entries that are not retired. A held value that names a retired entry is shown with the name and the mark
+   * *retired* and can be kept or replaced; a held value that names no entry is shown as the reference itself with the
+   * mark *not found*. The value is `<catalog>:<id>`.
    *
    * A field that names several catalogs (`x-catalog` as an array, PROVISIONAL) lists their entries grouped by catalog
    * and stores the reference with the prefix of the catalog it came from.
    *
-   * The options keep the declared order of the catalog and name each entry in the user's language; the groups are named
-   * by the catalogs' descriptors. The icon and the colour of the held entry stand before the choice, which names it.
+   * The options keep the declared order of the catalog and show each entry with its display descriptor: the name in the
+   * user's language, the icon and the colour before it and the description as its second line. The groups are named by
+   * the catalogs' descriptors. The icon and the colour of the held entry stand on its chip, which names it.
    */
   interface Props {
     /** The label. */
@@ -42,7 +49,7 @@
     hint?: string | string[];
     /** Called with the new reference, or `undefined` when the choice was emptied. */
     onchange: (next: string | undefined) => void;
-    /** A test id. */
+    /** A test id, on the input; the glyphs of the held entry carry it with the suffix `-glyphs`. */
     testId?: string;
   }
 
@@ -85,33 +92,79 @@
     return catalogTitle(declaredCatalog(id, $declaredCatalogs) ?? id, $currentLocale);
   }
 
+  /**
+   * @param text a name or a typed text
+   * @returns it as names are matched: trimmed, lower case, inner blanks as one, diacritics removed (decomposed, NFD,
+   * without the combining marks), so `Zahlungsverkehr` is found by `zahlungs` and `Müller` by `muller`
+   */
+  function folded(text: string): string {
+    return text
+      .normalize('NFD')
+      .replace(/\p{M}+/gu, '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+  }
+
+  /**
+   * @param entry an entry of the catalog
+   * @returns its descriptor as the combobox draws it, the description in the user's language
+   */
+  function descriptorOf(entry: CatalogEntry): ComboboxDescriptor {
+    return {
+      icon: entry.icon ?? null,
+      color: entry.color ?? null,
+      description: localText(entry.description, $currentLocale),
+    };
+  }
+
+  let text = $state('');
+  let typed = $derived(folded(text));
   let held = $derived(typeof value === 'string' && value !== '' ? value : '');
-  /** The entry the held reference names, when its catalog was read and holds it: its icon and colour lead the choice. */
-  let heldEntry = $derived.by((): CatalogEntry | null => {
-    const parts = held === '' ? null : parseCatalogRef(held);
-    if (parts === null || entries.current.state !== 'found') return null;
-    const part = entries.current.value.read.find(
-      (candidate) => candidate.catalog === parts.catalog,
-    );
-    return part?.entries.find((candidate) => candidate.id === parts.id) ?? null;
-  });
-  let options = $derived.by((): SelectOption[] => {
+
+  /** Every entry of the read catalogs, as an option, the retired ones marked. */
+  let all = $derived.by(() => {
     const read = entries.current.state === 'found' ? entries.current.value.read : [];
-    const all = read.flatMap((part) =>
+    return read.flatMap((part) =>
       part.entries.map((entry) => ({
-        value: `${part.catalog}:${entry.id}`,
-        label: entryName(entry.name, $currentLocale, entry.id),
-        retired: entry.retired === true,
-        group: grouped ? groupTitle(part.catalog) : undefined,
+        entry,
+        option: {
+          value: `${part.catalog}:${entry.id}`,
+          label: entryName(entry.name, $currentLocale, entry.id),
+          group: grouped ? groupTitle(part.catalog) : undefined,
+          descriptor: descriptorOf(entry),
+        } satisfies ComboboxOption,
       })),
     );
-    const offered = all
-      .filter((entry) => !entry.retired)
-      .map(({ value: ref, label, group }) => ({ value: ref, label, group }));
-    if (held === '' || offered.some((option) => option.value === held)) return offered;
-    const known = all.find((entry) => entry.value === held);
-    return [{ value: held, label: known?.label ?? held, group: known?.group }, ...offered];
   });
+
+  /** The entries offered: not retired, and their name contains the typed text. */
+  let options = $derived(
+    all
+      .filter(({ entry, option }) => entry.retired !== true && folded(option.label).includes(typed))
+      .map(({ option }) => option),
+  );
+
+  /** The entry the held reference names, when its catalog was read and holds it. */
+  let heldEntry = $derived(all.find(({ option }) => option.value === held) ?? null);
+
+  /**
+   * How the held reference is shown: by the entry's name with its icon and colour, else by the reference itself. The
+   * mark (retired, not found) stands below the field.
+   */
+  let heldEntries = $derived.by((): ComboboxHeld[] => {
+    if (held === '') return [];
+    if (heldEntry === null) return [{ value: held, label: held }];
+    const { icon, color } = heldEntry.option.descriptor;
+    return [
+      {
+        value: held,
+        label: heldEntry.option.label,
+        descriptor: icon || color ? { icon, color } : undefined,
+      },
+    ];
+  });
+
   /**
    * Whether the held entry has a mark to show (retired, or no entry of that name): nothing is shown for a plain one. A
    * reference that is malformed, or that names a catalog the field does not name, names no entry of the field and is
@@ -133,40 +186,44 @@
     entries.current.state === 'failed' ||
       (entries.current.state === 'found' && entries.current.value.failed),
   );
+  /**
+   * Whether the read entries hold none whose name contains the typed text. Said only of a complete read: when a catalog
+   * of the field could not be read, the entries read may not be all there are, and the note of the unavailable catalog
+   * stands in its place.
+   */
+  let nobody = $derived(
+    typed !== '' && entries.current.state === 'found' && !unavailable && options.length === 0,
+  );
+
+  // That no entry matches is said politely once it becomes so, not again while the person types on.
+  $effect(() => {
+    if (nobody) announce($t('form.catalog.none'));
+  });
 </script>
 
-<Select
+<Combobox
   {label}
   {options}
   value={held}
-  placeholder={$t('form.choose')}
+  held={heldEntries}
+  bind:text
   {error}
   {mark}
   {hint}
   onchange={(next) => onchange(next === '' ? undefined : next)}
   {testId}
 >
-  {#snippet lead()}
-    {#if heldEntry}
-      <CatalogLabel
-        name={heldEntry.name}
-        id={heldEntry.id}
-        icon={heldEntry.icon}
-        color={heldEntry.color}
-        glyphsOnly
-        testId={testId ? `${testId}-glyphs` : undefined}
-      />
-    {/if}
-  {/snippet}
   {#snippet after()}
     {#if unavailable}
       <span class="picker__note">{$t('form.picker.unavailable')}</span>
+    {:else if nobody}
+      <span class="picker__note">{$t('form.catalog.none')}</span>
     {/if}
     {#if marked}
       <ResolvedValue kind="catalog" value={held} {catalog} marksOnly />
     {/if}
   {/snippet}
-</Select>
+</Combobox>
 
 <style>
   .picker__note {

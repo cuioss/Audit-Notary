@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
+import { chooseCatalogEntry, openCatalogPicker } from './helpers/catalogs.js';
 import {
   CREATE_PATH,
   NOTES,
@@ -255,7 +256,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await field(page, '/noted').locator('input').fill('2026-11-26T09:30:00');
     await field(page, '/status').getByRole('combobox').selectOption({ label: 'Agreed' });
     await field(page, '/pinned').getByRole('switch').click();
-    await field(page, '/service').getByRole('combobox').selectOption({ label: 'Payment API' });
+    await chooseCatalogEntry(field(page, '/service'), 'Payment API');
     await pickPerson(field(page, '/owner'), 'Jordan', 'Jordan Weber');
     await field(page, '/related').getByRole('textbox').fill('isms-register:risk/R-042');
     await field(page, '/summary').getByRole('textbox').fill('Restore twice, measure once.');
@@ -271,7 +272,11 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
         '/summary': 'Restore twice, measure once.',
       });
     // The control of each kind says what it is: a retired entry is not offered, a mandatory field is marked.
-    await expect(field(page, '/service').getByRole('combobox')).not.toContainText('Ledger');
+    const services = await openCatalogPicker(field(page, '/service'));
+    await expect(services).toContainText('Payment API');
+    await expect(services).not.toContainText('Ledger');
+    await field(page, '/service').getByRole('combobox').press('Escape');
+    await expect(services).toBeHidden();
     await expect(field(page, '/title')).toContainText('required');
     await expect(field(page, '/summary')).toContainText('Do not write personal details');
     await expect(field(page, '/service')).toContainText('The service the note is about.');

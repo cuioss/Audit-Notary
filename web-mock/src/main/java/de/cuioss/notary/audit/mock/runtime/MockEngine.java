@@ -97,6 +97,7 @@ public final class MockEngine implements AutoCloseable {
     private static final String POST = "POST";
     private static final String OUTCOME = "outcome";
     private static final String ENTRIES = "entries";
+    private static final String PERSONS = "persons";
     private static final String STATUS_ROUTE = GET + " " + API + "status";
     private static final String LOGIN_ROUTE = GET + " " + LOGIN_PATH;
     private static final String CALLBACK_ROUTE = GET + " " + CALLBACK_PATH;
@@ -386,37 +387,86 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * {@code GET /api/v1/directory/persons?q=<text>&team=<id>} over its data file
-     * {@code {"teams": [{"id", "parent", "retired"}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of
-     * the request): {@code q} keeps the persons whose name contains the text or whose initials start with it, upper
-     * and lower case alike and regardless of diacritics; {@code team} keeps the persons with a membership in that team
-     * or in a team below it, and an unknown or retired team answers an empty list; both together narrow by both, and
-     * an empty value counts as absent. The answer is ordered by name, holds at most {@value #PERSONS_LIMIT} persons
-     * and says with {@code truncated} whether more matched.
+     * {@code GET /api/v1/directory/persons?q=<text>&team=<id>&tagAll=<tag>&tagAny=<tag>&tagNone=<tag>} over its data
+     * file {@code {"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo", "entries": [{"id",
+     * "retired"}]}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of the request and its section
+     * <em>The Tag Filter</em>): {@code q} keeps the persons whose name contains the text or whose initials start with
+     * it, upper and lower case alike and regardless of diacritics; {@code team} keeps the persons with a membership in
+     * that team or in a team below it, and an unknown or retired team answers an empty list. {@code tagAll},
+     * {@code tagAny} and {@code tagNone} are read as often as they are given and keep the persons whose {@code tags}
+     * hold every, at least one or none of the tags named. All filters narrow together, and an empty value counts as
+     * absent. A tag that is in no tag catalog of the data, or in one whose {@code appliesTo} does not name
+     * {@code persons}, answers {@code 422 VALIDATION} with {@code REFERENCE_NOT_FOUND} at the pointer of the value
+     * ({@code /tagAny/1}); a retired tag is accepted. The answer is ordered by name, holds at most
+     * {@value #PERSONS_LIMIT} persons and says with {@code truncated} whether more matched. No tag is logged.
      */
     private MockResponse directoryPersons(MockRequest request, JsonNode data) {
         String text = request.queryParameter("q").map(MockEngine::folded).filter(value -> !value.isEmpty())
                 .orElse(null);
         String team = request.queryParameter("team").map(MockEngine::blanksTrimmed).filter(value -> !value.isEmpty())
                 .orElse(null);
+        Set<String> known = personTags(data.path("tagCatalogs"));
+        Map<String, List<String>> tagFilters = new LinkedHashMap<>();
+        for (String parameter : List.of("tagAll", "tagAny", "tagNone")) {
+            List<String> values = request.queryParameterValues(parameter);
+            for (int index = 0; index < values.size(); index++) {
+                String value = blanksTrimmed(values.get(index));
+                if (!value.isEmpty() && !known.contains(value)) {
+                    return invalid("/" + parameter + "/" + index, "REFERENCE_NOT_FOUND");
+                }
+            }
+            tagFilters.put(parameter, values.stream().map(MockEngine::blanksTrimmed)
+                    .filter(value -> !value.isEmpty()).toList());
+        }
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
         List<JsonNode> hits = new ArrayList<>();
-        for (var person : data.path("persons")) {
+        for (var person : data.path(PERSONS)) {
             String name = person.path("name").asText();
             boolean textMatches = text == null || folded(name).contains(text)
                     || folded(initials(name)).startsWith(text);
             boolean teamMatches = team == null || memberOf(person, teams);
-            if (textMatches && teamMatches) {
+            if (textMatches && teamMatches && tagsMatch(person, tagFilters)) {
                 hits.add(person);
             }
         }
         hits.sort(Comparator.comparing((JsonNode person) -> folded(person.path("name").asText()))
                 .thenComparing(person -> person.path("name").asText()));
         ObjectNode body = object();
-        var persons = body.putArray("persons");
+        var persons = body.putArray(PERSONS);
         hits.stream().limit(PERSONS_LIMIT).forEach(persons::add);
         body.put("truncated", hits.size() > PERSONS_LIMIT);
         return json(200, body);
+    }
+
+    /**
+     * The tag references {@code <catalog>:<entry>} of every tag catalog whose {@code appliesTo} names {@code persons},
+     * retired entries included.
+     */
+    private static Set<String> personTags(JsonNode catalogs) {
+        Set<String> tags = new HashSet<>();
+        for (var catalog : catalogs) {
+            boolean forPersons = false;
+            for (var target : catalog.path("appliesTo")) {
+                forPersons |= PERSONS.equals(target.asText());
+            }
+            if (forPersons) {
+                for (var entry : catalog.path(ENTRIES)) {
+                    tags.add(catalog.path("id").asText() + ":" + entry.path("id").asText());
+                }
+            }
+        }
+        return tags;
+    }
+
+    /** Whether the {@code tags} of a person row pass {@code tagAll}, {@code tagAny} and {@code tagNone} together. */
+    private static boolean tagsMatch(JsonNode person, Map<String, List<String>> filters) {
+        Set<String> held = new HashSet<>();
+        person.path("tags").forEach(tag -> held.add(tag.asText()));
+        List<String> all = filters.getOrDefault("tagAll", List.of());
+        List<String> any = filters.getOrDefault("tagAny", List.of());
+        List<String> none = filters.getOrDefault("tagNone", List.of());
+        return held.containsAll(all) && (any.isEmpty() || any.stream().anyMatch(held::contains))
+                && none.stream().noneMatch(held::contains);
     }
 
     /**

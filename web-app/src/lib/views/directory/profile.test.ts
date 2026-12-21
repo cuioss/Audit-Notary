@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,6 +47,8 @@ async function open(
   const kit = await useProfile(profile, lang, answers);
   render(ProfileView);
   await screen.findByTestId('profile-name');
+  // The entry does not wait for the tag catalogs: wait until their read has settled, whatever its outcome.
+  await waitFor(() => expect(screen.queryByTestId('profile-tags-loading')).toBeNull());
   return kit;
 }
 
@@ -87,6 +89,8 @@ describe('the entry', () => {
         {
           name: 'Alex Q. Example',
           memberships: [{ team: 'team:identity', role: 'role:developer' }],
+          // The tags are sent as they stand whenever their fields stand: here unchanged.
+          tags: ['company:gip', 'skill:threat-modelling'],
         },
       ]),
     );
@@ -196,6 +200,18 @@ describe('the entry', () => {
     );
   });
 
+  it('says that the first login offers an entry an administrator prepared, to take over', async () => {
+    await useProfile('first-login');
+    render(ProfileView);
+    await screen.findByText('You have no entry yet');
+    expect(
+      screen.getByText(
+        /If an administrator has prepared an entry for you, the first login offers it to you to take over\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-tags')).toBeNull();
+  });
+
   it('says that the entry cannot be read when the request fails', async () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/directory/me': new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), {
@@ -205,6 +221,271 @@ describe('the entry', () => {
     render(ProfileView);
     expect(await screen.findByText('You have no right for this action.')).toBeInTheDocument();
     expect(screen.queryByText('You have no entry yet')).toBeNull();
+  });
+});
+
+describe('the tags', () => {
+  const field = (catalog: string) => screen.getByTestId(`profile-tags-${catalog}`);
+  /** Types into the field of a catalog and chooses the option of that name. */
+  async function choose(catalog: string, typed: string, option: RegExp) {
+    await fireEvent.input(field(catalog), { target: { value: typed } });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+  const unavailable = () =>
+    new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), { status: 503 });
+
+  it('shows one field per tag catalog of persons, with the tags held as chips', async () => {
+    await open();
+    expect(screen.getByRole('heading', { level: 2, name: 'Tags' })).toBeInTheDocument();
+    expect(field('company')).toHaveAccessibleName('Companies');
+    expect(field('skill')).toHaveAccessibleName('Skills');
+    expect(screen.getByRole('button', { name: 'Remove GIP' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Threat modelling' })).toBeInTheDocument();
+    // A catalog that tags documents only has no field here.
+    expect(screen.queryByTestId('profile-tags-data-class')).toBeNull();
+  });
+
+  it('sets and removes own tags, and saves the whole list', async () => {
+    const kit = await open();
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Threat modelling' }));
+    expect(save()).not.toHaveAttribute('aria-disabled', 'true');
+    await choose('skill', 'secure', /Secure coding/);
+    await choose('skill', 'incident', /Incident response/);
+    expect(screen.getByRole('button', { name: 'Remove Secure coding' })).toBeInTheDocument();
+    await fireEvent.click(save());
+    await waitFor(() =>
+      expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
+        {
+          name: 'Alex Example',
+          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
+          tags: ['company:gip', 'skill:secure-coding', 'skill:incident-response'],
+        },
+      ]),
+    );
+    await screen.findByTestId('profile-done');
+    // The saved tags are the new baseline: nothing is left to save.
+    await waitFor(() => expect(save()).toHaveAttribute('aria-disabled', 'true'));
+  });
+
+  it('offers the entries of a catalog with their description, and no retired entry', async () => {
+    await open();
+    await fireEvent.input(field('skill'), { target: { value: '' } });
+    await fireEvent.keyDown(field('skill'), { key: 'ArrowDown', altKey: true });
+    const list = await screen.findByRole('listbox', { name: 'Skills' });
+    const options = within(list).getAllByRole('option');
+    expect(options.map((option) => option.textContent?.trim())).toEqual([
+      expect.stringContaining('Threat modelling'),
+      expect.stringContaining('Secure coding'),
+      expect.stringContaining('Incident response'),
+    ]);
+    expect(screen.getByRole('option', { name: /Secure coding/ })).toHaveTextContent(
+      'Reviews code for security defects',
+    );
+    expect(screen.queryByRole('option', { name: /Trainee/ })).toBeNull();
+  });
+
+  it('holds one tag in a catalog of one: a second choice replaces the first', async () => {
+    const kit = await open();
+    await choose('company', 'ama', /Amazon/);
+    expect(screen.getByRole('button', { name: 'Remove Amazon' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove GIP' })).toBeNull();
+    await fireEvent.click(save());
+    await waitFor(() => expect(sentTo(kit, 'PUT /api/v1/directory/me')).toHaveLength(1));
+    expect((sentTo(kit, 'PUT /api/v1/directory/me')[0] as { tags: string[] }).tags).toEqual([
+      'skill:threat-modelling',
+      'company:amazon',
+    ]);
+  });
+
+  it('counts the same tags in another order as no change', async () => {
+    await open();
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    expect(save()).not.toHaveAttribute('aria-disabled', 'true');
+    await choose('company', 'gip', /GIP/);
+    // Held again, though after the skill now: a person's tags are a set.
+    expect(save()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('asks before the page is left with a tag change that is not saved', async () => {
+    await open();
+    const leaving = {
+      cancel: vi.fn(),
+      willUnload: false,
+      to: { url: new URL('http://localhost/settings') },
+      type: 'link',
+    };
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Threat modelling' }));
+    navigation.callback!(leaving);
+    expect(leaving.cancel).toHaveBeenCalled();
+    expect(await screen.findByTestId('leave-confirm')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['REFERENCE_NOT_FOUND', /This reference leads nowhere/],
+    ['TAG_NOT_APPLICABLE', /This tag cannot be set on a person\. Remove it\./],
+    ['MAX_ITEMS', /A person holds fewer tags of this catalog\. Remove one\./],
+    ['TAG_RETIRED', /This tag is retired and cannot be newly set\. Remove it\./],
+  ])('shows the refusal %s at the field of the catalog of the tag', async (code, text) => {
+    await open('workshop', 'en', {
+      'PUT /api/v1/directory/me': new Response(
+        JSON.stringify({ outcome: 'VALIDATION', errors: [{ pointer: '/tags/1', code }] }),
+        { status: 422 },
+      ),
+    });
+    // Sent as [company:gip, skill:secure-coding]: the pointer /tags/1 names the skill.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Threat modelling' }));
+    await choose('skill', 'secure', /Secure coding/);
+    await fireEvent.click(save());
+    await waitFor(() => expect(field('skill')).toHaveAccessibleDescription(text));
+    expect(field('skill')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('company')).not.toHaveAttribute('aria-invalid');
+    // What was chosen stays, so that the person can remove it.
+    expect(screen.getByRole('button', { name: 'Remove Secure coding' })).toBeInTheDocument();
+  });
+
+  it('places every refusal of the scenario at the field of its catalog', async () => {
+    await open('workshop#entry-tags-invalid');
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Threat modelling' }));
+    await fireEvent.click(save());
+    // Sent as [company:gip]: only /tags/0 names a tag that was sent, the others name none.
+    await waitFor(() =>
+      expect(field('company')).toHaveAccessibleDescription(/This reference leads nowhere/),
+    );
+    expect(field('skill')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('says where the tags would stand that they cannot be read, and keeps the rest of the entry usable', async () => {
+    const kit = await open('workshop', 'en', { 'GET /api/v1/catalogs/skill': unavailable() });
+    const failed = screen.getByTestId('profile-tags-failed');
+    expect(failed).toHaveTextContent('Your tags cannot be read now');
+    expect(failed).toHaveTextContent(/The Git server cannot be reached/);
+    expect(screen.queryByTestId('profile-tags')).toBeNull();
+    await fireEvent.input(screen.getByTestId('profile-name'), { target: { value: 'Alex Q.' } });
+    await fireEvent.click(save());
+    // The tags are left out of the save: the server keeps them as they are.
+    await waitFor(() =>
+      expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
+        {
+          name: 'Alex Q.',
+          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
+        },
+      ]),
+    );
+  });
+
+  it('reads the tags again, and gives the focus to the first tag field', async () => {
+    await open('workshop', 'en', { 'GET /api/v1/catalogs/skill': unavailable() });
+    await useProfile('workshop');
+    await fireEvent.click(screen.getByTestId('profile-tags-retry'));
+    await waitFor(() => expect(field('company')).toHaveFocus());
+    expect(screen.queryByTestId('profile-tags-failed')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove Threat modelling' })).toBeInTheDocument();
+  });
+
+  it('keeps the focus on the act when the tags cannot be read again', async () => {
+    await open('workshop', 'en', { 'GET /api/v1/catalogs/skill': unavailable() });
+    await fireEvent.click(screen.getByTestId('profile-tags-retry'));
+    await waitFor(() => expect(screen.getByTestId('profile-tags-retry')).toHaveFocus());
+    expect(screen.getByTestId('profile-tags-failed')).toBeInTheDocument();
+  });
+
+  it('does not hold the entry back for a tag catalog that is slow, and says that the tags are loading', async () => {
+    const kit = await useProfile('workshop');
+    const release = hold('GET', '/api/v1/catalogs/skill');
+    render(ProfileView);
+    // The name and the memberships are there while the catalog request is still pending.
+    const name = await screen.findByTestId('profile-name');
+    expect(screen.getByTestId('profile-tags-loading')).toHaveTextContent('Loading…');
+    expect(screen.queryByTestId('profile-tags')).toBeNull();
+    await fireEvent.input(name, { target: { value: 'Alex Q.' } });
+    expect(save()).not.toHaveAttribute('aria-disabled', 'true');
+    // A save before the catalogs are read leaves the tags out: the server keeps them as they are.
+    await fireEvent.click(save());
+    await waitFor(() =>
+      expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
+        {
+          name: 'Alex Q.',
+          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
+        },
+      ]),
+    );
+    release();
+    await waitFor(() => expect(field('skill')).toBeInTheDocument());
+    expect(screen.queryByTestId('profile-tags-loading')).toBeNull();
+    expect(screen.queryByTestId('profile-tags-failed')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove Threat modelling' })).toBeInTheDocument();
+  });
+
+  it('says a retry of the tag read that fails with the same message once more, out loud', async () => {
+    await open('workshop', 'en', { 'GET /api/v1/catalogs/skill': unavailable() });
+    const said = () =>
+      announcements.assertive.some((text) => /The Git server cannot be reached/.test(text));
+    // The notice says its text as it appears; a text that stays the same is not said again by the notice.
+    await waitFor(() => expect(said()).toBe(true));
+    clearAnnouncements();
+    await fireEvent.click(screen.getByTestId('profile-tags-retry'));
+    await waitFor(() => expect(said()).toBe(true));
+    expect(screen.getByTestId('profile-tags-failed')).toHaveTextContent(
+      /The Git server cannot be reached/,
+    );
+  });
+
+  it('does not let an older read of the tags that ends last overwrite the outcome of a newer one', async () => {
+    const forbidden = new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
+    await useProfile('workshop', 'en', { 'GET /api/v1/directory/me': forbidden });
+    // The first read of the tags stalls on the skill catalog and fails once it is released.
+    const inner = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let stalled = false;
+    vi.stubGlobal('fetch', (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+      if (!stalled && url.pathname === '/api/v1/catalogs/skill') {
+        stalled = true;
+        await gate;
+        return unavailable();
+      }
+      return inner(input, init);
+    }) as typeof fetch);
+    render(ProfileView);
+    await screen.findByTestId('profile-read-failed');
+    // The person reads again, against a server that answers: the newer read of the tags succeeds first.
+    await useProfile('workshop');
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(field('skill')).toBeInTheDocument());
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('profile-tags-failed')).toBeNull();
+    expect(field('skill')).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-tags-loading')).toBeNull();
+  });
+
+  it('names the fields and the tags in German', async () => {
+    await open('workshop', 'de');
+    expect(screen.getByRole('heading', { level: 2, name: 'Kennzeichnungen' })).toBeInTheDocument();
+    expect(field('skill')).toHaveAccessibleName('Fähigkeiten');
+    expect(
+      screen.getByRole('button', { name: /Bedrohungsmodellierung/ }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('the one name of the page', () => {
+  it.each([
+    ['en', 'Your entry', /Your profile/],
+    ['de', 'Ihr Eintrag', /Ihr Profil/],
+  ] as const)('calls the page by one name in %s', async (lang, name, old) => {
+    await open('workshop#confirmation-due', lang);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(name);
+    expect(get(breadcrumb)).toEqual([{ label: name, href: '/settings/profile' }]);
+    expect(document.body).not.toHaveTextContent(old);
+  });
+
+  it('calls the missing entry by the same name', async () => {
+    await useProfile('first-login');
+    render(ProfileView);
+    expect(await screen.findByText('You have no entry yet')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/profile/i);
   });
 });
 
@@ -226,9 +507,18 @@ describe('every kind of user', () => {
     );
   const forbidden = () =>
     new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
+  /**
+   * A read of the own entry that fails with no word the page knows: every scenario with a signed-in user answers the
+   * own entry, so the failure is stubbed, as the neighbouring "says that the entry cannot be read" test does.
+   */
+  const failedRead = () => ({
+    'GET /api/v1/directory/me': new Response(JSON.stringify({ outcome: 'MOCK_NO_ROUTE' }), {
+      status: 404,
+    }),
+  });
 
   it('a local user whose entry cannot be read is told so and can read it again', async () => {
-    const kit = await useProfile('local');
+    const kit = await useProfile('local', 'en', failedRead());
     render(ProfileView);
     const failed = await screen.findByTestId('profile-read-failed');
     expect(failed).toHaveTextContent(unexpected);
@@ -243,12 +533,24 @@ describe('every kind of user', () => {
     expect(screen.getByTestId('profile-read-failed')).toHaveTextContent(unexpected);
   });
 
+  it('says a read asked again that fails with the same message once more, out loud', async () => {
+    await useProfile('local', 'en', failedRead());
+    render(ProfileView);
+    await screen.findByTestId('profile-read-failed');
+    // The notice says its text as it appears; a text that stays the same is not said again by the notice.
+    await waitFor(() => expect(announcements.assertive).toContain(unexpected));
+    clearAnnouncements();
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(announcements.assertive).toContain(unexpected));
+    expect(screen.getByTestId('profile-read-failed')).toHaveTextContent(unexpected);
+  });
+
   it('a user without rights reaches the page, and once the entry is read sees it', async () => {
-    const kit = await useProfile('no-rights');
+    const kit = await useProfile('no-rights', 'en', failedRead());
     expect(get(session)?.rights).toEqual([]);
     render(ProfileView);
     const failed = await screen.findByTestId('profile-read-failed');
-    // The read is the shell's own request: it is not refused for want of a right.
+    // The read is the shell's own request: a failed read says so, and nothing says it is refused for want of a right.
     expect(failed).toHaveTextContent(unexpected);
     expect(screen.queryByText('You have no right for this action.')).toBeNull();
     expect(kit.requests).toContain('GET /api/v1/directory/me');
@@ -272,7 +574,7 @@ describe('every kind of user', () => {
   });
 
   it('moves no focus for a read again that ends after the page was left and opened again', async () => {
-    await useProfile('no-rights');
+    await useProfile('no-rights', 'en', failedRead());
     render(ProfileView);
     await screen.findByTestId('profile-read-failed');
     await useProfile('no-rights', 'en', workshopReads());

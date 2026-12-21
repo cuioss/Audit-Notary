@@ -85,7 +85,14 @@ describe('reading a risk', () => {
     expect(
       screen.getByText('The ids of the issues that carry out the measures', { exact: false }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('Identity Platform')).toBeInTheDocument();
+    // A reference of a catalogue is a combobox: it holds the entry as a chip, which says its name.
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll('.combobox__chip-text')].map((chip) =>
+          chip.textContent?.trim(),
+        ),
+      ).toContain('Identity Platform'),
+    );
     expect(screen.getByTestId('document-sheet')).not.toHaveTextContent('Check this row');
   });
 

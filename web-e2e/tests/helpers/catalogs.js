@@ -106,6 +106,70 @@ export async function requiredDimensions(page) {
 }
 
 /**
+ * @param text a text
+ * @returns the text with every character that is special in a regular expression escaped
+ */
+function escaped(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Opens the list of a catalog picker (a combobox, AUN-WEB-4, The Pickers) without typing and waits until it shows its
+ * options: Alt+Down in the input opens the list without moving to an option, as the combobox pattern of the WAI-ARIA
+ * Authoring Practices has it (https://www.w3.org/WAI/ARIA/apg/patterns/combobox/, "Keyboard Interaction"). The list
+ * shows once the picker's catalog is read; the keys name nothing in the page's language, so every language is served.
+ *
+ * @param holder the element that holds the picker and no other combobox (a field, a dialog)
+ * @returns the list of the picker, open
+ */
+export async function openCatalogPicker(holder) {
+  await holder.getByRole('combobox').press('Alt+ArrowDown');
+  const list = holder.getByRole('listbox');
+  await expect(list).toBeVisible();
+  return list;
+}
+
+/**
+ * The chip of the held entry of a catalog picker, a button that removes it and is named after the entry. Its name is
+ * matched in part, so the helper serves every language of the page.
+ *
+ * @param holder the element that holds the picker
+ * @param name the entry's name as the picker shows it
+ * @returns the chip
+ */
+export function heldCatalogEntry(holder, name) {
+  return holder.getByRole('button', { name });
+}
+
+/**
+ * Chooses an entry of a catalog picker by its name: types the name, which narrows the list to the entries whose name
+ * contains it, and chooses the option whose name begins with it (its description follows the name). The chip of the
+ * held entry then names it.
+ *
+ * @param holder the element that holds the picker and no other combobox (a field, a dialog)
+ * @param name the entry's name as the picker shows it
+ */
+export async function chooseCatalogEntry(holder, name) {
+  await holder.getByRole('combobox').fill(name);
+  // The name comes from the test, escaped, not from input.
+  // eslint-disable-next-line security/detect-non-literal-regexp
+  const option = { name: new RegExp(`^${escaped(name)}`) };
+  await holder.getByRole('listbox').getByRole('option', option).click();
+  await expect(heldCatalogEntry(holder, name)).toBeVisible();
+}
+
+/**
+ * Chooses the first entry a catalog picker offers, in the catalog's declared order.
+ *
+ * @param holder the element that holds the picker and no other combobox (a field, a dialog)
+ */
+export async function chooseFirstCatalogEntry(holder) {
+  const list = await openCatalogPicker(holder);
+  await list.getByRole('option').first().click();
+  await expect(list).toBeHidden();
+}
+
+/**
  * Fills the mandatory fields of a new service.
  *
  * @param page the page
@@ -116,8 +180,8 @@ export async function fillNewService(page, field, { id, name }) {
   await field(page, '/id').getByRole('textbox').fill(id);
   await field(page, '/name').getByRole('textbox').fill(name);
   await field(page, '/lifecycle').getByRole('combobox').selectOption({ label: 'Active' });
-  await field(page, '/owner/team').getByRole('combobox').selectOption({ label: 'Payments' });
-  await field(page, '/owner/role').getByRole('combobox').selectOption({ label: 'Service Owner' });
+  await chooseCatalogEntry(field(page, '/owner/team'), 'Payments');
+  await chooseCatalogEntry(field(page, '/owner/role'), 'Service Owner');
   for (const dimension of await requiredDimensions(page)) {
     await field(page, `/protection-needs/${dimension}`)
       .getByRole('combobox')

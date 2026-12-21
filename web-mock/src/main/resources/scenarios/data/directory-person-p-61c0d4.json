@@ -8,5 +8,10 @@
       "role": "role:product-owner"
     }
   ],
+  "tags": [
+    "company:gip",
+    "skill:incident-response",
+    "skill:trainee"
+  ],
   "erasedOn": null
 }

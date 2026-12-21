@@ -8,5 +8,9 @@
       "role": "role:security-champion"
     }
   ],
+  "tags": [
+    "company:gip",
+    "skill:threat-modelling"
+  ],
   "erasedOn": null
 }

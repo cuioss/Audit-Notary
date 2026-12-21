@@ -823,7 +823,11 @@ while the focus is in a text field; refuses a reserved combination at declaratio
 
 |Scopes
 |One keydown listener per mounted scope. Where scopes overlap the topmost handles the key: an open dialog, then the sheet,
-then the lens, then the global scope.
+then the lens, then the global scope. The exception is the key that completes a sequence another scope waits on: the
+scope of the sequence handles it although a scope above is mounted, and no other scope answers it as a single stroke
+(`completesSequence` in `shortcutScope`). G then 1 inside a sheet whose digits answer goes to the lens through the
+global scope and the sheet answers nothing; a digit alone, or after the wait that follows G, answers in the sheet
+(`shortcuts.test.ts`, _a sequence over a sheet whose digits answer_).
 
 |Acts
 |An act takes a binding by its id (the `shortcut` prop of `Button` and `Link`). The binding activates the act as a click

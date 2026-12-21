@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
 import { login, loginLocal } from './helpers/login.js';
+import { useLanguage } from './helpers/documents.js';
 
 /**
  * AUN-WEB-3: the lenses on the rail (the ninth, Documents, where a generic category exists), one canonical address per view, and a reload restores it.
@@ -264,11 +265,23 @@ for (const { width, height, name } of [
     test('opens the own entry and marks the link as the current page', async ({ page }) => {
       await login(page, '/');
       await expect(page.getByTestId('due-view')).toBeVisible();
-      const link = page.getByRole('link', { name: 'Your profile, signed in as Alex Example' });
+      const link = page.getByRole('link', { name: 'Your entry, signed in as Alex Example' });
       await expect(link).toBeVisible();
       await expect(link).not.toHaveAttribute('aria-current');
       if (name) await expect(link.getByText('Alex Example', { exact: true })).toBeVisible();
       else await expect(link.getByText('Alex Example', { exact: true })).toBeHidden();
+      await link.click();
+      await expect(page).toHaveURL('/settings/profile');
+      await expect(page.getByTestId('profile-view')).toBeVisible();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+    });
+
+    test('names the link to the own entry in German', async ({ page }) => {
+      await login(page, '/');
+      await expect(page.getByTestId('due-view')).toBeVisible();
+      await useLanguage(page, 'de');
+      const link = page.getByRole('link', { name: 'Ihr Eintrag, angemeldet als Alex Example' });
+      await expect(link).toBeVisible();
       await link.click();
       await expect(page).toHaveURL('/settings/profile');
       await expect(page.getByTestId('profile-view')).toBeVisible();

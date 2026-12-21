@@ -8,5 +8,9 @@
       "role": "role:developer"
     }
   ],
+  "tags": [
+    "company:gip",
+    "skill:secure-coding"
+  ],
   "erasedOn": null
 }

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
+import { forgetDeclaredCatalogs } from '../catalogs/catalogs';
 import { createFormServices, exceedsRenderLimit, personName } from './services';
-import { useProfile } from './testkit';
+import { useMessages, useProfile } from './testkit';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -166,10 +167,72 @@ describe('the reading services of a form', () => {
     expect(await createFormServices(client).render('short')).toEqual({ state: 'too-large' });
   });
 
-  it('names a former member by the pseudonym', () => {
+  it('passes a tag on as tagAll, alone and with q and team, without remembering it', async () => {
+    const kit = useProfile();
+    await kit.services.persons();
+    const tagged = await kit.services.persons(undefined, undefined, 'company:gip');
+    await kit.services.persons(undefined, undefined, 'company:gip');
+    await kit.services.persons('le', 'payments', 'company:gip');
+    await kit.services.persons(undefined, undefined, '');
+    expect(
+      kit.requests.filter(
+        (request) => request === 'GET /api/v1/directory/persons?tagAll=company%3Agip',
+      ),
+    ).toHaveLength(2);
+    expect(kit.requests).toContain(
+      'GET /api/v1/directory/persons?q=le&team=payments&tagAll=company%3Agip',
+    );
+    // An empty tag is no filter: the whole list stays remembered and is not asked for again.
+    expect(
+      kit.requests.filter((request) => request === 'GET /api/v1/directory/persons'),
+    ).toHaveLength(1);
+    expect(tagged.state === 'found' && tagged.value.persons.map((person) => person.name)).toEqual([
+      'Alex Example',
+      'Jordan Weber',
+      'Lea Brandt',
+    ]);
+  });
+
+  it('reads the tag catalogs of persons once, in declared order with their entries', async () => {
+    forgetDeclaredCatalogs();
+    const kit = useProfile();
+    const first = await kit.services.personTags();
+    await kit.services.personTags();
+    expect(first.state).toBe('found');
+    const catalogs = first.state === 'found' ? first.value : [];
+    expect(catalogs.map((tagCatalog) => tagCatalog.catalog.id)).toEqual(['company', 'skill']);
+    expect(catalogs[1].entries.map((entry) => entry.id)).toEqual([
+      'threat-modelling',
+      'secure-coding',
+      'incident-response',
+      'trainee',
+    ]);
+    expect(kit.requests.filter((request) => request.endsWith('/catalogs/skill'))).toHaveLength(1);
+  });
+
+  it('answers tag catalogs that cannot be read as failed', async () => {
+    forgetDeclaredCatalogs();
+    const kit = useProfile();
+    vi.spyOn(kit.client, 'getCatalog').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    expect((await kit.services.personTags()).state).toBe('failed');
+    forgetDeclaredCatalogs();
+  });
+
+  it('names a person without a name a former member in the language of the user, never by the pseudonym', () => {
+    useMessages('en');
+    const former = personName({
+      pseudonym: 'p-0f8a42',
+      name: null,
+      state: 'former',
+      memberships: [],
+    });
+    expect(former).toBe('Former member');
+    expect(former).not.toContain('p-0f8a42');
+    useMessages('de');
     expect(
       personName({ pseudonym: 'p-0f8a42', name: null, state: 'former', memberships: [] }),
-    ).toBe('p-0f8a42');
+    ).toBe('Ehemaliges Mitglied');
+    useMessages('en');
     expect(personName({ pseudonym: 'p-1', name: 'Alex', state: 'bound', memberships: [] })).toBe(
       'Alex',
     );

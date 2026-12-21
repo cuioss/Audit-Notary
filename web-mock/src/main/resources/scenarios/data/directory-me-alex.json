@@ -13,6 +13,10 @@
         "role": "role:security-champion"
       }
     ],
+    "tags": [
+      "company:gip",
+      "skill:threat-modelling"
+    ],
     "confirmedAt": "2026-01-14",
     "confirmationDue": false
   }

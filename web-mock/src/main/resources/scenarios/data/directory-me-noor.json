@@ -13,6 +13,10 @@
         "role": "role:ciso"
       }
     ],
+    "tags": [
+      "company:gip",
+      "skill:incident-response"
+    ],
     "confirmedAt": "2026-02-10",
     "confirmationDue": false
   }

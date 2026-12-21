@@ -242,6 +242,15 @@ Where the tags are held is stated by <<AUN-DIR-1>> and xref:data-protection.adoc
 entry, in the repository of `persons`. The reasoning is in
 xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags].
 
+The requests of this requirement are rows of the register: the member `tags` of the own entry and of the person
+entries, the tag filter `tagAll`, `tagAny` and `tagNone` of the persons list and the four tag refusals
+(xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] and
+xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]). The mock serves them and the web app reads and
+sends them: a user sets and removes the own tags on the own entry, an administrator tags a prefilled person, the persons
+table shows the tags as chips and filters by them, and the person picker narrows by a tag. The rows stay `PROVISIONAL`:
+the library side, the field `tags` of a person entry and the search by tags of the person directory
+(`libraries-iteration-2` PLAN-19), has not landed, so the server does not answer them yet.
+
 [#_open_questions]
 == Open Questions
 

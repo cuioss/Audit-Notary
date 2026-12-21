@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
+import { chooseCatalogEntry } from './helpers/catalogs.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
 import { DANGER_NOTICE, noticeText } from './helpers/notices.js';
 import {
@@ -635,9 +636,7 @@ test.describe('a new ISMS document (UC-ISMS-1)', () => {
     await expect(page.getByTestId('save-state')).toContainText('Not saved yet');
     await expect(page.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
     await field(page, '/title').getByRole('textbox').fill(CREATED.title);
-    await field(page, '/owner')
-      .getByRole('combobox')
-      .selectOption({ label: 'Chief Information Security Officer' });
+    await chooseCatalogEntry(field(page, '/owner'), 'Chief Information Security Officer');
     await field(page, '/statements')
       .getByRole('textbox')
       .first()

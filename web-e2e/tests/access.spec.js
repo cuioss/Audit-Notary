@@ -15,7 +15,7 @@ const RELEASE_ENDPOINT = '/api/v1/releases/samm-assessments/payments-2026-q4';
 
 /** @returns the link of the top bar to the own entry, by the name it is announced with */
 function profileLink(page) {
-  return page.getByRole('link', { name: 'Your profile, signed in as Alex Example' });
+  return page.getByRole('link', { name: 'Your entry, signed in as Alex Example' });
 }
 
 /** @returns the notice of the page that carries the given title */

@@ -140,7 +140,7 @@ are those of the files; a test (`ProfilesTest`) serves every primary profile and
 
 |`workshop`
 |`ready`
-|149
+|150
 |Alex Example: `read`, `edit` on `samm-assessments`, `meeting-minutes`; `read`, `edit`, `approve` on `threat-models`,
 `isms-register`, `isms-core`, `test-notes`, `isms-incidents-2026`; `read` on `isms-incidents-2025`
 |The default: a populated installation, every lens of the rail, the access, document, SAMM, report, threat-model, incident and
@@ -199,7 +199,7 @@ logins, released meanwhile
 
 |`catalog-admin`
 |`ready`
-|21
+|22
 |Noor Haddad: all four rights on `directory`, `read` on `samm-assessments`
 |The administration of the catalogs and the directory, the Backstage import, the erasure, and the deletion of an expired repository
 
@@ -232,7 +232,7 @@ states live, by area (each has a section below that names every state and what i
 |Access (UC-ACC)
 |`workshop`, `first-login`, `local`, `login-trouble`, `release`, `no-rights`
 |`saved-by-other`, `conflict`, `forbidden`, `session-replaced`, `session-ended`, `confirmation-due`, `confirmation-done`,
-`entry-invalid`, `entry-git-unavailable`; the first-login states `form`, `invalid-team`, `registered*`, `candidates*`; the login
+`entry-invalid`, `entry-tags-invalid`, `entry-git-unavailable`; the first-login states `form`, `invalid-team`, `registered*`, `candidates*`; the login
 states `idp-unavailable`, `too-many-logins`, `unknown-transaction`, `recovered`
 |Documents (UC-DOC)
 |`workshop`, `read-only`
@@ -280,8 +280,8 @@ The dense description of each profile follows.
 
 |`workshop` (default)
 |`ready`, `saved-by-other`, `conflict`, `forbidden`, `session-replaced`, `session-ended`, `preview-hostile`,
-`preview-unavailable`, `confirmation-due`, `confirmation-done`, `entry-invalid`, `entry-git-unavailable`,
-`large-directory` (_Fixture Categories_), the `note-*` and `category-*` states of _Document Lifecycle_ and the SAMM states of _SAMM Completion_ (`scope-created`,
+`preview-unavailable`, `confirmation-due`, `confirmation-done`, `entry-invalid`, `entry-tags-invalid`,
+`entry-git-unavailable`, `large-directory` (_Fixture Categories_), the `note-*` and `category-*` states of _Document Lifecycle_ and the SAMM states of _SAMM Completion_ (`scope-created`,
 `scope-invalid`, `targets-saved`, `targets-invalid`, `targets-conflict`, `targets-conflict-resolved`,
 `shop-assessment-created`, `organisation-assessment-created`, `assessment-invalid`, `assessment-released-meanwhile`,
 `evidence-invalid`, `model-versions-differ`, `models-none`, `samm-git-unavailable`), `content-language-de` and the report states of _Reports_
@@ -300,11 +300,13 @@ the plan, because UC-ACC-6 needs it); `preview-hostile` makes the renderer answe
 (_Fixture Categories_) and the document lifecycle of the test category (_Document Lifecycle_) for the repository
 `test-notes` (rights `read`, `edit` and `approve`): ten notes in every state, their revisions, the search, create, draft,
 save, submit and release, and three more items in the Due list (a review, a review with a release request, a
-release request). The twelve declared catalogs, their schemas and entries and the person directory are readable; the user does not
-hold `administer-catalogs`, so every catalog and directory write answers `403 FORBIDDEN`; the own entry is read and saved
+release request). The thirteen declared catalogs, their schemas and entries and the person directory are readable; the user does not
+hold `administer-catalogs`, so every catalog and directory write answers `403 FORBIDDEN`; the own entry, with its tags, is read and saved
 (_Directory and Catalogs_). `confirmation-due`: the session says `directoryConfirmationDue: true` and the own entry is
 older than the interval, confirming it or saving it moves to `confirmation-done`; `entry-invalid` refuses saving the own
-entry with `422`, `entry-git-unavailable` answers saving and confirming `503 GIT_UNAVAILABLE`. The SAMM lens answers the
+entry with `422`, `entry-tags-invalid` refuses it with `422 VALIDATION` and the four tag refusals (`/tags/0`
+`REFERENCE_NOT_FOUND`, `/tags/1` `TAG_NOT_APPLICABLE`, `/tags/2` `MAX_ITEMS`, `/tags/3` `TAG_RETIRED`),
+`entry-git-unavailable` answers saving and confirming `503 GIT_UNAVAILABLE`. The SAMM lens answers the
 pinned models, the trend of every scope, the create of a scope and of an assessment, the save of the targets of a scope,
 the evidence of an assessment and the refusal of every write to a released one (_SAMM Completion_). The state
 `content-language-de` is the installation whose content language (the configuration key `content-language`) is German:
@@ -339,7 +341,7 @@ the requests decides)
 |The right `read` only (also on `test-notes`), with the SAMM data and the form kit requests of `workshop` (the two
 preview states included) and the reads of the document lifecycle (list, notes, revisions, diffs, search; the search index
 holds the SAMM assessments too); the writes of the own entry (`PUT /api/v1/directory/me`, `POST …/confirmation`) answer
-`FORBIDDEN`, and so does every write on `test-notes` (draft, save, submit, release, create). It reads the twelve declared catalogs
+`FORBIDDEN`, and so does every write on `test-notes` (draft, save, submit, release, create). It reads the thirteen declared catalogs
 and the person directory as `workshop` does (_Directory and Catalogs_); every catalog and directory write answers
 `403 FORBIDDEN` (`requires`, no right `administer-catalogs`). It reads the pinned models and the four trends of the SAMM
 lens; creating a scope, creating an assessment and saving the targets answer `403 FORBIDDEN` (`requires`, no right `edit`
@@ -356,7 +358,8 @@ holds a right on the alias `configuration` nor `administer-catalogs` (_Categorie
 
 |`degraded`
 |`unreachable`, `recovered`
-|The fetch of `samm-assessments` fails: status `degraded`, a save answers `GIT_UNAVAILABLE` (a draft is still kept), and
+|`GET /api/v1/directory/me` answers the own entry of Alex Example, as in `workshop`.
+The fetch of `samm-assessments` fails: status `degraded`, a save answers `GIT_UNAVAILABLE` (a draft is still kept), and
 so do creating a scope, creating an assessment and saving the targets; the models and the trends stay readable;
 `recovered` pushes the `status` event with the healthy status, and the creates and the save answer as in `workshop`; the
 reports answer as in `workshop`, except that the risk register as of a past date or tag answers `503 GIT_UNAVAILABLE` in
@@ -388,8 +391,8 @@ in `ready` no other write has a route (_ISMS_)
 |`no-rights`
 |`ready`
 |A logged-in user whom no group maps to a right (`"rights": []`): the shell works (status, messages, session, Due
-list, events, logout, directory, catalogs) and every other request on a repository answers `403 FORBIDDEN`; the Due
-list is empty
+list, events, logout, directory, catalogs), `GET /api/v1/directory/me` answers the user's own entry, and every other
+request on a repository answers `403 FORBIDDEN`; the Due list is empty
 |===
 
 `src/main/resources/scenarios/primary.txt` lists the primary profiles; a test module can add its own under
@@ -404,7 +407,7 @@ One more profile is not primary, because it serves one flow rather than a kind o
 |`release`
 |`review`, `stepped-up`, `password`, `wrong-password`, `changed`, `too-many-logins`, `released`, `released-meanwhile`
 |An approver (right `approve`) releases *Payments 2026 Q4*, which is in review with every practice answered
-(AUN-WEB-6). `review`: the release answers `STEP_UP_REQUIRED` with a step-up address and moves to `stepped-up`, where
+(AUN-WEB-6). `GET /api/v1/directory/me` answers the own entry of Noor Haddad in every state. `review`: the release answers `STEP_UP_REQUIRED` with a step-up address and moves to `stepped-up`, where
 it answers `RELEASED`; `password`: the status names the step-up by password (local users) and the release, sent with
 the password, answers `RELEASED`; `wrong-password` answers `401 INVALID_CREDENTIALS`; both name `loginProvider: local` in the status, while the login
 stays the one of the identity provider; `changed` answers `CHANGED_SINCE_REVIEW`; `too-many-logins` answers the release
@@ -425,7 +428,8 @@ answers `403 FORBIDDEN`, and the Due list adds the two reviews of the risks that
 |`ready`
 |The login provider is `local`: `GET /api/v1/auth/login` answers `302` to the web app's page `/login?return=<address>`
 and `POST /j_security_check` with the user `alex` and the password `local-password` signs in (`Origin` required); the
-status names `loginProvider: local` and `stepUp: off`. The data and the user are those of `workshop`; of the SAMM
+status names `loginProvider: local` and `stepUp: off`. The data and the user are those of `workshop`, and
+`GET /api/v1/directory/me` answers the own entry of Alex Example as there; of the SAMM
 completion it answers the models and the four trends only, and it answers the reports of `workshop` (_Reports_). It reads
 the threat models as `workshop` does and has no write route for them: the user holds no `approve`, and a local release of a
 threat model is not walked through (_Threat Models_). The user holds `read` and `edit` on `isms-incidents-2026` and `read`
@@ -436,7 +440,7 @@ gaps of `payments` as `workshop` does; the user holds `read` and `edit` on both 
 |`catalog-admin`
 |`ready`, `service-created`, `service-retired`, `catalog-invalid`, `catalog-id-taken`, `catalog-rejected`,
 `catalog-changed-elsewhere`, `import-invalid`, `import-too-large`, `import-nothing-new`, `persons-invalid`,
-`persons-added`, `person-erased`, `erase-managed-by-source`, `git-unavailable`, `repository-deleted`,
+`persons-tags-invalid`, `persons-added`, `person-erased`, `erase-managed-by-source`, `git-unavailable`, `repository-deleted`,
 `repository-deleted-pilot`, `repository-deleted-both`, `repository-deletion-step-up`, `repository-deletion-stepped-up`,
 `repository-deletion-git-unavailable`
 |The administrator of the catalogs: Noor Haddad (`p-7d2e58`) holds `read`, `edit`, `approve` and `administer-catalogs` on
@@ -656,12 +660,20 @@ the contribution of `web-app` when its resources are newer than the last build).
   or person list, read like a `body_file`; no other handler has one: `risk-draft` reads the other answers of the
   scenario.
 
-* The handler `directory-persons` answers `GET /api/v1/directory/persons?q=<text>&team=<id>` as the row of
-  `doc/specification/rest-api.adoc` states it, over a data file `{"teams": [{"id", "parent", "retired"}], "persons": [...]}`:
+* The handler `directory-persons` answers
+  `GET /api/v1/directory/persons?q=<text>&team=<id>&tagAll=<tag>&tagAny=<tag>&tagNone=<tag>` as the row of
+  `doc/specification/rest-api.adoc` states it, over a data file
+  `{"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo", "entries": [{"id", "retired"}]}], "persons": [...]}`
+  whose persons carry `tags`:
   `q` keeps the persons whose name contains the text or whose initials start with it, upper and lower case alike and
   regardless of diacritics; `team` keeps the persons with a membership in that team or in a team below it (`parent`), and
-  an unknown or retired team answers an empty list; an empty value counts as absent. The answer is ordered by name, holds
-  at most 100 persons and sets `truncated` when more matched.
+  an unknown or retired team answers an empty list. The tag filter (_The Tag Filter_ of the register) reads each of
+  `tagAll`, `tagAny` and `tagNone` as often as it is given: `tagAll` keeps the persons whose `tags` hold every tag named,
+  `tagAny` those holding at least one, `tagNone` those holding none; all filters are combined with "and", and an empty
+  value counts as absent. A tag that is in no tag catalog of the handler's data, or in one whose `appliesTo` does not
+  name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of the value (`/tagAny/1`), never an
+  empty list; a retired tag is accepted. The answer is ordered by name, holds at most 100 persons and sets `truncated`
+  when more matched. No log line of the handler names a tag or the tags of a person.
 
 * `directory_confirmation_due` (a boolean, default `false`) is a member of the scenario and, as an override like
   `first_login_required`, of a state: the answer of `GET /api/v1/session` carries it as `directoryConfirmationDue`.
@@ -790,14 +802,15 @@ revisions, the category lists of the states `category-*` and the search index wi
 of the schemas and the samples of the unit tests)
 
 |`catalogs-declared.json`
-|The answer of `GET /api/v1/catalogs`: the twelve declared catalogs in their order, each with its descriptor, `readOnly`,
-`source` and `tailoredIn`: the library's `team` and `role`, the organisation catalogs `service`, `system`, `external`,
-`external-party-type`, `company` and `data-class`, and the four module catalogs of the incident reports
+|The answer of `GET /api/v1/catalogs`: the thirteen declared catalogs in their order, each with its descriptor, `readOnly`,
+`source`, `tailoredIn` and `tag`: the library's `team` and `role`, the organisation catalogs `service`, `system`, `external`,
+`external-party-type`, `company`, `skill` and `data-class`, and the four module catalogs of the incident reports
 (`incident-severity`, `response-action`, `notification-channel`, `root-cause-category`), which are read-only there and
-name `incident-reports` in `tailoredIn` (_Directory and Catalogs_)
+name `incident-reports` in `tailoredIn`. `company` and `skill` are the tag catalogs: both apply to `persons`, `company`
+with `cardinality` `one`, `skill` with `many` (_Directory and Catalogs_)
 
 |`catalogs-<catalog>.json`, `catalogs-service-created.json`, `catalogs-service-retired.json`
-|The entry lists of the twelve catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
+|The entry lists of the thirteen catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
 per entry `name` in English and German, `description`, `color`, `icon`, `retired`) (_Directory and Catalogs_) and the two
 lists of the states `service-created` and `service-retired`; the list of `service` holds the eight entries of the table
 without `notification-gateway`; in the list of `team`, `legacy-billing` carries `parent` `team:payments`
@@ -888,21 +901,26 @@ as one-column tables, a `$ref`, plain data) and `form-validation` (kind `validat
 `categories-<category>-schema.json`. `unknown-category` answers `404 NOT_FOUND`; any other category `404 MOCK_NO_ROUTE`
 
 |`GET /api/v1/catalogs/<catalog>`
-|`catalogs-<catalog>.json` for each of the twelve declared catalogs (_Directory and Catalogs_): `ledger`, `legacy-billing`,
-`release-manager`, `legacy-erp` and `old-sms-gateway` are `"retired": true`
+|`catalogs-<catalog>.json` for each of the thirteen declared catalogs (_Directory and Catalogs_): `ledger`, `legacy-billing`,
+`release-manager`, `legacy-erp`, `old-sms-gateway` and `trainee` are `"retired": true`
 
 |`GET /api/v1/directory/persons`
-|`directory-persons.json`: five persons, each with `initials`, `p-7d52e8` is `unbound`, `truncated: false`; the mock
-ignores `?q=` and `?team=`, the client filters (`catalog-admin` lists eight persons). In the state `large-directory` the
-handler `directory-persons` answers over `directory-persons-large.json` (138 persons over the hierarchy Platform >
-Payments > Checkout and Billing, Identity Platform > Accounts, Mobile Apps > iOS and Android, and the Security Office;
-"Zoë Müller" and "Zara Meyer" share the initials `ZM`, "José Álvarez" carries diacritics), so that `q` and `team` filter
-and the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with
-`parent` and the retired `legacy-billing`
+|`directory-persons.json`: five persons, each with `initials` and `tags`, `p-7d52e8` is `unbound`, `truncated: false`. `workshop`,
+`read-only` and `category-admin` answer it through the handler `directory-persons`, which applies `q`, `team` and the tag
+filters `tagAll`, `tagAny` and `tagNone` together before it answers, orders the persons by name and cuts the answer at
+100 persons, with `truncated` saying whether more matched. `catalog-admin` answers the fixed file
+`directory-persons-admin.json` (eight persons) whatever the query, so the client filters there, and `empty` answers an
+empty list. In the state `large-directory` the same handler answers over `directory-persons-large.json` (138 persons
+over the hierarchy Platform > Payments > Checkout and Billing, Identity Platform > Accounts, Mobile Apps > iOS and
+Android, and the Security Office; "Zoë Müller" and "Zara Meyer" share the initials `ZM`, "José Álvarez" carries
+diacritics; the rows of the four persons whose read holds tags carry the same `tags` as that read), so that the cap of 100 sets
+`truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with `parent` and the retired
+`legacy-billing`
 
 |`GET /api/v1/directory/persons/<pseudonym>`
 |`directory-person-<pseudonym>.json`: `p-4c1a9e`, `p-2b7f10`, `p-61c0d4`, `p-9e33a1` bound, `p-7d52e8` unbound,
-`p-0f8a42` former (`name: null`, `erasedOn` set); `p-3b9d00` answers `404 NOT_FOUND`
+`p-0f8a42` former (`name: null`, `erasedOn` set, no `tags`); the reads of `p-4c1a9e`, `p-2b7f10` and `p-7d52e8` carry the same `tags` as their rows;
+`p-3b9d00` answers `404 NOT_FOUND`
 
 |`GET /api/v1/references/resolve`
 |`references-resolve.json` whatever the `ref` query: found with an address, found without an address
@@ -1041,10 +1059,11 @@ The requests of UC-ACC-4, UC-ACC-5 and UC-CAT-1 to UC-CAT-5 (`doc/specification/
 Requests_; everything PROVISIONAL unless the register says otherwise).
 
 *The declared catalogs.* `GET /api/v1/catalogs` answers `catalogs-declared.json` in `workshop`, `read-only`,
-`catalog-admin`, `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release`: twelve catalogs in their
-declared order, `team`, `role`, `service`, `system`, `external`, `external-party-type`, `company`, `data-class`,
+`catalog-admin`, `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release`: thirteen catalogs in their
+declared order, `team`, `role`, `service`, `system`, `external`, `external-party-type`, `company`, `skill`, `data-class`,
 `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`, each with its descriptor (name
-and description in English and German, icon, colour). `company` is a tag catalog (`appliesTo` persons, one tag each).
+and description in English and German, icon, colour). `company` and `skill` are the tag catalogs: both apply to
+persons, `company` with one tag each (`cardinality` `one`), `skill` with any number (`many`).
 `external-party-type` is the organisation catalog of the kinds of an external party (`supplier`, `provider`, `other`),
 which the field `kind` of an entry of `external` references. The four module catalogs of the incident reports are
 read-only: their source is the category `incident-reports` and they are tailored in its configuration (`tailoredIn`), so
@@ -1063,7 +1082,7 @@ engine answers during the first login (`FIRST_LOGIN_ALLOWED` in `MockEngine`), s
 `403 FIRST_LOGIN_REQUIRED`. The welcome form does not need the list; it reads `GET /api/v1/catalogs/team` and
 `GET /api/v1/catalogs/role` directly, which the gate lets through.
 
-*The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all twelve: the lists, the schemas
+*The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all thirteen: the lists, the schemas
 and the entry reads, the person directory and the own entry. The lists are the same set in the three profiles. Every list
 is in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and per entry `name` in English and German,
 `description`, `color`, `icon`, `retired`). `empty` serves the five catalogs of the directory only, inline and in the shape
@@ -1098,6 +1117,10 @@ classes of a service are references to the catalog `data-class` (`data-class:per
 |`company`
 |`gip`: GIP, `google`: Google, `amazon`: Amazon
 
+|`skill`
+|`threat-modelling`: Threat modelling, `secure-coding`: Secure coding, `incident-response`: Incident response,
+`trainee`*: Trainee
+
 |`data-class`
 |`personal`: Personal data, `payment`: Payment data, `credentials`: Credentials, `financial`*: Financial records
 
@@ -1119,8 +1142,8 @@ dependency of `reporting` and does not count. `payment-api`, `customer-portal`, 
 it answers `403 FORBIDDEN`. In `catalog-admin` and `empty`:
 
 * `POST /api/v1/catalogs/<catalog>` answers `201 CREATED` with a fixed id: `notification-gateway` (`service`), `platform`
-(`team`), `auditor` (`role`), `mobile-apps` (`system`), `audit-firm` (`external`), and in `catalog-admin` also `microsoft`
-(`company`) and `health` (`data-class`); the address is
+(`team`), `auditor` (`role`), `mobile-apps` (`system`), `audit-firm` (`external`), `microsoft` (`company`), `forensics`
+(`skill`), and in `catalog-admin` also `health` (`data-class`); the address is
 `/catalogs/<catalog>/<id>`. *Limit of the fixed ids:* only `notification-gateway` is in the data (and, in `catalog-admin`,
 read after the create); a read of the others is `404`, and a second create answers `201` again unless a state says otherwise.
 
@@ -1134,7 +1157,8 @@ and `data-class` answer `503 GIT_UNAVAILABLE` like those of the other catalogs.
 * `POST /api/v1/catalogs/import/backstage/preview` answers `PREVIEW`, `POST /api/v1/catalogs/import/backstage` answers
 `IMPORTED`: 3 created, 2 updated, 4 unchanged and five items left out with every reason of the register.
 
-* `POST /api/v1/directory/persons` answers `201` with Nadia Kovac (`p-5c2d19`) and Omar Haddad (`p-a7e341`), both unbound;
+* `POST /api/v1/directory/persons` answers `201` with Nadia Kovac (`p-5c2d19`, the tags `company:gip` and
+`skill:secure-coding`) and Omar Haddad (`p-a7e341`, no tag), both unbound;
 `POST /api/v1/directory/erasures` answers `200 ERASED` for `p-2b7f10`. The mock ignores the request body.
 
 *The states of `catalog-admin`* (the start state is `ready`; `goto` states are reached with `POST /mock/goto/<state>`):
@@ -1178,11 +1202,15 @@ and `data-class` answer `503 GIT_UNAVAILABLE` like those of the other catalogs.
 |`persons-invalid`
 |The prefill answers `422` with `/persons/1/memberships/0/team`
 
+|`persons-tags-invalid`
+|The prefill answers `422 VALIDATION` with `/persons/0/tags/0` (`REFERENCE_NOT_FOUND`)
+
 |`persons-added`
-|The person list holds Nadia Kovac and Omar Haddad too
+|The person list holds Nadia Kovac and Omar Haddad too, with their tags
 
 |`person-erased`
-|The person list lacks Jordan Weber; `GET …/persons/p-2b7f10` answers the former person (`name: null`, `erasedOn`)
+|The person list lacks Jordan Weber; `GET …/persons/p-2b7f10` answers the former person (`name: null`, `erasedOn`, no
+`tags`): the erasure leaves no tag, and no read names a tag of the erased person
 
 |`erase-managed-by-source`
 |The erasure and the prefill answer `409 MANAGED_BY_SOURCE` (`type: managed-by-source`)
@@ -1193,10 +1221,19 @@ prefill, the erasure, the confirmation, `PUT /api/v1/directory/me`) answers `503
 the import preview stay `200`
 |===
 
-*The own entry.* `GET /api/v1/directory/me` answers `{name, teams, informationText, entry}`: `entry` is `null` in
-`first-login`, an entry with `confirmedAt` and `confirmationDue` in the other profiles (Alex `p-4c1a9e`, Noor `p-7d2e58`,
-Kim `p-71d0c3`, Sam `p-0a11ce`). `PUT` answers `200 SAVED` with `confirmedAt` 2026-11-26, `POST …/confirmation` answers `200
-CONFIRMED`; both are in the requests a session without a right still makes.
+*Tags on persons.* The person rows of `GET /api/v1/directory/persons`, the person reads
+`GET /api/v1/directory/persons/{pseudonym}` and the own entry carry `tags`, the tag references of `company` and `skill`
+(`doc/specification/rest-api.adoc`, _The Tag Filter_): Alex Example holds `company:gip` and `skill:threat-modelling`, an unbound row holds
+`company:google`, and the data hold a hit and a miss for every filter of `tagAll`, `tagAny` and `tagNone`. The person
+reads of `p-4c1a9e`, `p-2b7f10` and `p-7d52e8` carry the same tags as their rows; a former person carries none. The tags never appear in a log line of the mock.
+
+*The own entry.* `GET /api/v1/directory/me` answers `{name, teams, informationText, entry}` in every profile with a
+signed-in user (`login-trouble` has none): `entry` is `null` in `first-login`, an entry with `tags`, `confirmedAt` and
+`confirmationDue` in the other profiles (Alex `p-4c1a9e`, Noor `p-7d2e58`, Kim `p-71d0c3`, Sam Firstuser `p-0a11ce`, and in `no-rights` its own user Sam
+Outsider `p-9b3c71`).
+`PUT` answers `200 SAVED` with `confirmedAt` 2026-11-26, `POST …/confirmation` answers `200 CONFIRMED`; both are in
+the requests a session without a right still makes. The state `entry-tags-invalid` of `workshop` refuses the `PUT` with
+the four tag refusals at `/tags/0` to `/tags/3`.
 
 == SAMM Completion
 

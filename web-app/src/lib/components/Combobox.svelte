@@ -1,4 +1,18 @@
 <script lang="ts" module>
+  /**
+   * The display descriptor of a catalog entry (doc/concepts/choices-and-catalogs.adoc, The Display Descriptor): the icon
+   * and the colour drawn before the label, through the glyphs of `CatalogLabel`, and the description in the user's
+   * language.
+   */
+  export interface ComboboxDescriptor {
+    /** The icon, a name of the application's set written with `-` (`state-lock`). */
+    icon?: string | null;
+    /** The colour, a name of the closed set or its `#rrggbb` code. */
+    color?: string | null;
+    /** The description, already in the user's language; the detail line of an option that has no `detail`. */
+    description?: string | null;
+  }
+
   /** One option of a combobox. */
   export interface ComboboxOption {
     value: string;
@@ -9,6 +23,11 @@
     detail?: string;
     /** Initials shown in an avatar before the label (a person). */
     initials?: string;
+    /**
+     * The descriptor of a catalog entry: its icon and colour stand before the label and its description is the detail
+     * line, so that it is read with the option.
+     */
+    descriptor?: ComboboxDescriptor;
     /**
      * `option` (the default) is a value to hold; `narrow` is no value but narrows the list: choosing it sets the
      * narrowing chip in the field, and the caller offers what lies within it.
@@ -24,6 +43,8 @@
     value: string;
     label: string;
     mark?: ComboboxMark;
+    /** The descriptor of a held catalog entry: its chip shows the icon and the colour; by default the option's. */
+    descriptor?: ComboboxDescriptor;
   }
 
   /** An option with its place in the list (the order of the popup, the groups together). */
@@ -77,6 +98,7 @@
   import { focusAfter } from '../focus';
   import { t } from '../i18n';
   import Avatar from './Avatar.svelte';
+  import CatalogLabel from './CatalogLabel.svelte';
   import FieldFrame from './FieldFrame.svelte';
   import Icon from './Icon.svelte';
   import IconButton from './IconButton.svelte';
@@ -99,6 +121,8 @@
    * chips before the input: one in the single mode, several in the mode `multiple`; each chip is a button that removes
    * it, named "Remove …". A `narrow` option sets the narrowing chip instead, removed by its button or by Backspace in an
    * empty field. The component announces nothing itself: the caller says the end states (the count, nobody matches).
+   * An option of a catalog entry carries its descriptor: the icon and the colour stand before its label and on the chip
+   * of the held entry, hidden from assistive technology, and the description is the option's detail line.
    */
   interface Props {
     /** The label. */
@@ -141,7 +165,10 @@
     onnarrow?: (option: ComboboxOption | null) => void;
     /** Content below the field: notes of what is offered or held, part of the field's description. */
     after?: Snippet;
-    /** A test id, on the input. */
+    /**
+     * A test id, on the input; in the single mode the icon and the colour of the held value carry it with the suffix
+     * `-glyphs`.
+     */
     testId?: string;
   }
 
@@ -194,6 +221,7 @@
         value: held_value,
         label: described?.label ?? option?.label ?? held_value,
         mark: described?.mark,
+        descriptor: described?.descriptor ?? option?.descriptor,
       };
     }),
   );
@@ -356,7 +384,13 @@
               class="combobox__chip"
               aria-label={$t('combobox.remove', { label: entry.label })}
               onclick={() => remove(entry.value)}
-              ><span class="combobox__chip-text">{entry.label}</span><Icon
+              >{#if entry.descriptor}<CatalogLabel
+                  name={entry.label}
+                  icon={entry.descriptor.icon}
+                  color={entry.descriptor.color}
+                  glyphsOnly
+                  testId={testId && !multiple ? `${testId}-glyphs` : undefined}
+                />{/if}<span class="combobox__chip-text">{entry.label}</span><Icon
                 name="act.close"
                 size={16}
               /></button
@@ -464,6 +498,7 @@
 </FieldFrame>
 
 {#snippet row(entry: Entry)}
+  {@const detail = entry.option.detail ?? entry.option.descriptor?.description}
   <!-- The keys of an option are taken by the input, which holds the focus (aria-activedescendant). -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div
@@ -481,10 +516,18 @@
     {#if entry.option.initials}
       <Avatar name={entry.option.label} initials={entry.option.initials} size="sm" />
     {/if}
+    {#if entry.option.descriptor}
+      <CatalogLabel
+        name={entry.option.label}
+        icon={entry.option.descriptor.icon}
+        color={entry.option.descriptor.color}
+        glyphsOnly
+      />
+    {/if}
     <span class="combobox__option-text">
       <span class="combobox__option-label">{entry.option.label}</span>
-      {#if entry.option.detail}
-        <span class="combobox__option-detail">{entry.option.detail}</span>
+      {#if detail}
+        <span class="combobox__option-detail">{detail}</span>
       {/if}
     </span>
     {#if entry.option.kind === 'narrow'}
