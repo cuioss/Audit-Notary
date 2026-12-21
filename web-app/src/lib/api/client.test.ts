@@ -603,6 +603,67 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
     }
   });
 
+  it('sends the tag filter of the list and the search as tagAll, tagAny and tagNone, one encoded parameter per tag', async () => {
+    fetchMock.mockImplementation(async () => json(200, { ok: true }));
+    const filter = {
+      all: ['topic:retention', 'company:gip'],
+      any: ['company:a & b'],
+      none: ['topic:paper-archive'],
+    };
+    await client.listDocuments('test-notes', filter);
+    await client.listDocuments('isms core', { none: ['topic:supplier'] });
+    await client.search('key rotation', filter);
+    await client.search('', { any: ['topic:supplier', 'topic:key-management'] });
+    const tags =
+      'tagAll=topic%3Aretention&tagAll=company%3Agip&tagAny=company%3Aa%20%26%20b&tagNone=topic%3Apaper-archive';
+    expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
+      [`/api/v1/documents/test-notes?${tags}`, 'GET'],
+      ['/api/v1/documents/isms%20core?tagNone=topic%3Asupplier', 'GET'],
+      [`/api/v1/search?q=key%20rotation&${tags}`, 'GET'],
+      ['/api/v1/search?tagAny=topic%3Asupplier&tagAny=topic%3Akey-management', 'GET'],
+    ]);
+  });
+
+  it('leaves out empty tags and an empty filter, and keeps an empty q when no tag remains', async () => {
+    fetchMock.mockImplementation(async () => json(200, { ok: true }));
+    await client.listDocuments('test-notes', {});
+    await client.listDocuments('test-notes', { all: [''], any: [], none: undefined });
+    await client.listDocuments('test-notes', { all: ['', 'company:gip'] });
+    await client.search('', {});
+    await client.search('', { none: [''] });
+    await client.search('', undefined);
+    await client.search('ab', { all: [] });
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      '/api/v1/documents/test-notes',
+      '/api/v1/documents/test-notes',
+      '/api/v1/documents/test-notes?tagAll=company%3Agip',
+      '/api/v1/search?q=',
+      '/api/v1/search?q=',
+      '/api/v1/search?q=',
+      '/api/v1/search?q=ab',
+    ]);
+  });
+
+  it('reports a tag the server does not know as VALIDATION with REFERENCE_NOT_FOUND at the pointer of the value', async () => {
+    fetchMock.mockImplementation(async () =>
+      json(422, {
+        outcome: 'VALIDATION',
+        errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
+      }),
+    );
+    await expect(
+      client.listDocuments('test-notes', { all: ['company:gip', 'topic:nope'] }),
+    ).rejects.toMatchObject({
+      outcome: 'VALIDATION',
+      status: 422,
+      errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
+    });
+    await expect(client.search('', { all: ['company:gip', 'topic:nope'] })).rejects.toMatchObject({
+      outcome: 'VALIDATION',
+      errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
+    });
+  });
+
   it('reads a document, and a revision of it with the encoded `at`', async () => {
     fetchMock.mockImplementation(async () => json(200, { ok: true }));
     await client.getDocument('test-notes', '01JZ8W1E3G5J7M9P1R3T5X7Z9B');

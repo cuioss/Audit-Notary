@@ -553,6 +553,49 @@ describe('scenarioFetch', () => {
       expect((await (await search('?q=ZZZZ')).json()).results).toEqual([]);
     });
 
+    type SearchContext = Parameters<NonNullable<ReturnType<typeof HANDLERS.get>>>[0];
+    /** Calls the search handler alone over a tiny index and no catalog, as `SearchDocumentsHandlerTest` does. */
+    const searchTiny = async (query: string) => {
+      const context: SearchContext = {
+        method: 'GET',
+        bodyText: '',
+        url: new URL(`http://localhost/api/v1/search${query}`),
+        data: {
+          entries: [{ repository: 'docs', id: 'n-1', title: 'Retention', tags: ['topic:retention'] }],
+        },
+        captures: {},
+        rights: [{ repository: 'docs', actions: ['read'] }],
+        answers: { read: () => undefined, paths: () => [] },
+      };
+      const handler = HANDLERS.get('search-documents');
+      if (handler === undefined) throw new Error('no handler search-documents');
+      const answer = handler(context);
+      return { status: answer.status, body: await answer.json() };
+    };
+
+    it('takes a tag filter in place of q, counts an empty tag value as absent and refuses a tag no catalog declares, like the mock', async () => {
+      expect(await searchTiny('?tagAll=')).toEqual({
+        status: 422,
+        body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code: 'REQUIRED' }] },
+      });
+      expect(
+        await searchTiny('?tagAll=topic%3Aretention&tagAll=&tagNone=company%3Agip'),
+      ).toEqual({
+        status: 422,
+        body: {
+          outcome: 'VALIDATION',
+          errors: [
+            { pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' },
+            { pointer: '/tagNone/0', code: 'REFERENCE_NOT_FOUND' },
+          ],
+        },
+      });
+      // a q that is given keeps its rules beside a tag filter
+      expect((await searchTiny('?q=a&tagAll=topic%3Aretention')).body.errors).toEqual([
+        { pointer: '/q', code: 'MIN_LENGTH' },
+      ]);
+    });
+
     it('decodes a percent-encoded query key as the mock does: the origin of a risk with : / and #', async () => {
       const scenario = scenarioFetch('workshop');
       const draft = async (origin: string) =>
