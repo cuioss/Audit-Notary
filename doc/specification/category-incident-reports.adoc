@@ -45,6 +45,10 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
   `notification-channel:reporting-portal`, `root-cause-category:process`), into the catalog of external parties
   (`external:bsi-bbk-reporting-office`), to roles (`role:developer`, `role:service-owner`, `role:security-champion`), to
   services (`service:notification-service`) and to risks of the register (`isms-register:risk/R-021`).
+* A released report must keep the names it was generated with: the release records the names of the catalog entries the
+  report shows, as it records the protection needs and the titles of the services
+  (xref:rest-api.adoc#_decided_incidents[REST API Register, Decided with the Incident Reports]), so that the CI check
+  above holds when a catalog administrator renames an entry later.
 
 The reasoning is in xref:../concepts/category-incident-reports.adoc#_the_language_of_the_report[Incident Reports, The
 Language of the Report].
