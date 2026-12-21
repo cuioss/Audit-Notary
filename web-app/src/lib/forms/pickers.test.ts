@@ -198,7 +198,12 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
     expect(within(table).getAllByText('Not found')).toHaveLength(2);
   });
 
-  it('keeps the entries of the catalog that can be read when the other cannot', async () => {
+  /**
+   * Opens the row editor of `dependsOn` over a form whose catalog `external` cannot be read.
+   *
+   * @returns the dialog of the new row, once its picker says that a list could not be loaded
+   */
+  async function openWithUnreadableExternal(): Promise<HTMLElement> {
     const { kit } = await openService({ dependsOn: [] });
     const real = (globalThis as { fetch: typeof fetch }).fetch;
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
@@ -222,10 +227,28 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
     const dialogs = await screen.findAllByRole('dialog', { name: 'Depends on: new row' });
     const dialog = dialogs[dialogs.length - 1];
     expect(await within(dialog).findByText('The list could not be loaded.')).toBeInTheDocument();
+    return dialog;
+  }
+
+  it('keeps the entries of the catalog that can be read when the other cannot', async () => {
+    const dialog = await openWithUnreadableExternal();
     const input = catalogField('Depends on', dialog);
     await openList(input);
     await waitFor(() => expect(groupsOf(input).map(([heading]) => heading)).toEqual(['Services']));
     expect(groupsOf(input)[0][1]).toContain('Payment API');
+  });
+
+  it('does not say that no entry matches a typed text while a catalog could not be read, and still says that it could not', async () => {
+    const dialog = await openWithUnreadableExternal();
+    const input = catalogField('Depends on', dialog);
+    await fireEvent.input(input, { target: { value: 'zzz-matches-nothing' } });
+    await openList(input);
+    await waitFor(() => expect(groupsOf(input)).toEqual([]));
+    // The announcement waits a short pause: let it pass, then look at the field and at the live regions.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(within(dialog).getByText('The list could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No entry matches.')).toBeNull();
+    expect(announcements.polite).not.toContain('No entry matches.');
   });
 });
 

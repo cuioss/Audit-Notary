@@ -60,6 +60,11 @@
   /** The tag catalogs could not be read: the catalogue key of what is said in place of the tag fields. */
   let tagFailure = $state<string | null>(null);
   let readingTags = $state(false);
+  /**
+   * The number of the latest read of the tag catalogs. Not reactive on purpose: a read applies its outcome only while it is
+   * the latest one, so that a read that ends late never overwrites the outcome of a newer one.
+   */
+  let tagReadSequence = 0;
 
   let name = $state('');
   let memberships = $state<Membership[]>([]);
@@ -120,18 +125,20 @@
    * A read asked again that fails with the same message is said again: the notice announces a change of its text only,
    * and the person who asked must hear that the read failed once more.
    *
+   * The tag catalogs are optional and read beside the entry: the entry never waits for them, so that a slow catalog does
+   * not keep the name and the memberships from being edited. Until they are read the tag section says that it is loading.
+   *
    * @param again whether the person asked to read again after a failed read
    */
   async function read(again = false) {
     reading = true;
     const before = readFailure;
-    const tagsRead = readTags();
+    void readTags();
     try {
       const [me, lists] = await Promise.all([apiClient.getDirectoryMe(), loadTeamsAndRoles()]);
       teams = lists.teams;
       roles = lists.roles;
       informationText = me.informationText;
-      await tagsRead;
       if (me.entry) adopt(me.entry);
       readFailure = null;
     } catch (error) {
@@ -154,24 +161,38 @@
 
   /**
    * Reads the tag catalogs that apply to persons and their entries. A read that fails says so in place of the tag fields;
-   * the rest of the entry stays usable. Never rejects.
+   * the rest of the entry stays usable. Only the latest read writes its outcome. Never rejects.
+   *
+   * @returns whether this read was still the latest when it ended, and so wrote its outcome
    */
-  async function readTags() {
+  async function readTags(): Promise<boolean> {
+    const sequence = ++tagReadSequence;
     readingTags = true;
     try {
-      tagCatalogs = await loadPersonTagCatalogs();
+      const catalogs = await loadPersonTagCatalogs();
+      if (sequence !== tagReadSequence) return false;
+      tagCatalogs = catalogs;
       tagFailure = null;
     } catch (error) {
+      if (sequence !== tagReadSequence) return false;
       tagFailure = errorMessageKey(error);
     } finally {
-      readingTags = false;
+      if (sequence === tagReadSequence) readingTags = false;
     }
+    return true;
   }
 
-  /** Reads the tag catalogs again after a failed read; the focus goes to the first tag field, else stays on the act. */
+  /**
+   * Reads the tag catalogs again after a failed read; the focus goes to the first tag field, else stays on the act. A read
+   * that fails with the same message is said again, once it has settled: the notice announces a change of its text only.
+   */
   async function readTagsAgain() {
-    await readTags();
+    const before = tagFailure;
+    const applied = await readTags();
     if (!destroyed) {
+      if (applied && tagFailure !== null && tagFailure === before) {
+        announce([$t('profile.tags.failed'), $t(tagFailure)], { assertive: true });
+      }
       void focusAfter([
         () =>
           destroyed
@@ -396,6 +417,11 @@
             errors={tagErrorKeys}
             testId="profile-tags"
           />
+        </section>
+      {:else if readingTags && tagCatalogs === null}
+        <section class="profile__memberships">
+          <h2 class="profile__heading">{$t('profile.tags')}</h2>
+          <p class="profile__loading" data-testid="profile-tags-loading">{$t('common.loading')}</p>
         </section>
       {/if}
       <section class="profile__information" data-testid="profile-information">

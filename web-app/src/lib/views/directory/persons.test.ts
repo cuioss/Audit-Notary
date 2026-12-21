@@ -508,6 +508,27 @@ describe('the tags of a prefilled person', () => {
     expect(await screen.findByTestId('persons-done')).toHaveTextContent('2 persons were added.');
   });
 
+  it('drops a created row whose tags were taken out and chosen again in another order while the request waited', async () => {
+    const kit = await open();
+    await screen.findByTestId('person-row-0-tags-company');
+    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await choose(0, 'company', 'gip', /GIP/);
+    await choose(0, 'skill', 'secure', /Secure coding/);
+    await choose(0, 'skill', 'threat', /Threat modelling/);
+    const release = hold('POST', '/api/v1/directory/persons');
+    await fireEvent.click(screen.getByTestId('persons-submit'));
+    // The same tags, now in another order: a person's tags are a set, so the row is as it was sent.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Secure coding' }));
+    await choose(0, 'skill', 'secure', /Secure coding/);
+    release();
+    await screen.findByTestId('persons-done');
+    await waitFor(() => expect(screen.getByTestId('person-row-0-name')).toHaveValue(''));
+    expect(screen.queryByTestId('person-row-1')).toBeNull();
+    // Nothing is left to add: a second submit creates nobody again.
+    await fireEvent.click(screen.getByTestId('persons-submit'));
+    expect(sentTo(kit, 'POST /api/v1/directory/persons')).toHaveLength(1);
+  });
+
   it('counts a row in which only a tag was chosen as filled, and asks for the rest', async () => {
     const kit = await open();
     await screen.findByTestId('person-row-0-tags-company');
@@ -722,6 +743,36 @@ describe('the tag filter', () => {
     expect(await screen.findByTestId('persons-table')).toBeInTheDocument();
     expect(screen.queryByTestId('persons-filter-refused')).toBeNull();
     expect(screen.getByTestId('persons-filter-all')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('shows the read failure and the table again when the read after a refusal fails without an answer', async () => {
+    await open('workshop');
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('tagAll=')) {
+        return new Response(
+          JSON.stringify({
+            outcome: 'VALIDATION',
+            errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+          }),
+          { status: 422 },
+        );
+      }
+      return inner(input, init);
+    });
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('persons-filter-refused');
+    expect(screen.queryByTestId('persons-table')).toBeNull();
+    // The person removes the refused tag, and the next request fails with no answer at all.
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('offline');
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    expect(await screen.findByText(/No connection to Audit Notary/)).toBeInTheDocument();
+    // The refusal is not asked for again, and the table is not hidden for it.
+    expect(screen.queryByTestId('persons-filter-refused')).toBeNull();
+    expect(screen.getByTestId('persons-filter-all')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByTestId('persons-table')).toBeInTheDocument();
   });
 });
 

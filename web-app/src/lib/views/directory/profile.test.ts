@@ -47,6 +47,8 @@ async function open(
   const kit = await useProfile(profile, lang, answers);
   render(ProfileView);
   await screen.findByTestId('profile-name');
+  // The entry does not wait for the tag catalogs: wait until their read has settled, whatever its outcome.
+  await waitFor(() => expect(screen.queryByTestId('profile-tags-loading')).toBeNull());
   return kit;
 }
 
@@ -385,6 +387,77 @@ describe('the tags', () => {
     await fireEvent.click(screen.getByTestId('profile-tags-retry'));
     await waitFor(() => expect(screen.getByTestId('profile-tags-retry')).toHaveFocus());
     expect(screen.getByTestId('profile-tags-failed')).toBeInTheDocument();
+  });
+
+  it('does not hold the entry back for a tag catalog that is slow, and says that the tags are loading', async () => {
+    const kit = await useProfile('workshop');
+    const release = hold('GET', '/api/v1/catalogs/skill');
+    render(ProfileView);
+    // The name and the memberships are there while the catalog request is still pending.
+    const name = await screen.findByTestId('profile-name');
+    expect(screen.getByTestId('profile-tags-loading')).toHaveTextContent('Loading…');
+    expect(screen.queryByTestId('profile-tags')).toBeNull();
+    await fireEvent.input(name, { target: { value: 'Alex Q.' } });
+    expect(save()).not.toHaveAttribute('aria-disabled', 'true');
+    // A save before the catalogs are read leaves the tags out: the server keeps them as they are.
+    await fireEvent.click(save());
+    await waitFor(() =>
+      expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
+        {
+          name: 'Alex Q.',
+          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
+        },
+      ]),
+    );
+    release();
+    await waitFor(() => expect(field('skill')).toBeInTheDocument());
+    expect(screen.queryByTestId('profile-tags-loading')).toBeNull();
+    expect(screen.queryByTestId('profile-tags-failed')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove Threat modelling' })).toBeInTheDocument();
+  });
+
+  it('says a retry of the tag read that fails with the same message once more, out loud', async () => {
+    await open('workshop', 'en', { 'GET /api/v1/catalogs/skill': unavailable() });
+    const said = () =>
+      announcements.assertive.some((text) => /The Git server cannot be reached/.test(text));
+    // The notice says its text as it appears; a text that stays the same is not said again by the notice.
+    await waitFor(() => expect(said()).toBe(true));
+    clearAnnouncements();
+    await fireEvent.click(screen.getByTestId('profile-tags-retry'));
+    await waitFor(() => expect(said()).toBe(true));
+    expect(screen.getByTestId('profile-tags-failed')).toHaveTextContent(
+      /The Git server cannot be reached/,
+    );
+  });
+
+  it('does not let an older read of the tags that ends last overwrite the outcome of a newer one', async () => {
+    const forbidden = new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
+    await useProfile('workshop', 'en', { 'GET /api/v1/directory/me': forbidden });
+    // The first read of the tags stalls on the skill catalog and fails once it is released.
+    const inner = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let stalled = false;
+    vi.stubGlobal('fetch', (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+      if (!stalled && url.pathname === '/api/v1/catalogs/skill') {
+        stalled = true;
+        await gate;
+        return unavailable();
+      }
+      return inner(input, init);
+    }) as typeof fetch);
+    render(ProfileView);
+    await screen.findByTestId('profile-read-failed');
+    // The person reads again, against a server that answers: the newer read of the tags succeeds first.
+    await useProfile('workshop');
+    await fireEvent.click(screen.getByTestId('profile-retry'));
+    await waitFor(() => expect(field('skill')).toBeInTheDocument());
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('profile-tags-failed')).toBeNull();
+    expect(field('skill')).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-tags-loading')).toBeNull();
   });
 
   it('names the fields and the tags in German', async () => {
