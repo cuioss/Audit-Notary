@@ -308,8 +308,14 @@ entries of `team` carry the member `parent` as well (PROVISIONAL): the team refe
 (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its schemas name
 (<<_form_kit_requests>>). There is no cut-off. The descriptor waits for the libraries' PLAN-19 of
 `libraries-iteration-2` and the requirement of 2026-12-08: until the library delivers it, `name` is the plain name as a
-string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes; the
-mock answers the descriptor shape for every catalog (<<_declared_catalogs>>)
+string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes. The
+mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all thirteen declared catalogs, and
+in `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release` for the other lists they route
+(`service` in `category-admin`; `company` and `skill` in `local`; `incident-severity`, `response-action`,
+`root-cause-category` and `external-party-type` in each of the six). `degraded`, `empty`, `first-login`, `local` and
+`release` answer the lists of `team` and `role` in the plain shape, entries of `{id, name}` only, and `empty` answers
+`service`, `system` and `external` as empty lists without a descriptor. Checked against the profile files `degraded.json`, `empty.json`, `first-login.json`, `local.json`, `release.json` and
+`category-admin.json` under `web-mock/src/main/resources/scenarios/` (<<_declared_catalogs>>)
 |`404 NOT_FOUND`
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
 |`SPECIFIED` for `team` and `role`; the other catalogs, the member `retired`, the member `parent` of `team`, the
@@ -7517,7 +7523,8 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   language), not texts of the message catalogue. A read-only catalog is read in the lens, and its writes answer
   `409 READ_ONLY` with `tailoredIn`.
 
-. *The list is light, the entry is whole.* `GET /api/v1/catalogs/{catalog}` carries what the pickers and the lens show:
+. *The list carries what is shown, the entry carries the whole.* `GET /api/v1/catalogs/{catalog}` carries what the
+  pickers and the lens show:
   per entry `{id, name, description, icon, color, retired}`, the display descriptor in the catalog's declared order,
   with `name` and `description` per language, and for the catalog its `descriptor` and `readOnly`. The list of `team`
   has one member more: `parent`, the team above (PROVISIONAL), because the person picker needs the hierarchy of every
