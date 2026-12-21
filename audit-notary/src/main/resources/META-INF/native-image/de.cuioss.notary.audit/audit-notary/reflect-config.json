@@ -853,6 +853,22 @@
     ]
   },
   {
+    "name": "org.eclipse.jgit.lib.ObjectFormat",
+    "allPublicFields": true,
+    "methods": [
+      {
+        "name": "values",
+        "parameterTypes": []
+      },
+      {
+        "name": "valueOf",
+        "parameterTypes": [
+          "java.lang.String"
+        ]
+      }
+    ]
+  },
+  {
     "name": "org.eclipse.jgit.lib.PackedRefsTrait",
     "allPublicFields": true,
     "methods": [
@@ -886,6 +902,22 @@
   },
   {
     "name": "org.eclipse.jgit.lib.Ref$Storage",
+    "allPublicFields": true,
+    "methods": [
+      {
+        "name": "values",
+        "parameterTypes": []
+      },
+      {
+        "name": "valueOf",
+        "parameterTypes": [
+          "java.lang.String"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "org.eclipse.jgit.lib.RefStorageFormat",
     "allPublicFields": true,
     "methods": [
       {
