@@ -4,6 +4,7 @@
 
 [![Maven Build](https://github.com/cuioss/Audit-Notary/actions/workflows/maven.yml/badge.svg)](https://github.com/cuioss/Audit-Notary/actions/workflows/maven.yml)
 [![Integration Tests](https://github.com/cuioss/Audit-Notary/actions/workflows/integration-tests.yml/badge.svg)](https://github.com/cuioss/Audit-Notary/actions/workflows/integration-tests.yml)
+[![Java 25](https://img.shields.io/badge/Java-25-ed8b00)](https://openjdk.org/projects/jdk/25/)
 [![Accessibility and theming sweeps](https://github.com/cuioss/Audit-Notary/actions/workflows/e2e-sweeps.yml/badge.svg?branch=main)](https://github.com/cuioss/Audit-Notary/actions/workflows/e2e-sweeps.yml)
 [![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue.svg)](LICENSE.md)
 

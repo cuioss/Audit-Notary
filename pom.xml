@@ -6,7 +6,7 @@
     <parent>
         <groupId>de.cuioss</groupId>
         <artifactId>cui-quarkus-parent</artifactId>
-        <version>1.8.0</version>
+        <version>2.0.0</version>
         <relativePath/>
     </parent>
     <groupId>de.cuioss.notary.audit</groupId>
@@ -46,8 +46,6 @@
         <system>GitHub Issues</system>
     </issueManagement>
     <properties>
-        <!-- Target Java 25; CI also builds on 27 (.github/project.yml, maven-build.java-versions). -->
-        <maven.compiler.release>25</maven.compiler.release>
         <!-- Token Sheriff: the OIDC confidential-client engine and the bearer validation (ADR-0001). -->
         <version.token-sheriff>0.9.10</version.token-sheriff>
         <!-- The git-document-repository libraries have no release yet; their snapshots come from the
