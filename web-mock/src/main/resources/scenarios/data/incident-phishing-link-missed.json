@@ -36,6 +36,9 @@
           "security-incident",
           "personal-data-breach"
         ],
+        "tags": [
+          "topic:supplier"
+        ],
         "severity": "incident-severity:medium",
         "occurred-at": "2026-11-24T06:40:00Z",
         "detected-at": "2026-11-24T08:20:00Z",

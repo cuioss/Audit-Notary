@@ -38,7 +38,11 @@
         "transferred": 1
       },
       "requested": false,
-      "updatedAt": "2026-06-02T09:30:00Z"
+      "updatedAt": "2026-06-02T09:30:00Z",
+      "tags": [
+        "topic:supplier",
+        "topic:retention"
+      ]
     }
   ],
   "drafts": []

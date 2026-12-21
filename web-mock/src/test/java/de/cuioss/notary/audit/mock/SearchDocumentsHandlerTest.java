@@ -141,4 +141,40 @@ class SearchDocumentsHandlerTest {
                 () -> assertEquals("/tagAll/1", refused.path("errors").get(0).path("pointer").asText()),
                 () -> assertEquals("REFERENCE_NOT_FOUND", refused.path("errors").get(0).path("code").asText()));
     }
+
+    @Test
+    @DisplayName("finds the tagged ISMS document, risk, threat models and incidents of the workshop by a topic tag, and tagNone drops them")
+    void shouldFindTheTaggedDocumentsAcrossTheirRepositories() {
+        var supplier = List.of("isms-core/01JZB1C3E5G7J9M1P3R5T7W9Y2", "threat-models/payment-api-checkout-flow",
+                "isms-incidents-2026/01JZA2B4D6F8H0K2N4Q6S8V0X2");
+        var keyManagement = List.of("isms-register/R-004", "isms-incidents-2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
+                "threat-models/identity-provider-login-flow", "test-notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G");
+        try (var workshop = MockClient.start("workshop").login()) {
+            assertAll(
+                    () -> assertEquals(supplier, located(workshop, "tagAll=topic%3Asupplier")),
+                    () -> assertEquals(keyManagement, located(workshop, "tagAll=topic%3Akey-management")),
+                    () -> assertEquals(List.of("threat-models/payment-api-checkout-flow"),
+                            located(workshop, "tagAll=topic%3Asupplier&tagAll=topic%3Aretention")),
+                    () -> assertDroppedByTagNone(workshop, supplier, "topic%3Asupplier"),
+                    () -> assertDroppedByTagNone(workshop, keyManagement, "topic%3Akey-management"));
+        }
+    }
+
+    private static List<String> located(MockClient client, String query) {
+        var response = client.get("/api/v1/search?" + query);
+        assertEquals(200, response.statusCode(), query);
+        List<String> located = new ArrayList<>();
+        json(response).path("results")
+                .forEach(hit -> located.add(hit.path("repository").asText() + "/" + hit.path("id").asText()));
+        return located;
+    }
+
+    private static void assertDroppedByTagNone(MockClient client, List<String> documents, String tag) {
+        for (String document : documents) {
+            String id = document.substring(document.indexOf('/') + 1);
+            assertAll(document,
+                    () -> assertEquals(List.of(document), located(client, "q=" + id)),
+                    () -> assertEquals(List.of(), located(client, "q=" + id + "&tagNone=" + tag)));
+        }
+    }
 }

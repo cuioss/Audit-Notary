@@ -29,6 +29,9 @@
           "SEC-312",
           "SEC-377"
         ],
+        "tags": [
+          "topic:key-management"
+        ],
         "related": [
           "system:core-platform"
         ]

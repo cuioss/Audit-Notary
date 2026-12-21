@@ -24,7 +24,10 @@
         "applies-to": [
           "team:organisation"
         ],
-        "review-due": "2027-05-20"
+        "review-due": "2027-05-20",
+        "tags": [
+          "topic:supplier"
+        ]
       }
     }
   },

@@ -26,7 +26,11 @@
         "service": "service:payment-api",
         "owner": "role:service-owner",
         "last-review": "2026-06-01",
-        "recipe": "stride"
+        "recipe": "stride",
+        "tags": [
+          "topic:supplier",
+          "topic:retention"
+        ]
       }
     },
     "model": {

@@ -101,7 +101,10 @@
         "at": "2026-05-20T14:00:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2"
+      "address": "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
+      "tags": [
+        "topic:supplier"
+      ]
     },
     {
       "id": "01JZB5G7J9M1P3R5T7W9Y1B3D6",

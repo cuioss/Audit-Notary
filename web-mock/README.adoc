@@ -1590,6 +1590,14 @@ writes them. `ThreatModelsTest` reads them and fails on drift: it derives the co
 and compares them with the threat evaluation and the summary of _Reports_, asserts the transfer `T-07` to `R-009`, checks
 the diagram of each model as well-formed SVG and compares the lists and the pages with the reads.
 
+*The tagged models.* The schema of `threat-model` has the tag field `tags` (catalog `topic`, several) in the part
+`data`, not required. `payment-api-checkout-flow` carries `topic:supplier` and `topic:retention` from its release `v3` on
+(the release read `-at-v3` carries them, `-at-v1` and `-at-v2` do not), `identity-provider-login-flow` carries
+`topic:key-management` (its only release read, `-at-v1`, predates the tag). Their rows on the service pages and in
+`threat-models-index.json` and their entries in every search index carry the same references as `tags`. The other
+models carry no tag, so a filter drops their rows. The files served only in a state (the state reads, `-at-v4` and the
+state copies of `threat-models-index.json`) stay untagged.
+
 *The rights.* Alex Example (`workshop`) holds `read`, `edit` and `approve` on `threat-models` (it was `read` and `edit`: a
 person who edits may release in the mock, so that the review and the release can be walked through); Kim Reader keeps
 `read`; Noor Haddad (`release`) holds no right on `threat-models`; Sam (`empty`) holds all rights and has no service;
@@ -1856,6 +1864,13 @@ there answers `403 FORBIDDEN`). Kim Reader (`read-only`) holds `read` on both; N
 (`p-2b7f10`, *Developer*) is the other person of the conflict and completes the response and the notifications of
 `notification-outage` and of the 2025 incidents; releases are by Noor Haddad. The repositories are `isms-incidents-2026` and
 `isms-incidents-2025`, the transitions `incident.submit` and `incident.release`, the tag `incidents/<id>/v1`.
+
+*The tagged incidents.* The part `triage` has the tag field `tags` (catalog `topic`, several) beside `categories`, not
+required. *Credential stuffing* carries `topic:key-management` and *Phishing link* carries `topic:supplier`, in the base
+and in every state read of the two (the release `-released-at-v1` included); the diffs of *Credential stuffing* (`-diff`,
+`-diff-changed`, `-diff-reopened`) add `/tags` to the triage. Their rows in the list of 2026 and its state copies, in
+`incidents-documents-2026.json` and its copy, and their entries in every search index carry the same references as
+`tags`. The other incidents carry no tag, so a filter drops their rows.
 
 *The nine incidents* (the id is a ULID and the address segment, `/incidents/<year>/<id>`; the stages are triage, privacy
 assessment, response, notifications, review: `C` completed, `O` open, `N` not applicable, `N*` not applicable and unanswered, `^`
@@ -2184,6 +2199,13 @@ rights on both and no data. `degraded` and `local` hold `read` and `edit` on bot
 person of the conflict and the author of the drafts; releases are by Noor Haddad. The transitions are `isms.submit` and `isms.release`
 (`release: true`, step-up), the tags `policies/<id>/v<n>`, `scope/<id>/v<n>`, `audits/<id>/v<n>`, `management-reviews/<id>/v<n>` and
 `risks/R-<n>/v<n>`.
+
+*The tagged documents.* The schemas of `policy` and `risk` have the tag field `tags` (catalog `topic`, several). The
+information security policy carries `topic:supplier` and R-004 carries `topic:key-management`, each from its first
+release `v1` on, so every release read (`-at-v1` to `-at-v3`) carries the same tags as the working value and the compares
+of two releases show no change of `/tags`. Their rows in `isms-documents.json`, the register, `isms-register-documents.json`
+and the state copies of these lists, and their entries in every search index, carry the same references as `tags`. The
+other documents and risks carry no tag, so a filter drops their rows.
 
 *The eight risks* (the id is the document id, the address segment is lower case; every release equals the summary of the files
 `reports-risks-*.json`, the golden source of the releases; the working data of a released risk is that of its last release):

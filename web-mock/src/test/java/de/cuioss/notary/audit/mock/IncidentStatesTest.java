@@ -218,7 +218,9 @@ class IncidentStatesTest {
                         () -> assertEquals(read.path("id").asText(), rowOf(list, read.path("id").asText()).path("id").asText()),
                         () -> assertEquals(expectedAsOf, list.path("asOf").asText()),
                         () -> IncidentFixtures.assertRow(rowOf(list, read.path("id").asText()), read),
-                        () -> assertEquals("suspicious-vpn".equals(replaced) ? 8 : 7, list.path("incidents").size()));
+                        () -> assertEquals("suspicious-vpn".equals(replaced) ? 8 : 7, list.path("incidents").size()),
+                        () -> assertFalse(rowOf(list, K).path("tags").isEmpty(), "the credential stuffing carries its tags"),
+                        () -> assertFalse(rowOf(list, PHISHING).path("tags").isEmpty(), "the phishing link carries its tags"));
                 for (var row : base.path("incidents")) {
                     if (!row.path("id").asText().equals(read.path("id").asText())) {
                         assertEquals(row, rowOf(list, row.path("id").asText()), variant.get(1));

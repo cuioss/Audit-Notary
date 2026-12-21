@@ -26,7 +26,10 @@
         "service": "service:identity-provider",
         "owner": "role:service-owner",
         "last-review": "2026-04-14",
-        "recipe": "stride"
+        "recipe": "stride",
+        "tags": [
+          "topic:key-management"
+        ]
       }
     },
     "model": {

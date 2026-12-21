@@ -28,6 +28,9 @@
         "issues": [
           "SEC-312"
         ],
+        "tags": [
+          "topic:key-management"
+        ],
         "related": [
           "system:core-platform"
         ]

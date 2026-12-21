@@ -525,6 +525,10 @@ class IncidentsTest {
             for (String slug : SLUGS) {
                 IncidentFixtures.assertRow(rowOf(data("incidents-year-" + yearOf(slug) + ".json"), IDS.get(slug)), read(slug));
             }
+            for (String slug : List.of("credential-stuffing", "phishing-link")) {
+                assertFalse(rowOf(data("incidents-year-" + yearOf(slug) + ".json"), IDS.get(slug)).path("tags").isEmpty(),
+                        slug + " carries its tags");
+            }
         }
 
         @Test
@@ -560,6 +564,7 @@ class IncidentsTest {
                             () -> assertEquals(row.path("updatedBy"), entry.path("updatedBy")),
                             () -> assertEquals(row.path("release"), entry.path("release")),
                             () -> assertEquals(row.path("address"), entry.path("address")),
+                            () -> assertEquals(row.path("tags"), entry.path("tags")),
                             () -> assertFalse(entry.path("requested").asBoolean()));
                 }
                 var sorted = new ArrayList<>(updated);
@@ -611,6 +616,8 @@ class IncidentsTest {
                     () -> assertTrue(diff.path("from").isNull()),
                     () -> assertEquals("working", diff.path("to").asText()),
                     () -> assertEquals(List.of("data", "triage", "response", "review"), texts(diff.path("sections").findValues("part"))),
+                    () -> assertTrue(texts(diff.path("sections").get(1).path("changes").findValues("pointer")).contains("/tags"),
+                            "the diff of the triage adds its tags"),
                     () -> diff.path("sections").forEach(section -> {
                         var value = read("credential-stuffing").path("parts").path(section.path("part").asText()).path("value");
                         Set<String> pointers = new HashSet<>();

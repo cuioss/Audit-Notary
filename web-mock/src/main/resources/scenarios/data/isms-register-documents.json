@@ -68,7 +68,10 @@
         "at": "2026-10-21T09:14:00Z"
       },
       "requested": false,
-      "address": "/isms/risks/r-004"
+      "address": "/isms/risks/r-004",
+      "tags": [
+        "topic:key-management"
+      ]
     },
     {
       "id": "R-012",
