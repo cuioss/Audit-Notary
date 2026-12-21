@@ -248,8 +248,8 @@ and AUN-CONF-1, unchanged.
 - **Why not dot.** The dot is allowed in ids.
 - **Segment count.** Three segments name a right and two name an agent scope, so the two cannot be confused.
 - **Prefix.** `audit-notary` follows `AGENTS.md` and the existing agent scopes (S6).
-- **Valid everywhere it is needed.** Every character is in the RFC 6749 set (X1), and the name is a valid Keycloak group,
-  client-scope or role name (X3, X4). It can therefore serve unescaped as a group name, an app-role value or a later
+- **Valid everywhere it is needed.** Every character is in the RFC 6749 set (X1), and the name is a valid Keycloak group
+  or client-scope name (X3, X4). It can therefore serve unescaped as a group name, an app-role value or a later
   scope.
 - **Case.** Lower case, matched exactly: scopes are case-sensitive (X1), and `LoginService` compares group values as
   written.
