@@ -1,6 +1,6 @@
 /**
  * What the components of the form kit ask the server for (AUN-WEB-4, The Pickers; rest-api.adoc, Form Kit Requests):
- * the entries of a catalog, the persons, one person, the resolution of references, and the preview of AsciiDoc. One
+ * the entries of a catalog, the persons, the tag catalogs of persons, one person, the resolution of references, and the preview of AsciiDoc. One
  * instance serves one form; it remembers what it has read, so a table of fifty rows asks for each catalog once and
  * resolves its references in few requests.
  */
@@ -14,6 +14,8 @@ import type {
   PersonSummary,
   ReferenceAnswer,
 } from '../api/types';
+import { loadPersonTagCatalogs, type TagCatalog } from '../directory/directory';
+import { translate } from '../i18n';
 
 /** The most bytes of AsciiDoc source the server renders (`rest-api.adoc`, Form Kit Requests). */
 export const RENDER_LIMIT_BYTES = 65_536;
@@ -33,10 +35,15 @@ export interface FormServices {
    */
   catalog(catalog: string): Promise<Lookup<CatalogEntry[]>>;
   /**
-   * @returns the persons a document may reference, filtered by the server with `query` (name or initials) and `team`
-   * (the team and the teams below it); only the unfiltered list is remembered
+   * @returns the persons a document may reference, filtered by the server with `query` (name or initials), `team` (the
+   * team and the teams below it) and `tag` (a tag reference the person carries, sent as `tagAll`); only the unfiltered
+   * list is remembered
    */
-  persons(query?: string, team?: string): Promise<Lookup<PersonList>>;
+  persons(query?: string, team?: string, tag?: string): Promise<Lookup<PersonList>>;
+  /**
+   * @returns the tag catalogs that apply to persons, in declared order, with their entries; remembered once read
+   */
+  personTags(): Promise<Lookup<TagCatalog[]>>;
   /** @returns one person; `missing` for a pseudonym that resolves to nobody */
   person(pseudonym: string): Promise<Lookup<PersonDetail>>;
   /** @returns what a reference resolves to; `missing` for a reference the server did not answer */
@@ -61,6 +68,7 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
   const catalogs = new Map<string, Promise<Lookup<CatalogEntry[]>>>();
   const people = new Map<string, Promise<Lookup<PersonDetail>>>();
   const references = new Map<string, Promise<Lookup<ReferenceAnswer>>>();
+  const tagCatalogs = new Map<string, Promise<Lookup<TagCatalog[]>>>();
   let list: Promise<Lookup<PersonList>> | null = null;
   let queue: { ref: string; settle: (answer: Lookup<ReferenceAnswer>) => void }[] = [];
 
@@ -106,9 +114,9 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
         ),
       ),
 
-    persons: (query, team) => {
-      if ((query ?? '') !== '' || (team ?? '') !== '') {
-        return client.listPersons({ query, team }).then(
+    persons: (query, team, tag) => {
+      if ((query ?? '') !== '' || (team ?? '') !== '' || (tag ?? '') !== '') {
+        return client.listPersons({ query, team, tagAll: tag ? [tag] : [] }).then(
           (answer): Lookup<PersonList> => ({ state: 'found', value: answer }),
           (): Lookup<PersonList> => ({ state: 'failed' }),
         );
@@ -123,6 +131,14 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
       });
       return current;
     },
+
+    personTags: () =>
+      remember(tagCatalogs, 'persons', () =>
+        loadPersonTagCatalogs(client).then(
+          (catalogs): Lookup<TagCatalog[]> => ({ state: 'found', value: catalogs }),
+          (): Lookup<TagCatalog[]> => ({ state: 'failed' }),
+        ),
+      ),
 
     person: (pseudonym) =>
       remember(people, pseudonym, () =>
@@ -178,8 +194,9 @@ export function useFormServices(): FormServices {
 
 /**
  * @param person a person
- * @returns the name a picker shows
+ * @returns the name a picker shows; for a person without one (a former member) the words *former member* in the user's
+ * language, never the pseudonym (AUN-DP-5)
  */
 export function personName(person: PersonSummary): string {
-  return person.name ?? person.pseudonym;
+  return person.name ?? translate('form.mark.former');
 }

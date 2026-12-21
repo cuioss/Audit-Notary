@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import CatalogLabel from '../../components/CatalogLabel.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import GridTable from '../../components/GridTable.svelte';
@@ -19,7 +20,9 @@
   } from '../../api/types';
   import { canAdminister } from '../../catalogs/catalogs';
   import {
+    emptyTagFilter,
     errorKeysByPointer,
+    filterOutcome,
     hasName,
     loadPersonTagCatalogs,
     loadTeamsAndRoles,
@@ -29,10 +32,18 @@
     nameKey,
     namesOf,
     narrowPersons,
+    orderTags,
     PERSONS_ADDRESS,
+    personMatchesTags,
     personStateKey,
+    tagCatalogOf,
     tagErrors,
+    tagFilterErrors,
+    tagFilterParameters,
+    tagFilterSet,
     type TagCatalog,
+    type TagFilter as TagFilterState,
+    type TagFilterField,
   } from '../../directory/directory';
   import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
@@ -40,11 +51,14 @@
   import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
   import MembershipsEditor from './MembershipsEditor.svelte';
+  import TagFilter from './TagFilter.svelte';
   import TagsEditor from './TagsEditor.svelte';
 
   /**
    * The person directory (UC-CAT-4, UC-CAT-5, `/directory/persons`): the table of the persons with their team, their
-   * role and their state, a search by name, the entry of several persons at once before they ever log in, each with
+   * role, their tags as labels with icon, colour and description, and their state, a search by name and a filter by tags
+   * (all of, any of, none of; rest-api.adoc, The Tag Filter, PROVISIONAL), whose outcome is announced once the server
+   * answered and whose refusal is shown at its field, never as an empty table, the entry of several persons at once before they ever log in, each with
    * their tags (one field per tag catalog that applies to persons), and the erasure behind a confirmation that says it
    * cannot be undone. Every user with a right reads the table; adding and
    * erasing need `administer-catalogs` (the page says so once and offers no act). Neither needs a step-up.
@@ -89,6 +103,11 @@
   let tagFailure = $state<string | null>(null);
   let typed = $state('');
   let query = $state('');
+  /** The tag filter of the table. */
+  let filter = $state<TagFilterState>(emptyTagFilter());
+  /** The server's refusals of the tag filter, by field; the table is not shown while the filter is refused. */
+  let filterErrors = $state<Partial<Record<TagFilterField, string>>>({});
+  let filterRefused = $state(false);
   /** The directory is kept in the organisation's own source: nothing was changed here. */
   let managed = $state(false);
   /** The confirmation of the last act (erased, added): it stays visible, and the announcer says it once. */
@@ -113,7 +132,15 @@
 
   let teamNames = $derived(namesOf(teams, $currentLocale));
   let roleNames = $derived(namesOf(roles, $currentLocale));
-  let shown = $derived(list ? narrowPersons(list.persons, typed) : []);
+  let filtering = $derived(tagFilterSet(filter));
+  /** The persons the table lists: the server's answer, narrowed at once by the typed text and the tags meanwhile. */
+  let shown = $derived(
+    list
+      ? narrowPersons(list.persons, typed).filter((person) => personMatchesTags(person, filter))
+      : [],
+  );
+  /** The tag catalogs whose tags the table shows and filters by; none while not read or when none applies to persons. */
+  let tagged = $derived(tagCatalogs !== null && tagCatalogs.length > 0 ? tagCatalogs : null);
   let known = $derived(new Set((list?.persons ?? []).filter(hasName).map((p) => nameKey(p.name))));
   /** A row counts when something was typed or picked in it. */
   const filled = (row: Row): boolean =>
@@ -122,7 +149,9 @@
     row.tags.length > 0;
   let entered = $derived(rows.filter(filled));
   /** Whether the table is the last word: no search, nothing listed. */
-  let empty = $derived(list !== null && list.persons.length === 0 && query === '' && typed === '');
+  let empty = $derived(
+    list !== null && list.persons.length === 0 && query === '' && typed === '' && !filtering,
+  );
 
   onMount(() => {
     breadcrumb.set([{ label: $t('directory.persons.title'), href: PERSONS_ADDRESS }]);
@@ -151,29 +180,51 @@
   let latest = 0;
 
   /**
-   * Reads the table, by the search text.
+   * Reads the table, by the search text and the tag filter. A refusal of the filter is placed at its fields and the
+   * table is not shown meanwhile: a refused filter is never read as an empty list.
    *
    * @param text the search text; empty for every person
+   * @param tags the tag filter
+   * @param tell whether the outcome of the search and the filter is announced once the answer is applied (the count of
+   *   the persons listed, or that nobody matches); not after an act, whose own confirmation is said
    * @returns whether the answer was applied: `true` when the list was replaced and the read failure cleared, `false`
    *   when the read failed (the previous list stays) or a newer read took its place
    */
-  async function read(text: string): Promise<boolean> {
+  async function read(text: string, tags: TagFilterState, tell = false): Promise<boolean> {
     const number = ++latest;
     try {
-      const answer = await apiClient.listPersons({ query: text === '' ? undefined : text });
+      const answer = await apiClient.listPersons({
+        query: text === '' ? undefined : text,
+        ...tagFilterParameters(tags),
+      });
       if (number !== latest) return false;
       list = answer;
       readFailure = null;
+      filterErrors = {};
+      filterRefused = false;
+      const outcome = tell ? filterOutcome(text !== '', tags, answer.persons.length) : null;
+      if (outcome) announce($t(outcome.key, { count: outcome.count }));
       return true;
     } catch (error) {
-      if (number === latest) readFailure = errorMessageKey(error);
+      if (number !== latest) return false;
+      const refusals = isApiError(error) && error.outcome === 'VALIDATION' ? error.errors : [];
+      const placed = tagFilterErrors(refusals);
+      if (Object.keys(placed).length > 0) {
+        filterErrors = placed;
+        filterRefused = true;
+        readFailure = null;
+      } else {
+        readFailure = errorMessageKey(error);
+      }
       return false;
     }
   }
 
+  // The table is read again for every search the typing settled on and for every change of the tag filter.
   $effect(() => {
     const text = query;
-    untrack(() => void read(text));
+    const tags = $state.snapshot(filter);
+    untrack(() => void read(text, tags, true));
   });
 
   /**
@@ -186,6 +237,26 @@
         $t('directory.membership.text', { team, role }),
       ),
     );
+  }
+
+  /**
+   * @param person a person of the table
+   * @param catalogs the tag catalogs that apply to persons
+   * @returns the person's tags in the order of their labels, each with the entry it names; `null` for a tag the catalogs
+   *   do not list, which is shown by its id
+   */
+  function tagsOf(
+    person: PersonSummary,
+    catalogs: TagCatalog[],
+  ): { tag: string; id: string; entry: CatalogEntry | null }[] {
+    return orderTags(person.tags ?? [], catalogs).map((tag) => {
+      const id = tag.slice(tag.indexOf(':') + 1);
+      const entry =
+        catalogs
+          .find((candidate) => candidate.catalog.id === tagCatalogOf(tag))
+          ?.entries.find((candidate) => candidate.id === id) ?? null;
+      return { tag, id, entry };
+    });
   }
 
   /**
@@ -216,7 +287,7 @@
     try {
       await apiClient.erasePerson(person.pseudonym);
       tellDone($t('directory.persons.erased', { name: person.name }));
-      const refreshed = await read(query);
+      const refreshed = await read(query, $state.snapshot(filter));
       focusAfterErasure(position, refreshed);
     } catch (error) {
       if (isApiError(error) && error.outcome === 'MANAGED_BY_SOURCE') {
@@ -224,7 +295,7 @@
       } else if (isApiError(error) && error.outcome === 'NOT_FOUND') {
         // Erased by someone else meanwhile: the table is read again and no longer shows the person; a failed read
         // keeps its own notice beside this one.
-        const refreshed = await read(query);
+        const refreshed = await read(query, $state.snapshot(filter));
         failure = 'directory.persons.gone';
         focusAfterErasure(position, refreshed);
       } else {
@@ -315,7 +386,7 @@
       const rest = rows.filter((row) => sentText.get(row.key) !== rowText(row));
       rows = rest.length === 0 ? [blank()] : rest;
       showMissing = false;
-      await read(query);
+      await read(query, $state.snapshot(filter));
     } catch (error) {
       if (isApiError(error) && error.outcome === 'VALIDATION') {
         const refusals = error.errors;
@@ -409,14 +480,21 @@
     {#if catalogFailure}
       <Notice tone="danger" title={$t(catalogFailure)} live />
     {/if}
-    {#if tagFailure && administer}
+    {#if tagFailure}
       <div data-testid="persons-tags-failed">
         <Notice
           tone="attention"
-          title={$t('directory.persons.add.tags-failed')}
+          title={$t(
+            administer ? 'directory.persons.add.tags-failed' : 'directory.persons.tags-failed',
+          )}
           body={$t(tagFailure)}
           live
         />
+      </div>
+    {/if}
+    {#if filterRefused}
+      <div data-testid="persons-filter-refused">
+        <Notice tone="danger" title={$t('directory.persons.filter.refused')} live />
       </div>
     {/if}
     {#if managed}
@@ -460,8 +538,16 @@
             testId="persons-search"
           />
         </div>
+        {#if tagged}
+          <TagFilter
+            catalogs={tagged}
+            bind:filter
+            errors={filterErrors}
+            testId="persons-filter"
+          />
+        {/if}
       {/if}
-      {#if list.truncated}
+      {#if list.truncated && !filterRefused}
         <div data-testid="persons-truncated">
           <Notice
             tone="info"
@@ -469,7 +555,9 @@
           />
         </div>
       {/if}
-      {#if empty}
+      {#if filterRefused}
+        <!-- The refusal stands in the notices and at its field: the table of an earlier filter is not shown under it. -->
+      {:else if empty}
         <EmptyState
           icon="state.person"
           title={$t('directory.persons.empty.title')}
@@ -481,7 +569,9 @@
         <EmptyState
           icon="state.na"
           title={$t('directory.persons.none-match.title')}
-          body={$t('directory.persons.none-match.body')}
+          body={$t(
+            filtering ? 'directory.persons.none-match.filter' : 'directory.persons.none-match.body',
+          )}
         />
       {:else}
         <GridTable
@@ -489,6 +579,7 @@
           heads={[
             $t('directory.persons.col.name'),
             $t('directory.persons.col.places'),
+            ...(tagged ? [$t('directory.persons.col.tags')] : []),
             $t('directory.persons.col.state'),
             ...(administer ? [$t('directory.persons.col.act')] : []),
           ]}
@@ -504,6 +595,33 @@
                   {/each}
                 </ul>
               </td>
+              {#if tagged}
+                {@const labels = tagsOf(person, tagged)}
+                <td
+                  data-label={$t('directory.persons.col.tags')}
+                  data-testid="person-{person.pseudonym}-tags"
+                >
+                  {#if labels.length === 0}
+                    <span class="persons__muted">{$t('directory.persons.tags.none')}</span>
+                  {:else}
+                    <ul class="persons__tags">
+                      {#each labels as label (label.tag)}
+                        <li>
+                          <CatalogLabel
+                            name={label.entry?.name}
+                            id={label.id}
+                            description={label.entry?.description ?? null}
+                            icon={label.entry?.icon ?? null}
+                            color={label.entry?.color ?? null}
+                            retired={label.entry?.retired === true}
+                            testId="person-{person.pseudonym}-tag-{label.tag}"
+                          />
+                        </li>
+                      {/each}
+                    </ul>
+                  {/if}
+                </td>
+              {/if}
               <td data-label={$t('directory.persons.col.state')}>
                 <StatusLabel tone="neutral" label={$t(personStateKey(person.state))} />
               </td>
@@ -683,8 +801,15 @@
   .persons__search {
     max-inline-size: 24rem;
   }
-
   .persons__places {
+    list-style: none;
+    padding: 0;
+  }
+
+  .persons__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
     list-style: none;
     padding: 0;
   }

@@ -5,13 +5,15 @@ import { apiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { CatalogTag, DeclaredCatalog, PersonSummary, Session } from '../api/types';
 import { forgetDeclaredCatalogs } from '../catalogs/catalogs';
-import { messagesStore } from '../i18n';
+import { messagesStore, translate } from '../i18n';
 import { mockMessages } from '../test/scenarioFetch';
 import {
   byteLength,
   changedFieldLabel,
   confirmationDue,
+  emptyTagFilter,
   errorKeysByPointer,
+  filterOutcome,
   hasName,
   importBudget,
   importReasonKey,
@@ -25,8 +27,10 @@ import {
   nameKey,
   namesOf,
   narrowPersons,
+  orderTags,
   personInitials,
   personMatches,
+  personMatchesTags,
   personStateKey,
   personTagCatalogs,
   referenceName,
@@ -35,6 +39,10 @@ import {
   sizeParts,
   tagCatalogOf,
   tagErrors,
+  tagFilterErrors,
+  tagFilterParameters,
+  tagFilterSet,
+  type TagCatalog,
 } from './directory';
 
 afterEach(() => {
@@ -426,5 +434,148 @@ describe('tags on persons', () => {
     expect(tagErrors([{ pointer: '/tags/0', code: 'SOMETHING_NEW' }], '/tags', ['skill:a'])).toEqual(
       { skill: 'form.error.invalid' },
     );
+  });
+});
+
+describe('the chips and the tag filter of the persons table', () => {
+  const COMPANY = CATALOG('company', { appliesTo: ['persons'], cardinality: 'one' });
+  const SKILL = CATALOG('skill', { appliesTo: ['persons'], cardinality: 'many' });
+  const CATALOGS: TagCatalog[] = [
+    {
+      catalog: COMPANY,
+      entries: [
+        { id: 'gip', name: 'GIP' },
+        { id: 'google', name: 'Google' },
+      ],
+    },
+    {
+      catalog: SKILL,
+      entries: [
+        { id: 'threat-modelling', name: 'Threat modelling' },
+        { id: 'secure-coding', name: 'Secure coding' },
+        { id: 'trainee', name: 'Trainee', retired: true },
+      ],
+    },
+  ];
+  const TAGGED = (tags: string[] | undefined): PersonSummary => ({ ...PERSON('Alex'), tags });
+
+  it('orders the chips by the declared order of the catalogs, then by the order of the entries', () => {
+    expect(
+      orderTags(['skill:secure-coding', 'skill:threat-modelling', 'company:google'], CATALOGS),
+    ).toEqual(['company:google', 'skill:threat-modelling', 'skill:secure-coding']);
+    expect(orderTags(['skill:trainee', 'company:gip'], CATALOGS)).toEqual([
+      'company:gip',
+      'skill:trainee',
+    ]);
+    expect(orderTags([], CATALOGS)).toEqual([]);
+  });
+
+  it('puts a tag of an unknown catalog or entry after the others, in the order it came', () => {
+    expect(
+      orderTags(
+        ['vendor:acme', 'skill:secure-coding', 'company:vanished', 'company:gip'],
+        CATALOGS,
+      ),
+    ).toEqual(['company:gip', 'skill:secure-coding', 'vendor:acme', 'company:vanished']);
+    expect(orderTags(['skill:secure-coding', 'company:gip'], [])).toEqual([
+      'skill:secure-coding',
+      'company:gip',
+    ]);
+  });
+
+  it('keeps every person with an empty filter, and knows when a filter is set', () => {
+    const none = emptyTagFilter();
+    expect(tagFilterSet(none)).toBe(false);
+    expect(personMatchesTags(TAGGED(undefined), none)).toBe(true);
+    expect(personMatchesTags(TAGGED([]), none)).toBe(true);
+    expect(tagFilterSet({ ...none, none: ['company:gip'] })).toBe(true);
+    // A new filter each time: the fields are not shared.
+    expect(emptyTagFilter()).not.toBe(none);
+    expect(emptyTagFilter().all).not.toBe(none.all);
+  });
+
+  it('keeps the persons with all of, at least one of, and none of the tags, the three together', () => {
+    const lea = TAGGED(['company:gip', 'skill:trainee']);
+    const jordan = TAGGED(['company:gip', 'skill:secure-coding']);
+    const mira = TAGGED(['company:google']);
+    const sam = TAGGED(undefined);
+    const filter = (all: string[], any: string[], none: string[]) => ({ all, any, none });
+    // Every person of company:gip.
+    const gip = filter(['company:gip'], [], []);
+    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, gip))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    const any = filter([], ['skill:trainee', 'company:google'], []);
+    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, any))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    const not = filter([], [], ['company:gip']);
+    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, not))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    const together = filter(['company:gip'], ['skill:secure-coding', 'skill:trainee'], [
+      'skill:trainee',
+    ]);
+    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, together))).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('sends the filter as tagAll, tagAny and tagNone, as copies', () => {
+    const filter = { all: ['company:gip'], any: ['skill:a', 'skill:b'], none: [] };
+    const parameters = tagFilterParameters(filter);
+    expect(parameters).toEqual({
+      tagAll: ['company:gip'],
+      tagAny: ['skill:a', 'skill:b'],
+      tagNone: [],
+    });
+    expect(parameters.tagAll).not.toBe(filter.all);
+  });
+
+  it('places the refusal of a tag of the filter at its field, the first per field', () => {
+    messagesStore.set(mockMessages('en'));
+    expect(
+      tagFilterErrors([
+        { pointer: '/tagAny/1', code: 'REFERENCE_NOT_FOUND' },
+        { pointer: '/tagNone/0', code: 'SOMETHING_NEW' },
+        { pointer: '/tagAny/0', code: 'TAG_RETIRED' },
+        { pointer: '/tagAll', code: 'REFERENCE_NOT_FOUND' },
+        { pointer: '/tagAll/x', code: 'REFERENCE_NOT_FOUND' },
+        { pointer: '/q', code: 'REQUIRED' },
+      ]),
+    ).toEqual({ any: 'form.error.reference-not-found', none: 'form.error.invalid' });
+    expect(tagFilterErrors([])).toEqual({});
+  });
+
+  it('says how many persons the search or the filter lists, that nobody matches, and nothing without either', () => {
+    const gip = { all: ['company:gip'], any: [], none: [] };
+    expect(filterOutcome(false, emptyTagFilter(), 8)).toBeNull();
+    expect(filterOutcome(false, gip, 3)).toEqual({ key: 'directory.persons.filter.count', count: 3 });
+    expect(filterOutcome(true, emptyTagFilter(), 1)).toEqual({
+      key: 'directory.persons.filter.count',
+      count: 1,
+    });
+    expect(filterOutcome(false, gip, 0)).toEqual({ key: 'directory.persons.filter.none', count: 0 });
+  });
+
+  it('words the summary of the filter in English and German', () => {
+    messagesStore.set(mockMessages('en'));
+    expect(translate('directory.persons.filter.count', { count: 1 })).toBe('One person matches.');
+    expect(translate('directory.persons.filter.count', { count: 3 })).toBe('3 people match.');
+    expect(translate('directory.persons.filter.none')).toBe('No person matches.');
+    messagesStore.set(mockMessages('de'));
+    expect(translate('directory.persons.filter.count', { count: 3 })).toBe('3 Personen passen.');
   });
 });

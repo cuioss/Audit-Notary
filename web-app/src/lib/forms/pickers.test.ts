@@ -367,14 +367,22 @@ function person(
   pseudonym: string,
   name: string,
   memberships: [string, string][] = [],
+  tags: string[] = [],
 ): PersonSummary {
   return {
     pseudonym,
     name,
     state: 'bound',
     memberships: memberships.map(([team, role]) => ({ team: `team:${team}`, role: `role:${role}` })),
+    tags,
   };
 }
+
+/** The groups the tag catalogs of persons of the `workshop` profile add beside the teams, with nothing typed. */
+const TAG_GROUPS: [string, string[]][] = [
+  ['Find by Companies', ['GIP', 'Google', 'Amazon']],
+  ['Find by Skills', ['Threat modelling', 'Secure coding', 'Incident response']],
+];
 
 /** Nine people of no team, for the counts and the cut-off list. */
 const NINE = Array.from({ length: 9 }, (_, index) => person(`p-${index}`, `Person ${index}`));
@@ -418,7 +426,8 @@ function renderPicker(directory: Directory): {
   const listed = vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter = {}) => {
     const query = filter.query ?? '';
     const team = filter.team ?? '';
-    if (query === '' && team === '') {
+    const tags = filter.tagAll ?? [];
+    if (query === '' && team === '' && tags.length === 0) {
       return { persons: directory.persons, truncated: directory.truncated ?? false };
     }
     if (directory.narrowFails) throw new ApiError('NETWORK', 0);
@@ -426,7 +435,8 @@ function renderPicker(directory: Directory): {
       persons: directory.persons.filter(
         (candidate) =>
           personMatches(candidate, query) &&
-          (team === '' || candidate.memberships.some((held) => held.team === `team:${team}`)),
+          (team === '' || candidate.memberships.some((held) => held.team === `team:${team}`)) &&
+          tags.every((tag) => (candidate.tags ?? []).includes(tag)),
       ),
       truncated: false,
     };
@@ -460,6 +470,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     await waitFor(() =>
       expect(groupsOf(owner)).toEqual([
         ['Find by team', ['Identity Platform', 'Mobile Apps', 'Payments', 'Security Office']],
+        ...TAG_GROUPS,
         ['Identity Platform', ['Lea Brandt']],
         ['Mobile Apps', ['Mira Haas']],
         ['Payments', ['Alex Example', 'Jordan Weber', 'Sam Okafor']],
@@ -534,6 +545,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
           'Find by team',
           ['Mobile Apps', 'Platform', 'Platform › Payments', 'Platform › Payments › Checkout'],
         ],
+        ...TAG_GROUPS,
         ['Mobile Apps', ['Cem Mobile']],
         ['Platform', ['Dana Platform']],
         ['Platform › Payments', ['Bo Payments']],
@@ -564,14 +576,82 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     await fireEvent.input(input, { target: { value: '7' } });
     // Nothing is asked before the typing pauses.
     expect(listed).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined }));
+    await waitFor(() =>
+      expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined, tagAll: [] }),
+    );
     await waitFor(() => expect(groupsOf(input)).toEqual([['Payments', ['Person 7']]]));
     await fireEvent.input(input, { target: { value: '' } });
     await waitFor(() => expect(groupsOf(input)[0]?.[0]).toBe('Find by team'));
     await fireEvent.click(optionsNamed(input, 'Payments')[0]);
     await waitFor(() =>
-      expect(listed).toHaveBeenCalledWith({ query: undefined, team: 'payments' }),
+      expect(listed).toHaveBeenCalledWith({ query: undefined, team: 'payments', tagAll: [] }),
     );
+  });
+
+  it('offers the tags of persons beside the teams, each with its descriptor, and keeps the persons who carry a chosen tag', async () => {
+    const { input, listed } = renderPicker({
+      persons: [
+        person('p-alex', 'Alex Example', [['payments', 'developer']], ['company:gip']),
+        person('p-mira', 'Mira Haas', [['mobile', 'developer']], ['company:google']),
+        person('p-lea', 'Lea Brandt', [['payments', 'developer']], ['company:gip', 'skill:trainee']),
+      ],
+    });
+    await openList(input);
+    await waitFor(() => expect(groupsOf(input).slice(1, 3)).toEqual(TAG_GROUPS));
+    // A retired tag is not offered to narrow by.
+    expect(optionsNamed(input, 'Trainee')).toEqual([]);
+    const gip = optionsNamed(input, 'GIP')[0];
+    expect(gip).toHaveTextContent('The own company');
+    await fireEvent.click(gip);
+    expect(screen.getByRole('button', { name: 'Remove the filter GIP' })).toBeInTheDocument();
+    // Every person of company:gip, by team; the others are left out.
+    await waitFor(() =>
+      expect(groupsOf(input)).toEqual([['Payments', ['Alex Example', 'Lea Brandt']]]),
+    );
+    // A whole list is narrowed here: the server is not asked again.
+    expect(listed).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the server with the chosen tag as tagAll when the list is cut off', async () => {
+    const persons = NINE.map((entry, index) => ({
+      ...entry,
+      memberships: [{ team: 'team:payments', role: 'role:developer' }],
+      tags: index % 2 === 0 ? ['company:gip'] : [],
+    }));
+    const { input, listed } = renderPicker({ persons, truncated: true });
+    await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
+    await openList(input);
+    await waitFor(() => expect(optionsNamed(input, 'GIP')).toHaveLength(1));
+    await fireEvent.click(optionsNamed(input, 'GIP')[0]);
+    await waitFor(() =>
+      expect(listed).toHaveBeenCalledWith({
+        query: undefined,
+        team: undefined,
+        tagAll: ['company:gip'],
+      }),
+    );
+    await waitFor(() =>
+      expect(groupsOf(input)).toEqual([
+        ['Payments', ['Person 0', 'Person 2', 'Person 4', 'Person 6', 'Person 8']],
+      ]),
+    );
+  });
+
+  it('never shows the pseudonym of a person without a name, in the list or held', async () => {
+    const { input } = renderPicker({
+      persons: [
+        { ...person('p-nameless', 'x', [['payments', 'developer']]), name: null },
+        person('p-jordan', 'Jordan Weber', [['payments', 'developer']]),
+      ],
+      value: 'p-nameless',
+    });
+    await openList(input);
+    await waitFor(() => expect(optionsNamed(input, 'Jordan Weber')).toHaveLength(1));
+    // The row of a person without a name is named by the words, not by the pseudonym.
+    expect(optionsNamed(input, 'Former member')).toHaveLength(1);
+    const frame = input.closest('.frame') as HTMLElement;
+    expect(frame.textContent).not.toContain('p-nameless');
+    expect(listOf(input).textContent).not.toContain('p-nameless');
   });
 
   it('marks a held person that no login has bound yet, and still offers them', async () => {
@@ -672,7 +752,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     await waitFor(() =>
       expect(screen.queryByText(/More people match than the list can show/)).toBeNull(),
     );
-    expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined });
+    expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined, tagAll: [] });
   });
 
   it('says that the search failed, and not that nobody matches, when the server cannot narrow a cut-off list', async () => {

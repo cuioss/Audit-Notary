@@ -187,14 +187,19 @@ describe('without the right', () => {
     );
     expect(screen.queryByTestId('persons-add')).toBeNull();
     expect(screen.queryByText('Erase')).toBeNull();
-    expect(screen.getByTestId('persons-table').querySelectorAll('thead th')).toHaveLength(3);
+    // Name, team and role, tags, state: the column of the tags stands once the tag catalogs are read.
+    await waitFor(() =>
+      expect(screen.getByTestId('persons-table').querySelectorAll('thead th')).toHaveLength(4),
+    );
     expect(screen.getByTestId('person-p-7d52e8')).toHaveTextContent('Mira Haas');
   });
 
   it('shows the notice only to a person without the right', async () => {
     await open('catalog-admin');
     expect(screen.queryByTestId('persons-read-only')).toBeNull();
-    expect(screen.getByTestId('persons-table').querySelectorAll('thead th')).toHaveLength(4);
+    await waitFor(() =>
+      expect(screen.getByTestId('persons-table').querySelectorAll('thead th')).toHaveLength(5),
+    );
   });
 });
 
@@ -554,15 +559,169 @@ describe('the tags of a prefilled person', () => {
     );
   });
 
-  it('says nothing of the tags to a person who may only read', async () => {
+  it('says to a person who may only read that the tags cannot be shown, and still lists the persons', async () => {
     await open('workshop', 'en', {
       'GET /api/v1/catalogs/skill': new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), {
         status: 503,
       }),
     });
-    // The read of the tag catalogs ends after the table: give it time to fail.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByTestId('persons-tags-failed')).toBeNull();
+    const failed = await screen.findByTestId('persons-tags-failed');
+    expect(failed).toHaveTextContent('The tags cannot be shown now');
+    expect(failed).not.toHaveTextContent('offered');
+    // Without the tag catalogs there is neither a column of tags nor a filter by them.
+    expect(screen.queryByTestId('persons-filter')).toBeNull();
+    expect(screen.queryByTestId('person-p-4c1a9e-tags')).toBeNull();
+    expect(screen.getByTestId('person-p-4c1a9e')).toHaveTextContent('Alex Example');
+  });
+});
+
+describe('the tags of the persons in the table', () => {
+  /** @returns the names of the labels in the tag cell of a person, in the order they stand */
+  const chips = (pseudonym: string): string[] =>
+    [...screen.getByTestId(`person-${pseudonym}-tags`).querySelectorAll('li')].map(
+      (item) => item.querySelector('.label__text')?.textContent?.trim() ?? '',
+    );
+
+  it('shows the tags of each person as labels with their description, in the order of the catalogs', async () => {
+    await open();
+    await screen.findByTestId('person-p-4c1a9e-tags');
+    expect(screen.getByRole('columnheader', { name: 'Tags' })).toBeInTheDocument();
+    expect(chips('p-4c1a9e')).toEqual(['GIP', 'Threat modelling']);
+    expect(chips('p-61c0d4')).toEqual(['GIP', 'Incident response', 'Trainee']);
+    // The description explains the label.
+    expect(screen.getByTestId('person-p-4c1a9e-tag-company:gip-about')).toHaveTextContent(
+      'The own company',
+    );
+    // A retired tag keeps its name and says so.
+    expect(screen.getByTestId('person-p-61c0d4-tag-skill:trainee')).toHaveTextContent('Retired');
+    // A person without tags says so in words.
+    expect(screen.getByTestId('person-p-9e33a1-tags')).toHaveTextContent('None');
+    expect(screen.getByTestId('person-p-9e33a1-tags').querySelectorAll('li')).toHaveLength(0);
+  });
+
+  it('orders the labels by the declared catalogs and their entries, whatever order the server sent, and names an unknown tag by its id', async () => {
+    await open('catalog-admin', 'en', {
+      'GET /api/v1/directory/persons': {
+        persons: [
+          {
+            pseudonym: 'p-9',
+            name: 'Kim',
+            state: 'bound',
+            memberships: [{ team: 'team:payments', role: 'role:developer' }],
+            tags: ['skill:secure-coding', 'company:vanished', 'company:gip', 'skill:threat-modelling'],
+          },
+        ],
+        truncated: false,
+      },
+    });
+    await screen.findByTestId('person-p-9-tags');
+    expect(chips('p-9')).toEqual(['GIP', 'Threat modelling', 'Secure coding', 'vanished']);
+  });
+});
+
+describe('the tag filter', () => {
+  /** Types into a field of the filter and chooses the tag of that name. */
+  async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
+    await fireEvent.input(await screen.findByTestId(`persons-filter-${field}`), {
+      target: { value: typed },
+    });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+  /** @returns the pseudonyms of the rows of the table */
+  const listed = () =>
+    [...screen.getByTestId('persons-table').querySelectorAll('tbody tr')].map((row) =>
+      (row.getAttribute('data-testid') ?? '').replace(/^person-/, ''),
+    );
+
+  it('offers three fields, all of, any of and none of, with the tags of every catalog of persons', async () => {
+    await open('workshop');
+    const filter = await screen.findByTestId('persons-filter');
+    expect(screen.getByRole('group', { name: 'Filter by tags' })).toBe(filter);
+    expect(screen.getByTestId('persons-filter-all')).toHaveAccessibleName('Has all of');
+    expect(screen.getByTestId('persons-filter-any')).toHaveAccessibleName('Has any of');
+    expect(screen.getByTestId('persons-filter-none')).toHaveAccessibleName('Has none of');
+    await fireEvent.input(screen.getByTestId('persons-filter-all'), { target: { value: 'r' } });
+    // A retired tag is offered as well, since a filter accepts it.
+    expect(await screen.findByRole('option', { name: /Trainee/ })).toHaveTextContent('Retired');
+  });
+
+  it('lists every person of company:gip with all of, and asks the server with tagAll', async () => {
+    const kit = await open('workshop');
+    await choose('all', 'gip', /GIP/);
+    await waitFor(() => expect(listed()).toEqual(['p-4c1a9e', 'p-2b7f10', 'p-61c0d4']));
+    await waitFor(() =>
+      expect(kit.requests).toContain('GET /api/v1/directory/persons?tagAll=company%3Agip'),
+    );
+    // The outcome is announced once the server answered.
+    await waitFor(() => expect(announcements.polite).toContain('3 people match.'));
+  });
+
+  it('lists the persons with at least one tag of any of', async () => {
+    const kit = await open('workshop');
+    await choose('any', 'secure', /Secure coding/);
+    await choose('any', 'incident', /Incident response/);
+    await waitFor(() => expect(listed()).toEqual(['p-2b7f10', 'p-61c0d4']));
+    await waitFor(() =>
+      expect(kit.requests).toContain(
+        'GET /api/v1/directory/persons?tagAny=skill%3Asecure-coding&tagAny=skill%3Aincident-response',
+      ),
+    );
+  });
+
+  it('leaves out the persons with a tag of none of', async () => {
+    const kit = await open('workshop');
+    await choose('none', 'gip', /GIP/);
+    await waitFor(() => expect(listed()).toEqual(['p-7d52e8', 'p-9e33a1']));
+    await waitFor(() =>
+      expect(kit.requests).toContain('GET /api/v1/directory/persons?tagNone=company%3Agip'),
+    );
+    await waitFor(() => expect(announcements.polite).toContain('2 people match.'));
+  });
+
+  it('says that nobody matches the filter, and how to see more, and lists everyone again once it is removed', async () => {
+    await open('workshop');
+    await choose('all', 'gip', /GIP/);
+    await choose('none', 'gip', /GIP/);
+    expect(await screen.findByText('No person matches')).toBeInTheDocument();
+    expect(screen.getByText('Change the search or the filter to see more.')).toBeInTheDocument();
+    await waitFor(() => expect(announcements.polite).toContain('No person matches.'));
+    for (const chip of screen.getAllByRole('button', { name: 'Remove GIP' })) {
+      await fireEvent.click(chip);
+    }
+    await waitFor(() => expect(listed()).toHaveLength(5));
+  });
+
+  it('shows a refusal of the filter at its field and in a notice, never as an empty table', async () => {
+    await open('workshop');
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('tagAll=')) {
+        return new Response(
+          JSON.stringify({
+            outcome: 'VALIDATION',
+            errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+          }),
+          { status: 422 },
+        );
+      }
+      return inner(input, init);
+    });
+    await choose('all', 'gip', /GIP/);
+    expect(await screen.findByTestId('persons-filter-refused')).toHaveTextContent(
+      'The filter names a tag that is not known. Remove it from the filter.',
+    );
+    const field = screen.getByTestId('persons-filter-all');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(/This reference leads nowhere/);
+    expect(screen.getByTestId('persons-filter-any')).not.toHaveAttribute('aria-invalid');
+    // Neither the table of the earlier filter nor "nobody matches" stands under the refusal.
+    expect(screen.queryByTestId('persons-table')).toBeNull();
+    expect(screen.queryByText('No person matches')).toBeNull();
+    // Removing the refused tag reads the table again.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    expect(await screen.findByTestId('persons-table')).toBeInTheDocument();
+    expect(screen.queryByTestId('persons-filter-refused')).toBeNull();
+    expect(screen.getByTestId('persons-filter-all')).not.toHaveAttribute('aria-invalid');
   });
 });
 
