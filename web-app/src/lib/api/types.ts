@@ -217,11 +217,11 @@ export interface CatalogSchema {
   schema: JsonSchema;
 }
 
-/** The three levels of a protection need, in rising order (BSI-Standard 200-2). */
-export const PROTECTION_LEVELS = ['normal', 'high', 'very-high'] as const;
-
-/** One level of a protection need. */
-export type ProtectionLevel = (typeof PROTECTION_LEVELS)[number];
+/**
+ * One level of a protection need. The levels a choice offers, their order and their labels are the `enum` of the
+ * service schema and the served `directory` labels; the id stays code because the logic compares it.
+ */
+export type ProtectionLevel = 'normal' | 'high' | 'very-high';
 
 /** The three dimensions of a protection need. */
 export const PROTECTION_DIMENSIONS = ['confidentiality', 'integrity', 'availability'] as const;
@@ -486,11 +486,11 @@ export interface Person {
   role?: string;
 }
 
-/** The workflow states of a document, in the order of its life. */
-export const WORKFLOW_STATES = ['draft', 'in-review', 'released'] as const;
-
-/** The workflow states of a document. */
-export type WorkflowState = (typeof WORKFLOW_STATES)[number];
+/**
+ * The workflow state of a document. The states a choice offers, their order and their names are the ones the server
+ * serves for the document type ({@link CategoryStates}); the id stays code because the logic compares it.
+ */
+export type WorkflowState = 'draft' | 'in-review' | 'released';
 
 /**
  * One line of a document's signed history: a commit, written by a person at a time (PROVISIONAL shape). The words
@@ -1174,11 +1174,11 @@ export interface ReportsThreatSummary {
   dueSoon: number;
 }
 
-/** The ratings of a risk, in rising order. */
-export const RISK_RATINGS = ['low', 'medium', 'high', 'critical'] as const;
-
-/** The rating of a risk. */
-export type RiskRating = (typeof RISK_RATINGS)[number];
+/**
+ * The rating of a risk. The ratings a choice offers and their order are the `enum` of the risk schema; the id stays
+ * code because the logic compares it.
+ */
+export type RiskRating = 'low' | 'medium' | 'high' | 'critical';
 
 /** The risk section of the summary. */
 export interface ReportsRiskSummary {
@@ -1287,27 +1287,18 @@ export interface ThreatEvaluation {
   withoutModel: ServiceWithoutModel[];
 }
 
-/** The treatment of a threat (rest-api.adoc, The Data Shape of a Threat Model). */
-export const THREAT_TREATMENTS = ['open', 'mitigated', 'accepted'] as const;
+/**
+ * The status of one threat: not yet decided, treated by countermeasures, or accepted (rest-api.adoc, The Data Shape of
+ * a Threat Model). The statuses a choice offers are the `enum` of the threat-model schema; the id stays code because
+ * the logic compares it.
+ */
+export type ThreatTreatment = 'open' | 'mitigated' | 'accepted';
 
-/** The status of one threat: not yet decided, treated by countermeasures, or accepted. */
-export type ThreatTreatment = (typeof THREAT_TREATMENTS)[number];
-
-/** The six kinds of threat of STRIDE, as the model file writes them. */
-export const STRIDE_CATEGORIES = [
-  'Spoofing',
-  'Tampering',
-  'Repudiation',
-  'Information Disclosure',
-  'Denial of Service',
-  'Elevation of Privilege',
-] as const;
-
-/** The status of a countermeasure. */
-export const MITIGATION_STATUSES = ['planned', 'implemented'] as const;
-
-/** The status of one countermeasure. */
-export type MitigationStatus = (typeof MITIGATION_STATUSES)[number];
+/**
+ * The status of one countermeasure. The statuses a choice offers are the `enum` of the threat-model schema; the id
+ * stays code because the logic compares it.
+ */
+export type MitigationStatus = 'planned' | 'implemented';
 
 /** One threat of the model file (the subset of Open Threat Model the application reads and writes). */
 export interface OtmThreat {
@@ -1735,11 +1726,11 @@ export interface StageActed {
  * UC-TM-3; rest-api.adoc, ISMS Requests). Every shape is PROVISIONAL.
  */
 
-/** The treatments of a risk. */
-export const RISK_TREATMENTS = ['mitigate', 'accept', 'transfer', 'avoid'] as const;
-
-/** The treatment of a risk. */
-export type RiskTreatment = (typeof RISK_TREATMENTS)[number];
+/**
+ * The treatment of a risk. The treatments a choice offers are the `enum` of the risk schema; the id stays code because
+ * the logic compares it.
+ */
+export type RiskTreatment = 'mitigate' | 'accept' | 'transfer' | 'avoid';
 
 /** How a review date stands against today, as the server computes it for the register as it is worked on. */
 export type ReviewStatus = 'overdue' | 'due-soon' | 'ok' | 'none';

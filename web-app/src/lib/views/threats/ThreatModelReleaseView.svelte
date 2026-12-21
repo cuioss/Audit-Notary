@@ -25,7 +25,9 @@
     THREAT_CATEGORY,
     THREAT_KIND,
     THREAT_REPOSITORY,
+    threatStatusesOf,
   } from '../../threats/model';
+  import { servedLabels } from '../../choices/served.svelte';
   import DiffValue from '../documents/DiffValue.svelte';
   import ReleaseFlow, {
     type ReleaseChange,
@@ -145,6 +147,9 @@
       ? { [DATA_PART]: pickProperties(kindSchema, ['owner', 'last-review']), [MODEL_PART]: model }
       : null;
   });
+  /** The statuses of a threat the schema declares, and the served words of the values of the model. */
+  let statuses = $derived(threatStatusesOf(partSchemas?.[MODEL_PART]));
+  const threatLabels = servedLabels(THREAT_CATEGORY);
   let modelPart = $derived(doc?.parts[MODEL_PART]);
   let dataPart = $derived(doc?.parts[DATA_PART]);
   let submitted = $derived(doc?.history.find((line) => line.kind === 'submit') ?? null);
@@ -334,9 +339,9 @@
 {#snippet value(change: ReleaseChange, side: 'before' | 'after')}
   {@const entry = side === 'before' ? change.before : change.after}
   {#if change.pointer.startsWith('/threats/')}
-    <ThreatDiffValue list="threats" {entry} />
+    <ThreatDiffValue list="threats" {entry} {statuses} labels={threatLabels.current} />
   {:else if change.pointer.startsWith('/mitigations/')}
-    <ThreatDiffValue list="mitigations" {entry} />
+    <ThreatDiffValue list="mitigations" {entry} {statuses} labels={threatLabels.current} />
   {:else if doc && partSchemas}
     {@const part = partOfKey.get(change.key) ?? MODEL_PART}
     <DiffValue

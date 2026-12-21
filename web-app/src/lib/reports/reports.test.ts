@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { ThreatEvaluationModel } from '../api/types';
+import type {
+  CatalogSchema,
+  CategorySchema,
+  LabelsAnswer,
+  ReportsSummary,
+  ThreatEvaluationModel,
+} from '../api/types';
+import { enumOptions, enumValues, labelsOf } from '../choices/choices';
+import { bodyOf } from '../test/scenarioFetch';
 import { dayNumber, daysBetween, placeLabels, slotOf, thinTicks } from './chart';
 import {
   asOfErrorKey,
@@ -9,6 +17,8 @@ import {
   isDateText,
   linkTarget,
   needRank,
+  protectionLevelLabels,
+  protectionLevelPointer,
   ratingTone,
   riskRegisterAddress,
   sortModels,
@@ -21,6 +31,17 @@ import {
  * The helpers of the lens Reports: the addresses it writes, the words of its statuses, the arithmetic of its charts and the
  * order of the threat evaluation.
  */
+/** The schema of the catalog `service` as the mock serves it: its `enum`s name the levels of a protection need. */
+const SERVICE_SCHEMA = (bodyOf({ body_file: 'catalog-schema-service.json' }) as CatalogSchema).schema;
+
+/** The labels of the directory as the mock serves them. */
+const DIRECTORY_LABELS = bodyOf({ body_file: 'labels-directory.json' }) as LabelsAnswer;
+
+/** The schema of the document type `risk` as the mock serves it. */
+const RISK_SCHEMA = (bodyOf({ body_file: 'categories-isms-schema.json' }) as CategorySchema).kinds.find(
+  (kind) => kind.id === 'risk',
+)?.schema;
+
 function model(service: string, name: string, open: number, untreated: number) {
   return {
     service: { id: service, name },
@@ -132,9 +153,52 @@ describe('the words of a status', () => {
     expect(intervalMonths('')).toBeNull();
   });
 
-  it('ranks the highest protection need first', () => {
-    expect(needRank('very-high')).toBeLessThan(needRank('high'));
-    expect(needRank('high')).toBeLessThan(needRank('normal'));
+  it('ranks the highest protection need first, by the levels the service schema declares', () => {
+    const levels = enumValues(SERVICE_SCHEMA, protectionLevelPointer('confidentiality'));
+    expect(levels).toEqual(['normal', 'high', 'very-high']);
+    expect(needRank('very-high', levels)).toBe(0);
+    expect(needRank('high', levels)).toBe(1);
+    expect(needRank('normal', levels)).toBe(2);
+    expect(needRank('extreme', levels)).toBe(3);
+    expect(needRank('high', [])).toBe(0);
+  });
+
+  it('reads the levels of every dimension from the schema and their names from the served directory labels', () => {
+    for (const dimension of ['confidentiality', 'integrity', 'availability']) {
+      const levels = enumValues(SERVICE_SCHEMA, protectionLevelPointer(dimension));
+      const labels = labelsOf(DIRECTORY_LABELS, protectionLevelLabels(dimension));
+      expect(labels.map((descriptor) => descriptor.id)).toEqual(levels);
+      expect(enumOptions(levels, labels, 'de').map((option) => option.label)).toEqual([
+        'Normal',
+        'Hoch',
+        'Sehr hoch',
+      ]);
+    }
+    expect(protectionLevelPointer('integrity')).toBe(
+      '/properties/protection-needs/properties/integrity',
+    );
+    expect(protectionLevelLabels('integrity')).toBe('service.protection-needs.integrity');
+  });
+});
+
+describe('the figures of the summary', () => {
+  const summary = bodyOf({ body_file: 'reports-summary-workshop.json' }) as ReportsSummary;
+
+  it('counts the risks per rating of the served schema as before, and the threats as before', () => {
+    const ratings = enumValues(RISK_SCHEMA, '/properties/rating');
+    expect(ratings).toEqual(['low', 'medium', 'high', 'critical']);
+    const { risks, threatModels } = summary;
+    if (!risks || !threatModels) {
+      throw new Error('the summary of the workshop scenario has no risks or no threat models');
+    }
+    const byRating = risks.byRating as Record<string, number>;
+    expect(ratings.map((rating) => byRating[rating] ?? 0)).toEqual([1, 2, 3, 1]);
+    expect(ratings.reduce((sum, rating) => sum + (byRating[rating] ?? 0), 0)).toBe(
+      risks.entries,
+    );
+    expect(risks.entries).toBe(7);
+    expect(threatModels.openThreats).toBe(13);
+    expect(threatModels.untreatedThreats).toBe(10);
   });
 });
 

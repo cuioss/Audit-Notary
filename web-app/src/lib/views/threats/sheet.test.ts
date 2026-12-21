@@ -294,7 +294,8 @@ describe('the countermeasures', () => {
     expect(entry).toHaveTextContent('Mask card numbers before logging');
     const row = entry.closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('T-03');
-    expect(row).toHaveTextContent('Planned');
+    // The word of a status is the module's served label, read after the model.
+    await vi.waitFor(() => expect(row).toHaveTextContent('Planned'));
     expect(row).toHaveTextContent('PAY-1423');
   });
 
@@ -521,7 +522,10 @@ describe('German', () => {
     await open('workshop', 'de');
     expect(screen.getByTestId('review-section')).toHaveTextContent('Überprüfung');
     expect(screen.getByTestId('threats-section')).toHaveTextContent('Bedrohungen');
-    expect(screen.getByTestId('threat-T-01')).toHaveTextContent('Manipulation');
+    // The names of the kinds of threat are the module's served labels, read after the model.
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('threat-T-01')).toHaveTextContent('Manipulation'),
+    );
     expect(screen.getByTestId('document-state')).toHaveTextContent('Freigegeben als v3');
     // The field is looked for in its section: a label query over the whole sheet reads every label of it.
     expect(

@@ -28,7 +28,9 @@
   import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
-  import { intervalMonths, statusTone } from '../../reports/reports';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
+  import { intervalMonths, protectionNeedLabels, statusTone } from '../../reports/reports';
   import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { session } from '../../stores/app';
@@ -52,7 +54,10 @@
     THREAT_CATEGORY,
     THREAT_KIND,
     THREAT_REPOSITORY,
+    THREAT_STATUS_LABELS,
+    threatStatusesOf,
     threatsOf,
+    treatmentOf,
   } from '../../threats/model';
   import ConflictPanel from '../documents/ConflictPanel.svelte';
   import RevisionPicker from '../documents/RevisionPicker.svelte';
@@ -122,6 +127,17 @@
   let modelPart = $derived(model.parts[MODEL_PART]);
   let dataPart = $derived(model.parts[DATA_PART]);
   let modelSchema = $derived(modelSchemaOf(schema));
+  /** The words of the values the model keeps (statuses, kinds) and of a protection need, as the server serves them. */
+  const threatLabels = servedLabels(THREAT_CATEGORY);
+  const directoryLabels = servedLabels('directory');
+  /** The words of a threat's status as the file holds it; a status the schema does not declare reads as `open`. */
+  function statusLabel(status: string | undefined): string {
+    return valueLabel(
+      treatmentOf(status, threatStatusesOf(modelSchema)),
+      labelsOf(threatLabels.current, THREAT_STATUS_LABELS),
+      $currentLocale,
+    );
+  }
   /** The form of the file: what is neither a table of its own (threats, countermeasures) nor the version of the format. */
   let modelFormSchema = $derived(
     modelSchema ? omitProperties(modelSchema, ['otmVersion', 'threats', 'mitigations']) : null,
@@ -539,7 +555,7 @@
     category={THREAT_CATEGORY}
     kind={THREAT_KIND}
     {locked}
-    describe={(pointer, side, other) => describeList(pointer, side, $t, other)}
+    describe={(pointer, side, other) => describeList(pointer, side, $t, statusLabel, other)}
     onresolve={(pointer, keep) =>
       (Object.hasOwn(modelController.conflicts, pointer)
         ? modelController
@@ -617,7 +633,13 @@
             {$t('reports.threat.interval', { months })}
           {/if}
           <span class="meta">
-            {$t('threats.review.need', { need: $t(`reports.need.${review.protectionNeed}`) })}
+            {$t('threats.review.need', {
+              need: valueLabel(
+                review.protectionNeed,
+                protectionNeedLabels(directoryLabels.current),
+                $currentLocale,
+              ),
+            })}
           </span>
         </dd>
       </div>
@@ -710,6 +732,8 @@
       {mitigations}
       readonly={locked}
       errors={threatErrors}
+      {modelSchema}
+      labels={threatLabels.current}
       onchange={(nextThreats, nextMitigations) =>
         setLists({ threats: nextThreats, mitigations: nextMitigations })}
       transfer={reading
@@ -738,6 +762,8 @@
       {threats}
       readonly={locked}
       errors={mitigationErrors}
+      {modelSchema}
+      labels={threatLabels.current}
       onchange={(next) => setLists({ mitigations: next })}
     />
   </section>

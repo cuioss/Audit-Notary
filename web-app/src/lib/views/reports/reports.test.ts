@@ -75,7 +75,8 @@ describe('ReportsView', () => {
       '/reports/threat-evaluation',
     );
     const risks = screen.getByTestId('reports-risks');
-    expect(risks).toHaveTextContent('Critical');
+    // The label of a rating is the served one, read after the summary with the schema of a risk.
+    await vi.waitFor(() => expect(risks).toHaveTextContent('Critical'));
     expect(risks).toHaveTextContent('Last release');
     expect(within(risks).getByTestId('reports-open-risks')).toHaveAttribute(
       'href',
@@ -621,7 +622,8 @@ describe('ThreatEvaluationView', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(7);
     const portal = within(table).getByTestId('threat-row-customer-portal-portal');
     expect(portal).toHaveTextContent('Customer Portal');
-    expect(portal).toHaveTextContent('Very high');
+    // The words of a protection need are the directory's served labels, read after the evaluation.
+    await vi.waitFor(() => expect(portal).toHaveTextContent('Very high'));
     expect(portal).toHaveTextContent('Overdue by 177 days');
     expect(portal).toHaveTextContent('Jun 2, 2026');
     expect(portal).toHaveTextContent('Every 6 months');
@@ -652,8 +654,11 @@ describe('ThreatEvaluationView', () => {
     expect(within(without).getByTestId('threat-without-report-scheduler')).toHaveTextContent(
       'Security Office',
     );
-    expect(within(without).getByTestId('threat-without-notification-gateway')).toHaveTextContent(
-      'Planned',
+    // The words of the lifecycle are the directory's served labels, read after the evaluation.
+    await vi.waitFor(() =>
+      expect(within(without).getByTestId('threat-without-notification-gateway')).toHaveTextContent(
+        'Planned',
+      ),
     );
     expect(within(without).getByTestId('threat-without-report-scheduler')).toHaveTextContent(
       'Active',

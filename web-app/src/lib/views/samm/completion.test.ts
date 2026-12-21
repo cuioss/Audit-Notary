@@ -92,6 +92,16 @@ async function choose(testId: string, optionText: string | RegExp): Promise<void
   await fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
 }
 
+/**
+ * Picks who is assessed in the new scope sheet: the kinds are the served labels of the SAMM module, offered once they are
+ * read, so the choice is waited for before it is clicked.
+ *
+ * @param kind `team`, `service` or `organisation`
+ */
+async function chooseKind(kind: string): Promise<void> {
+  await fireEvent.click(await screen.findByTestId(`new-scope-kind-${kind}`));
+}
+
 beforeEach(() => {
   clearModels();
   navigation.callback = null;
@@ -142,6 +152,19 @@ describe('NewScopeSheet', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Not stored yet.');
   });
 
+  it('says that the kinds of subject could not be read and offers them again after a retry', async () => {
+    const { models } = await useProfile('workshop');
+    vi.spyOn(apiClient, 'getLabels').mockRejectedValueOnce(new Error('network'));
+    render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
+    expect(await screen.findByText('The choice of who is assessed could not be read.')).toBeVisible();
+    expect(screen.queryByTestId('new-scope-kind')).toBeNull();
+    expect(screen.queryByTestId('new-scope-subject')).toBeNull();
+    await fireEvent.click(screen.getByTestId('new-scope-kind-retry'));
+    await chooseKind('organisation');
+    expect(screen.queryByTestId('new-scope-kind-retry')).toBeNull();
+    expect(screen.getByTestId('new-scope-kind-organisation')).toBeChecked();
+  });
+
   it('creates a scope for a team with its targets and moves to the address the server names', async () => {
     const { models, state } = await useProfile('workshop');
     const create = vi.spyOn(apiClient, 'createSammScope');
@@ -178,7 +201,7 @@ describe('NewScopeSheet', () => {
     const onnavigate = vi.fn();
     render(NewScopeSheet, { models, canCreate: true, onnavigate });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'Whole' } });
-    await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
+    await chooseKind('organisation');
     expect(screen.queryByTestId('new-scope-subject')).not.toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('create-scope'));
     await vi.waitFor(() => expect(onnavigate).toHaveBeenCalled());
@@ -194,7 +217,7 @@ describe('NewScopeSheet', () => {
     render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'X' } });
     await choose('new-scope-subject', 'Payments');
-    await fireEvent.click(screen.getByTestId('new-scope-kind-service'));
+    await chooseKind('service');
     expect(screen.getByTestId('new-scope-subject')).toHaveValue('');
     expect(screen.getByText('Choose who is assessed first.')).toBeInTheDocument();
   });
@@ -228,7 +251,7 @@ describe('NewScopeSheet', () => {
     const onnavigate = vi.fn();
     render(NewScopeSheet, { models, canCreate: true, onnavigate });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'Mobile' } });
-    await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
+    await chooseKind('organisation');
     await fireEvent.click(screen.getByTestId('create-scope'));
     expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
     expect(screen.getByTestId('save-state')).toHaveTextContent('Nothing was created.');
@@ -250,7 +273,7 @@ describe('NewScopeSheet', () => {
     const create = vi.spyOn(apiClient, 'createSammScope');
     render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'Old' } });
-    await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
+    await chooseKind('organisation');
     await screen.findByTestId('new-scope-targets-editor-ta-target');
     await choose('new-scope-targets-editor-ta-target', '2.5');
     // Another version whose practices cannot be shown: the target of the first one is not sent with it.
@@ -270,7 +293,7 @@ describe('NewScopeSheet', () => {
     const create = vi.spyOn(apiClient, 'createSammScope');
     render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'Old' } });
-    await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
+    await chooseKind('organisation');
     await screen.findByTestId('new-scope-targets-editor-ta-target');
     await choose('new-scope-targets-editor-ta-target', '2.5');
     expect(screen.getByTestId('create-scope')).not.toHaveAttribute('aria-disabled', 'true');
@@ -301,7 +324,7 @@ describe('NewScopeSheet', () => {
     const onnavigate = vi.fn();
     render(NewScopeSheet, { models, canCreate: true, onnavigate });
     await fireEvent.input(screen.getByTestId('new-scope-title'), { target: { value: 'M' } });
-    await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
+    await chooseKind('organisation');
     await fireEvent.click(screen.getByTestId('create-scope'));
     await vi.waitFor(() =>
       expect(onnavigate).toHaveBeenCalledWith('/samm/mobile', { replace: true }),

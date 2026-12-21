@@ -335,7 +335,7 @@
       kind="scope"
       kindLabel={$t('kind.scope')}
       title={scope.title}
-      lede={$t(`samm.subject.lede.${scope.subject.kind}`, { name: scope.subject.name })}
+      lede={$t(`samm.scope.lede.${scope.subject.kind}`, { name: scope.subject.name })}
       facts={[
         { term: $t('samm.fact.model'), value: `${$t('samm.model.name')} ${scope.modelVersion}` },
         { term: $t('samm.fact.assessments'), value: String(scope.assessments.length) },

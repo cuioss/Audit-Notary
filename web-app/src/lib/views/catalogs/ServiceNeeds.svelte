@@ -10,7 +10,10 @@
     type ProtectionNeeds,
   } from '../../api/types';
   import { entryName, nameOfRef, refAddress } from '../../catalogs/catalogs';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { currentLocale, t } from '../../i18n';
+  import { protectionLevelLabels } from '../../reports/reports';
 
   /**
    * What a service's protection needs come to once its dependencies are read (UC-CAT-3, AUN-DIR-5): the needs stored on
@@ -52,12 +55,22 @@
     return names.get(ref) ?? nameOfRef(ref, own, effective, $currentLocale);
   }
 
+  /** The words of the levels of a protection need, as the directory serves them. */
+  const directoryLabels = servedLabels('directory');
+
   /**
    * @param level a level, or nothing when the service holds none
+   * @param dimension the dimension the level is of
    * @returns its words
    */
-  function levelText(level: string | undefined): string {
-    return level ? $t(`catalogs.level.${level}`) : $t('catalogs.level.none');
+  function levelText(level: string | undefined, dimension: string): string {
+    return level
+      ? valueLabel(
+          level,
+          labelsOf(directoryLabels.current, protectionLevelLabels(dimension)),
+          $currentLocale,
+        )
+      : $t('catalogs.needs.level-none');
   }
 
   /**
@@ -96,9 +109,11 @@
       {@const decider = effective.decidedBy[dimension]}
       <tr data-testid="needs-{dimension}">
         <th scope="row">{$t(`catalogs.dimension.${dimension}`)}</th>
-        <td data-label={$t('catalogs.needs.stored')}>{levelText(stored[dimension])}</td>
+        <td data-label={$t('catalogs.needs.stored')}>{levelText(stored[dimension], dimension)}</td>
         <td data-label={$t('catalogs.needs.effective')}>
-          <span class="needs__figure">{levelText(effective.protectionNeeds[dimension])}</span>
+          <span class="needs__figure"
+            >{levelText(effective.protectionNeeds[dimension], dimension)}</span
+          >
         </td>
         <td data-label={$t('catalogs.needs.decided-by')}>
           {#if decider === own.ref}
@@ -148,12 +163,12 @@
                 {#each PROTECTION_DIMENSIONS as dimension (dimension)}
                   <div>
                     <dt>{$t(`catalogs.dimension.${dimension}`)}</dt>
-                    <dd>{levelText(needs[dimension])}</dd>
+                    <dd>{levelText(needs[dimension], dimension)}</dd>
                   </div>
                 {/each}
               </dl>
             {:else}
-              <span class="needs__note">{$t('catalogs.level.none')}</span>
+              <span class="needs__note">{$t('catalogs.needs.level-none')}</span>
             {/if}
           </td>
           <td data-label={$t('catalogs.depends.state')}>

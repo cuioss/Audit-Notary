@@ -2,13 +2,15 @@
  * What the pages of the lens Reports know: their addresses, the words of a status, the typed date or tag of the risk
  * register and the order of the threat evaluation (rest-api.adoc, Reports Requests).
  */
-import { PROTECTION_LEVELS } from '../api/types';
 import type {
-  ProtectionLevel,
+  LabelsAnswer,
   RiskRating,
   ThreatEvaluationModel,
   ThreatStatus,
+  ValueDescriptor,
 } from '../api/types';
+import { PROTECTION_DIMENSIONS } from '../api/types';
+import { labelsOf } from '../choices/choices';
 import type { StatusTone } from '../components/StatusLabel.svelte';
 import { checkReturn, formatAddress, isQueryValue } from '../routes';
 
@@ -150,17 +152,43 @@ export function intervalMonths(interval: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** The levels of a protection need, highest first: the order of `PROTECTION_LEVELS`, which rises, reversed. */
-const NEED_RANK = new Map<ProtectionLevel, number>(
-  PROTECTION_LEVELS.toReversed().map((level, index) => [level, index]),
-);
+/**
+ * @param dimension a dimension of a protection need (`confidentiality`)
+ * @returns the JSON Pointer, into the schema of the catalog `service`, of the field whose `enum` names its levels
+ */
+export function protectionLevelPointer(dimension: string): string {
+  return `/properties/protection-needs/properties/${dimension}`;
+}
+
+/**
+ * @param dimension a dimension of a protection need
+ * @returns the key of the served `directory` labels of its levels (`service.protection-needs.confidentiality`)
+ */
+export function protectionLevelLabels(dimension: string): string {
+  return `service.protection-needs.${dimension}`;
+}
+
+/**
+ * The words of a protection need that no single dimension holds (the need of a service, the highest of its dimensions):
+ * the served descriptors of the levels of every dimension, the first that names a level being its words.
+ *
+ * @param labels the served `directory` labels, or nothing while they are not read
+ * @returns the descriptors of the levels, dimension after dimension
+ */
+export function protectionNeedLabels(labels: LabelsAnswer | null | undefined): ValueDescriptor[] {
+  return PROTECTION_DIMENSIONS.flatMap((dimension) =>
+    labelsOf(labels, protectionLevelLabels(dimension)),
+  );
+}
 
 /**
  * @param level a protection need
- * @returns its place in a list that starts with the highest
+ * @param levels the levels of a protection need in rising order: the `enum` of the service schema
+ * @returns its place in a list that starts with the highest; a level the schema does not declare comes last
  */
-export function needRank(level: ProtectionLevel): number {
-  return NEED_RANK.get(level) ?? PROTECTION_LEVELS.length;
+export function needRank(level: string, levels: readonly string[]): number {
+  const index = levels.indexOf(level);
+  return index < 0 ? levels.length : levels.length - 1 - index;
 }
 
 /** The orders the threat evaluation offers. */

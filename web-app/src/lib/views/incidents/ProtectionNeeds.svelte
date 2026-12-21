@@ -4,7 +4,10 @@
   import { createFormServices } from '../../forms/services';
   import { parseCatalogRef } from '../../forms/lookup.svelte';
   import { entryName } from '../../catalogs/catalogs';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { currentLocale, t } from '../../i18n';
+  import { protectionLevelLabels } from '../../reports/reports';
 
   /**
    * The protection needs of an incident (UC-IR-1, AUN-IR-4): per dimension the highest need of the affected services and the
@@ -20,6 +23,8 @@
 
   const services = createFormServices();
   let entries = $state<CatalogEntry[]>([]);
+  /** The words of the levels of a protection need, as the directory serves them. */
+  const directoryLabels = servedLabels(() => (protection === null ? null : 'directory'));
 
   $effect(() => {
     if (protection === null) return;
@@ -64,7 +69,11 @@
         <div data-testid="protection-{dimension}">
           <dt>{$t(`catalogs.dimension.${dimension}`)}</dt>
           <dd>
-            {$t(`reports.need.${protection.needs[dimension]}`)}
+            {valueLabel(
+              protection.needs[dimension],
+              labelsOf(directoryLabels.current, protectionLevelLabels(dimension)),
+              $currentLocale,
+            )}
             {#if sole === null}
               <span class="needs__by">
                 {$t('incidents.protection.decided-by', {

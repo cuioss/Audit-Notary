@@ -239,7 +239,8 @@ describe('the sheet of a service', () => {
     const needs = screen.getByTestId('needs-table');
     const confidentiality = within(within(needs).getByTestId('needs-confidentiality'));
     expect(confidentiality.getByText('Confidentiality')).toBeInTheDocument();
-    expect(confidentiality.getByText('High')).toBeInTheDocument();
+    // The words of a level are the directory's served labels, read after the entry.
+    expect(await confidentiality.findByText('High')).toBeInTheDocument();
     expect(confidentiality.getByText('Very high')).toBeInTheDocument();
     expect(confidentiality.getByRole('link', { name: 'Customer database' })).toHaveAttribute(
       'href',
@@ -279,7 +280,8 @@ describe('the sheet of a service', () => {
     const kit = await openEntry('service', 'payment-api');
     const stored = () =>
       within(screen.getByTestId('needs-availability')).getAllByRole('cell')[0].textContent;
-    expect(stored()).toBe('High');
+    // The words of a level are the directory's served labels, read after the entry.
+    await waitFor(() => expect(stored()).toBe('High'));
     // The answer of the entry read after the save is held back: the table keeps the entry it was read from.
     const real = (globalThis as { fetch: typeof fetch }).fetch;
     let release: () => void = () => {};
@@ -315,7 +317,7 @@ describe('the sheet of a service', () => {
     expect(database.getByRole('link', { name: 'Customer database' })).toBeInTheDocument();
     expect(database.getByText('This service')).toBeInTheDocument();
     expect(database.getByText('Counts')).toBeInTheDocument();
-    expect(database.getByText('Very high')).toBeInTheDocument();
+    expect(await database.findByText('Very high')).toBeInTheDocument();
     const hosting = within(screen.getByTestId('depends-external:cloud-hosting'));
     expect(hosting.getByText('Customer database')).toBeInTheDocument();
     expect(hosting.getByText('No needs of its own, does not count')).toBeInTheDocument();
@@ -831,7 +833,9 @@ describe('the German texts', () => {
     expect(screen.getByRole('heading', { name: 'Wirksamer Schutzbedarf' })).toBeInTheDocument();
     expect(screen.getByTestId('save-entry')).toHaveTextContent('Speichern');
     expect(screen.getByTestId('needs-confidentiality')).toHaveTextContent('Vertraulichkeit');
-    expect(screen.getByTestId('needs-confidentiality')).toHaveTextContent('Sehr hoch');
+    await waitFor(() =>
+      expect(screen.getByTestId('needs-confidentiality')).toHaveTextContent('Sehr hoch'),
+    );
   });
 
   it('names the services on a cycle as a list of German', async () => {

@@ -6,12 +6,15 @@
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { ThreatEvaluation } from '../../api/types';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
   import { newAddress } from '../../threats/model';
   import {
     intervalMonths,
     linkTarget,
+    protectionNeedLabels,
     sortModels,
     statusTone,
     THREAT_SORTS,
@@ -57,6 +60,10 @@
     evaluation.models.reduce((sum, model) => sum + model.threats.untreated, 0),
   );
   let services = $derived(evaluation.models.length + evaluation.withoutModel.length > 0);
+  /** The words of a protection need and of the lifecycle of a service, as the directory serves them. */
+  const directoryLabels = servedLabels('directory');
+  let needLabels = $derived(protectionNeedLabels(directoryLabels.current));
+  let lifecycleLabels = $derived(labelsOf(directoryLabels.current, 'service.lifecycle'));
 </script>
 
 <div class={['evaluation', offerNew && 'in-column']} data-testid={testId}>
@@ -125,7 +132,7 @@
               </span>
             </th>
             <td data-label={$t('reports.threat.col.need')}>
-              {$t(`reports.need.${model.protectionNeed}`)}
+              {valueLabel(model.protectionNeed, needLabels, $currentLocale)}
             </td>
             <td data-label={$t('reports.threat.col.last')}>
               <span class="cell">
@@ -211,10 +218,13 @@
               </th>
               <td data-label={$t('reports.threat.without.col.owner')}>{entry.owner.name}</td>
               <td data-label={$t('reports.threat.without.col.need')}>
-                {$t(`reports.need.${entry.protectionNeed}`)}
+                {valueLabel(entry.protectionNeed, needLabels, $currentLocale)}
               </td>
               <td data-label={$t('reports.threat.without.col.state')}>
-                <StatusLabel tone="neutral" label={$t(`reports.lifecycle.${entry.lifecycle}`)} />
+                <StatusLabel
+                  tone="neutral"
+                  label={valueLabel(entry.lifecycle, lifecycleLabels, $currentLocale)}
+                />
               </td>
               {#if offerNew}
                 <td data-label={$t('reports.threat.without.col.act')}>

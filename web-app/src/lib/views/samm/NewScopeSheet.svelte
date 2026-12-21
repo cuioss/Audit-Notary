@@ -13,11 +13,13 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
   import type { SammModel, SammModelList, SammTarget } from '../../api/types';
+  import { descriptorOptions, labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import CatalogPicker from '../../forms/CatalogPicker.svelte';
   import { errorKey } from '../../forms/fieldErrors';
   import { createFormServices, provideFormServices } from '../../forms/services';
-  import { t } from '../../i18n';
+  import { currentLocale, t } from '../../i18n';
   import { parseAddress } from '../../routes';
   import { loadModel, modelGeneration } from '../../samm/store';
   import { targetErrorsOf } from '../../samm/targets';
@@ -44,7 +46,17 @@
 
   let { models, canCreate, onnavigate, oncreated }: Props = $props();
 
+  /**
+   * Who a scope assesses: `team` and `service` are a reference into the catalog of the same id, `organisation` is the
+   * literal subject. The kinds offered, their order and their words are the served labels of the SAMM module.
+   */
   type SubjectKind = 'team' | 'service' | 'organisation';
+
+  /** The key of the served labels of the subject of a scope. */
+  const SUBJECT_LABELS = 'scope.subject';
+  const sammLabels = servedLabels('samm');
+  let subjectLabels = $derived(labelsOf(sammLabels.current, SUBJECT_LABELS));
+  let subjectChoices = $derived(descriptorOptions(subjectLabels, $currentLocale));
 
   // The pickers of one sheet share what they read.
   provideFormServices(createFormServices());
@@ -239,34 +251,42 @@
       />
 
       <div class="subject">
-        <ChoiceGroup
-          legend={$t('samm.new.scope.subject')}
-          choices={[
-            { value: 'team', label: $t('samm.subject.team') },
-            { value: 'service', label: $t('samm.subject.service') },
-            { value: 'organisation', label: $t('samm.subject.organisation') },
-          ]}
-          value={kind}
-          onchange={(next) => {
-            kind = next as SubjectKind;
-            reference = undefined;
-          }}
-          testId="new-scope-kind"
-        />
-        {#if kind !== 'organisation'}
-          {#key kind}
-            <CatalogPicker
-              label={$t(`samm.subject.${kind}`)}
-              catalog={kind}
-              value={reference}
-              mark={$t('form.required')}
-              error={errorOf('subject')}
-              onchange={(next) => (reference = next)}
-              testId="new-scope-subject"
-            />
-          {/key}
-        {:else if errorOf('subject')}
-          <p class="error">{errorOf('subject')}</p>
+        {#if sammLabels.failed}
+          <!-- Without the served kinds there is nothing to offer, and none is written out here: the read is made again. -->
+          <Notice tone="danger" title={$t('samm.new.scope.subject-failed')} live>
+            {#snippet actions()}
+              <Button onclick={() => sammLabels.retry()} data-testid="new-scope-kind-retry">
+                {$t('common.retry')}
+              </Button>
+            {/snippet}
+          </Notice>
+        {:else}
+          <ChoiceGroup
+            legend={$t('samm.new.scope.subject')}
+            choices={subjectChoices}
+            value={kind}
+            onchange={(next) => {
+              if (!subjectChoices.some((choice) => choice.value === next)) return;
+              kind = next as SubjectKind;
+              reference = undefined;
+            }}
+            testId="new-scope-kind"
+          />
+          {#if kind !== 'organisation'}
+            {#key kind}
+              <CatalogPicker
+                label={valueLabel(kind, subjectLabels, $currentLocale)}
+                catalog={kind}
+                value={reference}
+                mark={$t('form.required')}
+                error={errorOf('subject')}
+                onchange={(next) => (reference = next)}
+                testId="new-scope-subject"
+              />
+            {/key}
+          {:else if errorOf('subject')}
+            <p class="error">{errorOf('subject')}</p>
+          {/if}
         {/if}
       </div>
 

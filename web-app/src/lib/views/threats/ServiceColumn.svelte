@@ -6,9 +6,16 @@
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { ThreatModelService } from '../../api/types';
+  import { valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
-  import { intervalMonths, linkTarget, statusTone } from '../../reports/reports';
+  import {
+    intervalMonths,
+    linkTarget,
+    protectionNeedLabels,
+    statusTone,
+  } from '../../reports/reports';
   import { modelAddress, newAddress, serviceAddress } from '../../threats/model';
 
   /**
@@ -28,6 +35,8 @@
   let { service, selected, canCreate = false }: Props = $props();
 
   let months = $derived(service ? intervalMonths(service.service.reviewInterval) : null);
+  /** The words of a protection need, as the directory serves them. */
+  const directoryLabels = servedLabels('directory');
 </script>
 
 {#if service === null}
@@ -41,7 +50,13 @@
   >
     {#snippet meta()}
       <span class="meta-line">
-        {$t('threats.review.need', { need: $t(`reports.need.${service.service.protectionNeed}`) })}
+        {$t('threats.review.need', {
+          need: valueLabel(
+            service.service.protectionNeed,
+            protectionNeedLabels(directoryLabels.current),
+            $currentLocale,
+          ),
+        })}
       </span>
       {#if months !== null}
         <span class="meta-line">{$t('reports.threat.interval', { months })}</span>

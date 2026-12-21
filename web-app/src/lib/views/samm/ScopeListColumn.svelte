@@ -5,6 +5,8 @@
   import ScoreMeter from '../../components/ScoreMeter.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { SammScopeList } from '../../api/types';
+  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { currentLocale, t } from '../../i18n';
   import { formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
@@ -23,6 +25,10 @@
   }
 
   let { scopes, selected, canCreate = false }: Props = $props();
+
+  /** The words of the kind of a scope's subject (team, service, organisation), as the SAMM module serves them. */
+  const sammLabels = servedLabels('samm');
+  let subjectLabels = $derived(labelsOf(sammLabels.current, 'scope.subject'));
 </script>
 
 <ColumnHead kind="samm" kindLabel={$t('lens.samm')} title={$t('samm.scopes.title')} href="/samm" />
@@ -34,7 +40,7 @@
       <li>
         <RowLink href="/samm/{entry.id}" selected={entry.id === selected} testId="scope-{entry.id}">
           <span class="row__title">{entry.title}</span>
-          <span class="row__meta">{$t(`samm.subject.${entry.subject.kind}`)}</span>
+          <span class="row__meta">{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span>
           {#if entry.latest}
             <ScoreMeter
               value={entry.latest.overall}

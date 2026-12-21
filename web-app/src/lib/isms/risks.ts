@@ -14,12 +14,22 @@ import type {
   RiskTreatment,
   WorkflowState,
 } from '../api/types';
-import { RISK_RATINGS, RISK_TREATMENTS, WORKFLOW_STATES } from '../api/types';
+import { isOffered } from '../choices/choices';
+import type { SelectOption } from '../components/Select.svelte';
 import { formatAddress, routesUnder } from '../routes';
 import { ISMS_CATEGORY, REGISTER_REPOSITORY } from './model';
 
 /** The document type of a risk, the only one of `isms-register`. */
 export const RISK_KIND = 'risk';
+
+/**
+ * The JSON Pointers, into the schema of a risk, of the fields whose values are an `enum`, and the keys of their served
+ * labels (`GET /api/v1/labels/isms`, `<document type>.<path>`).
+ */
+export const RISK_RATING_POINTER = '/properties/rating';
+export const RISK_TREATMENT_POINTER = '/properties/treatment';
+export const RISK_RATING_LABELS = 'risk.rating';
+export const RISK_TREATMENT_LABELS = 'risk.treatment';
 
 /** The transition that submits a risk for review. */
 export const RISK_SUBMIT = 'isms.submit';
@@ -135,28 +145,34 @@ export interface RiskFilter {
 /** The filter that lets every entry pass. */
 export const NO_FILTER: RiskFilter = { rating: '', treatment: '', state: '' };
 
+/** The options a filter offers: the served options, or their values. */
+type Offered = readonly (SelectOption | string)[];
+
 /**
  * @param value a value of the rating select
- * @returns it when it is a rating, else the empty choice
+ * @param offered the ratings it offered: the `enum` of the risk schema
+ * @returns it when it is one of them, else the empty choice
  */
-export function ratingChoice(value: string): RiskFilter['rating'] {
-  return (RISK_RATINGS as readonly string[]).includes(value) ? (value as RiskRating) : '';
+export function ratingChoice(value: string, offered: Offered): RiskFilter['rating'] {
+  return isOffered(value, offered) ? (value as RiskRating) : '';
 }
 
 /**
  * @param value a value of the treatment select
- * @returns it when it is a treatment, else the empty choice
+ * @param offered the treatments it offered: the `enum` of the risk schema
+ * @returns it when it is one of them, else the empty choice
  */
-export function treatmentChoice(value: string): RiskFilter['treatment'] {
-  return (RISK_TREATMENTS as readonly string[]).includes(value) ? (value as RiskTreatment) : '';
+export function treatmentChoice(value: string, offered: Offered): RiskFilter['treatment'] {
+  return isOffered(value, offered) ? (value as RiskTreatment) : '';
 }
 
 /**
  * @param value a value of the state select
- * @returns it when it is a state, else the empty choice
+ * @param offered the states it offered: the workflow states the server serves for the document type `risk`
+ * @returns it when it is one of them, else the empty choice
  */
-export function stateChoice(value: string): RiskFilter['state'] {
-  return (WORKFLOW_STATES as readonly string[]).includes(value) ? (value as WorkflowState) : '';
+export function stateChoice(value: string, offered: Offered): RiskFilter['state'] {
+  return isOffered(value, offered) ? (value as WorkflowState) : '';
 }
 
 /**

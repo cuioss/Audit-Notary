@@ -17,6 +17,7 @@ import type {
   Activated,
   CategoryList,
   CategorySchema,
+  CategoryStates,
   Compatibility,
   ConfigurationDiff,
   ConfigurationHistory,
@@ -43,6 +44,7 @@ import type {
   DueList,
   ImportDocument,
   ImportResult,
+  LabelsAnswer,
   LoginProvider,
   LogoutAnswer,
   OwnEntryChange,
@@ -413,6 +415,30 @@ export class ApiClient {
    */
   getCategorySchema(category: string): Promise<CategorySchema> {
     return this.request<CategorySchema>('GET', `/api/v1/categories/${seg(category)}/schema`);
+  }
+
+  /**
+   * The workflow states of every document type of a category, in the order of its workflow, each with its display
+   * descriptor: what a state filter offers (AUN-WEB-4). PROVISIONAL.
+   *
+   * @param category the category id
+   * @returns the states per document type
+   * @throws ApiError `NOT_FOUND` for an unknown category, `FORBIDDEN`
+   */
+  getCategoryStates(category: string): Promise<CategoryStates> {
+    return this.request<CategoryStates>('GET', `/api/v1/categories/${seg(category)}/states`);
+  }
+
+  /**
+   * The display descriptors of the values of every `enum` a module or the directory keeps, per field in the declared
+   * order (AUN-WEB-4). PROVISIONAL.
+   *
+   * @param element a module (`samm`, `threat-models`, `incident-reports`, `isms`) or `directory`
+   * @returns the labels per `<document type>.<path of the field>`
+   * @throws ApiError `NOT_FOUND` for an unknown element, `FORBIDDEN`
+   */
+  getLabels(element: string): Promise<LabelsAnswer> {
+    return this.request<LabelsAnswer>('GET', `/api/v1/labels/${seg(element)}`);
   }
 
   /**

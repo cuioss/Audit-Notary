@@ -10,7 +10,9 @@
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TextField from '../../components/TextField.svelte';
-  import { WORKFLOW_STATES, type Category, type DocumentSummary } from '../../api/types';
+  import type { Category, DocumentSummary, ValueDescriptor } from '../../api/types';
+  import { descriptorOptions, statesOf } from '../../choices/choices';
+  import { servedStates } from '../../choices/served.svelte';
   import { actionsOn, categoryName, kindName } from '../../documents/categories';
   import { formatDate } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
@@ -40,7 +42,20 @@
 
   let { category, documents, truncated = false, selected, object = false }: Props = $props();
 
-  const STATES = WORKFLOW_STATES;
+  /**
+   * The states the filter offers: the workflow states the server serves for the document types of the category, in the
+   * order of their workflow; a state two types share is offered once.
+   */
+  const states = servedStates(() => category.id);
+  let stateOptions = $derived.by(() => {
+    const seen = new Map<string, ValueDescriptor>();
+    for (const kind of category.kinds) {
+      for (const state of statesOf(states.current, kind.id)) {
+        if (!seen.has(state.id)) seen.set(state.id, state);
+      }
+    }
+    return descriptorOptions([...seen.values()], $currentLocale);
+  });
 
   /** On a phone the documents come first: the filters stand folded, one tap away. */
   const NARROW = '(max-width: 599px)';
@@ -147,7 +162,7 @@
           label={$t('documents.list.filter.state')}
           placeholder={$t('documents.list.filter.all')}
           bind:value={stateFilter}
-          options={STATES.map((value) => ({ value, label: $t(`workflow.${value}`) }))}
+          options={stateOptions}
           onchange={filterChanged}
           testId="filter-state"
         />

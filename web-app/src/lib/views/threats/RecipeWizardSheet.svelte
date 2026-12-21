@@ -16,6 +16,7 @@
     OtmThreat,
     ThreatModelService,
   } from '../../api/types';
+  import { servedLabels } from '../../choices/served.svelte';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import AsciiDocView from '../../forms/AsciiDocView.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
@@ -119,6 +120,8 @@
   });
 
   let model = $derived(schema ? modelSchemaOf(schema) : null);
+  /** The served words of the values the model keeps (the statuses and the kinds of a threat, of a countermeasure). */
+  const threatLabels = servedLabels(THREAT_CATEGORY);
   let dataSchema = $derived(schema ? pickProperties(schema, ['owner', 'last-review']) : null);
   let step = $derived(wizard.steps[wizard.current]);
   let fills = $derived(step?.fills ?? '');
@@ -380,6 +383,8 @@
             {threats}
             {mitigations}
             errors={rowErrors(wizard.modelErrors, '/threats')}
+            modelSchema={model}
+            labels={threatLabels.current}
             onchange={(nextThreats, nextMitigations) =>
               wizard.setThreats(nextThreats, nextMitigations)}
             testId="wizard-threats"
@@ -389,6 +394,8 @@
             {mitigations}
             {threats}
             errors={rowErrors(wizard.modelErrors, '/mitigations')}
+            modelSchema={model}
+            labels={threatLabels.current}
             onchange={(next) => wizard.setValue(fills, next as unknown as JsonValue)}
             testId="wizard-mitigations"
           />

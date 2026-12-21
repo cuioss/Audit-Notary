@@ -9,8 +9,14 @@
   import TextArea from '../../components/TextArea.svelte';
   import TextField from '../../components/TextField.svelte';
   import { uniqueId } from '../../components/uniqueId';
-  import type { MitigationStatus, OtmMitigation, OtmThreat } from '../../api/types';
-  import { MITIGATION_STATUSES } from '../../api/types';
+  import type {
+    JsonSchema,
+    LabelsAnswer,
+    MitigationStatus,
+    OtmMitigation,
+    OtmThreat,
+  } from '../../api/types';
+  import { enumOptions, enumValues, labelsOf, valueLabel } from '../../choices/choices';
   import DataTable from '../../forms/DataTable.svelte';
   import { errorKey } from '../../forms/fieldErrors';
   import { jsonEqual } from '../../forms/schema';
@@ -24,6 +30,8 @@
     MAX_MITIGATIONS,
     MAX_NAME,
     mergeEdit,
+    MITIGATION_STATUS_LABELS,
+    MITIGATION_STATUS_POINTER,
     nextId,
     parseIssues,
     percentOf,
@@ -51,6 +59,10 @@
     errors?: RowErrors;
     /** Called with the whole list after a countermeasure was added, changed, moved or removed. */
     onchange?: (mitigations: OtmMitigation[]) => void;
+    /** The schema of the file of the model: its `enum` is the statuses a countermeasure may have, in declared order. */
+    modelSchema: JsonSchema | null;
+    /** The served labels of the threat models, or nothing while they are not read: a value is then its plain id. */
+    labels: LabelsAnswer | null;
     /** A test id prefix. */
     testId?: string;
   }
@@ -61,8 +73,15 @@
     readonly = false,
     errors = {},
     onchange,
+    modelSchema,
+    labels,
     testId = 'mitigations',
   }: Props = $props();
+
+  let statusLabels = $derived(labelsOf(labels, MITIGATION_STATUS_LABELS));
+  let statusOptions = $derived(
+    enumOptions(enumValues(modelSchema, MITIGATION_STATUS_POINTER), statusLabels, $currentLocale),
+  );
 
   let table: DataTable | undefined = $state();
   let editing = $state<{ index: number | null } | undefined>();
@@ -414,10 +433,10 @@
           {#if entry.attributes.status}
             <StatusLabel
               tone={entry.attributes.status === 'implemented' ? 'success' : 'neutral'}
-              label={$t(`threats.mitigation.status.${entry.attributes.status}`)}
+              label={valueLabel(entry.attributes.status, statusLabels, $currentLocale)}
             />
           {:else}
-            <span class="meta">{$t('threats.mitigation.status.none')}</span>
+            <span class="meta">{$t('threats.mitigation.col.status.none')}</span>
           {/if}
           <span class="measure">
             <span class="meta">{$t('threats.mitigation.reduction')}</span>
@@ -491,12 +510,9 @@
     />
     <Select
       label={$t('threats.mitigation.col.status')}
-      options={MITIGATION_STATUSES.map((value) => ({
-        value,
-        label: $t(`threats.mitigation.status.${value}`),
-      }))}
+      options={statusOptions}
       bind:value={statusText}
-      placeholder={$t('threats.mitigation.status.none')}
+      placeholder={$t('threats.mitigation.col.status.none')}
       testId="{testId}-field-status"
     />
     <TextField
