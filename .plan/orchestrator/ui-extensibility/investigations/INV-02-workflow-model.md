@@ -2,7 +2,9 @@
 
 Read `INV-00-ground-rules.md` in this directory first; it binds this task.
 
-Result file: `/Users/oliver/git/Audit-Notary/.plan/temp/ui-extensibility-research/RESULT-INV-02.md`
+Result: superseded on 2026-12-21 by the owner's decision (one workflow core extracted from pm-workflow, three clients).
+The result set is `results/workflow/` (README, current state, requirements, specification, module structure, the three
+clients).
 
 ## Background
 
