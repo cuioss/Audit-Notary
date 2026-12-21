@@ -2790,3 +2790,35 @@ Settled 2026-12-15: the operator's chore pull request #174 (merge commit `b56308
   - [decided: handle-open 2026-12-14 at 70, 85% > 70 — C10 is placed in **PLAN-21** deliverable 7 (PLAN-14 shipped, so no mailbox; see Decisions, "Proposal C10 ... placed in PLAN-21")]
   - [update 2026-12-21: PLAN-21 landed (#190, `e4e25e6f`, landings/PLAN-21.md): C1 to C10 are all written into the pages as design (contract table, owner, severities, version of a category definition, schema publication and the CI recipe, the per-table Add row wording, the limit of the presence check, forced colours). Two gaps went to Open Defects (the place of the catalog declarations, the carrier of the warnings and the owner in the register); what stays the operator's is whether the proposals are "recommended or required" and the one-line fixes of the landing record]
   - [decided: analyze 2026-12-21 — the trigger "armed until PLAN-21 lands" has fired and every proposal is placed; retired on that positive account, the two remaining gaps have their own Open Defects]
+
+## PLAN-13 and PLAN-04 leftovers folded into PLAN-07 (settled Watches, relocated 2026-12-21 from epic.md § Watches)
+
+- **The mock answers no `GET /api/v1/directory/me` for `local` and `no-rights`** (from PLAN-13's landing, L2-4, lesson
+  `2026-12-11-09-006`): those users reach the profile only as "Something went wrong. Try again.", and a real server
+  that also answers 404 for a local account would leave them in a retry loop. Owner decision: add the route to
+  `local.json` and `no-rights.json`, or state in the specification what those users see; then a small plan.
+  Re-read 2026-12-11 (`handle-open`): a search of `web-mock/src/main/resources/scenarios/` finds a top-level
+  `GET /api/v1/directory/me` in eight scenarios and none in `degraded`, `local`, `login-trouble`, `no-rights` and
+  `release`, so the gap is five scenarios, not two (`login-trouble` has no signed-in profile to open). (landings/PLAN-13.md)
+  **Decided 2026-12-11 (operator, proposal 1 of `handle-open`; `## Decisions` entry of that date):** add the route to the
+  mock scenarios that have a signed-in user (`local`, `no-rights`, probably `release` and `degraded`; `login-trouble`
+  stays out) with the scenario-coverage test lesson `2026-12-11-09-006` asks for, as one small plan. The specification row
+  for what a real server answers for a local account is NOT part of it. **Routed (operator, 2026-12-11): no plan of its
+  own — folded into PLAN-07** (deliverable 1 for the fixtures, deliverable 4 for the scenario-list test; surface lines
+  for `local`, `no-rights`, `release` and `degraded` added).
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — already folded into PLAN-07 (`directory/me` four times in the spec); open until PLAN-07 lands]
+  **Settled 2026-12-21:** PLAN-07 shipped (#195) the route in every scenario with a signed-in user and the scenario-list
+  test (`ProfilesTest.java:95`, `:129-131`, derived from the scenario folder; whether it fails at the plan's base for
+  `local` was not run). (landings/PLAN-07.md)
+  - [decided: analyze 2026-12-21 — PLAN-07 landed (#195) with the route and its test; closed on the landing record]
+- **`personName` falls back to the pseudonym** (from PLAN-04's landing, L3-4, `services.ts:181`): a conforming server
+  never sends a bound or unbound row without a name, so it is not reachable today, but AUN-DP-5 fails open there. Fold
+  into the next plan that touches `services.ts` only on the operator's word. **Folded 2026-12-11 (operator: attach to a
+  plan working in the area):** into PLAN-07 deliverable 3 (it edits `PersonPicker.svelte`; `forms/services.ts` and
+  `pickers.test.ts` are on its surface); re-read at `services.ts:180-182`, still `person.name ?? person.pseudonym`.
+  (landings/PLAN-04.md)
+  - [decided: handle-open 2026-12-14 at 70, 85% > 70 — already folded into PLAN-07 (spec carries `personName`); `services.ts:181-182` unchanged; open until PLAN-07 lands]
+  **Settled 2026-12-21:** PLAN-07 shipped (#195) `personName` falling back to the catalogue key `form.mark.former`, with
+  `services.test.ts` (en and de) and `pickers.test.ts:736` (the latter on an artificial `bound` person with a null name).
+  (landings/PLAN-07.md)
+  - [decided: analyze 2026-12-21 — PLAN-07 landed (#195) with the fallback and its tests; closed on the landing record]
