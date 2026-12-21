@@ -184,9 +184,6 @@ name, the pinned model version
 |`administer-configuration`
 |===
 
-The two writers of the configuration area (<<AUN-CONF-5>>) are held to the same contract: a configuration
-administrator's signed commit is validated like a save of the application.
-
 *Schema and policy.* The schema says what may appear: the keys, their types and their values. A named policy check, with
 a code of its own, says what must appear. The two are kept apart, and a rule of the second kind is never written into
 the schema. § _audit-notary.yaml_ states the first: "The schema requires no key but `application-version`". § _Validation_

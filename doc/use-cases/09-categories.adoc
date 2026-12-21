@@ -77,7 +77,7 @@ categories/                       in the configuration area, beside
                                   which others (requires), so that they are
                                   switched together; optional, its owner
                                   (owner: team:<id> or role:<id>)
-    kinds.yaml                   the library's kinds configuration: per
+    kinds.yaml                    the library's kinds configuration: per
                                   document type its id, repository alias
                                   (one of repositories), collection,
                                   optional numbering, its files below, and
@@ -95,9 +95,7 @@ categories/                       in the configuration area, beside
                                   both languages hold the same keys
 ----
 
-An unknown key is refused in `category.yaml`, `kinds.yaml`, the recipes and the catalog declarations, as in
-`audit-notary.yaml`; `schema.json` and `workflow.yaml` follow their meta-schemas. Where each file's schema lives, where
-it is validated and who owns it is the contract of
+The unknown-key policy of each file, where its schema lives, where it is validated and who owns it are the contract of
 xref:../specification/configuration.adoc#_configuration_contracts[Configuration, The Configuration Files as
 Contracts].
 
