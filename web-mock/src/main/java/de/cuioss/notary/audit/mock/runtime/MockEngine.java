@@ -97,6 +97,7 @@ public final class MockEngine implements AutoCloseable {
     private static final String POST = "POST";
     private static final String OUTCOME = "outcome";
     private static final String ENTRIES = "entries";
+    private static final String PERSONS = "persons";
     private static final String STATUS_ROUTE = GET + " " + API + "status";
     private static final String LOGIN_ROUTE = GET + " " + LOGIN_PATH;
     private static final String CALLBACK_ROUTE = GET + " " + CALLBACK_PATH;
@@ -419,7 +420,7 @@ public final class MockEngine implements AutoCloseable {
         }
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
         List<JsonNode> hits = new ArrayList<>();
-        for (var person : data.path("persons")) {
+        for (var person : data.path(PERSONS)) {
             String name = person.path("name").asText();
             boolean textMatches = text == null || folded(name).contains(text)
                     || folded(initials(name)).startsWith(text);
@@ -431,7 +432,7 @@ public final class MockEngine implements AutoCloseable {
         hits.sort(Comparator.comparing((JsonNode person) -> folded(person.path("name").asText()))
                 .thenComparing(person -> person.path("name").asText()));
         ObjectNode body = object();
-        var persons = body.putArray("persons");
+        var persons = body.putArray(PERSONS);
         hits.stream().limit(PERSONS_LIMIT).forEach(persons::add);
         body.put("truncated", hits.size() > PERSONS_LIMIT);
         return json(200, body);
@@ -446,10 +447,10 @@ public final class MockEngine implements AutoCloseable {
         for (var catalog : catalogs) {
             boolean forPersons = false;
             for (var target : catalog.path("appliesTo")) {
-                forPersons |= "persons".equals(target.asText());
+                forPersons |= PERSONS.equals(target.asText());
             }
             if (forPersons) {
-                for (var entry : catalog.path("entries")) {
+                for (var entry : catalog.path(ENTRIES)) {
                     tags.add(catalog.path("id").asText() + ":" + entry.path("id").asText());
                 }
             }

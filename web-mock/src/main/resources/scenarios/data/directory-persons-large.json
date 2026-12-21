@@ -17,10 +17,10 @@
     { "id": "skill", "appliesTo": ["persons"], "entries": [ { "id": "threat-modelling", "retired": false }, { "id": "secure-coding", "retired": false }, { "id": "incident-response", "retired": false }, { "id": "trainee", "retired": true } ] }
   ],
   "persons": [
-    { "pseudonym": "p-4c1a9e", "name": "Alex Example", "initials": "AE", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:security-champion" } ] },
-    { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "initials": "JW", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:developer" } ] },
-    { "pseudonym": "p-61c0d4", "name": "Lea Brandt", "initials": "LB", "state": "bound", "memberships": [ { "team": "team:identity", "role": "role:product-owner" } ] },
-    { "pseudonym": "p-7d52e8", "name": "Mira Haas", "initials": "MH", "state": "unbound", "memberships": [ { "team": "team:mobile", "role": "role:developer" } ] },
+    { "pseudonym": "p-4c1a9e", "name": "Alex Example", "initials": "AE", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:security-champion" } ], "tags": [ "company:gip", "skill:threat-modelling" ] },
+    { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "initials": "JW", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:developer" } ], "tags": [ "company:gip", "skill:secure-coding" ] },
+    { "pseudonym": "p-61c0d4", "name": "Lea Brandt", "initials": "LB", "state": "bound", "memberships": [ { "team": "team:identity", "role": "role:product-owner" } ], "tags": [ "company:gip", "skill:incident-response", "skill:trainee" ] },
+    { "pseudonym": "p-7d52e8", "name": "Mira Haas", "initials": "MH", "state": "unbound", "memberships": [ { "team": "team:mobile", "role": "role:developer" } ], "tags": [ "company:google" ] },
     { "pseudonym": "p-9e33a1", "name": "Sam Okafor", "initials": "SO", "state": "bound", "memberships": [ { "team": "team:payments", "role": "role:developer" } ] },
     { "pseudonym": "p-1b0001", "name": "Zoë Müller", "initials": "ZM", "state": "bound", "memberships": [ { "team": "team:checkout", "role": "role:developer" }, { "team": "team:security-office", "role": "role:security-champion" } ] },
     { "pseudonym": "p-1b0002", "name": "Zara Meyer", "initials": "ZM", "state": "unbound", "memberships": [ { "team": "team:android", "role": "role:product-owner" } ] },

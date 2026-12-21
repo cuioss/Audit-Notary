@@ -108,6 +108,14 @@
       "status": 200,
       "body_file": "directory-me-alex.json"
     },
+    "PUT /api/v1/directory/me": {
+      "status": 200,
+      "body": {
+        "outcome": "SAVED",
+        "pseudonym": "p-4c1a9e",
+        "confirmedAt": "2026-11-26"
+      }
+    },
     "GET /api/v1/catalogs": {
       "status": 200,
       "body_file": "catalogs-declared.json"

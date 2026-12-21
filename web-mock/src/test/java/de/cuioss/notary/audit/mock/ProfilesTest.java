@@ -588,8 +588,8 @@ class ProfilesTest {
         @DisplayName("logs out to /signed-out, and never records a password in the acts")
         void shouldLogOutAndKeepNoPassword() {
             try (var client = MockClient.start("local").loginLocal("alex", "local-password")) {
-                client.change("PUT", "/api/v1/directory/me", null);
-                var form = client.send("PUT", "/api/v1/directory/me", "j_password=secret&x=1", Map.of(
+                client.change("PUT", "/api/v1/no-such-route", null);
+                var form = client.send("PUT", "/api/v1/no-such-route", "j_password=secret&x=1", Map.of(
                         "X-CSRF-Token", client.csrfToken(), "Content-Type", FORM));
                 var acts = client.get("/mock/acts");
                 var logout = client.change("POST", "/api/v1/auth/logout", null);

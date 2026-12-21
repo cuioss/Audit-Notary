@@ -183,6 +183,30 @@
       "handler": "catalog-entry",
       "data_file": "catalog-external-party-type-entries.json"
     },
+    "GET /api/v1/catalogs/company": {
+      "status": 200,
+      "body_file": "catalogs-company.json"
+    },
+    "GET /api/v1/catalogs/company/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-company.json"
+    },
+    "GET /api/v1/catalogs/company/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-company-entries.json"
+    },
+    "GET /api/v1/catalogs/skill": {
+      "status": 200,
+      "body_file": "catalogs-skill.json"
+    },
+    "GET /api/v1/catalogs/skill/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-skill.json"
+    },
+    "GET /api/v1/catalogs/skill/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-skill-entries.json"
+    },
     "GET /api/v1/catalogs/team": {
       "status": 200,
       "body": {

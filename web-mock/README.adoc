@@ -905,13 +905,17 @@ as one-column tables, a `$ref`, plain data) and `form-validation` (kind `validat
 `release-manager`, `legacy-erp`, `old-sms-gateway` and `trainee` are `"retired": true`
 
 |`GET /api/v1/directory/persons`
-|`directory-persons.json`: five persons, each with `initials` and `tags`, `p-7d52e8` is `unbound`, `truncated: false`; the mock
-ignores `?q=` and `?team=`, the client filters (`catalog-admin` lists eight persons). In the state `large-directory` the
-handler `directory-persons` answers over `directory-persons-large.json` (138 persons over the hierarchy Platform >
-Payments > Checkout and Billing, Identity Platform > Accounts, Mobile Apps > iOS and Android, and the Security Office;
-"Zoë Müller" and "Zara Meyer" share the initials `ZM`, "José Álvarez" carries diacritics), so that `q` and `team` filter
-and the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with
-`parent` and the retired `legacy-billing`
+|`directory-persons.json`: five persons, each with `initials` and `tags`, `p-7d52e8` is `unbound`, `truncated: false`. `workshop`,
+`read-only` and `category-admin` answer it through the handler `directory-persons`, which applies `q`, `team` and the tag
+filters `tagAll`, `tagAny` and `tagNone` together before it answers, orders the persons by name and cuts the answer at
+100 persons, with `truncated` saying whether more matched. `catalog-admin` answers the fixed file
+`directory-persons-admin.json` (eight persons) whatever the query, so the client filters there, and `empty` answers an
+empty list. In the state `large-directory` the same handler answers over `directory-persons-large.json` (138 persons
+over the hierarchy Platform > Payments > Checkout and Billing, Identity Platform > Accounts, Mobile Apps > iOS and
+Android, and the Security Office; "Zoë Müller" and "Zara Meyer" share the initials `ZM`, "José Álvarez" carries
+diacritics; the rows of the four persons whose read holds tags carry the same `tags` as that read), so that the cap of 100 sets
+`truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with `parent` and the retired
+`legacy-billing`
 
 |`GET /api/v1/directory/persons/<pseudonym>`
 |`directory-person-<pseudonym>.json`: `p-4c1a9e`, `p-2b7f10`, `p-61c0d4`, `p-9e33a1` bound, `p-7d52e8` unbound,

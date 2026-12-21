@@ -996,6 +996,27 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
+        @DisplayName("keep the tags of every person of the large directory that has a read equal to the tags of its row")
+        void shouldKeepTheTagsOfTheLargeListAndTheReadsConsistent() throws Exception {
+            try (var client = start("workshop#large-directory");
+                    var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
+                List<String> compared = new ArrayList<>();
+                for (var row : MockClient.MAPPER.readTree(in).path("persons")) {
+                    String pseudonym = row.path("pseudonym").asText();
+                    var response = client.get(DIRECTORY + "persons/" + pseudonym);
+                    if (response.statusCode() == 200) {
+                        compared.add(pseudonym);
+                        // A person who holds no tag has none in the row and an empty list in the read.
+                        assertEquals(texts(json(response).path("tags")), texts(row.path("tags")), pseudonym);
+                    }
+                }
+                // The persons with a read of their own are the ones the large directory shares with the base list.
+                assertTrue(compared.containsAll(List.of("p-4c1a9e", "p-2b7f10", "p-61c0d4", "p-7d52e8")),
+                        compared.toString());
+            }
+        }
+
+        @Test
         @DisplayName("carry the tags of a person in the row and in the read: Alex Example with gip and threat modelling")
         void shouldCarryTheTagsOfAPerson() {
             try (var client = start("workshop")) {
@@ -1924,12 +1945,12 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("serves the nine schemas, the five of the organisation and the four the plan added, and lets Sam Firstuser write: the right is held")
+        @DisplayName("serves the eleven schemas, the five of the organisation, the four of the incident reports and the two tag catalogs, and lets Sam Firstuser write: the right is held")
         void shouldServeTheSchemasAndAnswerTheWrites() {
             try (var client = start("empty")) {
                 var catalogs = catalogsOf("empty");
-                assertEquals(List.of("external", "external-party-type", "incident-severity", "response-action", "role",
-                        "root-cause-category", "service", "system", "team"), catalogs);
+                assertEquals(List.of("company", "external", "external-party-type", "incident-severity", "response-action", "role",
+                        "root-cause-category", "service", "skill", "system", "team"), catalogs);
                 for (String catalog : catalogs) {
                     assertEquals(catalog, get(client, CATALOG + catalog + "/schema").path("catalog").asText());
                 }
