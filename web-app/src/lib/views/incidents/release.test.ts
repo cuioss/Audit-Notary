@@ -170,7 +170,9 @@ describe('the review', () => {
     expect(
       screen.getByText('You confirm your identity once more before the release.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('The release is signed in your name and tagged.')).toBeInTheDocument();
+    expect(
+      screen.getByText('The release is signed in your name and recorded as a version.'),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('release-deadlines')).toBeNull();
   });
 
@@ -448,7 +450,9 @@ describe('when the release cannot be taken', () => {
     await screen.findByTestId('release-record');
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Releasing needs the approve right.')).toBeInTheDocument();
-    expect(screen.queryByText('The release is signed in your name and tagged.')).toBeNull();
+    expect(
+      screen.queryByText('The release is signed in your name and recorded as a version.'),
+    ).toBeNull();
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toHaveLength(0);
   });
@@ -464,7 +468,9 @@ describe('when the release cannot be taken', () => {
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('This document is released already.')).toBeInTheDocument();
     expect(screen.getByText(/Nothing changed since v1/)).toBeInTheDocument();
-    expect(screen.queryByText('The release is signed in your name and tagged.')).toBeNull();
+    expect(
+      screen.queryByText('The release is signed in your name and recorded as a version.'),
+    ).toBeNull();
   });
 
   it('shows the clock of a released incident as stopped, never running', async () => {

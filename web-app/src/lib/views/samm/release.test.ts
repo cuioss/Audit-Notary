@@ -58,7 +58,9 @@ describe('SammReleaseView', () => {
     await prepare('release');
     render(SammReleaseView, { params: PARAMS });
     expect(await act()).toHaveTextContent(/^Release$/);
-    expect(screen.getByText('The assessment is frozen and tagged.')).toBeInTheDocument();
+    expect(
+      screen.getByText('The assessment is frozen and recorded as a version.'),
+    ).toBeInTheDocument();
     // The head is read from the element itself: a role query decides for every element of the record whether it is
     // hidden, and that costs seconds. The element is still checked for what a role query checked: that it is shown and
     // that its accessible name is the words.
@@ -187,7 +189,7 @@ describe('SammReleaseView', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Releasing needs the approve right.')).toBeInTheDocument();
     // The margin promises no freeze that cannot happen.
-    expect(screen.queryByText('The assessment is frozen and tagged.')).toBeNull();
+    expect(screen.queryByText('The assessment is frozen and recorded as a version.')).toBeNull();
     const release = vi.spyOn(apiClient, 'release');
     await fireEvent.click(button);
     expect(release).not.toHaveBeenCalled();
@@ -198,7 +200,7 @@ describe('SammReleaseView', () => {
     render(SammReleaseView, { params: PARAMS });
     await act();
     expect(screen.getByText('Only an assessment in review can be released.')).toBeInTheDocument();
-    expect(screen.queryByText('The assessment is frozen and tagged.')).toBeNull();
+    expect(screen.queryByText('The assessment is frozen and recorded as a version.')).toBeNull();
   });
 
   it('refuses an incomplete assessment', async () => {
@@ -269,7 +271,9 @@ describe('SammReleaseView', () => {
     );
     render(SammReleaseView, { params: PARAMS });
     await act();
-    expect(screen.getByText('Changes since assessments/payments-2026-q2/v1.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Changes since version assessments/payments-2026-q2/v1.'),
+    ).toBeInTheDocument();
     const record = screen.getByTestId('record-sm');
     expect(record.querySelectorAll('del')).toHaveLength(1);
     expect(within(record).getByText('Not answered')).toBeInTheDocument();

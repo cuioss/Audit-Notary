@@ -105,7 +105,7 @@ describe('the review', () => {
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('This document is released already.')).toBeInTheDocument();
     expect(
-      screen.queryByText('The release is signed in your name and tagged.'),
+      screen.queryByText('The release is signed in your name and recorded as a version.'),
     ).not.toBeInTheDocument();
   });
 

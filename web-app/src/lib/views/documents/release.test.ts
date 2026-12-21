@@ -75,7 +75,9 @@ describe('the review', () => {
     expect(screen.getByTestId('release-record').querySelectorAll('del')).toHaveLength(0);
     expect(screen.getByText('Every mandatory field is filled in')).toBeInTheDocument();
     expect(screen.getByText(/Submitted for review by Jordan Weber/)).toBeInTheDocument();
-    expect(screen.getByText('The release is signed in your name and tagged.')).toBeInTheDocument();
+    expect(
+      screen.getByText('The release is signed in your name and recorded as a version.'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('You confirm your identity once more before the release.'),
     ).toBeInTheDocument();
@@ -448,7 +450,9 @@ describe('when the release cannot be taken', () => {
     expect(screen.getByText('Releasing needs the approve right.')).toBeInTheDocument();
     // The margin states the facts of the review and promises no release that cannot be taken.
     expect(screen.getByText('Every mandatory field is filled in')).toBeInTheDocument();
-    expect(screen.queryByText('The release is signed in your name and tagged.')).toBeNull();
+    expect(
+      screen.queryByText('The release is signed in your name and recorded as a version.'),
+    ).toBeNull();
     expect(
       screen.queryByText('You confirm your identity once more before the release.'),
     ).toBeNull();

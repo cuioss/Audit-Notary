@@ -20,7 +20,7 @@ import ThreatEvaluationView from './ThreatEvaluationView.svelte';
 
 /**
  * The lens Reports against the `web-mock` profiles (AUN-TEST-1): the dashboard, the trend of every scope, the comparison of
- * two assessments, the threat evaluation and the risk register as of a day or a tag.
+ * two assessments, the threat evaluation and the risk register as of a day or a version.
  */
 
 /**
@@ -815,12 +815,12 @@ describe('RiskRegisterView', () => {
     expect(screen.getByTestId<HTMLInputElement>('risk-asof').value).toBe('2026-03-01');
   });
 
-  it('shows the register at a tag', async () => {
+  it('shows the register at a version', async () => {
     await useProfile('workshop');
     render(RiskRegisterView, { query: { 'as-of': 'audit-2026-03' }, onnavigate: navigate });
     await screen.findByTestId('risk-table');
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      'The released risks at the tag audit-2026-03, which marks Feb 27, 2026.',
+      'The released risks at the version audit-2026-03, which marks Feb 27, 2026.',
     );
     expect(screen.queryByTestId('risk-earlier-commit')).toBeNull();
   });
@@ -836,7 +836,7 @@ describe('RiskRegisterView', () => {
   it.each([
     ['2027-01-01', /This day has not come yet/],
     ['2026-13-45', /Use a day such as 2026-03-01/],
-    ['no-such-tag', /No tag of the register has this name\./],
+    ['no-such-tag', /No version of the register has this name\./],
   ])('keeps %s in the field and says beside it what the server refused', async (value, text) => {
     await useProfile('workshop');
     render(RiskRegisterView, { query: { 'as-of': value }, onnavigate: navigate });
@@ -874,13 +874,13 @@ describe('RiskRegisterView', () => {
     expect(within(tag).getByRole('option', { name: 'late-tag, Jun 18, 2026' })).toBeInTheDocument();
   });
 
-  it('says of a tag without a risk that the tag held none, not the end of a day', async () => {
+  it('says of a version without a risk that the version held none, not the end of a day', async () => {
     await useProfile('workshop');
     const register = await apiClient.getRiskRegister('audit-2026-03');
     vi.spyOn(apiClient, 'getRiskRegister').mockResolvedValue({ ...register, risks: [] });
     render(RiskRegisterView, { query: { 'as-of': 'audit-2026-03' }, onnavigate: navigate });
     expect(
-      await screen.findByText('The register held no released risk at the tag audit-2026-03.'),
+      await screen.findByText('The register held no released risk at the version audit-2026-03.'),
     ).toBeInTheDocument();
   });
 
@@ -898,9 +898,11 @@ describe('RiskRegisterView', () => {
   it('keeps the refusal beside the field only while the field holds the refused value', async () => {
     await useProfile('workshop');
     render(RiskRegisterView, { query: { 'as-of': 'no-such-tag' }, onnavigate: navigate });
-    expect(await screen.findByText(/No tag of the register has this name\./)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No version of the register has this name\./),
+    ).toBeInTheDocument();
     await fireEvent.input(screen.getByTestId('risk-asof'), { target: { value: 'audit-2026-03' } });
-    expect(screen.queryByText(/No tag of the register has this name\./)).toBeNull();
+    expect(screen.queryByText(/No version of the register has this name\./)).toBeNull();
     // The notice belongs to the address and stays.
     expect(screen.getByTestId('risk-refused')).toBeInTheDocument();
   });

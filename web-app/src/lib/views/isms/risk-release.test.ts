@@ -89,7 +89,9 @@ describe('the review', () => {
     expect(screen.getByText('Nothing changed since v3.')).toBeInTheDocument();
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('This document is released already.')).toBeInTheDocument();
-    expect(screen.queryByText('The release is signed in your name and tagged.')).toBeNull();
+    expect(
+      screen.queryByText('The release is signed in your name and recorded as a version.'),
+    ).toBeNull();
   });
 
   it('says why a person without the right approve cannot release', async () => {
