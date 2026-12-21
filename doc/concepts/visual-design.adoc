@@ -717,9 +717,9 @@ category come from its display descriptor in the configuration, not from the cat
 name, the tooltip its description, shown through the kit `Tooltip` together with the go-to keys and, while the rail is
 collapsed, the name; with the description it describes the link and no longer only repeats its name. The icon is a name
 of the closed icon set (`uiIcons.ts`); a name outside it is a warning of the validation of the configuration, and the
-rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its colours are the rail's own tokens. The rail groups
-carry their own names per language in the configuration; the fixed lenses and their group keep the texts of the
-catalogue.
+rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its
+colours are the rail's own tokens. The rail groups carry their own names per language in the configuration; the fixed
+lenses and their group keep the texts of the catalogue.
 
 == Keyboard
 
