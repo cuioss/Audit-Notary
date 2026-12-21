@@ -186,8 +186,14 @@
     entries.current.state === 'failed' ||
       (entries.current.state === 'found' && entries.current.value.failed),
   );
-  /** Whether the read entries hold none whose name contains the typed text. */
-  let nobody = $derived(typed !== '' && entries.current.state === 'found' && options.length === 0);
+  /**
+   * Whether the read entries hold none whose name contains the typed text. Said only of a complete read: when a catalog
+   * of the field could not be read, the entries read may not be all there are, and the note of the unavailable catalog
+   * stands in its place.
+   */
+  let nobody = $derived(
+    typed !== '' && entries.current.state === 'found' && !unavailable && options.length === 0,
+  );
 
   // That no entry matches is said politely once it becomes so, not again while the person types on.
   $effect(() => {

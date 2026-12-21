@@ -214,6 +214,9 @@
         filterRefused = true;
         readFailure = null;
       } else {
+        // A failure that refuses no tag says nothing of a refusal of an earlier request: the filter may have changed.
+        filterErrors = {};
+        filterRefused = false;
         readFailure = errorMessageKey(error);
       }
       return false;
@@ -407,10 +410,14 @@
 
   /**
    * @param row a row being entered
-   * @returns what is typed and picked in it, to tell whether it changed
+   * @returns what is typed and picked in it, to tell whether it changed; the tags are a set, so their order is left out
    */
   const rowText = (row: Row): string =>
-    JSON.stringify([row.name.trim(), $state.snapshot(row.memberships), $state.snapshot(row.tags)]);
+    JSON.stringify([
+      row.name.trim(),
+      $state.snapshot(row.memberships),
+      [...$state.snapshot(row.tags)].sort(),
+    ]);
 
   function addRow() {
     rows = [...rows, blank()];
