@@ -32,6 +32,8 @@ import {
   savePath,
 } from './helpers/isms.js';
 import { changes } from './helpers/incidents.js';
+import { chooseTag, removeTag } from './helpers/directory.js';
+import { listedRisks } from './helpers/isms-risks.js';
 import { acts, clearActs, useScenario } from './helpers/mock.js';
 import { patchRead } from './helpers/samm.js';
 
@@ -955,5 +957,55 @@ test.describe('the save of an ISMS document (UC-ISMS-1, UC-DOC-4)', () => {
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'draft');
     await page.getByTestId('save-everyone').click();
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'saved');
+  });
+});
+
+test.describe('tags on the ISMS documents and risks (AUN-WEB-12)', () => {
+  /** Opens the filters of a list unless they already stand open. */
+  async function openFilters(page, testId) {
+    const filters = page.getByTestId(testId);
+    if (!(await filters.evaluate((details) => details.open))) {
+      await filters.locator('summary').click();
+    }
+  }
+
+  test('the policies show their tags, and a filter by a tag keeps the tagged policy', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToIsms(page, documentsAddress('policy'));
+    await expect(page.getByTestId('document-list')).toBeVisible();
+    // The information security policy carries topic:supplier; the other two policies carry no tag.
+    await expect(page.getByTestId(`document-${POLICY.id}-tag-topic:supplier`)).toContainText(
+      'Suppliers',
+    );
+    await openFilters(page, 'document-filters');
+    await chooseTag(page, 'filter-tags-all', 'Suppliers');
+    await expect.poll(() => listedIds(page)).toEqual([POLICY.id]);
+    await expectNoSeriousViolations(page, 'isms documents filtered by a tag');
+    await removeTag(page, 'filter-tags-all', 'Suppliers');
+    await expect.poll(() => listedIds(page)).toHaveLength(3);
+  });
+
+  test('the risks show their tags, and a filter by a tag keeps the tagged risk', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
+    await expect(page.getByTestId('risk-list')).toBeVisible();
+    // R-004 carries topic:key-management; the other risks carry no tag.
+    await expect(page.getByTestId('risk-r-004-tag-topic:key-management')).toContainText(
+      'Key management',
+    );
+    await openFilters(page, 'risk-filters');
+    await chooseTag(page, 'filter-tags-all', 'Key management');
+    await expect.poll(() => listedRisks(page)).toEqual(['R-004']);
+    await expectNoSeriousViolations(page, 'risks filtered by a tag');
+    // "Tagged with none of" the same tag leaves every other risk.
+    await removeTag(page, 'filter-tags-all', 'Key management');
+    await chooseTag(page, 'filter-tags-none', 'Key management');
+    await expect.poll(() => listedRisks(page)).not.toContain('R-004');
   });
 });
