@@ -6068,8 +6068,12 @@ answers `200`, with the problems of the check, none for a draft that is in order
   follow its meta-schema, `detail.keyword`), `ID_PATTERN`, `ID_CLASH` (`detail.with`), `REPOSITORY_NOT_CONFIGURED`
   (`detail.repository`), `CATALOG_UNKNOWN` (`detail.catalog`), `REQUIRES_UNKNOWN`, `REQUIRES_CYCLE`, `MESSAGES_MISSING`
   (`detail.language`, `detail.key`), `TEMPLATE_SYNTAX`, `WORKFLOW_FORMAT` (`detail.keyword`), `FILE_MISSING` and `KIND_REMOVED`
-  (a document type that has documents is no longer in the files, UC-KND-4); `severity` `error` blocks an activation, `warning`
-  (`UNUSED_MESSAGE`) does not.
+  (a document type that has documents is no longer in the files, UC-KND-4), each of severity `error`; `UNUSED_MESSAGE`,
+  `ICON_UNKNOWN` (`detail.icon`, an icon name outside the closed icon set in `category.yaml` or
+  `kinds.yaml`) and `TEXT_NOT_TRANSLATED` (`detail.key`, a German text equal to the English one), each of severity
+  `warning`, as in <<_configuration_codes>>. `severity` `error` blocks an activation, `warning` does not. A category
+  without `MESSAGES_MISSING` has a text for every key in both languages; whether a translation is adequate the check
+  does not tell.
 
 * *A draft with problems is kept.* It is a draft; only the activation refuses it. A draft that holds a file whose `path` is not
   a path of the layout is refused: `422 VALIDATION` `/files/<n>/path` `PATTERN`; more than 200 files `/files` `MAX_ITEMS`; a
@@ -6684,54 +6688,93 @@ The codes of the form kit apply to the schema's keywords (`REQUIRED`, `TYPE`, `E
 cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; the text of each is the catalogue key
 `form.error.<code in lower case, with hyphens>` and `detail` holds what the text needs:
 
-[cols="2,3"]
+[cols="2,3,1"]
 |===
-|Code |Violation
+|Code |Violation |Severity
 
 |`DUPLICATE_ALIAS`
 |Two repositories with one alias (`detail.with`: the pointer of the first)
+|`error`
 
 |`RESERVED_ALIAS`
 |The alias `configuration`, or a `rights` row on it with another action than `administer-categories`
+|`error`
 
 |`PERIOD`
 |A retention or interval that is no usable ISO 8601 period: zero (`P0D`) or too large (the pattern of the schema admits only the shape)
+|`error`
 
 |`REFERENCE_NOT_FOUND`
 |A `rights` row or `directory.persons.repository` names an alias that is not in `repositories`
+|`error`
 
 |`PLACEHOLDER`
 |A `${` in a string value
+|`error`
 
 |`URI`
 |`mcp.canonical-uri` is no absolute HTTPS URI without a fragment
+|`error`
 
 |`SESSION_LIFETIME`
 |`web.session.idle-timeout` is longer than `web.session.max-lifetime` (`detail.with`)
+|`error`
 
 |`FILE_NOT_FOUND`
 |`web.information-text` names no file under `texts/`
+|`error`
 
 |`NOT_WITH_LOCAL_LOGIN`, `AMR_NOT_PWD`
 |With the login provider `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` is set, or `step-up.amr` is not
 `pwd`
+|`error`
 
 |`SERVICE_SETTING_MISSING`
 |`anchor.provider` `signed` without the service-level key references, or `rfc3161` without a trust (`detail.setting`)
+|`error`
 
 |`UNKNOWN_CATEGORY`, `DUPLICATE_CATEGORY`
 |A category id that exists nowhere, or listed twice
+|`error`
 
 |`UNKNOWN_KIND`
 |A document type in `exclude-kinds` that the category does not have
+|`error`
 
 |`KIND_REQUIRED`
 |A document type left out that an enabled one requires (`detail.kind`, `detail.requiredBy`): "refused, naming both"
 (UC-KND-5)
+|`error`
 
 |`REPOSITORY_NOT_CONFIGURED`
 |An enabled category with a document type whose repository alias is not in `repositories` (`detail.repository`)
+|`error`
+
+|`UNUSED_MESSAGE`
+|A message key of a category definition that nothing uses (`detail.key`)
+|`warning`
+
+|`ICON_UNKNOWN`
+|An icon name outside the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml` (`detail.icon`)
+|`warning`
+
+|`TEXT_NOT_TRANSLATED`
+|A German text equal to the English one, for a key that is not on the named list of texts that are the same in both
+languages (`detail.key`)
+|`warning`
+
+|`FUNCTION_EMPTY`
+|A business function of a pinned SAMM model version whose security practices are all switched off in `tailoring`
+(`detail.version`, `detail.function`)
+|`warning`
 |===
+
+A violation of severity `error` refuses the save or the apply; a violation of severity `warning` is shown in the
+administration views and refuses nothing (xref:configuration.adoc#_validation[AUN-CONF-1, Validation]).
+
+A configuration without `FILE_NOT_FOUND` names an information text that exists; whether the text meets GDPR Art. 13
+(link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU) 2016/679], as
+xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] cites it) the check does not tell.
 
 [#_content_requests]
 === The Administration Views of the Content Elements
@@ -8789,7 +8832,11 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   that are not released would fail the new schema and `acknowledgeFailing` is not `true` (UC-KND-4 proposes "activated after an
   explicit confirmation"; the open point 5 of UC-KND is decided that way); released documents never count. The order of the
   refusals is fixed: no right, not found, delivered, no draft or no change, the draft changed since the review
-  (`CHANGED_SINCE_REVIEW`), overtaken, id taken, invalid by now, failing documents, then the step-up, then the write.
+  (`CHANGED_SINCE_REVIEW`), overtaken, id taken, invalid by now, failing documents, then the step-up, then the write. The
+  confirmation records a dated exception with an end date chosen at the activation, 30 days after it by default (the
+  owner's answer of 2026-12-20); until the failing documents validate again it is a Due item for the category
+  administrators, and after the end date a `warning` (UC-KND-4). The member of the body that carries the end date and the
+  kind of the Due item are designed with the implementation, each a PROVISIONAL row before the screen that uses it.
 
 . *An activation is overtaken by a change of the category's files, not by every commit.* `base` of the draft is the commit of the
   active version it started from; `409 OVERTAKEN` names the new active version, the draft stays and is not merged. A change of
@@ -9195,10 +9242,10 @@ them. The owner may decide for tabs, or for a shorter form for the first save on
 wherever the column ends, so that a table never outgrows the form; a break after each slash (`<wbr>`) would read better and is not
 built. The first column, which names the row, breaks at its hyphens. The owner may want the breaks after the slashes.
 
-. *Every table has the same acts.* The add act of a table reads *Add row* (*Zeile hinzufügen*) whatever the table holds, and every
-table can move a row up or down. For a set (the rights of a group, the actions of a right) the order means nothing, and a label
-that names the thing (*Add a repository*) would say more. Decided provisionally: one label, and the moving stays; the owner may want a
-label per table and no moving for a set.
+. *Every table names its add act.* Decided by the owner on 2026-12-20: the add act of a table carries a label per table that names
+the thing it adds, for example *Add a repository*, not one label for every table. The change of the view is staged as a plan of its
+own; until it is built, the add act reads *Add row* (*Zeile hinzufügen*). Every table can move a row up or down, a set (the rights of
+a group, the actions of a right) included.
 
 . *The web app tolerates a server that is behind the register.* The application's own `GET /api/v1/status` has no `loginProvider` and
 no `stepUp` (the web app reads a status without them as `oidc` and, with it, as `mfa`, point 2 of the access points), its session has
@@ -9213,8 +9260,7 @@ For the owner, besides the questions of the earlier points: whether the sweep ta
 default end-to-end run, may drop the German-light pass (165);
 whether the rule that a mechanism is never a label covers a field label and the texts of a dialog (166); whether *Berechtigung* and
 *Überprüfung* are wanted (167); whether the configuration page should become tabs or a split page, beyond its folded sections (168); whether a web address in
-a cell should break after the slashes (169); whether a table should have an add label of its own and no moving for a set (170); and
-the implementation gap of the application's shell requests (171).
+a cell should break after the slashes (169); and the implementation gap of the application's shell requests (171).
 
 [#_decided_tailoring]
 *Decided provisionally* with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring],

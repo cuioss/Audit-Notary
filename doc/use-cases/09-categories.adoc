@@ -75,7 +75,8 @@ categories/                       in the configuration area, beside
     category.yaml                 the category: its display descriptor
                                   (display), and which document types need
                                   which others (requires), so that they are
-                                  switched together
+                                  switched together; optional, its owner
+                                  (owner: team:<id> or role:<id>)
     kinds.yaml                    the library's kinds configuration: per
                                   document type its id, repository alias
                                   (one of repositories), collection,
@@ -93,6 +94,15 @@ categories/                       in the configuration area, beside
     messages_de.properties        fields, options, states and transitions;
                                   both languages hold the same keys
 ----
+
+The unknown-key policy of each file, where its schema lives, where it is validated and who owns it are the contract of
+xref:../specification/configuration.adoc#_configuration_contracts[Configuration, The Configuration Files as
+Contracts].
+
+`owner` in `category.yaml` is optional: a team or a role, as a catalog reference `team:<id>` or `role:<id>`, that
+answers for the category and agrees its changes with its users. It is not a right: who may change the category is
+`administer-categories` (<<UC-KND-1>>). A module file names its owner in the same way
+(xref:../specification/configuration.adoc#_module_files[Configuration, Module Files]).
 
 The editor's unactivated changes are drafts of the configuration area, kept on the volume and never pushed,
 like the drafts of every repository
@@ -177,7 +187,9 @@ Variations::
   document category without an entry, pushed by hand, makes the configuration invalid
   (xref:../specification/configuration.adoc#_audit_notary_yaml[Configuration, `categories`]).
 * *Offline*: `--validate-config` checks a checkout of the configuration area with its categories, for example
-  in the CI of the Git server.
+  in the CI of the Git server
+  (xref:../concepts/deployment.adoc#_check_the_configuration_before_it_is_pushed[Deployment, Check the Configuration
+  Before It Is Pushed]).
 * *A change* takes effect when its commit is applied, without a restart; changes of a category in use go through the
   editor (<<UC-KND-4>>).
 * *No `categories/`*: the application runs with the modules only.
@@ -341,6 +353,13 @@ Variations::
   can never switch a category on or move data; both stay with the configuration administrator
   (<<UC-KND-5>>, xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 * *A document that fails the new schema* stays as it is; its next save asks for the fields the new schema needs.
+* *A confirmed activation that leaves saved, unreleased documents invalid* is a recorded exception with an end date
+  that the category administrator chooses at the activation, 30 days after it by default. Until the documents validate
+  again, the exception is a Due item for the category administrators; after the end date, the documents that still
+  fail are a `warning` of the category in the administration views
+  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112). The
+  scheduled re-check of AUN-GEN-5 measures it
+  (xref:../specification/architecture-and-modules.adoc#AUN-GEN-5[AUN-GEN-5]).
 * *An open draft* of a changed document type is validated against the new schema at its next save.
 * *A document type with documents* cannot be removed from the category's files, because its documents must stay
   readable; to stop using it, a configuration administrator switches it off (<<UC-KND-5>>).
@@ -404,6 +423,9 @@ Variations::
 * *The category's definition*: the view of a document category links the editor of its definition
   (`/categories/<category>/edit`, <<UC-KND-3>>); its definition files are changed there, not in the view, with one
   exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
+* *The owner*: the view of a document category shows its owner, the team or role of `owner` in its `category.yaml`,
+  and the view of a module the owner of its module file; a category or a module without an owner shows none
+  (<<layout>>).
 * *A category administrator* opens the view of a document category as well and may change its display descriptor
   there; the switches of the category and of its document types are read-only for that right. The view shows the history
   and the differences of its `category.yaml` and of the entries of its switches, and no other part of the configuration
@@ -436,8 +458,15 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
   configuration area; their activations are signed commits with the administrator in the trailers, and its
   history is the history of the category. There is no durable state outside Git.
 . *Schema evolution.* Documents saved under an earlier version of their schema, released ones above all, which are
-  immutable. Whether each document records the version or checksum of the schema it was saved with, so that it can
-  be shown and validated against that version, is open; the library has no notion of either.
+  immutable. The requirement: each saved document records the version of the schema it was saved with, so that the
+  compatibility report (<<UC-KND-4>>) has a baseline and a released document is shown and validated against the schema
+  it was saved with. The version is the commit of the configuration area in which the files of the document type were
+  applied (the owner's answer of 2026-12-20), so that no version field is maintained by hand. The definition of a
+  module's document type is not in the configuration area but ships with the application, so a configuration commit
+  cannot supply its schema for an older released document; for such a document the version is the release of the
+  application that shipped the schema, which resolves to that schema. The library has no notion of either: Audit Notary
+  proposes to `libraries-iteration-2` that a save records the revision of the configuration it was made under and the
+  release of the application that saved it. The point stays open until that answer is read.
 . *Where a document category is shown.* Answered by
   xref:../concepts/configurable-content.adoc[Configurable Content]: each switched-on document category has an entry of
   its own in the rail, with its display descriptor (<<display-block>>), in the rail group and at the place `rail` of
@@ -454,7 +483,10 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
 . *Blocking or confirming.* Whether a change that would make saved, unreleased documents invalid is refused, or
   activated after an explicit confirmation, as <<UC-KND-4>> proposes. Decided provisionally: confirmed, not blocked; released
   documents never count
-  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112).
+  (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112). The
+  confirmation records an exception with an end date chosen at the activation, 30 days by default (the owner's answer of
+  2026-12-20): a Due item for the category administrators until the documents validate again, and a `warning` after the
+  end date (<<UC-KND-4>>, Variations).
 . *Template engine and schema dialect.* The editor checks templates and schemas with the engine and dialect the
   library has not chosen yet
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven

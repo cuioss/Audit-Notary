@@ -572,6 +572,8 @@ Requests:
 
 `GET /api/v1/messages?lang=en|de` returns the catalogue as `application/json`: one object that maps every message key
 (a string such as `samm.release.confirm`) to its text in the requested language; both languages hold the same keys. A
+test that finds the same keys in both languages shows that no key is missing from one of them, not that every key the
+web app needs is in the catalogue (a key that both languages omit passes) and not that a translation is adequate. A
 missing `lang` returns English; any other value is answered with `400`. `src/lib/i18n` caches the catalogue per
 application version. A lint rule
 fails on string literals in markup outside `src/lib/i18n`.

@@ -90,15 +90,116 @@ The application sets these values; the column shows the application's value, not
   modules/<id>.yaml               one file per module, written when the module is switched on
   modules/samm/models/<version>/  the language variants of a pinned SAMM model version
   categories/<category>/          the document categories, in the layout of a module's category definition
+  catalogs/<catalog>/             one directory per organisation catalog: its declaration, the schema of its entries,
+                                  its display descriptor and its tag block
   texts/                          texts the application shows, such as the information text of the directory
 ----
+
+A catalog's declaration is structure in the configuration
+(xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
+Live]); its entries are content and stay at the `catalogs` entry of the placement map (<<_placement>>).
 
 The configuration area may share its repository with other content elements; by default it lies beside the catalogs
 and the documents (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
+[#_configuration_contracts]
+=== The Configuration Files as Contracts
+
+Every kind of file in the configuration area is a contract between the person or the tool that writes it and the
+application that reads it. The table states, per kind, where its schema lives, the unknown-key policy, where it is
+validated, the shape of an error, the right that owns it and the signal that shows it in operation. The validation
+points are the editor's check of a draft (*draft*), a save in the web app (*save*), the application of a fetched commit
+(*apply*, <<AUN-CONF-4>>), the start (*start*) and `--validate-config` (*offline*, <<AUN-CONF-1>>). The schemas the
+application owns are published with each release as files, so that a CI job and an editor can check a change before
+it is pushed; the offline check in the CI of the repository holding the configuration area is the recommended recipe of
+xref:../concepts/deployment.adoc#_check_the_configuration_before_it_is_pushed[Deployment, Check the Configuration
+Before It Is Pushed].
+
+[cols="2,3,3,2,3,2,2"]
+|===
+|Files |Schema and version field |Unknown key |Validated |Error |Right |Signal
+
+|`audit-notary.yaml`
+|`schema/audit-notary.schema.json`, bundled with the release (<<_audit_notary_yaml>>); the version field is
+`application-version`, written by the application on every save
+|Refused: every object of the schema has `additionalProperties` `false`
+(xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form])
+|save, apply, start, offline
+.6+|The file, a JSON Pointer into it and a code of
+xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]; `detail` names a key, a file or
+another pointer, never a value of the configuration. In a draft of a category definition the pointer is a line and a
+column (xref:rest-api.adoc#_category_draft[REST API Register, The Draft and the Check]); on apply and at the start the
+record also names the commit (<<AUN-CONF-4>>)
+|`administer-configuration`; the three entries an activation writes also `administer-categories` (<<AUN-CONF-5>>)
+.6+|The commit of the applied configuration and whether it is the head of `main` (<<AUN-CONF-4>>)
+
+|A category definition: `category.yaml`, `kinds.yaml`, `<kind>/schema.json`, `<kind>/workflow.yaml`,
+`<kind>/template.adoc`, `recipes/<id>.yaml`, `messages_*.properties`
+(xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category])
+|Each file against its meta-schema (xref:../use-cases/09-categories.adoc#UC-KND-1[UC-KND-1]). `kinds.yaml` and
+`workflow.yaml` follow the library's formats
+(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]);
+the dialect of `schema.json` and the template engine are not decided, the library owns them
+(xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 6). No version field of its own: the
+version of a document type's definition is the configuration commit in which its files were applied, and each saved
+document is to record it; the library does not record it yet
+(xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 2)
+|Refused in `category.yaml`, `kinds.yaml` and the recipes, as in `audit-notary.yaml`; `schema.json` and
+`workflow.yaml` follow their meta-schemas; a message key that nothing uses is `UNUSED_MESSAGE`, a warning
+|draft, save (the activation), apply, start, offline
+|`administer-categories`, `administer-configuration`
+
+|The catalog declarations: `catalogs/<catalog>/`
+|The declaration, the schema of the entries, the display descriptor and the `tag` block of each organisation catalog
+(xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
+Live]); the file format of a declaration is not decided, the library owns it
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]
+to
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]).
+No version field of its own
+|Refused, as in `audit-notary.yaml`
+|save, apply, start, offline
+|`administer-configuration`; the entries of a catalog, which are content, `administer-catalogs`
+
+|`texts/`
+|No schema: a text is a file of text. `web.information-text` names one, and a name without a file is
+`FILE_NOT_FOUND`. No version field of its own
+|Does not apply: a text has no keys
+|save, apply, start, offline
+|`administer-configuration`
+
+|The module files: `modules/<id>.yaml`
+|The keys of <<_module_files>>; the parts, settings and module catalogs a module declares come with the release. No
+version field of its own
+|Refused, as in `audit-notary.yaml`; a setting or a part the module does not declare is refused (<<_validation>>)
+|save, apply, start, offline
+|`administer-configuration`
+
+|The SAMM model variants: `modules/samm/models/<version>/`
+|The official original of the pinned model version, which the release ships, and the structural rule
+(xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural Rule]); the version is the directory's
+name, the pinned model version
+|Refused, as in `audit-notary.yaml`; a translation that breaks the structural rule is refused as well (<<_validation>>)
+|save, apply, start, offline
+|`administer-configuration`
+|===
+
+*Schema and policy.* The schema says what may appear: the keys, their types and their values. A named policy check, with
+a code of its own, says what must appear. The two are kept apart, and a rule of the second kind is never written into
+the schema. § _audit-notary.yaml_ states the first: "The schema requires no key but `application-version`". § _Validation_
+states the second: "a scalar setting missing from a configuration the application wrote completely" is refused, and
+so is a business function or security practice of a pinned SAMM model version that the module file does not list. Both
+are policy checks, not schema rules: the schema of a new installation's empty configuration cannot require them, and
+the check reads the configuration as a whole. Their codes are not listed among the codes of a violation yet; each is
+added there with its check.
+
 === audit-notary.yaml
 
-Validated against `schema/audit-notary.schema.json` (bundled). Top-level keys:
+Validated against `schema/audit-notary.schema.json` (bundled). The schema is also published with each release as a
+file of its own, so that a CI job and an editor can use it before a change is pushed
+(<<_configuration_contracts>>). No schema file exists yet: the plan of the configuration format builds them
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1).
+Top-level keys:
 
 [cols="1,1,3"]
 |===
@@ -319,7 +420,17 @@ out carries `off: true`
 |yes
 |The display descriptors of the values the module's logic turns on, per field (`<document type>.<path of the field>`), in
 the declared order
+
+|`owner`
+|no
+|Who answers for the module's configuration: a team or a role, as a catalog reference `team:<id>` or `role:<id>`
 |===
+
+An owner is not a right. A right says who may change a file (`administer-configuration`, `administer-categories`,
+`administer-catalogs`); the owner says who answers for it and agrees its changes with its users, and the administration
+views show it. A `category.yaml` names its owner in the same way
+(xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category]). The commit trailers name only the
+pseudonym of the person who saved, never the owner.
 
 The pinned versions of the SAMM model are the setting `models` of `modules/samm.yaml`, and their language variants lie
 in `modules/samm/models/<version>/` (xref:category-samm.adoc#_configuration[Category SAMM, Configuration]).
@@ -372,8 +483,17 @@ xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]. Not built yet (ADR-0008).
 [#_validation]
 === Validation
 
-Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the two exceptions below; each
-violation produces one `ERROR` record. Besides the schema, the rules refuse what the schema cannot see: two
+Every rule runs on every configuration before it is applied or saved, and offline in `--validate-config`, with the two exceptions below.
+Every rule has a severity
+(xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]). A violation of severity
+`error` refuses the save or the apply and produces one `ERROR` record; a violation of severity `warning` produces one
+`WARN` record, is shown in the administration views and refuses nothing. `--validate-config` exits with code `1` for
+an `error` only; a `warning` is printed and leaves the exit code at `0`. Four rules are warnings: a message key of a
+category definition that nothing uses (`UNUSED_MESSAGE`); an icon name outside
+the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml`; a German text equal to the English one,
+unless the key is on a named list of texts that are the same in both languages, which is designed with the rule; and a business function of a pinned
+SAMM model version whose security practices are all switched off in `tailoring`. Every other rule is an error. Besides
+the schema, the rules refuse what the schema cannot see: two
 repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
@@ -400,8 +520,7 @@ key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the p
 replaces it, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
 Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
 translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
-Rule]); an icon name outside the closed icon set, in a module file, a
-`category.yaml` or a `kinds.yaml`; a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
+Rule]); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
 match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
 that names no content element of `categories`, an entry listed twice, a group id listed twice, and a group without a
@@ -615,7 +734,8 @@ of AUN-AUTH-6; it is no violation.
   a rollback of the application is another such application, and the end of a move's placement counts from the latest
   of these days (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
-  is one `ERROR` record naming the commit.
+  of severity `error` is one `ERROR` record naming the commit. A violation of severity `warning` does not make a
+  configuration invalid: it is one `WARN` record and is shown in the administration views (<<_validation>>).
 * A configuration whose `application-version` is newer than the running application's must not be applied, even
   when it is valid: the application applies the newest commit of `main` that was written by its own or an earlier
   version, is signed and is valid, and logs one `WARN` record naming the skipped version and the applied commit.
@@ -624,7 +744,8 @@ of AUN-AUTH-6; it is no violation.
   `application-version` the configuration records to its own, whichever earlier release wrote it, and writes the result
   of each step as one signed commit (<<_migration>>).
 * A commit that a configuration administrator signed and whose tree outside the configuration area's path
-  (`audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`, <<_second_writer>>) differs from that of the last valid
+  (`audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/` and `texts/`, <<_second_writer>>)
+  differs from that of the last valid
   commit must freeze the repository, whether the commit itself changes it or inherits the change from a skipped commit
   below it: the
   application reads every element placed in it, the configuration included, at the last valid commit before it, logs
@@ -747,8 +868,8 @@ library reports the offending commit is its answer to R6; if it differs, this se
 
 * The configuration must have two writers: the application, through the editor of the web app, and a configuration
   administrator who pushes commits signed with a key listed in `audit-notary.signing.allowed-signers`, only under the
-  configuration area's path: `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`
-  (<<_second_writer>>). The MCP
+  configuration area's path: `audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/` and
+  `texts/` (<<_second_writer>>). The MCP
   server must have no tool that reads or changes it.
 * Switching a module on or adding a document category must write its entry of `placement` with the default path
   (<<_placement>>).
@@ -847,8 +968,9 @@ the rights per element are built (ADR-0008).
 A configuration administrator may change the configuration, the document categories included, without the editor: a
 key of their own is listed in `audit-notary.signing.allowed-signers`, and they push commits signed with it, each
 setting `application-version` to the version of the application that will apply it. Every such commit is verified and
-validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly four entries, the
-layout of <<_the_configuration_area>>: `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`. By default the
+validated like the application's own (<<AUN-CONF-4>>). The configuration area's path holds exactly five entries, the
+layout of <<_the_configuration_area>>: `audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/`
+and `texts/`. By default the
 configuration area shares its repository with the catalogs and the documents, so the key is scoped to that path: a
 commit signed with it whose tree outside the path differs from that of the last valid commit freezes the repository at
 the last valid commit until the tree outside the path is restored (<<_frozen_repository>>). The test is on the

@@ -716,10 +716,10 @@ the seal). Its texts are catalogue keys in both languages (xref:../specification
 category come from its display descriptor in the configuration, not from the catalogue. The label is the descriptor's
 name, the tooltip its description, shown through the kit `Tooltip` together with the go-to keys and, while the rail is
 collapsed, the name; with the description it describes the link and no longer only repeats its name. The icon is a name
-of the closed icon set (`uiIcons.ts`); a name outside it is refused by the validation of the configuration, so no entry
-stands without one. The rail draws no colour of the descriptor: its colours are the rail's own tokens. The rail groups
-carry their own names per language in the configuration; the fixed lenses and their group keep the texts of the
-catalogue.
+of the closed icon set (`uiIcons.ts`); a name outside it is a warning of the validation of the configuration, and the
+rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its
+colours are the rail's own tokens. The rail groups carry their own names per language in the configuration; the fixed
+lenses and their group keep the texts of the catalogue.
 
 == Keyboard
 
@@ -914,8 +914,12 @@ same setting as Settings does.
   _Open Questions_); the switch draws its thumb in `CanvasText`
   and, when on, its track in `Highlight`; the chosen segment, the chosen answer and the selected row of a list are marked by a
   `Highlight` border, apart from the focus outline; the active lens is outlined in `Highlight` in the rail and in the bottom
-  bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` checks each under the
-  emulation of forced colours.
+  bar; the seal and the meters fall back to system colours. `web-e2e/tests/forced-colors.spec.js` runs under the
+  emulation of forced colours. The test checks one element of each kind on one view — the focus outline and an icon of
+  the rail and the segmented control on a SAMM assessment, the answer scale on a practice, the selected row of the
+  Catalogs lens, the switch in a note's table row, a folded section of the configuration page and the bottom bar on a
+  phone — and not the seal or the meters; no view is checked as a whole, and neither `a11y-sweep.spec.js` nor
+  `theme-readability.spec.js` runs under forced colours.
 
 * The phone keeps every act: the save band stays above the record, the answers take two columns, the margin follows
   the record.
@@ -971,8 +975,9 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   lists (repositories, rights, categories) stay open. Measured on the `config-admin` profile of the mock, at 1440 px in English the page
   is about 4,300 px high folded and about 7,250 px with every section open (German: 4,500 and 7,500 px). Tabs and a split page stay out of the closed vocabulary (168).
 
-. A web address in a table cell breaks wherever the column ends, not after a slash (169); every table has the same *Add row* act and
-  can move a row (170).
+. A web address in a table cell breaks wherever the column ends, not after a slash (169). The add act of a table carries a label per
+  table that names the thing it adds, for example *Add a repository* (the owner's decision of 2026-12-20; the change of the view is a
+  plan of its own), and every table can move a row (170).
 
 . The register column beside an open risk is deliberate and does not fold away at 1440 px (ISMS, 85, 101); a text area set as code has
   no gutter of line numbers, and a code editor would be a new dependency (129); the switches of the categories are rows of a list, not

@@ -129,6 +129,45 @@ The integration tests use the same topology with additional variants.
 . Register the commit-signing key with the bot account if the Git server shall show commits as "Verified".
 . Route the application's security events into the SIEM.
 
+[#_check_the_configuration_before_it_is_pushed]
+== Check the Configuration Before It Is Pushed
+
+A change of the configuration takes effect with the administrator's own save and needs no second approval
+(xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The offline check is therefore the one place where a
+second, mechanical look can happen at the files of a configuration. The recipe is recommended, not required: the
+application validates every commit itself before it applies it, and keeps the last valid configuration in force when a
+commit is invalid (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]).
+
+The check comes before the commit only where whoever pushes runs it on their clone first. A CI job that a push starts
+runs after the commit has reached the Git server, and the application may fetch and apply that commit before the job
+ends. The job is therefore a diagnostic: it names a violation to the person who pushed, and it holds nothing back; what
+keeps an invalid commit from taking effect is the application's own validation.
+
+The recipe: a CI job of the repository that holds the configuration area runs the application's offline check over the
+checkout on every push, with the service-level settings of the deployment, and fails the job on exit code `1`. The
+settings reach the check as environment variables (`AUDIT_NOTARY_*`, <<_configuration_and_secrets>>), so that the rules
+against them run as well. A container does not inherit the environment of the CI runner, so the step passes the
+settings itself, with `--env-file` or with one `-e` per variable
+(https://docs.docker.com/reference/cli/docker/container/run/[docker run reference]). With the published image the step
+is, as `audit-notary/README.adoc` shows it for a local check with the settings added,
+
+[source,bash]
+----
+docker run --rm --env-file <settings.env> -v "$PWD/<configuration.path>:/cfg:ro" ghcr.io/cuioss/audit-notary:<version> --validate-config /cfg
+----
+
+where `<settings.env>` holds the `AUDIT_NOTARY_*` settings of the deployment as `NAME=value` lines. The check answers
+`0` for a valid configuration and `1` for one with a violation of severity `error`; a warning is printed and does not
+fail the job (xref:../specification/configuration.adoc#_validation[Configuration, Validation]). The job uses the version
+of the image the deployment runs, so that it checks against the same schemas and rules.
+
+Two rules do not run in every offline check, and a green job does not cover them: the rule on a deleted alias, which is
+skipped when the catalogs lie in another repository, and the rule on the placement history, which compares with the
+applied configuration and never runs offline (Configuration, Validation). The server applies both before it saves or
+applies a configuration.
+
+How the job is declared depends on the Git server's CI; this page names no product's job file.
+
 == Open Questions
 
 . Whether the first organisation needs an RFC 3161 timestamp authority instead of the own timestamp, and which one

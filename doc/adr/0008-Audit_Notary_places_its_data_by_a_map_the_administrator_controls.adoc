@@ -100,7 +100,8 @@ The map is a key of `audit-notary.yaml`, `placement`, with one entry each for:
 
 * every content element: each module (`samm`, `threat-models`, `incident-reports`, `isms`) and each document category,
   by its id;
-* the configuration area (`configuration`): `audit-notary.yaml`, `modules/`, `categories/<category>/` and `texts/`;
+* the configuration area (`configuration`): `audit-notary.yaml`, `modules/`, `categories/<category>/`,
+  `catalogs/<catalog>/` (the declarations of the organisation catalogs) and `texts/`;
 * the organisation catalogs (`catalogs`): the entries of the catalogs the organisation declares, and the record of
   deleted repositories (<<_what_is_personal_data>>);
 * `persons`: what <<_what_is_personal_data>> places there.
