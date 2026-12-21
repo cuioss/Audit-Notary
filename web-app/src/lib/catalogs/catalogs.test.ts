@@ -104,6 +104,7 @@ describe('the declared catalogs', () => {
       'external-party-type',
       'company',
       'skill',
+      'topic',
       'data-class',
       'incident-severity',
       'response-action',
@@ -119,8 +120,12 @@ describe('the declared catalogs', () => {
       readOnly: true,
       tailoredIn: 'incident-reports',
     });
-    expect(declaredCatalog('company')?.tag).toEqual({ appliesTo: ['persons'], cardinality: 'one' });
+    expect(declaredCatalog('company')?.tag).toEqual({
+      appliesTo: ['persons', 'documents'],
+      cardinality: 'one',
+    });
     expect(declaredCatalog('skill')?.tag).toEqual({ appliesTo: ['persons'], cardinality: 'many' });
+    expect(declaredCatalog('topic')?.tag).toEqual({ appliesTo: ['documents'], cardinality: 'many' });
     expect(declaredCatalog('team')?.tag).toBeNull();
     expect(declaredCatalog('unknown')).toBeNull();
   });

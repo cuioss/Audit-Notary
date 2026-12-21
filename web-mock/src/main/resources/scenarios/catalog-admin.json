@@ -286,6 +286,18 @@
       "handler": "catalog-entry",
       "data_file": "catalog-skill-entries.json"
     },
+    "GET /api/v1/catalogs/topic": {
+      "status": 200,
+      "body_file": "catalogs-topic.json"
+    },
+    "GET /api/v1/catalogs/topic/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-topic.json"
+    },
+    "GET /api/v1/catalogs/topic/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-topic-entries.json"
+    },
     "GET /api/v1/catalogs/data-class": {
       "status": 200,
       "body_file": "catalogs-data-class.json"
@@ -492,6 +504,20 @@
         "action": "administer-catalogs"
       }
     },
+    "POST /api/v1/catalogs/topic": {
+      "status": 201,
+      "body": {
+        "outcome": "CREATED",
+        "catalog": "topic",
+        "id": "logging",
+        "address": "/catalogs/topic/logging",
+        "at": "2026-11-26T09:30:00Z"
+      },
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
     "PUT /api/v1/catalogs/skill/{id}": {
       "handler": "catalog-entry",
       "data_file": "catalog-skill-entries.json",
@@ -500,9 +526,25 @@
         "action": "administer-catalogs"
       }
     },
+    "PUT /api/v1/catalogs/topic/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-topic-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
     "POST /api/v1/catalogs/skill/{id}/retirement": {
       "handler": "catalog-entry",
       "data_file": "catalog-skill-entries.json",
+      "requires": {
+        "repository": "directory",
+        "action": "administer-catalogs"
+      }
+    },
+    "POST /api/v1/catalogs/topic/{id}/retirement": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-topic-entries.json",
       "requires": {
         "repository": "directory",
         "action": "administer-catalogs"
@@ -1391,13 +1433,31 @@
             "outcome": "GIT_UNAVAILABLE"
           }
         },
+        "POST /api/v1/catalogs/topic": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
         "PUT /api/v1/catalogs/skill/{id}": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
           }
         },
+        "PUT /api/v1/catalogs/topic/{id}": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
         "POST /api/v1/catalogs/skill/{id}/retirement": {
+          "status": 503,
+          "body": {
+            "outcome": "GIT_UNAVAILABLE"
+          }
+        },
+        "POST /api/v1/catalogs/topic/{id}/retirement": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"

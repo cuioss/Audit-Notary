@@ -41,6 +41,19 @@
             "type": "string",
             "x-person": true
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "gdr-tag",
+              "x-catalog": "topic"
+            }
+          },
+          "company": {
+            "type": "string",
+            "format": "gdr-tag",
+            "x-catalog": "company"
+          },
           "related": {
             "type": "string",
             "format": "gdr-link"

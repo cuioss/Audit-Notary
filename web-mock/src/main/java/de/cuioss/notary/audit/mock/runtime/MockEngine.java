@@ -373,6 +373,7 @@ public final class MockEngine implements AutoCloseable {
         return switch (handler) {
             case RENDER_ASCIIDOC -> renderAsciiDoc(request);
             case SEARCH_DOCUMENTS -> searchDocuments(request, route.body());
+            case DOCUMENT_LIST -> documentList(request, route.body());
             case CATALOG_ENTRY -> catalogEntry(request, route.body(), captures.getOrDefault("id", ""));
             case DIRECTORY_PERSONS -> directoryPersons(request, route.body());
             case RISK_DRAFT -> {
@@ -654,20 +655,88 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * {@code GET /api/v1/search?q=}: the documents of the index whose title or id contains the text, among the
-     * repositories the scenario's rights grant {@code read} on (doc/specification/rest-api.adoc, the search).
+     * {@code GET /api/v1/documents/{repository}?kind=&state=&tagAll=&tagAny=&tagNone=} over its data file, the list
+     * body {@code {"repository", "documents": [...], "truncated"}} (doc/specification/rest-api.adoc, the row of the
+     * request and <em>The Tag Filter</em>): {@code kind} and {@code state} keep the rows of that kind and state, the
+     * tag filter the rows whose {@code tags} pass it, and an empty value counts as absent. A tag that documents cannot
+     * carry answers {@code 422 VALIDATION} with {@code REFERENCE_NOT_FOUND} at the pointer of each such value.
+     */
+    private MockResponse documentList(MockRequest request, JsonNode data) {
+        var filter = TagFilter.of(request);
+        var unknown = filter.unknownPointers(documentTags());
+        if (!unknown.isEmpty()) {
+            return referencesNotFound(unknown);
+        }
+        String kind = request.queryParameter("kind").filter(value -> !value.isEmpty()).orElse(null);
+        String documentState = request.queryParameter("state").filter(value -> !value.isEmpty()).orElse(null);
+        ArrayNode rows = JsonNodeFactory.instance.arrayNode();
+        data.path("documents").forEach(row -> {
+            if ((kind == null || kind.equals(row.path("kind").asText()))
+                    && (documentState == null || documentState.equals(row.path("state").asText()))
+                    && filter.keeps(row.path("tags"))) {
+                rows.add(row);
+            }
+        });
+        ObjectNode body = data.deepCopy();
+        body.set("documents", rows);
+        return json(200, body);
+    }
+
+    /**
+     * The tag references documents may carry and a filter may name: every entry, retired ones included, of each
+     * declared catalog whose {@code tag.appliesTo} names {@code documents}, as {@code <catalog>:<id>}; read from the
+     * {@code GET} answers of the current state and the scenario, so that a state that changes a catalog changes the
+     * filter too.
+     */
+    private Set<String> documentTags() {
+        var answers = new CurrentAnswers();
+        Set<String> known = new HashSet<>();
+        answers.read(API + "catalogs").ifPresent(declared -> declared.path("catalogs").forEach(catalog -> {
+            boolean forDocuments = false;
+            for (var applies : catalog.path("tag").path("appliesTo")) {
+                forDocuments |= "documents".equals(applies.asText());
+            }
+            if (forDocuments) {
+                String id = catalog.path("id").asText();
+                answers.read(API + "catalogs/" + id).ifPresent(entries -> entries.path(ENTRIES)
+                        .forEach(entry -> known.add(id + ":" + entry.path("id").asText())));
+            }
+        }));
+        return known;
+    }
+
+    /** The refusal of a tag filter that names tags documents cannot carry: one error per value. */
+    private MockResponse referencesNotFound(List<String> pointers) {
+        ObjectNode body = object().put(OUTCOME, "VALIDATION");
+        var errors = body.putArray("errors");
+        pointers.forEach(pointer -> errors.addObject().put("pointer", pointer).put("code", "REFERENCE_NOT_FOUND"));
+        return json(422, body);
+    }
+
+    /**
+     * {@code GET /api/v1/search?q=&tagAll=&tagAny=&tagNone=}: the documents of the index whose title or id contains
+     * the text and whose tags pass the tag filter, among the repositories the scenario's rights grant {@code read} on
+     * (doc/specification/rest-api.adoc, the search and <em>The Tag Filter</em>). {@code q} is required unless a tag
+     * filter is present; the text never matches a tag.
      */
     private MockResponse searchDocuments(MockRequest request, JsonNode index) {
+        var filter = TagFilter.of(request);
         var parameter = request.queryParameter("q");
-        if (parameter.isEmpty()) {
+        if (parameter.isEmpty() && filter.isEmpty()) {
             return invalid("/q", "REQUIRED");
         }
-        String text = parameter.get().strip();
-        if (text.length() < SEARCH_MIN) {
+        String text = parameter.map(String::strip).orElse("");
+        if (parameter.isPresent() && text.length() < SEARCH_MIN) {
             return invalid("/q", "MIN_LENGTH");
         }
         if (text.length() > SEARCH_MAX) {
             return invalid("/q", "MAX_LENGTH");
+        }
+        if (!filter.isEmpty()) {
+            var unknown = filter.unknownPointers(documentTags());
+            if (!unknown.isEmpty()) {
+                return referencesNotFound(unknown);
+            }
         }
         String needle = text.toLowerCase(Locale.ROOT);
         Set<String> readable = new HashSet<>();
@@ -677,7 +746,8 @@ public final class MockEngine implements AutoCloseable {
         index.path(ENTRIES).forEach(entry -> {
             if (readable.contains(entry.path("repository").asText())
                     && (entry.path("title").asText().toLowerCase(Locale.ROOT).contains(needle)
-                    || entry.path("id").asText().toLowerCase(Locale.ROOT).contains(needle))) {
+                    || entry.path("id").asText().toLowerCase(Locale.ROOT).contains(needle))
+                    && filter.keeps(entry.path("tags"))) {
                 hits.add(entry);
             }
         });

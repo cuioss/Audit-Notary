@@ -1,0 +1,109 @@
+{
+  "catalog": "topic",
+  "entries": [
+    {
+      "id": "key-management",
+      "name": "Key management",
+      "retired": false,
+      "value": {
+        "id": "key-management",
+        "name": "Key management",
+        "description": "Keys and certificates, their rotation and their storage",
+        "color": "blue",
+        "icon": "state-lock"
+      },
+      "effective": null,
+      "at": "2026-03-02T10:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-03-02T10:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "retention",
+      "name": "Retention",
+      "retired": false,
+      "value": {
+        "id": "retention",
+        "name": "Retention",
+        "description": "How long records are kept and when they are deleted",
+        "color": "green",
+        "icon": "kind-document"
+      },
+      "effective": null,
+      "at": "2026-03-02T10:00:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-03-02T10:00:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "supplier",
+      "name": "Suppliers",
+      "retired": false,
+      "value": {
+        "id": "supplier",
+        "name": "Suppliers",
+        "description": "Services and staff bought from other companies",
+        "color": "yellow",
+        "icon": "act-external"
+      },
+      "effective": null,
+      "at": "2026-03-02T10:05:00Z",
+      "history": [
+        {
+          "kind": "create",
+          "at": "2026-03-02T10:05:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    },
+    {
+      "id": "paper-archive",
+      "name": "Paper archive",
+      "retired": true,
+      "value": {
+        "id": "paper-archive",
+        "name": "Paper archive",
+        "description": "The paper files of the old office, scanned and closed",
+        "color": "grey",
+        "icon": "kind-document"
+      },
+      "effective": null,
+      "at": "2026-09-15T08:30:00Z",
+      "history": [
+        {
+          "kind": "retire",
+          "at": "2026-09-15T08:30:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        },
+        {
+          "kind": "create",
+          "at": "2026-03-02T10:05:00Z",
+          "by": {
+            "pseudonym": "p-7d2e58",
+            "name": "Noor Haddad"
+          }
+        }
+      ]
+    }
+  ]
+}

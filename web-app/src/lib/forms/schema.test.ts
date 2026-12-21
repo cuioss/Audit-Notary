@@ -55,6 +55,10 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
       '/pinned': 'toggle',
       '/service': 'catalog',
       '/owner': 'person',
+      // Rule 2, the tag field, is not built yet (scalarKind): a tag list falls to rule 13 and a tag to rule 3 until it is.
+      '/tags': 'table',
+      '/tags/*': 'catalog',
+      '/company': 'catalog',
       '/related': 'docref',
       '/summary': 'text',
       '/body': 'asciidoc',

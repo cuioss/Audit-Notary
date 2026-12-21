@@ -579,6 +579,67 @@ describe('scenarioFetch', () => {
     });
   });
 
+  describe('the document list handler of the mock (document-list)', () => {
+    const N1 = '01JZ8Q4Y5N6V7X8B9C0D1E2F3G';
+    const RETENTION = '01JZ8R7A9C1E3G5J7M9P1S3V5X';
+    const list = async (reference: string, query: string) => {
+      const answer = await scenarioFetch(reference).fetch(`/api/v1/documents/test-notes${query}`);
+      return { status: answer.status, body: await answer.json() };
+    };
+    const ids = async (query: string) => {
+      const { status, body } = await list('workshop', query);
+      expect(status, query).toBe(200);
+      return (body as { documents: { id: string }[] }).documents.map((row) => row.id);
+    };
+
+    it('answers the data file as written without a query, and the filtered answer of the fixture for tagAll', async () => {
+      expect((await list('workshop', '')).body).toEqual(
+        bodyOf({ body_file: 'documents-test-notes.json' }),
+      );
+      expect((await list('workshop', '?tagAll=company%3Agip')).body).toEqual(
+        bodyOf({ body_file: 'documents-test-notes-tagged-gip.json' }),
+      );
+      expect((await list('read-only', '?tagAll=company%3Agip')).body).toEqual(
+        bodyOf({ body_file: 'documents-test-notes-tagged-gip.json' }),
+      );
+    });
+
+    it('keeps every tag of tagAll, one of tagAny and none of tagNone, combined with and', async () => {
+      expect(await ids('?tagAll=topic%3Aretention&tagAll=company%3Agoogle')).toEqual([RETENTION]);
+      expect(await ids('?tagAll=topic%3Aretention&tagAll=company%3Agip')).toEqual([]);
+      expect(await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle')).toEqual([RETENTION, N1]);
+      const untagged = await ids('?tagNone=company%3Agip&tagNone=company%3Agoogle');
+      expect(untagged).toHaveLength(7);
+      expect(untagged).not.toContain(N1);
+      expect(untagged).not.toContain(RETENTION);
+      expect(await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle&tagNone=topic%3Aretention')).toEqual(
+        [N1],
+      );
+    });
+
+    it('accepts a retired tag, keeps kind and state, and counts an empty value as absent', async () => {
+      expect(await ids('?tagAll=topic%3Apaper-archive')).toEqual([RETENTION]);
+      expect(await ids('?state=released&tagAny=company%3Agip')).toEqual([N1]);
+      expect(await ids('?state=draft&tagAny=company%3Agip')).toEqual([]);
+      expect(await ids('?kind=minutes')).toEqual([]);
+      expect(await ids('?kind=&state=&tagAll=&tagAny=&tagNone=')).toHaveLength(9);
+      expect(await ids('?tagAll=&tagAll=company%3Agip')).toEqual([N1]);
+    });
+
+    it('refuses an unknown tag and a tag of a catalog that does not apply to documents, at the pointer of each value', async () => {
+      expect(await list('workshop', '?tagAll=company%3Agip&tagAll=topic%3Anope&tagNone=team%3Aplatform')).toEqual({
+        status: 422,
+        body: {
+          outcome: 'VALIDATION',
+          errors: [
+            { pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' },
+            { pointer: '/tagNone/0', code: 'REFERENCE_NOT_FOUND' },
+          ],
+        },
+      });
+    });
+  });
+
   describe('the path templates, requires, the catalog-entry handler and the confirmation flag of the mock', () => {
     const CATALOG = '/api/v1/catalogs';
     const post = { method: 'POST', body: '{}' };

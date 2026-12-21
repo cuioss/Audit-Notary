@@ -1,0 +1,74 @@
+{
+  "catalog": "topic",
+  "readOnly": false,
+  "descriptor": {
+    "name": {
+      "en": "Topics",
+      "de": "Themen"
+    },
+    "description": {
+      "en": "The topics a document is about, several per document",
+      "de": "Die Themen, um die es in einem Dokument geht, mehrere je Dokument"
+    },
+    "icon": "lens-catalogs",
+    "color": "orange"
+  },
+  "entries": [
+    {
+      "id": "key-management",
+      "name": {
+        "en": "Key management",
+        "de": "Schlüsselverwaltung"
+      },
+      "description": {
+        "en": "Keys and certificates, their rotation and their storage",
+        "de": "Schlüssel und Zertifikate, ihr Wechsel und ihre Aufbewahrung"
+      },
+      "color": "blue",
+      "icon": "state-lock",
+      "retired": false
+    },
+    {
+      "id": "retention",
+      "name": {
+        "en": "Retention",
+        "de": "Aufbewahrung"
+      },
+      "description": {
+        "en": "How long records are kept and when they are deleted",
+        "de": "Wie lange Aufzeichnungen aufbewahrt und wann sie gelöscht werden"
+      },
+      "color": "green",
+      "icon": "kind-document",
+      "retired": false
+    },
+    {
+      "id": "supplier",
+      "name": {
+        "en": "Suppliers",
+        "de": "Lieferanten"
+      },
+      "description": {
+        "en": "Services and staff bought from other companies",
+        "de": "Leistungen und Personal, die von anderen Unternehmen bezogen werden"
+      },
+      "color": "yellow",
+      "icon": "act-external",
+      "retired": false
+    },
+    {
+      "id": "paper-archive",
+      "name": {
+        "en": "Paper archive",
+        "de": "Papierarchiv"
+      },
+      "description": {
+        "en": "The paper files of the old office, scanned and closed",
+        "de": "Die Papierakten des alten Büros, eingescannt und geschlossen"
+      },
+      "color": "grey",
+      "icon": "kind-document",
+      "retired": true
+    }
+  ]
+}

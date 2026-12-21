@@ -964,6 +964,77 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
   });
 }
 
+/** The parameters of the tag filter, in the order the mock reports their pointers (`TagFilter`). */
+const TAG_PARAMETERS = ['tagAll', 'tagAny', 'tagNone'] as const;
+
+/**
+ * The tag references documents may carry and a filter may name, as the mock's `documentTags`: every entry, retired ones
+ * included, of each declared catalog whose `tag.appliesTo` names `documents`, as `<catalog>:<id>`, read from the
+ * answers of the current state and the scenario.
+ *
+ * @param answers the answers
+ * @returns the references
+ */
+function documentTags(answers: Answers): Set<string> {
+  const known = new Set<string>();
+  for (const catalog of asList(asObject(answers.read('/api/v1/catalogs')).catalogs)) {
+    const appliesTo = asObject(catalog.tag).appliesTo;
+    if (!Array.isArray(appliesTo) || !appliesTo.includes('documents')) continue;
+    const id = asText(catalog.id);
+    for (const entry of asList(asObject(answers.read(`/api/v1/catalogs/${id}`)).entries)) {
+      known.add(`${id}:${asText(entry.id)}`);
+    }
+  }
+  return known;
+}
+
+/**
+ * The answer of `GET /api/v1/documents/{repository}?kind=&state=&tagAll=&tagAny=&tagNone=` by the rules of the mock's
+ * `document-list` handler (`MockEngine.documentList`; rest-api.adoc, The Tag Filter), over the list body of its data
+ * file: `kind` and `state` keep the rows of that kind and state; `tagAll` keeps the rows that carry every tag named,
+ * `tagAny` those that carry at least one, `tagNone` those that carry none, combined with and; each tag parameter may be
+ * repeated, and an empty value counts as absent. A tag that is in no catalog that applies to documents answers
+ * `422 VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of each such value (`/tagAll/0`); a retired tag is known.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function documentListAnswer(context: HandlerContext): Response {
+  const filter = Object.fromEntries(
+    TAG_PARAMETERS.map((name) => [
+      name,
+      context.url.searchParams.getAll(name).filter((value) => value !== ''),
+    ]),
+  ) as Record<(typeof TAG_PARAMETERS)[number], string[]>;
+  if (TAG_PARAMETERS.some((name) => filter[name].length > 0)) {
+    const known = documentTags(context.answers);
+    const errors = TAG_PARAMETERS.flatMap((name) =>
+      filter[name].flatMap((reference, index) =>
+        known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
+      ),
+    );
+    if (errors.length > 0) return answer({ status: 422, body: { outcome: 'VALIDATION', errors } });
+  }
+  const present = (name: string): string | null => {
+    const value = context.url.searchParams.get(name) ?? '';
+    return value === '' ? null : value;
+  };
+  const kind = present('kind');
+  const state = present('state');
+  const data = asObject(context.data);
+  const documents = asList(data.documents).filter((row) => {
+    const carried = new Set(Array.isArray(row.tags) ? row.tags.map((tag) => asText(tag)) : []);
+    return (
+      (kind === null || kind === asText(row.kind)) &&
+      (state === null || state === asText(row.state)) &&
+      filter.tagAll.every((tag) => carried.has(tag)) &&
+      (filter.tagAny.length === 0 || filter.tagAny.some((tag) => carried.has(tag))) &&
+      !filter.tagNone.some((tag) => carried.has(tag))
+    );
+  });
+  return answer({ body: { ...data, documents } });
+}
+
 /**
  * The built-in handlers of the mock's engine, each name with its own answer. The names are those of the `web-mock`
  * `Handler` enum; `scenarioFetch.test.ts` fails when the two differ.
@@ -971,6 +1042,7 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
 export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response> = new Map([
   ['render-asciidoc', (context: HandlerContext) => renderAnswer(context.bodyText)],
   ['search-documents', searchAnswer],
+  ['document-list', documentListAnswer],
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
   ['risk-draft', riskDraftAnswer],

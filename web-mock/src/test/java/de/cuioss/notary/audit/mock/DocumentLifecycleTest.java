@@ -256,6 +256,137 @@ class DocumentLifecycleTest {
     }
 
     @Nested
+    @DisplayName("workshop: the tag filter of the list and the search, and the tag refusals of the writes")
+    class Tags {
+
+        private static final String GIP = "company%3Agip";
+        private static final String GOOGLE = "company%3Agoogle";
+        private static final String RETENTION = "topic%3Aretention";
+        private static final String PAPER_ARCHIVE = "topic%3Apaper-archive";
+
+        private static List<String> ids(JsonNode rows) {
+            List<String> ids = new ArrayList<>();
+            rows.forEach(row -> ids.add(row.path("id").asText()));
+            return ids;
+        }
+
+        private static List<String> listed(MockClient client, String query) {
+            var response = client.get(LIST + query);
+            assertEquals(200, response.statusCode(), query);
+            return ids(json(response).path("documents"));
+        }
+
+        private static List<String> found(MockClient client, String query) {
+            var response = client.get("/api/v1/search" + query);
+            assertEquals(200, response.statusCode(), query);
+            return ids(json(response).path("results"));
+        }
+
+        private static void assertRefused(JsonNode answer, List<String> pointers, String code) {
+            List<String> given = new ArrayList<>();
+            answer.path("errors").forEach(error -> given.add(error.path("pointer").asText()));
+            List<String> codes = new ArrayList<>();
+            answer.path("errors").forEach(error -> codes.add(error.path("code").asText()));
+            assertAll(
+                    () -> assertEquals("VALIDATION", answer.path("outcome").asText()),
+                    () -> assertEquals(pointers, given),
+                    () -> assertEquals(pointers.stream().map(pointer -> code).toList(), codes));
+        }
+
+        @Test
+        @DisplayName("answers the list without a query as the file, and tagAll=company:gip as the filtered answer")
+        void shouldFilterTheListByTagAll() {
+            var tagged = ScenarioRegistry.readDataFile(CLASS_LOADER, "documents-test-notes-tagged-gip.json")
+                    .orElseThrow();
+            for (String profile : List.of("workshop", "read-only")) {
+                try (var client = MockClient.start(profile).login()) {
+                    assertAll(profile,
+                            () -> assertEquals(9, body(client, LIST).path("documents").size()),
+                            () -> assertEquals(MockClient.MAPPER.readTree(tagged),
+                                    body(client, LIST + "?tagAll=" + GIP)),
+                            () -> assertEquals(List.of(N1), listed(client, "?tagAll=" + GIP)));
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("keeps every tag of tagAll, one of tagAny and none of tagNone, combined with and")
+        void shouldCombineTheTagParameters() {
+            try (var client = MockClient.start("workshop").login()) {
+                var untagged = listed(client, "?tagNone=" + GIP + "&tagNone=" + GOOGLE);
+                assertAll(
+                        () -> assertEquals(List.of(N2), listed(client, "?tagAll=" + RETENTION + "&tagAll=" + GOOGLE)),
+                        () -> assertEquals(List.of(), listed(client, "?tagAll=" + RETENTION + "&tagAll=" + GIP)),
+                        () -> assertEquals(List.of(N2, N1), listed(client, "?tagAny=" + GIP + "&tagAny=" + GOOGLE)),
+                        () -> assertEquals(7, untagged.size()),
+                        () -> assertFalse(untagged.contains(N1)),
+                        () -> assertFalse(untagged.contains(N2)),
+                        () -> assertEquals(List.of(N1),
+                                listed(client, "?tagAny=" + GIP + "&tagAny=" + GOOGLE + "&tagNone=" + RETENTION)),
+                        () -> assertEquals(List.of(N1), listed(client, "?state=released&tagAny=" + GIP)),
+                        () -> assertEquals(List.of(), listed(client, "?state=draft&tagAny=" + GIP)),
+                        () -> assertEquals(9, listed(client, "?kind=&state=&tagAll=&tagAny=&tagNone=").size()),
+                        () -> assertEquals(List.of(N1), listed(client, "?tagAll=&tagAll=" + GIP)));
+            }
+        }
+
+        @Test
+        @DisplayName("accepts a retired tag, and refuses an unknown tag and one of a catalog that does not apply to documents")
+        void shouldRefuseUnknownTags() {
+            try (var client = MockClient.start("workshop").login()) {
+                var list = client.get(LIST + "?tagAll=" + GIP + "&tagAll=topic%3Anope&tagNone=team%3Aplatform");
+                var search = client.get("/api/v1/search?tagAny=role%3Adeveloper&tagAny=" + GIP);
+                assertAll(
+                        () -> assertEquals(List.of(N2), listed(client, "?tagAll=" + PAPER_ARCHIVE)),
+                        () -> assertEquals(List.of(N2), found(client, "?tagAll=" + PAPER_ARCHIVE)),
+                        () -> assertEquals(422, list.statusCode()),
+                        () -> assertRefused(json(list), List.of("/tagAll/1", "/tagNone/0"), "REFERENCE_NOT_FOUND"),
+                        () -> assertEquals(422, search.statusCode()),
+                        () -> assertRefused(json(search), List.of("/tagAny/0"), "REFERENCE_NOT_FOUND"));
+            }
+        }
+
+        @Test
+        @DisplayName("searches by tags without q, narrows q by tags, and never matches q against a tag")
+        void shouldSearchByTags() {
+            try (var client = MockClient.start("workshop").login()) {
+                assertAll(
+                        () -> assertEquals(List.of(N1), found(client, "?tagAll=" + GIP)),
+                        () -> assertEquals(List.of(N2), found(client, "?q=retention&tagAny=" + GOOGLE)),
+                        () -> assertEquals(List.of(), found(client, "?q=retention&tagAny=" + GIP)),
+                        () -> assertEquals(List.of(), found(client, "?q=paper-archive")),
+                        () -> assertEquals(List.of(), found(client, "?q=gip")),
+                        () -> assertEquals("MIN_LENGTH",
+                                body(client, "/api/v1/search?q=x&tagAll=" + GIP).path("errors").get(0).path("code")
+                                        .asText()));
+            }
+        }
+
+        @Test
+        @DisplayName("refuses a save, a draft and a create for their tags in note-tags-invalid, with the four codes")
+        void shouldRefuseTheTagsOfTheWrites() {
+            var expected = List.of("/tags/0:REFERENCE_NOT_FOUND", "/tags/1:TAG_NOT_APPLICABLE", "/tags/2:TAG_RETIRED",
+                    "/tags:MAX_ITEMS");
+            try (var client = MockClient.start("workshop").login()) {
+                goTo(client, "note-tags-invalid");
+                for (var write : List.of(List.of("POST", save(N2)), List.of("PUT", draft(N2)), List.of("POST", DOCS))) {
+                    var response = client.change(write.getFirst(), write.get(1), "{}");
+                    var answer = json(response);
+                    List<String> errors = new ArrayList<>();
+                    answer.path("errors").forEach(error -> errors.add(
+                            error.path("pointer").asText() + ":" + error.path("code").asText()));
+                    assertAll(write.toString(),
+                            () -> assertEquals(422, response.statusCode()),
+                            () -> assertEquals("VALIDATION", answer.path("outcome").asText()),
+                            () -> assertEquals(expected, errors),
+                            () -> answer.path("errors").forEach(error -> assertEquals("data",
+                                    error.path("part").asText())));
+                }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("workshop: the reads")
     class Reads {
 

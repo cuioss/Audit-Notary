@@ -43,6 +43,14 @@
             "type": "string",
             "format": "date"
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "gdr-tag",
+              "x-catalog": "topic"
+            }
+          },
           "related": {
             "type": "array",
             "maxItems": 50,
@@ -392,6 +400,14 @@
             "type": "string",
             "format": "gdr-link",
             "readOnly": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "gdr-tag",
+              "x-catalog": "topic"
+            }
           },
           "related": {
             "type": "array",

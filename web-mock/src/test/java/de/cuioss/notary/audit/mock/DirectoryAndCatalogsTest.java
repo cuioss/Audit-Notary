@@ -62,14 +62,16 @@ class DirectoryAndCatalogsTest {
     private static final Pattern SCHEMA_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z][a-z-]*)/schema");
     private static final Map<String, Integer> COUNTS = Map.ofEntries(Map.entry("team", 5), Map.entry("role", 6),
             Map.entry("service", 8), Map.entry("system", 3), Map.entry("external", 8),
-            Map.entry("external-party-type", 3), Map.entry("company", 3), Map.entry("skill", 4), Map.entry("data-class", 4),
+            Map.entry("external-party-type", 3), Map.entry("company", 3), Map.entry("skill", 4), Map.entry("topic", 4),
+            Map.entry("data-class", 4),
             Map.entry("incident-severity", 4), Map.entry("response-action", 3), Map.entry("notification-channel", 5),
             Map.entry("root-cause-category", 6));
     private static final Map<String, List<String>> RETIRED = Map.ofEntries(Map.entry("team", List.of("legacy-billing")),
             Map.entry("role", List.of("release-manager")), Map.entry("service", List.of("ledger")),
             Map.entry("system", List.of("legacy-erp")), Map.entry("external", List.of("old-sms-gateway")),
             Map.entry("external-party-type", List.<String>of()), Map.entry("company", List.<String>of()),
-            Map.entry("skill", List.of("trainee")), Map.entry("data-class", List.of("financial")), Map.entry("incident-severity", List.<String>of()),
+            Map.entry("skill", List.of("trainee")), Map.entry("topic", List.of("paper-archive")),
+            Map.entry("data-class", List.of("financial")), Map.entry("incident-severity", List.<String>of()),
             Map.entry("response-action", List.<String>of()), Map.entry("notification-channel", List.<String>of()),
             Map.entry("root-cause-category", List.<String>of()));
     private static final String CATALOGS_PATH = "/api/v1/catalogs";
@@ -94,6 +96,9 @@ class DirectoryAndCatalogsTest {
 
     /** The second tag catalog of persons: any number of skills per person, one of them retired. */
     private static final String SKILL = "skill";
+
+    /** The tag catalog that applies to documents only. */
+    private static final String TOPIC = "topic";
     private static final String DIRECTORY = "/api/v1/directory/";
     private static final String IMPORT = CATALOG + "import/backstage";
     private static final List<String> LENS_PROFILES = List.of("workshop", "read-only", "catalog-admin");
@@ -464,7 +469,7 @@ class DirectoryAndCatalogsTest {
                 assertAll(profile,
                         () -> assertEquals(200, response.statusCode()),
                         () -> assertEquals(List.of("team", "role", "service", "system", "external", "external-party-type",
-                                "company", SKILL, "data-class", "incident-severity", "response-action",
+                                "company", SKILL, TOPIC, "data-class", "incident-severity", "response-action",
                                 "notification-channel", "root-cause-category"), new ArrayList<>(catalogs.keySet())),
                         () -> assertEquals(Set.copyOf(CATALOGS), catalogs.keySet()));
                 catalogs.forEach((id, catalog) -> {
@@ -493,6 +498,7 @@ class DirectoryAndCatalogsTest {
                         Map.entry("service", "application"), Map.entry("system", "application"),
                         Map.entry("external", "application"), Map.entry(EXTERNAL_PARTY_TYPE, "application"),
                         Map.entry("company", "application"), Map.entry(SKILL, "application"),
+                        Map.entry(TOPIC, "application"),
                         Map.entry("data-class", "application"),
                         Map.entry("incident-severity", "category:incident-reports"),
                         Map.entry("response-action", "category:incident-reports"),
@@ -573,20 +579,25 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("give company the tag block of persons, one each, skill the one of persons, any number, and no other catalog a tag")
-        void shouldTagTheCompaniesAndTheSkills() {
+        @DisplayName("give company the tag block of persons and documents, one each, skill that of persons, topic that of documents, many each, and no other catalog a tag")
+        void shouldTagTheCompaniesTheSkillsAndTheTopics() {
             try (var client = start("workshop")) {
                 var catalogs = byId(get(client, CATALOGS_PATH));
                 var company = catalogs.get(TAGGED).path("tag");
                 var skill = catalogs.get(SKILL).path("tag");
+                var topic = catalogs.get(TOPIC).path("tag");
                 assertAll(
-                        () -> assertEquals(List.of("persons"), texts(company.path("appliesTo"))),
+                        () -> assertEquals(List.of("persons", "documents"), texts(company.path("appliesTo"))),
                         () -> assertEquals("one", company.path("cardinality").asText()),
                         () -> assertEquals(List.of("persons"), texts(skill.path("appliesTo"))),
                         () -> assertEquals("many", skill.path("cardinality").asText()),
                         () -> assertEquals(List.of("gip", "google", "amazon"), ids(get(client, CATALOG + TAGGED).path("entries"))),
+                        () -> assertEquals(List.of("documents"), texts(topic.path("appliesTo"))),
+                        () -> assertEquals("many", topic.path("cardinality").asText()),
+                        () -> assertEquals(List.of("key-management", "retention", "supplier", "paper-archive"),
+                                ids(get(client, CATALOG + TOPIC).path("entries"))),
                         () -> catalogs.forEach((id, catalog) -> {
-                            if (!TAGGED.equals(id) && !SKILL.equals(id)) {
+                            if (!TAGGED.equals(id) && !SKILL.equals(id) && !TOPIC.equals(id)) {
                                 assertTrue(catalog.path("tag").isNull(), id);
                             }
                         }));
@@ -638,7 +649,8 @@ class DirectoryAndCatalogsTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"company", "skill", "data-class", "notification-channel", "incident-severity", "response-action",
+        @ValueSource(strings = {"company", "skill", "topic", "data-class", "notification-channel", "incident-severity",
+                "response-action",
                 "root-cause-category", "external-party-type"})
         @DisplayName("carry the descriptor and readOnly of the catalog in its list, as the declared list holds them")
         void shouldCarryTheCatalogInItsList(String catalog) {
