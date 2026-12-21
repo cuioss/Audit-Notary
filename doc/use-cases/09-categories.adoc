@@ -461,9 +461,12 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
   immutable. The requirement: each saved document records the version of the schema it was saved with, so that the
   compatibility report (<<UC-KND-4>>) has a baseline and a released document is shown and validated against the schema
   it was saved with. The version is the commit of the configuration area in which the files of the document type were
-  applied (the owner's answer of 2026-12-20), so that no version field is maintained by hand. The library has no notion
-  of it: Audit Notary proposes to `libraries-iteration-2` that a save records the revision of the configuration it was
-  made under. The point stays open until that answer is read.
+  applied (the owner's answer of 2026-12-20), so that no version field is maintained by hand. The definition of a
+  module's document type is not in the configuration area but ships with the application, so a configuration commit
+  cannot supply its schema for an older released document; for such a document the version is the release of the
+  application that shipped the schema, which resolves to that schema. The library has no notion of either: Audit Notary
+  proposes to `libraries-iteration-2` that a save records the revision of the configuration it was made under and the
+  release of the application that saved it. The point stays open until that answer is read.
 . *Where a document category is shown.* Answered by
   xref:../concepts/configurable-content.adoc[Configurable Content]: each switched-on document category has an entry of
   its own in the rail, with its display descriptor (<<display-block>>), in the rail group and at the place `rail` of

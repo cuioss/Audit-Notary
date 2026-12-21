@@ -488,7 +488,8 @@ Every rule has a severity
 (xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]). A violation of severity
 `error` refuses the save or the apply and produces one `ERROR` record; a violation of severity `warning` produces one
 `WARN` record, is shown in the administration views and refuses nothing. `--validate-config` exits with code `1` for
-an `error` only; a `warning` is printed and leaves the exit code at `0`. Three rules are warnings: an icon name outside
+an `error` only; a `warning` is printed and leaves the exit code at `0`. Four rules are warnings: a message key of a
+category definition that nothing uses (`UNUSED_MESSAGE`); an icon name outside
 the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml`; a German text equal to the English one,
 unless the key is on a named list of texts that are the same in both languages, which is designed with the rule; and a business function of a pinned
 SAMM model version whose security practices are all switched off in `tailoring`. Every other rule is an error. Besides

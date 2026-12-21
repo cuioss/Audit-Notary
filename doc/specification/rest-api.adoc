@@ -6750,6 +6750,10 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |An enabled category with a document type whose repository alias is not in `repositories` (`detail.repository`)
 |`error`
 
+|`UNUSED_MESSAGE`
+|A message key of a category definition that nothing uses (`detail.key`)
+|`warning`
+
 |`ICON_UNKNOWN`
 |An icon name outside the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml` (`detail.icon`)
 |`warning`

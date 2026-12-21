@@ -978,9 +978,11 @@ image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the 
 == Icons
 
 The icon of a descriptor is a name of the closed icon set of the web app, `ICON_URLS` in
-`web-app/src/lib/icons/uiIcons.ts`, written with `-` for its `.` (`lens-samm` for `lens.samm`). A name outside the set is
-refused by the validation of the configuration, so no entry stands in the rail without an icon. Adding an icon to the set
-is a code change.
+`web-app/src/lib/icons/uiIcons.ts`, written with `-` for its `.` (`lens-samm` for `lens.samm`). A name outside the set is a warning of the validation of the configuration (`ICON_UNKNOWN`,
+xref:../specification/configuration.adoc#_validation[Configuration, Validation]) and refuses nothing: the configuration
+is applied, and the administration views show the warning. The rail draws such an entry without an icon, as the web
+app's `Icon` draws nothing for a name the set does not deliver; the entry keeps its name and its tooltip, which also name
+it while the rail is collapsed. Adding an icon to the set is a code change.
 
 Icons of the installation's own, SVG files shipped in the configuration area, are a deferred extension (the owner's
 decision (ah) of 2026-12-09). Before it is built, three questions need an answer:
