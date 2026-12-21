@@ -13,6 +13,7 @@ import {
 import type { FieldError } from '../api/errors';
 import type {
   CatalogEntry,
+  DeclaredCatalog,
   ImportDocument,
   Membership,
   PersonState,
@@ -22,7 +23,7 @@ import type {
 import { humanizeKey, hasMessage } from '../i18n';
 import { errorKey } from '../forms/fieldErrors';
 import { labelOf } from '../forms/texts';
-import { CATALOG_CATEGORY, entryName } from '../catalogs/catalogs';
+import { CATALOG_CATEGORY, entryName, loadDeclaredCatalogs } from '../catalogs/catalogs';
 
 export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PER_REQUEST };
 
@@ -287,6 +288,93 @@ export function membershipsComplete(memberships: Membership[]): boolean {
     memberships.length <= MAX_MEMBERSHIPS &&
     memberships.every((membership) => membership.team !== '' && membership.role !== '')
   );
+}
+
+/** A tag catalog that applies to persons, with its entries: what a tag field of a person offers. */
+export interface TagCatalog {
+  catalog: DeclaredCatalog;
+  /** The entries in their declared order, retired ones included (a field does not offer a retired entry it does not hold). */
+  entries: CatalogEntry[];
+}
+
+/**
+ * @param catalogs the declared catalogs in their declared order
+ * @returns the tag catalogs whose `appliesTo` names `persons`, in the same order (rest-api.adoc, the row of
+ * `GET /api/v1/catalogs`, PROVISIONAL)
+ */
+export function personTagCatalogs(catalogs: readonly DeclaredCatalog[]): DeclaredCatalog[] {
+  return catalogs.filter((catalog) => catalog.tag?.appliesTo.includes('persons') === true);
+}
+
+/**
+ * Reads the tag catalogs that apply to persons and their entries: the declared list once per session, then the entries of
+ * each such catalog.
+ *
+ * @returns the tag catalogs in declared order with their entries; empty when no declared catalog tags persons
+ * @throws the error of the declared list or of a catalog's entries when either cannot be read
+ */
+export async function loadPersonTagCatalogs(): Promise<TagCatalog[]> {
+  const declared = await loadDeclaredCatalogs();
+  if (declared.state === 'failed') throw declared.error;
+  if (declared.state !== 'read') return [];
+  const catalogs = personTagCatalogs(declared.catalogs);
+  const lists = await Promise.all(catalogs.map((catalog) => apiClient.getCatalog(catalog.id)));
+  return catalogs.map((catalog, index) => ({ catalog, entries: lists[index].entries }));
+}
+
+/**
+ * @param tag a tag reference, `company:gip`
+ * @returns the id of its catalog, `company`, or `null` for a text that is no reference
+ */
+export function tagCatalogOf(tag: string): string | null {
+  const split = tag.indexOf(':');
+  return split > 0 ? tag.slice(0, split) : null;
+}
+
+/**
+ * @param left tag references
+ * @param right tag references
+ * @returns whether both hold the same tags, in whatever order: a person's tags are a set
+ */
+export function sameTags(left: readonly string[], right: readonly string[]): boolean {
+  const held = new Set(left);
+  return held.size === new Set(right).size && right.every((tag) => held.has(tag));
+}
+
+/**
+ * @param code the code of a refusal of a tag
+ * @returns the catalogue key of its text: `MAX_ITEMS` says that the catalog takes fewer tags, every other code has the
+ * text of the form kit (`REFERENCE_NOT_FOUND`, `TAG_NOT_APPLICABLE`, `TAG_RETIRED`)
+ */
+function tagErrorKey(code: string): string {
+  return code === 'MAX_ITEMS' ? 'directory.tags.error.max-items' : errorKey(code);
+}
+
+/**
+ * Places the refusals of tags at the field of their catalog: a pointer `<base>/<n>` names the n-th tag of the list as it
+ * was sent, and that tag's catalog is the field (rest-api.adoc, the rows of `PUT /api/v1/directory/me`, `/tags/<n>`, and
+ * of `POST /api/v1/directory/persons`, `/persons/<r>/tags/<n>`).
+ *
+ * @param errors the field errors of a `422 VALIDATION`
+ * @param base the pointer of the tag list, `/tags` or `/persons/0/tags`
+ * @param sent the tag list as it was sent
+ * @returns the catalogue key of the first error of each catalog, by catalog id
+ */
+export function tagErrors(
+  errors: readonly FieldError[],
+  base: string,
+  sent: readonly string[],
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const error of errors) {
+    if (!error.pointer.startsWith(`${base}/`)) continue;
+    const rest = error.pointer.slice(base.length + 1);
+    if (!/^\d+$/.test(rest)) continue;
+    const tag = sent[Number(rest)];
+    const catalog = tag === undefined ? null : tagCatalogOf(tag);
+    if (catalog !== null && !Object.hasOwn(result, catalog)) result[catalog] = tagErrorKey(error.code);
+  }
+  return result;
 }
 
 /**

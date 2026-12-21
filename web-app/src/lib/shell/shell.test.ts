@@ -294,7 +294,7 @@ describe('TopBar', () => {
   it('links the avatar and the name to the own entry, named so that the name contains the visible name', () => {
     signedIn();
     render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
-    const link = screen.getByRole('link', { name: 'Your profile, signed in as Alex Example' });
+    const link = screen.getByRole('link', { name: 'Your entry, signed in as Alex Example' });
     expect(link).toBe(screen.getByTestId('user-profile'));
     expect(link).toHaveAttribute('href', '/settings/profile');
     expect(link).toHaveTextContent('Alex Example');
@@ -308,7 +308,7 @@ describe('TopBar', () => {
     const link = screen.getByTestId('user-profile');
     const visible = (link.textContent ?? '').replace(/\s+/g, ' ').trim();
     expect(visible).toBe('Alex Example');
-    expect(link).toHaveAccessibleName('Your profile, signed in as Alex Example');
+    expect(link).toHaveAccessibleName('Your entry, signed in as Alex Example');
     expect(link.getAttribute('aria-label')).toContain(visible);
     expect(link.querySelector('.avatar')).toHaveAttribute('data-initials', 'AE');
   });

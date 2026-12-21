@@ -389,3 +389,89 @@ describe('Combobox held values', () => {
     expect(screen.getByText('Unknown person')).toBeInTheDocument();
   });
 });
+
+describe('Combobox catalog entries', () => {
+  /** Two entries of a tag catalog, the first with its whole descriptor, the second with a detail line of its own. */
+  const SKILLS: ComboboxOption[] = [
+    {
+      value: 'skill:threat-modelling',
+      label: 'Threat modelling',
+      descriptor: {
+        icon: 'state-seal',
+        color: 'pink',
+        description: 'Leads threat modelling workshops',
+      },
+    },
+    {
+      value: 'skill:secure-coding',
+      label: 'Secure coding',
+      detail: 'Own detail',
+      descriptor: { icon: null, color: null, description: 'Reviews code' },
+    },
+  ];
+  /**
+   * @param element an option or a chip
+   * @returns the glyphs of its descriptor: the icon and the swatch, hidden from assistive technology
+   */
+  const glyphsOf = (element: HTMLElement) =>
+    element.querySelector<HTMLElement>('.label__name[aria-hidden="true"]');
+
+  it('shows the icon and the colour of an option before its label, and its description as detail', async () => {
+    const { input } = setup({ options: SKILLS });
+    await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+    const option = screen.getByRole('option', { name: /Threat modelling/ });
+    const glyphs = glyphsOf(option);
+    expect(glyphs?.querySelector('[data-icon="state.seal"]')).not.toBeNull();
+    expect(
+      glyphs?.querySelector<HTMLElement>('.label__swatch')?.style.getPropertyValue('--label-swatch'),
+    ).toBe('var(--color-series-5)');
+    expect(option.querySelector('.combobox__option-detail')).toHaveTextContent(
+      'Leads threat modelling workshops',
+    );
+    // The name is read once, where it stands: the glyphs carry no text of their own.
+    expect(glyphs?.textContent?.trim()).toBe('');
+  });
+
+  it('keeps the detail of its own over the description, and draws no glyphs for an empty descriptor', async () => {
+    const { input } = setup({ options: SKILLS });
+    await fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+    const option = screen.getByRole('option', { name: /Secure coding/ });
+    expect(option.querySelector('.combobox__option-detail')).toHaveTextContent('Own detail');
+    expect(option).not.toHaveTextContent('Reviews code');
+    expect(glyphsOf(option)).toBeNull();
+  });
+
+  it('shows the icon and the colour on the chip of a held entry, from its option', () => {
+    setup({ options: SKILLS, multiple: true, values: ['skill:threat-modelling'] });
+    const chip = screen.getByRole('button', { name: 'Remove Threat modelling' });
+    expect(glyphsOf(chip)?.querySelector('[data-icon="state.seal"]')).not.toBeNull();
+    expect(chip.querySelector('.label__swatch')).not.toBeNull();
+  });
+
+  it('takes the descriptor of a held entry the caller describes over the one of its option', () => {
+    setup({
+      options: [],
+      value: 'skill:trainee',
+      held: [
+        {
+          value: 'skill:trainee',
+          label: 'Trainee',
+          mark: 'retired',
+          descriptor: { icon: 'act-external', color: 'yellow' },
+        },
+      ],
+    });
+    const chip = screen.getByRole('button', { name: 'Remove Trainee' });
+    expect(glyphsOf(chip)?.querySelector('[data-icon="act.external"]')).not.toBeNull();
+    expect(
+      chip.querySelector<HTMLElement>('.label__swatch')?.style.getPropertyValue('--label-swatch'),
+    ).toBe('var(--color-series-4)');
+    expect(screen.getByText('Retired')).toBeInTheDocument();
+  });
+
+  it('shows a chip without glyphs for a held value without a descriptor', () => {
+    setup({ value: 'p-2' });
+    const chip = screen.getByRole('button', { name: 'Remove Alex Example' });
+    expect(glyphsOf(chip)).toBeNull();
+  });
+});

@@ -458,6 +458,114 @@ describe('the teams and roles of a person', () => {
   });
 });
 
+describe('the tags of a prefilled person', () => {
+  const field = (index: number, catalog: string) =>
+    screen.getByTestId(`person-row-${index}-tags-${catalog}`);
+  /** Types into the tag field of a row and chooses the option of that name. */
+  async function choose(index: number, catalog: string, typed: string, option: RegExp) {
+    await fireEvent.input(field(index, catalog), { target: { value: typed } });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+
+  it('offers one field per tag catalog of persons in each row', async () => {
+    await open();
+    expect(await screen.findByTestId('person-row-0-tags-company')).toHaveAccessibleName(
+      'Companies',
+    );
+    expect(field(0, 'skill')).toHaveAccessibleName('Skills');
+    expect(screen.queryByTestId('person-row-0-tags-data-class')).toBeNull();
+  });
+
+  it('an administrator tags a prefilled person, and a person without tags sends none', async () => {
+    const kit = await open();
+    await screen.findByTestId('person-row-0-tags-company');
+    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await choose(0, 'company', 'gip', /GIP/);
+    await choose(0, 'skill', 'secure', /Secure coding/);
+    await choose(0, 'skill', 'threat', /Threat modelling/);
+    await fireEvent.click(screen.getByTestId('persons-add-row'));
+    await fill(1, 'Omar Haddad', 'team:mobile', 'role:developer');
+    await fireEvent.click(screen.getByTestId('persons-submit'));
+    await waitFor(() =>
+      expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([
+        {
+          persons: [
+            {
+              name: 'Nadia Kovac',
+              memberships: [{ team: 'team:payments', role: 'role:developer' }],
+              tags: ['company:gip', 'skill:secure-coding', 'skill:threat-modelling'],
+            },
+            { name: 'Omar Haddad', memberships: [{ team: 'team:mobile', role: 'role:developer' }] },
+          ],
+        },
+      ]),
+    );
+    expect(await screen.findByTestId('persons-done')).toHaveTextContent('2 persons were added.');
+  });
+
+  it('counts a row in which only a tag was chosen as filled, and asks for the rest', async () => {
+    const kit = await open();
+    await screen.findByTestId('person-row-0-tags-company');
+    await choose(0, 'company', 'gip', /GIP/);
+    expect(screen.getByTestId('persons-submit')).toHaveTextContent('Add one person');
+    await fireEvent.click(screen.getByTestId('persons-submit'));
+    expect(screen.getAllByText('Fill in this field.').length).toBeGreaterThan(0);
+    expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([]);
+  });
+
+  it('shows the refusal at /persons/0/tags/0 at the field of its catalog in its row', async () => {
+    await open('catalog-admin#persons-tags-invalid');
+    await screen.findByTestId('person-row-0-tags-company');
+    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await choose(0, 'skill', 'secure', /Secure coding/);
+    await choose(0, 'company', 'gip', /GIP/);
+    await fireEvent.click(screen.getByTestId('persons-submit'));
+    await waitFor(() =>
+      expect(field(0, 'skill')).toHaveAccessibleDescription(/This reference leads nowhere/),
+    );
+    expect(field(0, 'skill')).toHaveAttribute('aria-invalid', 'true');
+    expect(field(0, 'company')).not.toHaveAttribute('aria-invalid');
+    // What was chosen stays.
+    expect(screen.getByRole('button', { name: 'Remove Secure coding' })).toBeInTheDocument();
+  });
+
+  it('says that the tags cannot be offered, and adds the persons without them', async () => {
+    const kit = await open('catalog-admin', 'en', {
+      'GET /api/v1/catalogs/skill': new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), {
+        status: 503,
+      }),
+    });
+    const failed = await screen.findByTestId('persons-tags-failed');
+    expect(failed).toHaveTextContent('The tags cannot be offered now');
+    expect(screen.queryByTestId('person-row-0-tags')).toBeNull();
+    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fireEvent.click(screen.getByTestId('persons-submit'));
+    await waitFor(() =>
+      expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([
+        {
+          persons: [
+            {
+              name: 'Nadia Kovac',
+              memberships: [{ team: 'team:payments', role: 'role:developer' }],
+            },
+          ],
+        },
+      ]),
+    );
+  });
+
+  it('says nothing of the tags to a person who may only read', async () => {
+    await open('workshop', 'en', {
+      'GET /api/v1/catalogs/skill': new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), {
+        status: 503,
+      }),
+    });
+    // The read of the tag catalogs ends after the table: give it time to fail.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('persons-tags-failed')).toBeNull();
+  });
+});
+
 describe('erasing a person', () => {
   /** Opens the confirmation for Jordan Weber. */
   async function ask() {

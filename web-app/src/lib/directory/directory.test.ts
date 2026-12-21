@@ -3,7 +3,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { ApiError } from '../api/errors';
-import type { PersonSummary, Session } from '../api/types';
+import type { CatalogTag, DeclaredCatalog, PersonSummary, Session } from '../api/types';
+import { forgetDeclaredCatalogs } from '../catalogs/catalogs';
 import { messagesStore } from '../i18n';
 import { mockMessages } from '../test/scenarioFetch';
 import {
@@ -14,6 +15,7 @@ import {
   hasName,
   importBudget,
   importReasonKey,
+  loadPersonTagCatalogs,
   loadTeamsAndRoles,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_DOCUMENTS,
@@ -26,14 +28,33 @@ import {
   personInitials,
   personMatches,
   personStateKey,
+  personTagCatalogs,
   referenceName,
   sameMemberships,
+  sameTags,
   sizeParts,
+  tagCatalogOf,
+  tagErrors,
 } from './directory';
 
 afterEach(() => {
   messagesStore.set({});
+  forgetDeclaredCatalogs();
   vi.restoreAllMocks();
+});
+
+/**
+ * @param id the catalog id
+ * @param tag the tag block, `null` for a catalog whose entries tag nothing
+ * @returns a declared catalog of the application
+ */
+const CATALOG = (id: string, tag: CatalogTag | null): DeclaredCatalog => ({
+  id,
+  descriptor: { name: { en: id } },
+  readOnly: false,
+  source: 'application',
+  tailoredIn: null,
+  tag,
 });
 
 const SESSION: Session = {
@@ -284,5 +305,126 @@ describe('the answers of the server', () => {
       return { entries: [] };
     });
     await expect(loadTeamsAndRoles()).rejects.toMatchObject({ outcome: 'NETWORK' });
+  });
+});
+
+describe('tags on persons', () => {
+  const COMPANY = CATALOG('company', { appliesTo: ['persons'], cardinality: 'one' });
+  const SKILL = CATALOG('skill', { appliesTo: ['documents', 'persons'], cardinality: 'many' });
+  const DATA_CLASS = CATALOG('data-class', { appliesTo: ['documents'], cardinality: 'one' });
+  const TEAM = CATALOG('team', null);
+
+  it('takes the tag catalogs that apply to persons, in declared order', () => {
+    expect(personTagCatalogs([TEAM, SKILL, DATA_CLASS, COMPANY])).toEqual([SKILL, COMPANY]);
+    expect(personTagCatalogs([TEAM, DATA_CLASS])).toEqual([]);
+    expect(personTagCatalogs([])).toEqual([]);
+  });
+
+  it('reads the declared list once and the entries of each tag catalog of persons', async () => {
+    const list = vi
+      .spyOn(apiClient, 'listCatalogs')
+      .mockResolvedValue({ catalogs: [TEAM, COMPANY, DATA_CLASS, SKILL] });
+    const get = vi.spyOn(apiClient, 'getCatalog').mockImplementation(async (catalog) => ({
+      entries: [{ id: `${catalog}-1`, name: catalog }],
+    }));
+    expect(await loadPersonTagCatalogs()).toEqual([
+      { catalog: COMPANY, entries: [{ id: 'company-1', name: 'company' }] },
+      { catalog: SKILL, entries: [{ id: 'skill-1', name: 'skill' }] },
+    ]);
+    expect(get.mock.calls.map(([catalog]) => catalog)).toEqual(['company', 'skill']);
+    await loadPersonTagCatalogs();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads nothing more when no declared catalog tags persons', async () => {
+    vi.spyOn(apiClient, 'listCatalogs').mockResolvedValue({ catalogs: [TEAM, DATA_CLASS] });
+    const get = vi.spyOn(apiClient, 'getCatalog');
+    expect(await loadPersonTagCatalogs()).toEqual([]);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('fails with the error of the declared list, or of the entries of a catalog', async () => {
+    const list = vi
+      .spyOn(apiClient, 'listCatalogs')
+      .mockRejectedValue(new ApiError('NETWORK', 0));
+    await expect(loadPersonTagCatalogs()).rejects.toMatchObject({ outcome: 'NETWORK' });
+    list.mockResolvedValue({ catalogs: [COMPANY, SKILL] });
+    vi.spyOn(apiClient, 'getCatalog').mockImplementation(async (catalog) => {
+      if (catalog === 'skill') throw new ApiError('FORBIDDEN', 403);
+      return { entries: [] };
+    });
+    await expect(loadPersonTagCatalogs()).rejects.toMatchObject({ outcome: 'FORBIDDEN' });
+  });
+
+  it('names the catalog of a tag, and none for a text that is no reference', () => {
+    expect(tagCatalogOf('company:gip')).toBe('company');
+    expect(tagCatalogOf('skill:a:b')).toBe('skill');
+    expect(tagCatalogOf('gip')).toBeNull();
+    expect(tagCatalogOf(':gip')).toBeNull();
+  });
+
+  it('compares tags as a set, in whatever order', () => {
+    expect(sameTags(['company:gip', 'skill:a'], ['skill:a', 'company:gip'])).toBe(true);
+    expect(sameTags([], [])).toBe(true);
+    expect(sameTags(['company:gip'], ['company:gip', 'skill:a'])).toBe(false);
+    expect(sameTags(['company:gip', 'skill:a'], ['company:gip'])).toBe(false);
+    expect(sameTags(['company:gip'], ['company:amazon'])).toBe(false);
+  });
+
+  it('places the refusal of the n-th tag sent at the field of its catalog, with its text', () => {
+    messagesStore.set(mockMessages('en'));
+    const sent = ['company:nowhere', 'data-class:secret', 'company:gip', 'skill:trainee'];
+    expect(
+      tagErrors(
+        [
+          { pointer: '/tags/1', code: 'TAG_NOT_APPLICABLE' },
+          { pointer: '/tags/3', code: 'TAG_RETIRED' },
+          { pointer: '/tags/0', code: 'REFERENCE_NOT_FOUND' },
+        ],
+        '/tags',
+        sent,
+      ),
+    ).toEqual({
+      'data-class': 'form.error.tag-not-applicable',
+      skill: 'form.error.tag-retired',
+      company: 'form.error.reference-not-found',
+    });
+    // The first refusal of a catalog wins: one field shows one error.
+    expect(
+      tagErrors(
+        [
+          { pointer: '/tags/2', code: 'MAX_ITEMS' },
+          { pointer: '/tags/0', code: 'REFERENCE_NOT_FOUND' },
+        ],
+        '/tags',
+        sent,
+      ),
+    ).toEqual({ company: 'directory.tags.error.max-items' });
+  });
+
+  it('reads the pointers of one person of a list, and leaves every other pointer alone', () => {
+    messagesStore.set(mockMessages('en'));
+    expect(
+      tagErrors(
+        [
+          { pointer: '/persons/0/tags/0', code: 'REFERENCE_NOT_FOUND' },
+          { pointer: '/persons/1/tags/0', code: 'TAG_RETIRED' },
+          { pointer: '/persons/0/tags', code: 'MAX_ITEMS' },
+          { pointer: '/persons/0/tags/x', code: 'TAG_RETIRED' },
+          { pointer: '/persons/0/tags/7', code: 'TAG_RETIRED' },
+          { pointer: '/persons/0/name', code: 'REQUIRED' },
+        ],
+        '/persons/0/tags',
+        ['skill:nowhere'],
+      ),
+    ).toEqual({ skill: 'form.error.reference-not-found' });
+    expect(tagErrors([], '/tags', ['company:gip'])).toEqual({});
+  });
+
+  it('words a code the catalogue does not know as an invalid entry', () => {
+    messagesStore.set(mockMessages('en'));
+    expect(tagErrors([{ pointer: '/tags/0', code: 'SOMETHING_NEW' }], '/tags', ['skill:a'])).toEqual(
+      { skill: 'form.error.invalid' },
+    );
   });
 });

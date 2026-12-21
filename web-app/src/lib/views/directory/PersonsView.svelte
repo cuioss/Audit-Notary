@@ -21,6 +21,7 @@
   import {
     errorKeysByPointer,
     hasName,
+    loadPersonTagCatalogs,
     loadTeamsAndRoles,
     MAX_PERSONS_PER_REQUEST,
     membershipsComplete,
@@ -30,6 +31,8 @@
     narrowPersons,
     PERSONS_ADDRESS,
     personStateKey,
+    tagErrors,
+    type TagCatalog,
   } from '../../directory/directory';
   import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
@@ -37,11 +40,13 @@
   import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
   import MembershipsEditor from './MembershipsEditor.svelte';
+  import TagsEditor from './TagsEditor.svelte';
 
   /**
    * The person directory (UC-CAT-4, UC-CAT-5, `/directory/persons`): the table of the persons with their team, their
-   * role and their state, a search by name, the entry of several persons at once before they ever log in, and the
-   * erasure behind a confirmation that says it cannot be undone. Every user with a right reads the table; adding and
+   * role and their state, a search by name, the entry of several persons at once before they ever log in, each with
+   * their tags (one field per tag catalog that applies to persons), and the erasure behind a confirmation that says it
+   * cannot be undone. Every user with a right reads the table; adding and
    * erasing need `administer-catalogs` (the page says so once and offers no act). Neither needs a step-up.
    *
    * A person directory of the organisation's own source answers `MANAGED_BY_SOURCE`; the page then says that persons are
@@ -56,10 +61,17 @@
     key: number;
     name: string;
     memberships: Membership[];
+    /** The tag references of the person. */
+    tags: string[];
   }
 
   let nextKey = 0;
-  const blank = (): Row => ({ key: nextKey++, name: '', memberships: [{ team: '', role: '' }] });
+  const blank = (): Row => ({
+    key: nextKey++,
+    name: '',
+    memberships: [{ team: '', role: '' }],
+    tags: [],
+  });
 
   let administer = $derived(canAdminister($session));
   let list = $state<PersonList | null>(null);
@@ -71,6 +83,10 @@
   let readFailure = $state<string | null>(null);
   /** The teams and roles could not be read: the entry of persons cannot be completed. Kept apart from `failure` and `readFailure`, which a read clears. */
   let catalogFailure = $state<string | null>(null);
+  /** The tag catalogs that apply to persons; `null` while not read, or when they could not be read (no tag fields then). */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  /** The tag catalogs could not be read: the persons are entered without tags, and the page says so. */
+  let tagFailure = $state<string | null>(null);
   let typed = $state('');
   let query = $state('');
   /** The directory is kept in the organisation's own source: nothing was changed here. */
@@ -81,6 +97,8 @@
   let rows = $state<Row[]>([blank()]);
   /** The server's field errors of the last entry, by the key of the row and the pointer inside it. */
   let rowErrors = $state<Record<string, string>>({});
+  /** The server's refusals of the tags of the last entry, by the key of the row and then by catalog. */
+  let rowTagErrors = $state<Record<number, Record<string, string>>>({});
   let showMissing = $state(false);
   let adding = $state(false);
 
@@ -99,7 +117,9 @@
   let known = $derived(new Set((list?.persons ?? []).filter(hasName).map((p) => nameKey(p.name))));
   /** A row counts when something was typed or picked in it. */
   const filled = (row: Row): boolean =>
-    row.name.trim() !== '' || row.memberships.some((m) => m.team !== '' || m.role !== '');
+    row.name.trim() !== '' ||
+    row.memberships.some((m) => m.team !== '' || m.role !== '') ||
+    row.tags.length > 0;
   let entered = $derived(rows.filter(filled));
   /** Whether the table is the last word: no search, nothing listed. */
   let empty = $derived(list !== null && list.persons.length === 0 && query === '' && typed === '');
@@ -112,6 +132,10 @@
         roles = lists.roles;
       },
       (error: unknown) => (catalogFailure = errorMessageKey(error)),
+    );
+    void loadPersonTagCatalogs().then(
+      (catalogs) => (tagCatalogs = catalogs),
+      (error: unknown) => (tagFailure = errorMessageKey(error)),
     );
     return () => breadcrumb.set([]);
   });
@@ -274,10 +298,13 @@
     managed = false;
     confirmation = '';
     rowErrors = {};
+    rowTagErrors = {};
     const sent = entered.map((row) => row.key);
+    // The tags are sent only when their fields stand; a person without tags sends none.
     const persons: PersonDraft[] = entered.map((row) => ({
       name: row.name.trim(),
       memberships: $state.snapshot(row.memberships),
+      ...(tagCatalogs === null || row.tags.length === 0 ? {} : { tags: [...row.tags] }),
     }));
     // What was sent, to take out of the form afterwards only the rows that are still as they were sent.
     const sentText = new Map(entered.map((row) => [row.key, rowText(row)]));
@@ -291,7 +318,14 @@
       await read(query);
     } catch (error) {
       if (isApiError(error) && error.outcome === 'VALIDATION') {
-        rowErrors = placeErrors(error.errors, sent);
+        const refusals = error.errors;
+        rowErrors = placeErrors(refusals, sent);
+        rowTagErrors = Object.fromEntries(
+          persons.map((person, position) => [
+            sent[position],
+            tagErrors(refusals, `/persons/${position}/tags`, person.tags ?? []),
+          ]),
+        );
       }
       if (isApiError(error) && error.outcome === 'MANAGED_BY_SOURCE') managed = true;
       else failure = errorMessageKey(error);
@@ -305,7 +339,7 @@
    * @returns what is typed and picked in it, to tell whether it changed
    */
   const rowText = (row: Row): string =>
-    JSON.stringify([row.name.trim(), $state.snapshot(row.memberships)]);
+    JSON.stringify([row.name.trim(), $state.snapshot(row.memberships), $state.snapshot(row.tags)]);
 
   function addRow() {
     rows = [...rows, blank()];
@@ -374,6 +408,16 @@
     {/if}
     {#if catalogFailure}
       <Notice tone="danger" title={$t(catalogFailure)} live />
+    {/if}
+    {#if tagFailure && administer}
+      <div data-testid="persons-tags-failed">
+        <Notice
+          tone="attention"
+          title={$t('directory.persons.add.tags-failed')}
+          body={$t(tagFailure)}
+          live
+        />
+      </div>
     {/if}
     {#if managed}
       <div data-testid="managed-notice">
@@ -529,6 +573,14 @@
               onremove={() => forgetMembershipErrors(row.key)}
               testId="person-row-{index}-membership"
             />
+            {#if tagCatalogs && tagCatalogs.length > 0}
+              <TagsEditor
+                bind:tags={row.tags}
+                catalogs={tagCatalogs}
+                errors={rowTagErrors[row.key] ?? {}}
+                testId="person-row-{index}-tags"
+              />
+            {/if}
             <!-- The only row, while nothing is typed in it, has nothing to remove: the act is not offered then. -->
             {#if rows.length > 1 || filled(row)}
               <div class="person__act">
