@@ -61,7 +61,7 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 ## Queue annotations
 
-- **PLAN-08** tags on documents (WS-05) is running, in finalize, split into three pull requests; the first, #202, merged on 2026-12-22 as `5f36d774`, the second is #207 (open), the third is not pushed yet. At its landing: compare it with PLAN-07's tag pieces (PLAN-41 deliverable 4). (history.md:3049-3052)
+- **PLAN-08** tags on documents (WS-05) shipped on 2026-12-22 as #202, #207 and #210; analysed in landings/PLAN-08.md. Its plan-marshall lifecycle is still open (see Watches).
 - **PLAN-40** (documents and `land-pr.sh`, 5 deliverables) and **PLAN-41** (web app, mock and tests, 6 deliverables, the sweeps last) are the final plans, both after PLAN-08. The decisions on them are in Decisions, 2026-12-21 and 2026-12-22.
 - **PLAN-40, PLAN-41 and PLAN-22 run with `/land-spec` on Fable** (lane `runbook`; Decisions, 2026-12-22). The emitted command is the one in each spec's Hand-Off Command, not `/plan-marshall-runbook-lane`. At a launch, stamp `plan_marshall_plan_id` with the sender id (`rb-<NN>-<slug>`), so that a message reaches the run's mailbox. PLAN-40 and PLAN-41 share one file (`screenshot-critique.adoc`) and may run side by side.
 - **PLAN-22** no change history in the documents (WS-11), 5 deliverables, stays the last plan: it depends on every other plan and sweeps the whole of `doc/`. The owner's choices are settled in the spec (four exceptions, the ADR status word alone, no CI check). (history.md:3068-3068) Residue handed to it by PLAN-23: `rest-api.adoc` "as before", "had left", "is now written down". (history.md:3069-3069)
@@ -760,9 +760,15 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - **The statements about the profile catalog lists are wrong** (PLAN-07): `testing.adoc:145-150` and `rest-api.adoc:312-316` against the scenario files that serve `company` and `skill`. (history.md:3771-3773)
   - [decided: handle-open 2026-12-21 — folded into PLAN-40 deliverable 2]
   - [keep: open_item — carried by PLAN-40 deliverable 2; closes when PLAN-40 ships]
-- **PLAN-08 duplicates PLAN-07's tag pieces**: two `TagFilter` shapes and components, two sets of helpers and refusal keys, no descriptor on a document chip. PLAN-08 stays untouched; the German word is "Tag" (the owner's decision, recorded in PLAN-08's outline), and PLAN-41's outline confirms it for persons. (history.md:3774-3776)
+- **What is left of the duplication of PLAN-07 and PLAN-08**: the name `TagFilter` for two shapes (`api/types.ts:2108`, `directory/directory.ts:36`), `personTagCatalogs` and `filterTagOptions` used by their tests only, two families of refusal texts, the persons' own predicate in the mock, "Kennzeichnung" for persons and "einen Tag" in `messages_de.properties:488`. PLAN-08's part 3 already made one `TagFilter.svelte`, one `TagChips.svelte` and one `tagDescriptor`. (landings/PLAN-08.md, L3-9; history.md:3774-3776)
   - [decided: handle-open 2026-12-21, operator "1" — unified by PLAN-41 deliverable 4]
   - [keep: open_item — carried by PLAN-41 deliverable 4; closes when PLAN-41 ships]
+- **The release diff and the ISMS version comparison print a tag as its raw reference** (PLAN-08, major): `DiffValue.svelte:161-182` knows a scalar, a table and a section, and `tag` is none of them (`forms/schema.ts:34`), so an approver reads `topic:key-management`. With it two minors of the same code: one failed read of the tag catalogs removes *Search by tag* until the app is loaded again (`CommandPalette.svelte:99-107`), and a tag listed twice in a row breaks the list (`TagChips.svelte:36`). (landings/PLAN-08.md, L3-1 to L3-3)
+  - [open: 2026-12-22 — offered to the operator for PLAN-41 deliverable 4, which that run has not started]
+- **Eight Sonar findings came to `main` with PLAN-08**: 7 with #202 (3 blocker `java:S1845` in the mock's `TagFilter.java`, 2 critical in `MockEngine.java:671,673`, 1 critical in `forms/schema.ts:296`, 1 major in `api/client.ts:369`) and 1 major with #207 (`IncidentsTest.java:584`). The spec asked for `0` or the operator's selection of each key; none is recorded. (landings/PLAN-08.md)
+  - [open: 2026-12-22 — the operator's choice: fix in PLAN-41, or accept]
+- **`review-gate` does not count the findings of CodeRabbit's new review layout.** It answers 0 for #202, #207 and #210, and 25 findings in their review bodies have no reply; the sections are "Architecture Findings" and "Additional comments", which its parser does not know. Every `0` it gives is unproven until it is fixed; read the review bodies at each landing. The fix belongs to plan-marshall. (landings/PLAN-08.md)
+  - [open: 2026-12-22 — a lesson for plan-marshall on the operator's word]
 
 Closed: 6 entries relocated earlier, each named in history.md:3744-3776.
 
@@ -786,7 +792,7 @@ Closed: 6 entries relocated earlier, each named in history.md:3744-3776.
 - **The callers of the Combobox's multiple mode announce and de-duplicate themselves**: the chip list is keyed by value, so a duplicate throws `each_key_duplicate`. (history.md:3837-3845)
   - [decided: handle-open 2026-12-21, operator "1" — a guard and a test in `TagsEditor` and `TagField`, PLAN-41 deliverable 4]
   - [keep: open_item — carried by PLAN-41 deliverable 4; closes when PLAN-41 ships]
-- **The sweeps on `main` are red**: every completed run from `c3741ff0` to `3b86141a` failed; a release stays blocked until a clean sweep. (history.md:3846-3859)
+- **The sweeps on `main` are red**: every completed run from `c3741ff0` to `98f40152` failed (7 keyboard walks at `98f40152`; new with PLAN-08: `categories.category filtered by a tag`); a release stays blocked until a clean sweep. (history.md:3846-3859)
   - [decided: handle-open 2026-12-21 — PLAN-41's sweeps deliverable, last]
   - [keep: open_item — carried by PLAN-41 deliverable 6; closes when the sweep on `main` is green]
 - **The report preview breaks a word at 320 and 390 px** (PLAN-09, `RenderedHtml.svelte:131-135`: the header "Reference", a short capital word). (history.md:3862-3874)
@@ -822,6 +828,12 @@ Closed: 6 entries relocated earlier, each named in history.md:3744-3776.
 - **PLAN-24's minors**: whether the incident report still shows stored values in the preview as built (`category-incident-reports.adoc:20-45`), with the names of recipients that the list leaves out. (history.md:3930-3932)
   - [decided: handle-open 2026-12-21 — folded into PLAN-40 deliverable 3]
   - [keep: open_item — carried by PLAN-40 deliverable 3; closes when PLAN-40 ships]
+- **PLAN-08's plan-marshall lifecycle is open**: `tags-on-documents` stands in `6-finalize`; its worktree, the local branches and the plan's archive are owed, and closing it may still send a landing or lessons to this inbox, for an archived row. (landings/PLAN-08.md)
+  - [open: 2026-12-22 — waits for the operator's choice on closing it; retire when the worktree is gone]
+- **PLAN-08 has no screenshot critique**: the tag field, a list with chips and an open filter are neither seen nor listed in `screenshot-critique.adoc`. They join the operator's capture session. (landings/PLAN-08.md, L1-2)
+  - [keep: open_item — hand-over: the operator's capture session]
+- **Two pages lag behind PLAN-08**: AUN-WEB-12 asks the search for a filter of three lists and the palette takes one tag (`web-app.adoc:883` against the row *Search by tag*), and `choices-and-catalogs.adoc:456-467` announces the rewording to "version" as future. (landings/PLAN-08.md, L1-1, L2-1)
+  - [open: 2026-12-22 — a place on the operator's word]
 
 Closed: 8 entries relocated earlier, each named in history.md:3778-3933.
 

@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-08",
+  "slug": "tags-on-documents",
+  "workstream": "WS-05",
+  "status": "shipped",
+  "lane": "plan-marshall",
+  "plan_marshall_plan_id": "tags-on-documents",
+  "pr": "202,207,210",
+  "landing": "landings/PLAN-08.md",
+  "seq": 8
+}
