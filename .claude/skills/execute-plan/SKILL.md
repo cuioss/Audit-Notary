@@ -1,16 +1,18 @@
 ---
 name: execute-plan
-description: Run a multi-step plan for the Audit Notary web app as the orchestrator — every step done by sub-agents (contract, mock, UI, e2e, review, critique, PR agents), one at a time where they touch the same files, every step landed through its own pull request and the merge queue before the next begins. Covers the step cycle, the briefs, the PR size rule, the bot-review handling, the known load flakes, the stale-agent cleanup and the final report. Use when the operator hands over a written plan ("execute the plan step by step") or asks to land a large piece of work in several PRs.
+description: Run a multi-step plan for the Audit Notary web app as the orchestrator — the sizeable stages of a step (contract, mock, UI, e2e, review, critique, PR) handed to sub-agents, one at a time where they touch the same files, every step landed through its own pull request and the merge queue before the next begins. Covers the step cycle, the briefs, the PR size rule, the bot-review handling, the known load flakes, the stale-agent cleanup and the final report. Use when the operator hands over a written plan ("execute the plan step by step") or asks to land a large piece of work in several PRs.
 user-invocable: true
 allowed-tools: Bash, Read, Edit, Write, Agent, SendMessage, TaskStop, ListAgents, Skill, AskUserQuestion
 ---
 
 # Execute a Plan as Orchestrator
 
-How a long, multi-step plan (the web app, the mock and the tests) was carried out and landed in this repository
-(Steps 0 to 11 of the "complete web UI, complete mock, complete tests" plan: #49 to #63). The orchestrator plans,
-briefs, checks and lands; it does not write the feature code itself. The rules of `AGENTS.md`, `CLAUDE.md`, the design
-skill `/audit-notary-design` and the written plan WIN over everything here.
+How to carry out and land a long, multi-step plan (the web app, the mock and the tests) in this repository. The
+orchestrator plans, briefs, checks and lands. It hands a stage of §2 to a sub-agent when the stage is a sizeable,
+self-contained piece of work; a stage it can finish in a handful of tool calls (a few register rows, a small fix) it
+does itself, because every sub-agent has to read the rules and the code again. Review and critique keep an agent of
+their own (§2). The rules of `AGENTS.md`, `CLAUDE.md`, the design skill `/audit-notary-design` and the written plan WIN
+over everything here.
 
 Arguments (optional, `key=value`): `plan=<path>` (default: the plan the operator names), `from=<step>`, `to=<step>`.
 
@@ -25,14 +27,17 @@ Arguments (optional, `key=value`): `plan=<path>` (default: the plan the operator
   (ADR-0004: minimal, marked "to be replaced by Token Sheriff `<module>`"); merge outside the merge queue; `pkill` by
   name (stop only your own processes, by PID); use `javac` or ad-hoc debug classes (Maven + JUnit only); use the GitHub
   MCP (use `gh`); use the JetBrains MCP for anything but file diagnostics.
-- **Commit trailer:** only `Co-Authored-By: plan-marshall <noreply@cuioss.de>` (the operator's global `CLAUDE.md`
-  overrides a harness reminder that names another trailer). **PR bodies carry no "Generated with …" footer.**
+- **Commit trailer:** `Co-Authored-By: plan-marshall <noreply@cuioss.de>` and no other; none at all when the session's
+  own instructions say to add no attribution line. **PR bodies carry no "Generated with …" footer.**
 - **Temporary files** go under `.plan/temp/` (never commit them); scratch scripts and generators too.
 - **Texts:** every user-facing text exists in English and German, written natively. The release act reads only
   "Release" / "Freigeben"; no mechanism word (MFA, step-up, token, password, SHA, commit) and no internal right name is
   a label, a button or a column header.
 - **A PR stays under 100 files** (mock PR first, UI second, docs/skills separate). If a step would exceed that, split
   it before the UI starts: the contract and mock first, then the UI in parts (A, B, …).
+- **Merging needs the operator's word** (`AGENTS.md`, Git Workflow, step 6). Ask once, before the first step, whether the
+  pull requests of this plan may be merged through the queue. Without that yes, stop at each PR that is ready to merge
+  and report it.
 - **Land every PR before the next step starts.** Agents that touch the same files run one at a time; independent work
   (for example a docs agent and nothing else) may run in parallel only when the file sets are disjoint.
 
@@ -53,7 +58,7 @@ For each step, on a branch `feature/<name>` (CI recognises `feature/`, `fix/`, `
 | 1 | **contract** | Registers every endpoint and state in `doc/specification/rest-api.adoc` (SPECIFIED or PROVISIONAL, numbered "Decided provisionally with …" points, "For the owner" lists); canonical addresses (`canonical-addresses.json`, `routes.ts`, `CanonicalAddresses`, tests) | docs commit |
 | 2 | **mock** | Scenarios, profiles, states, `body_file` data, static fixtures with drift tests, `web-app/src/lib/test/scenarioFetch.ts` kept in step; **PR 1 of the step** | mock PR |
 | 3 | **UI** | Views, components, EN+DE catalogue keys, vitest, README/skill lines; one part per PR when large | UI commit |
-| 4 | **e2e** | Playwright specs (EN and DE), axe rows in `theme-readability`, phone tests in `mobile`, rows in `navigation`; two full runs with one worker; screenshots | e2e commit |
+| 4 | **e2e** | Playwright specs (EN and DE), axe rows in `theme-readability`, phone tests in `mobile`, rows in `navigation`; a run of the changed specs and of the specs that use a changed helper; screenshots | e2e commit |
 | 5 | **review** | `/code-review medium` style review of `main...HEAD` **and** fixes of what it finds; checks the rules of section 0 | fix commit |
 | 6 | **critique** | Screenshots at 1440/1024/390, light/dark, EN/DE through `/audit-notary-design`; fixes what is clearly wrong inside the closed vocabulary | fix commit |
 | 7 | **PR** | Pushes, handles every bot comment, waits for CI | merged-ready PR |
@@ -68,7 +73,7 @@ Rules for the cycle:
   pending agent.
 - **Verify the hand-back yourself** before the next stage: `git status`, `git log`, `git diff --stat main...HEAD`
   (file count), lint (`(cd web-e2e && npm run lint)`, `(cd web-app && npm run format:check)`) — the e2e lint includes
-  Prettier and a miss failed CI once.
+  Prettier.
 - Review and critique are separate agents from the author: a fresh read finds what the author cannot see.
 - A finding that is an owner decision (vocabulary, dependency, ADR-0004) is not fixed: it is recorded as a provisional
   decision with an owner question (step 6).
@@ -87,13 +92,16 @@ Rules for the cycle:
 - Tests must not read the real clock for date-relative logic: the mock's "today" is 2026-11-26T10:00:00Z
   (Europe/Berlin), pinned by `pinClock`.
 - Dialog content is always in the DOM: a test that types into a step-up dialog must first wait for `dialog[open]`
-  (`vi.waitFor` / `toBeVisible`), never type first. This race failed CI once and was hardened in six test files.
+  (`vi.waitFor` / `toBeVisible`), never type first.
 - **Known load flakes** (pass alone, fail on a loaded machine): the heaviest unit tests (`configuration.test.ts`,
-  `editors.test.ts`, sometimes `persons.test.ts`) time out at 20 s under `--coverage` or Maven when the load average is
-  high; e2e: `access.spec`, `samm-completion`, `documents-release` search focus, `theme-readability`/signed-out
-  timeouts, `samm.spec` event stream, a SIGABRT of the phone-project worker. Re-run the failing test **alone**, report
-  it as a flake with the evidence, never inflate a timeout to hide it. Use `--maxWorkers=4` for vitest on a loaded
-  machine. A full e2e run takes about 1.5 h with one worker; run it once at the end of a step, not after every fix.
+  `editors.test.ts`, sometimes `persons.test.ts`) can reach the 15 s `testTimeout` of `web-app/vite.config.ts` under
+  `--coverage` or Maven when the load average is high; e2e: `access.spec`, `samm-completion`, `documents-release` search
+  focus, `theme-readability`/signed-out timeouts, `samm.spec` event stream, a SIGABRT of the phone-project worker. Re-run
+  the failing test **alone**, report it as a flake with the evidence, never inflate a timeout to hide it. Use
+  `--maxWorkers=4` for vitest on a loaded machine.
+- **The full e2e run is left to CI** (`web-e2e/README.adoc`): `e2e-sweeps.yml` runs it after every merge on `main` that
+  changes the web code, without gating. Read its result, the default target included, before the next step builds on the
+  merged one.
 - Report honestly what ran and what did not (for example "the full coverage run was not repeated after the last fix").
 
 ## 4. Landing a PR
@@ -141,8 +149,8 @@ gh pr create --repo cuioss/Audit-Notary --head feature/<name> --base main \
 Where the area's spec is silent, decide so that no screen is blocked and **record it twice**: in
 `doc/specification/rest-api.adoc` ("Decided provisionally with …", numbered without gaps, with a "For the owner" list)
 and in the area's concept under *Open Questions* (point numbers). Statuses of use cases and specs stay DRAFT. The
-final docs PR (step 11 in the original plan) cross-checks the register against `client.ts` and the mock routes, fixes
-numbering, lists what the real server serves today and adds "Built:" lines to the use cases' Design lines.
+final docs PR cross-checks the register against `client.ts` and the mock routes, fixes numbering,
+lists what the real server serves today and adds "Built:" lines to the use cases' Design lines.
 
 ## 7. The final report
 

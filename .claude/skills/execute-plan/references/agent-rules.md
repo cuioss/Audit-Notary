@@ -17,8 +17,8 @@ Repo: <absolute path of the repository>. Read AGENTS.md, CLAUDE.md and .claude/s
 - Honest reporting: say what you ran and what failed. Don't claim e2e ran if it did not. Do not hand back while your own
   background work (a test run, a server) is still running: wait for it, read the result, then report.
 - Git: work on the branch the orchestrator names; commit in conventional style; the ONLY trailer is
-  `Co-Authored-By: plan-marshall <noreply@cuioss.de>`. Do NOT push, do NOT open PRs unless told. PR bodies never carry a
-  "Generated with" footer.
+  `Co-Authored-By: plan-marshall <noreply@cuioss.de>`, and none when your own instructions say to add no
+  attribution line. Do NOT push, do NOT open PRs unless told. PR bodies never carry a "Generated with" footer.
 - Keep a PR under 100 files; if your work would exceed that, stop and tell the orchestrator how to split.
 - Never `pkill` by name; stop only the processes you started, by PID. Never use port 5173.
 - Verification commands:

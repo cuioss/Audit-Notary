@@ -36,9 +36,9 @@ template itself never releases. That literal must stay unchanged in derived repo
 
 A merged change of `current-version` publishes the reactor's deployable modules to **Maven Central**
 at merge time (`skipPublishing` modules excluded; list them from the `central-staging/…` lines of
-the `release / release` job log). It also creates the tag, the GitHub release and the site deployment. Maven Central releases are
-**immutable**: a coordinate can be superseded, never withdrawn. Every safety assertion below therefore
-runs **before** the merge.
+the `release / release` job log). It also creates the tag and the GitHub release.
+Maven Central releases are **immutable**: a coordinate can be superseded, never withdrawn. Every safety
+assertion below therefore runs **before** the merge.
 
 ### How a release was cut by accident (plan-marshall-mcp, 2026-09-23)
 
@@ -133,7 +133,7 @@ echo "declared: current=$PREV_VERSION next=$DECLARED_NEXT pom=$POM_VERSION"
 - The usual release version is `RELEASE_VERSION="${POM_VERSION%-SNAPSHOT}"`.
 - `NEXT_VERSION` (next patch or next minor `-SNAPSHOT`) is a **decision**. Put both numbers to the user
   with `AskUserQuestion` before opening the PR; on Path A there is no later point to reconsider.
-- Pre-1.0 (CLAUDE.md): no deprecation cycles, but a released coordinate still can't be taken back.
+- Pre-1.0: no deprecation cycles, but a released coordinate still can't be taken back.
 
 **1b — Choose the path.**
 - `current-version` already declares the intended version → **Path B**. The guard would refuse a merge.
@@ -294,8 +294,8 @@ mechanism enforces this; it is the operator's obligation.
 
 Run `gh run watch "$RUN_ID" --repo cuioss/Audit-Notary` (check that `RUN_ID` is non-empty first).
 
-The release is a single job: Maven release, then site deploy, push of the version commits, tag
-push and GitHub release. If it fails **after** `Maven release <v>` succeeded, the jars are on Central:
+The release is a single job: Maven release, then push of the version commits, tag push and GitHub
+release. If it fails **after** `Maven release <v>` succeeded, the jars are on Central:
 - Don't dispatch again; it would re-release.
 - Establish which step failed.
 - Complete the missing tag, push or GitHub release by hand, or cut a new patch version.
@@ -308,7 +308,7 @@ push and GitHub release. If it fails **after** `Maven release <v>` succeeded, th
 3. **Every deployed coordinate on Central** (list them in `COORDS` as `group/path/artifactId`). A `404` is propagation lag (the release uses `autoPublish=true`;
    around 40 minutes was measured in API-Sheriff). Any other status means the check did not evaluate.
    ```bash
-   V=<RELEASE_VERSION>; COORDS="de/cuioss/<artifactId>"; present=0; n=0
+   V=<RELEASE_VERSION>; COORDS="de/cuioss/notary/audit/<artifactId>"; present=0; n=0
    for a in $COORDS; do n=$((n+1))
      code=$(curl -sS -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/$a/$V/") || code=err
      case "$code" in 200) present=$((present+1)); echo "OK   $a";; 404) echo "LAG  $a";;
