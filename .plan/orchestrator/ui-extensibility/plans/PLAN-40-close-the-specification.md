@@ -1,4 +1,4 @@
-# PLAN-40: Close the specification — the statements the epic left wrong, missing or unreconciled in the pages (a final plan of the epic, documents only)
+# PLAN-40: Close the specification — the statements the epic left wrong, missing or unreconciled in the pages (a final plan of the epic, documents and one script)
 
 epic: ui-extensibility
 workstream: WS-11
@@ -17,7 +17,7 @@ plan number that two pages give differently. The operator's word (2026-12-21, at
 and move it into one or two final plans that prepare the closing. This plan is the documents half; its sibling PLAN-41 is
 the code and tests half. Both run before PLAN-22, which sweeps every page for history and is the last plan of the epic.
 
-It is documents only. Each deliverable corrects or adds a statement in the page that owns it and in the pages that
+It is documents, except deliverable 5, which changes one script of a project skill and that skill's page. Each other deliverable corrects or adds a statement in the page that owns it and in the pages that
 correspond to it, in the same commit. A choice inside a deliverable is asked of the owner at this plan's outline and never
 decided in the spec. A page states the current design: no sentence says what changed, when or by whom.
 
@@ -61,11 +61,17 @@ decided in the spec. A page states the current design: no sentence says what cha
    labels reach the preview.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+4. **The configuration list, the catalog declarations and the logged address follow the owner's decisions.** (a) A module or document category without an entry in `categories` is refused by validation (`configuration.adoc:266-268`, `:510-511`), and `rest-api.adoc:5971-5972` still says that a category the configuration does not list is `enabled: false`: the row says that `enabled: false` means an entry with `off: true`. (b) The catalog declarations stay at `catalogs/<catalog>/` in the configuration area; the page that owns the path scope states that a catalog's name, description and order stay with its entries, and names as an open point for the library that it resolves the `schema` path of a declaration relative to the root of the directory's repository, which does not fit when the configuration area and the catalogs lie in different repositories. (c) The persons list keeps its filter in GET query parameters: `data-protection.adoc` (AUN-DP-5) states that the application never logs the query string of a request, the typed name in `q` and the tags alike, and that an administrator configures a reverse proxy in front of the application the same way; the persons rows of `rest-api.adoc` and `directory.adoc` refer to it. The default and the setting of the Quarkus HTTP access log are checked against the Quarkus documentation first and cited. No test is written here: the one that enforces (c) comes with the server.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: documenter
+5. **The merge script of `/execute-plan` refuses a pull request without a CodeRabbit review.** `.claude/skills/execute-plan/scripts/land-pr.sh` checks failing or pending checks, unresolved threads and the file count, and a CodeRabbit check in the state "skipping" passes it. It refuses a pull request that `coderabbit` has not reviewed at least once, read at GitHub; a review of an earlier head counts, as in `AGENTS.md` (Git Workflow, step 6). The label `skip-bot-review` is accepted, and an explicit flag overrides the refusal and is named in the output. How a CodeRabbit review without findings shows at GitHub is established first, on merged pull requests of this repository, so that a clean review is not refused; a failed read refuses and never counts as reviewed. The skill's section on landing a pull request describes the check, the label and the flag.
+   - Skills: plan-marshall:ref-code-quality
+   - Persona: implementer
 
 ## Standing Constraints
 
-- **Documents only.** No dependency is added. No change to `.github/project.yml` or to `release.current-version`; no code,
-  no mock file and no message file changes in this plan (PLAN-41 owns those).
+- **Documents, and the one script of deliverable 5.** No dependency is added. No change to `.github/project.yml` or to `release.current-version`; no other
+  code, no mock file and no message file changes in this plan (PLAN-41 owns those).
 - Load the documentation skills first (`pm-documents:ref-documentation`, `pm-documents:ref-asciidoc`,
   `pm-documents:ref-narrative-styles`, the persona `plan-marshall:persona-documenter`); functional pages say what the
   application does, the technology goes to `doc/concepts/application-architecture.adoc`.
@@ -95,21 +101,23 @@ decided in the spec. A page states the current design: no sentence says what cha
 - The overtaken-save rule is stated at one page and the others refer to it; the Implementation Order of `configurable-content.adoc` has one plan per item.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
 - The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- No page says that a category without an entry in `categories` is off or `enabled: false`; one page states where the name, description and order of a catalog live and names the `schema` path as an open point for the library; AUN-DP-5 states that no query string of a request is logged, by the application or by a proxy in front of it, with the Quarkus documentation cited, and the persons rows of `rest-api.adoc` and `directory.adoc` refer to it.
+- `land-pr.sh` refuses a pull request without a CodeRabbit review before it enqueues anything, accepts one with a review of an earlier head, one whose review had no findings and one with the label `skip-bot-review`, and refuses when the read fails; each case is shown in the pull request by a run that merges nothing, and the skill describes the check and the override flag.
 
 ## Claim Labels
 
 - OBSERVED: the register's view read carries `head.violations` (the violations of a rejected head) and no member for the
   warnings of the applied configuration or for `owner` (`rest-api.adoc:6532`, `:6551`; read at `07261135`).
-  - verdict: corroborated | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: rest-api.adoc:6532 and :6551 carry head.violations only (read by the analysis leaf and re-listed in handle-open 2026-12-21)
+  - verdict: corroborated | checked_at: e3abcc8e0c52777297c138ce35bb86d9f33436a6 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: The files this claim names are unchanged between 07261135, where it was read, and e3abcc8e (git diff --name-only)
 - OBSERVED: `testing.adoc:145-150` says `degraded` serves no list of `company` or `skill`, while `degraded.json:242-262`,
   `release.json:169-189` and `empty.json:186-206` serve both (read at `07261135`).
-  - verdict: corroborated | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: degraded.json:242-262, release.json:169-189 and empty.json:186-206 serve company and skill (route lines re-read); testing.adoc:145-150 says otherwise (re-read)
+  - verdict: corroborated | checked_at: e3abcc8e0c52777297c138ce35bb86d9f33436a6 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: The files this claim names are unchanged between 07261135, where it was read, and e3abcc8e (git diff --name-only)
 - OBSERVED: `doc/development/screenshot-critique.adoc:197` and `:204` record the catalog picker rows as "Not seen" and say
   the capture is taken before the pull request is created (read at `07261135`).
-  - verdict: corroborated | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: screenshot-critique.adoc:197 and :204 read as the claim says (landings/PLAN-07.md L1-1, re-read)
+  - verdict: corroborated | checked_at: e3abcc8e0c52777297c138ce35bb86d9f33436a6 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: The files this claim names are unchanged between 07261135, where it was read, and e3abcc8e (git diff --name-only)
 - HYPOTHESIS: the library's PLAN-19 holds the field `tags` of a person entry and the person search, and PLAN-18 the concept
   (verify-at-outline against `git-document-repository` `.plan/orchestrator/libraries-iteration-2/queue-view.md`).
-  - verdict: unverifiable | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: An instruction to verify at the outline against the library's queue; the library queue was read by the leaf only (rows 7-8 staged)
+  - verdict: unverifiable | checked_at: e3abcc8e0c52777297c138ce35bb86d9f33436a6 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: Still an instruction to verify at the outline or by a render; the declared documents, web-app, web-mock and web-e2e files are unchanged between 07261135 and e3abcc8e
 
 ## Expected Surface
 
@@ -124,6 +132,9 @@ decided in the spec. A page states the current design: no sentence says what cha
 - OBSERVED: `doc/concepts/terms.adoc`
 - OBSERVED: `doc/concepts/visual-design.adoc`
 - OBSERVED: `doc/development/screenshot-critique.adoc`
+- OBSERVED: `doc/specification/data-protection.adoc`
+- OBSERVED: `.claude/skills/execute-plan/scripts/land-pr.sh`
+- OBSERVED: `.claude/skills/execute-plan/SKILL.md`
 
 ## Dependencies and Sequencing
 
