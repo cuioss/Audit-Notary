@@ -94,6 +94,7 @@ it is the placement of the repositories, decided separately, which moves it with
 * which catalogs exist and how they are shown: each catalog's declaration, schema, `tag` block and, of its display
   descriptor, the icon and the colour (the name, the description and the order of an organisation catalog stay with its
   entries, xref:../specification/configuration.adoc#_the_configuration_area[Configuration, The Configuration Area]);
+
 * the module catalogs (the value sets a module offers for an installation to tailor), with their entries;
 * every display descriptor (label and description per language, icon, colour), the labels of a module's values among
   them;
