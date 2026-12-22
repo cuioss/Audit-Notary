@@ -9360,6 +9360,8 @@ a cell should break after the slashes (169); and the implementation gap of the a
 
 The add act of a table carries a label per table that names the thing it adds, for example
 *Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
+This is the design and is not built: the add act of every table of a generated form reads *Add row*
+(*Zeile hinzufügen*), because `web-app/src/lib/forms/TableField.svelte` hands `DataTable.svelte` no label.
 
 [#_decided_tailoring]
 *Decided provisionally* with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring],

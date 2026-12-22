@@ -197,11 +197,12 @@ project skill `/audit-notary-design`; this page records one only when such a run
 |The open list of a catalog picker
 |Not seen
 |`CatalogPicker` (`web-app/src/lib/forms/CatalogPicker.svelte`) is a `Combobox`. Not seen: the list of a field of one
-catalog (the field _Service_ of the profile `workshop`, the subject of a new SAMM scope) and the grouped list of a field
-of several catalogs (_Depends on_ of the service catalog), each option with its name in the language of the interface,
+catalog (the owner team of the service _Payment API_, profile `catalog-admin`) and the grouped list of a field of
+several catalogs (_Depends on_ of the service catalog), each option with its name in the language of the interface,
 its icon, its colour swatch and its description as the second line, at 1440, 1024 and 390 px, light and dark, English
-and German. To settle: a capture run over the sweep row `catalogs.entry with the catalog picker of the owner team open`
-and over a row that opens the grouped list, which `sweep-views.js` does not have.
+and German. To settle: a capture run over the sweep row `catalogs.entry with the catalog picker of the owner team open`,
+which opens the list of the owner team, and over a row that opens the grouped list, which `sweep-views.js` does not
+have.
 
 |A held retired entry
 |Not seen
