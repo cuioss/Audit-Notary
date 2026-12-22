@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadMessages } from '../../test/catalogue-fixture';
+import type { LabelsAnswer } from '../api/types';
+import { fieldLabels } from '../choices/choices';
 import { CONFIGURATION_CATEGORY, CONFIGURATION_KIND } from '../configuration/model';
 import { currentLocale } from '../i18n';
 import { isObject, messageKey, propertiesOf, resolveRef, type JsonSchema } from './schema';
@@ -746,6 +748,110 @@ describe('SchemaForm: the texts of a draft', () => {
     await open('test-note', { actions: [{ what: 'Rotate the keys' }] }, { messages: TYPED });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of To do' }));
     expect(screen.getByLabelText(/^Task/)).toBeInTheDocument();
+  });
+});
+
+describe('SchemaForm: the label of a kept enum comes from the server (AUN-WEB-4, Choices by Their Source)', () => {
+  const SCHEMA: JsonSchema = {
+    type: 'object',
+    properties: {
+      status: { enum: ['open', 'agreed', 'dropped'] },
+      steps: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            what: { type: 'string' },
+            weight: { enum: ['light', 'heavy'] },
+            sorts: { type: 'array', items: { enum: ['light', 'heavy'] } },
+          },
+        },
+      },
+      marks: { type: 'array', items: { enum: ['light', 'heavy'] }, uniqueItems: true },
+    },
+  };
+  // What the server serves for the form: a label that is not the catalogue's, one in German only, none for `dropped`.
+  const ANSWER: LabelsAnswer = {
+    labels: {
+      'note.status': [
+        { id: 'open', name: { en: 'Served open', de: 'Offen laut Server' } },
+        { id: 'agreed', name: { de: 'Vereinbart' } },
+      ],
+      'note.steps.weight': [{ id: 'heavy', name: { en: 'Served heavy' } }],
+      'note.steps.sorts': [{ id: 'light', name: { en: 'Served sort' } }],
+      'note.marks': [{ id: 'light', name: { en: 'Served light' } }],
+    },
+  };
+  const draw = (props: Record<string, unknown> = {}) => {
+    useMessages('en');
+    return render(SchemaForm, {
+      schema: SCHEMA,
+      category: 'test-note',
+      kind: 'note',
+      labels: fieldLabels(ANSWER, 'note'),
+      value: {},
+      ...props,
+    });
+  };
+  const options = (label: string) =>
+    [...(field(label) as HTMLSelectElement).options].map((option) => option.textContent);
+
+  it('offers the served label, the catalogue text where the server serves none, in the user language', () => {
+    draw();
+    // `Dropped` is the text of the mock's catalogue for the value: the server names no label for it.
+    expect(options('Status')).toEqual(['Choose…', 'Served open', 'Vereinbart', 'Dropped']);
+    cleanup();
+    currentLocale.set('de');
+    try {
+      draw();
+      expect(options('Status').slice(1, 3)).toEqual(['Offen laut Server', 'Vereinbart']);
+    } finally {
+      currentLocale.set('en');
+    }
+  });
+
+  it('shows the raw member only when the server serves no label and the catalogue has no text', () => {
+    draw({ kind: 'unknown', labels: fieldLabels(ANSWER, 'unknown') });
+    expect(options('status')).toEqual(['Choose…', 'open', 'agreed', 'dropped']);
+  });
+
+  it('shows the catalogue text without served labels, as a form of a custom category does', () => {
+    draw({ labels: undefined });
+    expect(options('Status')).toEqual(['Choose…', 'Open', 'Agreed', 'Dropped']);
+  });
+
+  it('reads the served label in a read-only form, for one value and for a list of values', () => {
+    draw({
+      readonly: true,
+      value: {
+        status: 'open',
+        marks: ['light', 'heavy'],
+        steps: [{ what: 'Rotate the keys', weight: 'heavy', sorts: ['light', 'heavy'] }],
+      },
+    });
+    expect(screen.getByText('Served open')).toBeInTheDocument();
+    expect(screen.queryByText('Open')).toBeNull();
+    // A list of values is a table of one column; a list inside a row is one line.
+    const marks = document.querySelector('[data-pointer="/marks"]') as HTMLElement;
+    expect([...marks.querySelectorAll('td')].map((cell) => cell.textContent?.trim())).toEqual([
+      'Served light',
+      'heavy',
+    ]);
+    expect(screen.getByText('Served heavy')).toBeInTheDocument();
+    expect(screen.getByText('Served sort and heavy')).toBeInTheDocument();
+  });
+
+  it('gives the row editor of a table the served labels of its columns', async () => {
+    draw({ value: { steps: [{ what: 'Rotate the keys', weight: 'heavy' }] } });
+    await fireEvent.click(screen.getByRole('button', { name: /^Edit row 1 of/ }));
+    expect(options('weight')).toEqual(['Choose…', 'light', 'Served heavy']);
+  });
+
+  it('takes labels that are served after the form was drawn', async () => {
+    const view = draw({ labels: fieldLabels(null, 'note') });
+    expect(options('Status')).toEqual(['Choose…', 'Open', 'Agreed', 'Dropped']);
+    await view.rerender({ labels: fieldLabels(ANSWER, 'note') });
+    expect(options('Status')).toEqual(['Choose…', 'Served open', 'Vereinbart', 'Dropped']);
   });
 });
 

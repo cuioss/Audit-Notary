@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConflictField, DocumentTransition, Revision, RevisionAt } from '../../api/types';
+import { fieldLabels } from '../../choices/choices';
 import { messagesStore } from '../../i18n';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { mockMessages } from '../../test/scenarioFetch';
@@ -176,6 +177,24 @@ describe('ConflictPanel', () => {
     await fireEvent.click(screen.getByTestId('take-other-/pinned'));
     expect(onresolve).toHaveBeenNthCalledWith(1, '/status', 'own');
     expect(onresolve).toHaveBeenNthCalledWith(2, '/pinned', 'other');
+  });
+
+  it('reads both versions of a kept enum by the label the server serves for the value', () => {
+    render(ConflictPanel, {
+      conflicts: { '/status': conflicts['/status'] },
+      category: 'test-note',
+      kind: 'note',
+      labels: fieldLabels(
+        { labels: { 'note.status': [{ id: 'agreed', name: { en: 'Agreed by all' } }] } },
+        'note',
+      ),
+      locked: false,
+      onresolve: vi.fn(),
+    });
+    const field = screen.getByTestId('conflict-/status');
+    expect(field).toHaveTextContent('Agreed by all');
+    // The server names no label for the other value: the text of the category's messages stays.
+    expect(field).toHaveTextContent('Dropped');
   });
 
   it('names each field in conflict with a heading of level 2, under the title of the sheet (UA-100)', () => {

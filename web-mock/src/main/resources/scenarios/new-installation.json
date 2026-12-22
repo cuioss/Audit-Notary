@@ -470,6 +470,14 @@
                         "id": "samm"
                       },
                       {
+                        "id": "threat-models",
+                        "off": true
+                      },
+                      {
+                        "id": "incident-reports",
+                        "off": true
+                      },
+                      {
                         "id": "isms"
                       }
                     ]

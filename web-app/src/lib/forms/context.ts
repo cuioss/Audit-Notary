@@ -5,6 +5,7 @@
  */
 import { getContext, setContext } from 'svelte';
 import type { FieldError } from '../api/errors';
+import type { FieldLabels } from '../choices/choices';
 import type { JsonSchema } from './schema';
 
 /** The context of the fields of one form or of one row. */
@@ -20,6 +21,11 @@ export interface FormContext {
    * texts of the draft. Absent, the form reads the catalogue.
    */
   readonly messages?: Record<string, string>;
+  /**
+   * The labels the server serves for the values of the form's kept `enum`s, by the path of a field (AUN-WEB-4, Choices by
+   * Their Source). Absent where the server serves none for the form: a value then shows the text of the catalogue.
+   */
+  readonly labels?: FieldLabels;
   /** Whether the form shows its value and offers no control. */
   readonly readonly: boolean;
   /**

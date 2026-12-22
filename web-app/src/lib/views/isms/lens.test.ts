@@ -3,9 +3,11 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import type { CategoryStates } from '../../api/types';
 import { documentAddress } from '../../isms/model';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { scenarioFetch } from '../../test/scenarioFetch';
 import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
 
@@ -162,6 +164,42 @@ describe('the documents of a type, the second column', () => {
     expect(row).toHaveTextContent('In review');
     expect(row).toHaveTextContent('Last release v1, Feb 12, 2026');
     expect(row).toHaveTextContent('Version 2 in work, changed Nov 25, 2026 by Jordan Weber');
+  });
+
+  it('names the state of a row by the word the server serves for its document type', async () => {
+    const served = (await (
+      await scenarioFetch('workshop').fetch('/api/v1/categories/isms/states')
+    ).json()) as CategoryStates;
+    for (const kind of served.kinds) {
+      for (const state of kind.states) state.name = { en: `${state.name?.en} of a ${kind.id}` };
+    }
+    await open('workshop', 'isms.documents', {}, {}, 'en', {
+      'GET /api/v1/categories/isms/states': served,
+    });
+    const review = await screen.findByTestId(`document-${SECURE_DEVELOPMENT}`);
+    await vi.waitFor(() => expect(review).toHaveTextContent('In review of a policy'));
+    expect(screen.getByTestId(`document-${AUDIT_2026}`)).toHaveTextContent(
+      'Draft of a audit-report',
+    );
+    // A released document says its version, which is no state word of the server.
+    expect(screen.getByTestId(`document-${POLICY}`)).toHaveTextContent('Released as v3');
+  });
+
+  it('keeps the words of the catalogue while the served states cannot be read, and shows no key', async () => {
+    const whole = (await (
+      await scenarioFetch('workshop').fetch('/api/v1/documents/isms-core')
+    ).json()) as { documents: { id: string; state: string }[] };
+    whole.documents.find((entry) => entry.id === ACCESS)!.state = 'approved';
+    await open('workshop', 'isms.documents', { kind: 'policy' }, {}, 'en', {
+      'GET /api/v1/categories/isms/states': new Response(null, { status: 500 }),
+      'GET /api/v1/documents/isms-core': whole,
+    });
+    expect(await screen.findByTestId(`document-${SECURE_DEVELOPMENT}`)).toHaveTextContent(
+      'In review',
+    );
+    const row = screen.getByTestId(`document-${ACCESS}`);
+    expect(row).toHaveTextContent('approved');
+    expect(row).not.toHaveTextContent('workflow.');
   });
 
   it('says of a draft that was never released that nothing was released', async () => {

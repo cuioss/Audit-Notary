@@ -22,6 +22,7 @@
     tagFilterErrors,
     type TagCatalog,
   } from '../catalogs/tags';
+  import { stateWord } from '../choices/choices';
   import { categoryName, hasDocumentsLens } from '../documents/categories';
   import { currentLocale, messagesStore, t } from '../i18n';
   import { checkReturn } from '../routes';
@@ -421,7 +422,12 @@
                 <span class="palette__title">{hit.title}</span>
                 <span class="palette__meta">
                   <span>{kindOf(hit.category)}</span>
-                  <StatusLabel tone={stateTone(hit.state)} label={$t(`workflow.${hit.state}`)} />
+                  <!-- The hits are of every category: the word of the catalogue, and the id of a state it has none
+                       for, never its key. -->
+                  <StatusLabel
+                    tone={stateTone(hit.state)}
+                    label={stateWord(hit.state, [], $currentLocale, $messagesStore)}
+                  />
                 </span>
               </Link>
             </li>

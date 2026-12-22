@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
+import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
 import { N1, N2, N3, N6, REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
 
@@ -26,6 +27,21 @@ function categories(...list: Record<string, unknown>[]) {
  * @returns its rows: the items directly under it, never the chips of the tags inside a row, which are items too
  */
 const rows = (list: HTMLElement) => list.querySelectorAll(':scope > li');
+
+/** The states of the category with words that are not the catalogue's, as a configuration may name them. */
+const SERVED_STATES = {
+  category: 'test-note',
+  kinds: [
+    {
+      id: 'note',
+      states: [
+        { id: 'draft', name: { en: 'Being written', de: 'In Arbeit' } },
+        { id: 'in-review', name: { en: 'With the reviewer', de: 'Beim Prüfer' } },
+        { id: 'released', name: { en: 'Sealed and valid', de: 'Besiegelt und gültig' } },
+      ],
+    },
+  ],
+};
 
 const TEST_NOTE = {
   id: 'test-note',
@@ -117,6 +133,51 @@ describe('the document list', () => {
     expect(row).toHaveTextContent('Noor Haddad');
     expect(row).toHaveAttribute('href', `/categories/test-note/${N1}`);
     expect(screen.getByText('9 documents')).toBeInTheDocument();
+  });
+
+  it('names the state of a row by the word the server serves for its document type', async () => {
+    await useProfile('workshop', 'en', {
+      'GET /api/v1/categories/test-note/states': SERVED_STATES,
+    });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    const row = screen.getByTestId(`document-${N1}`);
+    await vi.waitFor(() => expect(row).toHaveTextContent('Sealed and valid'));
+    expect(row).not.toHaveTextContent('Released');
+    expect(screen.getByTestId(`document-${N2}`)).toHaveTextContent('Being written');
+  });
+
+  it('names the state of a row in German by the served German word', async () => {
+    await useProfile('workshop', 'de', {
+      'GET /api/v1/categories/test-note/states': SERVED_STATES,
+    });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    await vi.waitFor(() =>
+      expect(screen.getByTestId(`document-${N1}`)).toHaveTextContent('Besiegelt und gültig'),
+    );
+  });
+
+  it('shows a state neither the server nor the catalogue names as its id, never as a key', async () => {
+    const answer = await scenarioFetch('workshop').fetch(`/api/v1/documents/${REPOSITORY}`);
+    const page = (await answer.json()) as { documents: { id: string; state: string }[] };
+    page.documents.find((entry) => entry.id === N2)!.state = 'approved';
+    await useProfile('workshop', 'en', { [`GET /api/v1/documents/${REPOSITORY}`]: page });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    const row = screen.getByTestId(`document-${N2}`);
+    expect(row).toHaveTextContent('approved');
+    expect(row).not.toHaveTextContent('workflow.');
+  });
+
+  it('keeps the words of the catalogue for the rows while the served states cannot be read', async () => {
+    await useProfile('workshop', 'en', {
+      'GET /api/v1/categories/test-note/states': new Response(null, { status: 500 }),
+    });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    expect(screen.getByTestId(`document-${N1}`)).toHaveTextContent('Released');
+    expect(screen.getByTestId(`document-${N2}`)).toHaveTextContent('Draft');
   });
 
   it('marks a pending release request with a box and names no other mark', async () => {

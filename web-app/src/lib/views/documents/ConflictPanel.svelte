@@ -2,6 +2,7 @@
   import Button from '../../components/Button.svelte';
   import Notice from '../../components/Notice.svelte';
   import type { ConflictField } from '../../api/types';
+  import type { FieldLabels } from '../../choices/choices';
   import { fieldLabel } from '../../documents/categories';
   import { plainValue } from '../../documents/display';
   import { messagesStore, t } from '../../i18n';
@@ -19,6 +20,8 @@
     category: string;
     /** The document type id, for the labels. */
     kind: string;
+    /** The labels the server serves for the values of the document's fields; absent where it serves none. */
+    labels?: FieldLabels;
     /** Whether nothing can be decided now (the sheet cannot be edited). */
     locked: boolean;
     /** Decides one field. */
@@ -29,13 +32,14 @@
     describe?: (pointer: string, value: unknown, other: unknown) => string | null;
   }
 
-  let { conflicts, category, kind, locked, onresolve, ondecided, describe }: Props = $props();
+  let { conflicts, category, kind, labels, locked, onresolve, ondecided, describe }: Props =
+    $props();
 
   /** @returns the value of a side of a conflict as one plain line; `other` is the other side of the same conflict */
   function lineOf(pointer: string, value: unknown, other: unknown): string {
     return (
       describe?.(pointer, value, other) ??
-      plainValue($messagesStore, category, kind, pointer, value, $t)
+      plainValue({ messages: $messagesStore, category, kind, labels }, pointer, value, $t)
     );
   }
 

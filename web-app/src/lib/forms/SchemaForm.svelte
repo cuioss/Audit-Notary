@@ -1,6 +1,7 @@
 <script lang="ts">
   import { flushSync, untrack } from 'svelte';
   import type { FieldError } from '../api/errors';
+  import type { FieldLabels } from '../choices/choices';
   import { uniqueId } from '../components/uniqueId';
   import { provideForm, type FormContext } from './context';
   import {
@@ -67,6 +68,11 @@
      * are the typed messages): the keys are the same, `category.<category>.<kind>.field.<path>`.
      */
     messages?: Record<string, string>;
+    /**
+     * The labels the server serves for the values of the form's kept `enum`s (`fieldLabels` of `choices.ts`, over the
+     * answer of the element the form belongs to). Absent, a value shows the text of the catalogue, or itself.
+     */
+    labels?: FieldLabels;
     /** The value, bindable: the data the form edits. */
     value?: JsonObject;
     /** Whether the form shows its value and offers no control. */
@@ -113,6 +119,7 @@
     category,
     kind,
     messages,
+    labels,
     value = $bindable({}),
     readonly = false,
     errors = null,
@@ -184,6 +191,9 @@
     },
     get messages() {
       return messages;
+    },
+    get labels() {
+      return labels;
     },
     get readonly() {
       return readonly;

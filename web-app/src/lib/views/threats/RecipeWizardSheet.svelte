@@ -16,6 +16,7 @@
     OtmThreat,
     ThreatModelService,
   } from '../../api/types';
+  import { fieldLabels } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
   import AsciiDocView from '../../forms/AsciiDocView.svelte';
@@ -34,6 +35,7 @@
     pickProperties,
     rowErrors,
     THREAT_CATEGORY,
+    MODEL_LABELS,
     THREAT_KIND,
   } from '../../threats/model';
   import {
@@ -405,6 +407,7 @@
               schema={form}
               category={THREAT_CATEGORY}
               kind={THREAT_KIND}
+              labels={fieldLabels(threatLabels.current, MODEL_LABELS)}
               value={stepValue(wizard.values, fills)}
               errors={stepErrors.length > 0 ? stepErrors : null}
               headingLevel={3}

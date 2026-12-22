@@ -10,7 +10,7 @@ The record of the last screenshot critique of the web app: what was captured, ho
 the previous work left open, and the findings it handed on. The critique changed no source file. A point is answered in
 one of three ways: _seen, fine_; _seen, defect_ with the file and the lines; _not seen_ with the reason and the check
 that would settle it. The defects it found in the views were fixed afterwards; the captures of the fixed views are in
-<<fixed-defects>>.
+<<fixed-defects>>, and those of the views that show a served word or the entry of a category in <<served-words>>.
 
 == What Was Looked At
 
@@ -322,6 +322,82 @@ ring under forced colours.
 One defect was seen that is not part of the change: at 1440 px with three columns, the open tag filter of the list of
 incidents is 23 px wider than its column, so the buttons of its three fields are cut at the column's edge
 (`web-app/src/lib/components/TagFilter.svelte` in the first list column of `+/incidents/{year}/{incident}+`).
+
+[#served-words]
+== The Served Words and the Category Entries, Captured
+
+A second change made the generated forms and the document lists show the words the server serves (the label of a value
+of a kept `enum`, the word of a workflow state), and made the configuration say that a category has no entry. Each view
+it touches was captured and read as _How It Was Read_ says.
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Date of the run
+|2026-12-22
+
+|State
+|The branch of the change, `fix/41-close-the-web-app-2`, before its merge; the merge squashes its commits
+
+|Population
+|The categories at a glance of the configuration, with every entry and after the entry of one category was removed;
+the list of the test notes and the sheet of one note; the ISMS documents of the type policy; the sheet of a risk; the
+triage of an incident; the model of a threat model; the catalog entry of a service
+
+|Widths
+|1440, 1024 and 390 px
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium only
+
+|Captures
+|108: 12 of each of the nine states of the population (every width, theme and language). The sheet of the risk, the
+triage and the model were captured a second time, after their lists and heads took the served state word
+|===
+
+None of the captures showed sideways overflow of the page or the wrong language. The script and the captures are not
+committed; they stood under `.plan/temp/` of the main checkout.
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What was found
+
+|A category without an entry in the configuration
+|Seen, fine
+|The row of the category says _No entry_ (_Kein Eintrag_) in a box, the mark of what needs the person, where the
+other rows say _On_ or _Off_ beside a dot; the sentence above the table says that a category is switched off by the
+mark of its entry and keeps its entry. At 390 px the row stands as a block of its columns and the box keeps one line.
+
+|The state word of a row and of a sheet
+|Seen, fine
+|The rows of the test notes, of the ISMS documents and of the incidents of a year and the head of a sheet name the
+state in the language of the interface (_Draft_, _In review_, _Released_; _Entwurf_, _In Prüfung_, _Freigegeben_), beside the dot of its tone. A
+released ISMS document says its version (_Released as v3_), which is no word of the server.
+
+|The label of a value of a kept `enum`
+|Seen, fine
+|The rating and the treatment of a risk, the classification of an incident, the kind of a component of a threat model
+and the lifecycle of a service read in the language of the interface, in the select of a form and as text in a form
+that is read. The status of a note, a value of a custom category, reads from the category's messages as before.
+|===
+
+For the values of the captured views the mock serves the words the catalogue of the web app holds, so no capture
+differs from the state before the change in a word; that a served word wins over the catalogue's is shown by the unit
+tests, which serve the words marked (`web-app/src/lib/views/servedLabels.test.ts`,
+`web-app/src/lib/views/servedStates.test.ts`, `web-app/src/lib/views/documents/lens.test.ts`). The mock serves words
+of its own for the severity of a finding of an audit report in German (_Hauptabweichung_, _Nebenabweichung_,
+_Beobachtung_), which no capture shows.
+
+Not captured: Firefox and WebKit (not installed, as above); the release view and the comparison of two releases, the
+two sides of a conflict and the row of a hit in the command palette, which print the same words and are covered by
+unit tests; the recipe wizard of a new threat model; a state under forced colours.
 
 == Findings Handed On
 

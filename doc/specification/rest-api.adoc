@@ -497,8 +497,9 @@ that still holds documents is answered like any other, so that its read-only she
 |none
 |`{"category", "kinds": [{"id", "states": [{"id", "name", "description", "icon", "color"}]}]}`: per document type of the
 category its workflow states, in the order of its workflow, each with its display descriptor from the configuration
-(`name` and `description` objects from language to text). The generic documents lens and every state filter read it
-instead of the constant `WORKFLOW_STATES` (xref:web-app.adoc#_choices_by_their_source[AUN-WEB-4, Choices by Their
+(`name` and `description` objects from language to text). The generic documents lens, the lists and sheets of the
+ISMS documents, the risks, the incidents and the threat models, and every state filter read it instead of the
+constant `WORKFLOW_STATES` (xref:web-app.adoc#_choices_by_their_source[AUN-WEB-4, Choices by Their
 Source]). The same for every user who may read one of the category's repositories. First used by PLAN-06 (choices from
 catalogs); waits for no library plan, the states being the category's own
 |`404 NOT_FOUND` for an unknown category, as for the schema; `403 FORBIDDEN`
@@ -6619,7 +6620,7 @@ more):
     { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
       "applicationVersion": "0.1.0-SNAPSHOT", "status": "APPLIED", "reason": null, "head": true, "changes": 2 },
     { "commit": "b82f0e5", "at": "2026-11-20T09:05:00Z", "by": { "pseudonym": "p-9e33a1", "name": "Sam Okafor" },
-      "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 2 } ],
+      "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 3 } ],
   "truncated": false
 }
 ----
@@ -9220,7 +9221,8 @@ may change each one. The numbering goes on:
 
 . *The categories at a glance is a reading, not a control.* The switches are the rows of the list of categories in the form
   (point 119); a table under the form shows every category of `GET /api/v1/admin/categories` as on or off by the value being
-  edited, its document types, what each needs and which the edit leaves out. It writes nothing and offers no refusal of its own:
+  edited, or as without an entry where the value holds none for it, its document types, what each needs and which the edit
+  leaves out. It writes nothing and offers no refusal of its own:
   `KIND_REQUIRED` is the server's.
 
 . *The history shows a change only when one is chosen.* The list has the time, the author (*No one is named* for a commit without

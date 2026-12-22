@@ -7,6 +7,8 @@
   import type { ApiError } from '../../api/errors';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import type { CategorySchema, DocumentDiff, IncidentRead } from '../../api/types';
+  import { fieldLabels } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { actionsOn, fieldLabel } from '../../documents/categories';
   import { versionOfTag } from '../../documents/history';
   import { createFormServices, provideFormServices } from '../../forms/services';
@@ -69,6 +71,8 @@
   provideFormServices(createFormServices());
 
   let incident = $state<IncidentRead | null>(null);
+  /** The labels of the values the module keeps, as the server serves them: a changed value reads as its stage shows it. */
+  const incidentLabels = servedLabels(INCIDENT_CATEGORY);
   let schemas = $state<CategorySchema | null>(null);
   let diff = $state<DocumentDiff | null>(null);
   let failure = $state<string | null>(null);
@@ -416,6 +420,7 @@
       schema={readSchemaOf(kindSchema, place.part)}
       category={INCIDENT_CATEGORY}
       kind={partKind(place.part)}
+      labels={fieldLabels(incidentLabels.current, partKind(place.part))}
       pointer={place.pointer}
       value={entry}
     />

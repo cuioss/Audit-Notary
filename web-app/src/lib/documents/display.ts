@@ -6,7 +6,8 @@
  * is set off in the quotes of the language, so that the boundaries between the entries stay visible.
  */
 import { fieldLabel } from './categories';
-import { optionOf } from '../forms/texts';
+import type { FieldLabels } from '../choices/choices';
+import { optionText } from '../forms/texts';
 import { formatDate, formatDateTime, formatList } from '../format';
 import { currentLocale } from '../i18n';
 import { get } from 'svelte/store';
@@ -48,31 +49,37 @@ function listWords(locale: string): string[] {
   return [...words];
 }
 
+/** Where the words of a value come from. */
+export interface ValueWords {
+  /** The catalogue. */
+  messages: Record<string, string>;
+  /** The category id. */
+  category: string;
+  /** The document type id. */
+  kind: string;
+  /** The served labels of the fields of the document; absent where the server serves none. */
+  labels?: FieldLabels;
+}
+
 /**
- * @param messages the catalogue
- * @param category the category id
- * @param kind the document type id
+ * @param words where the words of the value come from
  * @param pointer the JSON Pointer of the field the value belongs to
  * @param value the value
  * @param t the translation function
- * @returns the value as a line of text: an option by its text, a switch as yes or no, an empty value as such, a list or a
- *     section by its size followed by its content
+ * @returns the value as a line of text: an option by its served label or the text of the catalogue, a switch as yes or
+ *     no, an empty value as such, a list or a section by its size followed by its content
  */
 export function plainValue(
-  messages: Record<string, string>,
-  category: string,
-  kind: string,
+  words: ValueWords,
   pointer: string,
   value: unknown,
   t: Translate,
 ): string {
-  return line(messages, category, kind, pointer, value, t, 0);
+  return line(words, pointer, value, t, 0);
 }
 
 function line(
-  messages: Record<string, string>,
-  category: string,
-  kind: string,
+  words: ValueWords,
   pointer: string,
   value: unknown,
   t: Translate,
@@ -80,17 +87,17 @@ function line(
 ): string {
   if (value === null || value === undefined || value === '') return t('form.read.empty');
   if (typeof value === 'boolean') return t(value ? 'form.read.yes' : 'form.read.no');
+  const locale = get(currentLocale);
   if (Array.isArray(value)) {
     const size = t('documents.value.entries', { count: value.length });
     if (value.length === 0 || depth >= SPELLED_DEPTH) return size;
-    const locale = get(currentLocale);
-    const words = listWords(locale);
+    const joins = listWords(locale);
     const content = formatList(
       value.map((item, index) => {
-        const entry = line(messages, category, kind, `${pointer}/${index}`, item, t, depth + 1);
+        const entry = line(words, `${pointer}/${index}`, item, t, depth + 1);
         // An entry that holds the words the list is joined with is set off in quotes, so that its own words are not read
         // as the boundary between two entries: ['a and b', 'c'] and ['a', 'b and c'] read differently.
-        return words.some((word) => entry.includes(word))
+        return joins.some((word) => entry.includes(word))
           ? t('documents.value.quoted', { value: entry })
           : entry;
       }),
@@ -105,19 +112,19 @@ function line(
     const content = formatList(
       entries.map(([key, member]) => {
         const at = `${pointer}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
-        const label = fieldLabel(messages, category, kind, at);
-        return `${label}: ${line(messages, category, kind, at, member, t, depth + 1)}`;
+        const label = fieldLabel(words.messages, words.category, words.kind, at);
+        return `${label}: ${line(words, at, member, t, depth + 1)}`;
       }),
-      get(currentLocale),
+      locale,
       'unit',
     );
     return t('documents.value.with-content', { size, content });
   }
   if (typeof value === 'string') {
     // A moment or a day is told as the person reads it, never as the ISO text the document stores.
-    if (INSTANT.test(value)) return formatDateTime(value, get(currentLocale));
-    if (DAY.test(value)) return formatDate(value, get(currentLocale));
+    if (INSTANT.test(value)) return formatDateTime(value, locale);
+    if (DAY.test(value)) return formatDate(value, locale);
   }
   const path = pointerTokens(pointer).filter((token) => !/^\d+$/.test(token));
-  return optionOf(messages, category, kind, path, value as string | number);
+  return optionText({ ...words, locale }, path, value as string | number);
 }

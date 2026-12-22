@@ -10,6 +10,8 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
   import type { Category, Created, JsonObject, JsonSchema } from '../../api/types';
+  import { fieldLabels } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { kindName } from '../../documents/categories';
   import { diffFields, validationOf } from '../../documents/fields';
   import LeaveGuard from '../../documents/LeaveGuard.svelte';
@@ -92,6 +94,12 @@
   /** The value the form started from; the form is changed when it differs. */
   const started: JsonObject = untrack(() => clone(initial ?? {}));
   let value = $state<JsonObject>(clone(started));
+  /**
+   * The labels the server serves for the values of a module's kept `enum`s; a custom category is no element of the labels
+   * request (rest-api.adoc, `GET /api/v1/labels/{element}`), so its form reads the texts of its messages.
+   */
+  const labels = servedLabels(() => (category.generic ? null : category.id));
+
   const stepUp = new StepUpHandler();
   const stepUpState = stepUp.state;
   let errors = $state<FieldError[] | null>(null);
@@ -249,6 +257,7 @@
         {schema}
         category={category.id}
         {kind}
+        labels={fieldLabels(labels.current, kind)}
         bind:value
         {errors}
         testId="new-document-form"

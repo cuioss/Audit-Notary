@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { setCharacterKeys } from '../components/shortcuts';
 import { categoryList } from '../documents/categories';
+import { scenarioFetch } from '../test/scenarioFetch';
 import { N1, N4, resetKit, useProfile, type Kit } from '../views/documents/testkit';
 import CommandPalette from './CommandPalette.svelte';
 
@@ -102,6 +103,17 @@ describe('the documents group', () => {
     expect(hit).toHaveTextContent('Card data exposed in the checkout log');
     expect(hit).toHaveTextContent('Incident reports');
     expect(hit).toHaveTextContent('Draft');
+  });
+
+  it('names a state the catalogue has no word for by its id, never by a key', async () => {
+    const answer = (await (
+      await scenarioFetch('workshop').fetch('/api/v1/search?q=rotation')
+    ).json()) as { results: { id: string; state: string }[] };
+    answer.results.find((hit) => hit.id === N1)!.state = 'approved';
+    await open('rotation', 'workshop', 'en', { 'GET /api/v1/search': answer });
+    const hit = screen.getByTestId(`search-document-${N1}`);
+    expect(hit).toHaveTextContent('approved');
+    expect(hit).not.toHaveTextContent('workflow.');
   });
 
   it('says so when no document matches, and still offers the views that do', async () => {

@@ -145,6 +145,55 @@
           ]
         },
         {
+          "pointer": "/categories",
+          "before": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "threat-models"
+            },
+            {
+              "id": "incident-reports"
+            },
+            {
+              "id": "isms"
+            },
+            {
+              "id": "test-note"
+            },
+            {
+              "id": "meeting-minutes",
+              "off": true
+            }
+          ],
+          "after": [
+            {
+              "id": "samm"
+            },
+            {
+              "id": "threat-models"
+            },
+            {
+              "id": "incident-reports"
+            },
+            {
+              "id": "isms"
+            },
+            {
+              "id": "test-note"
+            },
+            {
+              "id": "meeting-minutes",
+              "off": true
+            },
+            {
+              "id": "supplier-assessment",
+              "off": true
+            }
+          ]
+        },
+        {
           "pointer": "/directory/backstage",
           "before": null,
           "after": {

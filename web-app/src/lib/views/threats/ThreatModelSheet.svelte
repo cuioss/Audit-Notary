@@ -28,8 +28,8 @@
   import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
-  import { labelsOf, valueLabel } from '../../choices/choices';
-  import { servedLabels } from '../../choices/served.svelte';
+  import { fieldLabels, labelsOf, stateWord, statesOf, valueLabel } from '../../choices/choices';
+  import { servedLabels, servedStates } from '../../choices/served.svelte';
   import { intervalMonths, protectionNeedLabels, statusTone } from '../../reports/reports';
   import { announce } from '../../shell/announcer.svelte';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
@@ -41,6 +41,7 @@
     DATA_PART,
     describeList,
     isDiagramUrl,
+    MODEL_LABELS,
     MODEL_PART,
     mitigationsOf,
     modelAddress,
@@ -130,7 +131,12 @@
   let modelSchema = $derived(modelSchemaOf(schema));
   /** The words of the values the model keeps (statuses, kinds) and of a protection need, as the server serves them. */
   const threatLabels = servedLabels(THREAT_CATEGORY);
+  /** The words of the workflow states of a threat model, as the server serves them. */
+  const threatStates = servedStates(THREAT_CATEGORY);
+  let stateWords = $derived(statesOf(threatStates.current, THREAT_KIND));
   const directoryLabels = servedLabels('directory');
+  /** The served labels of the fields the generated form of the model shows (the kind of a component). */
+  let modelLabels = $derived(fieldLabels(threatLabels.current, MODEL_LABELS));
   /** The words of a threat's status as the file holds it; a status the schema does not declare reads as `open`. */
   function statusLabel(status: string | undefined): string {
     return valueLabel(
@@ -327,7 +333,7 @@
         announce(
           $t('documents.transition.done', {
             title: model.title,
-            state: $t(`workflow.${result.state}`),
+            state: stateWord(result.state, stateWords, $currentLocale, $messagesStore),
           }),
         );
       }
@@ -399,7 +405,7 @@
   let stateLabel = $derived(
     model.state === 'released' && model.release
       ? $t('workflow.released-as', { version })
-      : $t(`workflow.${model.state}`),
+      : stateWord(model.state, stateWords, $currentLocale, $messagesStore),
   );
   let stepUpLines = $derived(
     reading
@@ -557,6 +563,7 @@
     conflicts={shownConflicts}
     category={THREAT_CATEGORY}
     kind={THREAT_KIND}
+    labels={modelLabels}
     {locked}
     describe={(pointer, side, other) => describeList(pointer, side, $t, statusLabel, other)}
     onresolve={(pointer, keep) =>
@@ -779,6 +786,7 @@
         schema={modelFormSchema}
         category={THREAT_CATEGORY}
         kind={THREAT_KIND}
+        labels={modelLabels}
         {value}
         readonly={locked}
         errors={modelFormErrors}

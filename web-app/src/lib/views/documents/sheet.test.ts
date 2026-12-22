@@ -701,6 +701,59 @@ describe('the steps of the workflow', () => {
     );
   });
 
+  it('names the state by the word the server serves for the document type, in the head and when it changes', async () => {
+    const kit = await useProfile('workshop', 'en', {
+      'GET /api/v1/categories/test-note/states': {
+        category: 'test-note',
+        kinds: [
+          {
+            id: 'note',
+            states: [
+              { id: 'draft', name: { en: 'Being written' } },
+              { id: 'in-review', name: { en: 'With the reviewer' } },
+            ],
+          },
+        ],
+      },
+    });
+    render(DocumentsView, {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N9 },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-sheet');
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('document-state')).toHaveTextContent('Being written'),
+    );
+    await fireEvent.click(screen.getByTestId('transition-test-note.submit'));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('document-state')).toHaveTextContent('With the reviewer'),
+    );
+    await vi.waitFor(() =>
+      expect(announcements.polite).toContainEqual(
+        expect.stringMatching(/ is now With the reviewer\.$/),
+      ),
+    );
+    expect(kit.requests).toContain('GET /api/v1/categories/test-note/states');
+  });
+
+  it('names a state the server and the catalogue have no word for by its id, never by a key', async () => {
+    await useProfile('workshop', 'en', {
+      [`GET /api/v1/documents/${REPOSITORY}/${N9}`]: await readOf('workshop', N9, {
+        state: 'approved',
+      }),
+    });
+    render(DocumentsView, {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N9 },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-sheet');
+    expect(screen.getByTestId('document-state')).toHaveTextContent(/^\s*approved\s*$/);
+  });
+
   it('asks to save first when the person has changes, then saves and submits', async () => {
     const kit = await open('workshop#note-submit-stepped-up', N3);
     await type('Restore the nightly backup on a clean host.');
