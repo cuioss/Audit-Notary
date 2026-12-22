@@ -29,7 +29,10 @@ Use `.plan/temp/` for ALL temporary and generated files.
 
 ### Build Commands
 
-Never hard-code build tool commands; invoke the resolved canonical commands:
+Run every Maven build through the wrapper below, never through `./mvnw` directly. `AGENTS.md`, the READMEs and the
+skills write `./mvnw <arguments>` because they serve every reader: pass those arguments as `--command-args`, with the
+`--canonical` of the closest entry. A query that builds nothing (`help:evaluate` in the release runbook) and the npm
+commands run as written.
 
 - Compile: `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "compile" --canonical compile`
 - Quality gate: `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Ppre-commit" --canonical quality-gate`
