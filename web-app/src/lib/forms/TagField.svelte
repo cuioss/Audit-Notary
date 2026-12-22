@@ -45,6 +45,14 @@
   const block = useLookup(() => services.tagBlock?.(catalog) ?? null);
 
   let read = $derived(entries.current.state === 'found' ? entries.current.value : null);
+  /**
+   * Whether the tag block of the catalog is known. A form kit that supplies the optional `tagBlock` service says what the
+   * tags apply to and how many a document holds, so nothing is offered before it has answered; one that does not supply
+   * it leaves the field unrestricted.
+   */
+  let blockKnown = $derived(services.tagBlock === undefined || block.current.state === 'found');
+  /** Whether the supplied tag block could not be read. */
+  let blockFailed = $derived(services.tagBlock !== undefined && block.current.state === 'failed');
   /** Whether the catalog's tags apply to documents; `null` while that is not known. */
   let applies = $derived(
     block.current.state === 'found'
@@ -65,7 +73,11 @@
     unknown: 'not-found',
   };
 
-  let held = $derived(heldValues(value));
+  /**
+   * The held tags without a repeat: the note schema does not forbid one, and a chip is keyed by its tag. Only what is
+   * shown is without repeats; the stored value changes when the person changes the field.
+   */
+  let held = $derived([...new Set(heldValues(value))]);
   let shown = $derived(held.map((tag) => heldTag(tag, catalog, read, $currentLocale)));
   let descriptions = $derived(
     shown.map(
@@ -73,6 +85,7 @@
         value: tag.value,
         label: tag.label,
         mark: MARKS[tag.state],
+        descriptor: tag.descriptor,
       }),
     ),
   );
@@ -82,7 +95,7 @@
 
   /** What the field offers: nothing for a catalog that does not tag documents, or once its one tag is held. */
   let offered = $derived(
-    read === null || applies === false || (oneOnly && held.length > 0)
+    read === null || !blockKnown || applies === false || (oneOnly && held.length > 0)
       ? []
       : offeredTags(catalog, read, $currentLocale).filter(
           (option) => !held.includes(option.value),
@@ -92,12 +105,16 @@
     const typed = text.trim().toLocaleLowerCase($currentLocale);
     return offered
       .filter((option) => typed === '' || option.label.toLocaleLowerCase($currentLocale).includes(typed))
-      .map((option) => ({ value: option.value, label: option.label }));
+      .map((option) => ({
+        value: option.value,
+        label: option.label,
+        descriptor: option.descriptor,
+      }));
   });
 
-  let unavailable = $derived(entries.current.state === 'failed');
+  let unavailable = $derived(entries.current.state === 'failed' || blockFailed);
   let nothing = $derived(
-    applies !== false && read !== null && offeredTags(catalog, read, $currentLocale).length === 0,
+    applies !== false && blockKnown && read !== null && offeredTags(catalog, read, $currentLocale).length === 0,
   );
   let retiredHeld = $derived(shown.some((tag) => tag.state === 'retired'));
   /** The notes below the field; the field is described by none while there is nothing to say. */

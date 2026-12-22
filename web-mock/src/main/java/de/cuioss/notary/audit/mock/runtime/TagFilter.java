@@ -25,9 +25,10 @@ import java.util.Set;
  * carries none; the three are combined with "and", and an empty value counts as absent. One predicate for every
  * handler that filters by tags, so the document list and the search cannot drift apart.
  *
- * @param all  the references of {@code tagAll}, in the order sent
- * @param any  the references of {@code tagAny}, in the order sent
- * @param none the references of {@code tagNone}, in the order sent
+ * @param all  the values of {@code tagAll}, in the order sent, empty ones included so that a pointer names the
+ *             position in the request
+ * @param any  the values of {@code tagAny}, in the order sent
+ * @param none the values of {@code tagNone}, in the order sent
  */
 record TagFilter(List<String> all, List<String> any, List<String> none) {
 
@@ -55,14 +56,14 @@ record TagFilter(List<String> all, List<String> any, List<String> none) {
 
     /**
      * The filter a request names; every parameter may be repeated once per tag, and an empty value counts as absent
-     * and is left out.
+     * (it stays in the list for the position of the pointers).
      *
      * @param request the request
      * @return the filter, empty when the request names no tag
      */
     static TagFilter of(MockRequest request) {
-        return new TagFilter(nonEmpty(request.queryParameterValues(ALL)),
-                nonEmpty(request.queryParameterValues(ANY)), nonEmpty(request.queryParameterValues(NONE)));
+        return new TagFilter(request.queryParameterValues(ALL), request.queryParameterValues(ANY),
+                request.queryParameterValues(NONE));
     }
 
     private static List<String> nonEmpty(List<String> values) {
@@ -75,12 +76,13 @@ record TagFilter(List<String> all, List<String> any, List<String> none) {
      * @return {@code true} without any tag value
      */
     boolean isEmpty() {
-        return all.isEmpty() && any.isEmpty() && none.isEmpty();
+        return nonEmpty(all).isEmpty() && nonEmpty(any).isEmpty() && nonEmpty(none).isEmpty();
     }
 
     /**
      * The JSON Pointers of the values that name no tag the list may be filtered by: a reference that is in no tag
-     * catalog, or in one whose {@code appliesTo} does not name what the list holds. A retired tag is known.
+     * catalog, or in one whose {@code appliesTo} does not name what the list holds. A retired tag is known; an empty
+     * value counts as absent and is skipped, but it keeps its place in the index.
      *
      * @param known the tag references the list may be filtered by
      * @return the pointers ({@code /tagAll/0}, {@code /tagAny/1}), in the order of the parameters; empty when every
@@ -94,7 +96,8 @@ record TagFilter(List<String> all, List<String> any, List<String> none) {
         List<String> pointers = new ArrayList<>();
         parameters.forEach((name, references) -> {
             for (int index = 0; index < references.size(); index++) {
-                if (!known.contains(references.get(index))) {
+                String reference = references.get(index);
+                if (!reference.isEmpty() && !known.contains(reference)) {
                     pointers.add("/" + name + "/" + index);
                 }
             }
@@ -112,7 +115,9 @@ record TagFilter(List<String> all, List<String> any, List<String> none) {
     boolean keeps(JsonNode tags) {
         Set<String> carried = new HashSet<>();
         tags.forEach(tag -> carried.add(tag.asText()));
-        return carried.containsAll(all) && (any.isEmpty() || any.stream().anyMatch(carried::contains))
-                && none.stream().noneMatch(carried::contains);
+        List<String> anyNamed = nonEmpty(any);
+        return carried.containsAll(nonEmpty(all))
+                && (anyNamed.isEmpty() || anyNamed.stream().anyMatch(carried::contains))
+                && nonEmpty(none).stream().noneMatch(carried::contains);
     }
 }

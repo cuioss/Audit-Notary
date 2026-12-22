@@ -62,6 +62,9 @@ const TOPICS: CatalogEntry[] = [
 
 const COMPANIES: CatalogEntry[] = [{ id: 'gip', name: 'GIP' }];
 
+/** The descriptor of an entry that declares no icon, colour or description. */
+const PLAIN = { icon: null, color: null, description: null };
+
 describe('which catalogs tag what (AUN-WEB-12)', () => {
   it('reads the tag block of a declared catalog, and none of one that tags nothing or is not declared', () => {
     expect(tagBlockOf('topic', READ)).toEqual({ appliesTo: [DOCUMENTS], cardinality: 'many' });
@@ -95,19 +98,40 @@ describe('which catalogs tag what (AUN-WEB-12)', () => {
 describe('the tags a field and a filter offer', () => {
   it('makes every entry an option with its reference and its name in the language, retired ones marked', () => {
     expect(tagOptions('topic', TOPICS, 'de', 'Themen')).toEqual([
-      { value: 'topic:retention', label: 'Aufbewahrung', group: 'Themen', retired: false },
-      { value: 'topic:archive', label: 'Papierarchiv', group: 'Themen', retired: true },
+      { value: 'topic:retention', label: 'Aufbewahrung', group: 'Themen', retired: false, descriptor: PLAIN },
+      { value: 'topic:archive', label: 'Papierarchiv', group: 'Themen', retired: true, descriptor: PLAIN },
       {
         value: 'topic:key-management',
         label: 'Schlüsselverwaltung',
         group: 'Themen',
         retired: false,
+        descriptor: PLAIN,
       },
     ]);
     // An entry without a name is named by its id.
     expect(tagOptions('topic', [{ id: 'bare', name: '' }], 'en')).toEqual([
-      { value: 'topic:bare', label: 'bare', group: undefined, retired: false },
+      { value: 'topic:bare', label: 'bare', group: undefined, retired: false, descriptor: PLAIN },
     ]);
+  });
+
+  it('gives each option the display descriptor of its entry, the description in the language', () => {
+    const described: CatalogEntry = {
+      id: 'audit',
+      name: 'Audit',
+      icon: 'doc-seal',
+      color: 'teal',
+      description: { en: 'Audits', de: 'Prüfungen' },
+    };
+    expect(tagOptions('topic', [described], 'de')[0].descriptor).toEqual({
+      icon: 'doc-seal',
+      color: 'teal',
+      description: 'Prüfungen',
+    });
+    expect(heldTag('topic:audit', 'topic', [described], 'en').descriptor).toEqual({
+      icon: 'doc-seal',
+      color: 'teal',
+      description: 'Audits',
+    });
   });
 
   it('offers a field the entries that are not retired, in the declared order', () => {
@@ -125,10 +149,10 @@ describe('the tags a field and a filter offer', () => {
       ['badge', [{ id: 'gold', name: 'Gold' }]],
     ]);
     expect(filterTagOptions(READ, entries, 'en')).toEqual([
-      { value: 'company:gip', label: 'GIP', group: 'Companies', retired: false },
-      { value: 'topic:retention', label: 'Retention', group: 'Topics', retired: false },
-      { value: 'topic:archive', label: 'Paper archive', group: 'Topics', retired: true },
-      { value: 'topic:key-management', label: 'Key management', group: 'Topics', retired: false },
+      { value: 'company:gip', label: 'GIP', group: 'Companies', retired: false, descriptor: PLAIN },
+      { value: 'topic:retention', label: 'Retention', group: 'Topics', retired: false, descriptor: PLAIN },
+      { value: 'topic:archive', label: 'Paper archive', group: 'Topics', retired: true, descriptor: PLAIN },
+      { value: 'topic:key-management', label: 'Key management', group: 'Topics', retired: false, descriptor: PLAIN },
     ]);
   });
 
@@ -154,11 +178,13 @@ describe('how a held tag is shown', () => {
       value: 'topic:retention',
       label: 'Aufbewahrung',
       state: 'current',
+      descriptor: PLAIN,
     });
     expect(heldTag('topic:archive', 'topic', TOPICS, 'en')).toEqual({
       value: 'topic:archive',
       label: 'Paper archive',
       state: 'retired',
+      descriptor: PLAIN,
     });
   });
 

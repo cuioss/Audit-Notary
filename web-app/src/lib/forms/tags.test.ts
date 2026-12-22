@@ -77,7 +77,7 @@ function offered(input: HTMLElement): string[] {
 function option(input: HTMLElement, label: string): HTMLElement {
   const list = document.getElementById(input.getAttribute('aria-controls') ?? '') as HTMLElement;
   const found = [...list.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (candidate) => candidate.textContent?.trim() === label,
+    (candidate) => candidate.querySelector('.combobox__option-label')?.textContent?.trim() === label,
   );
   if (!found) throw new Error(`no option ${label}`);
   return found;
@@ -190,6 +190,63 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(offered(tags)).toEqual([]);
     // The held tag stays, and can still be removed.
+    expect(screen.getByRole('button', { name: 'Remove Retention' })).toBeInTheDocument();
+  });
+
+  it('shows a tag held twice once, and keeps the stored value until the person changes the field', async () => {
+    const { onchange } = await openNote({ tags: ['topic:retention', 'topic:retention'] });
+    const chips = await screen.findAllByRole('button', { name: 'Remove Retention' });
+    expect(chips).toHaveLength(1);
+    expect(onchange).not.toHaveBeenCalled();
+    await fireEvent.click(chips[0]);
+    expect(last(onchange)).toEqual({});
+  });
+
+  it('offers nothing before the tag block answers, and the tags once it has', async () => {
+    const kit = useProfile();
+    const { id: kind, schema } = (await kit.client.getCategorySchema('test-note')).kinds[0];
+    useMessages('en');
+    let answer: (block: CatalogTag | null) => void = () => undefined;
+    const pending = new Promise<CatalogTag | null>((resolve) => {
+      answer = resolve;
+    });
+    render(SchemaForm, {
+      schema,
+      category: 'test-note',
+      kind,
+      value: { tags: ['topic:retention'] },
+      services: {
+        ...kit.services,
+        tagBlock: async () => ({ state: 'found', value: await pending }),
+      },
+    });
+    const tags = tagInput('Tags');
+    // The entries are read, but what the tags apply to and how many are held is not known yet.
+    await openList(tags);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(offered(tags)).toEqual([]);
+    answer(TOPICS_MANY);
+    await waitFor(() => expect(offered(tags)).toEqual(['Key management', 'Suppliers']));
+  });
+
+  it('offers nothing and says so when the tag block could not be read', async () => {
+    const kit = useProfile();
+    const { id: kind, schema } = (await kit.client.getCategorySchema('test-note')).kinds[0];
+    useMessages('en');
+    render(SchemaForm, {
+      schema,
+      category: 'test-note',
+      kind,
+      value: { tags: ['topic:retention'] },
+      services: { ...kit.services, tagBlock: () => Promise.resolve({ state: 'failed' }) },
+    });
+    const tags = tagInput('Tags');
+    expect(
+      await within(frameOf(tags)).findByText('The list could not be loaded.'),
+    ).toBeInTheDocument();
+    await openList(tags);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(offered(tags)).toEqual([]);
     expect(screen.getByRole('button', { name: 'Remove Retention' })).toBeInTheDocument();
   });
 

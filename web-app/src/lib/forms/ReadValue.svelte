@@ -106,7 +106,8 @@
 {:else if node.kind === 'tag'}
   <!-- Each tag by its entry's name, icon and colour, a retired one with its mark (AUN-WEB-12). -->
   <ul class="read__tags">
-    {#each heldValues(value) as tag (tag)}
+    <!-- Unkeyed: the note schema does not forbid a tag held twice, and a repeated key cannot be rendered. -->
+    {#each heldValues(value) as tag}
       <li><ResolvedValue kind="catalog" value={tag} catalog={tagCatalog} /></li>
     {/each}
   </ul>

@@ -716,17 +716,28 @@ function riskDraftAnswer(context: HandlerContext): Response {
 /** The parameters of the tag filter, in the order the mock reports their pointers (`TagFilter`). */
 const TAG_PARAMETERS = ['tagAll', 'tagAny', 'tagNone'] as const;
 
-/** The tag filter of a request: the references of each parameter, in the order sent, as the mock's `TagFilter`. */
+/**
+ * The tag filter of a request: the values of each parameter, in the order sent, as the mock's `TagFilter`. An empty value
+ * stays at its place, so that a pointer names the position in the request; it counts as absent for matching.
+ */
 type TagFilterValues = Record<(typeof TAG_PARAMETERS)[number], string[]>;
 
 /**
  * @param url the request URL
- * @returns the tag filter it names; each parameter may be repeated once per tag, and an empty value counts as absent
+ * @returns the tag filter it names; each parameter may be repeated once per tag
  */
 function tagFilterOf(url: URL): TagFilterValues {
   return Object.fromEntries(
-    TAG_PARAMETERS.map((name) => [name, url.searchParams.getAll(name).filter((value) => value !== '')]),
+    TAG_PARAMETERS.map((name) => [name, url.searchParams.getAll(name)]),
   ) as TagFilterValues;
+}
+
+/**
+ * @param values the values of one tag parameter
+ * @returns the ones that name a tag: an empty value counts as absent
+ */
+function named(values: string[]): string[] {
+  return values.filter((value) => value !== '');
 }
 
 /**
@@ -734,7 +745,7 @@ function tagFilterOf(url: URL): TagFilterValues {
  * @returns whether it names no tag at all, as the mock's `TagFilter.isEmpty`
  */
 function isEmptyFilter(filter: TagFilterValues): boolean {
-  return TAG_PARAMETERS.every((name) => filter[name].length === 0);
+  return TAG_PARAMETERS.every((name) => named(filter[name]).length === 0);
 }
 
 /**
@@ -747,10 +758,11 @@ function isEmptyFilter(filter: TagFilterValues): boolean {
  */
 function keeps(filter: TagFilterValues, tags: unknown): boolean {
   const carried = new Set(Array.isArray(tags) ? tags.map((tag) => asText(tag)) : []);
+  const any = named(filter.tagAny);
   return (
-    filter.tagAll.every((tag) => carried.has(tag)) &&
-    (filter.tagAny.length === 0 || filter.tagAny.some((tag) => carried.has(tag))) &&
-    !filter.tagNone.some((tag) => carried.has(tag))
+    named(filter.tagAll).every((tag) => carried.has(tag)) &&
+    (any.length === 0 || any.some((tag) => carried.has(tag))) &&
+    !named(filter.tagNone).some((tag) => carried.has(tag))
   );
 }
 
@@ -777,7 +789,8 @@ function documentTags(answers: Answers): Set<string> {
 
 /**
  * The refusal of a tag filter that names tags documents cannot carry, as the mock's `referencesNotFound`: one
- * `REFERENCE_NOT_FOUND` per such value at its pointer (`/tagAll/0`), in the order of the parameters; a retired tag is
+ * `REFERENCE_NOT_FOUND` per such value at its pointer (`/tagAll/0`, the position in the request; an empty value is
+ * skipped), in the order of the parameters; a retired tag is
  * known. A filter that names no tag reads no catalog.
  *
  * @param filter the tag filter
@@ -789,7 +802,7 @@ function unknownTags(filter: TagFilterValues, answers: Answers): Response | unde
   const known = documentTags(answers);
   const errors = TAG_PARAMETERS.flatMap((name) =>
     filter[name].flatMap((reference, index) =>
-      known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
+      reference === '' || known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
     ),
   );
   return errors.length > 0

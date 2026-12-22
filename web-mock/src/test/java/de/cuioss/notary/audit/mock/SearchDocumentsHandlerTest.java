@@ -131,4 +131,14 @@ class SearchDocumentsHandlerTest {
                 () -> assertEquals("/tagNone/0", refused.path("errors").get(1).path("pointer").asText()),
                 () -> assertEquals("REFERENCE_NOT_FOUND", refused.path("errors").get(1).path("code").asText()));
     }
+
+    @Test
+    @DisplayName("names an unknown tag by its position in the request, the empty values before it counted")
+    void shouldKeepThePositionOfAnUnknownTagInTheRequest() {
+        var refused = json(client.get("/api/v1/search?tagAll=&tagAll=topic%3Anope"));
+        assertAll(
+                () -> assertEquals(1, refused.path("errors").size()),
+                () -> assertEquals("/tagAll/1", refused.path("errors").get(0).path("pointer").asText()),
+                () -> assertEquals("REFERENCE_NOT_FOUND", refused.path("errors").get(0).path("code").asText()));
+    }
 }

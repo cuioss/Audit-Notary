@@ -5,7 +5,13 @@
  * read it; it holds no list of catalogs of its own, only what the server declares.
  */
 import type { CatalogEntry, CatalogTag, DeclaredCatalog } from '../api/types';
-import { catalogTitle, declaredCatalog, entryName, type DeclaredCatalogs } from './catalogs';
+import {
+  catalogTitle,
+  declaredCatalog,
+  entryName,
+  localText,
+  type DeclaredCatalogs,
+} from './catalogs';
 
 /** What a tag applies to that the documents' forms and lists ask about. */
 export const DOCUMENTS = 'documents';
@@ -20,6 +26,15 @@ export interface TagOption {
   group?: string;
   /** Whether the entry is retired: a filter offers it, a field never does. */
   retired: boolean;
+  /** The display descriptor of the entry: icon, colour and the description in the user's language. */
+  descriptor: TagDescriptor;
+}
+
+/** The display descriptor of a tag's entry as the combobox draws it. */
+export interface TagDescriptor {
+  icon: string | null;
+  color: string | null;
+  description: string | null;
 }
 
 /** One held tag as it is shown: its name, and whether it is retired or names no entry of its catalog. */
@@ -27,6 +42,21 @@ export interface HeldTag {
   value: string;
   label: string;
   state: 'current' | 'retired' | 'unknown';
+  /** The entry's descriptor; none for a tag that names no entry, or while the entries are not read. */
+  descriptor?: TagDescriptor;
+}
+
+/**
+ * @param entry an entry of a tag catalog
+ * @param locale the user's language
+ * @returns its display descriptor: icon, colour and the description in the user's language
+ */
+export function describeTag(entry: CatalogEntry, locale: string): TagDescriptor {
+  return {
+    icon: entry.icon ?? null,
+    color: entry.color ?? null,
+    description: localText(entry.description, locale),
+  };
 }
 
 /**
@@ -86,6 +116,7 @@ export function tagOptions(
     label: entryName(entry.name, locale, entry.id),
     group,
     retired: entry.retired === true,
+    descriptor: describeTag(entry, locale),
   }));
 }
 
@@ -148,6 +179,7 @@ export function heldTag(
     value,
     label: entryName(entry.name, locale, id),
     state: entry.retired === true ? 'retired' : 'current',
+    descriptor: describeTag(entry, locale),
   };
 }
 

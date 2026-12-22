@@ -85,6 +85,17 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     expect(await within(company).findByText('Google')).toBeInTheDocument();
   });
 
+  it('shows a tag held twice as often as it is held', async () => {
+    await open(
+      'test-note',
+      { ...CLEAN_NOTE, tags: ['topic:retention', 'topic:retention'] },
+      { readonly: true },
+    );
+    const items = within(read('Tags').value).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(await within(items[1]).findByText('Retention')).toBeInTheDocument();
+  });
+
   it('shows a tag that names no entry of its catalog as the reference, marked not found', async () => {
     await open(
       'test-note',

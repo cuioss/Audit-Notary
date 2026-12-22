@@ -590,6 +590,10 @@ describe('scenarioFetch', () => {
           ],
         },
       });
+      // an unknown tag is named by its position in the request, the empty value before it counted
+      expect((await searchTiny('?tagAll=&tagAll=topic%3Anope')).body.errors).toEqual([
+        { pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' },
+      ]);
       // a q that is given keeps its rules beside a tag filter
       expect((await searchTiny('?q=a&tagAll=topic%3Aretention')).body.errors).toEqual([
         { pointer: '/q', code: 'MIN_LENGTH' },
