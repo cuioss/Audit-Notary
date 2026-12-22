@@ -46,8 +46,8 @@ practices left out when the assessment was released, <<AUN-SAMM-8>>)
 |Declared split of an assessment: list of `{practice, question, title, url}`
 |===
 
-The `<ulid>` of an assessment names its directory, the working branch `refs/heads/assessments/<ulid>`, the release tag
-`assessments/<ulid>/v1` and the link target `samm-assessments:assessment/<ulid>`; a practice is referenced as
+The `<ulid>` of an assessment names its directory, the working branch `refs/heads/assessments/<ulid>`, the Git tag of
+its release `assessments/<ulid>/v1` and the link target `samm-assessments:assessment/<ulid>`; a practice is referenced as
 `samm-assessments:assessment/<ulid>#<practice-id>`. A readable label such as `team-a 2026 Q4` is the `title`.
 
 [#AUN-SAMM-2]
@@ -88,13 +88,13 @@ stay possible in `in-review`.
 [#AUN-SAMM-4]
 == AUN-SAMM-4: Release
 
-* Release must produce the tag `assessments/<ulid>/v1` on the released state and require step-up; an assessment is
+* Release must produce the Git tag `assessments/<ulid>/v1` on the released state and require step-up; an assessment is
   released once.
 
 * After release, any save to the released assessment must be rejected; a new assessment is created instead.
 
 Transition `samm.release`: `in-review` → `released`, by a user with `approve`. The application merges into `main`,
-tags `assessments/<ulid>/v1` and sets `state: released`; the release commit is signed and names the
+writes the Git tag `assessments/<ulid>/v1` and sets `state: released`; the release commit is signed and names the
 releasing user in its trailers. Saves to a released assessment return `DOCUMENT_RELEASED`.
 
 [#AUN-SAMM-5]
@@ -119,7 +119,7 @@ releasing user in its trailers. Saves to a released assessment return `DOCUMENT_
   the trend must show a notice that names the security practices whose tailoring differs.
 
 `ScoreCalculator` computes the scores (xref:../concepts/category-samm.adoc#_release_comparison_and_targets[SAMM,
-Release, Comparison and Targets]); its result is cached in the index per released tag. Sources: the answer sets of the
+Release, Comparison and Targets]); its result is cached in the index per released version. Sources: the answer sets of the
 model (link:https://github.com/owaspsamm/core/tree/v2.2.0/model/answer_sets[SAMM core v2.2.0, answer sets]), the
 scoring rules (link:https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, 2025-01-21]) and the toolbox
 spreadsheet (link:https://github.com/owaspsamm/core/releases/tag/v2.2.0[`SAMM_spreadsheet.xlsx` of release v2.2.0], sheets
@@ -359,7 +359,7 @@ xref:rest-api.adoc#_decided_samm[REST API Register, Open Questions]; the owner m
   creates it is always its first assessor.
 
 . *Release* (AUN-SAMM-4): every write to a released assessment, the draft included, answers `DOCUMENT_RELEASED` with the
-  tag; a change is a new assessment.
+  Git tag of the release; a change is a new assessment.
 
 . *Comparison* (AUN-SAMM-5): `MODEL_VERSIONS_DIFFER` is `422`; an assessment in any state may be compared, an open one
   as saved. The trend is `GET /api/v1/samm/{scope}/trend`, with the released assessments of one model version; released

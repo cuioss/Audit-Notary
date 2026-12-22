@@ -17,6 +17,7 @@
  *   away (the sections of the configuration form). A row that folds is listed twice, as it stands and with everything
  *   revealed, so that the passes look at the folded page and at the page with every part shown.
  */
+import { expect } from '@playwright/test';
 import { openCatalogPicker } from './catalogs.js';
 import { openAllSections } from './configuration.js';
 import { chooseTag } from './directory.js';
@@ -27,12 +28,32 @@ async function filterByGip(page) {
   await chooseTag(page, 'persons-filter-all', 'GIP');
 }
 
+/**
+ * Opens the filters of the list of the test notes, which stand folded where the list has no room for them (the phone), and
+ * waits for the tag filter.
+ */
+async function openNoteFilters(page) {
+  const filters = page.getByTestId('document-filters');
+  if (!(await filters.evaluate((details) => details.open))) {
+    await filters.locator('summary').click();
+  }
+  await expect(page.getByTestId('filter-tags')).toBeVisible();
+}
+
+/** Narrows the list of the test notes to the notes of company:gip; the tag is named alike in both languages. */
+async function filterNotesByGip(page) {
+  await openNoteFilters(page);
+  await chooseTag(page, 'filter-tags-all', 'GIP');
+}
+
 /** Opens the list of the catalog picker of the owner team, with its options and their descriptors. */
 async function openOwnerTeamPicker(page) {
   await openCatalogPicker(field(page, '/owner/team'));
 }
 
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
+/** N1: released and tagged, with topic:key-management and company:gip. */
+const TAGGED_NOTE = '01JZ8Q4Y5N6V7X8B9C0D1E2F3G';
 const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
 const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const CARD_DATA = '01JZ9T4M6Q8S0V2X4B6D8F0H2K';
@@ -227,6 +248,24 @@ export const SHELL_VIEWS = [
     'documents-view',
   ],
   [
+    'categories.category with tag chips and the open filter',
+    'categories.category',
+    'workshop',
+    '/categories/test-note',
+    'documents-view',
+    'document-list',
+    openNoteFilters,
+  ],
+  [
+    'categories.category filtered by a tag',
+    'categories.category',
+    'workshop',
+    '/categories/test-note',
+    'documents-view',
+    'document-list',
+    filterNotesByGip,
+  ],
+  [
     'categories.new',
     'categories.new',
     'workshop',
@@ -239,6 +278,14 @@ export const SHELL_VIEWS = [
     'workshop',
     `/categories/test-note/${NOTE}`,
     'documents-view',
+  ],
+  [
+    'categories.document with its tag fields',
+    'categories.document',
+    'workshop',
+    `/categories/test-note/${TAGGED_NOTE}`,
+    'documents-view',
+    'document-sheet',
   ],
   [
     'categories.document earlier state',

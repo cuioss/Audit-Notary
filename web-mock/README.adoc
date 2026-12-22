@@ -362,7 +362,7 @@ holds a right on the alias `configuration` nor `administer-catalogs` (_Categorie
 The fetch of `samm-assessments` fails: status `degraded`, a save answers `GIT_UNAVAILABLE` (a draft is still kept), and
 so do creating a scope, creating an assessment and saving the targets; the models and the trends stay readable;
 `recovered` pushes the `status` event with the healthy status, and the creates and the save answer as in `workshop`; the
-reports answer as in `workshop`, except that the risk register as of a past date or tag answers `503 GIT_UNAVAILABLE` in
+reports answer as in `workshop`, except that the risk register as of a past date or version answers `503 GIT_UNAVAILABLE` in
 `unreachable` and its data after `recovered` (_Reports_). The threat models read as in `workshop` and `threat-models` is `DOWN`
 in the status of `unreachable`; in `unreachable` a save,
 a submit and a create of a threat model answer `503 GIT_UNAVAILABLE` (a draft stays `200`), after `recovered` they answer
@@ -412,8 +412,9 @@ it answers `RELEASED`; `password`: the status names the step-up by password (loc
 the password, answers `RELEASED`; `wrong-password` answers `401 INVALID_CREDENTIALS`; both name `loginProvider: local` in the status, while the login
 stays the one of the identity provider; `changed` answers `CHANGED_SINCE_REVIEW`; `too-many-logins` answers the release
 `503 TOO_MANY_LOGINS` with `Retry-After: 60`, writes nothing and keeps the state (`POST /mock/goto/review` leaves it);
-`released` serves the frozen assessment with its tag `assessments/payments-2026-q4/v1` (its trend holds the third point);
-`released-meanwhile` answers the release, a draft, a save and a submit `409 DOCUMENT_RELEASED` with that tag and serves the released reads (assessment,
+`released` serves the frozen assessment as version 1, with its Git tag `assessments/payments-2026-q4/v1` (its trend holds
+the third point); `released-meanwhile` answers the release, a draft, a save and a submit `409 DOCUMENT_RELEASED` with that
+version and serves the released reads (assessment,
 scope, list, trend, and the summary and the trend report). The models and the four trends are read in every state. The
 user holds no right on `threat-models`: the summary has no `threatModels` section and the threat evaluation answers `403 FORBIDDEN`; the
 trend report, the risk register and the comparison pair answer as in `workshop` (_Reports_); the schema, the recipes, the
@@ -1297,7 +1298,7 @@ version has no model file), the four trends, `POST /api/v1/samm/payments/assessm
 (`409 ASSESSMENT_OPEN` with `2026-q4` and `draft` or `in-review`), the same save of `payments` (a repeated one) and of the
 other three scopes (`200 SAVED`, a fixed blob, no state change) and, for each of the four released assessments
 `payments-2026-q2`, `payments-2025-q4`, `shop-2026-q3` and `organisation-2026-h1`, the draft, the save, the submit and the
-release: `409 DOCUMENT_RELEASED` with the tag `assessments/<id>/v1` (16 routes). Every write has `requires` `edit` on
+release: `409 DOCUMENT_RELEASED` with version 1, the Git tag `assessments/<id>/v1` (16 routes). Every write has `requires` `edit` on
 `samm-assessments`, except the frozen ones, which answer the same to everyone.
 
 [cols="1,3"]
@@ -1334,7 +1335,7 @@ pushed
 `PSEUDONYM_UNKNOWN`
 
 |`assessment-released-meanwhile`
-|The save, the draft, the submit and the release of `payments-2026-q4` answer `409 DOCUMENT_RELEASED` with the tag; the assessment, the scope, the
+|The save, the draft, the submit and the release of `payments-2026-q4` answer `409 DOCUMENT_RELEASED` with the version; the assessment, the scope, the
 list and the trend read as released (the third point); the event `document-transitioned` (Noor Haddad, version 1) is
 pushed after 300 ms
 
@@ -1500,7 +1501,7 @@ accepted, one of them `T-07` "Replay of a payment authorisation", transferred an
 retired: the very-high ones first (`customer-db`, `customer-portal`, `identity-provider`, `payment-api`), then the normal
 ones (`notification-gateway`, `notification-service`, `report-scheduler`, `reporting`), each group by name without regard to case.
 
-*The risk register.* The two tags are `management-review-2026-06` (commit `b81d4e6`, `2026-06-18T13:05:00Z`) and
+*The risk register.* The two versions are `management-review-2026-06` (commit `b81d4e6`, `2026-06-18T13:05:00Z`) and
 `audit-2026-03` (`3f9a1c2`, `2026-02-27T16:20:00Z`); as of now the commit is `e41c9a7` (`2026-11-12T10:41:00Z`).
 
 [cols="1,2,3"]
@@ -1514,7 +1515,7 @@ ones (`notification-gateway`, `notification-service`, `report-scheduler`, `repor
 
 |`2026-03-01`, `audit-2026-03`
 |`reports-risks-2026-03.json`, `reports-risks-audit-2026-03.json`
-|`R-004` v1 medium, `R-007` v1, `R-012` v1 medium, as at the commit `3f9a1c2` (the tag one carries `tag` and the date `2026-02-27`);
+|`R-004` v1 medium, `R-007` v1, `R-012` v1 medium, as at the commit `3f9a1c2` (the answer as of the version carries `tag` and the date `2026-02-27`);
 every address is pinned, `?at=v1`
 
 |`2026-06-30`, `management-review-2026-06`
@@ -1549,15 +1550,15 @@ report stay `200`
 
 |`risk-register-empty`
 |The register lists no risk as of now or on the listed days (the dates answer with the requested day and `commit` `null`), has
-no tag, so the listed tag names answer `422 UNKNOWN_TAG`; the summary counts no risk. A value that is not keyed (another day or
-tag name) falls to the keyless route, as in every state
+no version, so the listed names of versions answer `422 UNKNOWN_TAG`; the summary counts no risk. A value that is not keyed
+(another day or the name of another version) falls to the keyless route, as in every state
 |===
 
 The states `scope-created`, `shop-assessment-created`, `organisation-assessment-created` and `assessment-released-meanwhile` of
 _SAMM Completion_ also change the summary and the trend report as the list says; in `release` the states `released` and
 `released-meanwhile` do, in `empty` the states `scope-created` and `assessment-created` (the trend then lists *Mobile Apps*
-without a point). `empty` has no tag either: besides `2026-03-01`, `2025-06-01` and `2026-06-30` (empty, `commit` `null`) its
-tag names answer `422 UNKNOWN_TAG`. `degraded` answers the four past values `503 GIT_UNAVAILABLE` in `unreachable` and the
+without a point). `empty` has no version either: besides `2026-03-01`, `2025-06-01` and `2026-06-30` (empty, `commit` `null`) its
+names of versions answer `422 UNKNOWN_TAG`. `degraded` answers the four past values `503 GIT_UNAVAILABLE` in `unreachable` and the
 files of `workshop` after `recovered`.
 
 *Limits.*
@@ -1798,7 +1799,7 @@ until the diff is read (the review again); that read moves to `-reviewed`, where
 to `threat-model-released`
 
 |`threat-model-release-released-meanwhile`
-|The model reads as in `threat-model-released`; the release answers `409 DOCUMENT_RELEASED` with the tag of `v4`
+|The model reads as in `threat-model-released`; the release answers `409 DOCUMENT_RELEASED` with the version `v4`
 
 |`recipe-draft-saved`
 |`GET …/threat-models/report-scheduler/drafts/quick-start` answers the draft at step 2 with `/project` (*Scheduler overview*) and
@@ -1863,7 +1864,7 @@ there answers `403 FORBIDDEN`). Kim Reader (`read-only`) holds `read` on both; N
 `degraded` and `local` hold `read` and `edit` on the year of today and `read` on the year before (no release). Jordan Weber
 (`p-2b7f10`, *Developer*) is the other person of the conflict and completes the response and the notifications of
 `notification-outage` and of the 2025 incidents; releases are by Noor Haddad. The repositories are `isms-incidents-2026` and
-`isms-incidents-2025`, the transitions `incident.submit` and `incident.release`, the tag `incidents/<id>/v1`.
+`isms-incidents-2025`, the transitions `incident.submit` and `incident.release`, the Git tag of a release `incidents/<id>/v1`.
 
 *The tagged incidents.* The part `triage` has the tag field `tags` (catalog `topic`, several) beside `categories`, not
 required. *Credential stuffing* carries `topic:key-management` and *Phishing link* carries `topic:supplier`, in the base
@@ -2036,7 +2037,7 @@ which neither `messages_de.properties` nor the cited sources give:
 |`404 NOT_FOUND`
 
 |`POST` and `PUT` on `notification-outage`: every `complete`, `reopen`, the `save`, the draft
-|`409 DOCUMENT_RELEASED` with the tag `incidents/<id>/v1`
+|`409 DOCUMENT_RELEASED` with version 1, the Git tag `incidents/<id>/v1`
 
 |`POST …/<credential-stuffing>/transitions/incident.submit`, `…/<card-data>/…`
 |`422 STAGES_OPEN` (`review`; `privacy-assessment`, `response`, `notifications`, `review`, each with its missing fields)
@@ -2075,13 +2076,13 @@ is offered. The submit (`submit-b`, `200 TRANSITIONED`, 10:03) moves to `inciden
 where it answers `200 COMPLETED` and moves to `incident-review-completed`
 
 |`incident-submitted`
-|`in-review`, `incident.release` (`release: true`), the diff and the report of the submitted state (`State in-review`, 10:03); the release (`release-b`, `200 RELEASED`, tag
+|`in-review`, `incident.release` (`release: true`), the diff and the report of the submitted state (`State in-review`, 10:03); the release (`release-b`, `200 RELEASED`, Git tag
 `incidents/01JZ9V7P9S1T3W5Y7A9C1E3G5J/v1`, 10:05, with the `report`) moves to `incident-released`. The event `document-transitioned`
 
 |`incident-released`
 |Released `v1` by Noor Haddad, frozen, the clock stopped (`asOf` 10:05, no deadline), `transitions` empty; the report is `committed`; the
 revisions end with `v1` (`?at=v1` is the frozen release); the year has 5 open incidents; a save and a draft of the incident that were opened before
-answer `409 DOCUMENT_RELEASED` with the tag. The event `document-transitioned`
+answer `409 DOCUMENT_RELEASED` with the version. The event `document-transitioned`
 
 |`incident-release-step-up`, `incident-release-stepped-up`
 |By `goto`, the incident reads in review: the release answers `403 STEP_UP_REQUIRED` and moves to `-stepped-up`, where it answers `200 RELEASED`
@@ -2098,7 +2099,7 @@ while the page was open, `missing` empty) and moves to `-refused`, where the inc
 (`-in-review-reopened` with its report, `-diff-reopened`) and every further release is refused again
 
 |`incident-release-released-meanwhile`
-|The incident reads released; the release, a save and a draft answer `409 DOCUMENT_RELEASED` with the tag
+|The incident reads released; the release, a save and a draft answer `409 DOCUMENT_RELEASED` with the version
 
 |`incident-notification-recorded`
 |`record-notification-c` (`200 SAVED`, 10:12): the supervisory authority of the *Phishing mail* was notified at 09:45 (`reporting-portal`):
@@ -2197,7 +2198,7 @@ the contract, point 69). Kim Reader (`read-only`) holds `read` on both. Noor Had
 no right on `isms-core`, a half right: the register reads, every document of `isms-core` answers `403 FORBIDDEN`. Sam (`empty`) holds all
 rights on both and no data. `degraded` and `local` hold `read` and `edit` on both (no release). Jordan Weber (`p-2b7f10`) is the other
 person of the conflict and the author of the drafts; releases are by Noor Haddad. The transitions are `isms.submit` and `isms.release`
-(`release: true`, step-up), the tags `policies/<id>/v<n>`, `scope/<id>/v<n>`, `audits/<id>/v<n>`, `management-reviews/<id>/v<n>` and
+(`release: true`, step-up), the Git tags of a release `policies/<id>/v<n>`, `scope/<id>/v<n>`, `audits/<id>/v<n>`, `management-reviews/<id>/v<n>` and
 `risks/R-<n>/v<n>`.
 
 *The tagged documents.* The schemas of `policy` and `risk` have the tag field `tags` (catalog `topic`, several). The
@@ -2418,7 +2419,7 @@ change saved meanwhile (`isms-diff-r-018-released-changed.json`: a third ticket,
 and the revisions carry the save of 09:58 (Jordan Weber). The re-review is the read of `diff?from=released` with any `to` too: the key lists `from` only (a documented limit)
 
 |`risk-release-released-meanwhile`, `risk-release-reopened`
-|By `goto`: `R-018` reads released as in `risk-released`; the release answers `409 DOCUMENT_RELEASED` with the tag `risks/R-018/v2` (the outcome of the generic release request, PROVISIONAL;
+|By `goto`: `R-018` reads released as in `risk-released`; the release answers `409 DOCUMENT_RELEASED` with version 2, the Git tag `risks/R-018/v2` (the outcome of the generic release request, PROVISIONAL;
 a save of a risk is never refused with it). The save (`save-r018`, `200 SAVED`, `draft`, version 3, 10:12) reopens the released risk and moves to `risk-release-reopened`: `R-018` is a draft
 (`risk-r-018-reopened.json`, `isms.submit` offered), the release v2 stays (`?at=v2`, the revisions, the register as of now), the register lists it as a draft. The event `document-saved`
 
@@ -2842,7 +2843,7 @@ the gap and threat-model answers of the scenario, or refused: an origin that the
 PROVISIONAL, like the requests (`doc/specification/rest-api.adoc`, _The Document Lifecycle_, _Document Lifecycle
 Requests_). `workshop` and `read-only` serve the test category `test-note` (document type `note`, repository `test-notes`,
 the single part `data`; states `draft`, `in-review`, `released`; transitions `test-note.submit` and `test-note.release`;
-tag `notes/<id>/v<n>`). "Today" in the data is 2026-11-26; the user of `workshop` is Alex Example `p-4c1a9e`, the
+the Git tag of a release `notes/<id>/v<n>`). "Today" in the data is 2026-11-26; the user of `workshop` is Alex Example `p-4c1a9e`, the
 releases are written by Noor Haddad `p-7d2e58`.
 
 [cols="1,2,2,3"]
@@ -2910,8 +2911,8 @@ of N1 (with the member `at`, `frozen: true`, no draft, no transitions, no releas
 above have a snapshot; the mock does not serve one per listed ref). Writes (`workshop`): `PUT
 /api/v1/drafts/test-notes/<id>` answers `DRAFT_SAVED` and `POST …/<id>/save` `SAVED` (N1 and N6 name `state: draft` and
 the next version); `POST …/<id>/transitions/test-note.submit` answers `TRANSITIONED` for N2, N7 and N8 and
-`422 MANDATORY_FIELDS_MISSING` for N3; `POST /api/v1/releases/test-notes/<id>` answers `RELEASED` for N4 (tag `v1`) and N5
-(tag `v2`); `POST /api/v1/documents/test-notes` answers `201 CREATED` with N10. In `read-only` every one of those writes
+`422 MANDATORY_FIELDS_MISSING` for N3; `POST /api/v1/releases/test-notes/<id>` answers `RELEASED` for N4 (version `v1`) and N5
+(version `v2`); `POST /api/v1/documents/test-notes` answers `201 CREATED` with N10. In `read-only` every one of those writes
 answers `403 FORBIDDEN`. The other profiles answer `GET /api/v1/categories` with `{"categories": []}`.
 
 *The tagged notes.* The schema of `test-note` has the tag fields `tags` (catalog `topic`, several) and `company` (catalog
@@ -2933,7 +2934,7 @@ upper and lower case alike, and whose `tags` pass the tag filter, ordered by tit
 request line.
 
 *The flow of N9* (the links of `ready`): `POST /api/v1/documents/test-notes/<N9>/transitions/test-note.submit` answers
-`TRANSITIONED` and moves to `note-submitted`; `POST /api/v1/releases/test-notes/<N9>` then answers `RELEASED` (tag `v1`) and
+`TRANSITIONED` and moves to `note-submitted`; `POST /api/v1/releases/test-notes/<N9>` then answers `RELEASED` (version `v1`) and
 moves to `note-released`; a `POST …/<N9>/save` answers `SAVED` with `state: draft`, `version: 2` and moves to
 `note-reopened`. In each of these states the read, the list and the revisions show N9 as it is then (in review with its
 submit, released with the release `v1`, draft again with the later save). `POST /api/v1/documents/test-notes` is a link of
@@ -2970,7 +2971,7 @@ the next save answers `SAVED` with blob `5d1e9a1`
 `REFERENCE_NOT_FOUND`, `/tags/1` `TAG_NOT_APPLICABLE`, `/tags/2` `TAG_RETIRED` and `/tags` `MAX_ITEMS`
 
 |`note-released-meanwhile`
-|A save of N2 answers `409 DOCUMENT_RELEASED` with the tag
+|A save of N2 answers `409 DOCUMENT_RELEASED` with the version
 
 |`note-rejected`
 |A save and a submit of N2, a create and the release of N4 answer `502 REJECTED`
@@ -3004,12 +3005,12 @@ with Jordan's text, its revisions listing the release `v1` on top
 |The release of N4 answers `422 MANDATORY_FIELDS_MISSING` with `missing: ["/owner"]` (the server's own check)
 
 |`note-release-released-meanwhile`
-|The release of N4 answers `409 DOCUMENT_RELEASED` with the tag `v1`; N4 reads released and its revisions list the release
+|The release of N4 answers `409 DOCUMENT_RELEASED` with the version `v1`; N4 reads released and its revisions list the release
 
 |`note-release-request`, `note-release-request-done`
-|The release request of N5 (Jordan Weber): the release answers `RELEASED` with the tag `v2` and moves on; N5 then reads
+|The release request of N5 (Jordan Weber): the release answers `RELEASED` with the version `v2` and moves on; N5 then reads
 released (version 2, no request, no transitions), its revisions list `v2` on top, `?at=v2` and `?at=e5f6a7b` read the
-frozen release (with the member `at`), the list and the search show it released with the tag `v2` and no request, the
+frozen release (with the member `at`), the list and the search show it released with the version `v2` and no request, the
 Due list no longer holds the request, and the event `document-transitioned` follows
 
 |`note-save-password`, `note-save-password-done`
@@ -3036,7 +3037,7 @@ confirmation, answers `401 INVALID_CREDENTIALS` at once
 |===
 
 *The second category* is _Meeting minutes_ (`meeting-minutes`, document type `minutes`, repository `meeting-minutes`,
-rights `read` and `edit` of `workshop`; transition `meeting-minutes.submit`; tag `minutes/<id>/v<n>`; released once, so a
+rights `read` and `edit` of `workshop`; transition `meeting-minutes.submit`; the Git tag of a release `minutes/<id>/v<n>`; released once, so a
 released document is frozen). Its documents answer on the scenario level (the list `GET /api/v1/documents/meeting-minutes`, the reads, the
 revisions, the schema, `PUT` draft, `save` and the submit of M1; no create), but only these states of `workshop` list the category in
 `GET /api/v1/categories` and put its documents in the search:
@@ -3048,7 +3049,7 @@ revisions, the schema, `PUT` draft, `save` and the submit of M1; no create), but
 |`category-two`
 |Two generic categories, `test-note` and `meeting-minutes` (the ids M1 `01JZ9B6K8N0Q2S4V6X8Z0B2D4F`, "Architecture review of
 19 November", draft; M2 `01JZ9C9M1P3R5T7W9Y1A3C5E7G`, "Security board, third quarter", released once and frozen, so a save
-of it answers `409 DOCUMENT_RELEASED` with the tag `v1`)
+of it answers `409 DOCUMENT_RELEASED` with the version `v1`)
 
 |`category-switched-off`
 |`meeting-minutes` is listed with `"enabled": false` (and `test-note` stays on): its documents, revisions, schema and the

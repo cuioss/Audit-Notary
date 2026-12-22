@@ -619,7 +619,7 @@ for a release, the short commit id for any other commit
 "id", "from", "to", "sections": [{"part", "changes": [{"pointer", "before", "after"}]}]}` (shape PROVISIONAL); `from`
 is `null` before the first release. The view groups the changes of one part by the first segment of the pointer, the
 property of the schema (<<_document_lifecycle_requests>>). With two revisions it is the comparison of two versions of the ISMS
-documents (<<_isms_documents>>); `from` and `to` then hold the tag of a release, the commit id of a commit or `working`
+documents (<<_isms_documents>>); `from` and `to` then hold the Git tag of a release, the commit id of a commit or `working`
 |`422 VALIDATION` with the pointer `/from` or `/to` and the code `FORMAT` (not a revision) or `REQUIRED` (no `from`); `404
 NOT_FOUND` for a revision that does not exist
 |xref:web-app.adoc#AUN-WEB-6[AUN-WEB-6], xref:../use-cases/07-isms.adoc#UC-ISMS-1[UC-ISMS-1]
@@ -907,7 +907,7 @@ than once); `FORBIDDEN` without `edit`; `REJECTED`; `GIT_UNAVAILABLE`; `STEP_UP_
 
 |`POST /api/v1/documents/threat-models/{document}/transitions/threat-model.submit` and `POST /api/v1/releases/threat-models/{document}`
 |As the generic requests: none, or `{"password"}`
-|`TRANSITIONED` (`draft` to `in-review`, right `edit`, no step-up) and `RELEASED` with the tag `models/<document>/v<n>`
+|`TRANSITIONED` (`draft` to `in-review`, right `edit`, no step-up) and `RELEASED` with the version, the Git tag `models/<document>/v<n>`
 (`in-review` to `released`, right `approve`, step-up). The release is the shared flow of the release view; the review
 date of the model is content, so nothing is written after the release (UC-TM-2)
 |As the generic requests: `MANDATORY_FIELDS_MISSING` (the schema's `required`, as pointers into the document's value: `/owner`,
@@ -1103,7 +1103,7 @@ without `edit`; `REJECTED`; `GIT_UNAVAILABLE`
 |`POST /api/v1/documents/{repository}/{id}/transitions/incident.submit` and
 `POST /api/v1/releases/{repository}/{id}`
 |As the generic requests: none, or `{"password"}`
-|`TRANSITIONED` (`draft` to `in-review`, right `edit`, no step-up) and `RELEASED` with the tag `incidents/<id>/v1`
+|`TRANSITIONED` (`draft` to `in-review`, right `edit`, no step-up) and `RELEASED` with the version, the Git tag `incidents/<id>/v1`
 (`in-review` to `released`, right `approve`, step-up, `incident.release`); the release also commits the generated
 `report.adoc` and answers its path as `report`. An incident is released once: it is frozen afterwards
 |`422 STAGES_OPEN` with `stages`, a list of `{"stage", "missing"}` for every applicable stage that is not completed
@@ -1117,12 +1117,12 @@ xref:../use-cases/02-documents.adoc#UC-DOC-7[UC-DOC-7]
 
 |`GET /api/v1/isms/risks?as-of=<tag\|date>`
 |none
-|The risk register as of a tag or a date, released entries only, as it was at the commit that the tag or the date selects;
+|The risk register as of a version or a date, released entries only, as it was at the commit that the version or the date selects;
 without `as-of` as of now: `{"asOf": {"requested", "date", "tag", "commit", "at"}, "tags": [{"tag", "commit", "at"}],
 "risks": [{"id", "entry", "title", "rating", "treatment", "owner", "version", "releasedAt", "reviewDue", "reference",
 "address"}]}`. The exact body is in <<_reports_requests>>
 |`403 FORBIDDEN` without `read` on `isms-register`; `422 VALIDATION` with the pointer `/as-of` and the code `PATTERN`
-(neither a calendar date nor a tag name), `FUTURE` (a date after today) or `UNKNOWN_TAG`; `503 GIT_UNAVAILABLE` for a
+(neither a calendar date nor the name of a version), `FUTURE` (a date after today) or `UNKNOWN_TAG`; `503 GIT_UNAVAILABLE` for a
 commit that is not indexed yet
 |xref:category-isms.adoc#AUN-ISMS-3[AUN-ISMS-3], xref:../use-cases/07-isms.adoc#UC-ISMS-3[UC-ISMS-3]
 |`SPECIFIED`; the answer's shape, the codes of `422` and `GIT_UNAVAILABLE` `PROVISIONAL`; read by the page
@@ -1166,7 +1166,7 @@ xref:../use-cases/07-isms.adoc#UC-ISMS-1[UC-ISMS-1], xref:category-isms.adoc#AUN
 |The generic bodies (<<_document_lifecycle_requests>>); the create `{"kind": "policy" \| "isms-scope" \| "audit-report" \|
 "management-review", "parts": {"data": {"fields"}}}`
 |As the generic requests: `CREATED` (`/title` is the only mandatory field of a first save), `SAVED`, `DRAFT_SAVED`,
-`TRANSITIONED` (`draft` to `in-review`, right `edit`) and `RELEASED` with the tag `<collection>/<id>/v<n>` (`in-review` to
+`TRANSITIONED` (`draft` to `in-review`, right `edit`) and `RELEASED` with the version, the Git tag `<collection>/<id>/v<n>` (`in-review` to
 `released`, right `approve`, step-up, `isms.release`). A document is released more than once: the first save after a release
 starts the next version
 |`MANDATORY_FIELDS_MISSING` with the pointers of the `required` fields of the type; `VALIDATION` per field; `CONFLICT`;
@@ -1204,7 +1204,7 @@ xref:category-threat-models.adoc#AUN-TM-4[AUN-TM-4], xref:category-samm.adoc#AUN
 |`PUT /api/v1/drafts/isms-register/{id}`, `POST /api/v1/documents/isms-register/{id}/save`, `POST
 …/{id}/transitions/isms.submit` and `POST /api/v1/releases/isms-register/{id}`
 |The generic bodies (<<_document_lifecycle_requests>>)
-|As the generic requests: `DRAFT_SAVED`, `SAVED`, `TRANSITIONED` (right `edit`) and `RELEASED` with the tag `risks/R-<n>/v<n>`
+|As the generic requests: `DRAFT_SAVED`, `SAVED`, `TRANSITIONED` (right `edit`) and `RELEASED` with the version, the Git tag `risks/R-<n>/v<n>`
 (right `approve`, step-up, `isms.release`); a risk is released more than once, a release merges the entry's path into `main`
 |`MANDATORY_FIELDS_MISSING` (`/rating`, `/treatment`, `/owner`); `VALIDATION` per field, `READ_ONLY` for `/origin`; `CONFLICT`;
 `STEP_UP_REQUIRED`, `CHANGED_SINCE_REVIEW`, `FORBIDDEN`, `REJECTED`, `GIT_UNAVAILABLE`; `DOCUMENT_RELEASED` does not apply to a save (a
@@ -1632,7 +1632,7 @@ exact bodies are in <<_document_lifecycle_requests>>, the decisions in <<_decide
 *The workflow of `test-note`.* The test category `test-note` has one document type, `note` (repository `test-notes`,
 collection `notes`), released more than once. States `draft`, `in-review`, `released`; the transition
 `test-note.submit` (`draft` to `in-review`, right `edit`, no step-up) and the release `test-note.release`
-(`in-review` to `released`, right `approve`, step-up; the tag is `notes/<id>/v<n>`). A save is possible in every state.
+(`in-review` to `released`, right `approve`, step-up; a release writes the Git tag `notes/<id>/v<n>`). A save is possible in every state.
 The first save after a release starts the next version: the document is `draft` again, `version` is one higher and
 `release` still names the last release, which the diff compares with. A document type released once (a SAMM
 assessment) answers `DOCUMENT_RELEASED` instead and reads `frozen: true`.
@@ -1951,7 +1951,7 @@ then, with the member `at`, and `frozen: true`, `draft: null`, `transitions: []`
 ----
 
 `at` accepts `v<n>` (the release of that version), a commit id of seven to forty hexadecimal characters, or the full
-tag (what an agent sends; the web app does not). A value of another shape answers `422`
+Git tag (what an agent sends; the web app does not). A value of another shape answers `422`
 `{"outcome": "VALIDATION", "errors": [{"pointer": "/at", "code": "FORMAT"}]}`; a revision that does not exist answers
 `404 NOT_FOUND`.
 
@@ -2679,7 +2679,7 @@ The new addresses admit no query.
 ----
 
 The versions are those of `samm.yaml` (AUN-SAMM-1), newest first; `default` is `true` for exactly one entry of a
-non-empty list. The checksum is that of the vendored model files; the values above are fixtures. Both tags exist in
+non-empty list. The checksum is that of the vendored model files; the values above are fixtures. Both versions exist as Git tags in
 https://github.com/owaspsamm/core/tags[owaspsamm/core]. A version that is not listed answers `404 NOT_FOUND` on
 `GET /api/v1/samm/models/{version}` and is refused with `ENUM` where a body names it. The web app has no request that
 pins a version (UC-SAMM-7 is configuration): it shows the list in the form of a new scope and a new assessment.
@@ -3118,13 +3118,13 @@ date; below it the services without a model
 |`reports.risk-register`
 |`/reports/risk-register`
 |`as-of`
-|The risk register as of a tag or a date, released entries only; without `as-of` as of now
+|The risk register as of a version or a date, released entries only; without `as-of` as of now
 |===
 
 The values of the names, each matched against the whole value (`queries` of the file): `scope`, `from` and `to` are
 address segments (`[a-z0-9][a-z0-9._-]{0,127}`); `as-of` is `[A-Za-z0-9][A-Za-z0-9._/-]{0,127}`, which holds a calendar
-date (`2026-03-01`) and a tag name (`audit-2026-03`, `risks/R-012/v2`) alike. The pattern checks the form only: a value that
-is no valid date and no known tag is answered by the server (`422`, see below), so that the page can say so. A name the
+date (`2026-03-01`) and the name of a version, its Git tag (`audit-2026-03`, `risks/R-012/v2`), alike. The pattern checks
+the form only: a value that is no valid date and no known version is answered by the server (`422`, see below), so that the page can say so. A name the
 address does not admit is ignored, one that appears twice or does not match makes the address not found (the rules of
 <<_allowed_queries>>). `/reports/{report}` stays for the address of every other report: it is the not-found view.
 `/isms/risks/{entry}` (`isms.risk`) gains the allowed query `at`, so that an entry of the as-of list opens as it was then
@@ -3360,18 +3360,18 @@ is the not-found view of the page, `from` or `to` that is none of the scope's as
 }
 ----
 
-* `as-of` is a tag or a calendar date (UTC); without it the register is read as of now (`requested` `null`, `date` today).
-  A tag selects the tagged commit, a date the last commit on `main` at or before the end of that day (AUN-ISMS-3). Only a
-  tag whose commit is on `main` counts: the register reads released entries only, and a tag that points into the
-  collection branch (`refs/heads/risks`) is not a tag of the register (`UNKNOWN_TAG`). The answer never changes the
-  current index.
+* `as-of` is a version or a calendar date (UTC); without it the register is read as of now (`requested` `null`, `date`
+  today). A version selects the commit of its Git tag, a date the last commit on `main` at or before the end of that day
+  (AUN-ISMS-3). Only a version whose commit is on `main` counts: the register reads released entries only, and a Git tag
+  that points into the collection branch (`refs/heads/risks`) is no version of the register (`UNKNOWN_TAG`). The answer
+  never changes the current index.
 
 * `asOf` names what was read: `requested` (the parameter as given, or `null`), `date` (the day the register is as of, UTC: the requested
-  date, the day of the tagged commit for a tag, today without `as-of`; the commit's own day is that of `at`), `tag` (the tag when one was asked for), `commit` (seven hexadecimal digits) and `at` (the commit's time). A date
+  date, the day of the version's commit for a version, today without `as-of`; the commit's own day is that of `at`), `tag` (the version when one was asked for), `commit` (seven hexadecimal digits) and `at` (the commit's time). A date
   before the first commit of the register has `commit` `null`, `at` `null` and `"risks": []`.
 
-* `tags` are the newest tags of `main` in `isms-register`, newest first, at most 20, for the picker of the page; the
-  application creates none (audit tags that mark a reporting date are deferred,
+* `tags` are the register's newest versions, the Git tags of `main` in `isms-register`, newest first, at most 20, for the
+  picker of the page; the application creates none (Git tags that mark an audit or a reporting date are deferred,
   xref:../concepts/category-isms.adoc#_open_questions[ISMS, Open Questions]), so the list may be empty.
 
 * `risks` are the released entries at that commit, ordered by the running number, each as it was then: `id` (`R-<n>`),
@@ -3388,8 +3388,8 @@ is the not-found view of the page, `from` or `to` that is none of the scope's as
   (xref:../concepts/category-isms.adoc[ISMS], the design assumption of the index).
 
 * Refusals: `422 VALIDATION` with the pointer `/as-of` (a query parameter read as one object, see the common refusals)
-  and `PATTERN` for a value that is neither a calendar date nor a tag name (`2026-13-45`), `FUTURE` for a date after
-  today, `UNKNOWN_TAG` for a name that is no tag of the register. `503 GIT_UNAVAILABLE` for a commit whose index is not
+  and `PATTERN` for a value that is neither a calendar date nor the name of a version (`2026-13-45`), `FUTURE` for a
+  date after today, `UNKNOWN_TAG` for a name that is no version of the register. `503 GIT_UNAVAILABLE` for a commit whose index is not
   built and cannot be built while the Git server is down; the register as of now is answered from the index.
 
 * The rights: `read` on `isms-register`. The owner is a team, never a person: the register names roles and teams, not
@@ -3406,7 +3406,7 @@ the decisions are in <<_decided_threat_models>>. The values are those of the moc
 (<<_directory_and_catalog_requests>>), the six models of the evaluation (<<_threat_evaluation>>) and today, 2026-11-26. The
 threat model is a document of the repository `threat-models` and uses the document lifecycle of <<_the_document_lifecycle>>:
 states `draft`, `in-review`, `released`, the transitions `threat-model.submit` (`draft` to `in-review`, right `edit`, no
-step-up) and `threat-model.release` (`in-review` to `released`, right `approve`, step-up; the tag is `models/<id>/v<n>`), a
+step-up) and `threat-model.release` (`in-review` to `released`, right `approve`, step-up; a release writes the Git tag `models/<id>/v<n>`), a
 save in every state, and the next version after a release (a threat model is released more than once).
 
 [#_threat_model_addresses]
@@ -3980,7 +3980,7 @@ xref:configuration.adoc#_placement[Configuration, Placement]). The year of aware
 in the addresses; it does not name the repository. An incident uses the
 document lifecycle of <<_the_document_lifecycle>>: states `draft`, `in-review`, `released`, the transitions `incident.submit`
 (`draft` to `in-review`, right `edit`, no step-up) and `incident.release` (`in-review` to `released`, right `approve`,
-step-up; the tag is `incidents/<id>/v1`), and a save in the states `draft` and `in-review`. An incident is released once:
+step-up; a release writes the Git tag `incidents/<id>/v1`), and a save in the states `draft` and `in-review`. An incident is released once:
 afterwards it is `frozen` and every write answers `409 DOCUMENT_RELEASED` (the behaviour of a SAMM assessment). The rights are
 `read`, `edit` and `approve` on the repository that holds the incident; completing and reopening a stage need `edit`.
 
@@ -5008,7 +5008,7 @@ the instant `asOf`:
 * *`withMissedDeadline`* of a year is the number of its incidents with at least one `MISSED` deadline; `open` the number of
   incidents that are not released; `incidents` the number of rows of the year.
 
-* *`state`* of a row is the workflow state; a released incident has `version` 1, `frozen` true and the `release` of its tag.
+* *`state`* of a row is the workflow state; a released incident has `version` 1, `frozen` true and the `release` of its version.
   `frozen` is `false` in `draft` and `in-review`.
 
 * *`protection`* is derived as in <<_incident_read>>.
@@ -5066,7 +5066,7 @@ The category `isms` has two repositories and five document types (xref:category-
 
 [cols="2,2,2,3"]
 |===
-|Document type (`kind`) |Repository |Collection |Tag of a release
+|Document type (`kind`) |Repository |Collection |Git tag of a release
 
 |`policy`
 |`isms-core`
@@ -5507,8 +5507,8 @@ commits. The `title` of a row and of a read is the value of the property `title`
 *The comparison of two versions* is the generic diff with two more members of the query. `GET /api/v1/documents/{repository}/{id}/diff`
 takes `from` and, optional, `to`: each is `v<n>` (the release of that version), a commit id of seven to forty hexadecimal
 characters, or, for `to` only, `working`; `from=released` stays what it was (the last release against the working state, which
-the release view reads). `to` defaults to `working`. The answer has the shape of the generic diff, `from` and `to` holding the tag of
-a release, the commit id of a commit or `working`:
+the release view reads). `to` defaults to `working`. The answer has the shape of the generic diff, `from` and `to` holding the Git tag
+of a release, the commit id of a commit or `working`:
 
 [source,json]
 ----
@@ -5657,7 +5657,7 @@ and answers `201`
   that a workflow declares to ask for it (the shipped one does not, <<_decided_incidents>>, point 48).
 
 * The create of a document of `isms-core` is the same request on `/api/v1/documents/isms-core` with `"kind": "policy"` (or one of
-  the others); its `id` is a ULID, its `address` `/isms/documents/<id>`, its tag `policies/<id>/v1` after the release.
+  the others); its `id` is a ULID, its `address` `/isms/documents/<id>`, its Git tag `policies/<id>/v1` after the release.
 
 [#_isms_origin]
 === Risks from a Gap or a Threat
@@ -5818,7 +5818,7 @@ specific:
 * *Release* (`POST /api/v1/releases/isms-register/R-018`, `…/isms-core/<id>`) is the shared flow of the release view: the diff
   of the working state against the last release (`diff?from=released`, grouped by field), the seal, the step-up. It answers
   `{"outcome": "RELEASED", "tag": "risks/R-018/v2", "at": "2026-11-26T10:05:00Z"}`. A release of a risk merges that entry's
-  path from the collection branch into `main` (path-level merge, xref:category-isms.adoc#AUN-ISMS-3[AUN-ISMS-3]) and tags it:
+  path from the collection branch into `main` (path-level merge, xref:category-isms.adoc#AUN-ISMS-3[AUN-ISMS-3]) and writes the Git tag of the version:
   the register as of a date then lists the entry as it is released. The web app sees none of the branches.
 
 * *A released entry is reopened by a save* (as a threat model): state `draft`, `version` one higher, `release` the last release.
@@ -5859,7 +5859,7 @@ The files of the mock must agree with each other and with the earlier steps:
   its working state; an entry that was never released (a draft) is only in the register.
 
 * *`version`* of a risk is the number of the release of its last release when `state` is `released`, one more otherwise after a
-  release, `1` before the first. The tag of the release `v<n>` is `risks/R-<n>/v<n>`; `?at=v<n>` is that release.
+  release, `1` before the first. The Git tag of the version `v<n>` is `risks/R-<n>/v<n>`; `?at=v<n>` is that release.
 
 * *`reviewStatus`* is computed from `reviewDue` and today as above; `dueSoon` and `overdue` of the Reports summary count the
   released entries by it (the summary of the mock is not recomputed by this step).
@@ -7356,7 +7356,7 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
 . *`GET /api/v1/categories`* is the smallest request that tells the rail whether the lens exists; step 10 extends it
   with the administration of categories.
 
-. *A revision is read with `GET …/{id}?at=`*, `at` being `v<n>`, a commit id or the full tag, and listed by
+. *A revision is read with `GET …/{id}?at=`*, `at` being `v<n>`, a commit id or the full Git tag, and listed by
   `GET …/{id}/revisions` with the `ref` the picker passes on. A revision is read-only (`frozen: true`) and has no
   draft and no workflow acts.
 
@@ -7425,7 +7425,7 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
   (_Meeting minutes_); the administration of categories (step 10) builds the real one.
 
 . *The test category `test-note`* has one document type, `note`, released more than once, with the transitions
-  `test-note.submit` and `test-note.release`, the collection `notes` and the tag `notes/<id>/v<n>`; a save is possible
+  `test-note.submit` and `test-note.release`, the collection `notes` and the Git tag `notes/<id>/v<n>` of a release; a save is possible
   in every state.
 
 . *The web app's document controller* (`web-app/src/lib/documents/controller.svelte.ts`, shared by every lens that edits
@@ -7742,7 +7742,7 @@ change each one. The bodies and addresses are in <<_samm_requests>>:
   (`/<practice>/target`).
 
 . *A frozen assessment* is a released one: every write (draft, save, submit, release) answers `409 DOCUMENT_RELEASED` with
-  the tag, the draft included, and the sheets are read-only. The way on is *Start a new assessment*, a link to
+  the Git tag of the release, the draft included, and the sheets are read-only. The way on is *Start a new assessment*, a link to
   `/samm/{scope}/new`; there is no request that copies or reopens a released assessment.
 
 . *`MODEL_VERSIONS_DIFFER` is `422`* and names both assessments with their versions. AUN-SAMM-5 names the outcome, not the
@@ -7883,12 +7883,13 @@ change each one. The bodies and addresses are in <<_reports_requests>>:
   rating, treatment, owning team, version, release time, review date and the reference of its origin. The fields of a
   risk are fixed with the ISMS lens; the list needs these and no more. The list is not paged.
 
-. *`as-of` is a calendar date or a tag name.* A value of the form `YYYY-MM-DD` is a date (UTC), every other value a tag. A
-  date after today is `FUTURE`, a name that is no tag of `main` `UNKNOWN_TAG` (a tag into the collection branch does not count: the register as of a date reads released entries only), a date that does not exist or an unusable name
+. *`as-of` is a calendar date or the name of a version.* A value of the form `YYYY-MM-DD` is a date (UTC), every other value
+  a version, named by its Git tag. A date after today is `FUTURE`, a name that is no version on `main` `UNKNOWN_TAG` (a Git
+  tag into the collection branch does not count: the register as of a date reads released entries only), a date that does not exist or an unusable name
   `PATTERN`, each `422` with the pointer `/as-of`. The page keeps what was typed and says so beside the field.
 
 . *The answer says what it read.* `asOf` carries the commit and its time, so that "as of 1 March" shows that the commit was
-  that of 27 February; the list of tags is part of the answer and may be empty.
+  that of 27 February; the list of versions (`tags`) is part of the answer and may be empty.
 
 . *An entry of the as-of list opens as it was then:* `/isms/risks/<entry>?at=v<n>` for every entry of a read with `as-of`
   (also for the release that was the newest then, which a later release would otherwise replace), in the generic read of the
@@ -7907,11 +7908,11 @@ change each one. The bodies and addresses are in <<_reports_requests>>:
   is a notice and every scope; the comparison with a `scope` that does not exist is the not-found view. The comparison
   offers its pairs as the neighbouring released assessments of the scope (oldest first), and two pickers over every
   assessment of the scope in any state; the same assessment twice is refused on the page, not by a request. The `as-of`
-  field takes a day or a tag name, is checked against the pattern of the address in the browser and otherwise left to the
-  server's `422`; the tags to choose from are those of the last answer, or of the register as of now when the first read was
-  refused (a `422` or a `503`). A refusal stands beside the field only while the field holds the value that was refused;
-  a tag is offered with the UTC day of its commit, the day the register itself names, and a tag whose commit holds no
-  released risk says so for the tag and not for the end of a day. Show on the value the page already shows reads the register
+  field takes a day or the name of a version, is checked against the pattern of the address in the browser and otherwise
+  left to the server's `422`; the versions to choose from are those of the last answer, or of the register as of now when
+  the first read was refused (a `422` or a `503`). A refusal stands beside the field only while the field holds the value
+  that was refused; a version is offered with the UTC day of its commit, the day the register itself names, and a version
+  whose commit holds no released risk says so for the version and not for the end of a day. Show on the value the page already shows reads the register
   again. A review of the risk register counts as overdue or due soon (30 days) only when the register is read as of now.
   The threat evaluation can be ordered on the page (review due as served, service name, open, untreated threats) without a
   request; a user without `read` on `threat-models` meets a notice, not an empty table.
@@ -7920,7 +7921,7 @@ For the owner: whether the reports should be requests of the domain (`/api/v1/sa
 instead of one prefix (2); whether scopes of different model versions may share a chart (4); whether the comparison of two
 scopes is wanted (5); the definition of an untreated threat and the thresholds of "due soon" (3, 7, 8); whether the register
 as of a date should list the draft entries too, or the entry itself instead of its summary (9); whether the web app
-should create reporting tags (10, 11) and whether the register as of two dates should be compared; whether reports should
+should create Git tags that mark a reporting date (10, 11) and whether the register as of two dates should be compared; whether reports should
 be exported (14); whether a scope keeps its series colour by its place in the list (15, as decided) or only among the scopes that have points.
 
 
@@ -7942,7 +7943,7 @@ change each one. The bodies and addresses are in <<_threat_model_requests>>:
 
 . *The document type* is `threat-model` of the repository `threat-models`, collection `models`, with two files (the schema's
   `gdr-split` on `model`): `document.yaml` (the part `data`) and `model.yaml` (the part `model`). The workflow is the one of
-  `test-note` with the transitions `threat-model.submit` and `threat-model.release` and the tag `models/<id>/v<n>`; the type is
+  `test-note` with the transitions `threat-model.submit` and `threat-model.release` and the Git tag `models/<id>/v<n>` of a release; the type is
   released more than once, so the first save after a release starts the next version in `draft` (UC-TM-2).
 
 . *The format is Open Threat Model as YAML* (`model.yaml`), the subset of <<_threat_model_data>>; it closes the first two open
@@ -8479,7 +8480,7 @@ recording, which carries no recorded language either.
 
 . *The five types are the generic lifecycle,* each in the repository of its type, released more than once, one workflow for the
   category: the transitions `isms.submit` (`draft` to `in-review`, right `edit`, no step-up) and `isms.release` (`in-review` to
-  `released`, right `approve`, step-up), the tags `policies/<id>/v<n>`, `scope/<id>/v<n>`, `audits/<id>/v<n>`,
+  `released`, right `approve`, step-up), the Git tags of a release `policies/<id>/v<n>`, `scope/<id>/v<n>`, `audits/<id>/v<n>`,
   `management-reviews/<id>/v<n>` and `risks/R-<n>/v<n>` (the collections of AUN-ISMS-1 and AUN-ISMS-2). The specification
   does not say whether a document is released once or more than once; "every earlier version stays comparable" (UC-ISMS-1)
   asks for more than once.
@@ -8510,7 +8511,7 @@ recording, which carries no recorded language either.
 
 . *A risk is the document `R-<n>` of `isms-register`,* read, saved, submitted and released with the generic requests; the
   address segment is the number in lower case and the web app upper-cases it for the requests (the register as of a date
-  already names `entry` so). The release of an entry merges its path into `main` and tags it (AUN-ISMS-2, AUN-ISMS-3); the
+  already names `entry` so). The release of an entry merges its path into `main` and writes the Git tag of the version (AUN-ISMS-2, AUN-ISMS-3); the
   web app sees no branch.
 
 . *The number is assigned by the first save, by the server.* `/isms/risks/new` stores nothing, shows no number, and moves to
@@ -8764,7 +8765,7 @@ from 84; the register as of a date is the page of the lens *Reports*, <<_decided
 [start=97]
 
 . *The sheet of a risk names its number.* The fact *Number* (`R-018`) stands under the title beside *Version* and *Last saved*, as a plain
-  fact (point 80); the number was only in the list, the address and the release tag before. A new risk shows none (point 90).
+  fact (point 80); the number was only in the list, the address and the Git tag of a release before. A new risk shows none (point 90).
 
 . *A list that cannot be read says so in words of a read.* The failure to read the documents or the register is *The Git server cannot
   be reached, so this list cannot be read* (or *No connection to Audit Notary …*, *This list could not be read*) with *Try again*;
@@ -9251,8 +9252,9 @@ reaches a placeholder. The one canonical address that names no view is `/reports
 . *The catalogue is checked for use and for wording.* Beside the parity of the two languages (AUN-WEB-7) a test fails for a key that no
 source names (literally or under a listed prefix of keys built from a variable, each prefix with the file that builds it), and for
 German text that names a right by its technical name or a mechanism (*Commit*, *Token*, *MFA*, *Step-up*, *SHA*), writes straight
-quotes, an ellipsis of three dots or one with a space before it, or gives the release act any other word than *Freigeben*. The German of every key was read once as a whole (one
-glossary: *Freigeben*, *Entwurf*, *Stand*, *Dienst*, *Marke*, *aufbewahrt* and *gespeichert*), and no key was renamed.
+quotes, an ellipsis of three dots or one with a space before it, gives the release act any other word than *Freigeben*, or calls a Git version *Marke*. The German of every key was read once
+as a whole (one glossary: *Freigeben*, *Entwurf*, *Stand*, *Dienst*, *Version*, *aufbewahrt* and *gespeichert*), and no key was
+renamed.
 
 . *The two heavy unit test files ask cheap queries, and the limit came down (completed).* `views/configuration/configuration.test.ts`
 and `views/threats/editors.test.ts` passed the limit of 20 s a test had on a loaded machine. The time was no wait but work: a label

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
-import { chooseCatalogEntry, openCatalogPicker } from './helpers/catalogs.js';
+import { chooseCatalogEntry, heldCatalogEntry, openCatalogPicker } from './helpers/catalogs.js';
+import { chooseTag, removeTag } from './helpers/directory.js';
 import {
   CREATE_PATH,
   NOTES,
@@ -1012,5 +1013,114 @@ test.describe('a person with the right read only (UC-DOC-2)', () => {
     await page.goto(`${LENS}/new`);
     await expect(page.getByTestId('new-document-sheet')).toContainText('needs the edit right');
     await expect(page.getByTestId('save-everyone')).toHaveCount(0);
+  });
+});
+
+test.describe('tags on documents (AUN-WEB-12)', () => {
+  /**
+   * The refusals of a tag field of a note in the state `note-tags-invalid` (web-mock/README.adoc, Document Lifecycle),
+   * with the sentence each says at the field.
+   */
+  const TAG_REFUSALS = [
+    ['REFERENCE_NOT_FOUND', 'This reference leads nowhere'],
+    ['TAG_NOT_APPLICABLE', 'The tags of this catalog do not apply to this document.'],
+    ['TAG_RETIRED', 'This tag is retired and cannot be set again.'],
+    ['MAX_ITEMS', 'There are too many entries.'],
+  ];
+
+  test('a note is tagged and untagged in its form, and the save carries the tags', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await clearActs(request);
+    await login(page, noteAddress(NOTES.N1));
+    const topics = field(page, '/tags');
+    const company = field(page, '/company');
+    // N1 carries topic:key-management and company:gip.
+    await expect(heldCatalogEntry(topics, 'Key management')).toBeVisible();
+    await expect(heldCatalogEntry(company, 'GIP')).toBeVisible();
+    await heldCatalogEntry(topics, 'Key management').click();
+    await expect(heldCatalogEntry(topics, 'Key management')).toHaveCount(0);
+    await chooseCatalogEntry(topics, 'Retention');
+    await chooseCatalogEntry(topics, 'Suppliers');
+    await heldCatalogEntry(company, 'GIP').click();
+    await expect(heldCatalogEntry(company, 'GIP')).toHaveCount(0);
+    await chooseCatalogEntry(company, 'Google');
+    await page.getByTestId('save-everyone').click();
+    await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'saved');
+    const saves = sentTo(await acts(request), savePath(NOTES.N1), 'POST');
+    expect(saves).toHaveLength(1);
+    expect(saves[0].body.parts.data.fields).toMatchObject({
+      '/tags': ['topic:retention', 'topic:supplier'],
+      '/company': 'company:google',
+    });
+    await expectNoSeriousViolations(page, 'document form with tags');
+  });
+
+  test('the rows show their tags, and the filter keeps the notes of company:gip', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, LENS);
+    const list = page.getByTestId('document-list');
+    await expect(page.getByTestId(`document-${NOTES.N1}-tag-company:gip`)).toContainText('GIP');
+    await expect(page.getByTestId(`document-${NOTES.N1}-tag-topic:key-management`)).toContainText(
+      'Key management',
+    );
+    // A retired tag a note still carries keeps its chip.
+    await expect(page.getByTestId(`document-${NOTES.N2}-tag-topic:paper-archive`)).toContainText(
+      'Paper archive',
+    );
+    await chooseTag(page, 'filter-tags-all', 'GIP');
+    await expect(list.getByRole('link')).toHaveCount(1);
+    await expect(list).toContainText('Key rotation, decision of 24 November');
+    await expectNoSeriousViolations(page, 'documents filtered by a tag');
+    // "Tagged with none of" the same tag leaves the other eight.
+    await removeTag(page, 'filter-tags-all', 'GIP');
+    await chooseTag(page, 'filter-tags-none', 'GIP');
+    await expect(list.getByRole('link')).toHaveCount(8);
+    await expect(page.getByTestId(`document-${NOTES.N1}`)).toHaveCount(0);
+    await removeTag(page, 'filter-tags-none', 'GIP');
+    await expect(list.getByRole('link')).toHaveCount(9);
+  });
+
+  test('the command palette finds a note by its tag alone, and opens it', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await login(page, '/');
+    await page.keyboard.press('Control+k');
+    await expect(page.getByTestId('search-input')).toBeFocused();
+    await chooseTag(page, 'search-tag', 'GIP');
+    const hit = page.getByTestId(`search-document-${NOTES.N1}`);
+    await expect(hit).toContainText('Key rotation, decision of 24 November');
+    await expect(page.getByTestId(`search-document-${NOTES.N2}`)).toHaveCount(0);
+    await expect(page.getByTestId('search-status')).toContainText('One document matches.');
+    await expectNoSeriousViolations(page, 'command palette found by a tag');
+    await hit.click();
+    await expect(page).toHaveURL(noteAddress(NOTES.N1));
+    await expect(page.getByTestId('document-sheet')).toBeVisible();
+  });
+
+  test('every refusal of a tag is said at the tag field, and the tags stay', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop#note-tags-invalid');
+    await login(page, noteAddress(NOTES.N2));
+    await page.getByTestId('save-everyone').click();
+    await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'failed');
+    const topics = field(page, '/tags');
+    for (const [code, text] of TAG_REFUSALS) {
+      await expect(topics, code).toContainText(text);
+    }
+    await expect(topics.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true');
+    // The tags of the note stay held: the retired one with its mark.
+    await expect(heldCatalogEntry(topics, 'Retention')).toBeVisible();
+    await expect(heldCatalogEntry(topics, 'Paper archive')).toBeVisible();
+    await expectNoSeriousViolations(page, 'document tag refused');
   });
 });

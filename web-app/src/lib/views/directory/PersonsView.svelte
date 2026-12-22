@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
-  import CatalogLabel from '../../components/CatalogLabel.svelte';
   import Dialog from '../../components/Dialog.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import GridTable from '../../components/GridTable.svelte';
   import Notice from '../../components/Notice.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import TagChips from '../../components/TagChips.svelte';
+  import TagFilter from '../../components/TagFilter.svelte';
   import TextField from '../../components/TextField.svelte';
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
@@ -32,11 +33,9 @@
     nameKey,
     namesOf,
     narrowPersons,
-    orderTags,
     PERSONS_ADDRESS,
     personMatchesTags,
     personStateKey,
-    tagCatalogOf,
     tagErrors,
     tagFilterErrors,
     tagFilterParameters,
@@ -51,8 +50,14 @@
   import { breadcrumb } from '../../stores/breadcrumb';
   import DashboardPage from '../../templates/DashboardPage.svelte';
   import MembershipsEditor from './MembershipsEditor.svelte';
-  import TagFilter from './TagFilter.svelte';
   import TagsEditor from './TagsEditor.svelte';
+
+  /** The labels of the fields of the tag filter of the persons table: a person *has* a tag. */
+  const FILTER_LABELS = {
+    all: 'directory.persons.filter.all',
+    any: 'directory.persons.filter.any',
+    none: 'directory.persons.filter.none-of',
+  };
 
   /**
    * The person directory (UC-CAT-4, UC-CAT-5, `/directory/persons`): the table of the persons with their team, their
@@ -240,26 +245,6 @@
         $t('directory.membership.text', { team, role }),
       ),
     );
-  }
-
-  /**
-   * @param person a person of the table
-   * @param catalogs the tag catalogs that apply to persons
-   * @returns the person's tags in the order of their labels, each with the entry it names; `null` for a tag the catalogs
-   *   do not list, which is shown by its id
-   */
-  function tagsOf(
-    person: PersonSummary,
-    catalogs: TagCatalog[],
-  ): { tag: string; id: string; entry: CatalogEntry | null }[] {
-    return orderTags(person.tags ?? [], catalogs).map((tag) => {
-      const id = tag.slice(tag.indexOf(':') + 1);
-      const entry =
-        catalogs
-          .find((candidate) => candidate.catalog.id === tagCatalogOf(tag))
-          ?.entries.find((candidate) => candidate.id === id) ?? null;
-      return { tag, id, entry };
-    });
   }
 
   /**
@@ -550,6 +535,8 @@
             catalogs={tagged}
             bind:filter
             errors={filterErrors}
+            legend="directory.persons.filter.title"
+            labels={FILTER_LABELS}
             testId="persons-filter"
           />
         {/if}
@@ -603,30 +590,18 @@
                 </ul>
               </td>
               {#if tagged}
-                {@const labels = tagsOf(person, tagged)}
                 <td
                   data-label={$t('directory.persons.col.tags')}
                   data-testid="person-{person.pseudonym}-tags"
                 >
-                  {#if labels.length === 0}
-                    <span class="persons__muted">{$t('directory.persons.tags.none')}</span>
-                  {:else}
-                    <ul class="persons__tags">
-                      {#each labels as label (label.tag)}
-                        <li>
-                          <CatalogLabel
-                            name={label.entry?.name}
-                            id={label.id}
-                            description={label.entry?.description ?? null}
-                            icon={label.entry?.icon ?? null}
-                            color={label.entry?.color ?? null}
-                            retired={label.entry?.retired === true}
-                            testId="person-{person.pseudonym}-tag-{label.tag}"
-                          />
-                        </li>
-                      {/each}
-                    </ul>
-                  {/if}
+                  <TagChips
+                    catalogs={tagged}
+                    tags={person.tags ?? []}
+                    label={$t('directory.persons.col.tags')}
+                    none={$t('directory.persons.tags.none')}
+                    unresolved="id"
+                    testId="person-{person.pseudonym}"
+                  />
                 </td>
               {/if}
               <td data-label={$t('directory.persons.col.state')}>
@@ -809,14 +784,6 @@
     max-inline-size: 24rem;
   }
   .persons__places {
-    list-style: none;
-    padding: 0;
-  }
-
-  .persons__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
     list-style: none;
     padding: 0;
   }
