@@ -73,12 +73,15 @@ Decided against a lens; do not raise these again:
 1. Name the document and its moment: whose record is it, who fills it in, who signs it, what is at stake. The design
    follows from the subject (a workshop, a release, an incident under a deadline), never from a template.
 2. Find the existing piece. `web-app/src/lib/forms/` is the form kit (`SchemaForm`, `DateTimeField`, `DataTable`,
-   `CatalogPicker`, `PersonPicker`, `AsciiDocField`, `DocumentRefField`); its tests sit beside it and read the mock's
+   `CatalogPicker`, `PersonPicker`, `AsciiDocField`, `DocumentRefField`, `TagField`); its tests sit beside it and read the mock's
    `workshop` profile. `web-app/src/lib/components/` is a closed vocabulary: extend a component before adding
    one, and add one only with its test in `components.test.ts` or a test file beside it. A value found by typing is a
    `Combobox` (`Combobox.svelte`, its test `Combobox.test.ts` beside it): the held value as a chip, a listbox popup with
    groups, the initials in an avatar and a detail line; the caller hands in the options and says the end states, and
-   `PersonPicker` is built on it. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
+   `PersonPicker`, `TagField` and the tag filter are built on it. The tags of a row are `TagChips` and the tag filter of a
+   list is `TagFilter` (*all of*, *any of*, *none of*), one pair for the persons and every list of documents, tested in
+   `components.test.ts`; a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
+   a list of its own. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
    `components.test.ts`; the rules are §3 Tooltips): it wraps its trigger and hands it the id for `aria-describedby`, or,
    without a wrapped trigger, explains an `anchor` it does not hold with an `open` the caller controls (a lobe of
    `MaturitySeal` inside its SVG); a text that only repeats the trigger's name takes `repeatsName`.
@@ -145,8 +148,9 @@ which the lint does not check.)
   of scores, the daybook's numerals.
 - Inter is for everything around the record: controls, labels, meta.
 - No labels in capitals, no `A · B · C` meta strings (use a `<dl>` of terms), no arrow appended to a link text.
-- Monospace (`Chip`) only for what is compared or copied: tags, pseudonyms, blob ids; and the text of a file that is edited as
-  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition). A `Chip` is
+- Monospace (`Chip`) only for what is compared or copied: versions, pseudonyms, blob ids; and the text of a file that is edited as
+  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition). A tag of a tag
+  catalog is never a `Chip`: it is drawn by `TagChips` with its display descriptor. A `Chip` is
   never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
   (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
   narrow column leaves no other room.

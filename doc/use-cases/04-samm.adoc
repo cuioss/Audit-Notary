@@ -165,7 +165,7 @@ Flow::
   ↳ UC-DOC-6                   samm.submit: draft to in-review
        ▼
   ↳ UC-DOC-7                   samm.release: in-review to released, with
-       │                       step-up; tag assessments/<ulid>/v1
+       │                       step-up; Git tag assessments/<ulid>/v1
        ▼
   [S] assessment.frozen        every later save answers DOCUMENT_RELEASED
        ▼
@@ -176,7 +176,7 @@ Variations::
 * *A change after release*: a new assessment is started (<<UC-SAMM-2>>); a released one is never changed.
 * *Through an agent*: an agent may fill in answers and request the release (xref:02-documents.adoc#UC-DOC-8[UC-DOC-8]).
 * *A tailored model*: the release records the tailoring in force in the assessment's header (<<UC-SAMM-8>>).
-Outcome:: the assessment is released under the tag `assessments/<ulid>/v1`, and its scores are computed.
+Outcome:: the assessment is released as version 1, with the Git tag `assessments/<ulid>/v1`, and its scores are computed.
 Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4] (release once, then frozen),
 xref:../specification/category-samm.adoc#AUN-SAMM-3[AUN-SAMM-3] (`samm.submit`).
 

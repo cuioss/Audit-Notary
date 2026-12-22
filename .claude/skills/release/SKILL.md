@@ -29,14 +29,14 @@ template itself never releases. That literal must stay unchanged in derived repo
 
 | Path | When it publishes | Role |
 |---|---|---|
-| **A: merge of a version bump.** A PR into `main` touching `.github/project.yml`, closed with `merged == true`. | Only when the **central guard** (`release-guard` in the pinned `reusable-maven-release.yml`) finds that `release.current-version` changed between the merge commit and its first parent, **and** that no tag for it exists. | The ordinary cut. |
+| **A: merge of a version bump.** A PR into `main` touching `.github/project.yml`, closed with `merged == true`. | Only when the **central guard** (`release-guard` in the pinned `reusable-maven-release.yml`) finds that `release.current-version` changed between the merge commit and its first parent, **and** that no Git tag for it exists. | The ordinary cut. |
 | **B: `workflow_dispatch` from `main`.** | Always. The job's `if:` confines it to `refs/heads/main`; nothing else refuses, not even a re-release. | Fallback: recover a failed run, cut a version whose declaration already landed, and the **first release** (`0.1.0`, declared by the template). |
 
 ### Changing `release.current-version` IS a release
 
 A merged change of `current-version` publishes the reactor's deployable modules to **Maven Central**
 at merge time (`skipPublishing` modules excluded; list them from the `central-staging/…` lines of
-the `release / release` job log). It also creates the tag and the GitHub release.
+the `release / release` job log). It also creates the Git tag and the GitHub release.
 Maven Central releases are **immutable**: a coordinate can be superseded, never withdrawn. Every safety
 assertion below therefore runs **before** the merge.
 
@@ -44,8 +44,8 @@ assertion below therefore runs **before** the merge.
 
 - `plan-marshall-mcp` was created from this template, which then declared `current-version: 1.0.0`.
 - Its bootstrap PR set it to `0.1.0` in passing, among 50+ other files.
-- The guard compared the merge commit against its first parent, saw `1.0.0 -> 0.1.0`, found no tag
-  and logged `PROCEED`. `0.1.0` went to Central with the bootstrap code.
+- The guard compared the merge commit against its first parent, saw `1.0.0 -> 0.1.0`, found no Git
+  tag and logged `PROCEED`. `0.1.0` went to Central with the bootstrap code.
 - Since then the template declares `0.1.0` / `0.1.0-SNAPSHOT`, so a derived repository never has to
   touch the value; its first release is a Path B dispatch.
 
@@ -67,7 +67,7 @@ assertion below therefore runs **before** the merge.
 > `exit 1`: that non-zero status is the guard. Shell variables don't survive between blocks, so each
 > block `echo`es what a later block must re-declare.
 
-### Step 0 — Check the sweeps (MANDATORY, before anything is changed, tagged or dispatched)
+### Step 0 — Check the sweeps (MANDATORY, before anything is changed, a Git tag is created or a run is dispatched)
 
 The accessibility and theming sweeps run in `.github/workflows/e2e-sweeps.yml` after every merge on `main` that touches
 the web code. Their result is the artifact `e2e-sweeps-sweeps` with `sweep-result.json`; the contract is written in that
@@ -110,7 +110,7 @@ released. If `origin/main` moves before the cut, repeat this step for the new co
 
 ### Step 1 — Determine the version, choose the path, prepare (do NOT merge)
 
-**1a — Derive versions.** `.github/project.yml` and Maven are the only sources; never git tags or memory.
+**1a — Derive versions.** `.github/project.yml` and Maven are the only sources; never Git tags or memory.
 
 ```bash
 # Read as data, never eval: project.yml may come from an untrusted PR checkout.
@@ -200,7 +200,7 @@ search: the architecture inventory does not walk `.github/**`.
 The release **force-pushes to `main` twice** (as the queue-bypass release bot), and a merge racing it
 can discard commits.
 
-**(iv) No tag for the release version exists.**
+**(iv) No Git tag for the release version exists.**
 
 ```bash
 V=<RELEASE_VERSION>
@@ -214,7 +214,7 @@ git ls-remote --exit-code --tags origin "refs/tags/$V"; case $? in
 ```
 
 - Match the full ref and branch on the exit code. `grep -w 0.1.0` also matches `0.1.0-rc1`.
-- On Path B this is the only thing between a re-dispatch and a force-moved tag.
+- On Path B this is the only thing between a re-dispatch and a force-moved Git tag.
 
 **(v) Check whether the version already exists on Maven Central.**
 Run `curl -s -o /dev/null -w '%{http_code}' https://repo1.maven.org/maven2/<groupId path>/<artifactId>/$V/`.
@@ -279,11 +279,11 @@ echo "$RUN_ID"
 |---|---|---|
 | no `Release` run | the `paths:`/`branches:` prefilter | nothing |
 | `release` skipped | `merged == true` / the dispatch-to-main `if:` | nothing |
-| guard skipped the release | central guard: version unchanged or already tagged | nothing |
+| guard skipped the release | central guard: version unchanged or already released | nothing |
 | guard `PROCEED`, `release` running | the cut | yes, irrevocable once green |
 
 If the guard refused although `current-version` differs between the merge commit and its first
-parent and no tag exists, the **guard is broken**. Stop and report it. Don't paper over it with a dispatch.
+parent and no Git tag exists, the **guard is broken**. Stop and report it. Don't paper over it with a dispatch.
 
 ### Step 6 — Quiescence
 
@@ -294,16 +294,16 @@ mechanism enforces this; it is the operator's obligation.
 
 Run `gh run watch "$RUN_ID" --repo cuioss/Audit-Notary` (check that `RUN_ID` is non-empty first).
 
-The release is a single job: Maven release, then push of the version commits, tag push and GitHub
-release. If it fails **after** `Maven release <v>` succeeded, the jars are on Central:
+The release is a single job: Maven release, then push of the version commits, push of the Git tag and
+GitHub release. If it fails **after** `Maven release <v>` succeeded, the jars are on Central:
 - Don't dispatch again; it would re-release.
 - Establish which step failed.
-- Complete the missing tag, push or GitHub release by hand, or cut a new patch version.
+- Complete the missing Git tag, push or GitHub release by hand, or cut a new patch version.
 
 ### Step 8 — Verify EXACTLY ONE of each
 
-1. **One tag.** Run `git fetch --tags --force`, then check that
-   `git ls-remote --refs --tags origin "refs/tags/$V" | wc -l` is `1` (the tag is bare, no prefix).
+1. **One Git tag.** Run `git fetch --tags --force`, then check that
+   `git ls-remote --refs --tags origin "refs/tags/$V" | wc -l` is `1` (the Git tag is bare, no prefix).
 2. **One GitHub release:** `gh release view "$V" --repo cuioss/Audit-Notary`.
 3. **Every deployed coordinate on Central** (list them in `COORDS` as `group/path/artifactId`). A `404` is propagation lag (the release uses `autoPublish=true`;
    around 40 minutes was measured in API-Sheriff). Any other status means the check did not evaluate.

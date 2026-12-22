@@ -342,11 +342,14 @@
         {:else}
           <DocumentsColumn
             kind={listKind}
-            documents={documents?.list ?? null}
-            truncated={documents?.truncated ?? false}
+            documents={lists.documentsListed?.list ?? null}
+            truncated={lists.documentsListed?.truncated ?? false}
             selected={documentId ?? null}
             {canCreate}
             {object}
+            bind:tagFilter={lists.documentsTagFilter}
+            tagErrors={lists.documentsTagErrors}
+            reading={lists.filteringDocuments}
           />
         {/if}
       {:else if level.key === 'new'}

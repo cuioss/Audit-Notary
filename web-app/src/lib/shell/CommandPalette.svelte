@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
   import Dialog from '../components/Dialog.svelte';
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
@@ -13,8 +14,16 @@
   import { apiClient } from '../api/client';
   import { isApiError } from '../api/errors';
   import type { SearchResult } from '../api/types';
+  import { catalogTitle, entryName } from '../catalogs/catalogs';
+  import {
+    loadTagCatalogs,
+    tagDescriptor,
+    tagEntry,
+    tagFilterErrors,
+    type TagCatalog,
+  } from '../catalogs/tags';
   import { categoryName, hasDocumentsLens } from '../documents/categories';
-  import { messagesStore, t } from '../i18n';
+  import { currentLocale, messagesStore, t } from '../i18n';
   import { checkReturn } from '../routes';
   import { stateTone } from '../views/samm/workflow';
   import { allItems, type NavItem } from './nav';
@@ -31,6 +40,10 @@
    * the rail, the command the help key; while the single-key shortcuts are switched off, no keys are shown, as none act.
    * The keys shown act from the page, not inside the open palette, whose dialog refuses an unmodified global key: so no
    * item carries `aria-keyshortcuts`, which would claim the key for the focused item.
+   *
+   * The documents are also found by a tag (rest-api.adoc, The Tag Filter): a tag chosen under the search, from every tag
+   * catalog of the documents (retired tags included, as a document may still carry one), is sent as `tagAll`, with the
+   * text or without it; the text never matches a tag. A tag the server refuses is said at the field.
    */
   interface Props {
     /** Whether the palette is open, bindable. */
@@ -60,11 +73,73 @@
     void open;
     return '';
   });
+  /** The tag the documents must carry, a reference; every opening starts without one. */
+  let tag = $derived.by(() => {
+    void open;
+    return '';
+  });
+  /** The text typed in the field of the tag; every opening starts without one. */
+  let tagText = $derived.by(() => {
+    void open;
+    return '';
+  });
+  /** The catalogue key of the server's refusal of the tag, `null` for none. */
+  let tagError = $state<string | null>(null);
+  /** The tag catalogs of the documents; `null` until the palette was first opened, empty when none or not readable. */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+
   let input: HTMLInputElement | undefined = $state();
   let documents = $state<Documents>({ state: 'idle' });
 
   let needle = $derived(query.trim());
-  let searching = $derived(needle.length >= MIN_LENGTH);
+  /** The text is long enough to search the documents by it. */
+  let textSearch = $derived(needle.length >= MIN_LENGTH);
+  let searching = $derived(textSearch || tag !== '');
+
+  // The tag catalogs are read once, when the palette is first opened; a failed read offers no tag.
+  $effect(() => {
+    if (!open || tagCatalogs !== null) return;
+    tagCatalogs = [];
+    loadTagCatalogs().then(
+      (catalogs) => (tagCatalogs = catalogs),
+      () => (tagCatalogs = []),
+    );
+  });
+
+  /**
+   * @returns the tags whose name contains the text typed in the field of the tag, upper and lower case alike, retired
+   * ones included and marked, grouped by their catalog
+   */
+  function tagOptions(): ComboboxOption[] {
+    const needle = tagText.trim().toLocaleLowerCase($currentLocale);
+    return (tagCatalogs ?? []).flatMap((tagCatalog) =>
+      tagCatalog.entries
+        .map((entry) => ({ entry, name: entryName(entry.name, $currentLocale, entry.id) }))
+        .filter(({ name }) => name.toLocaleLowerCase($currentLocale).includes(needle))
+        .map(({ entry, name }) => ({
+          value: `${tagCatalog.catalog.id}:${entry.id}`,
+          label: name,
+          group: catalogTitle(tagCatalog.catalog, $currentLocale),
+          detail: entry.retired ? $t('form.mark.retired') : undefined,
+          descriptor: tagDescriptor(entry, $currentLocale),
+        })),
+    );
+  }
+
+  /** @returns how the chosen tag is shown: the entry's name and the mark of a retired one; an unlisted one by itself */
+  function heldTag(): ComboboxHeld[] {
+    if (tag === '') return [];
+    const entry = tagEntry(tag, tagCatalogs ?? []);
+    if (!entry) return [{ value: tag, label: tag }];
+    return [
+      {
+        value: tag,
+        label: entryName(entry.name, $currentLocale, entry.id),
+        mark: entry.retired ? 'retired' : undefined,
+        descriptor: tagDescriptor(entry, $currentLocale),
+      },
+    ];
+  }
 
   let matches: NavItem[] = $derived.by(() => {
     const lower = needle.toLowerCase();
@@ -102,24 +177,35 @@
 
   // The documents are asked after a pause; typing on, closing the palette or an answer that comes late drops the question.
   $effect(() => {
-    const text = needle;
-    if (!open || text.length < MIN_LENGTH) {
+    const text = textSearch ? needle : '';
+    const chosen = tag;
+    if (!open || (text === '' && chosen === '')) {
       documents = { state: 'idle' };
+      // A refusal belongs to the tag it was given for: a palette with no tag, closed or reopened, shows none.
+      if (chosen === '') tagError = null;
       return;
     }
     documents = { state: 'loading' };
-    const timer = setTimeout(() => void search(text), DEBOUNCE_MS);
+    const timer = setTimeout(() => void search(text, chosen), DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
       latest += 1;
     };
   });
 
-  async function search(text: string) {
+  /**
+   * @param text the text to search, empty to find by the tag alone
+   * @param chosen the tag the documents must carry, empty for none
+   */
+  async function search(text: string, chosen: string) {
     const read = ++latest;
     try {
-      const answer = await apiClient.search(text);
+      const answer =
+        chosen === ''
+          ? await apiClient.search(text)
+          : await apiClient.search(text, { all: [chosen] });
       if (read !== latest) return;
+      tagError = null;
       // The address is the server's and is no more than data until it has passed the canonical-address check: an
       // address the app has no view for, or that is not a plain same-origin path, is not offered.
       documents = {
@@ -129,12 +215,24 @@
       };
     } catch (error) {
       if (read !== latest) return;
-      // The server found the text too short or too long: the person is not told off, the documents just stay out.
-      documents =
-        isApiError(error) && error.outcome === 'VALIDATION'
-          ? { state: 'idle' }
-          : { state: 'failed' };
+      // The server found the text too short or too long: the person is not told off, the documents just stay out. A tag
+      // it refuses is said at the field of the tag.
+      if (isApiError(error) && error.outcome === 'VALIDATION') {
+        tagError = tagFilterErrors(error.errors).all ?? null;
+        documents = { state: 'idle' };
+      } else {
+        tagError = null;
+        documents = { state: 'failed' };
+      }
     }
+  }
+
+  /**
+   * @param value the tag chosen, empty when it was removed
+   */
+  function chooseTag(value: string) {
+    tag = value;
+    tagError = null;
   }
 
   function choose(item: NavItem) {
@@ -229,6 +327,21 @@
     onkeydown={handleKeydown}
     data-testid="search-input"
   />
+  {#if tagCatalogs && tagCatalogs.length > 0}
+    <div class="palette__tag">
+      <Combobox
+        label={$t('shell.search.tag')}
+        options={tagOptions()}
+        value={tag}
+        held={heldTag()}
+        text={tagText}
+        error={tagError ? $t(tagError) : null}
+        oninput={(text) => (tagText = text)}
+        onchange={(value) => chooseTag(value)}
+        testId="search-tag"
+      />
+    </div>
+  {/if}
   <div class="palette__results" role="presentation" bind:this={list} onkeydown={handleListKeydown}>
     <!-- The heading of the views stands over a list or over the sentence that none matches, never over nothing. -->
     {#if searching && (matches.length > 0 || !helpMatches)}
@@ -348,6 +461,10 @@
     padding: 0 var(--space-3);
     border: 1px solid var(--control-border);
     border-radius: var(--control-radius);
+  }
+
+  .palette__tag {
+    margin-block-start: var(--space-3);
   }
 
   .palette__results {

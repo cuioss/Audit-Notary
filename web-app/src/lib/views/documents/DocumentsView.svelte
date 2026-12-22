@@ -21,6 +21,13 @@
     repositoriesOf,
   } from '../../documents/categories';
   import { LIFECYCLE_EVENTS } from '../../api/types';
+  import {
+    emptyTagFilter,
+    tagFilterErrors,
+    tagFilterSet,
+    type TagFilterField,
+    type TagFilterState,
+  } from '../../catalogs/tags';
   import { canAdminister } from '../../categories/model';
   import { openingByPage } from '../../focus';
   import { messagesStore, t } from '../../i18n';
@@ -41,6 +48,11 @@
    *
    * Data is read per address and again when the event stream names a document of the category, so a list and an open
    * sheet follow what others do within the 5 seconds of AUN-WEB-5.
+   *
+   * The list filters by tags in the browser while it is complete; while the server cut a list at its limit, a tag filter
+   * is asked of the server (`GET /api/v1/documents/{repository}` with `tagAll`, `tagAny`, `tagNone`), so it finds every
+   * document that carries the tags. A tag the server refuses (`REFERENCE_NOT_FOUND`) is shown at the filter, never as an
+   * empty list.
    */
   interface Props {
     /** The route id: `categories`, `categories.category`, `categories.new` or `categories.document`. */
@@ -66,6 +78,17 @@
   let docKey = $state<string | null>(null);
   let revisions = $state<{ list: Revision[]; truncated: boolean } | null>(null);
   let missing = $state(false);
+
+  /** The tag filter of the list; another category starts without one. */
+  let tagFilter = $state<TagFilterState>(emptyTagFilter());
+  /** The server's refusals of the tag filter, by field. */
+  let tagErrors = $state<Partial<Record<TagFilterField, string>>>({});
+  /** Whether a list read without a filter was cut at its limit: then a tag filter is asked of the server. */
+  let cut = $state(false);
+  /** The tag filter the lists shown were read with, as a key; empty for none. */
+  let readWith = $state('');
+  /** Whether the lists are being read again for the tag filter. */
+  let filtering = $state(false);
 
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'categories' | 'documents' | 'schema' | 'document';
@@ -149,7 +172,12 @@
       const named = data as { repository?: string; id?: string } | null;
       if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event) || !named || !category) return;
       if (!repositoriesOf(category).includes(named.repository ?? '')) return;
-      void readLists(category);
+      // A list that was cut is read with the filter the person has set, also while its first read is under way; a
+      // complete list is read whole and filtered in the browser.
+      void readLists(
+        category,
+        cut && filterKey(tagFilter) !== '' ? $state.snapshot(tagFilter) : undefined,
+      );
     });
     return () => {
       stop();
@@ -159,18 +187,58 @@
 
   /** The number of the latest read of the lists; the answer of an older read is dropped. */
   let latestLists = 0;
+  /** The tag filter the latest read of the lists asks for, as a key; empty for none. */
+  let askedWith = '';
 
-  async function readLists(current: Category) {
+  /**
+   * @param filter a tag filter
+   * @returns the key the lists read with it are known by; empty for a filter that names no tag
+   */
+  function filterKey(filter: TagFilterState): string {
+    return tagFilterSet(filter) ? JSON.stringify(filter) : '';
+  }
+
+  /**
+   * Reads the lists of a category, with a tag filter or without one. A refusal of the filter is placed at its fields and
+   * the lists shown before stay unchanged: a refused filter is never read as an empty list.
+   *
+   * @param current the category
+   * @param filter the tag filter the server applies; none reads every document
+   * @param restoring whether the read gives back the lists the filter that was removed had narrowed: the count of the
+   * lists is said once it is in, as for a filter that is read
+   */
+  async function readLists(current: Category, filter?: TagFilterState, restoring = false) {
     const read = ++latestLists;
+    const key = filter ? filterKey(filter) : '';
+    const asked = key === '' ? undefined : filter;
+    askedWith = key;
+    filtering = restoring || asked !== undefined;
     // Each repository is read for itself: one the person may not read (the category names every repository of its
     // document types) leaves an empty list and never hides the documents of another.
     const answers = await Promise.allSettled(
       repositoriesOf(current).map(async (repository) => {
-        const answer = await apiClient.listDocuments(repository);
+        const answer = asked
+          ? await apiClient.listDocuments(repository, asked)
+          : await apiClient.listDocuments(repository);
         return [repository, { list: answer.documents, truncated: answer.truncated }] as const;
       }),
     );
     if (read !== latestLists) return;
+    filtering = false;
+    readWith = key;
+    const refusals = answers.flatMap((answer) =>
+      answer.status === 'rejected' &&
+      isApiError(answer.reason) &&
+      answer.reason.outcome === 'VALIDATION'
+        ? answer.reason.errors
+        : [],
+    );
+    const placed = asked ? tagFilterErrors(refusals) : {};
+    tagErrors = placed;
+    if (Object.keys(placed).length > 0) {
+      succeed('documents');
+      return;
+    }
     const entries: [string, { list: DocumentSummary[]; truncated: boolean }][] = [];
     let failed: unknown = null;
     answers.forEach((answer, index) => {
@@ -184,17 +252,48 @@
       }
     });
     documents = Object.fromEntries(entries);
+    if (!asked) cut = entries.some(([, value]) => value.truncated);
     if (failed === null) succeed('documents');
     else fail('documents', failed);
   }
 
-  // The lists of the category of the address; another category drops the lists of the last at once.
+  // The lists of the category of the address; another category drops the lists of the last at once, and its filter.
   $effect(() => {
     const current = category;
     if (!current) return;
     untrack(() => {
       documents = {};
+      tagFilter = emptyTagFilter();
+      tagErrors = {};
+      cut = false;
+      readWith = '';
       void readLists(current);
+    });
+  });
+
+  // While a list is cut at its limit, a change of the tag filter reads the lists again with it; a complete list is
+  // filtered in the browser. Removing the filter reads the lists without it again.
+  $effect(() => {
+    const current = category;
+    const key = filterKey(tagFilter);
+    const server = cut;
+    if (!current) return;
+    untrack(() => {
+      if (key === readWith) {
+        // Back at the filter the lists shown were read with: a read still under way for another one is dropped, so its
+        // answer never replaces them.
+        if (askedWith !== key) {
+          latestLists += 1;
+          askedWith = key;
+          filtering = false;
+        }
+        return;
+      }
+      if (key !== '' && !server) {
+        tagErrors = {};
+        return;
+      }
+      void readLists(current, key === '' ? undefined : $state.snapshot(tagFilter), key === '');
     });
   });
 
@@ -431,6 +530,9 @@
           {truncated}
           selected={params.document ?? null}
           {object}
+          bind:tagFilter
+          {tagErrors}
+          reading={filtering}
         />
       {:else}
         <p class="muted">{$t('common.loading')}</p>

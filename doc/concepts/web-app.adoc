@@ -335,7 +335,7 @@ xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Que
 
 For the owner (reports): reports as requests of the domain (2); scopes of different model versions in one chart (4); comparing two
 scopes (5); the definition of an untreated threat and the thresholds of "due soon" (3, 7, 8); the draft entries in the register as of a
-date (9); reporting tags created by the web app (10, 11); an export (14); the series colour of a scope (15).
+date (9); Git tags for a reporting date created by the web app (10, 11); an export (14); the series colour of a scope (15).
 
 Decided provisionally with the threat models (UC-TM-1, UC-TM-2, UC-TM-4), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions] (points 1 to 34); the owner may change each one:

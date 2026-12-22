@@ -134,9 +134,11 @@ which the application does not use
 |—
 
 |Tag
-|—
+|Tag (_das Tag_, plural _die Tags_)
 |An entry of a tag catalog, set on a person or a document; never a Git version, which is called a
-_version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags])
+_version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]). The German word is the owner's
+decision of 2026-12-21 (see _Clashes Checked_). The page of the own entry in the directory heads a person's tags
+*Kennzeichnungen* today (asserted by `web-app/src/lib/views/directory/profile.test.ts`)
 |Content; on a person, personal data held with `persons`
 |—
 
@@ -264,6 +266,11 @@ definition*, where it means the files the release carries for it
 |_kind_
 |Stays the library's term and the file name `kinds.yaml`. New prose about the application says *document type*; the
 existing pages are not changed for it, since most of them describe the library's format
+
+|_tag_, for a Git version
+|*version*; *Git tag* where the text names the Git object itself. Literal identifiers stay as they are: `git tag`,
+`git fetch --tags`, `refs/tags/<v>`, ref names such as `models/<id>/v<n>`, JSON keys such as `tag`, query names and
+quoted output. A _tag_ is an entry of a tag catalog (<<_the_terms>>)
 |===
 
 No page under `doc/` was left with a retired word for a later rewrite. ADR-0006 keeps its words: an accepted record is
@@ -277,6 +284,12 @@ not reworded, and ADR-0007 names the change.
 * *Darstellung* is also the German label of the appearance settings (`settings.appearance=Darstellung`). The owner
   chose it for the display descriptor because *Anzeige* also means a notice or an advertisement; the interface's words
   change with the implementation of the modules' configuration, not on this page.
+* *Tag* is also the German word for a day. The owner chose it for a tag on 2026-12-21: the tag is neuter with the plural
+  *Tags* (_das Tag_, _die Tags_), the day masculine with the plural *Tage* (_der Tag_, _die Tage_), which keeps the two
+  apart. A text in which both stand side by side, such as the as-of field of the risk register, says *Datum* for the
+  day. Gender and plural of the tag: Duden, entry
+  https://www.duden.de/rechtschreibung/Tag_Strukturelement_Markierung[_Tag, das_] ("Substantiv, Neutrum"; "das Tag;
+  Genitiv: des Tags, Plural: die Tags").
 
 == Related
 
