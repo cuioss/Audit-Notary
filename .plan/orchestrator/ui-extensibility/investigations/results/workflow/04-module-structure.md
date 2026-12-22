@@ -1,6 +1,6 @@
 # 04 Home, build and release of `workflow-core`
 
-What the module contains and where its boundaries run is 08. This page says where it lives, what it depends on, under
+What the module must do is 02C, and what it contains and where its boundaries run is 03C. This page says where it lives, what it depends on, under
 which licence it is published and in which order the repositories move.
 
 ## 1. Dependencies
@@ -13,11 +13,11 @@ which licence it is published and in which order the repositories move.
 
 - **Java 25** is the baseline of pm-mcp-core and of the library.
 - **Jackson** is used today in three classes of the donor packages (`EngineStep`, `DiagramFormWriter`,
-  `InstanceHeaderReader`); they stay in pm (08 §9).
+  `InstanceHeaderReader`); they stay in pm (03C §9).
 - **cui-java-tools** is there for `CuiLogger`, which the library demands of every module that logs (GDR-GEN-4). The
   need follows from that rule: no class of the five donor packages logs through it today. pm already receives it
   through pm-core.
-- **Native images:** the core uses no reflection (08, B7). Each client registers its own records, and each client's
+- **Native images:** the core uses no reflection (B7). Each client registers its own records, and each client's
   native test covers the core inside its binary.
 
 ## 2. Home (Q2)
@@ -51,7 +51,7 @@ and the store diverge"). H3's price is a third release train.
 - **Artifact:** `de.cuioss:workflow-core`. The group `de.cuioss` is the only one pm's snapshot route admits
   (`.mvn/rrf/groupId-sonatype-snapshots.txt`).
 - **Package:** `de.cuioss.workflow`.
-- **One artifact** (08 §7); the conformance kit is its test jar.
+- **One artifact** (03C §7); the conformance kit is its test jar.
 - **The repository** is new, under `cuioss`; its name is not decided.
 - **Rules of the cuioss libraries apply:** results with a closed outcome list and a detail, no raw
   `RuntimeException`, `CuiLogger` with a `LogRecord` holder, `@NullMarked` per package, Javadoc on every public type,
@@ -67,13 +67,13 @@ and the store diverge"). H3's price is a third release train.
   releases to Maven Central, so everything it depends on must be there.
 - **Decided (Q14): the extraction publishes** the DSL, the generic verifier and the interpreter as open source. They
   are the generic half of pm-workflow, which pm's specification calls "the largest body of logic" (the same page,
-  `:789`). The moved files get the Apache-2.0 header, and pm's artifact-flow specification changes (05 §1).
+  `:789`). The moved files get the Apache-2.0 header, and pm's artifact-flow specification changes (03P §1).
 
 ## 4. Order
 
 ```
- 0  owner decisions: Q1, Q2, Q14, A1–A3 (08 §11)                         taken on 2026-12-22
- 1  proof of cut inside pm-mcp-core (05 §3): the gate for everything below
+ 0  owner decisions: Q1, Q2, Q14, A1–A3 (03C §11)                         taken on 2026-12-22
+ 1  proof of cut inside pm-mcp-core (03P §3): the gate for everything below
  2  workflow-core: the repository, the module, its tests, the conformance kit; snapshots
  3a pm-workflow on the core          3b git-forms on the core (06 §5)        independent of each other
  4  first release of workflow-core to Maven Central
@@ -95,7 +95,7 @@ The same order by repository. A column is a step; `══` is work on snapshots,
                                    (07 §6; they need the proof and no artifact)     (on snapshots)       (after 4, 5)
 ```
 
-- **Step 1 gates the rest.** Until P1 to P4 (08 §11) are shown, the library and Audit Notary have nothing to build
+- **Step 1 gates the rest.** Until P1 to P4 (03C §11) are shown, the library and Audit Notary have nothing to build
   on. If the proof fails, the decision "one core" returns to the owner (Q18).
 - **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 07 §6) wait for step 1 only: they use no
   artifact of the core or of the library.
@@ -105,7 +105,7 @@ The same order by repository. A column is a step; `══` is work on snapshots,
 - **Neither the library nor the core has a release yet** (the library: version `0.1.0-SNAPSHOT`, no tags). A release
   to Maven Central cannot be withdrawn; both first releases are deliberate dispatches.
 - **Breaking changes:** before 1.0 the core may break its API, as the library may (owner, 2026-12-08). The clients pin
-  a version; the conformance kit (08 §10) tells a client before it upgrades.
+  a version; the conformance kit (03C §10) tells a client before it upgrades.
 - **Running work in pm.** Two epics of pm-mcp-core keep writing into `pm-workflow` and `core/store`; step 1 competes
   with them for the same files and is scheduled by pm's orchestrator.
 - **Owner approval:** every new dependency edge needs it, and none is given yet (README, Left open): pm-workflow →

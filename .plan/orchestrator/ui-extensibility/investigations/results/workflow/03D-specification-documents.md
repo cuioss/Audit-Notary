@@ -1,11 +1,11 @@
-# 03 Specification
+# 03D Specification: documents
 
-How the requirements of 02 are met for documents. What the core itself models is in 08.
+How the requirements of 02D are met. What the core itself models is in 03C.
 
 The sketches follow pm's grammar (`pm-mcp-core/doc/specification/workflow-dsl/01-grammar.adoc`) and are abridged:
 - the mandatory frontmatter is left out;
-- a line marked `+` uses an addition of 08 §4;
-- they assume the document dialect (08 §4): the scope `document`, a unit type of its own, and no `stepped_out` route,
+- a line marked `+` uses an addition of 03C §4;
+- they assume the document dialect (03C §4): the scope `document`, a unit type of its own, and no `stepped_out` route,
   which pm's Rule 6 demands of every call site today.
 
 The unit, act and atom names are illustrative.
@@ -14,7 +14,7 @@ The unit, act and atom names are illustrative.
 
 | Term | Meaning | pm today |
 |---|---|---|
-| **unit** | one definition: states, acts, actions; may be called | unit (`.pmwf`) |
+| **unit** | one definition: states, acts, actions; may be called | unit (a `.pmwf` file; `.cwf` in the core, WFC-D7) |
 | **act** | what a person may do in a state: a link with guard, action, outcome routes and attributes | operator link |
 | **guard** | a three-valued condition on an act: held, not held (with a reason), cannot tell | guard; `NotHeld` carries no reason; no link guard is evaluated at run time |
 | **guard atom** | one named condition of a guard, registered by a client | `predicate:<primitive id>` and three keywords |
@@ -29,7 +29,7 @@ The unit, act and atom names are illustrative.
 
 **One text format for every client: the core's line DSL (Q1).** Its parser, its printer (a round trip) and its
 refusals with line and column exist in pm. The vocabulary of pm's grammar is closed today (unit types, scopes, link
-relations, frontmatter keys); 08 §4 says how a client brings its own.
+relations, frontmatter keys); 03C §4 says how a client brings its own.
 
 An act of a document type:
 
@@ -71,7 +71,7 @@ rule (`handover-audit-notary.md`, WS-06). The unit carries the library's words: 
    withdraw   —        edit      —                                                            exit withdrawn
 ```
 
-| Variant (02 §4) | Argument |
+| Variant (02D §4) | Argument |
 |---|---|
 | `alone` | `approvals=0` |
 | `four-eyes` | `approvals=1` |
@@ -126,7 +126,7 @@ every unit from those three values** with one builder and the core's printer:
 | | ONCE or MANY | Variant | The unit is |
 |---|---|---|---|
 | a module's document type | code | the module setting (07 §2) | built when it is read; never stored |
-| a document category's type | the form of the category editor | the same form | written to the configuration area as text (WF-D6) |
+| a document category's type | the form of the category editor | the same form | written to the configuration area as a `.cwf` file (WFD-D6, WFD-D9) |
 
 - **The profile rule set** is the check that a unit read from the configuration area is one the builder produces.
 - **The version of a built unit** is the builder's: a constant in code that changes when the profile's graph changes.
@@ -169,14 +169,14 @@ files, not history. Everything that may call out, or that needs history, therefo
 - **The status is re-derived on every attempt, never merged.** Two approvals at once: the second attempt re-runs on
   the tip that already holds the first, so it counts both. The attempts are bounded (`save.max-attempts`); after the
   last one the act ends `REJECTED`.
-- **The same clock value for every attempt of one act.** The invocation carries it (08 §3.3), so a re-run on the same
+- **The same clock value for every attempt of one act.** The invocation carries it (03C §3.3), so a re-run on the same
   tip gives the same result.
 - **The state on the wire is the document state.** git-forms compares the named document state with the one at the
   tip, and hands the core the instance's own resting state. `document.review` has one resting state, so the document
   state identifies it. A called unit with several resting states would have to put its state on the wire.
 - **The revision the actor saw.** A verdict and a finalize carry the revision the actor was shown. The step compares
   it with the revision at the tip and refuses with `CHANGED_SINCE_REVIEW`; without it a verdict given while another
-  person saves would be recorded for content the reviewer never saw (WF-R3). This replaces library PLAN-16
+  person saves would be recorded for content the reviewer never saw (WFD-R3). This replaces library PLAN-16
   deliverable 3, which compares commit ids: a commit id changes with every instance write and, for a numbered entry,
   with every save of another entry. The store learns nothing about instance paths.
 - **A save and a finalize are two store operations.** The store's pin is built
@@ -204,7 +204,7 @@ tell:
 | Atom | Holds when | Refusal |
 |---|---|---|
 | `doc.mandatory-complete` | no mandatory field is missing (UC-DOC-6, AUN-IR-3) | `MANDATORY_FIELDS_MISSING` (built) |
-| `doc.stages-complete` | every applicable stage is completed and, where declared, verified (WF-V1) | `STAGES_OPEN` (built) |
+| `doc.stages-complete` | every applicable stage is completed and, where declared, verified (WFD-V1) | `STAGES_OPEN` (built) |
 | `review.independent` | the actor is not among the editors in the status (§5) and has given no verdict on this revision | `SAME_PERSON` (library PLAN-16) |
 | `review.enough` | the approvals of the current revision by different persons ≥ `approvals` | `REVIEW_MISSING` (new) |
 | | … and the revision carries no `changes` | `CHANGES_REQUESTED` (new) |
@@ -215,12 +215,12 @@ tell:
 |---|---|
 | the access check's DENIED | the actor lacks the act's right; checked before the write (library PLAN-15) |
 | the access check's UNAVAILABLE | the access check cannot tell; the act was offered as `unknown` |
-| `STALE_STATE` | the document state at the tip is not the one the request names (WF-X7). git-forms checks it and hands the core the resting state, so the core's own `STALE_STATE` (08 §3.3) cannot occur for a unit of the profile |
+| `STALE_STATE` | the document state at the tip is not the one the request names (WFD-X7). git-forms checks it and hands the core the resting state, so the core's own `STALE_STATE` (03C §3.3) cannot occur for a unit of the profile |
 | `CHANGED_SINCE_REVIEW` | the revision at the tip is not the one the request names (library PLAN-16, re-based on the digest) |
 | `DOCUMENT_FROZEN` | a content write to a ONCE document after its finalize (library PLAN-16 deliverable 1; §7) |
 | `REJECTED` | the last attempt of the save was rejected by the remote (`save.max-attempts`) |
 
-The core's remaining refusals (08 §3.3) reach the caller as they are: `UNKNOWN_ACT`, `PARAMETERS` and `NO_MIGRATION`
+The core's remaining refusals (03C §3.3) reach the caller as they are: `UNKNOWN_ACT`, `PARAMETERS` and `NO_MIGRATION`
 (§9). `GUARD_NOT_HELD` arrives as the atom's refusal of the table above.
 
 "Cannot tell" has one source for documents: the access check answering UNAVAILABLE. The act is offered as `unknown`
@@ -234,7 +234,7 @@ and is refused if picked.
 ```
 
 - **`id`** is composed by Audit Notary: today's prefix, a dot, and the act id. The library's `finalize` is `release` on
-  the wire (02, Vocabulary). The existing ids (`samm.submit`, `isms.release`) keep their names.
+  the wire (02D, Vocabulary). The existing ids (`samm.submit`, `isms.release`) keep their names.
 - **`to`** is the document state after the act: the target of the act's one success route, so `in-review` for a
   verdict. An act of the profile has one.
 - **`right`**, **`stepUp`** and **`release`** come from the act's attributes.
@@ -252,24 +252,24 @@ and is refused if picked.
 
 - **Revision:** a digest computed over the blob ids of the document's content paths: every path except the instance
   directory (§7) and generated output such as `report.adoc`. Git has no tree id for such a subset. An act that changes
-  only instance files leaves the revision as it is (WF-I4).
+  only instance files leaves the revision as it is (WFD-I4).
 - **Editor:** a person whose save changed a content path since the last finalize. An agent's save counts as its
   user's. The step cannot read commits, so the status carries the list: the action `doc.save` adds the actor, and the
-  first save after a finalize starts the list anew. The list stays checkable from the repository alone (WF-R4): the
+  first save after a finalize starts the list anew. The list stays checkable from the repository alone (WFD-R4): the
   check that library PLAN-16 runs in CI beside `VerifySignatures` compares it with the `Actor` trailers of the
   version's commits.
 - **Review record** (`gdr/reviews/<ulid>.yaml`, §7): `{ by, at, verdict: approve | changes, note, revision }`. A verdict
-  answering a review task closes that task in the same commit (WF-T8). The records of a MANY type stay in the
+  answering a review task closes that task in the same commit (WFD-T8). The records of a MANY type stay in the
   directory across its versions; how those of an earlier version are told apart is not designed (README, Left open).
 - **Counted:** the `approve` records of the current revision, one per person.
 - **Who may review:** a holder of `approve` who is no editor. An editor is refused the verdict (`SAME_PERSON`), so every
-  recorded verdict is independent, an asked-for one included (WF-R2). A review task assigned to someone only narrows
-  who may answer it (WF-T2).
+  recorded verdict is independent, an asked-for one included (WFD-R2). A review task assigned to someone only narrows
+  who may answer it (WFD-T2).
 - **Rights.** RESULT-INV-03 recommends that a finalize needs `approve` and every other transition `edit`. A verdict
   needs `approve` as well. This extends that recommendation and changes AUN-AUTH-2, whose table gives `approve` to
   releases only. Rights are per repository today; rights per content element are Audit Notary ADR-0008 and
   RESULT-INV-03's proposal, both unbuilt.
-- **Evidence (WF-R6).** Who submitted and who finalized are the `Actor` and act trailers of the version's commits; who
+- **Evidence (WFD-R6).** Who submitted and who finalized are the `Actor` and act trailers of the version's commits; who
   reviewed is in the review records.
 
 ## 6. Tasks
@@ -352,10 +352,10 @@ editors: [p-7f3a]
 
 - **The document state** is the caller state of the outermost frame, or `state` when the stack is empty: here
   `in-review`. It is what the index carries (GDR-FORMS-11) and what the wire shows.
-- **Same access, same retention.** The instance files are read and deleted with the document (WF-I3).
+- **Same access, same retention.** The instance files are read and deleted with the document (WFD-I3).
 - **Finalized as evidence.** A finalize merges the whole tree of the branch into `main`, so the instance files as they
   stand at the finalize are part of the version.
-- **The next version number is derived** from the existing versions (WF-I5).
+- **The next version number is derived** from the existing versions (WFD-I5).
 - **Frozen types and what comes after (Q7).** After a ONCE finalize the unit has ended and offers no act. A
   verification or an action after it is a task write: a save on the document's branch that touches the instance
   directory only. As the store works, that has four consequences:
@@ -394,9 +394,9 @@ editors: [p-7f3a]
   they are checked inside one file today. GDR-FORMS-5 and GDR-FORMS-6 change with it.
 - **The completion marker moves to the instance directory.** Today completing a stage writes the key `completion` into
   the stage's part (`Stages.java:55`), which is a content file. Left there, completing or reopening a stage would
-  change the revision, void every approval and make the person an editor, against WF-I4. It moves to `gdr/stages.yaml`
+  change the revision, void every approval and make the person an editor, against WFD-I4. It moves to `gdr/stages.yaml`
   (§7); `Stages`, `StageChecks`, GDR-FORMS-5 and library PLAN-11 deliverable 3 change with it.
-- **Stage verification (WF-V1):** a stage may declare `verify: { team: <id>, role: <id> }`. Completing the stage
+- **Stage verification (WFD-V1):** a stage may declare `verify: { team: <id>, role: <id> }`. Completing the stage
   creates a verification task. The completion counts once that task is done with `confirmed` by someone other than
   the person who completed the stage. `rejected` leaves the stage completed and unverified; the way on is to reopen
   the stage and complete it again, which creates a new task. Reopening a stage cancels its open verification task.
@@ -423,8 +423,8 @@ editors: [p-7f3a]
       new unit's migrations to it; the next act writes the result
 ```
 
-- **The activation is refused** while an open document's state has no target. Those documents are listed (WF-D5,
-  WF-D8).
+- **The activation is refused** while an open document's state has no target. Those documents are listed (WFC-D5,
+  WFD-D8).
 - **No old version of a unit is ever loaded.** A unit keeps its `migrate` declarations for as long as an instance may
   still stand in the old state. pm's Rule 5 checks exactly that against a baseline of state names, for its default
   units only. For Audit Notary the baseline is the set of states the open documents stand in.
@@ -432,7 +432,7 @@ editors: [p-7f3a]
   therefore holds at once for the documents already in review, and a module setting needs no unit version.
 - **A unit that changes without an activation** meets the same rule: a new version of `document.review` in a library
   release, or of the builder in an Audit Notary release, keeps its `migrate` declarations. An instance whose state has
-  no target is refused with `NO_MIGRATION` (08 §3.3) and offers no act. Who checks the open documents before such a
+  no target is refused with `NO_MIGRATION` (03C §3.3) and offers no act. Who checks the open documents before such a
   release is not designed here (README, Left open).
 - **What is new in the core:** applying a migration at run time, and the unit and version in the status. pm has the
   syntax and the static rule only: no engine class reads a migration, and `WorkflowValidator.java:3202-3207` is the

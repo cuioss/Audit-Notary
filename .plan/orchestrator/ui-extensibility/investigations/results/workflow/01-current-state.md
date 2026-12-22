@@ -144,8 +144,8 @@ release page.
 
 | | git-forms `Workflow` | pm-workflow |
 |---|---|---|
-| Size | `Workflow` 698 lines, `DocumentTransitions` 870, `Stages` + `StageChecks` 568, `Deadlines` 528; the transition machinery behind them (`TransitionStep` 692, `TransitionRunner`, `TransitionContext`, `TransitionSave`, `TransitionOutcomes`, `DraftStaging`, `UnchangedSave`, `StateMerge`, `CloneReader`) ≈ 3,500 more | 88,633 lines in 28 packages; `ast`, `dsl`, `verify`, `engine`, `diagram` = 26,031, of which a large part is plan-specific (08 §9) |
-| Format | YAML, keys checked | the `.pmwf` line DSL with a mandatory frontmatter, `call`, `migrate`; printer round trip |
+| Size | `Workflow` 698 lines, `DocumentTransitions` 870, `Stages` + `StageChecks` 568, `Deadlines` 528; the transition machinery behind them (`TransitionStep` 692, `TransitionRunner`, `TransitionContext`, `TransitionSave`, `TransitionOutcomes`, `DraftStaging`, `UnchangedSave`, `StateMerge`, `CloneReader`) ≈ 3,500 more | 88,633 lines in 28 packages; `ast`, `dsl`, `verify`, `engine`, `diagram` = 26,031, of which a large part is plan-specific (03C §9) |
+| Format | YAML, keys checked | the line DSL in `.pmwf` files (`.cwf` in the core, WFC-D7) with a mandatory frontmatter, `call`, `migrate`; printer round trip |
 | Runtime | applies one transition per request, inside the store's per-attempt step | `advance(status, event)` → a step with the new status; the pure overloads leave persisting to the caller; during an advance the engine starts jobs, creates queue tasks and runs primitives through ports |
 | State | the field `state` of `document.yaml` (numbered kind: of the entry file) | `WorkflowStatus` (pm-core, 32 components, most of them plan state); it holds no unit id of its own (a call frame names its caller and its callee) and no unit version beyond the plan's `instanceVersion` |
 | Who acts | whoever the application lets call: the library has no rights; it checks the state and, where declared, calls `IdentityVerifier` | one operator, plus model roles; an operator act carries no actor |
