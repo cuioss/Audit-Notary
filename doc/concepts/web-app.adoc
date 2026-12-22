@@ -515,9 +515,9 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   temporary (172).
 
 The add act of a table carries a label per table that names the thing it adds, for example
-*Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
-This is the design and is not built: the add act of every table of a generated form reads *Add row*
-(*Zeile hinzufügen*), because `web-app/src/lib/forms/TableField.svelte` hands `DataTable.svelte` no label.
+*Add repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
+The label is the text of the table's field key with the suffix `.add` in the messages of the category;
+`web-app/src/lib/forms/TableField.svelte` hands it to `DataTable.svelte`, with a name for each row from the same title.
 
 For the owner (completion, points 162 to 172): dropping the German-light
 pass of the sweep (165); whether the rule that a mechanism is never a label covers the

@@ -46,6 +46,7 @@
     modelAddress,
     modelSchemaOf,
     omitProperties,
+    OWN_EDITOR_LISTS,
     pickProperties,
     releaseAddress,
     rowErrors,
@@ -140,7 +141,9 @@
   }
   /** The form of the file: what is neither a table of its own (threats, countermeasures) nor the version of the format. */
   let modelFormSchema = $derived(
-    modelSchema ? omitProperties(modelSchema, ['otmVersion', 'threats', 'mitigations']) : null,
+    modelSchema
+      ? omitProperties(modelSchema, ['otmVersion', ...Object.keys(OWN_EDITOR_LISTS)])
+      : null,
   );
   let dataSchema = $derived(pickProperties(schema, ['owner', 'last-review']));
   let address = $derived(modelAddress(model.service.id, model.model));

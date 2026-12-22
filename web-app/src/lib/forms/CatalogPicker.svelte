@@ -1,9 +1,5 @@
 <script lang="ts">
-  import Combobox, {
-    type ComboboxDescriptor,
-    type ComboboxHeld,
-    type ComboboxOption,
-  } from '../components/Combobox.svelte';
+  import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
   import { currentLocale, t } from '../i18n';
   import type { CatalogEntry } from '../api/types';
   import {
@@ -12,8 +8,8 @@
     declaredCatalogs,
     entryName,
     loadDeclaredCatalogs,
-    localText,
   } from '../catalogs/catalogs';
+  import { tagDescriptor } from '../catalogs/tags';
   import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';
   import type { Lookup } from './services';
@@ -106,18 +102,6 @@
       .toLowerCase();
   }
 
-  /**
-   * @param entry an entry of the catalog
-   * @returns its descriptor as the combobox draws it, the description in the user's language
-   */
-  function descriptorOf(entry: CatalogEntry): ComboboxDescriptor {
-    return {
-      icon: entry.icon ?? null,
-      color: entry.color ?? null,
-      description: localText(entry.description, $currentLocale),
-    };
-  }
-
   let text = $state('');
   let typed = $derived(folded(text));
   let held = $derived(typeof value === 'string' && value !== '' ? value : '');
@@ -132,7 +116,7 @@
           value: `${part.catalog}:${entry.id}`,
           label: entryName(entry.name, $currentLocale, entry.id),
           group: grouped ? groupTitle(part.catalog) : undefined,
-          descriptor: descriptorOf(entry),
+          descriptor: tagDescriptor(entry, $currentLocale),
         } satisfies ComboboxOption,
       })),
     );

@@ -39,6 +39,11 @@
     oninput?: (value: string, input: HTMLInputElement) => void;
     /** Content below the field: the marks and the notes of what the value is, part of the field's description. */
     after?: Snippet;
+    /**
+     * The id of a text outside the field that describes it as well: a note its form says once for several fields (the time
+     * zone of the date-and-time fields). The field names it in `aria-describedby` after its own help.
+     */
+    describedby?: string;
     /** A test id. */
     testId?: string;
   }
@@ -57,6 +62,7 @@
     step,
     oninput,
     after,
+    describedby,
     testId,
   }: Props = $props();
 
@@ -67,6 +73,7 @@
   let described = $derived(
     [
       ...hints.map((_, index) => `${id}-hint-${index}`),
+      describedby ?? null,
       after ? `${id}-after` : null,
       error ? `${id}-error` : null,
     ]

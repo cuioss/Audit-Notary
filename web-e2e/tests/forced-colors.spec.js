@@ -173,7 +173,7 @@ test.describe('forced colours on the desktop', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToDocuments(page, noteAddress(NOTES.N3));
-    await page.getByTestId('table--actions').getByRole('button', { name: 'Add row' }).click();
+    await page.getByTestId('table--actions').getByRole('button', { name: 'Add action' }).click();
     const toggle = page.getByRole('dialog').getByRole('switch', { name: 'Done' });
     await expect(toggle).toBeVisible();
     const track = toggle.locator('.toggle__track');

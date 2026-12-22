@@ -1087,7 +1087,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
     const { scope, assessment, model } = await read('payments', '2026-q4');
     const save = vi.spyOn(apiClient, 'saveDocument');
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add evidence link' }));
     // Nothing invalid is kept: the editor says what is wrong and applies nothing.
     await fireEvent.input(screen.getByTestId('evidence-editor-field-title'), {
       target: { value: 'Policy' },
@@ -1164,7 +1164,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
       },
     };
     render(PracticeSheet, { scope, assessment: full, model, practiceId: 'sb' });
-    expect(screen.getByRole('button', { name: 'Add row' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Add evidence link' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
@@ -1336,7 +1336,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
     await useProfile('workshop');
     const { scope, assessment, model } = await read('payments', '2026-q2');
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
-    expect(screen.queryByRole('button', { name: 'Add row' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add evidence link' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('save-everyone')).not.toBeInTheDocument();
     expect(screen.getByTestId('save-state')).toHaveTextContent(
       'Released assessments are frozen. Nothing here can change.',
@@ -1473,7 +1473,7 @@ describe('EvidenceEditor, a list that changes while its dialog is open', () => {
     const onchange = vi.fn();
     const forty9 = Array.from({ length: 49 }, (_, index) => link(`L${index}`));
     const view = render(EvidenceEditor, { links: forty9, questions, onchange });
-    await fireEvent.click(screen.getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add evidence link' }));
     await fireEvent.input(screen.getByTestId('evidence-field-title'), { target: { value: 'New' } });
     await fireEvent.input(screen.getByTestId('evidence-field-url'), {
       target: { value: 'https://wiki.example/new' },
@@ -1491,7 +1491,7 @@ describe('EvidenceEditor, a list that changes while its dialog is open', () => {
     const onchange = vi.fn();
     const forty9 = Array.from({ length: 49 }, (_, index) => link(`L${index}`));
     render(EvidenceEditor, { links: forty9, questions, onchange });
-    await fireEvent.click(screen.getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add evidence link' }));
     await fireEvent.input(screen.getByTestId('evidence-field-title'), { target: { value: 'New' } });
     await fireEvent.input(screen.getByTestId('evidence-field-url'), {
       target: { value: 'https://wiki.example/new' },

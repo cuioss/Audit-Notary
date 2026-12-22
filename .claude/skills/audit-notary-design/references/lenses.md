@@ -69,8 +69,9 @@ gauge, no motion). A stage panel is the guidance, who signed it off, the form of
 `NotificationsTable` over the notices), and `StageActBar`: *Complete stage* / *Reopen stage* act on the saved part, ask to save first,
 say why they are disabled, and list the missing fields and the stages to complete first on a refusal. The report is `ReportPreview`:
 read on demand, rendered by level-2 section, with the note that it is a preview and a line that names the report's language
-(the content language the server answers as `language`); every section carries that language as its `lang`, and the note of
-a section that cannot be rendered is the interface's and carries the interface's `lang` (`noteLang` of `AsciiDocView`).
+(the content language the server answers as `language`); every section carries that language as its `lang`, and the note that
+sections cannot be rendered is the interface's: it is said once above the sections, outside their `lang` (`quiet` and
+`onoutcome` of `AsciiDocView`).
 `TransitionBar` takes `reasonFor` for the reasons only a lens knows (the incident is not submitted while a stage is open).
 The release of an incident is `IncidentReleaseView` on `ReleaseFlow` (the diff by stage from `incidents/release.ts`, the
 deadlines that are still a duty as a `DeadlineClock` in the flow's `since` section, the clock stopped after the release; the

@@ -1,11 +1,14 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../api/client';
+import AsciiDocView from './AsciiDocView.svelte';
 import { field, last, open } from './formHarness';
 import type { FormServices, Rendered } from './services';
 import { CLEAN_NOTE } from './testkit';
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -157,5 +160,74 @@ describe('AsciiDocField with the preview of the server (AUN-WEB-4, AsciiDoc Prev
     const { kit } = await open('test-note', { body: 'é'.repeat(32_769) });
     await screen.findByText(/too long for a preview/);
     expect(renders(kit.requests)).toBe(0);
+  });
+});
+
+describe('AsciiDocView tells its caller how it settled', () => {
+  /** @returns a rendering the test answers by hand */
+  function deferred(): { answer: (html: string) => void; refuse: () => void } {
+    let answer: (html: string) => void = () => {};
+    let refuse: () => void = () => {};
+    vi.spyOn(apiClient, 'renderAsciiDoc').mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          answer = (html) => resolve({ html });
+          refuse = () => reject(new Error('renderer down'));
+        }),
+    );
+    return { answer: (html) => answer(html), refuse: () => refuse() };
+  }
+
+  it('reports a rendering as formatted and a renderer that cannot run as not formatted', async () => {
+    const rendering = deferred();
+    const onoutcome = vi.fn();
+    render(AsciiDocView, { source: '== Timeline', fallback: true, quiet: true, onoutcome });
+    await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(1));
+    // While the rendering is asked the view shows no source.
+    expect(onoutcome.mock.calls).toEqual([[false]]);
+    rendering.refuse();
+    await vi.waitFor(() => expect(onoutcome).toHaveBeenCalledTimes(2));
+    expect(onoutcome).toHaveBeenLastCalledWith(true);
+  });
+
+  it('takes the word back as soon as a changed source is asked anew, before the answer', async () => {
+    const rendering = deferred();
+    const onoutcome = vi.fn();
+    const { rerender } = render(AsciiDocView, {
+      source: '== Timeline',
+      fallback: true,
+      quiet: true,
+      onoutcome,
+    });
+    await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(1));
+    rendering.refuse();
+    await vi.waitFor(() => expect(onoutcome).toHaveBeenLastCalledWith(true));
+    expect(document.querySelector('pre.asciidoc__source')).not.toBeNull();
+
+    await rerender({ source: '== Timeline, corrected' });
+    // The source of the refusal is gone from the view, and the caller knows it before the renderer answers.
+    expect(document.querySelector('pre.asciidoc__source')).toBeNull();
+    expect(onoutcome).toHaveBeenLastCalledWith(false);
+    await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(2));
+    rendering.refuse();
+    await vi.waitFor(() => expect(onoutcome).toHaveBeenLastCalledWith(true));
+  });
+
+  it('reports nothing once it is gone: an answer that arrives after the view was removed is dropped', async () => {
+    const rendering = deferred();
+    const onoutcome = vi.fn();
+    const { unmount } = render(AsciiDocView, {
+      source: '== Timeline',
+      fallback: true,
+      quiet: true,
+      onoutcome,
+    });
+    await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(1));
+    unmount();
+    onoutcome.mockClear();
+    rendering.refuse();
+    // Time for the refusal to reach the view, had it still listened.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onoutcome).not.toHaveBeenCalled();
   });
 });

@@ -17,7 +17,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     const { container } = await open('test-note', { ...CLEAN_NOTE }, { readonly: true });
     expect(container.querySelector('input, select, textarea')).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Add row|Edit/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add |Edit/ })).toBeNull();
     expect(read('Title').value).toHaveTextContent('Key rotation, decision of 24 November');
     expect(read('Status').value).toHaveTextContent('Agreed');
     expect(read('Pinned').value).toHaveTextContent('Yes');
@@ -209,9 +209,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     );
     const scope = container.querySelector('[data-pointer="/scope"]') as HTMLElement;
     expect(scope.querySelector('input, select, textarea')).toBeNull();
-    expect(
-      within(scope).queryByRole('button', { name: /Add row|Edit row|Remove row|Move/ }),
-    ).toBeNull();
+    expect(within(scope).queryByRole('button', { name: /^Add |Edit|Remove|Move/ })).toBeNull();
     expect(within(scope).getAllByRole('table').length).toBeGreaterThan(0);
     expect(container.querySelector('[data-pointer="/name"] input')).not.toBeNull();
   });

@@ -149,6 +149,21 @@
     color: var(--color-text-muted);
   }
 
+  /*
+   * A cell that holds one short word (`data-word`, set by `SafeNodes`) keeps the word on one line: a header such as
+   * "Reference" or a state such as "MISSED" is not broken inside, and its column is at least as wide as the word. A
+   * longer word is hyphenated or broken as above. Where the unbroken words leave the table wider than its frame
+   * (`data-tight`, measured by `tableFit.ts`), they are broken like every other word, so the table still ends at the
+   * edge of the record.
+   */
+  .asciidoc__rendered :global([data-word]) {
+    white-space: nowrap;
+  }
+
+  .asciidoc__rendered :global([data-tight] [data-word]) {
+    white-space: normal;
+  }
+
   /* The last column needs no room after it. */
   .asciidoc__rendered :global(th:last-child),
   .asciidoc__rendered :global(td:last-child) {
@@ -159,15 +174,18 @@
    * In a record narrower than 20 rem (320 px) the floor above is more than five columns can share, and the table has no
    * scrolling box to take the rest, so it would stand past the edge of the record. Measured at a cell of 14 px, seven
    * characters and the gap are 60 px, so five columns need 299 px; a phone of 320 px leaves the record 262 px, one of 360
-   * px 302 px and one of 390 px 332 px. Below 20 rem the floor is five characters and the gap, 45 px, so five columns need
-   * 225 px: a word of up to five characters stays whole, a longer one is hyphenated where the language allows and broken
-   * where it must. The record is asked, not the window (the `sheet` container, `Sheet.svelte`); outside a sheet the
-   * rule does not apply and the floor above holds.
+   * px 302 px and one of 390 px 332 px. Below 20 rem the floor is four characters and the gap, and the cells are set in
+   * the smallest step for running text (`--text-xs`). Measured there, the five short headers of a table of notices
+   * ("Notice", "Sent", "Recipient", "Channel", "Reference") then need about 259 px of the 262 px and stand whole; with a floor
+   * of five characters the column of "Sent" alone took 40 px and the table needed 264 px. The record is asked, not the
+   * window (the `sheet` container, `Sheet.svelte`); outside a sheet the rule does not apply and the floor above holds.
    */
   @container sheet (max-width: 20rem) {
     .asciidoc__rendered :global(th),
     .asciidoc__rendered :global(td) {
-      min-inline-size: calc(5ch + var(--space-2));
+      min-inline-size: calc(4ch + var(--space-2));
+      font-size: var(--text-xs);
+      line-height: var(--line-height-xs);
     }
   }
 </style>

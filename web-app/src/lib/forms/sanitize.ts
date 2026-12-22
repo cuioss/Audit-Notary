@@ -214,3 +214,26 @@ export function sanitizeHtml(html: string): SafeNode[] {
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   return convert(parsed.body.childNodes, 0);
 }
+
+/** The most characters of a word that a cell keeps whole: a header such as "Reference" has nine. */
+export const SHORT_WORD_CHARACTERS = 9;
+
+/**
+ * @param node a node of the preview
+ * @returns the text a person reads in it
+ */
+function textOf(node: SafeNode): string {
+  return node.type === 'text' ? node.text : node.children.map(textOf).join('');
+}
+
+/**
+ * Whether a cell holds one short word and nothing else: a header such as "Reference", a state in capitals such as
+ * "MISSED". Such a word reads badly when it is broken inside; the rendering keeps it whole while its table fits.
+ *
+ * @param cell a `th` or `td` of the preview
+ * @returns whether its text is one word of at most {@link SHORT_WORD_CHARACTERS} characters
+ */
+export function holdsShortWord(cell: SafeElement): boolean {
+  const text = textOf(cell).trim();
+  return text !== '' && !/\s/u.test(text) && [...text].length <= SHORT_WORD_CHARACTERS;
+}

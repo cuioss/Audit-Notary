@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
+import { expectRingWhole } from './helpers/focus-ring.js';
 import { login, loginLocal } from './helpers/login.js';
 import { useLanguage } from './helpers/documents.js';
 
@@ -426,3 +427,38 @@ test('the login page of local test accounts returns to the address with its quer
   await expect(page).toHaveURL(address);
   await expect(page.getByTestId('not-found-view')).toBeVisible();
 });
+
+/**
+ * The first list column of a chain of levels scrolls by itself (`TriagePage.svelte`), so it clips what stands past its
+ * edges: the focus ring of a row reaches 4 px past the row, and the column keeps that room at its start (UA-110). Read on
+ * a desktop with a mouse, where a row has no padding of a touch target around it, at the widths with two and three
+ * columns.
+ */
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+]) {
+  test.describe(`the focus ring of a row in the first list column at ${width} px`, () => {
+    test.use({ viewport: { width, height } });
+
+    for (const [lens, address] of [
+      ['the years of the incidents', '/incidents/2026'],
+      ['the registers of the ISMS', '/isms/risks'],
+      ['the catalogs', '/catalogs/service'],
+    ]) {
+      test(`is drawn whole for ${lens}`, async ({ page, request }) => {
+        await useScenario(request, 'workshop');
+        await login(page, address);
+        const column = page.locator('.triage__column--list').first();
+        await expect(column).toBeVisible();
+        const controls = column.locator('a[href], button');
+        await expect(controls.first()).toBeVisible();
+        const count = Math.min(await controls.count(), 6);
+        expect(count).toBeGreaterThan(1);
+        for (let index = 0; index < count; index += 1) {
+          await expectRingWhole(page, controls.nth(index));
+        }
+      });
+    }
+  });
+}

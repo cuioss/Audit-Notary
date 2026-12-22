@@ -295,6 +295,7 @@
         format={node.kind}
         {value}
         hint={hints}
+        zoneNote={form.zoneNote}
         {mark}
         {error}
         onchange={(next) => form.change(node.pointer, next)}

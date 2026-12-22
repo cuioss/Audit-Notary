@@ -1,6 +1,7 @@
 <script lang="ts">
   import { flushSync, untrack } from 'svelte';
   import type { FieldError } from '../api/errors';
+  import { uniqueId } from '../components/uniqueId';
   import { provideForm, type FormContext } from './context';
   import {
     EVERY_PLACE,
@@ -16,6 +17,7 @@
     childNodes,
     fieldPointers,
     getAt,
+    holdsDateTime,
     isObject,
     rootNode,
     setAt,
@@ -24,6 +26,7 @@
   } from './schema';
   import { createFormServices, provideFormServices, type FormServices } from './services';
   import { missingRequired, validate } from './validate';
+  import ZoneNote from './ZoneNote.svelte';
 
   /**
    * The state a form reports with every change, and when leaving a field shows errors it did not show before: the errors it
@@ -43,7 +46,8 @@
    * The form of a document, generated from the JSON Schema of its kind (AUN-WEB-4): the first rule that matches picks
    * the component of every property, sections come from the nesting, and the texts come from the catalogue under
    * `category.<category>.<kind>.` and never from the schema. It edits one JSON value, the data of the part it shows, and
-   * names a field by the JSON Pointer of its place in that value.
+   * names a field by the JSON Pointer of its place in that value. A form that is edited and holds a date-and-time field
+   * names the time zone once, in a line above its first field, to which each of those fields refers.
    *
    * The browser checks the value without a validator library. Its error of a field shows once the person has left the
    * field, and from then on follows every input, so it goes as soon as the value is right; with `showMissing` (a refused
@@ -184,6 +188,9 @@
     get readonly() {
       return readonly;
     },
+    get zoneNote() {
+      return zoned ? zoneId : undefined;
+    },
     get headingLevel() {
       return headingLevel;
     },
@@ -251,6 +258,10 @@
   provideForm(context);
 
   let fields = $derived(childNodes(rootNode(schema), schema));
+  /** The id of the line that names the time zone, unique on the page: a row editor over the form has one of its own. */
+  const zoneId = uniqueId('form-zone');
+  /** Whether the form names the time zone: it is edited and holds a date-and-time control outside its tables. */
+  let zoned = $derived(!readonly && holdsDateTime(fields, schema));
   let root: HTMLElement | undefined = $state();
 
   /**
@@ -304,6 +315,9 @@
 
 <div class="schema-form" bind:this={root} data-testid={testId}>
   <div class="schema-form__fields">
+    {#if zoned}
+      <ZoneNote id={zoneId} />
+    {/if}
     {#each fields as field (field.pointer)}
       <SchemaField node={field} />
     {/each}

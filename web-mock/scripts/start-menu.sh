@@ -72,8 +72,12 @@ menu_load_scenarios() {
         case "$line" in
             '' | '#'*) continue ;;
             # The rule of the Java catalogue (ScenarioRegistry.NAME): a lower-case letter or a digit, then those or -. The
-            # letters are spelled out: the range a-z accepted an upper-case W in this shell (observed with the test case
-            # "a name the Java catalogue does not read is refused", start-menu.test.sh).
+            # letters are spelled out, because what the range a-z holds follows the locale: "The sorting order of characters
+            # in range expressions, and the characters included in the range, are determined by the current locale and the
+            # values of the LC_COLLATE and LC_ALL shell variables, if set", and where a locale sorts in dictionary order
+            # [a-dx-z] "might be equivalent to [aBbCcDdxYyZz]" (Bash Reference Manual, 3.5.8.1 Pattern Matching,
+            # https://www.gnu.org/software/bash/manual/html_node/Pattern-Matching.html). The test case "a name the Java
+            # catalogue does not read is refused" (start-menu.test.sh) holds the rule for an upper-case letter.
             -* | *[!abcdefghijklmnopqrstuvwxyz0-9-]*)
                 echo "Error: '$line' in $primary is not a scenario name (lower-case letters, digits and -, not starting with -)." >&2
                 return 1
@@ -143,8 +147,11 @@ menu_pick() {
         menu_show "$with_stop"
         printf 'Select [1-%s, q to quit] (default %s): ' "$last" "$(menu_default_index)"
         # read returns non-zero at the end of the input (bash `help read`: "The return code is zero, unless end-of-file is
-        # encountered, ..."); observed, and pinned by start-menu.test.sh: it does so for a last line without a newline too,
-        # with the text in the variable. Such a choice is taken; the end of the input on an empty line ends the menu.
+        # encountered, ..."), also for a last line without a newline, whose text is in the variable all the same: "If
+        # end-of-file is detected before a terminating logical line delimiter is encountered, the variables specified by
+        # the var operands shall be set as described above and the exit status shall be 1" (POSIX read, DESCRIPTION,
+        # https://pubs.opengroup.org/onlinepubs/9799919799/utilities/read.html); start-menu.test.sh holds both cases.
+        # Such a choice is taken; the end of the input on an empty line ends the menu.
         # The loader of primary.txt makes the same distinction.
         if ! IFS= read -r choice; then
             echo ""

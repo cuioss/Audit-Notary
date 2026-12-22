@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
+import { expectRingWhole } from './helpers/focus-ring.js';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
@@ -274,7 +275,7 @@ test.describe('at 390 px', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToDocuments(page, noteAddress(NOTES.N2));
-    await page.getByTestId('table--actions').getByRole('button', { name: 'Add row' }).click();
+    await page.getByTestId('table--actions').getByRole('button', { name: 'Add action' }).click();
     await expect(page.getByRole('dialog')).toBeInViewport();
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'document row editor (phone)');
@@ -890,9 +891,9 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectTarget(page.getByRole('button', { name: 'Edit row 1' }));
     await expectTarget(page.getByRole('button', { name: 'Remove row 1' }));
-    await expectTarget(page.getByRole('button', { name: 'Add row' }));
+    await expectTarget(page.getByRole('button', { name: 'Add evidence link' }));
     await expectNoSeriousViolations(page, 'evidence (phone)');
-    await page.getByRole('button', { name: 'Add row' }).click();
+    await page.getByRole('button', { name: 'Add evidence link' }).click();
     await expect(page.getByRole('dialog')).toBeInViewport();
     await expect(page.getByTestId('evidence-editor-apply')).toBeInViewport();
     await expectTarget(page.getByTestId('evidence-editor-field-title'));
@@ -1514,7 +1515,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('recipe-stepper-count')).toHaveText('Step 2 of 5');
     await expectTarget(page.getByTestId('step-back'));
     await expectTarget(page.getByTestId('step-next'));
-    await expectTarget(page.getByRole('button', { name: 'Add row' }));
+    await expectTarget(page.getByRole('button', { name: 'Add trust zone' }));
     await expectNoSideways(page);
   });
 
@@ -1526,7 +1527,7 @@ test.describe('at 390 px', () => {
     await loginToWizard(page, 'stride');
     await fillName(page);
     await goOn(page, 'Trust zones');
-    await addRow(page);
+    await addRow(page, 'Add trust zone');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeInViewport();
     await expectTarget(dialog.getByRole('textbox', { name: /^Id/ }));
@@ -1539,8 +1540,8 @@ test.describe('at 390 px', () => {
     await addZone(page);
     // The table of the rows is a list of stacked rows with its acts as targets.
     await expectStacked(page.getByRole('table', { name: 'Trust zones' }));
-    await expectTarget(page.getByRole('button', { name: 'Edit row 1' }));
-    await expectTarget(page.getByRole('button', { name: 'Remove row 1' }));
+    await expectTarget(page.getByRole('button', { name: 'Edit row 1 of Trust zones' }));
+    await expectTarget(page.getByRole('button', { name: 'Remove row 1 of Trust zones' }));
     await goOn(page, 'Components');
     await goOn(page, 'Data flows');
     await goOn(page, 'Threats (STRIDE)');
@@ -2561,7 +2562,12 @@ test.describe('at 390 px', () => {
     await loginToConfiguration(page);
     await expectNoSideways(page);
     await expectInsideScreen(page.getByTestId('configuration-sheet'));
-    for (const key of ['repositories', 'rights', 'categories']) {
+    // Each list with the words of its add act, which name what it adds.
+    for (const [key, add] of [
+      ['repositories', 'Add repository'],
+      ['rights', 'Add access entry'],
+      ['categories', 'Add category'],
+    ]) {
       const table = tableOf(page, key);
       await table.scrollIntoViewIfNeeded();
       await expectInsideScreen(table);
@@ -2574,7 +2580,7 @@ test.describe('at 390 px', () => {
         await expectTarget(button);
         await expectInsideScreen(button);
       }
-      await expectTarget(table.getByRole('button', { name: 'Add row' }));
+      await expectTarget(table.getByRole('button', { name: add }));
     }
     // The heading of a folded section is a target of the phone size and stays inside the screen, folded and open.
     for (const section of FOLDED_SECTIONS) {
@@ -2610,10 +2616,10 @@ test.describe('at 390 px', () => {
     await loginToConfiguration(page);
     await addRepository(page, 'audit-evidence');
     await tableOf(page, 'repositories')
-      .getByRole('button', { name: 'Edit row 14', exact: true })
+      .getByRole('button', { name: 'Edit row 14 of Repositories', exact: true })
       .scrollIntoViewIfNeeded();
     await tableOf(page, 'repositories')
-      .getByRole('button', { name: 'Edit row 14', exact: true })
+      .getByRole('button', { name: 'Edit row 14 of Repositories', exact: true })
       .click();
     const row = page.locator('dialog[open]');
     await expectDialogFits(row);
@@ -2624,9 +2630,11 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'configuration: a repository (phone)');
     await row.getByRole('button', { name: 'Cancel' }).last().click();
     await tableOf(page, 'rights')
-      .getByRole('button', { name: 'Edit row 2', exact: true })
+      .getByRole('button', { name: 'Edit row 2 of Access', exact: true })
       .scrollIntoViewIfNeeded();
-    await tableOf(page, 'rights').getByRole('button', { name: 'Edit row 2', exact: true }).click();
+    await tableOf(page, 'rights')
+      .getByRole('button', { name: 'Edit row 2 of Access', exact: true })
+      .click();
     const outer = page.getByRole('dialog', { name: 'Access: row 2' });
     await expectInsideScreen(outer);
     await expectNoSeriousViolations(page, 'configuration: a right (phone)');
@@ -2638,8 +2646,8 @@ test.describe('at 390 px', () => {
     for (const button of await rowActs.all()) {
       await expectTarget(button);
     }
-    await expectTarget(actions.getByRole('button', { name: 'Add row' }));
-    await actions.getByRole('button', { name: 'Add row' }).click();
+    await expectTarget(actions.getByRole('button', { name: 'Add right' }));
+    await actions.getByRole('button', { name: 'Add right' }).click();
     const inner = page.getByRole('dialog', { name: 'Rights: new row' });
     await expectDialogFits(inner);
     await expectTarget(inner.getByRole('combobox'));
@@ -2892,43 +2900,73 @@ test.describe('the bottom bar at 320 px', () => {
 });
 
 /**
- * A table of five columns in the rendering of AsciiDoc at 320 px, the narrowest phone (`RenderedHtml.svelte`): the page
- * has a container of 288 px there, and the table stands inside it. It has no scrolling box of its own, so a floor of the
- * cells that the five of them cannot share would push it past the record's edge and scroll the page sideways. The
- * report of the incident `card-data` has such a table (its notices).
+ * The tables in the rendering of AsciiDoc on a phone (`RenderedHtml.svelte`), at 390 px and at 320 px, the narrowest
+ * phone, where the record is 262 px wide. A table has no scrolling box of its own, so cells that cannot share the
+ * record would push it past the record's edge and scroll the page sideways; and a cell that holds one short word keeps
+ * it on one line (`data-word`), at the size of the table's type. The report of the incident `card-data` has a table of
+ * five columns (its notices, with the header "Reference") and one of four (its deadlines, with the word `MISSED` in
+ * bold capitals).
  */
-test.describe('a table of five columns in the report preview at 320 px', () => {
-  test.use({ viewport: { width: 320, height: 640 } });
+for (const width of [320, 390]) {
+  test.describe(`the tables of the report preview at ${width} px`, () => {
+    test.use({ viewport: { width, height: 844 } });
 
-  test('stands inside its container, keeps the page from scrolling sideways, and gives every cell room for a word', async ({
-    page,
-    request,
-  }) => {
-    await useScenario(request, 'workshop');
-    await loginToIncident(page, CARD_DATA);
-    await page.getByTestId('report-toggle').click();
-    await expect(page.getByTestId('report-section')).toHaveCount(8);
-    const table = page.getByTestId('report-preview').locator('table:has(tr > :nth-child(5))');
-    await table.first().scrollIntoViewIfNeeded();
-    const drawn = await table.first().evaluate((element) => {
-      const frame = element.parentElement.getBoundingClientRect();
-      const box = element.getBoundingClientRect();
-      const cells = [...element.querySelectorAll('th, td')];
-      return {
-        columns: element.querySelector('tr').children.length,
-        overhang: Math.max(box.right - frame.right, frame.left - box.left, 0),
-        narrowest: Math.min(...cells.map((cell) => cell.getBoundingClientRect().width)),
-        character: parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
-        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      };
+    test('stand inside their container, keep the page from scrolling sideways, and break no short word inside', async ({
+      page,
+      request,
+    }) => {
+      await useScenario(request, 'workshop');
+      await loginToIncident(page, CARD_DATA);
+      await page.getByTestId('report-toggle').click();
+      await expect(page.getByTestId('report-section')).toHaveCount(8);
+      const table = page.getByTestId('report-preview').locator('table:has(tr > :nth-child(5))');
+      await table.first().scrollIntoViewIfNeeded();
+      const drawn = await table.first().evaluate((element) => {
+        const frame = element.parentElement.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const cells = [...element.querySelectorAll('th, td')];
+        return {
+          columns: element.querySelector('tr').children.length,
+          overhang: Math.max(box.right - frame.right, frame.left - box.left, 0),
+          narrowest: Math.min(...cells.map((cell) => cell.getBoundingClientRect().width)),
+          character: parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect(drawn.columns).toBe(5);
+      expect(drawn.overhang).toBeLessThanOrEqual(0.5);
+      expect(drawn.sideways).toBeLessThanOrEqual(0);
+      // The type is a step of the scale: the type of a table (14 px), and in a record narrower than 20 rem the
+      // smallest step for running text (12 px).
+      expect(drawn.character).toBe(width < 360 ? 12 : 14);
+      // The short words fit, so no table of the preview had to give them up.
+      await expect(page.getByTestId('report-preview').locator('[data-tight]')).toHaveCount(0);
+      // A cell is never narrower than three characters of its own size, so a word is not broken letter by letter.
+      expect(drawn.narrowest).toBeGreaterThanOrEqual(drawn.character * 1.5);
+
+      // A cell that holds one word of at most nine letters shows it on one line, in every table of the preview: the
+      // header "Reference", the bold "MISSED", "Recipient", "Channel", "Status". (A word among others in its cell may
+      // be hyphenated where the language allows, which is no break inside the word.)
+      const words = await page.getByTestId('report-preview').evaluate((preview) => {
+        const whole = [];
+        const broken = [];
+        for (const cell of preview.querySelectorAll('th, td')) {
+          const word = cell.textContent.trim();
+          if (!/^\p{L}{1,9}$/u.test(word)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+          (lines.size > 1 ? broken : whole).push(word);
+        }
+        return { whole, broken };
+      });
+      expect(words.broken).toEqual([]);
+      expect(words.whole).toEqual(
+        expect.arrayContaining(['Reference', 'MISSED', 'Recipient', 'Channel', 'Status']),
+      );
     });
-    expect(drawn.columns).toBe(5);
-    expect(drawn.overhang).toBeLessThanOrEqual(0.5);
-    expect(drawn.sideways).toBeLessThanOrEqual(0);
-    // A cell is never narrower than three characters of its own size, so a word is not broken letter by letter.
-    expect(drawn.narrowest).toBeGreaterThanOrEqual(drawn.character * 1.5);
   });
-});
+}
 
 /**
  * The phone trigger is a narrow window or a coarse pointer (tokens.css): a tablet held at 1024 px keeps the rail, yet
@@ -2975,50 +3013,8 @@ test.describe('the focus ring of a column head at 390 px', () => {
 });
 
 /**
- * Fails when the focus ring of the first column head's title is cut by an ancestor that clips its overflow. The ring is
- * the box shadow of `--focus-ring` with the outline offset of `base.css`: the title's box grown by both on every side.
+ * Fails when the focus ring of the first column head's title is cut by an ancestor that clips its overflow.
  */
 async function expectColumnHeadRingWhole(page) {
-  const link = page.locator('.column-head__title a').first();
-  await expect(link).toBeVisible();
-  // Reached by the keyboard, so the ring of `:focus-visible` is drawn.
-  await link.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(link).toBeFocused();
-  const cut = await link.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const grow =
-      (parseFloat(style.outlineOffset) || 0) +
-      Math.max(
-        parseFloat(style.outlineWidth) || 0,
-        ...[...style.boxShadow.matchAll(/(-?[\d.]+)px/g)].map((match) =>
-          Math.abs(Number(match[1])),
-        ),
-      );
-    const box = element.getBoundingClientRect();
-    const ring = {
-      top: box.top - grow,
-      bottom: box.bottom + grow,
-      left: box.left - grow,
-      right: box.right + grow,
-    };
-    const cuts = [];
-    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-      const parentStyle = getComputedStyle(parent);
-      if (parentStyle.overflowX === 'visible' && parentStyle.overflowY === 'visible') continue;
-      const clip = parent.getBoundingClientRect();
-      if (
-        ring.top < clip.top - 0.5 ||
-        ring.bottom > clip.bottom + 0.5 ||
-        ring.left < clip.left - 0.5 ||
-        ring.right > clip.right + 0.5
-      ) {
-        cuts.push(`${parent.tagName.toLowerCase()}.${[...parent.classList].join('.')}`);
-      }
-    }
-    return { grow, cuts };
-  });
-  expect(cut.grow).toBeGreaterThan(0);
-  expect(cut.cuts).toEqual([]);
+  await expectRingWhole(page, page.locator('.column-head__title a').first());
 }

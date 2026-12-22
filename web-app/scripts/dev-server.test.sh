@@ -231,8 +231,8 @@ assert_contains "$RUN_OUTPUT" "PID $PLAIN_PID is not the web-app dev server of t
 assert_alive "$PLAIN_PID"
 assert_file "$PID_FILE"
 
-# A live process that this user may not signal. The test cannot create one (no second user, no privilege), so it takes the
-# process of another user that the test can count on: PID 1, which is root's (observed on macOS, where it is launchd).
+# A live process that this user may not signal. The test cannot create one (no second user, no privilege), so it takes
+# PID 1 and asks with kill -0 whether this user may signal it; nothing is assumed about whose process it is.
 # Where this user may signal PID 1 (as root, for one), kill -0 on it succeeds: the test has no process of another user to
 # run against, and a signalable process of its own would not exercise the case, so the case is skipped and the test
 # says so on standard error.

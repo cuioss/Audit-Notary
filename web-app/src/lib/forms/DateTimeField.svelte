@@ -12,8 +12,9 @@
 
   /**
    * A date and a time, or a date alone (AUN-WEB-4, Values). A `date-time` is stored as an RFC 3339 instant in UTC to
-   * the second (`2026-11-24T09:30:00Z`), and shown and entered in the time zone of the browser, which the hint names;
-   * a value the person did not touch is stored back unchanged, whatever its offset, and an entry that still names the
+   * the second (`2026-11-24T09:30:00Z`), and shown and entered in the time zone of the browser. The form names that zone
+   * once, in a line above its first field, and the field refers to the line (`zoneNote`); a field that stands in no such
+   * form names the zone in its own hint. A value the person did not touch is stored back unchanged, whatever its offset, and an entry that still names the
    * held value's wall time keeps its instant, also in the hour the clocks show twice. A local time the zone's clocks skip
    * when they are put forward is refused: the value stays as it was and the field says why, unless the form has an
    * error of its own for the field. A `date` is stored as `YYYY-MM-DD` and is not converted. A held value that is no
@@ -32,13 +33,29 @@
     mark?: string;
     /** The lines of help. */
     hint?: string | string[];
+    /**
+     * The id of the line with which the form names the time zone once for all its date-and-time fields. With it the field
+     * describes itself by that line (`aria-describedby`) and does not repeat the sentence; without it the field says the
+     * sentence in its own hint. A `date` is not converted and refers to nothing.
+     */
+    zoneNote?: string;
     /** Called with the new value, or `undefined` when the field was emptied. */
     onchange: (next: string | undefined) => void;
     /** A test id. */
     testId?: string;
   }
 
-  let { label, format, value, error = null, mark, hint, onchange, testId }: Props = $props();
+  let {
+    label,
+    format,
+    value,
+    error = null,
+    mark,
+    hint,
+    zoneNote,
+    onchange,
+    testId,
+  }: Props = $props();
 
   let held = $derived(typeof value === 'string' ? value : '');
   let shown = $derived(
@@ -69,7 +86,7 @@
   });
   let hints = $derived.by(() => {
     const own = (Array.isArray(hint) ? hint : [hint]).filter((line): line is string => !!line);
-    return format === 'date' ? own : [...own, $t('form.date.zone', { zone })];
+    return format === 'date' || zoneNote ? own : [...own, $t('form.date.zone', { zone })];
   });
   let fieldError = $derived(
     error ?? (skipped && format === 'date-time' ? $t('form.date.nonexistent', { zone }) : null),
@@ -110,6 +127,7 @@
   error={fieldError}
   {mark}
   hint={hints}
+  describedby={format === 'date-time' ? zoneNote : undefined}
   oninput={handle}
   {testId}
 >

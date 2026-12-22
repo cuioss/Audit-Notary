@@ -358,7 +358,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     const table = page.getByTestId('table--actions');
     await expect(table.getByRole('row')).toHaveCount(3);
     // Add a row with a text, a person, a date and a flag.
-    await table.getByRole('button', { name: 'Add row' }).click();
+    await table.getByRole('button', { name: 'Add action' }).click();
     const editor = page.getByRole('dialog');
     await expect(editor).toContainText('Actions: new row');
     await editor.getByRole('textbox', { name: 'What' }).fill('Archive the interview notes');
@@ -378,16 +378,16 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await expect(table.getByRole('row')).toHaveCount(4);
     await expect(table).toContainText('Archive the interview notes');
     // Edit the first row.
-    await table.getByRole('button', { name: 'Edit row 1' }).click();
+    await table.getByRole('button', { name: 'Edit row 1 of Actions' }).click();
     await page.getByRole('dialog').getByRole('textbox', { name: 'What' }).fill('Check with legal');
     await page.getByRole('dialog').getByRole('button', { name: 'Apply changes' }).click();
     await expect(table.getByRole('row').nth(1)).toContainText('Check with legal');
     // Move the new row to the top.
-    await table.getByRole('button', { name: 'Move up, row 3' }).click();
-    await table.getByRole('button', { name: 'Move up, row 2' }).click();
+    await table.getByRole('button', { name: 'Move up, row 3 of Actions' }).click();
+    await table.getByRole('button', { name: 'Move up, row 2 of Actions' }).click();
     await expect(table.getByRole('row').nth(1)).toContainText('Archive the interview notes');
     // Remove a row after the question.
-    await table.getByRole('button', { name: 'Remove row 2' }).click();
+    await table.getByRole('button', { name: 'Remove row 2 of Actions' }).click();
     await expect(page.getByRole('dialog')).toContainText('Remove row 2 of Actions?');
     await page.getByRole('dialog').getByRole('button', { name: 'Remove row' }).click();
     await expect(table.getByRole('row')).toHaveCount(3);
@@ -405,7 +405,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await useScenario(request, 'workshop');
     await login(page, noteAddress(NOTES.N2));
     const table = page.getByTestId('table--actions');
-    await table.getByRole('button', { name: 'Edit row 1' }).click();
+    await table.getByRole('button', { name: 'Edit row 1 of Actions' }).click();
     await page.getByRole('dialog').getByRole('textbox', { name: 'What' }).fill('Never applied');
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
     // A changed row asks before the change is given up.
@@ -434,7 +434,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
       'Zur Prüfung einreichen',
     );
     const table = page.getByTestId('table--actions');
-    await table.getByRole('button', { name: 'Zeile hinzufügen' }).click();
+    await table.getByRole('button', { name: 'Maßnahme hinzufügen' }).click();
     await expect(page.getByRole('dialog')).toContainText('Maßnahmen: neue Zeile');
     await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
     await expect(table.getByRole('columnheader', { name: 'Fällig am' })).toBeVisible();

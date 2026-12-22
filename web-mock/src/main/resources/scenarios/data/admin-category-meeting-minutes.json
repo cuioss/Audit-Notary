@@ -64,13 +64,13 @@
       "path": "messages_en.properties",
       "type": "messages",
       "language": "en",
-      "content": "category.meeting-minutes.minutes.field.attendees=Attendees\ncategory.meeting-minutes.minutes.field.held=Held on\ncategory.meeting-minutes.minutes.field.summary=Summary\ncategory.meeting-minutes.minutes.field.title=Title\ncategory.meeting-minutes.minutes.name=Minutes\ncategory.meeting-minutes.name=Meeting minutes\ncategory.meeting-minutes.transition.meeting-minutes.submit=Submit for review\n"
+      "content": "category.meeting-minutes.minutes.field.attendees=Attendees\ncategory.meeting-minutes.minutes.field.attendees.add=Add attendee\ncategory.meeting-minutes.minutes.field.held=Held on\ncategory.meeting-minutes.minutes.field.summary=Summary\ncategory.meeting-minutes.minutes.field.title=Title\ncategory.meeting-minutes.minutes.name=Minutes\ncategory.meeting-minutes.name=Meeting minutes\ncategory.meeting-minutes.transition.meeting-minutes.submit=Submit for review\n"
     },
     {
       "path": "messages_de.properties",
       "type": "messages",
       "language": "de",
-      "content": "category.meeting-minutes.minutes.field.attendees=Teilnehmende\ncategory.meeting-minutes.minutes.field.held=Gehalten am\ncategory.meeting-minutes.minutes.field.summary=Zusammenfassung\ncategory.meeting-minutes.minutes.field.title=Titel\ncategory.meeting-minutes.minutes.name=Protokoll\ncategory.meeting-minutes.name=Besprechungsprotokolle\ncategory.meeting-minutes.transition.meeting-minutes.submit=Zur Prüfung einreichen\n"
+      "content": "category.meeting-minutes.minutes.field.attendees=Teilnehmende\ncategory.meeting-minutes.minutes.field.attendees.add=Teilnehmende Person hinzufügen\ncategory.meeting-minutes.minutes.field.held=Gehalten am\ncategory.meeting-minutes.minutes.field.summary=Zusammenfassung\ncategory.meeting-minutes.minutes.field.title=Titel\ncategory.meeting-minutes.minutes.name=Protokoll\ncategory.meeting-minutes.name=Besprechungsprotokolle\ncategory.meeting-minutes.transition.meeting-minutes.submit=Zur Prüfung einreichen\n"
     }
   ]
 }

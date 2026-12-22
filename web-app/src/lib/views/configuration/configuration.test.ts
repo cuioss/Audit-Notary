@@ -99,11 +99,15 @@ async function dialogNamed(name: string): Promise<HTMLElement> {
   return dialog;
 }
 
-/** @returns the act that adds a row to a table of the form, looked for in the table's place for it */
-function addRowAct(table: HTMLElement): HTMLElement {
+/**
+ * @param table the table
+ * @param name the words of its act of adding, which name what the table holds
+ * @returns the act that adds a row to a table of the form, looked for in the table's place for it
+ */
+function addRowAct(table: HTMLElement, name: string): HTMLElement {
   const place = table.querySelector<HTMLElement>('.table__add');
   if (!place) throw new Error('The table draws no act of adding.');
-  return within(place).getByRole('button', { name: 'Add row' });
+  return within(place).getByRole('button', { name });
 }
 
 /**
@@ -160,7 +164,9 @@ const FOLDED_SECTIONS: Array<[string, string]> = [
  */
 function foldOf(title: string): HTMLElement {
   const toggle = [
-    ...screen.getByTestId('configuration-form').querySelectorAll<HTMLElement>('.disclosure__toggle'),
+    ...screen
+      .getByTestId('configuration-form')
+      .querySelectorAll<HTMLElement>('.disclosure__toggle'),
   ].find((candidate) => candidate.textContent?.trim() === title);
   if (!toggle) throw new Error(`The form folds no section titled ${title}.`);
   return toggle;
@@ -346,7 +352,7 @@ describe('reading the configuration', () => {
 
   it('edits the actions of a right as a table of one column inside the row, and adds a right that can be completed', async () => {
     const kit = await open();
-    await fireEvent.click(addRowAct(screen.getByTestId('table--rights')));
+    await fireEvent.click(addRowAct(screen.getByTestId('table--rights'), 'Add access entry'));
     const dialog = await dialogNamed('Access: new row');
     await fireEvent.input(rowField(dialog, '/group', /^Group/), {
       target: { value: 'auditors' },
@@ -355,7 +361,7 @@ describe('reading the configuration', () => {
       target: { value: 'samm-assessments' },
     });
     const actions = within(dialog).getByTestId('table--actions');
-    await fireEvent.click(addRowAct(actions));
+    await fireEvent.click(addRowAct(actions, 'Add right'));
     const inner = await dialogNamed('Rights: new row');
     // The row of a list of one column is its one field, at the row itself.
     const rights = rowField(inner, '', /^Rights/);
@@ -390,7 +396,7 @@ describe('reading the configuration', () => {
     const first = screen
       .getByTestId('table--categories')
       .querySelector<HTMLElement>('tr[data-row="0"]') as HTMLElement;
-    await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1 of Categories' }));
     const dialog = await dialogNamed('Categories: row 1');
     const ids = [
       ...within(dialog)
@@ -730,7 +736,7 @@ describe('saving', () => {
     await fireEvent.click(entries[0]);
     expect(
       within(screen.getByTestId('table--repositories')).getByRole('button', {
-        name: 'Edit row 4',
+        name: 'Edit row 4 of Repositories',
       }),
     ).toHaveFocus();
     // A violation of a field leads to the field.
@@ -1045,7 +1051,9 @@ describe('the first configuration of an installation that has none', () => {
     const stepUp = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
     const kit = await open('new-installation');
     await fireEvent.click(
-      within(screen.getByTestId('table--repositories')).getByRole('button', { name: 'Add row' }),
+      within(screen.getByTestId('table--repositories')).getByRole('button', {
+        name: 'Add repository',
+      }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Repositories: new row' });
     await fireEvent.input(within(dialog).getByLabelText(/^Alias/), {
@@ -1112,7 +1120,9 @@ describe('the first configuration of an installation that has none', () => {
     const stepUp = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
     await open('new-installation#first-configuration-invalid');
     await fireEvent.click(
-      within(screen.getByTestId('table--repositories')).getByRole('button', { name: 'Add row' }),
+      within(screen.getByTestId('table--repositories')).getByRole('button', {
+        name: 'Add repository',
+      }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Repositories: new row' });
     await fireEvent.input(within(dialog).getByLabelText(/^Alias/), { target: { value: 'a' } });

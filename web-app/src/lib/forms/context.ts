@@ -22,6 +22,11 @@ export interface FormContext {
   readonly messages?: Record<string, string>;
   /** Whether the form shows its value and offers no control. */
   readonly readonly: boolean;
+  /**
+   * The id of the line with which the form names the time zone of its date-and-time fields, once and above its first
+   * field; absent where the form holds no such field. A date-and-time field refers to it and does not repeat the sentence.
+   */
+  readonly zoneNote?: string;
   /** The level of the heading of a first-level section. */
   readonly headingLevel: number;
   /** Whether the form is one part that a heading above it already names: that part's own title is not drawn. */

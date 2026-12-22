@@ -327,8 +327,8 @@ AUN-WEB-10)
   keys.
 - A text in another language than the interface carries its `lang`. The report preview of an incident is written in the
   report's language, whatever the interface: the preview names that language, every section carries it as its `lang`, and
-  the interface's note inside a section (a section that cannot be rendered) carries the interface's `lang` (`noteLang` of
-  `AsciiDocView`).
+  the interface's note that sections are not formatted stands once above the sections, outside their `lang` (`quiet` and
+  `onoutcome` of `AsciiDocView`).
 
 ## 5. Accessibility checklist
 

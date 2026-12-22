@@ -1,12 +1,14 @@
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { rulesOf, styleOf } from '../test/styles';
+import { declarationsOf, rulesOf, styleOf } from '../test/styles';
 import RenderedHtml from './RenderedHtml.svelte';
 import {
   headingLevel,
   safeHref,
   sanitizeHtml,
   shiftHeading,
+  SHORT_WORD_CHARACTERS,
+  holdsShortWord,
   type SafeElement,
   type SafeNode,
 } from './sanitize';
@@ -65,6 +67,77 @@ describe('the heading offset of a preview (UA-099)', () => {
     const nodes = sanitizeHtml('<h2>Decision</h2>');
     const { container } = render(RenderedHtml, { nodes });
     expect(container.querySelector('h2')).toHaveTextContent('Decision');
+  });
+});
+
+describe('a cell of a rendered table keeps a short word whole (the report preview on a phone)', () => {
+  const FILE = 'forms/RenderedHtml.svelte';
+
+  /** @returns the cells of the first row of some HTML as the sanitiser leaves them */
+  function cellsOf(html: string): SafeElement[] {
+    const found: SafeElement[] = [];
+    const visit = (node: SafeNode): void => {
+      if (node.type !== 'element') return;
+      if (node.tag === 'th' || node.tag === 'td') found.push(node);
+      else node.children.forEach(visit);
+    };
+    sanitizeHtml(html).forEach(visit);
+    return found;
+  }
+
+  it('knows a cell that holds one word of at most nine characters, whatever marks it up', () => {
+    const cells = cellsOf(
+      '<table><tbody><tr><td>Reference</td><td><strong>MISSED</strong></td><td> Sent </td><td>Recipients</td><td>not sent</td><td></td><td>NIS2 <em>early</em></td></tr></tbody></table>',
+    );
+    expect(cells.map(holdsShortWord)).toEqual([true, true, true, false, false, false, false]);
+    expect(SHORT_WORD_CHARACTERS).toBe(9);
+  });
+
+  it('counts the characters of a word as a person reads them, not as UTF-16 units', () => {
+    const [nine, ten] = cellsOf(
+      '<table><tbody><tr><td>𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ</td><td>𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍</td></tr></tbody></table>',
+    );
+    expect(holdsShortWord(nine)).toBe(true);
+    expect(holdsShortWord(ten)).toBe(false);
+  });
+
+  it('marks such a cell in the page and no other, and adds no style of its own', () => {
+    const nodes = sanitizeHtml(
+      '<table><thead><tr><th>Notice</th><th>Reference</th></tr></thead><tbody><tr><td>NIS2 early warning</td><td><strong>MISSED</strong></td></tr></tbody></table>',
+    );
+    const { container } = render(RenderedHtml, { nodes });
+    const marked = [...container.querySelectorAll('[data-word]')].map((cell) => cell.textContent);
+    expect(marked).toEqual(['Notice', 'Reference', 'MISSED']);
+    expect(container.querySelectorAll('th, td')).toHaveLength(4);
+    expect(container.querySelector('[style]')).toBeNull();
+  });
+
+  it('does not break a marked cell, and breaks it like every word where the table does not fit', () => {
+    expect(declarationsOf(FILE, '.asciidoc__rendered :global([data-word])')).toEqual({
+      'white-space': 'nowrap',
+    });
+    expect(declarationsOf(FILE, '.asciidoc__rendered :global([data-tight] [data-word])')).toEqual({
+      'white-space': 'normal',
+    });
+    // The rule that gives the words up stands after the rule that keeps them: the same weight would not decide.
+    const selectors = rulesOf(styleOf(FILE)).map((rule) => rule.selector);
+    expect(
+      selectors.indexOf('.asciidoc__rendered :global([data-tight] [data-word])'),
+    ).toBeGreaterThan(selectors.indexOf('.asciidoc__rendered :global([data-word])'));
+  });
+
+  it('sets the cells of a narrow record in the smallest step for running text, never below it', () => {
+    const narrow = rulesOf(styleOf(FILE)).filter((rule) => rule.within !== null);
+    expect(narrow).toHaveLength(1);
+    expect(narrow[0].within).toContain('sheet');
+    expect(narrow[0].within).toContain('20rem');
+    expect(narrow[0].declarations['font-size']).toBe('var(--text-xs)');
+    expect(narrow[0].declarations['line-height']).toBe('var(--line-height-xs)');
+    // Every size of the rendering is a step of the scale: no size is computed from a width.
+    for (const rule of rulesOf(styleOf(FILE))) {
+      const size = rule.declarations['font-size'];
+      if (size !== undefined) expect(size).toMatch(/^var\(--text-[a-z0-9]+\)$/);
+    }
   });
 });
 

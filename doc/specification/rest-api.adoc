@@ -9359,9 +9359,9 @@ whether the rule that a mechanism is never a label covers a field label and the 
 a cell should break after the slashes (169); and the implementation gap of the application's shell requests (171).
 
 The add act of a table carries a label per table that names the thing it adds, for example
-*Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
-This is the design and is not built: the add act of every table of a generated form reads *Add row*
-(*Zeile hinzufügen*), because `web-app/src/lib/forms/TableField.svelte` hands `DataTable.svelte` no label.
+*Add repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
+The label is the text of the table's field key with the suffix `.add` in the messages of the category;
+`web-app/src/lib/forms/TableField.svelte` hands it to `DataTable.svelte`, with a name for each row from the same title.
 
 [#_decided_tailoring]
 *Decided provisionally* with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring],

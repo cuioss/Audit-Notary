@@ -479,14 +479,14 @@ test.describe('the steps (UC-TM-1)', () => {
     await expectNoSeriousViolations(page, 'threat models: a step with a table');
 
     // A row is changed in the same dialog; cancelling changes nothing.
-    await page.getByRole('button', { name: 'Edit row 1' }).click();
+    await page.getByRole('button', { name: 'Edit row 1 of Trust zones' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Not kept');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     // A changed row asks before the change is given up.
     await page.getByTestId('dialog-discard-confirm').click();
     await expect(table.getByRole('row', { name: /internal/ })).toContainText('Internal');
-    await page.getByRole('button', { name: 'Edit row 1' }).click();
+    await page.getByRole('button', { name: 'Edit row 1 of Trust zones' }).click();
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Internal network');
     await dialog.getByRole('button', { name: 'Apply changes' }).click();
     await expect(table.getByRole('row', { name: /internal/ })).toContainText('Internal network');
@@ -498,7 +498,7 @@ test.describe('the steps (UC-TM-1)', () => {
       { id: DRAFT.zone.id, name: 'Internal network', risk: { trustRating: DRAFT.zone.rating } },
     ]);
     await page.getByTestId('step-back').click();
-    await page.getByRole('button', { name: 'Remove row 1' }).click();
+    await page.getByRole('button', { name: 'Remove row 1 of Trust zones' }).click();
     await expect(page.getByRole('dialog')).toContainText('Remove row 1 of Trust zones?');
     await page.getByRole('button', { name: 'Remove row', exact: true }).click();
     await expect(page.getByRole('table', { name: 'Trust zones' })).toHaveCount(0);
@@ -573,7 +573,7 @@ test.describe('the steps (UC-TM-1)', () => {
     await goOn(page, 'Components');
     await addComponent(page);
     await goOn(page, 'Data flows');
-    await addRow(page);
+    await addRow(page, 'Add data flow');
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^Id/ }).fill('report');
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Report to the mailer');
@@ -1377,7 +1377,7 @@ test.describe('the wizard is written in German', () => {
     );
     await expect(state(page)).toContainText('für Sie gespeichert');
     await expect(page.getByTestId('step-back')).toHaveText('Zurück');
-    await expect(page.getByRole('button', { name: 'Zeile hinzufügen' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Vertrauenszone hinzufügen' })).toBeVisible();
     await expectNoSeriousViolations(page, 'threat models: a step in German');
 
     await page.getByTestId('step-next').click();

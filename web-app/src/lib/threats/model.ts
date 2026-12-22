@@ -42,6 +42,15 @@ export const MAX_NAME = 200;
 export const MAX_DESCRIPTION = 2000;
 
 /** The part of the document that holds the file of the model, and the part of its data. */
+/**
+ * The lists of the model that the sheet draws with editors of their own and takes out of the generated form, each with
+ * the catalogue key of its add act.
+ */
+export const OWN_EDITOR_LISTS = {
+  threats: 'threats.add.act',
+  mitigations: 'threats.mitigation.add.act',
+} as const;
+
 export const MODEL_PART = 'model';
 export const DATA_PART = 'data';
 
@@ -52,7 +61,8 @@ export const EVALUATION_ADDRESS = '/threat-models';
  * The JSON Pointers, into the schema of the file of the model ({@link modelSchemaOf}), of the fields whose values are
  * an `enum`: the status of a threat, its STRIDE categories and the status of a countermeasure.
  */
-export const THREAT_STATUS_POINTER = '/properties/threats/items/properties/attributes/properties/status';
+export const THREAT_STATUS_POINTER =
+  '/properties/threats/items/properties/attributes/properties/status';
 export const THREAT_CATEGORY_POINTER = '/properties/threats/items/properties/categories/items';
 export const MITIGATION_STATUS_POINTER =
   '/properties/mitigations/items/properties/attributes/properties/status';

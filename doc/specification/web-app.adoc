@@ -409,6 +409,11 @@ texts of document categories]) merge into the catalogue under `category.<categor
 
 |`category.<category>.<kind>.field.a.b.option.<value>`
 |The text of an `enum` value; without the key the form shows the value
+
+|`category.<category>.<kind>.field.a.b.add`
+|The words of the act that adds a row to the table of a list of objects, which name the thing it adds (*Add
+repository*); without the key the form shows the pattern with the label of the table (`form.table.add-titled`, *Add
+row: Recipients*)
 |===
 
 A property without a label key shows its property name, so that a missing text is visible. The fixed texts of the
