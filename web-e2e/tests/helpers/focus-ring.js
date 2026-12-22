@@ -5,7 +5,8 @@ import { expect } from '@playwright/test';
  * shadow of `--focus-ring`, which spreads from the control's border box; under forced colours it is the outline of
  * `base.css`, which stands at its offset. So the ring reaches as far as the widest spread of the shadow or the outline
  * at its offset, whichever is more: the control's box grown by that on every side. The control is reached by the
- * keyboard, so the ring of `:focus-visible` is drawn.
+ * keyboard, so the ring of `:focus-visible` is drawn. A page that is still reading may move the focus itself (to the
+ * heading of what arrived), so the keys are pressed again until the control keeps the focus.
  *
  * @param {import('@playwright/test').Page} page the page
  * @param {import('@playwright/test').Locator} control the control whose ring is measured
@@ -13,10 +14,12 @@ import { expect } from '@playwright/test';
  */
 export async function expectRingWhole(page, control) {
   await expect(control).toBeVisible();
-  await control.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(control).toBeFocused();
+  await expect(async () => {
+    await control.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   const cut = await control.evaluate((element) => {
     const style = getComputedStyle(element);
     const grow = Math.max(
