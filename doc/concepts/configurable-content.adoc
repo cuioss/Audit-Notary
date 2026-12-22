@@ -489,7 +489,7 @@ upstream model files, which name a business function by a GUID: the `id` of Gove
 `102ad02df5dc4a8eb3837ef4ca2c1af4`
 (https://github.com/owaspsamm/core/blob/v2.1.0/model/business_functions/Governance.yml[SAMM core v2.1.0, Governance]).
 The readable names are those of the model version: for `v2.2.0` the ones of the mock's model file, for `v2.1.0` the ones
-of the OWASP SAMM core model at that tag (https://github.com/owaspsamm/core/tree/v2.1.0/model[SAMM core v2.1.0, model],
+of the OWASP SAMM core model at that Git tag (https://github.com/owaspsamm/core/tree/v2.1.0/model[SAMM core v2.1.0, model],
 files `business_functions/` and `security_practices/`), since the mock holds no model file of `v2.1.0`; the example
 gives its functions and practices the same short ids. A practice or a function left out carries `off: true`, as Threat
 Assessment does in `v2.2.0`; a part in use carries no marker. How SAMM computes then is stated in

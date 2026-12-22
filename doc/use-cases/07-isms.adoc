@@ -97,11 +97,11 @@ Built: `RisksView` with `RiskListColumn` at `/isms/risks`, `/isms/risks/new`, th
 
 Status:: `DRAFT`
 Actor:: an information security officer or an auditor with `read` on `isms-register`, in the web app.
-Goal:: show the register exactly as it was released at an audit date or a tag.
+Goal:: show the register exactly as it was released at an audit date or in a version.
 Trigger:: an audit, a management review.
 Preconditions:: released register entries.
 Flow::
-. *The date or tag*: the user picks a tag or a date; a date selects the last commit on `main` at or before the end of
+. *The date or version*: the user picks a version or a date; a date selects the last commit on `main` at or before the end of
   that day (UTC).
 . *The register*: the released entries as of then, answered from an index built for that commit, without changing the
   current one.
