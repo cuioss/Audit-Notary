@@ -181,7 +181,7 @@ are written from the role each has in the designer and are settled when the cont
 
 | # | Question | Proposal |
 |---|---|---|
-| B1 | The package's name and scope: `ui-base` here is a working name | a neutral scoped name under the owner's organisation, decided with the repository's name (README, Left open) |
+| B1 | The package's name and scope: `ui-base` here is a working name | a neutral scoped name under the owner's organisation. The repository's name is decided (`cui-workflow`, 05C §2) and is not the base's: the base must be able to leave it |
 | B2 | The interface of each control: decided in one pass before any is built, or control by control as it is ported | control by control, each reviewed in the catalogue with both hosts' token sets; the first ones ported are the ones the viewer needs (05U §2) |
 | B3 | Whether the base ships `structure.css` with the 55 shared values, or names only | ship it as an optional file: a third host then starts with a working scale, and the two hosts need not import it |
 | B4 | Reacting to a change of language: the host re-renders, or the port is a store | the host re-renders (§3); a store in the interface is against UIB-X1 |

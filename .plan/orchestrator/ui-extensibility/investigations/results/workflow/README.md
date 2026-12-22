@@ -50,7 +50,7 @@ number and a letter: `02C §7` is `02-requirements/core.md`, section 7.
  README.md                         this page: the decision, the owner's answers, what is left open
  01-current-state.md          01   the evidence for the engine: what exists today, built, mock, specified or staged
  02-requirements/                  what each module must do
-   core.md                   02C   workflow-core, the new module and repository: WFC-*, B1 to B8
+   core.md                   02C   workflow-core, the new module in the new repository cui-workflow: WFC-*, B1 to B8
    documents.md              02D   git-forms and Audit Notary: WFD-*
    pm.md                     02P   pm-workflow: WFP-*
    ui-base.md                02B   the technical base of the user interface: UIB-*
@@ -119,7 +119,6 @@ Decided on 2026-12-22. The pages cite a decision by its number.
   does, and each has its way out there.
 - **Not decided:**
   - the initial review variant of each document type, which 05A §2 proposes;
-  - the name of the core's repository (05C §2);
   - the name of the reserved instance directory, set together with library PLAN-11 (03D §7; working name `gdr/`);
   - the owner's approval of the new dependency edges, `workflow-core` in git-forms included. Q13 does not cover it
     (05C §4, 05G §4).

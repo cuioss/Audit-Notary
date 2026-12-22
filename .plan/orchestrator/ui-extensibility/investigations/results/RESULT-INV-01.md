@@ -3,6 +3,10 @@
 Read at Audit-Notary `5d94cb17` (`git rev-parse --short HEAD`, 2026-12-21, clean `main`). Every `file:line` below is
 at that commit. INV-00 binds this result.
 
+Question C is decided by the owner (2026-12-22): a shared technical base is extracted, as the module `ui-base` of
+the new repository `cuioss/cui-workflow`, and may move to a repository of its own later. §5, §8 and §9 state it;
+the evidence of §3.C stands. The modelling is in `workflow/` (07, 02B, 03B, 04B, 05U).
+
 ## 1. Question as understood
 
 Three questions, all of them about the web app first and about the server and the mock second:
@@ -253,12 +257,13 @@ no configuration can drive). Option 3 gives the stage tabs without a selector.
 
 ### Question C: shared library
 
-See §9, decision C; the options are stated there because each is an owner decision.
+Three options: *none*, *align* (keep copying, record each copy) and *extract* (a package). The owner chose
+*extract*, in two steps (§9, decision C).
 
 ## 5. Recommendation
 
-**Option 3, built in the order: tidy, contributions and stages, registry. For the shared library: align, do not
-extract (decision C).**
+**Option 3, built in the order: tidy, contributions and stages, registry. For the shared library: extract the
+technical base into a module of `cui-workflow`, and move it to its own repository later (decision C).**
 
 The five questions of the brief, answered:
 
@@ -272,9 +277,12 @@ The five questions of the brief, answered:
 3. **Minimal contract:** the registry ADR-0009 already specifies, plus four named contributions to the generic sheet
    and release view, three of which exist as props today; the generic view draws declared stages and deadlines. No
    presentation selector.
-4. **Shared library:** candidates are only `Icon`, `columnWindow`, `layers`, `theme`, `uniqueId`, 55 neutral tokens, 18
-   SVGs and the font (~650 lines); not the 22 DIFFERENT API pairs, the colours or anything of the Register. First step:
-   record the copies (*align*); extraction is an owner decision with a licence question.
+4. **Shared library:** a technical base, `ui-base`, as a module of the new repository `cui-workflow`. It holds what
+   a control *does* (19 general controls, the overlay, id, portal and icon mechanisms) and a contract of token
+   *names*; every colour, the seal, the serif and the sheet stay Audit Notary's, so the Register is untouched. It is
+   not cut from the ~650 identical lines: each control is written once, in runes, with both apps' needs in its
+   interface, which is also the rewrite pm's 11 legacy controls are due for. First users are the shared workflow
+   viewer and editor; each app keeps its own kit and replaces a control by the base's one at a time.
 5. **Staged plans whose surface changes:** PLAN-08 (amend spec: one shared tag-chip and filter piece instead of five
    copies); PLAN-22 (a later plan if follow-ups join the epic); PLAN-07: none. §7.
 
@@ -336,7 +344,7 @@ baseline overlap, so moving it onto the generic sheet buys nothing.
 | Plan or area | Effect | What changes |
 |---|---|---|
 | PLAN-06 (running) | none | It edits `DocumentListColumn`, `RiskListColumn`, threat views; the follow-ups (§8) start after it lands and take its state |
-| PLAN-07 (staged) | none | Directory views, `PersonPicker`, `Chip`; nothing of §5 touches them. No shared library is recommended, so `Chip` and `Combobox` stay this app's own |
+| PLAN-07 (staged) | none | Directory views, `PersonPicker`, `Chip`; nothing of §5 touches them. `Chip` and `Combobox` are not among the base's 19 controls (02B §1), so they stay this app's own |
 | PLAN-08 (staged) | amend spec | Deliverable 3 adds tag chips and the tag filter to five list columns separately (`DocumentListColumn`, `views/isms/DocumentsColumn`, `RiskListColumn`, `ServiceColumn`, `YearColumn`). Amend: the chips and the filter are one shared piece in `lib/documents` (or `views/documents`) that each list renders, so the five lists do not get five copies |
 | PLAN-21 (running) | none | Documents only, configuration contracts; §5 adds no configuration file and no key |
 | PLAN-22 (staged) | later plan | If the follow-ups join this epic, PLAN-22 (the final sweep) waits for them as for every plan of the epic |
@@ -365,10 +373,16 @@ generic sheet plus ThreatTable and CountermeasureEditor for part `model`. 2. `Th
 owner's review of that concept; it takes the entry shape of §5. Independent of F1–F3, but cheaper after them (fewer
 module views to register).
 
-No follow-up plan for a shared library: the IDENTICAL population is about 650 lines (§3.C), far below what would pay
-for a new repository, a licence decision and a release path. If the owner answers C with *align*, one plan of at most
-five files records the copied files and their source commit in `concepts/web-app.adoc` and answers its _Open
-Questions_ 1 and that of `visual-design.adoc`.
+**The shared base is not a follow-up plan of this epic.** It is built in `cui-workflow`, in the order of
+`workflow/05-rollout/ui.md` §2: the contract and the mechanisms, the controls the workflow viewer needs, the viewer,
+then the remaining controls and the editor. What it leaves for Audit Notary's own plans:
+
+- a token test against the base's contract (Audit Notary defines all 64 names the donor's controls read today);
+- the viewer in the category editor and on the document sheet, then the editor (U8, U9 there);
+- the answer to _Open Questions_ 1 of `concepts/web-app.adoc` and of `visual-design.adoc`: the shared package is
+  `ui-base`, as far as its 19 controls go; the files copied from pm-web-app that are outside it (`columnWindow.ts`,
+  `theme.ts`, `i18n/format.ts`) stay recorded copies with their source and commit, and join the base only when a
+  second user needs them there.
 
 ## 9. Owner decisions needed
 
@@ -380,24 +394,34 @@ changes a stated consequence in `configurable-content.adoc:76-80` and `category-
 **B. A presentation selector in `kinds.yaml`?** Options: *no* (presentation follows the declaration) / *yes* (closed
 vocabulary). **Default: no.** "Yes" reverses decision (h)'s "the module registry replaces the free view binding".
 
-**C. Shared UI library with pm-web-app?** Options: *none* (each app keeps its copies; the two open questions are
-answered "no package") / *align* (keep copying, and record for each copied file its source and commit, as
-`columnWindow.ts` and `tokens.css` already do; a design change reaches the other app by a deliberate copy) / *extract* (a
-package with the 55 shared tokens, `Icon`, the 18 SVGs, the font, `columnWindow`, `layers`, `theme`). **Default:
-align.** Why not *extract*: the identical population is about 650 lines; the 22 DIFFERENT API pairs need a redesign first,
-and B's controls need a migration to runes; the two repositories sit in two organisations (cuioss, plan-marshall) under
-two licences (FSL-1.1-ALv2, proprietary), so the package needs its own licence, owner, registry and release; and it is a
-new dependency of both (`AGENTS.md`: owner's approval). Sharing more than the neutral tokens would also cost the
-Register: its colours, seal, serif and sheet are exactly the tokens that differ, so a shared colour set would undo
-`visual-design.adoc` and the checks of the design skill. No option affects the sweeps or the mock (each app keeps its
-own).
+**C. Shared UI library with pm-web-app?** Options: *none* (each app keeps its copies) / *align* (keep copying, and
+record for each copied file its source and commit) / *extract* (a package). **Decided by the owner, 2026-12-22:
+extract, in two steps.** First the technical base is a module, `ui-base`, of the new repository `cui-workflow`,
+beside the workflow engine and the shared workflow viewer and editor that are its first users. Later, when an app
+adopts controls for their own sake, the module moves to a repository of its own; it is built so that this needs no
+change to its code (it imports nothing of the repository and names no workflow).
+
+What stood against *extract* when this result was written, and what became of it:
+
+| Objection | Now |
+|---|---|
+| the identical population is about 650 lines | true, and not the measure: the base is not the intersection of the two kits. Each control is written once with both apps' needs in its interface (the 22 DIFFERENT API pairs are decided there, one at a time) |
+| B's controls need a migration to runes | an improvement pm owes itself anyway, done once in the base instead of in two places (owner) |
+| two organisations, two licences; a package needs an owner, a registry and a release | no obstacle: both repositories are the owner's own, so the owner may license the donor code as needed (owner, 2026-12-22). The owner is `cuioss`, the home `cui-workflow`. How the packages are published is still open (`workflow/05-rollout/ui.md` §4) |
+| a new dependency of both apps | approved by this decision, for the base and for the workflow UI on it |
+| sharing more than the neutral tokens costs the Register | the base ships no colour, no font and no brand: it reads token names, and each app sets the values. The 55 values that are identical today are an optional file |
+
+What the decision does not change: each app keeps its shell, its page templates, its column engine, its shortcut
+registry and its own controls (two kits side by side for a time is accepted); the sweeps and the mock stay each
+app's own, and the base's gates run in both apps' token sets before an app sees a control.
 
 **D. Module reports when a module is off.** Should the registry entry carry a module's reports, so that *Reports* shows
 only the reports of switched-on modules? Options: *yes* / *no* (Reports stays fixed). **Default: yes.** No page states
 the case today.
 
-**E. If C is *extract*: who owns the package?** Options: *cuioss* / *plan-marshall* / *a new organisation*, each with
-the licence it implies. **Default: no answer is needed while C is *align*.**
+**E. If C is *extract*: who owns the package?** **Decided with C: `cuioss`**, in the repository `cui-workflow`. The
+donor code is the owner's own in both repositories, so no licence stands in the way; which licence the two UI
+packages carry is the owner's to state when they are first published.
 
 ## 10. Notes for the other two investigations
 
