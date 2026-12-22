@@ -27,9 +27,11 @@ export function measureFit(frame: HTMLElement): boolean {
 }
 
 /**
- * Keeps the mark of a table's frame current: measured when the table is drawn and again whenever the frame changes its
- * size. A measurement changes at most the height of the frame, and the same width gives the same answer, so the
- * measurements end.
+ * Keeps the mark of a table's frame current: measured when the table is drawn, again whenever the frame changes its
+ * size, and again when the document has loaded its fonts, because a font that arrives late changes the width of the
+ * words and not the size of the frame (`loadingdone` is fired "when the document is done loading fonts", CSS Font
+ * Loading Module Level 3, 3.1 Events, https://www.w3.org/TR/css-font-loading-3/#FontFaceSet-events). A measurement
+ * changes at most the height of the frame, and the same width and type give the same answer, so the measurements end.
  *
  * @param table the table's node: a table that is drawn anew is measured anew
  * @returns the attachment for the frame of the table
@@ -38,12 +40,18 @@ export function shortWordsThatFit(table: SafeElement): Attachment<HTMLElement> {
   return (frame) => {
     // Read here so that a table drawn anew makes a new attachment (svelte.dev/docs/svelte/@attach, attachment factories).
     void table.children.length;
-    measureFit(frame);
-    if (typeof ResizeObserver === 'undefined') return () => frame.removeAttribute(TIGHT_ATTRIBUTE);
-    const observer = new ResizeObserver(() => measureFit(frame));
-    observer.observe(frame);
+    const measure = (): void => {
+      measureFit(frame);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(frame);
+    // Absent where the page has no font loading (the test page).
+    const fonts: FontFaceSet | undefined = frame.ownerDocument.fonts;
+    fonts?.addEventListener('loadingdone', measure);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      fonts?.removeEventListener('loadingdone', measure);
       frame.removeAttribute(TIGHT_ATTRIBUTE);
     };
   };

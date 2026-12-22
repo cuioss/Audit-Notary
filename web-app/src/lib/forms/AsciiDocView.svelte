@@ -73,7 +73,7 @@
     outcome = 'rendering';
     const timer = setTimeout(() => {
       void services.render(text).then((answer) => {
-        // A later source has been asked since: its answer is the one that counts.
+        // A later source has been asked since, or the view is gone: this answer no longer counts.
         if (ticket !== latest) return;
         if (answer.state === 'html') {
           nodes = sanitizeHtml(answer.html);
@@ -85,7 +85,11 @@
         onoutcome?.(answer.state !== 'html');
       });
     }, delay);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      // The request may be on its way already: its answer must not reach a caller whose view was removed.
+      latest += 1;
+    };
   });
 </script>
 

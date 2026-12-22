@@ -116,6 +116,32 @@ describe('the mark of a frame follows its size', () => {
     expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(false);
   });
 
+  it('measures again when the document has loaded its fonts, and listens no longer once the table is gone', () => {
+    vi.stubGlobal('ResizeObserver', ObserverStub);
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      // With the fallback face the words fit; the face of the record is wider.
+      let whole = 258;
+      const frame = frameOf(262, 0);
+      frame.querySelector('table')!.getBoundingClientRect = () =>
+        ({ width: frame.hasAttribute(TIGHT_ATTRIBUTE) ? 262 : whole }) as DOMRect;
+      const end = shortWordsThatFit(TABLE)(frame);
+      expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(false);
+
+      whole = 264.25;
+      fonts.dispatchEvent(new Event('loadingdone'));
+      expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(true);
+
+      (end as () => void)();
+      expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(false);
+      fonts.dispatchEvent(new Event('loadingdone'));
+      expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(false);
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+
   it('is attached to the frame the preview draws around a table', () => {
     vi.stubGlobal('ResizeObserver', ObserverStub);
     // In the test page nothing has a width, so the frame is 0 px wide: a table of 300 px does not fit it.

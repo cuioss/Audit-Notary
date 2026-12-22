@@ -5,7 +5,7 @@ import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
 import { CATALOG_CATEGORY } from '../catalogs/catalogs';
 import { CONFIGURATION_CATEGORY, CONFIGURATION_KIND } from '../configuration/model';
 import { INCIDENT_CATEGORY, partKind } from '../incidents/model';
-import { THREAT_CATEGORY } from '../threats/model';
+import { OWN_EDITOR_LISTS, THREAT_CATEGORY, THREAT_KIND } from '../threats/model';
 import { SCENARIO_DIR } from '../test/scenarioFetch';
 import {
   childNodes,
@@ -97,12 +97,15 @@ function tableKeys(): string[] {
 /**
  * The lists of a threat model that the generated form does not draw: `ThreatModelSheet` takes them out of the form's
  * schema (`omitProperties`) and draws them with editors of their own, each with its own words for the add act. The
- * lists inside their rows are drawn by the same editors.
+ * sheet and this test read the same declaration (`OWN_EDITOR_LISTS`). The lists inside their rows are drawn by the same
+ * editors.
  */
-const OWN_EDITORS: Record<string, string> = {
-  'category.threat-models.threat-model.field.threats': 'threats.add.act',
-  'category.threat-models.threat-model.field.mitigations': 'threats.mitigation.add.act',
-};
+const OWN_EDITORS: Record<string, string> = Object.fromEntries(
+  Object.entries(OWN_EDITOR_LISTS).map(([list, act]) => [
+    messageKey(THREAT_CATEGORY, THREAT_KIND, [list]),
+    act,
+  ]),
+);
 
 describe('the add act of the tables of the shipped categories', () => {
   const catalogue = { en: loadMessages('en'), de: loadMessages('de') };
