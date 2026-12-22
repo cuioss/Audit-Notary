@@ -22,10 +22,19 @@
   import { canAdminister } from '../../catalogs/catalogs';
   import {
     emptyTagFilter,
+    loadTagCatalogs,
+    PERSONS,
+    tagFilterErrors,
+    tagFilterSet,
+    tagsMatch,
+    type TagCatalog,
+    type TagFilterField,
+    type TagFilterState,
+  } from '../../catalogs/tags';
+  import {
     errorKeysByPointer,
     filterOutcome,
     hasName,
-    loadPersonTagCatalogs,
     loadTeamsAndRoles,
     MAX_PERSONS_PER_REQUEST,
     membershipsComplete,
@@ -34,15 +43,8 @@
     namesOf,
     narrowPersons,
     PERSONS_ADDRESS,
-    personMatchesTags,
     personStateKey,
     tagErrors,
-    tagFilterErrors,
-    tagFilterParameters,
-    tagFilterSet,
-    type TagCatalog,
-    type TagFilter as TagFilterState,
-    type TagFilterField,
   } from '../../directory/directory';
   import { currentLocale, t } from '../../i18n';
   import { announce } from '../../shell/announcer.svelte';
@@ -51,13 +53,6 @@
   import DashboardPage from '../../templates/DashboardPage.svelte';
   import MembershipsEditor from './MembershipsEditor.svelte';
   import TagsEditor from './TagsEditor.svelte';
-
-  /** The labels of the fields of the tag filter of the persons table: a person *has* a tag. */
-  const FILTER_LABELS = {
-    all: 'directory.persons.filter.all',
-    any: 'directory.persons.filter.any',
-    none: 'directory.persons.filter.none-of',
-  };
 
   /**
    * The person directory (UC-CAT-4, UC-CAT-5, `/directory/persons`): the table of the persons with their team, their
@@ -141,7 +136,7 @@
   /** The persons the table lists: the server's answer, narrowed at once by the typed text and the tags meanwhile. */
   let shown = $derived(
     list
-      ? narrowPersons(list.persons, typed).filter((person) => personMatchesTags(person, filter))
+      ? narrowPersons(list.persons, typed).filter((person) => tagsMatch(person.tags, filter))
       : [],
   );
   /** The tag catalogs whose tags the table shows and filters by; none while not read or when none applies to persons. */
@@ -167,7 +162,7 @@
       },
       (error: unknown) => (catalogFailure = errorMessageKey(error)),
     );
-    void loadPersonTagCatalogs().then(
+    void loadTagCatalogs(PERSONS).then(
       (catalogs) => (tagCatalogs = catalogs),
       (error: unknown) => (tagFailure = errorMessageKey(error)),
     );
@@ -200,7 +195,7 @@
     try {
       const answer = await apiClient.listPersons({
         query: text === '' ? undefined : text,
-        ...tagFilterParameters(tags),
+        tags,
       });
       if (number !== latest) return false;
       list = answer;
@@ -486,7 +481,7 @@
     {/if}
     {#if filterRefused}
       <div data-testid="persons-filter-refused">
-        <Notice tone="danger" title={$t('directory.persons.filter.refused')} live />
+        <Notice tone="danger" title={$t('tags.filter.refused')} live />
       </div>
     {/if}
     {#if managed}
@@ -535,8 +530,6 @@
             catalogs={tagged}
             bind:filter
             errors={filterErrors}
-            legend="directory.persons.filter.title"
-            labels={FILTER_LABELS}
             testId="persons-filter"
           />
         {/if}

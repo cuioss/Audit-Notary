@@ -254,11 +254,18 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
 
   it('repeats tagAll, tagAny and tagNone once per tag, encodes each and leaves out empty tags', async () => {
     fetchMock.mockImplementation(async () => json(200, { persons: [], truncated: false }));
-    await client.listPersons({ tagAll: ['company:gip'] });
-    await client.listPersons({ tagAll: ['company:gip', 'skill:secure-coding'] });
-    await client.listPersons({ tagAny: ['skill:threat-modelling', ''], tagNone: ['company:google'] });
-    await client.listPersons({ query: 'lea', team: 'identity', tagAll: ['skill:a&b'] });
-    await client.listPersons({ tagAll: [], tagAny: [''], tagNone: [] });
+    const none = { all: [], any: [], none: [] };
+    await client.listPersons({ tags: { ...none, all: ['company:gip'] } });
+    await client.listPersons({ tags: { ...none, all: ['company:gip', 'skill:secure-coding'] } });
+    await client.listPersons({
+      tags: { all: [], any: ['skill:threat-modelling', ''], none: ['company:google'] },
+    });
+    await client.listPersons({
+      query: 'lea',
+      team: 'identity',
+      tags: { ...none, all: ['skill:a&b'] },
+    });
+    await client.listPersons({ tags: { ...none, any: [''] } });
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       '/api/v1/directory/persons?tagAll=company%3Agip',
       '/api/v1/directory/persons?tagAll=company%3Agip&tagAll=skill%3Asecure-coding',
@@ -276,7 +283,7 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
       }),
     );
     await expect(
-      client.listPersons({ tagAny: ['company:gip', 'company:nope'] }),
+      client.listPersons({ tags: { all: [], any: ['company:gip', 'company:nope'], none: [] } }),
     ).rejects.toMatchObject({
       outcome: 'VALIDATION',
       status: 422,
@@ -603,6 +610,9 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
     }
   });
 
+  /** A tag filter that names no tag. */
+  const NO_TAGS = { all: [], any: [], none: [] };
+
   it('sends the tag filter of the list and the search as tagAll, tagAny and tagNone, one encoded parameter per tag', async () => {
     fetchMock.mockImplementation(async () => json(200, { ok: true }));
     const filter = {
@@ -611,9 +621,9 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
       none: ['topic:paper-archive'],
     };
     await client.listDocuments('test-notes', filter);
-    await client.listDocuments('isms core', { none: ['topic:supplier'] });
+    await client.listDocuments('isms core', { ...NO_TAGS, none: ['topic:supplier'] });
     await client.search('key rotation', filter);
-    await client.search('', { any: ['topic:supplier', 'topic:key-management'] });
+    await client.search('', { ...NO_TAGS, any: ['topic:supplier', 'topic:key-management'] });
     const tags =
       'tagAll=topic%3Aretention&tagAll=company%3Agip&tagAny=company%3Aa%20%26%20b&tagNone=topic%3Apaper-archive';
     expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
@@ -626,13 +636,13 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
 
   it('leaves out empty tags and an empty filter, and keeps an empty q when no tag remains', async () => {
     fetchMock.mockImplementation(async () => json(200, { ok: true }));
-    await client.listDocuments('test-notes', {});
-    await client.listDocuments('test-notes', { all: [''], any: [], none: undefined });
-    await client.listDocuments('test-notes', { all: ['', 'company:gip'] });
-    await client.search('', {});
-    await client.search('', { none: [''] });
+    await client.listDocuments('test-notes', NO_TAGS);
+    await client.listDocuments('test-notes', { ...NO_TAGS, all: [''] });
+    await client.listDocuments('test-notes', { ...NO_TAGS, all: ['', 'company:gip'] });
+    await client.search('', NO_TAGS);
+    await client.search('', { ...NO_TAGS, none: [''] });
     await client.search('', undefined);
-    await client.search('ab', { all: [] });
+    await client.search('ab', NO_TAGS);
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       '/api/v1/documents/test-notes',
       '/api/v1/documents/test-notes',
@@ -652,13 +662,15 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
       }),
     );
     await expect(
-      client.listDocuments('test-notes', { all: ['company:gip', 'topic:nope'] }),
+      client.listDocuments('test-notes', { ...NO_TAGS, all: ['company:gip', 'topic:nope'] }),
     ).rejects.toMatchObject({
       outcome: 'VALIDATION',
       status: 422,
       errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
     });
-    await expect(client.search('', { all: ['company:gip', 'topic:nope'] })).rejects.toMatchObject({
+    await expect(
+      client.search('', { ...NO_TAGS, all: ['company:gip', 'topic:nope'] }),
+    ).rejects.toMatchObject({
       outcome: 'VALIDATION',
       errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
     });

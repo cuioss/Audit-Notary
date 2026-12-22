@@ -12,7 +12,7 @@
   import { useForm } from './context';
   import DateTimeField from './DateTimeField.svelte';
   import DocumentRefField from './DocumentRefField.svelte';
-  import { errorKey, tagFieldErrorKey } from './fieldErrors';
+  import { errorKey, tagErrorKey } from './fieldErrors';
   import PersonPicker from './PersonPicker.svelte';
   import ReadValue from './ReadValue.svelte';
   import SchemaField from './SchemaField.svelte';
@@ -63,7 +63,7 @@
         .errorsAt(node.pointer)
         .map((code) =>
           $t(
-            node.kind === 'tag' ? tagFieldErrorKey(code) : errorKey(code),
+            node.kind === 'tag' ? tagErrorKey(code) : errorKey(code),
             form.detailAt?.(node.pointer, code),
           ),
         ),

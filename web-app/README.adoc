@@ -62,8 +62,8 @@ whose two live regions `LiveRegions` draws from the root layout), the page templ
 name, initials, team or tag, both on the `Combobox`, `AsciiDocField`,
 `DocumentRefField`, and `TagField`, the tag field of a `gdr-tag` property, also on the `Combobox`), the choice of the
 component (`schema.ts`), the browser validation without a validator library (`validate.ts`), the catalogue keys of a
-refusal (`fieldErrors.ts`: at a tag field `form.tag.error.<code>` where the catalogue has it, `form.error.<code>`
-otherwise), the allow-list of the preview (`sanitize.ts`, drawn by
+refusal (`fieldErrors.ts`: `form.error.<code>`, and for a tag the one set `form.error.tag-*` that serves a tag of a
+document and of a person), the allow-list of the preview (`sanitize.ts`, drawn by
 `RenderedHtml` and `SafeNodes`) and the reading services (`services.ts`). Its tests read the `workshop` and `read-only`
 profiles of `web-mock`
 
@@ -85,7 +85,12 @@ display descriptor: the name in the user's language (`entryName`, `catalogTitle`
 declared catalogs whose tag block names what is tagged (`documents` or `persons`), read with their entries by
 `loadTagCatalogs`, the tags a field offers (not retired) and a filter offers (retired ones included), the order of the
 chips of a row, and the tag filter of a list (`tagsMatch` in the browser, `tagFilterErrors` for the refusals the server
-places at `/tagAll/<n>`, `/tagAny/<n>` and `/tagNone/<n>`); it holds no list of tag catalogs of its own
+places at `/tagAll/<n>`, `/tagAny/<n>` and `/tagNone/<n>`), for the persons as for the documents: one shape of the
+filter (`TagFilterState`), one way a held tag becomes a chip of a field (`heldChip`), and `uniqueTags`, which the tag
+field, the tags editor of a person, the tag filter and `orderTags` pass the held tags through: the chips are keyed by
+the tag, and Svelte refuses a keyed `each` block with a key that occurs twice (`each_key_duplicate`,
+https://svelte.dev/e/each_key_duplicate). The list columns read the catalogs
+through `readTagCatalogs` (`catalogs/tagCatalogs.svelte.ts`). `catalogs/tags.ts` holds no list of tag catalogs of its own
 
 |`src/lib/views/`, `src/routes/`
 |The views and the router; one catch-all route stub (`src/routes/[...path]`) renders `AppRouter`. The views are grouped by
@@ -241,7 +246,8 @@ each tag with `CatalogLabel` in the order of the declared catalogs and their ent
 reference the catalogs do not list as the reference (or by its id, for the persons); never the monospace `Chip`.
 `TagFilter` is three `Combobox` fields, *all of*, *any of* and *none of*, combined with "and", each holding several tags of
 every catalog it is given, grouped by catalog, retired ones offered and marked. It asks nothing itself: its holder filters
-the rows or asks the server, and hands the refusals back by field. The count of a filter is said by `filterAnnouncer`
+the rows or asks the server, and hands the refusals back by field. Its words are the keys `tags.filter.*`, the same over
+every list, and its fields stand side by side only where each has 14rem, else one under the other. The count of a filter is said by `filterAnnouncer`
 (`shell/filterAnnouncer.ts`) once the filter has rested, and only after the answer when the list is read again for it
 
 |`Tooltip`

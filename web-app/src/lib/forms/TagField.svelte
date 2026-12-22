@@ -1,6 +1,13 @@
 <script lang="ts">
-  import Combobox, { type ComboboxHeld, type ComboboxMark } from '../components/Combobox.svelte';
-  import { DOCUMENTS, heldTag, heldValues, offeredTags, type HeldTag } from '../catalogs/tags';
+  import Combobox, { type ComboboxHeld } from '../components/Combobox.svelte';
+  import {
+    DOCUMENTS,
+    heldChip,
+    heldTag,
+    heldValues,
+    offeredTags,
+    uniqueTags,
+  } from '../catalogs/tags';
   import { currentLocale, t } from '../i18n';
   import { useLookup } from './lookup.svelte';
   import { useFormServices } from './services';
@@ -64,31 +71,16 @@
     list && block.current.state === 'found' && block.current.value?.cardinality === 'one',
   );
   /**
-   * The mark of a held tag by its state: a retired one is marked retired, one that names no entry of the field's catalog
-   * (or an entry of another catalog) *not found*, as the read-only view and the catalog picker mark it.
-   */
-  const MARKS: Record<HeldTag['state'], ComboboxMark | undefined> = {
-    current: undefined,
-    retired: 'retired',
-    unknown: 'not-found',
-  };
-
-  /**
    * The held tags without a repeat: the note schema does not forbid one, and a chip is keyed by its tag. Only what is
    * shown is without repeats; the stored value changes when the person changes the field.
    */
-  let held = $derived([...new Set(heldValues(value))]);
+  let held = $derived(uniqueTags(heldValues(value)));
   let shown = $derived(held.map((tag) => heldTag(tag, catalog, read, $currentLocale)));
-  let descriptions = $derived(
-    shown.map(
-      (tag): ComboboxHeld => ({
-        value: tag.value,
-        label: tag.label,
-        mark: MARKS[tag.state],
-        descriptor: tag.descriptor,
-      }),
-    ),
-  );
+  /**
+   * The chips of the held tags: a retired one is marked retired, one that names no entry of the field's catalog (or an
+   * entry of another catalog) *not found*, as the read-only view and the catalog picker mark it.
+   */
+  let descriptions = $derived(shown.map((tag): ComboboxHeld => heldChip(tag)));
 
   /** The typed text, which narrows the options. */
   let text = $state('');

@@ -4,13 +4,19 @@ import type { DeclaredCatalogs } from './catalogs';
 import {
   appliesTo,
   DOCUMENTS,
-  filterTagOptions,
+  heldChip,
   heldTag,
+  heldTagOf,
   heldValues,
   offeredTags,
+  orderTags,
   tagBlockOf,
   tagCatalogsFor,
+  tagFilterOptions,
+  tagIdOf,
   tagOptions,
+  uniqueTags,
+  type TagCatalog,
 } from './tags';
 
 /**
@@ -142,33 +148,33 @@ describe('the tags a field and a filter offer', () => {
     expect(offeredTags('topic', [], 'en')).toEqual([]);
   });
 
-  it('offers a filter the entries of every catalog that tags documents, retired ones included, grouped by catalog', () => {
-    const entries = new Map([
-      ['topic', TOPICS],
-      ['company', COMPANIES],
-      ['badge', [{ id: 'gold', name: 'Gold' }]],
-    ]);
-    expect(filterTagOptions(READ, entries, 'en')).toEqual([
+  it('offers a filter the entries of every tag catalog it is given, retired ones included, each under its catalog', () => {
+    const catalogs: TagCatalog[] = [
+      { catalog: READ.state === 'read' ? READ.catalogs[1] : TOPIC_CATALOG, entries: COMPANIES },
+      { catalog: TOPIC_CATALOG, entries: TOPICS },
+    ];
+    expect(tagFilterOptions(catalogs, 'en')).toEqual([
       { value: 'company:gip', label: 'GIP', group: 'Companies', retired: false, descriptor: PLAIN },
       { value: 'topic:retention', label: 'Retention', group: 'Topics', retired: false, descriptor: PLAIN },
       { value: 'topic:archive', label: 'Paper archive', group: 'Topics', retired: true, descriptor: PLAIN },
       { value: 'topic:key-management', label: 'Key management', group: 'Topics', retired: false, descriptor: PLAIN },
     ]);
+    expect(tagFilterOptions(catalogs, 'de').map((option) => [option.label, option.group])).toEqual([
+      ['GIP', 'Unternehmen'],
+      ['Aufbewahrung', 'Themen'],
+      ['Papierarchiv', 'Themen'],
+      ['Schlüsselverwaltung', 'Themen'],
+    ]);
   });
 
-  it('groups nothing when one catalog tags documents, and offers nothing of a catalog not read', () => {
-    const one: DeclaredCatalogs = { state: 'read', catalogs: [TOPIC_CATALOG] };
-    expect(filterTagOptions(one, new Map([['topic', TOPICS]]), 'en').map((o) => o.group)).toEqual([
-      undefined,
-      undefined,
-      undefined,
+  it('names the catalog of an option when the filter has one catalog too, and offers nothing without a catalog', () => {
+    const one: TagCatalog[] = [{ catalog: TOPIC_CATALOG, entries: TOPICS }];
+    expect(tagFilterOptions(one, 'en').map((option) => option.group)).toEqual([
+      'Topics',
+      'Topics',
+      'Topics',
     ]);
-    expect(filterTagOptions(READ, new Map([['topic', TOPICS]]), 'en').map((o) => o.value)).toEqual([
-      'topic:retention',
-      'topic:archive',
-      'topic:key-management',
-    ]);
-    expect(filterTagOptions({ state: 'unread' }, new Map([['topic', TOPICS]]), 'en')).toEqual([]);
+    expect(tagFilterOptions([], 'en')).toEqual([]);
   });
 });
 
@@ -214,5 +220,66 @@ describe('how a held tag is shown', () => {
     expect(heldValues(['topic:a', '', 7, null, 'topic:b'])).toEqual(['topic:a', 'topic:b']);
     expect(heldValues(undefined)).toEqual([]);
     expect(heldValues({ tag: 'topic:a' })).toEqual([]);
+  });
+});
+
+describe('a held tag of whatever catalog, and its chip', () => {
+  /** The tag catalogs of a list: the topics with their entries. */
+  const CATALOGS: TagCatalog[] = [{ catalog: TOPIC_CATALOG, entries: TOPICS }];
+
+  it('shows a tag by the entry of its own catalog, and one of a catalog not among them as unknown', () => {
+    expect(heldTagOf('topic:archive', CATALOGS, 'de')).toEqual({
+      value: 'topic:archive',
+      label: 'Papierarchiv',
+      state: 'retired',
+      descriptor: PLAIN,
+    });
+    for (const tag of ['company:gip', 'topic:gone', 'retention']) {
+      expect(heldTagOf(tag, CATALOGS, 'en'), tag).toEqual({ value: tag, label: tag, state: 'unknown' });
+    }
+  });
+
+  it('draws a current tag with its descriptor and a retired one with the mark retired', () => {
+    expect(heldChip(heldTagOf('topic:retention', CATALOGS, 'en'))).toEqual({
+      value: 'topic:retention',
+      label: 'Retention',
+      mark: undefined,
+      descriptor: PLAIN,
+    });
+    expect(heldChip(heldTagOf('topic:archive', CATALOGS, 'en')).mark).toBe('retired');
+  });
+
+  it('draws a tag that names no entry as its reference marked not found, or by its id without a mark', () => {
+    const unknown = heldTagOf('topic:gone', CATALOGS, 'en');
+    expect(heldChip(unknown)).toEqual({ value: 'topic:gone', label: 'topic:gone', mark: 'not-found' });
+    expect(heldChip(unknown, 'reference')).toEqual(heldChip(unknown));
+    expect(heldChip(unknown, 'id')).toEqual({ value: 'topic:gone', label: 'gone' });
+  });
+
+  it('reads the id of a tag, and a text that is no reference as it is', () => {
+    expect(tagIdOf('topic:key-management')).toBe('key-management');
+    expect(tagIdOf('topic:a:b')).toBe('a:b');
+    expect(tagIdOf('retention')).toBe('retention');
+  });
+});
+
+describe('a tag listed twice', () => {
+  it('stands once, where it first stood', () => {
+    expect(uniqueTags(['topic:a', 'topic:b', 'topic:a', 'topic:c', 'topic:b'])).toEqual([
+      'topic:a',
+      'topic:b',
+      'topic:c',
+    ]);
+    expect(uniqueTags([])).toEqual([]);
+  });
+
+  it('is one chip in the order of the chips: a chip is keyed by its tag', () => {
+    const catalogs: TagCatalog[] = [{ catalog: TOPIC_CATALOG, entries: TOPICS }];
+    expect(
+      orderTags(
+        ['topic:key-management', 'topic:retention', 'topic:key-management', 'topic:gone', 'topic:gone'],
+        catalogs,
+      ),
+    ).toEqual(['topic:retention', 'topic:key-management', 'topic:gone']);
   });
 });

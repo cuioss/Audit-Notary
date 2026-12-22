@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
   import Disclosure from '../../components/Disclosure.svelte';
@@ -16,13 +16,12 @@
   import { servedStates } from '../../choices/served.svelte';
   import {
     emptyTagFilter,
-    loadTagCatalogs,
     tagFilterSet,
     tagsMatch,
-    type TagCatalog,
     type TagFilterField,
     type TagFilterState,
   } from '../../catalogs/tags';
+  import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
   import { kindName } from '../../documents/categories';
   import { versionOfTag } from '../../documents/history';
   import { formatDate } from '../../format';
@@ -80,21 +79,8 @@
   const states = servedStates(ISMS_CATEGORY);
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
-  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
-  onMount(() => {
-    let live = true;
-    loadTagCatalogs().then(
-      (catalogs) => {
-        if (live) tagCatalogs = catalogs;
-      },
-      () => {
-        if (live) tagCatalogs = [];
-      },
-    );
-    return () => {
-      live = false;
-    };
-  });
+  const readCatalogs = readTagCatalogs();
+  let tagCatalogs = $derived(readCatalogs.current);
 
   /** On a phone the documents come first: the filter stands folded, one tap away. */
   const NARROW = '(max-width: 599px)';
@@ -111,7 +97,7 @@
   const announcer = filterAnnouncer(
     () =>
       refused
-        ? $t('documents.list.filter.tags.refused')
+        ? $t('tags.filter.refused')
         : shown.length === 0 && truncated
           ? $t('isms.documents.truncated-none', { count: (documents ?? []).length })
           : shown.length === 0
@@ -181,7 +167,7 @@
   {:else if refused}
     <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
     <div class="column__refused" data-testid="filter-tags-refused">
-      <Notice tone="danger" title={$t('documents.list.filter.tags.refused')} />
+      <Notice tone="danger" title={$t('tags.filter.refused')} />
     </div>
   {:else if shown.length === 0 && tagged && !truncated}
     <!-- Only a complete list can say that no document matches: a cut one may hold matches of this type beyond its page. -->

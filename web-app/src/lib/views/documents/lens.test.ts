@@ -729,7 +729,7 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await openList();
     await choose('all', 'gip', /GIP/);
     expect(await screen.findByTestId('filter-tags-refused')).toHaveTextContent(
-      'The filter names a tag that documents cannot carry. Remove it from the filter.',
+      'The filter names a tag that this list cannot be filtered by. Remove it from the filter.',
     );
     expect(screen.getByTestId('filter-tags-all')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('filter-tags-any')).not.toHaveAttribute('aria-invalid');
@@ -740,7 +740,7 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await vi.waitFor(
       () =>
         expect(announcements.polite).toEqual([
-          'The filter names a tag that documents cannot carry. Remove it from the filter.',
+          'The filter names a tag that this list cannot be filtered by. Remove it from the filter.',
         ]),
       { timeout: 2000 },
     );

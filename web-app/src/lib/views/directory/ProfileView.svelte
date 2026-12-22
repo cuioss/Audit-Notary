@@ -9,16 +9,15 @@
   import { errorMessageKey, isApiError, type FieldError } from '../../api/errors';
   import type { CatalogEntry, Membership, OwnEntry, OwnEntryChange } from '../../api/types';
   import { guardLeaving } from '../../documents/leave';
+  import { loadTagCatalogs, PERSONS, type TagCatalog } from '../../catalogs/tags';
   import {
     errorKeysByPointer,
-    loadPersonTagCatalogs,
     loadTeamsAndRoles,
     membershipsComplete,
     PROFILE_ADDRESS,
     sameMemberships,
     sameTags,
     tagErrors,
-    type TagCatalog,
   } from '../../directory/directory';
   import { focusAfter } from '../../focus';
   import { formatDate } from '../../format';
@@ -169,7 +168,7 @@
     const sequence = ++tagReadSequence;
     readingTags = true;
     try {
-      const catalogs = await loadPersonTagCatalogs();
+      const catalogs = await loadTagCatalogs(PERSONS);
       if (sequence !== tagReadSequence) return false;
       tagCatalogs = catalogs;
       tagFailure = null;

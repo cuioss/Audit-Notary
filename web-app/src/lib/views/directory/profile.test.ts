@@ -322,8 +322,8 @@ describe('the tags', () => {
 
   it.each([
     ['REFERENCE_NOT_FOUND', /This reference leads nowhere/],
-    ['TAG_NOT_APPLICABLE', /This tag cannot be set on a person\. Remove it\./],
-    ['MAX_ITEMS', /A person holds fewer tags of this catalog\. Remove one\./],
+    ['TAG_NOT_APPLICABLE', /The tags of this catalog cannot be set here\. Remove this tag\./],
+    ['MAX_ITEMS', /This catalog takes fewer tags here\. Remove one\./],
     ['TAG_RETIRED', /This tag is retired and cannot be newly set\. Remove it\./],
   ])('shows the refusal %s at the field of the catalog of the tag', async (code, text) => {
     await open('workshop', 'en', {
@@ -462,7 +462,7 @@ describe('the tags', () => {
 
   it('names the fields and the tags in German', async () => {
     await open('workshop', 'de');
-    expect(screen.getByRole('heading', { level: 2, name: 'Kennzeichnungen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Tags' })).toBeInTheDocument();
     expect(field('skill')).toHaveAccessibleName('Fähigkeiten');
     expect(
       screen.getByRole('button', { name: /Bedrohungsmodellierung/ }),

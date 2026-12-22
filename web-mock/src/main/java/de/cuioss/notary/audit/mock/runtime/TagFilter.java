@@ -20,26 +20,27 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The tag filter of the document lists and the search (doc/specification/rest-api.adoc, <em>The Tag Filter</em>):
- * {@code tagAll} keeps what carries every tag named, {@code tagAny} what carries at least one, {@code tagNone} what
- * carries none; the three are combined with "and", and an empty value counts as absent. One predicate for every
- * handler that filters by tags, so the document list and the search cannot drift apart.
+ * The tag filter of the persons, the document lists and the search (doc/specification/rest-api.adoc, <em>The Tag
+ * Filter</em>): {@code tagAll} keeps what carries every tag named, {@code tagAny} what carries at least one,
+ * {@code tagNone} what carries none; the three are combined with "and", and an empty value counts as absent, as does
+ * one that holds blanks only. One predicate for every handler that filters by tags, so the persons, the document list
+ * and the search cannot drift apart.
  *
- * @param all  the values of {@code tagAll}, in the order sent, empty ones included so that a pointer names the
- *             position in the request
+ * @param all  the values of {@code tagAll}, in the order sent and without the blanks at their ends, empty ones
+ *             included so that a pointer names the position in the request
  * @param any  the values of {@code tagAny}, in the order sent
  * @param none the values of {@code tagNone}, in the order sent
  */
 record TagFilter(List<String> all, List<String> any, List<String> none) {
 
     /** The query parameter that keeps what carries every tag named. */
-    static final String ALL = "tagAll";
+    static final String ALL_PARAMETER = "tagAll";
 
     /** The query parameter that keeps what carries at least one tag named. */
-    static final String ANY = "tagAny";
+    static final String ANY_PARAMETER = "tagAny";
 
     /** The query parameter that keeps what carries none of the tags named. */
-    static final String NONE = "tagNone";
+    static final String NONE_PARAMETER = "tagNone";
 
     /**
      * Copies the lists.
@@ -55,15 +56,20 @@ record TagFilter(List<String> all, List<String> any, List<String> none) {
     }
 
     /**
-     * The filter a request names; every parameter may be repeated once per tag, and an empty value counts as absent
-     * (it stays in the list for the position of the pointers).
+     * The filter a request names; every parameter may be repeated once per tag, each value is read without the
+     * blanks at its ends, and an empty value counts as absent (it stays in the list for the position of the
+     * pointers).
      *
      * @param request the request
      * @return the filter, empty when the request names no tag
      */
     static TagFilter of(MockRequest request) {
-        return new TagFilter(request.queryParameterValues(ALL), request.queryParameterValues(ANY),
-                request.queryParameterValues(NONE));
+        return new TagFilter(valuesOf(request, ALL_PARAMETER), valuesOf(request, ANY_PARAMETER),
+                valuesOf(request, NONE_PARAMETER));
+    }
+
+    private static List<String> valuesOf(MockRequest request, String parameter) {
+        return request.queryParameterValues(parameter).stream().map(MockEngine::blanksTrimmed).toList();
     }
 
     private static List<String> nonEmpty(List<String> values) {
@@ -90,9 +96,9 @@ record TagFilter(List<String> all, List<String> any, List<String> none) {
      */
     List<String> unknownPointers(Set<String> known) {
         Map<String, List<String>> parameters = new LinkedHashMap<>();
-        parameters.put(ALL, all);
-        parameters.put(ANY, any);
-        parameters.put(NONE, none);
+        parameters.put(ALL_PARAMETER, all);
+        parameters.put(ANY_PARAMETER, any);
+        parameters.put(NONE_PARAMETER, none);
         List<String> pointers = new ArrayList<>();
         parameters.forEach((name, references) -> {
             for (int index = 0; index < references.size(); index++) {

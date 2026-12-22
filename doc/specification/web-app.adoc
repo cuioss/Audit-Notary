@@ -470,9 +470,10 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   `TAG_RETIRED` and `TAG_NOT_APPLICABLE` (a tag field, <<AUN-WEB-12>>), and the keyword of the failing constraint in
   capitals (`TYPE`, `ENUM`, `CONST`, `MIN_LENGTH`, `MAX_LENGTH`, `PATTERN`, `MINIMUM`, `MAXIMUM`, `EXCLUSIVE_MINIMUM`,
   `EXCLUSIVE_MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`, `FORMAT`). The text is the catalogue's
-  `form.error.<code in lower case, with hyphens>`; another code reads `form.error.invalid`. At a tag field the text is
-  `form.tag.error.<code>` where the catalogue has one (`TAG_RETIRED`, `TAG_NOT_APPLICABLE`, worded for a document), and
-  `form.error.<code>` otherwise; the `form.error.tag-*` texts name a person and are the ones the person directory shows.
+  `form.error.<code in lower case, with hyphens>`; another code reads `form.error.invalid`. A refusal of a tag has one
+  set of texts for a tag of a document and of a person (`tagErrorKey` of `src/lib/forms/fieldErrors.ts`):
+  `form.error.tag-retired`, `form.error.tag-not-applicable`, and for `MAX_ITEMS` `form.error.tag-max-items`, which
+  speaks of tags where the text of a list speaks of entries.
   The library composes its messages from the failing keyword and the constraint and names no value (GDR-FORMS-2).
 
 [#_the_pickers]
@@ -927,7 +928,7 @@ allows; its refusals are shown at the field or its item (<<_validation>>).
 descriptor of its entry (the name in the user's language, the icon before it, the colour as a swatch beside it, the
 description as the tooltip), in the declared order of the catalogs and of their entries. A retired tag keeps its name
 and the mark *retired*; a reference the catalogs do not list is shown as the reference, or by its id in the person
-directory. The chips are never the monospace `Chip`, which stays for identifiers.
+directory. A tag a row lists twice is one chip. The chips are never the monospace `Chip`, which stays for identifiers.
 
 |Tag filter
 |`PROVISIONAL`. `src/lib/components/TagFilter.svelte`, shared by the persons and the document lists: three
@@ -936,6 +937,9 @@ every applicable catalog grouped by catalog in declared order, retired ones incl
 the tag field does not apply to them. The filter is sent as `tagAll`, `tagAny` and `tagNone`
 (xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]). A tag the server refuses is shown as an error of
 the field that named it (the pointer `/tagAll/<n>` names the n-th tag of *all of*), never answered with an empty list.
+The filter has one shape (`TagFilterState` of `src/lib/api/types.ts`: the three lists) for the persons, the document
+lists and the search, and one set of words (`tags.filter.*`) for the persons and the document lists; the search names
+its one field itself (`shell.search.tag`).
 Once the filter has rested for 500 ms the count of the rows that match is announced politely; while the list is read
 again for the filter nothing is said, and the count follows the answer (`src/lib/shell/filterAnnouncer.ts`).
 
@@ -948,7 +952,14 @@ persons are read again for every change of the filter and narrowed at once meanw
 |Search by tag
 |The command palette offers a field *Search by tag* under the text, from every tag catalog of the documents, retired
 tags included and marked. The chosen tag is sent as `tagAll` with the text or without it; the text never matches a tag,
-and a refused tag is shown at the field.
+and a refused tag is shown at the field. While the tag catalogs cannot be read the field is not offered; the palette
+reads them again each time it is opened until one read has answered.
+
+|Tags in a comparison
+|The changes of a release view and of the comparison of two versions (`src/lib/views/documents/DiffValue.svelte`) read
+a tag as the label of its entry -- the name, the icon and the colour, a retired tag with its mark, a tag the catalog does
+not list as its reference with the mark *not found* -- for a property of one tag, of a list of tags and for a tag in a row
+of a table; never as the reference.
 
 |Requests
 |The rows of xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] for the
@@ -958,9 +969,11 @@ filter of the document lists and of the search; the save of a document
 (`POST /api/v1/documents/{repository}/{id}/save`) for the refusals of a tag field.
 
 |Tests
-|`src/lib/catalogs/tags.test.ts` (which catalogs tag what, the tags a field and a filter offer, how a held tag is shown);
+|`src/lib/catalogs/tags.test.ts` (which catalogs tag what, the tags a field and a filter offer, how a held tag is shown,
+a tag listed twice);
 `src/lib/forms/tags.test.ts` (the tag field, its refusals and its marks); `src/lib/components/components.test.ts`
-(`TagChips`, `TagFilter`); the lens tests of the documents, the ISMS, the threat models and the incidents
+(`TagChips`, `TagFilter`); `src/lib/views/directory/TagsEditor.test.ts` (a tag a person's entry lists twice);
+`src/lib/views/documents/release.test.ts` and `src/lib/views/isms/compare.test.ts` (a tag in a comparison); the lens tests of the documents, the ISMS, the threat models and the incidents
 (`lens.test.ts`) and `src/lib/isms/lists.test.ts` (chips, the filter in the browser and against the server);
 `src/lib/shell/search.test.ts` (the search by tag); `web-e2e/tests/documents.spec.js` (tagging a test note, the filter
 of the list, the search by tag, the refusals of a tag at the field) and `web-e2e/tests/isms.spec.js` (the chips and the

@@ -97,14 +97,13 @@ export function errorKeyOf(code: string): string {
 }
 
 /**
- * @param code the code of a refusal at a tag field
- * @returns the catalogue key of its text at a tag field of a document: `form.tag.error.<code>` where the catalogue words
- * the refusal for the document (`TAG_NOT_APPLICABLE`, `TAG_RETIRED`; the texts of `form.error.*` name a person, which
- * the directory shows), otherwise the key of {@link errorKey}
+ * @param code the code of a refusal of a tag
+ * @returns the catalogue key of its text, the same for a tag of a document and of a person: `MAX_ITEMS` says that the
+ * catalog takes fewer tags (`form.error.tag-max-items`, where the text of a list would speak of entries), every other
+ * code has the key of {@link errorKey} (`REFERENCE_NOT_FOUND`, `TAG_NOT_APPLICABLE`, `TAG_RETIRED`)
  */
-export function tagFieldErrorKey(code: string): string {
-  const key = `form.tag.error.${code.toLowerCase().replaceAll('_', '-')}`;
-  return hasMessage(key) ? key : errorKey(code);
+export function tagErrorKey(code: string): string {
+  return code === 'MAX_ITEMS' ? 'form.error.tag-max-items' : errorKey(code);
 }
 
 /**

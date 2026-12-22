@@ -170,6 +170,102 @@ describe('the review', () => {
     expect(actions).toHaveTextContent('2 fields');
   });
 
+  it('reads a tag as its chip: the name, the icon and the colour of its entry, for one tag and for a list', async () => {
+    await open('workshop', N5, 'en', {
+      'GET /api/v1/documents/test-notes/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/diff': {
+        repository: REPOSITORY,
+        id: N5,
+        from: 'notes/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/v1',
+        to: 'working',
+        sections: [
+          {
+            part: 'data',
+            changes: [
+              {
+                pointer: '/tags',
+                before: ['topic:paper-archive'],
+                after: ['topic:key-management', 'topic:retention'],
+              },
+              { pointer: '/company', before: null, after: 'company:gip' },
+            ],
+          },
+        ],
+      },
+    });
+    const tags = screen.getByTestId('record-tags');
+    await vi.waitFor(() => expect(tags).toHaveTextContent('Key management'));
+    expect(tags).toHaveTextContent('Retention');
+    // Never the reference, and never the count of a list read as data.
+    expect(tags).not.toHaveTextContent('topic:');
+    expect(tags).not.toHaveTextContent('entries');
+    // Each tag is the label of its entry, with the icon and the colour the catalog declares for it.
+    const after = within(tags.querySelector('ins') as HTMLElement);
+    const labels = after.getAllByTestId('resolved-catalog-label');
+    expect(labels.map((label) => label.querySelector('.label__text')?.textContent)).toEqual([
+      'Key management',
+      'Retention',
+    ]);
+    for (const label of labels) {
+      expect(label.querySelector('.ui-icon')).not.toBeNull();
+      expect(label.querySelector('.label__swatch')).not.toBeNull();
+    }
+    // The tag that is gone was retired meanwhile: it keeps its name and says so.
+    const before = tags.querySelector('del') as HTMLElement;
+    expect(before).toHaveTextContent('Paper archive');
+    expect(before).toHaveTextContent('Retired');
+    // One tag reads the same way.
+    const company = screen.getByTestId('record-company');
+    await vi.waitFor(() => expect(company).toHaveTextContent('GIP'));
+    expect(company).not.toHaveTextContent('company:gip');
+    expect(within(company).getByTestId('resolved-catalog-label')).toBeInTheDocument();
+  });
+
+  it('reads the tag of a row that is new field by field, and a tag the catalog does not list as not found', async () => {
+    const answer = await (await fetchRead('workshop', '/api/v1/categories/test-note/schema')).json();
+    // The rows of the actions hold a tag and a list of tags, as a category of an installation may declare them.
+    const row = answer.kinds[0].schema.properties.actions.items;
+    row.properties.area = { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' };
+    row.properties.areas = {
+      type: 'array',
+      items: { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' },
+    };
+    await open('workshop', N5, 'en', {
+      'GET /api/v1/categories/test-note/schema': answer,
+      'GET /api/v1/documents/test-notes/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/diff': {
+        repository: REPOSITORY,
+        id: N5,
+        from: 'notes/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/v1',
+        to: 'working',
+        sections: [
+          {
+            part: 'data',
+            changes: [
+              {
+                pointer: '/actions/0',
+                before: null,
+                after: {
+                  what: 'Rotate the keys',
+                  area: 'topic:key-management',
+                  areas: ['topic:retention', 'topic:vanished'],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const actions = screen.getByTestId('record-actions');
+    await vi.waitFor(() => expect(actions).toHaveTextContent('Key management'));
+    expect(actions).toHaveTextContent('Rotate the keys');
+    expect(actions).toHaveTextContent('Retention');
+    // The row is read field by field, not told as a section of so many fields.
+    expect(actions).not.toHaveTextContent('3 fields');
+    expect(actions).not.toHaveTextContent('topic:key-management');
+    // A tag that names no entry stays as its reference and says that it was not found.
+    expect(actions).toHaveTextContent('topic:vanished');
+    expect(actions).toHaveTextContent('Not found');
+  });
+
   it('says so when nothing changed since the last release', async () => {
     await open('workshop', N5, 'en', {
       'GET /api/v1/documents/test-notes/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/diff': {

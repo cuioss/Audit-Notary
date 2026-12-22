@@ -383,10 +383,11 @@ chip is never the monospace `Chip`, which stays for identifiers. A tag field is 
 applies to persons, labelled by the catalog's name with its description as the hint, and on a document one per
 `gdr-tag` field of its schema (`TagField`), labelled as every field of the form is: a catalog of cardinality `many` holds several tags as chips in the field, a catalog of `one` holds
 one. Its options are the tags that are not retired, each with its icon, colour and description; a held retired tag keeps
-its mark and stays until it is removed, and a held tag the catalog does not list keeps the mark *Not found*. The tag
+its mark and stays until it is removed. A held tag the catalog does not list keeps the mark *Not found* in the field of a
+document; in the fields of a person and in a filter it stands by its id, and the server's refusal says what is wrong. The tag
 filter (`TagFilter`, one component for the persons and the documents) is three such fields that each hold several tags,
-combined with "and": *Has all of*, *Has any of* and *Has none of* over the persons table, *Tagged with all of*, *Tagged with
-any of* and *Tagged with none of* over a list of documents. It offers the retired tags as well, marked, since a filter may
+combined with "and": *Tagged with all of*, *Tagged with any of* and *Tagged with none of*, the same words over the persons
+table and over a list of documents. It offers the retired tags as well, marked, since a filter may
 name one. A tag the server does not know is a refusal at its field, never an empty table.
 
 *A read-only catalog* (one the category fixes, or one a module's configuration tailors) is read in the lens like an entry

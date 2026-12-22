@@ -8,7 +8,15 @@
  */
 import { apiClient, type ApiClient } from '../api/client';
 import type { FieldError } from '../api/errors';
-import type { CatalogEntry, CatalogTag, DeclaredCatalog } from '../api/types';
+import {
+  TAG_FILTER_FIELDS,
+  TAG_FILTER_PARAMETERS,
+  type CatalogEntry,
+  type CatalogTag,
+  type DeclaredCatalog,
+  type TagFilterField,
+  type TagFilterState,
+} from '../api/types';
 import { errorKey } from '../forms/fieldErrors';
 import {
   catalogTitle,
@@ -55,12 +63,20 @@ export function tagCatalogOf(tag: string): string | null {
 }
 
 /**
+ * @param tag a tag reference, `company:gip`
+ * @returns the id of its entry, `gip`; the text itself when it is no reference
+ */
+export function tagIdOf(tag: string): string {
+  return tag.slice(tag.indexOf(':') + 1);
+}
+
+/**
  * @param tag a tag reference
  * @param catalogs the tag catalogs with their entries
  * @returns the entry the reference names, or `null` when its catalog or its entry is not listed there
  */
 export function tagEntry(tag: string, catalogs: readonly TagCatalog[]): CatalogEntry | null {
-  const id = tag.slice(tag.indexOf(':') + 1);
+  const id = tagIdOf(tag);
   return (
     catalogs
       .find((candidate) => candidate.catalog.id === tagCatalogOf(tag))
@@ -69,22 +85,34 @@ export function tagEntry(tag: string, catalogs: readonly TagCatalog[]): CatalogE
 }
 
 /**
+ * @param tags tag references
+ * @returns the tags without a repeat, each where it first stands. Nothing forbids a list that names a tag twice (a
+ * schema without `uniqueItems`, an answer of the server), and a chip is keyed by its tag: every piece that draws tags
+ * as chips takes them through this
+ */
+export function uniqueTags(tags: readonly string[]): string[] {
+  return [...new Set(tags)];
+}
+
+/**
  * @param tags tag references of a row, in whatever order the server listed them
  * @param catalogs the tag catalogs in declared order, with their entries
  * @returns the tags in the order their chips stand: by the declared order of their catalog, then by the order of the
- * entry in it; a tag of a catalog or an entry not listed there follows the others, in the order it came
+ * entry in it; a tag of a catalog or an entry not listed there follows the others, in the order it came. A tag listed
+ * twice stands once
  */
 export function orderTags(tags: readonly string[], catalogs: readonly TagCatalog[]): string[] {
+  const held = uniqueTags(tags);
   const rank = (tag: string): number => {
     const catalog = tagCatalogOf(tag);
     const at = catalogs.findIndex((candidate) => candidate.catalog.id === catalog);
     if (at < 0) return Number.MAX_SAFE_INTEGER;
-    const id = tag.slice(tag.indexOf(':') + 1);
+    const id = tagIdOf(tag);
     const entry = catalogs[at].entries.findIndex((candidate) => candidate.id === id);
     if (entry < 0) return Number.MAX_SAFE_INTEGER;
     return at * 100_000 + entry;
   };
-  return tags
+  return held
     .map((tag, position) => ({ tag, position, rank: rank(tag) }))
     .sort((left, right) => left.rank - right.rank || left.position - right.position)
     .map((item) => item.tag);
@@ -111,20 +139,10 @@ export async function loadTagCatalogs(
   return catalogs.map((catalog, index) => ({ catalog, entries: lists[index].entries }));
 }
 
-/** The three fields of a tag filter: the field names, as the filter state holds them. */
-export const TAG_FILTER_FIELDS = ['all', 'any', 'none'] as const;
-
-/** A field of a tag filter. */
-export type TagFilterField = (typeof TAG_FILTER_FIELDS)[number];
-
-/**
- * A tag filter of a list (rest-api.adoc, The Tag Filter, PROVISIONAL): the tags a row must all carry, the tags of which a
- * row must carry at least one, and the tags a row must carry none of; the three combined with "and".
- */
-export type TagFilterState = Record<TagFilterField, string[]>;
-
-/** The query parameter of each field of a tag filter. */
-const TAG_FILTER_PARAMETERS = { all: 'tagAll', any: 'tagAny', none: 'tagNone' } as const;
+// The one shape of a tag filter and the list of its fields are the client's (`api/types.ts`): the shape is derived from
+// the list. Both are named here as well, where their helpers live.
+export { TAG_FILTER_FIELDS };
+export type { TagFilterField, TagFilterState };
 
 /** @returns a tag filter that keeps every row */
 export function emptyTagFilter(): TagFilterState {
@@ -278,26 +296,20 @@ export function offeredTags(catalog: string, entries: CatalogEntry[], locale: st
 }
 
 /**
- * What a tag filter offers: the entries of every catalog that tags the documents, retired ones included, because a
- * document may still hold one and the filter must find it; grouped by catalog where there are several.
+ * What a tag filter offers: the entries of every tag catalog it is given, retired ones included and marked, because a
+ * row may still hold one and the filter must find it; each under the name of its catalog.
  *
- * @param catalogs the declared catalogs
- * @param entries the entries read per catalog id; a catalog not read offers nothing
+ * @param catalogs the tag catalogs of the list, in declared order, with their entries
  * @param locale the user's language
  * @returns the options in the declared order of the catalogs and of their entries
  */
-export function filterTagOptions(
-  catalogs: DeclaredCatalogs,
-  entries: ReadonlyMap<string, CatalogEntry[]>,
-  locale: string,
-): TagOption[] {
-  const applicable = tagCatalogsFor(catalogs);
-  return applicable.flatMap((catalog) =>
+export function tagFilterOptions(catalogs: readonly TagCatalog[], locale: string): TagOption[] {
+  return catalogs.flatMap((tagCatalog) =>
     tagOptions(
-      catalog.id,
-      entries.get(catalog.id) ?? [],
+      tagCatalog.catalog.id,
+      tagCatalog.entries,
       locale,
-      applicable.length > 1 ? catalogTitle(catalog, locale) : undefined,
+      catalogTitle(tagCatalog.catalog, locale),
     ),
   );
 }
@@ -339,4 +351,46 @@ export function heldValues(value: unknown): string[] {
   if (Array.isArray(value))
     return value.filter((item): item is string => typeof item === 'string' && item !== '');
   return [];
+}
+
+/**
+ * @param tag a held tag of whatever tag catalog
+ * @param catalogs the tag catalogs with their entries
+ * @param locale the user's language
+ * @returns the tag as it is shown, by the entry of its own catalog; a tag of a catalog not among them is unknown
+ */
+export function heldTagOf(tag: string, catalogs: readonly TagCatalog[], locale: string): HeldTag {
+  const catalog = tagCatalogOf(tag);
+  const found = catalogs.find((candidate) => candidate.catalog.id === catalog);
+  return catalog !== null && found
+    ? heldTag(tag, catalog, found.entries, locale)
+    : { value: tag, label: tag, state: 'unknown' };
+}
+
+/** A held tag as the chip of a combobox: its name, its mark and the descriptor of its entry. */
+export interface HeldChip {
+  value: string;
+  label: string;
+  mark?: 'retired' | 'not-found';
+  descriptor?: TagDescriptor;
+}
+
+/**
+ * @param tag a held tag as it is shown
+ * @param unresolved how a tag that names no entry stands: as its reference with the mark *not found* (a field of a
+ * document, the default), or by its id without a mark (the person directory and a filter, which the server answers for)
+ * @returns the chip of the tag: a retired tag keeps its name and is marked retired
+ */
+export function heldChip(tag: HeldTag, unresolved: 'reference' | 'id' = 'reference'): HeldChip {
+  if (tag.state === 'unknown') {
+    return unresolved === 'id'
+      ? { value: tag.value, label: tagIdOf(tag.value) }
+      : { value: tag.value, label: tag.label, mark: 'not-found' };
+  }
+  return {
+    value: tag.value,
+    label: tag.label,
+    mark: tag.state === 'retired' ? 'retired' : undefined,
+    descriptor: tag.descriptor,
+  };
 }

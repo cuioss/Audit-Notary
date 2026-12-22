@@ -711,6 +711,8 @@ describe('scenarioFetch', () => {
       expect(await ids('?kind=minutes')).toEqual([]);
       expect(await ids('?kind=&state=&tagAll=&tagAny=&tagNone=')).toHaveLength(9);
       expect(await ids('?tagAll=&tagAll=company%3Agip')).toEqual([N1]);
+      // A value of blanks only counts as absent too, and a tag is read without the blanks at its ends, as for persons.
+      expect(await ids('?tagAll=%20&tagAll=%20company%3Agip%20')).toEqual([N1]);
     });
 
     it('refuses an unknown tag and a tag of a catalog that does not apply to documents, at the pointer of each value', async () => {
@@ -1281,6 +1283,20 @@ describe('scenarioFetch', () => {
           errors: [{ pointer, code: 'REFERENCE_NOT_FOUND' }],
         });
       }
+    });
+
+    it('refuses every unknown tag of the filter at its own pointer, as the document lists do', async () => {
+      const answer = await scenarioFetch('workshop').fetch(
+        '/api/v1/directory/persons?tagAll=company%3Agip&tagAll=company%3Anope&tagNone=%20&tagNone=topic%3Aretention',
+      );
+      expect(answer.status).toBe(422);
+      expect(await answer.json()).toEqual({
+        outcome: 'VALIDATION',
+        errors: [
+          { pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' },
+          { pointer: '/tagNone/1', code: 'REFERENCE_NOT_FOUND' },
+        ],
+      });
     });
   });
 });

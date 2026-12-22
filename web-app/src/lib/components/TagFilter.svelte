@@ -1,14 +1,15 @@
 <script lang="ts">
   import Combobox, { type ComboboxHeld, type ComboboxOption } from './Combobox.svelte';
-  import type { CatalogEntry } from '../api/types';
-  import { catalogTitle, entryName, localText } from '../catalogs/catalogs';
   import {
+    heldChip,
+    heldTagOf,
     TAG_FILTER_FIELDS,
-    tagDescriptor,
-    tagEntry,
+    tagFilterOptions,
+    uniqueTags,
     type TagCatalog,
     type TagFilterField,
     type TagFilterState,
+    type TagOption,
   } from '../catalogs/tags';
   import { currentLocale, t } from '../i18n';
 
@@ -26,29 +27,23 @@
     filter: TagFilterState;
     /** The catalogue key of the error of a field, by field. */
     errors?: Partial<Record<TagFilterField, string>>;
-    /** The catalogue key of the legend of the group; the documents' by default. */
-    legend?: string;
-    /** The catalogue key of the label of each field; the documents' by default. */
-    labels?: Record<TagFilterField, string>;
     /** Called after the person changed the filter, with the filter after the change. */
     onchange?: (filter: TagFilterState) => void;
     /** A test id prefix; the field is `<testId>-all`, `-any` or `-none`. */
     testId: string;
   }
 
-  /** The labels of the fields of a filter of documents. */
-  const DOCUMENT_LABELS: Record<TagFilterField, string> = {
-    all: 'documents.list.filter.tags.all',
-    any: 'documents.list.filter.tags.any',
-    none: 'documents.list.filter.tags.none',
+  /** The catalogue key of the label of each field: the same words for documents and for persons. */
+  const LABELS: Record<TagFilterField, string> = {
+    all: 'tags.filter.all',
+    any: 'tags.filter.any',
+    none: 'tags.filter.none',
   };
 
   let {
     catalogs,
     filter = $bindable(),
     errors = {},
-    legend = 'documents.list.filter.tags',
-    labels = DOCUMENT_LABELS,
     onchange,
     testId,
   }: Props = $props();
@@ -57,20 +52,12 @@
   let typed = $state<Record<TagFilterField, string>>({ all: '', any: '', none: '' });
 
   /**
-   * @param entry an entry of a tag catalog
-   * @returns its name in the user's language
+   * @param option a tag the filter offers
+   * @returns the detail line of the option: the mark of a retired entry, after its description
    */
-  function nameOf(entry: CatalogEntry): string {
-    return entryName(entry.name, $currentLocale, entry.id);
-  }
-
-  /**
-   * @param entry an entry of a tag catalog
-   * @returns the detail line of its option: the description, and the mark of a retired entry
-   */
-  function detailOf(entry: CatalogEntry): string | undefined {
-    if (!entry.retired) return undefined;
-    const description = localText(entry.description, $currentLocale);
+  function detailOf(option: TagOption): string | undefined {
+    if (!option.retired) return undefined;
+    const description = option.descriptor.description;
     return description
       ? $t('form.person.option-marked', { option: description, mark: $t('form.mark.retired') })
       : $t('form.mark.retired');
@@ -83,17 +70,24 @@
    */
   function optionsOf(field: TagFilterField): ComboboxOption[] {
     const needle = typed[field].trim().toLocaleLowerCase($currentLocale);
-    return catalogs.flatMap((tagCatalog) =>
-      tagCatalog.entries
-        .filter((entry) => nameOf(entry).toLocaleLowerCase($currentLocale).includes(needle))
-        .map((entry) => ({
-          value: `${tagCatalog.catalog.id}:${entry.id}`,
-          label: nameOf(entry),
-          group: catalogTitle(tagCatalog.catalog, $currentLocale),
-          detail: detailOf(entry),
-          descriptor: tagDescriptor(entry, $currentLocale),
-        })),
-    );
+    return tagFilterOptions(catalogs, $currentLocale)
+      .filter((option) => option.label.toLocaleLowerCase($currentLocale).includes(needle))
+      .map((option) => ({
+        value: option.value,
+        label: option.label,
+        group: option.group,
+        detail: detailOf(option),
+        descriptor: option.descriptor,
+      }));
+  }
+
+  /**
+   * @param field a field of the filter
+   * @returns the tags the field holds, each once: a filter that names a tag twice says the same as one that names it
+   * once, and a chip is keyed by its tag
+   */
+  function heldOf(field: TagFilterField): string[] {
+    return uniqueTags(filter[field]);
   }
 
   /**
@@ -102,16 +96,7 @@
    * the catalogs do not list is shown by its id
    */
   function describeHeld(field: TagFilterField): ComboboxHeld[] {
-    return filter[field].map((tag) => {
-      const entry = tagEntry(tag, catalogs);
-      if (!entry) return { value: tag, label: tag.slice(tag.indexOf(':') + 1) };
-      return {
-        value: tag,
-        label: nameOf(entry),
-        mark: entry.retired ? 'retired' : undefined,
-        descriptor: tagDescriptor(entry, $currentLocale),
-      };
-    });
+    return heldOf(field).map((tag) => heldChip(heldTagOf(tag, catalogs, $currentLocale), 'id'));
   }
 
   /**
@@ -125,15 +110,15 @@
 </script>
 
 <fieldset class="filter" data-testid={testId}>
-  <legend class="filter__legend">{$t(legend)}</legend>
+  <legend class="filter__legend">{$t('tags.filter.title')}</legend>
   <div class="filter__fields">
     {#each TAG_FILTER_FIELDS as field (field)}
       {@const error = errors[field]}
       <Combobox
-        label={$t(labels[field])}
+        label={$t(LABELS[field])}
         options={optionsOf(field)}
         multiple
-        values={filter[field]}
+        values={heldOf(field)}
         held={describeHeld(field)}
         text={typed[field]}
         error={error ? $t(error) : null}
@@ -162,7 +147,8 @@
 
   .filter__fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    /* A column narrower than one field (a list column of a TriagePage) holds one field of its own width. */
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
     gap: var(--space-4);
   }
 </style>

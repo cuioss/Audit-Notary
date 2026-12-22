@@ -622,7 +622,9 @@
   }
 
   .combobox__input {
-    flex: 1 1 8rem;
+    /* The input asks 8rem beside the chips before it takes a line of its own, and never more than the field leaves
+       beside the open button: in a field narrower than both, the button stays on the input's line. */
+    flex: 1 1 min(8rem, calc(100% - var(--control-height) - var(--space-2)));
     min-inline-size: 0;
     /* The input is the target: it fills the field inside its border, and under the phone trigger it is at least the
        target size itself (--target-min), so the field grows by its border rather than cutting the target short. */

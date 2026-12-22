@@ -1023,9 +1023,9 @@ test.describe('tags on documents (AUN-WEB-12)', () => {
    */
   const TAG_REFUSALS = [
     ['REFERENCE_NOT_FOUND', 'This reference leads nowhere'],
-    ['TAG_NOT_APPLICABLE', 'The tags of this catalog do not apply to this document.'],
-    ['TAG_RETIRED', 'This tag is retired and cannot be set again.'],
-    ['MAX_ITEMS', 'There are too many entries.'],
+    ['TAG_NOT_APPLICABLE', 'The tags of this catalog cannot be set here. Remove this tag.'],
+    ['TAG_RETIRED', 'This tag is retired and cannot be newly set. Remove it.'],
+    ['MAX_ITEMS', 'This catalog takes fewer tags here. Remove one.'],
   ];
 
   test('a note is tagged and untagged in its form, and the save carries the tags', async ({

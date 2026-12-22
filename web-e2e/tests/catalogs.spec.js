@@ -469,7 +469,7 @@ test.describe('a tag catalog (UC-CAT-1)', () => {
     await useLanguage(page, 'de');
     await expect(page.getByTestId('catalog-company')).toContainText('Unternehmen');
     const tag = page.getByTestId('catalog-company-tag');
-    await expect(tag).toContainText('Kennzeichnet');
+    await expect(tag).toContainText('Tags für');
     await expect(tag).toContainText('Personen');
     await expect(tag).toContainText('Je eines');
   });
