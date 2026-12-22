@@ -152,8 +152,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals("CURRENT", read.path("state").asText()),
                         () -> assertEquals("f2a5c88", read.path("applied").path("commit").asText()),
                         () -> assertEquals("f2a5c88", read.path("head").path("commit").asText()),
-                        () -> assertTrue(ConfigurationAdminTest.switchedOn(read.path("value")).contains("supplier-assessment")),
-                        () -> assertEquals(List.of(), ConfigurationAdminTest.categoriesWithoutEntry(read)),
+                        () -> assertTrue(list(read.path("value").path("categories")).stream().anyMatch(c -> "supplier-assessment".equals(c.path("id").asText()))),
                         () -> assertEquals(7, history.size()),
                         () -> assertEquals(List.of("f2a5c88", "d41c7a9"), history.stream().limit(2).map(r -> r.path("commit").asText()).toList()),
                         () -> assertEquals(List.of("APPLIED", "SUPERSEDED"), history.stream().limit(2).map(r -> r.path("status").asText()).toList()),
@@ -202,8 +201,7 @@ class ConfigurationAdminStatesTest {
                 var switches = answer(client, "PUT", CONFIG, 422, "VALIDATION").path("errors");
                 var faulty = (ObjectNode) value.deepCopy();
                 ((ObjectNode) faulty.path("categories").get(0)).putArray("exclude-kinds").add("scope");
-                // supplier-assessment has its entry, marked off: the mark is taken away, which switches the category on
-                ((ObjectNode) faulty.path("categories").get(6)).remove("off");
+                ((ArrayNode) faulty.path("categories")).addObject().put("id", "supplier-assessment");
                 ((ArrayNode) faulty.path("categories")).addObject().put("id", "warranty");
                 var repositories = (ArrayNode) faulty.path("repositories");
                 for (int i = repositories.size() - 1; i >= 0; i--) {
@@ -283,8 +281,8 @@ class ConfigurationAdminStatesTest {
                 assertAll(
                         () -> assertEquals("e7c3b19", after.path("applied").path("commit").asText()),
                         () -> assertEquals("P14D", after.path("value").path("drafts").path("expiry").asText(), "what Sam saved is kept"),
-                        () -> assertTrue(ConfigurationAdminTest.switchedOn(after.path("value")).contains("supplier-assessment"),
-                                "and the category is on"),
+                        () -> assertTrue(list(after.path("value").path("categories")).stream()
+                                .anyMatch(c -> "supplier-assessment".equals(c.path("id").asText())), "and the category is on"),
                         () -> assertEquals(8, history.size()),
                         () -> assertEquals(List.of("e7c3b19", "a19e3d4", HEAD), history.stream().limit(3).map(r -> r.path("commit").asText()).toList()),
                         () -> assertEquals(List.of("APPLIED", "SUPERSEDED", "SUPERSEDED"),
@@ -504,9 +502,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals("1a2b3c4", read.path("applied").path("commit").asText()),
                         () -> assertEquals(3, read.path("value").path("repositories").size()),
                         () -> assertEquals(2, read.path("value").path("rights").size()),
-                        () -> assertEquals(List.of("samm", "isms"), ConfigurationAdminTest.switchedOn(read.path("value"))),
-                        () -> assertEquals(List.of(), ConfigurationAdminTest.categoriesWithoutEntry(read),
-                                "the two modules that are off keep their entries"),
+                        () -> assertEquals(List.of("samm", "isms"), read.path("value").path("categories").findValuesAsText("id")),
                         () -> assertEquals(List.of(true, false, false, true), List.of(categories.getFirst().path("enabled").asBoolean(),
                                 categories.get(1).path("enabled").asBoolean(), categories.get(2).path("enabled").asBoolean(),
                                 categories.get(3).path("enabled").asBoolean())),
@@ -578,8 +574,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals("9f3c2b8", diff.path("from").asText(), "the save is on top of the rejected head"),
                         () -> assertEquals(after.getFirst().path("changes").asInt(), changeCount(diff)),
                         () -> assertEquals(recovered.path("value"), apply(MockClient.MAPPER.createObjectNode(), diff)),
-                        () -> assertEquals(List.of("samm", "isms"), ConfigurationAdminTest.switchedOn(recovered.path("value"))),
-                        () -> assertEquals(List.of(), ConfigurationAdminTest.categoriesWithoutEntry(recovered)));
+                        () -> assertEquals(List.of("samm", "isms"), recovered.path("value").path("categories").findValuesAsText("id")));
                 assertConsistentRead("admin-configuration-recovered.json", CategoryAdminTest.DELIVERED);
                 assertEquals(3, get(client, "/api/v1/status").path("repositories").size());
                 assertNotFound(client, CONFIG + "/diff?to=7b3d9e1&from=0000000");

@@ -252,38 +252,25 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     await expect(page.getByTestId('category-overview-supplier-assessment')).toContainText(
       'Supplier review, needs Supplier questionnaire',
     );
-    // The switch is the mark of the category's entry in the list above: without the mark Supplier assessment is on, before
-    // anything is saved.
+    // The switches are the rows of the list above: a row for Supplier assessment switches it on, before anything is saved.
     const categories = tableOf(page, 'categories');
-    const supplier = page.getByTestId('category-overview-supplier-assessment');
-    const entry = categories.getByRole('button', { name: 'Edit row 7 of Categories', exact: true });
-    await entry.click();
-    let dialog = page.getByRole('dialog', { name: 'Categories: row 7' });
-    await expect(
-      dialog.getByRole('combobox', { name: 'Category' }).locator('option:checked'),
-    ).toHaveText('Supplier assessment');
-    await expect(dialog.getByRole('switch', { name: 'Switched off' })).toBeChecked();
-    await dialog.getByRole('switch', { name: 'Switched off' }).click();
-    await dialog.getByRole('button', { name: 'Apply changes' }).click();
-    await expect(supplier).toContainText('On');
-    await expect(supplier).not.toContainText('Off');
-    await expect(page.getByTestId('configuration-save-state')).toHaveText(
-      'Changed. Not saved for everyone yet.',
-    );
-    // An entry that is removed is no switch: the overview says that the category has no entry, neither on nor off.
-    await categories.getByRole('button', { name: 'Remove row 7 of Categories' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Remove row' }).click();
-    await expect(supplier).toContainText('No entry');
-    await expect(supplier).not.toContainText(/\bO(n|ff)\b/);
-    // The entry with its mark switches the category off again, and the page has written nothing.
     await categories.getByRole('button', { name: 'Add category' }).click();
-    dialog = page.getByRole('dialog', { name: 'Categories: new row' });
+    const dialog = page.getByRole('dialog', { name: 'Categories: new row' });
     await dialog
       .getByRole('combobox', { name: 'Category' })
       .selectOption({ label: 'Supplier assessment' });
-    await dialog.getByRole('switch', { name: 'Switched off' }).click();
     await dialog.getByRole('button', { name: 'Add to the list' }).click();
-    await expect(supplier).toContainText('Off');
+    await expect(page.getByTestId('category-overview-supplier-assessment')).toContainText('On');
+    await expect(page.getByTestId('category-overview-supplier-assessment')).not.toContainText(
+      'Off',
+    );
+    await expect(page.getByTestId('configuration-save-state')).toHaveText(
+      'Changed. Not saved for everyone yet.',
+    );
+    // A row that is removed switches the category off again, and the page has written nothing.
+    await categories.getByRole('button', { name: 'Remove row 6 of Categories' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove row' }).click();
+    await expect(page.getByTestId('category-overview-supplier-assessment')).toContainText('Off');
     await expect(page.getByTestId('configuration-save-state')).toHaveText(
       'Everything is saved for everyone.',
     );
@@ -1167,7 +1154,7 @@ test.describe('the violations of a save (UC-OPS-6, AUN-CONF-1)', () => {
     await expect(lines.nth(0)).toContainText(
       'Assessment needs Scope, so Scope must stay on while Assessment is on. Keep Scope, or leave out Assessment as well.',
     );
-    await expect(lines.nth(1)).toContainText('Categories, entry 7 › Category');
+    await expect(lines.nth(1)).toContainText('Categories, entry 6 › Category');
     await expect(lines.nth(1)).toContainText(
       'This category keeps documents in the repository supplier-assessments, which is not in the list of repositories.',
     );

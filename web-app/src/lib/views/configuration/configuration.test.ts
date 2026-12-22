@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // file of the installed version itself.
 // @ts-expect-error -- the file is plain JavaScript that SvelteKit ships without a declaration of its own
 import { get_router_options } from '../../../../node_modules/@sveltejs/kit/src/runtime/client/utils.js';
-import { loadMessages } from '../../../test/catalogue-fixture';
 import { apiClient } from '../../api/client';
 import type { ConfigurationSaved, DefinitionRow, JsonObject } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
@@ -443,7 +442,7 @@ describe('reading the configuration', () => {
     },
   );
 
-  it('shows a category by the mark of its entry, and one without an entry as neither on nor off', async () => {
+  it('shows a listed category marked off as off, a listed one without the mark as on and an unlisted one as off', async () => {
     await useProfile('config-admin', 'en');
     const definitions = [
       { id: 'samm', kinds: [{ id: 'scope', requires: [] }] },
@@ -466,32 +465,8 @@ describe('reading the configuration', () => {
     expect(state('samm')).toHaveTextContent(/^On$/);
     expect(state('threat-models')).toHaveTextContent(/^Off$/);
     expect(state('isms')).toHaveTextContent(/^On$/);
-    // A missing entry is no switch (configuration.adoc, the setting `categories`): the overview names it, in a box.
-    expect(state('incident-reports')).toHaveTextContent(/^No entry$/);
-    expect(state('incident-reports')?.querySelector('.reason')).not.toBeNull();
-    expect(state('incident-reports')?.querySelector('.status')).toBeNull();
+    expect(state('incident-reports')).toHaveTextContent(/^Off$/);
   });
-
-  it.each([
-    ['en', 'Switched off', /not listed/i],
-    ['de', 'Ausgeschaltet', /nicht aufgeführt/i],
-  ] as const)(
-    'says in %s that a category is switched off by its mark, in the lede and in the help of the list',
-    async (lang, mark, unlisted) => {
-      await open('config-admin', undefined, lang);
-      const lede = screen.getByTestId('category-overview').querySelector('.glance__lede');
-      const help = loadMessages(lang)['category.configuration.audit-notary.field.categories.help'];
-      // The mark is named by the label the form gives it.
-      expect(loadMessages(lang)['category.configuration.audit-notary.field.categories.off']).toBe(
-        mark,
-      );
-      for (const text of [lede?.textContent ?? '', help]) {
-        expect(text).toContain(mark);
-        expect(text).not.toMatch(unlisted);
-      }
-      expect(screen.getByText(help)).toBeInTheDocument();
-    },
-  );
 
   it('is read in German, with the words of the domain and no name of a right', async () => {
     await open('config-admin', undefined, 'de');

@@ -229,14 +229,6 @@
       },
       {
         "id": "test-note"
-      },
-      {
-        "id": "meeting-minutes",
-        "off": true
-      },
-      {
-        "id": "supplier-assessment",
-        "off": true
       }
     ],
     "step-up": {

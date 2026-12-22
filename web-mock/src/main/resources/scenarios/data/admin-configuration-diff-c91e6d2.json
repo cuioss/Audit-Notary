@@ -294,10 +294,6 @@
             },
             {
               "id": "test-note"
-            },
-            {
-              "id": "meeting-minutes",
-              "off": true
             }
           ]
         },

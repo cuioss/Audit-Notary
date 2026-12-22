@@ -104,15 +104,11 @@ export const REPOSITORIES = [
   'pilot-notes',
 ];
 
-/**
- * The number of rows of the rights of the configuration and of its list of the categories: one entry for each of the seven
- * categories of the installation, the two that are off marked off (a category keeps its entry, configuration.adoc, the
- * setting `categories`).
- */
+/** The number of rows of the rights of the configuration and of the categories it switches on. */
 export const RIGHTS_ROWS = 12;
-export const CATEGORY_ROWS = 7;
+export const CATEGORY_ROWS = 5;
 
-/** The categories at a glance: the seven categories of the installation and whether the mark of their entry switches them on. */
+/** The categories at a glance: the seven categories of the installation and whether the configuration switches them on. */
 export const OVERVIEW = [
   { id: 'samm', state: 'On' },
   { id: 'threat-models', state: 'On' },
