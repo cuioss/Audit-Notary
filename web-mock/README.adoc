@@ -2503,7 +2503,8 @@ every request of a category administrator in the real server (AUN-CONF-5); `conf
 `service`, `company` and `topic` and the directory of persons), so that *Service*, *Owner* and the two tag fields of the note
 show their lists.
 
-*The seven categories* (the order of the list; the id is the address segment; `enabled` is whether the configuration lists it):
+*The seven categories* (the order of the list; the id is the address segment; every category has an entry in `categories`
+of the configuration, and `enabled`, the column _On_, is `false` when that entry carries `"off": true`):
 
 [cols="2,1,1,4,2,2"]
 |===
