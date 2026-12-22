@@ -143,6 +143,45 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     expect(lists.documentsTagErrors).toEqual({});
   });
 
+  it('clears the failure of a read with the filter once a later one succeeds, or the filter is removed', async () => {
+    const lists = new IsmsLists();
+    let failing = true;
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) => {
+      if (!filter) return Promise.resolve(answer([row('b')], true));
+      return failing
+        ? Promise.reject(new ApiError('GIT_UNAVAILABLE', 503))
+        : Promise.resolve(answer([row('a', ['company:gip'])], false));
+    });
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.documentsFailure).toBe('error.read.git-unavailable'));
+
+    failing = false;
+    lists.documentsTagFilter = { ...GIP, all: ['company:gip', 'topic:retention'] };
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsFailure).toBeNull();
+
+    failing = true;
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.documentsFailure).toBe('error.read.git-unavailable'));
+    lists.documentsTagFilter = emptyTagFilter();
+    expect(lists.documentsFailure).toBeNull();
+  });
+
+  it('keeps the failure to read the full list when a read with the filter succeeds', async () => {
+    const lists = new IsmsLists();
+    const read = vi.spyOn(apiClient, 'listDocuments');
+    read.mockResolvedValueOnce(answer([row('b')], true));
+    await lists.readDocuments();
+    read.mockRejectedValueOnce(new ApiError('NETWORK', 0, [], {}));
+    await lists.readDocuments();
+    expect(lists.documentsFailure).toBe('error.read.network');
+    read.mockResolvedValueOnce(answer([row('a', ['company:gip'])], false));
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsFailure).toBe('error.read.network');
+  });
+
   it('drops the answer of a filter the person has already changed', async () => {
     const lists = new IsmsLists();
     const pending: ((value: DocumentList) => void)[] = [];

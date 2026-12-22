@@ -172,7 +172,12 @@
       const named = data as { repository?: string; id?: string } | null;
       if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event) || !named || !category) return;
       if (!repositoriesOf(category).includes(named.repository ?? '')) return;
-      void readLists(category, readWith === '' ? undefined : $state.snapshot(tagFilter));
+      // A list that was cut is read with the filter the person has set, also while its first read is under way; a
+      // complete list is read whole and filtered in the browser.
+      void readLists(
+        category,
+        cut && filterKey(tagFilter) !== '' ? $state.snapshot(tagFilter) : undefined,
+      );
     });
     return () => {
       stop();
@@ -182,6 +187,8 @@
 
   /** The number of the latest read of the lists; the answer of an older read is dropped. */
   let latestLists = 0;
+  /** The tag filter the latest read of the lists asks for, as a key; empty for none. */
+  let askedWith = '';
 
   /**
    * @param filter a tag filter
@@ -197,12 +204,15 @@
    *
    * @param current the category
    * @param filter the tag filter the server applies; none reads every document
+   * @param restoring whether the read gives back the lists the filter that was removed had narrowed: the count of the
+   * lists is said once it is in, as for a filter that is read
    */
-  async function readLists(current: Category, filter?: TagFilterState) {
+  async function readLists(current: Category, filter?: TagFilterState, restoring = false) {
     const read = ++latestLists;
     const key = filter ? filterKey(filter) : '';
     const asked = key === '' ? undefined : filter;
-    filtering = asked !== undefined;
+    askedWith = key;
+    filtering = restoring || asked !== undefined;
     // Each repository is read for itself: one the person may not read (the category names every repository of its
     // document types) leaves an empty list and never hides the documents of another.
     const answers = await Promise.allSettled(
@@ -269,12 +279,21 @@
     const server = cut;
     if (!current) return;
     untrack(() => {
-      if (key === readWith) return;
+      if (key === readWith) {
+        // Back at the filter the lists shown were read with: a read still under way for another one is dropped, so its
+        // answer never replaces them.
+        if (askedWith !== key) {
+          latestLists += 1;
+          askedWith = key;
+          filtering = false;
+        }
+        return;
+      }
       if (key !== '' && !server) {
         tagErrors = {};
         return;
       }
-      void readLists(current, key === '' ? undefined : $state.snapshot(tagFilter));
+      void readLists(current, key === '' ? undefined : $state.snapshot(tagFilter), key === '');
     });
   });
 

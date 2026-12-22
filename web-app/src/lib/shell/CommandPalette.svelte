@@ -181,6 +181,8 @@
     const chosen = tag;
     if (!open || (text === '' && chosen === '')) {
       documents = { state: 'idle' };
+      // A refusal belongs to the tag it was given for: a palette with no tag, closed or reopened, shows none.
+      if (chosen === '') tagError = null;
       return;
     }
     documents = { state: 'loading' };

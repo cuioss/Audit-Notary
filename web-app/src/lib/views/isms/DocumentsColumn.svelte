@@ -104,9 +104,11 @@
     () =>
       refused
         ? $t('documents.list.filter.tags.refused')
-        : shown.length === 0
-          ? $t('documents.list.none-match.announce')
-          : $t('documents.list.matches', { count: shown.length }),
+        : shown.length === 0 && truncated
+          ? $t('isms.documents.truncated-none', { count: (documents ?? []).length })
+          : shown.length === 0
+            ? $t('documents.list.none-match.announce')
+            : $t('documents.list.matches', { count: shown.length }),
     () => reading,
   );
   onDestroy(() => announcer.stop());
@@ -151,7 +153,7 @@
     {/if}
   </div>
 
-  {#if documents !== null && tagCatalogs && tagCatalogs.length > 0 && (ofKind.length > 0 || tagged || refused)}
+  {#if documents !== null && tagCatalogs && tagCatalogs.length > 0 && (ofKind.length > 0 || tagged || refused || truncated)}
     <Disclosure open={object && roomForFilters} testId="document-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
@@ -173,7 +175,8 @@
     <div class="column__refused" data-testid="filter-tags-refused">
       <Notice tone="danger" title={$t('documents.list.filter.tags.refused')} />
     </div>
-  {:else if shown.length === 0 && tagged}
+  {:else if shown.length === 0 && tagged && !truncated}
+    <!-- Only a complete list can say that no document matches: a cut one may hold matches of this type beyond its page. -->
     <EmptyState
       icon="state.na"
       title={$t('documents.list.none-match.title')}

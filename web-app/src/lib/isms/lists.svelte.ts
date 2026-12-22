@@ -38,8 +38,18 @@ export class IsmsLists {
   documents = $state.raw<DocumentList | null>(null);
   /** Whether the person may not read the documents. */
   documentsForbidden = $state(false);
-  /** The catalogue key of the failure to read them, `null` for none. */
-  documentsFailure = $state<string | null>(null);
+  /** The catalogue key of the failure to read the full list, `null` for none. */
+  #listFailure = $state<string | null>(null);
+  /** The catalogue key of the failure to read the documents with the tag filter, `null` for none. */
+  #filteredFailure = $state<string | null>(null);
+
+  /**
+   * The catalogue key of the failure to read the documents, `null` for none: that of the filtered read, which a later
+   * success or the removal of the filter clears, else that of the full list, which a successful read of it clears.
+   */
+  get documentsFailure(): string | null {
+    return this.#filteredFailure ?? this.#listFailure;
+  }
 
   /** The tag filter of the column of the documents. */
   #tagFilter = $state.raw<TagFilterState>(emptyTagFilter());
@@ -86,6 +96,7 @@ export class IsmsLists {
     this.latestFiltered += 1;
     this.filteredDocuments = null;
     this.documentsTagErrors = {};
+    this.#filteredFailure = null;
     this.filteringDocuments = false;
   }
 
@@ -98,12 +109,13 @@ export class IsmsLists {
       if (read !== this.latestFiltered) return;
       this.filteredDocuments = { list: answer.documents, truncated: answer.truncated };
       this.documentsTagErrors = {};
+      this.#filteredFailure = null;
     } catch (error) {
       if (read !== this.latestFiltered) return;
       const placed =
         isApiError(error) && error.outcome === 'VALIDATION' ? tagFilterErrors(error.errors) : {};
       this.documentsTagErrors = placed;
-      if (Object.keys(placed).length === 0) this.documentsFailure = readFailureKey(error);
+      this.#filteredFailure = Object.keys(placed).length === 0 ? readFailureKey(error) : null;
     } finally {
       if (read === this.latestFiltered) this.filteringDocuments = false;
     }
@@ -117,17 +129,17 @@ export class IsmsLists {
       if (read !== this.latestDocuments) return;
       this.documents = { list: answer.documents, truncated: answer.truncated };
       this.documentsForbidden = false;
-      this.documentsFailure = null;
+      this.#listFailure = null;
       if (tagFilterSet(this.#tagFilter)) this.applyTagFilter();
     } catch (error) {
       if (read !== this.latestDocuments) return;
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         this.documents = null;
         this.documentsForbidden = true;
-        this.documentsFailure = null;
+        this.#listFailure = null;
       } else {
         this.documentsForbidden = false;
-        this.documentsFailure = readFailureKey(error);
+        this.#listFailure = readFailureKey(error);
       }
     }
   }

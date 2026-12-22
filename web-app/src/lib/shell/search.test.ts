@@ -328,6 +328,30 @@ describe('the search by tag (AUN-WEB-12)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('forgets the refusal of a tag when the palette is closed and opened again', async () => {
+    await useProfile('workshop', 'en', {
+      'GET /api/v1/search': new Response(
+        JSON.stringify({
+          outcome: 'VALIDATION',
+          errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+        }),
+        { status: 422 },
+      ),
+    });
+    categoryList.set(await apiClient.listCategories());
+    const view = render(CommandPalette, { open: true, onnavigate: vi.fn() });
+    await chooseTag('gip', /GIP/);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('search-tag')).toHaveAttribute('aria-invalid', 'true'),
+    );
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    // The empty field shows no refusal of the tag that is gone.
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('search-tag')).not.toHaveAttribute('aria-invalid'),
+    );
+  });
+
   it('calls a tag Tag in German', async () => {
     await open('', 'workshop', 'de');
     expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Nach Tag suchen');

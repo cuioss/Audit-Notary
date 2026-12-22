@@ -584,6 +584,77 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(listed()).not.toContain(N1);
   });
 
+  it('reads a cut list with the filter again when a document changes while the first read for the filter is out', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let scenario: Kit['scenario'] | null = null;
+    const kit = await useCutList(async (input, init) => {
+      await gate;
+      return (scenario as Kit['scenario']).fetch(input, init);
+    });
+    scenario = kit.scenario;
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    const filtered = () => kit.requests.filter((request) => request.includes('tagAll')).length;
+    await vi.waitFor(() => expect(filtered()).toBe(1));
+    const unfiltered = () =>
+      kit.requests.filter((request) => request === `GET /api/v1/documents/${REPOSITORY}`).length;
+    const before = unfiltered();
+    kit.emit('document-created', { repository: REPOSITORY, id: 'x', kind: 'note' });
+    // The refresh asks for the filter the person has set, never for the whole list that would overtake the read.
+    await vi.waitFor(() => expect(filtered()).toBe(2));
+    expect(unfiltered()).toBe(before);
+    release();
+    await vi.waitFor(() => expect(listed()).toEqual([N1]));
+  });
+
+  it('drops the read for a filter that is removed before its answer is in, and keeps the list shown', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let scenario: Kit['scenario'] | null = null;
+    const kit = await useCutList(async (input, init) => {
+      await gate;
+      return (scenario as Kit['scenario']).fetch(input, init);
+    });
+    scenario = kit.scenario;
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await vi.waitFor(() =>
+      expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}?tagAll=company%3Agip`),
+    );
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // No tag is chosen any more: the answer of the filter that was removed never replaces the list.
+    expect(listed()).toHaveLength(8);
+    expect(listed()).not.toContain(N1);
+  });
+
+  it('says the count of the restored list, not that of the filter that was removed, when its read is slow', async () => {
+    const kit = await useCutList();
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await vi.waitFor(() => expect(listed()).toEqual([N1]));
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['One document matches.']));
+    clearAnnouncements();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname === `/api/v1/documents/${REPOSITORY}` && url.search === '') await gate;
+      return inner(input, init);
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    // The filter rests while the whole list is still being read: nothing is said of the subset the filter left.
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(announcements.polite).toEqual([]);
+    release();
+    await vi.waitFor(() => expect(listed()).toHaveLength(8));
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['8 documents match.']));
+    expect(kit.requests.length).toBeGreaterThan(0);
+  });
+
   it('shows a tag the server refuses at its field and in a notice, never as an empty list', async () => {
     await useCutList(async () =>
       Response.json(

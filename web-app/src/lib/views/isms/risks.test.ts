@@ -258,6 +258,25 @@ describe('the filters', () => {
       expect(rows()).toHaveLength(8);
       expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
     });
+
+    it('says the count of the register again when the filters are cleared after a count of none', async () => {
+      await open();
+      await screen.findByTestId('risk-list');
+      await choose('none', 'key', /Key management/);
+      await choose('any', 'supp', /Suppliers/);
+      await vi.waitFor(
+        () =>
+          expect(announcements.polite).toEqual([
+            'No document matches. Change the filter to see more.',
+          ]),
+        { timeout: 2000 },
+      );
+      await fireEvent.click(screen.getByTestId('filter-clear'));
+      expect(rows()).toHaveLength(8);
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['8 documents match.']), {
+        timeout: 2000,
+      });
+    });
   });
 
   it('lets a choice that is no filter pass everything', async () => {

@@ -434,6 +434,36 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await vi.waitFor(() => expect(listed()).toEqual([POLICY]));
   });
 
+  it('offers the tag filter for a type the cut page holds none of, so that the server can be asked for it', async () => {
+    const page = await policiesOnlyPage();
+    await open('workshop', 'isms.documents', { kind: 'audit-report' }, {}, 'en', page);
+    await screen.findByTestId('documents-incomplete');
+    expect(screen.getByTestId('filter-tags')).toBeInTheDocument();
+  });
+
+  it('is no "No document matches" while the answer for the filter is cut and holds none of the type', async () => {
+    const page = await policiesOnlyPage();
+    const cut = page['GET /api/v1/documents/isms-core'] as { documents: { kind: string }[] };
+    const kit = await open('workshop', 'isms.documents', { kind: 'audit-report' }, {}, 'en', page);
+    await screen.findByTestId('documents-incomplete');
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname === '/api/v1/documents/isms-core' && url.search.includes('tagAll=')) {
+        kit.requests.push(`GET ${url.pathname}${url.search}`);
+        return Response.json({ ...cut, documents: cut.documents.slice(0, 1) });
+      }
+      return inner(input, init);
+    });
+    await choose('all', 'supp', /Suppliers/);
+    await vi.waitFor(() =>
+      expect(kit.requests).toContain('GET /api/v1/documents/isms-core?tagAll=topic%3Asupplier'),
+    );
+    // The server cut the answer for the filter too: documents of this type may lie beyond it.
+    expect(await screen.findByTestId('documents-incomplete')).toBeInTheDocument();
+    expect(screen.queryByText('No document matches')).toBeNull();
+  });
+
   it('calls a tag Tag in German', async () => {
     await open('workshop', 'isms.documents', { kind: 'policy' }, {}, 'de');
     expect(await screen.findByRole('group', { name: 'Nach Tags filtern' })).toBeInTheDocument();

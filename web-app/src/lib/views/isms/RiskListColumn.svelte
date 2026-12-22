@@ -165,6 +165,8 @@
   function clearFilters() {
     filter = { ...NO_FILTER };
     tagFilter = emptyTagFilter();
+    // Only the person's own edits of the filters call the announcer: the count of the restored list is said here.
+    announcer.changed();
   }
 
   /** @returns the sentence of the review date of an entry, in words: the date alone while it is far off */

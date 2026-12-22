@@ -4,7 +4,7 @@
  * While the list is read again for the filter (a tag filter of a list the server cut at its limit), nothing is said: the
  * count is said once the answer is in, never a count of the list the filter has already left.
  */
-import { announce } from './announcer.svelte';
+import { announce, retract } from './announcer.svelte';
 
 /** How long the filters rest before the count is said. */
 export const FILTER_ANNOUNCE_DELAY_MS = 500;
@@ -30,23 +30,31 @@ export function filterAnnouncer(
 ): FilterAnnouncer {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let owed = false;
+  /** The count handed to the announcer, which writes it after its own pause: taken back when the list is gone first. */
+  let said: string | undefined;
+  function say() {
+    said = text();
+    announce(said);
+  }
   return {
     changed() {
       clearTimeout(timer);
       owed = false;
       timer = setTimeout(() => {
         if (pending()) owed = true;
-        else announce(text());
+        else say();
       }, FILTER_ANNOUNCE_DELAY_MS);
     },
     settled() {
       if (!owed || pending()) return;
       owed = false;
-      announce(text());
+      say();
     },
     stop() {
       clearTimeout(timer);
       owed = false;
+      if (said !== undefined) retract(said);
+      said = undefined;
     },
   };
 }
