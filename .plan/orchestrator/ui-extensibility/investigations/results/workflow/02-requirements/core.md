@@ -71,11 +71,14 @@ Notary) and pm-workflow (02P). A requirement is here only when it holds for both
 | WFC-E3 | A dialect is composable: a client can add rule sets to another client's dialect. | new | D (Audit Notary adds the document profile to git-forms' dialect) |
 | WFC-E4 | The core defines its own minimal contracts. A client's existing contract is adapted, never moved into the core. | owner (A1) | P |
 
-## 6. Diagram
+## 6. Diagram and description
 
 | ID | Requirement | Source | Needed by |
 |---|---|---|---|
 | WFC-L1 | A diagram is generated from a unit, with the active state marked where one is given. | owner; pm (`renderMermaid(definition, activeState)`) | D, P |
+| WFC-L2 | The core describes a verified unit as data a user interface draws without parsing the text: its states with kind and lines, its routes with their targets, its entries and exits. | owner (a shared viewer, 2026-12-22); pm (`WorkflowStructure`) | D, P |
+| WFC-L3 | The core describes a dialect as a catalogue of building blocks: every keyword, clause, guard atom, action, relation and callable unit, with parameters, outcomes, where it may be used and the text that inserts it. A dialect adds blocks the core cannot derive. | owner (a shared editor); pm (`BuildingBlockCatalogue`) | D, P |
+| WFC-L4 | The core validates a text in one call and reports the stages, the findings and, where the text parses, the description of WFC-L2. It writes no JSON: the three descriptions are records. | pm (the validate request); 05C §1 (the core has no Jackson) | D, P |
 
 ## 7. Boundary
 
@@ -122,6 +125,7 @@ timers, actors and rights, reviews and tasks, jobs and models, the wire.
 | WFC-E1 to -E3 | 03C §4; 04C §4, §5 |
 | WFC-E4 | 03C §2 (what stays in pm-core), §11 (A1) |
 | WFC-L1 | 03C §3.5 |
+| WFC-L2 to -L4 | 03C §7 (the package `describe`); 04C §7; 04U §2 (the same as TypeScript types) |
 | B1 to B8 | 03C §10 (the checks), §8 (the fit per client) |
 | WFC-Q1, -Q2 | 05C §2, §3, §4 |
 | WFC-Q3 | 05C §1 |

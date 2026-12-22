@@ -63,7 +63,7 @@ uses it.
 | Request | Change |
 |---|---|
 | document read, `transitions[]` | each act gains `granted` (`yes` / `no` / `unknown`) and `reason`; the verdict acts appear as acts (`<prefix>.approve`, `<prefix>.changes`), and so does `<prefix>.withdraw`. The ids keep today's prefixes (03D §4) |
-| `POST /api/v1/documents/{repository}/{id}/transitions/{act}` | carries the document state the act was offered in and `params` (the note); a verdict also carries the revision shown (03D §4). New refusals: `SAME_PERSON`, `REVIEW_MISSING`, `CHANGES_REQUESTED`, `CHANGED_SINCE_REVIEW` and `STALE_STATE` |
+| `POST /api/v1/documents/{repository}/{id}/transitions/{act}` | carries the document state the act was offered in and `params` (the note, and for a verdict the review task it answers); a verdict also carries the revision shown (03D §4). New refusals: `SAME_PERSON`, `REVIEW_MISSING`, `CHANGES_REQUESTED`, `CHANGED_SINCE_REVIEW` and `STALE_STATE` |
 | `POST /api/v1/releases/{repository}/{id}` | **stays the release request.** It performs the act `finalize` of the review unit and gains `REVIEW_MISSING` and `CHANGES_REQUESTED`. New: its body carries the revision the releaser saw; the document state it was offered in is always `in-review`. Today it names none and the mock answers `CHANGED_SINCE_REVIEW` by its state (`rest-api.adoc:656`, Decided Lifecycle 14); this is the field the scenario `change-reviewed-revision` waits for. Repeated after a failed finalize, it resumes it (03D §4) |
 | `GET …/{document}/reviews` | new: the review records of the current version |
 | `GET …/{document}/tasks`, `POST …/{document}/tasks` | new: list; create a review, verification or action task. An agent creates a review task only. A release request is created by an agent only (AUN-GEN-2, Decided Lifecycle 13: "a release request is no web request") |
@@ -130,11 +130,11 @@ Loads the documentation skills first (`AGENTS.md`). PLAN-22's rule binds every p
  AN-WF-1 documentation (§5)             docs only
  AN-WF-2 mock, then web app (§3, §4)    after AN-WF-1; two pull requests
  AN-WF-3 server (§3)                    after the library's steps 1–6 (05G §5), on its snapshots;
-                                        Audit Notary's release waits for the library's (05C §4, steps 4 and 5)
+                                        Audit Notary's release waits for the library's (05C §4, steps 3 and 4)
 ```
 
-- **Before AN-WF-1:** the proof of cut (05C §4, step 1). Documentation of a design whose core is unproven is written
-  twice.
+- **AN-WF-1 and AN-WF-2 wait for nothing.** They use no artifact of the core or of the library. No proof precedes the
+  work (Q18), so a finding made while the core is built may change a page that is already written.
 - **Where they sit in the epic is the orchestrator's decision.** PLAN-22 is by its own definition the last plan of the
   epic `ui-extensibility`, so AN-WF-1 to -3 either run before it or belong to a successor epic. AN-WF-1 overlaps
   PLAN-08 (running), PLAN-40 and PLAN-22 (staged) on `doc/`.

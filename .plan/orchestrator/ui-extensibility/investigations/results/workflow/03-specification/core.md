@@ -88,7 +88,7 @@ primitives and `status.json` are untouched by the extraction, and the only modul
   `Instance` in its own status record and writes it in its own format: pm in `status.json` through its codec,
   git-forms in a YAML file. The core has no codec and no extension point for the status.
 - **What a client records per frame beyond this** (pm: `commandId`, `correlationId`, `pushedAt`, `argSources`) it
-  keeps beside the frames, aligned by depth. If the proof of cut (03P §3) shows this to be awkward, `Frame` gains one
+  keeps beside the frames, aligned by depth. If building pm's adapter (03P §3) shows this to be awkward, `Frame` gains one
   opaque client value; it gains nothing typed.
 - **The outermost unit's state** is a function of the instance: the caller state of the first frame, else `state`.
 
@@ -239,10 +239,14 @@ document profile to it. Audit Notary writes no dialect of its own.
    .verify     checks, the verifier, verified units                   ◄── model, spi
    .runtime    start, advance, offer, normalise; Step, Offer, Refusal ◄── model, spi, verify
    .diagram    renderings                                             ◄── model, spi
+   .describe   structure, catalogue, validation: records for a UI     ◄── model, spi, dsl, verify
 ```
 
 - **The arrows are the only allowed ones**, and they are acyclic. pm has four package cycles today (03P §3).
 - **`runtime` depends on `verify` in one direction**, for the verified-units type alone.
+- **`describe` is for a user interface** (WFC-L2 to -L4): the structure of a verified unit, the catalogue of a
+  dialect's building blocks, and the validation of a text in one call. It derives all three from what the other
+  packages hold and adds no rule of its own. The shared viewer and editor read nothing else (02U, 03U §2).
 - **Exported:** every package above. **Internal** sub-packages hold the lexer, the checks and the renderers.
 - **One artifact.** With B2 and B3 no provider and no foundation module sees the core, so a separate SPI artifact has
   no reader. The conformance kit (§10) is its test jar, not a second module.
@@ -269,7 +273,7 @@ packages hold 26,031 lines, but they are not generic as they stand:
 |---|---|
 | `ast` holds plan types (`Phase`, `InstanceHeader`, `DecisionDeclaration`, `ValueDeclaration`, `StepCompletion`, `UnitType`, `UnitOrigin`, `WorkflowScope`, the three plan state bodies `JobStep`, `ModelJob` and `QuestionWait` of `StateBehavior`, three guard keywords) | they become dialect words, clauses and step kinds |
 | `StateBehavior` is matched across the module (03P §3) | the step-kind seam has to cover parser, printer, verifier graph, runtime, diagram and loaders |
-| seven of the validator's rules mix generic and plan checks (§3.4) | it is split into checks before anything moves |
+| seven of the validator's rules mix generic and plan checks (§3.4) | it is split into checks as it moves |
 | `WorkflowEngine` interleaves interpreter, pause, phase derivation, plan composition, metrics and slots | the interpreter is separated first |
 | no link guard is evaluated at run time; an act carries no actor; `NotHeld` has no reason | `offer`, the re-check in `advance` and the reason are new for every client |
 | the status has no unit id of its own and no unit version; no migration is applied at run time | new |
@@ -296,12 +300,12 @@ three-valued guard evaluation, the fuzzer, the Mermaid and terminal renderers, t
 | pm's 18 fixture units and golden diagrams: byte-identical through the plan dialect; `status.json` byte-identical through the adapter | pm-workflow | 03P §2 |
 | Only `pm-workflow`, `git-forms` and `audit-notary` name the core in a POM | each repository's enforcer | B2 |
 
-## 11. Proof obligations and decisions
+## 11. What only building shows, and the decisions
 
-The architecture rests on four things that only code can show. They are the content of the proof of cut (03P §3), which
-runs inside pm-mcp-core before any module is created.
+The architecture rests on four things that no reading of the code can show. No proof precedes the work (owner,
+2026-12-22; Q18): each shows when pm-workflow is moved onto the core (03P §3), and each has its way out below.
 
-| # | To be shown | If it fails |
+| # | Shows when built | If it does not hold |
 |---|---|---|
 | P1 | pm's three plan state bodies and its plan clauses run as step kinds and clauses, with every fixture unit unchanged. This includes a home for the result guard on a call's routes (§3.1) | the step-kind contract grows, or the core models a guarded route; if it has to know jobs, the extraction is reconsidered (Q18) |
 | P2 | the validator splits into checks without changing one verdict over the 113 refused and 9 passing fixtures | the mixed rules stay in pm and the core starts with fewer generic checks |

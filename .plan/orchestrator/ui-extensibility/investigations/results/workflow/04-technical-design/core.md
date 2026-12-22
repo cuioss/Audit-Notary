@@ -3,8 +3,8 @@
 How the specification of 03C becomes Java: the types of each package, the interfaces a client implements, and how a
 name in a unit text is bound to a client's code. 02C states what the core must do; 03C what it models.
 
-**Status: a proposal.** Nothing here is built. The parts that rest on the proof of cut (03P §3) are marked, and §9
-lists the decisions still to take. Where this page and 03C disagree, 03C holds.
+**Status: a proposal.** Nothing here is built. The parts that only pm's move onto the core settles (03P §3) are marked, and §9
+lists the decisions, taken and open. Where this page and 03C disagree, 03C holds.
 
 **Conventions**, from 02C (B4 to B7, WFC-Q4):
 - Data is a `record`; a closed choice is a `sealed interface` of records.
@@ -42,7 +42,7 @@ refuses a unit. The wording of `message` is no contract: a caller matches on the
 | Parameter | Is | git-forms | pm-workflow |
 |---|---|---|---|
 | `S` | the subject: the client's read view of one instance. The core passes it through and never reads it (WFC-X2) | the document at the tip, with the actor | the plan's facts and status |
-| `E` | the effect: what an action asks the client to do. The core collects effects and returns them | a file to write | `Void`: pm's primitives act themselves |
+| `E` | the effect: what an action asks the client to do. The core collects effects and returns them | a file to write, or a new editors list (04D §2.2) | `Void`: pm's primitives act themselves |
 
 Parser, printer, verifier and diagram need neither, so they take `Dialect<?, ?>`.
 
@@ -100,7 +100,7 @@ record Frame(UnitRef unit, String entry, String callerState, Map<String, ArgValu
   (§4.4). git-forms has none.
 - **`scope` and `type`** are strings, because the words are the dialect's (03C §3.1). The dialect maps a scope word
   to the two traits the core reads.
-- **A guarded route** (pm's `guard result.<f>` on a call's routes) has no field here yet: it is proof obligation P1.
+- **A guarded route** (pm's `guard result.<f>` on a call's routes) has no field here yet: it is P1 (03C §11).
 
 ## 4. `spi`: what a client implements
 
@@ -163,7 +163,7 @@ public interface Check {                            // one rule of a rule set (W
 The core's own generic rules are `Check` implementations too (WFC-V1), so a client's rule runs exactly as a generic
 one does.
 
-### 4.4 A step kind (pm only; rests on P1)
+### 4.4 A step kind (pm only; settled by P1)
 
 ```java
 public interface StepKind<S, E> {
@@ -177,8 +177,8 @@ public interface StepKind<S, E> {
 }
 ```
 
-This is the least certain interface of the page. Whether pm's three plan state bodies fit it is what the proof of
-cut shows.
+This is the least certain interface of the page. Whether pm's three plan state bodies fit it is what its
+move onto the core shows.
 
 ### 4.5 The dialect
 
@@ -241,12 +241,12 @@ final class ReviewIndependent implements GuardAtom<DocumentView> {
     }
 }
 
-final class ReviewApprove implements Action<DocumentView, FileEdit> {
+final class ReviewApprove implements Action<DocumentView, DocumentEffect> {
     public String id() { return "review.approve"; }
     public List<ParameterDeclaration> parameters() { return List.of(ParameterDeclaration.optionalText("note")); }
     public Map<String, OutcomeClass> outcomes() { return Map.of("recorded", OutcomeClass.SUCCESS); }
 
-    public ActionResult<FileEdit> run(DocumentView document, Arguments args, Parameters params, Instance instance) {
+    public ActionResult<DocumentEffect> run(DocumentView document, Arguments args, Parameters params, Instance instance) {
         return new ActionResult.Outcome<>("recorded", List.of(ReviewRecords.approve(document, params.text("note"))));
     }
 }
@@ -255,7 +255,7 @@ final class ReviewApprove implements Action<DocumentView, FileEdit> {
 **3. The client puts them into its dialect.**
 
 ```java
-Dialect<DocumentView, FileEdit> forms = Dialect.<DocumentView, FileEdit>builder()
+Dialect<DocumentView, DocumentEffect> forms = Dialect.<DocumentView, DocumentEffect>builder()   // the full design: 04D
         .words(DocumentWords.INSTANCE)
         .clause(new WithClause())                                    // right, step-up, finalize
         .atom(new ReviewIndependent()).atom(new ReviewEnough())
@@ -267,7 +267,7 @@ Dialect<DocumentView, FileEdit> forms = Dialect.<DocumentView, FileEdit>builder(
         .build().orElseThrow();                                      // at start-up: a defect of the client's code
 
 // Audit Notary adds the document profile and writes no dialect of its own (WFC-E3)
-Dialect<DocumentView, FileEdit> audit = forms.toBuilder().ruleSet(DocumentProfile.CHECKS).build().orElseThrow();
+Dialect<DocumentView, DocumentEffect> audit = forms.toBuilder().ruleSet(DocumentProfile.CHECKS).build().orElseThrow();
 ```
 
 **What is checked, and when:**
@@ -313,13 +313,50 @@ record Refusal(Code code, @Nullable String reason, String detail) {
 
 `Step<E>` is as in 03C §3.3. `Migrated` mirrors `Offered`: an `Instance`, or `NoMigration`.
 
-## 7. `dsl`, `verify`, `diagram`
+## 7. `dsl`, `verify`, `diagram`, `describe`
 
 - **`dsl`** exports `UnitParser`, `UnitPrinter`, `Parsed` and `Token`. The lexer is internal.
 - **`verify`** exports `Verifier`, `Verification`, `VerifiedUnits`, `Finding` and `UnitLookup`. The generic checks
   are internal classes, one per rule id.
 - **`diagram`** exports `Diagrams` (Mermaid and terminal text) and the neutral layout graph. A step kind contributes
   its shape through `StepKind.shape`.
+- **`describe`** exports three entry points and their records, for a user interface (WFC-L2 to -L4):
+
+```java
+public final class Structures  { public static Structure of(Unit unit, UnitLookup units) { … } }
+public final class Catalogues  { public static Catalogue of(Dialect<?, ?> dialect, VerifiedUnits units,
+                                                            String version) { … } }
+public final class Validations { public static Validation of(String resource, String text, Dialect<?, ?> dialect,
+                                                              UnitLookup units) { … } }
+
+record Structure(UnitRef unit, String type, String scope, List<Entry> entries, List<String> exits,
+                 List<StateView> states) { }
+record StateView(String id, String kind, int line, int lastLine, List<ActView> acts, @Nullable String action,
+                 @Nullable CallView call, List<RouteView> routes) { }
+record RouteView(String outcome, @Nullable OutcomeClass outcomeClass, Target target, int line) { }
+sealed interface Target {
+    record ToState(String state) implements Target { }
+    record ToExit(String exit)   implements Target { }
+}
+
+record Catalogue(String version, String digest, List<Group> groups, List<FrontmatterField> frontmatter) { }
+record Block(String kind, String id, List<ParameterDeclaration> parameters, Map<String, OutcomeClass> outcomes,
+             List<String> usedIn, String template, List<Variant> variants) { }
+
+record Validation(boolean valid, List<Stage> stages, List<Finding> findings, @Nullable Structure structure,
+                  String digest) { }
+```
+
+  - `Structures` is pm's `WorkflowStructure`, which already holds each state's first line and its transitions with a
+    state or an exit as target.
+  - `Catalogues` derives a block for every keyword of the grammar and for every clause, atom, action, relation and
+    callable unit of the dialect, with the template that inserts it. What it cannot derive a dialect adds:
+    `Dialect.Builder.blocks(BlockSource)` (pm: its roles and declarable parameters). A block has no text: its
+    summary is a message key of the client.
+  - `Validations` runs parse and verify and reports them as two stages. A client that checks more (pm: its
+    invariants, the composition against a project) appends its own stages to the record.
+  - No record is written as JSON here. Each client's server does that, and 04U §2 is the same contract as types of
+    the browser.
 
 ## 8. Where each requirement lands
 
@@ -337,18 +374,19 @@ record Refusal(Code code, @Nullable String reason, String detail) {
 | WFC-E1 to -E3 | `Dialect`, `Dialect.Builder`, `ClauseSpec`, `Clause` |
 | WFC-E4 | `GuardAtom`, `Action`: the core's own contracts, which pm adapts its `Primitive` to |
 | WFC-L1 | `Diagrams` |
+| WFC-L2 to -L4 | `Structures`, `Catalogues`, `Validations` and their records |
 
 ## 9. Decisions
 
 Decided on 2026-12-22 by the orchestrator under the handle-open rule (threshold 70; the confidence is in brackets):
-T1, T2, T6 and T7 as proposed. T3 to T5 stay open until the proof of cut.
+T1, T2, T6 and T7 as proposed. T3 to T5 are settled while pm-workflow moves onto the core.
 
 | # | Question | Proposal | State |
 |---|---|---|---|
 | T1 | Typed arguments: by-name accessors on `Arguments` and `Parameters`, or a declared record per action | by-name accessors now. A record needs either reflection (B7) or generated code; an annotation processor can add it later without changing the interfaces | decided (82) |
 | T2 | A duplicate id in a dialect: a finding from `build()`, or an exception | a finding (B6), although it is a defect of the client's code and not of a unit | decided (85) |
-| T3 | The shape of `StepKind` | open until the proof of cut (P1) | open |
-| T4 | A guarded route on a call | open until the proof of cut (P1); it needs a field on `Route` or a clause the core reads | open |
-| T5 | One opaque client value on `Frame` | only if the proof of cut shows that data kept beside the frames is awkward (P3) | open |
+| T3 | The shape of `StepKind` | settled while pm moves onto the core (P1) | open |
+| T4 | A guarded route on a call | settled while pm moves onto the core (P1); it needs a field on `Route` or a clause the core reads | open |
+| T5 | One opaque client value on `Frame` | only if pm's adapter shows that data kept beside the frames is awkward (P3) | open |
 | T6 | Namespacing of ids, so that two clients' parts cannot clash in a composed dialect | a dotted prefix by convention (`doc.`, `review.`); the duplicate check of `build()` enforces it | decided (90) |
 | T7 | Whether a returned reason or outcome outside the declared set is `Unsettled` or a thrown fault | `Unsettled`, with the fault logged: the store's step must not fail on a client defect | decided (80) |

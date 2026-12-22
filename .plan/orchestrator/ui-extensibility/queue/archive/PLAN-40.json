@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-40",
+  "slug": "close-the-specification",
+  "workstream": "WS-11",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "40-close-the-specification",
+  "pr": "212",
+  "landing": "landings/PLAN-40.md",
+  "seq": 25
+}

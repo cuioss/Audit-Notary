@@ -37,7 +37,10 @@ are settled below.
 2. **The concepts state the current design only.** The pages of `doc/concepts/` carry no dated attribution of a decision
    (`the owner's decision of 2026-12-09`), no decision letter, no plan id and no sentence about how a rule changed
    (`since`, `no longer`, `corrected`, `replaces`, `formerly`); each sentence is restated as the rule that holds. The pages
-   with the most are `configurable-content.adoc`, `choices-and-catalogs.adoc` and `authentication-and-identity.adoc`.
+   with the most are `configurable-content.adoc`, `choices-and-catalogs.adoc` and `authentication-and-identity.adoc`. The
+   section _Tag and Version_ of `choices-and-catalogs.adoc` (`:454-467` at `53096a99`) still says "Where the interface says
+   "tag" for a Git version today" and "The texts change with the implementation of the tags": PLAN-08 has made that change,
+   so the section states the rule alone and lists no text to change.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 3. **The specifications state the current requirements only.** The same for the pages of `doc/specification/`, with
@@ -46,7 +49,14 @@ are settled below.
    history. A requirement identifier (`AUN-…`) is never renumbered by this plan. Known instances in the pages PLAN-16
    wrote: `rest-api.adoc` "Each entry of `assessments` gains `maximum`" and "Each point gains `maximum` and `tailoring`",
    and `category-samm.adoc` (specification) AUN-SAMM-5's closing ", unchanged" (read at `8a5e014e`; the idiom "gains" is
-   used throughout `rest-api.adoc`, so the sweep takes every one of them).
+   used throughout `rest-api.adoc`, so the sweep takes every one of them). Two statements are corrected with it, at
+   `53096a99`: (a) AUN-WEB-12 (`web-app.adoc:883`) asks the search for a tag filter of three lists, while the command palette
+   takes one tag, sent as `tagAll`, as the row _Search by tag_ of the same page says; the requirement and
+   `doc/use-cases/02-documents.adoc` (its passage on the search) say what the search offers. (b) The measures of AUN-DP-5
+   against logging a query string (`data-protection.adoc:250-264`) name Quarkus's own error handler too: for an unhandled
+   exception it logs the address of the request with the query (`QuarkusErrorHandler.java:174-178` in the sources of
+   `quarkus-vertx-http` 3.40.1; the run reads the version this repository resolves and cites that one). The page says that
+   the application answers an unhandled exception itself and logs the path only, and that this is not built yet.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 4. **The use cases, the development pages and the READMEs state the current state only.** The same for
@@ -106,6 +116,8 @@ Settled by the owner on 2026-12-22; the run does not ask again.
   recipe of deliverable 5.
 - No requirement identifier was renumbered, and no rule, requirement or fact was lost: the pull request lists, per page, the
   rules that were restated.
+- AUN-WEB-12, its row _Search by tag_ and `doc/use-cases/02-documents.adoc` say the same about the search by tag, and
+  `data-protection.adoc` names the error handler of Quarkus among the sources of a logged query string, with its citation.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
 - The Sonar open-finding read at the head is `0`; a failed read is `unknown` and is not `0`.
 

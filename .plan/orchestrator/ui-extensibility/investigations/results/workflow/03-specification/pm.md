@@ -46,15 +46,18 @@ The requirements are 02P §1 and §2. This section gives their measure.
 ## 3. Steps
 
 ```
- 1 proof of cut inside pm-mcp-core: introduce the seams of 03C in place (dialect, step kinds, clauses, checks,
-   the interpreter behind the adapter), in packages that import nothing of pm; all tests green; no new module
- 2 those packages become workflow-core in its own repository (05C §2), under the Apache-2.0 header, with a neutral
-   test dialect and the conformance kit. Before it: pm's Artifact Flow specification is rewritten (Q14)
- 3 pm-workflow depends on the core; the moved code is deleted
- 4 the remaining specifications and the developer guides are split along the core's boundary and updated
+ 1 workflow-core in its own repository (05C §2): the generic half of pm-workflow moves there along the seams of 03C
+   (dialect, step kinds, clauses, checks, the interpreter), under the Apache-2.0 header, with a neutral test
+   dialect and the conformance kit. Before it: pm's Artifact Flow specification is rewritten (Q14)
+ 2 pm-workflow depends on the core through its adapter; every test green; only then is the moved code deleted
+ 3 the remaining specifications and the developer guides are split along the core's boundary and updated
 ```
 
-**Step 1 is where the work is, and it is the gate for the library and for Audit Notary (05C §4).** What it meets:
+**No proof precedes this (owner, 2026-12-22; Q18).** A problem is fixed where it shows, in the core or in the
+adapter. pm-workflow keeps its own code until step 2 is green, so a dead end is reverted by dropping the dependency,
+and the decision "one core" then returns to the owner.
+
+**Steps 1 and 2 are where the work is.** What they meet:
 
 | Today | Size of the seam |
 |---|---|
@@ -71,10 +74,10 @@ The requirements are 02P §1 and §2. This section gives their measure.
 
 | Risk | Handling |
 |---|---|
-| a step kind cannot carry pm's states without the core learning what a job is | proof obligation P1 (03C §11); it decides whether the extraction goes on (Q18) |
+| a step kind cannot carry pm's states without the core learning what a job is | P1 (03C §11): the step-kind contract grows, or the core models a guarded route; if the core had to know jobs, the move is reverted (Q18) |
 | the split of the validator changes a verdict | P2: the fixtures are the measure |
 | the status adapter cannot keep `status.json` byte-identical | P3 |
-| running epics of pm (`pm-mcp-core-architecture`, `pm-mcp-core-closure`) write into `pm-workflow` and `core/store` | step 1 is scheduled by pm's orchestrator, in slices that declare their surface per class (its standing rule R19) |
+| running epics of pm (`pm-mcp-core-architecture`, `pm-mcp-core-closure`) write into `pm-workflow` and `core/store` | step 2 is scheduled by pm's orchestrator, in slices that declare their surface per class (its standing rule R19) |
 | pm's needs move a core that others depend on | the core changes only through its releases; the clients pin a version and run the conformance kit |
 | the native image of `pm-mcpd` | the core has no reflection; pm keeps registering its own records |
-| publishing the engine as open source reverses pm's artifact flow | decided (Q14); the Artifact Flow specification is rewritten before step 2 (§3) |
+| publishing the engine as open source reverses pm's artifact flow | decided (Q14); the Artifact Flow specification is rewritten before step 1 (§3) |
