@@ -397,6 +397,14 @@
             },
             {
               "id": "test-note"
+            },
+            {
+              "id": "supplier-assessment",
+              "off": true
+            },
+            {
+              "id": "meeting-minutes",
+              "off": true
             }
           ],
           "after": [

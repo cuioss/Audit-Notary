@@ -16,7 +16,9 @@
    * by the server on its own (the request is limited to 65,536 bytes) and drawn with the app's own elements. The report is
    * written in the content language recorded with the incident, which the server answers as `language`; the preview names
    * that language and each section carries it as `lang`, so assistive technology reads the report in its language (WCAG 2.2
-   * SC 3.1.2 Language of Parts, https://www.w3.org/TR/WCAG22/#language-of-parts).
+   * SC 3.1.2 Language of Parts, https://www.w3.org/TR/WCAG22/#language-of-parts). A section the server cannot render
+   * stands as its source; that it is not formatted is said once for the preview, above the sections, and not in each of
+   * them.
    */
   interface Props {
     /** The year of the incident. */
@@ -55,6 +57,10 @@
   });
 
   let sections = $derived(report ? reportSections(report.adoc) : []);
+  /** The sections that stand as their source because no rendering can be had, by their keys, as each view reports it. */
+  let unrendered = $state<Record<string, boolean>>({});
+  /** Whether a section now in the preview stands as its source: the preview then says once that it is not formatted. */
+  let plain = $derived(sections.some((section) => unrendered[section.key] === true));
 
   /**
    * @param language the report's language
@@ -81,11 +87,20 @@
     <p class="meta" data-testid="report-language">
       {$t('incidents.report.language', { language: languageName(report.language, $t) })}
     </p>
+    {#if plain}
+      <!-- The note is the interface's and stands outside the sections, so it carries no language of the report. -->
+      <p class="meta" data-testid="report-not-rendered">{$t('form.preview.not-rendered')}</p>
+    {/if}
     {#each sections as section (section.key)}
       <!-- The report keeps its own language in both interfaces, so its text carries it (visual-design.adoc, The Incident
-           Reports); the note of a section that cannot be rendered is the interface's and carries the interface's. -->
+           Reports). A section that cannot be rendered shows its source without a note of its own: the preview says it once. -->
       <section class="report__section" lang={report.language} data-testid="report-section">
-        <AsciiDocView source={section.source} fallback noteLang={$currentLocale} />
+        <AsciiDocView
+          source={section.source}
+          fallback
+          quiet
+          onoutcome={(flag) => (unrendered[section.key] = flag)}
+        />
       </section>
     {/each}
   {/if}

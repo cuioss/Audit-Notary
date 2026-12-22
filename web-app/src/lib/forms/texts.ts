@@ -2,7 +2,8 @@
  * The texts of a generated form (AUN-WEB-4, Labels and Texts): no text comes from the schema. A property `/a/b` of the
  * kind `<kind>` of the category `<category>` has the label `category.<category>.<kind>.field.a.b`, an optional help
  * under `….help` and the text of an `enum` value under `….option.<value>`. A property without a key shows its name, so
- * that a missing text is visible; an option without a key shows its value.
+ * that a missing text is visible; an option without a key shows its value. A list that is shown as a table has the words
+ * of its add act under `….add` ("Add recipient"); a table without them shows the pattern with its label.
  */
 import { messageKey } from './schema';
 
@@ -67,4 +68,21 @@ export function optionOf(
   return (
     lookup(messages, messageKey(category, kind, path, `option.${String(member)}`)) ?? String(member)
   );
+}
+
+/**
+ * @param messages the catalogue
+ * @param category the category id
+ * @param kind the kind id
+ * @param path the property names from the root to the list
+ * @returns the words of the act that adds a row to the table of the list, which name the thing it adds, or `null` when
+ * the catalogue has none
+ */
+export function addLabelOf(
+  messages: Record<string, string>,
+  category: string,
+  kind: string,
+  path: string[],
+): string | null {
+  return lookup(messages, messageKey(category, kind, path, 'add'));
 }

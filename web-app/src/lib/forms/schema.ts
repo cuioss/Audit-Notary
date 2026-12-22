@@ -487,13 +487,30 @@ export function tableColumns(table: FieldNode, root: JsonSchema): FieldNode[] {
 }
 
 /**
+ * Whether a date-and-time control stands among some fields: one of them, or one in a section below them. A field that is
+ * `readOnly` is read as text and is no control, and the fields of a table's rows stand in the row editor, which asks for
+ * its own row.
+ *
+ * @param nodes the fields of a form or of a row
+ * @param root the schema of the file
+ * @returns whether the form names the time zone for them
+ */
+export function holdsDateTime(nodes: FieldNode[], root: JsonSchema): boolean {
+  return nodes.some((node) => {
+    if (node.readOnly) return false;
+    if (node.kind === 'date-time') return true;
+    return node.kind === 'section' && holdsDateTime(childNodes(node, root), root);
+  });
+}
+
+/**
  * The keys of the message catalogue for a property of a kind (AUN-WEB-4, Labels and Texts); the indices of arrays
  * are not part of the path.
  *
  * @param category the category id
  * @param kind the kind id
  * @param path the property names from the root
- * @param suffix `''` for the label, or `help` or `option.<value>`
+ * @param suffix `''` for the label, or `help`, `option.<value>` or `add`
  * @returns the key
  */
 export function messageKey(category: string, kind: string, path: string[], suffix = ''): string {

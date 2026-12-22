@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../i18n';
   import { sanitizeHtml, type SafeNode } from './sanitize';
   import RenderedHtml from './RenderedHtml.svelte';
@@ -11,7 +12,9 @@
    *
    * A source that is too large or an unavailable renderer costs the preview only: the view says that no preview is
    * shown. Where the text is read and not edited (`fallback`), the source is shown as preformatted text with the note
-   * that it is not rendered, so that what is read is never lost.
+   * that it is not rendered, so that what is read is never lost. A caller that draws several views of one text (the
+   * sections of a report) says that note once itself: it takes the note out of each view (`quiet`) and learns from
+   * `onoutcome` which of them stand as source.
    */
   interface Props {
     /** The AsciiDoc source. */
@@ -23,16 +26,28 @@
     /** How many levels the rendered headings are moved down, for a preview inside a section (`SafeNodes`). */
     headingOffset?: number;
     /**
-     * The language of the notes the view shows itself, which are the interface's and not the source's. Set it where the
-     * view stands in a part of another language (`lang`), so that a note is read in its own; unset, the note carries no
-     * `lang` of its own. The preformatted source never carries one: it keeps the language of the part around it.
+     * Whether the view leaves out the note that the source is not rendered, because its caller says it once for several
+     * views. Only the note of a `fallback` view is left out; the source itself stays.
      */
-    noteLang?: string;
+    quiet?: boolean;
+    /**
+     * Called whenever the view settles: with `true` when it shows its source in place of a rendering that cannot be had
+     * (too large, or no renderer), with `false` when it shows a rendering or nothing.
+     */
+    onoutcome?: (unrendered: boolean) => void;
     /** A test id. */
     testId?: string;
   }
 
-  let { source, delay = 0, fallback = false, headingOffset = 0, noteLang, testId }: Props = $props();
+  let {
+    source,
+    delay = 0,
+    fallback = false,
+    headingOffset = 0,
+    quiet = false,
+    onoutcome,
+    testId,
+  }: Props = $props();
 
   const services = useFormServices();
 
@@ -46,11 +61,13 @@
     if (text.trim() === '') {
       nodes = [];
       outcome = 'idle';
+      untrack(() => onoutcome?.(false));
       return;
     }
     if (exceedsRenderLimit(text)) {
       nodes = [];
       outcome = 'too-large';
+      untrack(() => onoutcome?.(true));
       return;
     }
     outcome = 'rendering';
@@ -65,6 +82,7 @@
           nodes = [];
           outcome = answer.state;
         }
+        onoutcome?.(answer.state !== 'html');
       });
     }, delay);
     return () => clearTimeout(timer);
@@ -84,13 +102,15 @@
   {#if outcome === 'shown' || (outcome === 'rendering' && nodes.length > 0)}
     <RenderedHtml {nodes} {headingOffset} />
   {:else if outcome === 'too-large' || outcome === 'unavailable'}
-    <p class="asciidoc__note" lang={noteLang}>
-      {#if fallback}
-        {$t('form.preview.not-rendered')}
-      {:else}
-        {outcome === 'too-large' ? $t('form.preview.too-large') : $t('form.preview.unavailable')}
-      {/if}
-    </p>
+    {#if !(fallback && quiet)}
+      <p class="asciidoc__note">
+        {#if fallback}
+          {$t('form.preview.not-rendered')}
+        {:else}
+          {outcome === 'too-large' ? $t('form.preview.too-large') : $t('form.preview.unavailable')}
+        {/if}
+      </p>
+    {/if}
     {#if fallback}
       <pre class="asciidoc__source">{source}</pre>
     {/if}

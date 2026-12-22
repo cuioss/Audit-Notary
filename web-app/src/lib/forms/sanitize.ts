@@ -214,3 +214,30 @@ export function sanitizeHtml(html: string): SafeNode[] {
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   return convert(parsed.body.childNodes, 0);
 }
+
+/**
+ * The number of columns of a table of the preview: the cells of its widest row, a cell counted as often as its `colspan`
+ * says. The rendering sizes the cells of a table by it, so that the columns share the width of the record.
+ *
+ * @param table the `table` element
+ * @returns the number of columns, at least 1
+ */
+export function tableColumnCount(table: SafeElement): number {
+  let widest = 1;
+  const visit = (node: SafeNode): void => {
+    if (node.type !== 'element') return;
+    if (node.tag === 'tr') {
+      const cells = node.children
+        .filter((cell): cell is SafeElement => cell.type === 'element')
+        .filter((cell) => cell.tag === 'th' || cell.tag === 'td');
+      const width = cells.reduce((sum, cell) => sum + (Number(cell.attrs.colspan) || 1), 0);
+      widest = Math.max(widest, width);
+      return;
+    }
+    // A table inside a cell counts its own columns when it is drawn.
+    if (node !== table && node.tag === 'table') return;
+    node.children.forEach(visit);
+  };
+  visit(table);
+  return widest;
+}

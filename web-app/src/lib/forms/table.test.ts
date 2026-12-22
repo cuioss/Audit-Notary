@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { field, last, open } from './formHarness';
 import type { JsonObject } from './schema';
-import { CLEAN_NOTE } from './testkit';
+import { CLEAN_NOTE, useMessages } from './testkit';
 
 /** The watchers of the row editor a test started; each stops after the test. */
 const watchers: MutationObserver[] = [];
@@ -91,11 +91,71 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     );
   });
 
+  it('names the add act by the words of its table, and by the pattern with its label where the table has none', async () => {
+    // `test-note` has words of its own for its actions (`category.test-note.note.field.actions.add`).
+    const note = await open('test-note', { ...CLEAN_NOTE });
+    expect(within(table('/actions')).getByRole('button', { name: 'Add action' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Add row/ })).toBeNull();
+    note.unmount();
+
+    // `form-sections` has none: each table shows the pattern with its own label, so no two acts read the same.
+    await open('form-sections');
+    const names = ['/scope/reviewers', '/scope/tags', '/scope/levels'].map(
+      (pointer) => within(table(pointer)).getByRole('button', { name: /^Add/ }).textContent,
+    );
+    expect(names.map((name) => name?.trim())).toEqual([
+      'Add row: Reviewers',
+      'Add row: Tags',
+      'Add row: Levels',
+    ]);
+    expect(screen.queryByRole('button', { name: 'Add row' })).toBeNull();
+  });
+
+  it('names the add act in German the same two ways', async () => {
+    const note = await open('test-note', { ...CLEAN_NOTE });
+    useMessages('de');
+    expect(
+      await within(table('/actions')).findByRole('button', { name: 'Maßnahme hinzufügen' }),
+    ).toBeVisible();
+    note.unmount();
+
+    await open('form-sections');
+    useMessages('de');
+    expect(
+      await within(table('/scope/reviewers')).findByRole('button', {
+        name: 'Zeile hinzufügen: Prüfende',
+      }),
+    ).toBeVisible();
+  });
+
+  it('names the acts of a row by the row and its table, so two tables of a form offer no two acts of one name', async () => {
+    await open('form-sections', {
+      scope: { tags: ['a', 'b'], levels: [1, 2] },
+    });
+    for (const [pointer, label] of [
+      ['/scope/tags', 'Tags'],
+      ['/scope/levels', 'Levels'],
+    ] as const) {
+      const acts = within(table(pointer));
+      expect(acts.getByRole('button', { name: `Edit row 2 of ${label}` })).toBeVisible();
+      expect(acts.getByRole('button', { name: `Remove row 2 of ${label}` })).toBeVisible();
+      expect(acts.getByRole('button', { name: `Move up, row 2 of ${label}` })).toBeVisible();
+      expect(acts.getByRole('button', { name: `Move down, row 1 of ${label}` })).toBeVisible();
+    }
+    // Every act of the form has a name of its own.
+    const all = screen
+      .getAllByRole('button')
+      .map((act) => act.getAttribute('aria-label') ?? act.textContent?.trim());
+    const rowActs = all.filter((name) => /row \d+ of /.test(name ?? ''));
+    expect(new Set(rowActs).size).toBe(rowActs.length);
+    expect(rowActs.length).toBeGreaterThanOrEqual(8);
+  });
+
   it('says that there are no rows, and adds the first one in the editor', async () => {
     const { onchange } = await open('test-note');
     const actions = table('/actions');
     expect(actions).toHaveTextContent('No rows yet.');
-    await fireEvent.click(within(actions).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(actions).getByRole('button', { name: 'Add action' }));
     const dialog = await editor('Actions: new row');
     await fireEvent.input(within(dialog).getByLabelText(/^What/), {
       target: { value: 'Write it' },
@@ -117,7 +177,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('marks the mandatory property of a row, and picks a person in the editor', async () => {
     const { onchange } = await open('test-note', { actions: [] });
-    await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add action' }));
     const dialog = await editor('Actions: new row');
     expect(within(dialog).getByLabelText(/^What/).closest('.field')).toHaveTextContent('required');
     await pickPerson(dialog, /^Who/, 'Lea', /Lea Brandt/);
@@ -127,7 +187,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('edits a copy of the row and changes the form only when the changes are applied', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await editor('Actions: row 2');
     const what = within(dialog).getByLabelText(/^What/) as HTMLInputElement;
     expect(what.value).toBe('Rotate the staging keys');
@@ -145,11 +205,11 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('puts the focus in the first field of the row when the editor opens', async () => {
     await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await editor('Actions: row 2');
     await waitFor(() => expect(within(dialog).getByLabelText(/^What/)).toHaveFocus());
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(table('/actions')).getByRole('button', { name: 'Add action' }));
     const added = await editor('Actions: new row');
     await waitFor(() => expect(within(added).getByLabelText(/^What/)).toHaveFocus());
   });
@@ -160,7 +220,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
       what.disabled = true;
     });
     await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await editor('Actions: row 2');
     expect(within(dialog).getByLabelText(/^What/)).toBeDisabled();
     // The next field is the person field; its first control is the chip of the held person, before the input.
@@ -174,7 +234,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     async (attribute) => {
       whenEditorDrawn((fields) => fieldOf(fields, '/what').setAttribute(attribute, ''));
       await open('test-note', { ...CLEAN_NOTE });
-      await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
       const dialog = await editor('Actions: row 2');
       expect(fieldOf(dialog, '/what')).toHaveAttribute(attribute);
       // The next field is the person field; its first control is the chip of the held person, before the input.
@@ -193,7 +253,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
       }
     });
     await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await editor('Actions: row 2');
     const fields = dialog.querySelector('.editor__fields') as HTMLElement;
     // The focus moves after the dialog is drawn: give it that time, then no field may hold it.
@@ -203,7 +263,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('asks before a removal in the layout of a danger confirmation: the way out first, then the danger act', async () => {
     await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1 of Actions' }));
     const dialog = await screen.findByRole('dialog', { name: 'Remove row 1 of Actions?' });
     const acts = [...(dialog.querySelector('.confirm__acts')?.querySelectorAll('button') ?? [])];
     expect(acts.map((act) => act.textContent?.trim())).toEqual(['Cancel', 'Remove row']);
@@ -213,7 +273,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('leaves the row as it was when the editor is cancelled', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await editor('Actions: row 1');
     await fireEvent.input(within(dialog).getByLabelText(/^What/), { target: { value: 'Changed' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -221,7 +281,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     await fireEvent.click(await screen.findByTestId('dialog-discard-confirm'));
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
     expect(onchange).not.toHaveBeenCalled();
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const again = await editor('Actions: row 1');
     expect((within(again).getByLabelText(/^What/) as HTMLInputElement).value).toBe(
       'Write the rotation runbook',
@@ -230,50 +290,52 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('moves a row up or down, and offers no move beyond the ends', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    expect(screen.queryByRole('button', { name: 'Move up, row 1' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Move down, row 2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move up, row 1 of Actions' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move down, row 2 of Actions' })).toBeNull();
     // The place of a move a row does not have stays empty, so the acts of every row stand in the same columns.
     const gaps = table('/actions').querySelectorAll('.table__move-gap');
     expect(gaps).toHaveLength(2);
     for (const gap of gaps) expect(gap).toHaveAttribute('aria-hidden', 'true');
-    await fireEvent.click(screen.getByRole('button', { name: 'Move down, row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Move down, row 1 of Actions' }));
     expect((last(onchange).actions as { what: string }[]).map((row) => row.what)).toEqual([
       'Rotate the staging keys',
       'Write the rotation runbook',
     ]);
     // The focus followed the row to its place and stays on an act that exists there.
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Move up, row 2' })).toHaveFocus(),
+      expect(screen.getByRole('button', { name: 'Move up, row 2 of Actions' })).toHaveFocus(),
     );
-    await fireEvent.click(screen.getByRole('button', { name: 'Move up, row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Move up, row 2 of Actions' }));
     expect((last(onchange).actions as { what: string }[]).map((row) => row.what)).toEqual([
       'Write the rotation runbook',
       'Rotate the staging keys',
     ]);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Move down, row 1' })).toHaveFocus(),
+      expect(screen.getByRole('button', { name: 'Move down, row 1 of Actions' })).toHaveFocus(),
     );
   });
 
   it('asks before it removes a row, and removes it when told', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1 of Actions' }));
     const dialog = await screen.findByRole('dialog', { name: 'Remove row 1 of Actions?' });
     expect(dialog).toHaveTextContent('Versions already saved stay as they are.');
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(onchange).not.toHaveBeenCalled();
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1 of Actions' }));
     const again = await screen.findByRole('dialog', { name: 'Remove row 1 of Actions?' });
     await fireEvent.click(within(again).getByRole('button', { name: 'Remove row' }));
     expect(last(onchange).actions).toEqual([(CLEAN_NOTE.actions as JsonObject[])[1]]);
     // The row the focus came from is gone: it moves on to the row that took its place.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit row 1' })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Edit row 1 of Actions' })).toHaveFocus(),
+    );
   });
 
   it('writes nothing when the row it was opened on is no longer where it was', async () => {
     const rows = (CLEAN_NOTE.actions as JsonObject[]).concat({ what: 'Third' });
     const { onchange, rerender } = await open('test-note', { ...CLEAN_NOTE, actions: rows });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await editor('Actions: row 2');
     await fireEvent.input(within(dialog).getByLabelText(/^What/), { target: { value: 'Edited' } });
     // Another change drops the first row while the editor is open: index 1 now holds the third row.
@@ -290,7 +352,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     const rows = ['p-1', 'p-2', 'p-3', 'p-4'];
     const { onchange, rerender } = await open('form-sections', { scope: { reviewers: rows } });
     await fireEvent.click(
-      within(table('/scope/reviewers')).getByRole('button', { name: 'Add row' }),
+      within(table('/scope/reviewers')).getByRole('button', { name: 'Add row: Reviewers' }),
     );
     const dialog = await editor('Reviewers: new row');
     await pickPerson(dialog, /^Reviewers/, 'Lea', /Lea Brandt/);
@@ -303,7 +365,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     const { onchange, rerender } = await open('form-validation', {
       checks: [{ name: 'a' }, { name: 'b' }],
     });
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 2 of Checks' }));
     const dialog = await screen.findByRole('dialog', { name: /Remove row 2/ });
     await rerender({ value: { checks: [{ name: 'b' }] } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Remove row' }));
@@ -313,7 +375,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('keeps a table of no rows as an empty list once the last row is removed', async () => {
     const { onchange } = await open('test-note', { actions: [{ what: 'one' }] });
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove row 1 of Actions' }));
     await fireEvent.click(
       within(await screen.findByRole('dialog', { name: /Remove row 1/ })).getByRole('button', {
         name: 'Remove row',
@@ -324,7 +386,9 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('stays in view and says why when the list is full, and keeps the rows it must keep', async () => {
     await open('form-sections', { scope: { reviewers: ['p-1', 'p-2', 'p-3', 'p-4', 'p-5'] } });
-    const add = within(table('/scope/reviewers')).getByRole('button', { name: 'Add row' });
+    const add = within(table('/scope/reviewers')).getByRole('button', {
+      name: 'Add row: Reviewers',
+    });
     expect(add).toHaveAttribute('aria-disabled', 'true');
     expect(add).toHaveAccessibleDescription('At most 5 rows.');
     await fireEvent.click(add);
@@ -333,26 +397,28 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('offers no removal below minItems and says why', async () => {
     const { onchange } = await open('form-validation', { checks: [{ name: 'ok' }] });
-    expect(screen.queryByRole('button', { name: 'Remove row 1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove row 1 of Checks' })).toBeNull();
     expect(table('/checks')).toHaveTextContent('At least one row must stay.');
-    await fireEvent.click(within(table('/checks')).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(
+      within(table('/checks')).getByRole('button', { name: 'Add row: Checks' }),
+    );
     const dialog = await editor('Checks: new row');
     await fireEvent.input(within(dialog).getByLabelText(/^Name/), { target: { value: 'second' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     expect(last(onchange).checks).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Remove row 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove row 1 of Checks' })).toBeInTheDocument();
   });
 
   it('edits a list of scalars as a table of one column', async () => {
     const { onchange } = await open('form-sections', { scope: { tags: ['alpha'] } });
     const tags = table('/scope/tags');
     expect(cells(tags)).toEqual([['alpha']]);
-    await fireEvent.click(within(tags).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(tags).getByRole('button', { name: 'Add row: Tags' }));
     const dialog = await editor('Tags: new row');
     await fireEvent.input(within(dialog).getByLabelText(/^Tags/), { target: { value: 'beta' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     expect(last(onchange)).toEqual({ scope: { tags: ['alpha', 'beta'] } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Tags' }));
     const editing = await editor('Tags: row 1');
     await fireEvent.input(within(editing).getByLabelText(/^Tags/), { target: { value: 'gamma' } });
     await fireEvent.click(within(editing).getByRole('button', { name: 'Apply changes' }));
@@ -361,7 +427,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('keeps the row of a list of scalars that is emptied in the editor', async () => {
     const { onchange } = await open('form-sections', { scope: { tags: ['alpha', 'beta'] } });
-    await fireEvent.click(screen.getAllByRole('button', { name: 'Edit row 2' })[0]);
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Edit row 2 of Tags' })[0]);
     const dialog = await editor('Tags: row 2');
     await fireEvent.input(within(dialog).getByLabelText(/^Tags/), { target: { value: '' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
@@ -370,7 +436,9 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('adds nothing when the row of a list of scalars is left empty', async () => {
     const { onchange } = await open('form-sections', { scope: { tags: ['alpha'] } });
-    await fireEvent.click(within(table('/scope/tags')).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(
+      within(table('/scope/tags')).getByRole('button', { name: 'Add row: Tags' }),
+    );
     const dialog = await editor('Tags: new row');
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
     expect(onchange).not.toHaveBeenCalled();
@@ -378,7 +446,9 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('picks an entry of a closed list in the editor of a list of enum values', async () => {
     const { onchange } = await open('form-sections', {});
-    await fireEvent.click(within(table('/scope/levels')).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(
+      within(table('/scope/levels')).getByRole('button', { name: 'Add row: Levels' }),
+    );
     const dialog = await editor('Levels: new row');
     await fireEvent.change(within(dialog).getByLabelText(/^Levels/), { target: { value: '2' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
@@ -390,7 +460,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     const rows = [{ label: 'one', weight: 3, attachments: ['a.pdf', 'b.pdf'] }];
     const { onchange } = await open('form-sections', { rows });
     expect(cells(table('/rows'))).toEqual([['one', '3', 'a.pdf and b.pdf']]);
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Rows' }));
     const dialog = await editor('Rows: row 1');
     expect(within(table('/attachments')).getByText('a.pdf')).toBeInTheDocument();
     await fireEvent.input(within(dialog).getByLabelText(/^Label/), { target: { value: 'two' } });
@@ -403,12 +473,12 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
   it('edits the array of scalars inside a row as a table of one column, one level deep', async () => {
     const rows = [{ label: 'one', attachments: ['a.pdf', 'b.pdf'] }];
     const { onchange } = await open('form-sections', { rows });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Rows' }));
     const dialog = await editor('Rows: row 1');
     const list = within(dialog).getByTestId('table--attachments');
     expect(cells(list)).toEqual([['a.pdf'], ['b.pdf']]);
     // A row of the list is added in a dialog of its own over a copy; nothing reaches the form before the row is applied.
-    await fireEvent.click(within(list).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(list).getByRole('button', { name: 'Add row: Attachments' }));
     const inner = await editor('Attachments: new row');
     await fireEvent.input(within(inner).getByLabelText(/^Attachments/), {
       target: { value: 'c.pdf' },
@@ -417,7 +487,9 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(cells(list)).toEqual([['a.pdf'], ['b.pdf'], ['c.pdf']]);
     expect(onchange).not.toHaveBeenCalled();
     // A row of the list is removed after the question, and the row is applied with what is left.
-    await fireEvent.click(within(list).getByRole('button', { name: 'Remove row 1' }));
+    await fireEvent.click(
+      within(list).getByRole('button', { name: 'Remove row 1 of Attachments' }),
+    );
     const asked = await screen.findByRole('dialog', { name: /Remove row 1 of Attachments/ });
     await fireEvent.click(within(asked).getByRole('button', { name: 'Remove row' }));
     expect(cells(list)).toEqual([['b.pdf'], ['c.pdf']]);
@@ -427,7 +499,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('shows the error of the browser in the row editor only once its field is left', async () => {
     await open('form-sections', { scope: { tags: ['a'] } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Tags' }));
     const dialog = await editor('Tags: row 1');
     const tag = within(dialog).getByLabelText(/^Tags/);
     await fireEvent.input(tag, { target: { value: 'x'.repeat(31) } });
@@ -440,7 +512,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('shows the error of the browser in the row editor, without a leave, once a transition is refused', async () => {
     const { rerender } = await open('form-sections', { scope: { tags: ['a'] } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Tags' }));
     const dialog = await editor('Tags: row 1');
     await fireEvent.input(within(dialog).getByLabelText(/^Tags/), {
       target: { value: 'x'.repeat(31) },
@@ -456,7 +528,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
   it('counts applying a row as leaving every field of it, so the row is flagged at the table', async () => {
     await open('form-sections', { scope: { tags: ['a', 'b'] } });
     const tags = table('/scope/tags');
-    await fireEvent.click(within(tags).getAllByRole('button', { name: 'Edit row 1' })[0]);
+    await fireEvent.click(within(tags).getAllByRole('button', { name: 'Edit row 1 of Tags' })[0]);
     const dialog = await editor('Tags: row 1');
     await fireEvent.input(within(dialog).getByLabelText(/^Tags/), {
       target: { value: 'x'.repeat(31) },
@@ -468,7 +540,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('applies a changed row on the save key, as its apply act does', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await editor('Actions: row 2');
     const apply = within(dialog).getByRole('button', { name: 'Apply changes' });
     await waitFor(() => expect(apply).toHaveAttribute('aria-keyshortcuts', 'Meta+S Control+S'));
@@ -487,7 +559,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('asks before Escape closes a changed row, and keeps the draft when the person keeps editing', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await editor('Actions: row 1');
     const what = within(dialog).getByLabelText(/^What/) as HTMLInputElement;
     await fireEvent.input(what, { target: { value: 'Changed' } });
@@ -503,12 +575,12 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('closes an unchanged row at once, by its Cancel act and by its close button', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await editor('Actions: row 1');
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
     expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const again = await editor('Actions: row 1');
     await fireEvent.click(within(again).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(again).not.toHaveAttribute('open'));
@@ -518,7 +590,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
 
   it('closes a row at once when a changed value was put back', async () => {
     const { onchange } = await open('test-note', { ...CLEAN_NOTE });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await editor('Actions: row 1');
     const what = within(dialog).getByLabelText(/^What/) as HTMLInputElement;
     const original = what.value;
@@ -533,11 +605,11 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
   it('leaves the save key to the inner row editor when one stands inside another', async () => {
     const rows = [{ label: 'one', attachments: ['a.pdf'] }];
     const { onchange } = await open('form-sections', { rows });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Rows' }));
     const outer = await editor('Rows: row 1');
     await fireEvent.input(within(outer).getByLabelText(/^Label/), { target: { value: 'two' } });
     const list = within(outer).getByTestId('table--attachments');
-    await fireEvent.click(within(list).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(list).getByRole('button', { name: 'Add row: Attachments' }));
     const inner = await editor('Attachments: new row');
     const attachment = within(inner).getByLabelText(/^Attachments/);
     await fireEvent.input(attachment, { target: { value: 'b.pdf' } });

@@ -1,5 +1,6 @@
 <script lang="ts">
   import GridTable from '../../components/GridTable.svelte';
+  import ReasonBadge from '../../components/ReasonBadge.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { DefinitionRow, JsonObject } from '../../api/types';
   import { categoryName, kindName } from '../../documents/categories';
@@ -11,8 +12,10 @@
    * The categories at a glance (UC-KND-5; rest-api.adoc, decided provisionally, point 119): which categories the value being
    * edited switches on, which of their document types it leaves out, and what each document type needs, so that a switch is
    * made knowing what depends on it. The switches themselves are the rows of the list of categories in the form above; this
-   * reads them and writes nothing. A category that is not listed is off, and so is a listed category whose row is marked
-   * `"off": true` (rest-api.adoc, the category write schema); a row without that member is on.
+   * reads them and writes nothing. A category is switched by its row: a row marked `"off": true` is off (rest-api.adoc, the
+   * category write schema) and a row without that mark is on. A category without a row is neither: a missing entry is no
+   * switch, and the validation refuses a configuration without an entry for a category (doc/specification/configuration.adoc,
+   * the setting `categories` and AUN-CONF-1). The overview says so in a box, since the row is the person's to add.
    */
   interface Props {
     /** Every category of the installation. */
@@ -24,8 +27,8 @@
   let { definitions, value }: Props = $props();
 
   /**
-   * What the value says of each listed category: the document types it leaves out and whether its row is marked off. A
-   * category that is not listed has no entry.
+   * What the value says of each category that has a row: the document types it leaves out and whether its row is marked
+   * off. A category without a row is not in the map.
    */
   let switched = $derived.by(() => {
     const result = new Map<string, { left: Set<string>; off: boolean }>();
@@ -83,17 +86,20 @@
       testId="category-overview-table"
     >
       {#each definitions as category (category.id)}
-        {@const listed = switched.get(category.id)}
-        {@const left = listed?.left}
-        {@const on = listed !== undefined && !listed.off}
+        {@const entry = switched.get(category.id)}
+        {@const left = entry?.left}
         <tr data-testid="category-overview-{category.id}">
           <th scope="row">{categoryName($messagesStore, category.id)}</th>
           <td data-label={$t('configuration.categories.state')}>
             <span class="cell">
-              <StatusLabel
-                tone={on ? 'success' : 'neutral'}
-                label={$t(on ? 'definition.state.on' : 'definition.state.off')}
-              />
+              {#if entry === undefined}
+                <ReasonBadge label={$t('configuration.categories.no-entry')} />
+              {:else}
+                <StatusLabel
+                  tone={entry.off ? 'neutral' : 'success'}
+                  label={$t(entry.off ? 'definition.state.off' : 'definition.state.on')}
+                />
+              {/if}
             </span>
           </td>
           <td data-label={$t('configuration.categories.kinds')}>

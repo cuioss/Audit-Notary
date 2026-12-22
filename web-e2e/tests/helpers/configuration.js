@@ -418,7 +418,7 @@ export async function addRepository(
     retention = 'P10Y',
   } = {},
 ) {
-  await tableOf(page, 'repositories').getByRole('button', { name: 'Add row' }).click();
+  await tableOf(page, 'repositories').getByRole('button', { name: 'Add repository' }).click();
   const dialog = page.getByRole('dialog', { name: 'Repositories: new row' });
   await dialog.getByRole('textbox', { name: /^Alias/ }).fill(alias);
   await dialog.getByRole('textbox', { name: /^Address on the Git server/ }).fill(remote);

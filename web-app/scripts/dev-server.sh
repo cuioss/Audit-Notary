@@ -13,9 +13,10 @@
 # question whether that tree runs the Vite of THIS checkout. The file only defines functions; it runs nothing.
 #
 # The PID file holds the PID that `nohup npm run dev` got. What the script relies on is the tree below it, read with
-# `pgrep -P` whatever its depth, and the command line of the Vite process: `node <checkout>/web-app/node_modules/.bin/vite`
-# (the executable `node`, then the path of the checkout's own Vite as a complete argument), observed with Vite 8.3.8 and
-# npm 11.20 on macOS. `pgrep -P <pid>` lists the processes whose parent is that PID (https://man7.org/linux/man-pages/man1/pgrep.1.html,
+# `pgrep -P` whatever its depth, and the command line of the Vite process, which dev_server_is_vite_command reads as
+# `node <checkout>/web-app/node_modules/.bin/vite`: the executable `node`, then the path of the checkout's own Vite as a
+# complete argument. A process with any other command line is not taken for the dev server and is never signalled.
+# `pgrep -P <pid>` lists the processes whose parent is that PID (https://man7.org/linux/man-pages/man1/pgrep.1.html,
 # option -P: "Only match processes whose parent process ID is listed."). `ps -p <pid> -o command=` prints the command line
 # of that process: -p selects the process with that ID, `command` is a keyword of -o ("command and arguments" in the macOS ps(1),
 # https://keith.github.io/xcode-man-pages/ps.1.html; an alias of `args` in the Linux ps(1),
@@ -29,8 +30,9 @@
 # It fails for a PID with no process ([ESRCH]: "No process or process group can be found corresponding to that specified by
 # pid") and for a process the caller may not signal ([EPERM]: "The process does not have permission to send the signal to any
 # receiving process", section ERRORS), and the shell reports one failure status for both. The two are told apart by
-# `ps -p <pid> -o pid=`, which lists a process that exists (-p selects by process ID, as above; observed on macOS for PID 1
-# as a normal user, and nothing for an unused PID, with status 1).
+# `ps -p <pid> -o pid=`: -p writes "information for processes whose process ID numbers are given in proclist", and a
+# selection option replaces the default list of the caller's own processes ("If any are specified, the default list shall
+# be ignored", POSIX ps, OPTIONS, as above), so a process of another user is listed and an unused PID is not.
 
 # dev_server_normalize_port <value>: prints the port in its canonical decimal form (no leading zeros), which keys the PID
 # file and is what src/lib/ports.ts reads, and returns 0; anything that is not an integer from 1 to 65535 is reported on
@@ -102,8 +104,13 @@ dev_server_runs_vite() {
 }
 
 # dev_server_pid_exists <pid>: whether a process with that ID exists, owned by this user or not: ps lists it, or ps could
-# not answer (it did not run, or ended with a status above 1: status 1 with no output is "no such process" on macOS, where
-# it was observed), so that a failed inspection is never read as the absence of the process.
+# not answer, so that a failed inspection is never read as the absence of the process. A ps that selects no process writes
+# nothing and ends with status 1 on macOS (`if (nkept == 0) exit(1);` in main of ps.c,
+# https://github.com/apple-oss-distributions/adv_cmds/blob/main/ps/ps.c) and with status 0 in procps-ng (main of
+# src/ps/display.c ends with `return 0;`, https://gitlab.com/procps-ng/procps/-/blob/master/src/ps/display.c); POSIX
+# names only 0 and ">0 An error occurred" (ps, EXIT STATUS). So no output with a status of 0 or 1 is read as "no such
+# process", and no output with a status above 1 as no answer. The macOS ps also ends its own errors with status 1
+# (`errx(1, ...)` in the same file): such an error without output cannot be told from "no such process" here.
 dev_server_pid_exists() {
     local listed status=0
     listed="$(ps -p "$1" -o pid= 2>/dev/null)" || status=$?

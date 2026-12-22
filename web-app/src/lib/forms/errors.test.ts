@@ -93,7 +93,7 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
 
   it('shows the error of the server inside the row editor, and takes it away when the field changes', async () => {
     await open('test-note', { ...CLEAN_NOTE }, { errors: REFUSAL });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2 of Actions' }));
     const dialog = await screen.findByRole('dialog', { name: 'Actions: row 2' });
     const what = within(dialog).getByLabelText(/^What/);
     expect(what.closest('.field')).toHaveTextContent('This text is too long.');
@@ -142,7 +142,7 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
     );
     expect(screen.getByTestId('row-error-0')).toBeInTheDocument();
     expect(screen.getByTestId('row-error-2')).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await screen.findByRole('dialog', { name: 'Actions: row 1' });
     await fireEvent.input(within(dialog).getByLabelText(/^What/), { target: { value: 'fixed' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }));
@@ -185,7 +185,7 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
 
   it('shows the error of a row of scalars in the row editor, where its one control stands', async () => {
     await open('form-sections', { scope: { tags: ['a'] } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Tags' }));
     const dialog = await screen.findByRole('dialog', { name: 'Tags: row 1' });
     const tag = within(dialog).getByLabelText(/^Tags/);
     await fireEvent.input(tag, { target: { value: 'x'.repeat(31) } });
@@ -200,7 +200,7 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
       { ...CLEAN_NOTE },
       { errors: [{ pointer: '/actions/0', code: 'TYPE' }] },
     );
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await screen.findByRole('dialog', { name: 'Actions: row 1' });
     const other = within(dialog).getByTestId('row-other-errors');
     expect(other).toHaveTextContent('This is not the kind of value the field takes.');
@@ -246,7 +246,7 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
       'Another repository already has this alias (Notes, entry 2). Every repository needs its own.',
     );
     expect(screen.getByTestId('form-other-errors')).toHaveTextContent('(Notes, entry 4)');
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of Actions' }));
     const dialog = await screen.findByRole('dialog', { name: /Actions: row 1/ });
     expect(dialog).toHaveTextContent('(Notes, entry 3)');
   });

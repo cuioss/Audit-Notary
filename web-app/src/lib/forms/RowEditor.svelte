@@ -13,19 +13,23 @@
     childPointer,
     fieldPointers,
     getAt,
+    holdsDateTime,
     itemNode,
     jsonEqual,
     setAt,
     type FieldNode,
   } from './schema';
   import { missingWith, validateWith } from './validate';
+  import ZoneNote from './ZoneNote.svelte';
 
   /**
    * The editor of one row of a table: the fields of the row's properties (a scalar item is one field), over a copy of
    * the row. What the person changes stays in the copy until they apply it; cancelling leaves the row as it was. The
    * errors that stand at the row, the server's and the browser's, show at its fields; a browser error shows once its field
    * is left, and applying the row counts as leaving every field of it. The dialog around the editor takes its apply act
-   * as its save act (`applyAct()`) and asks before a changed row is closed (`changed()`).
+   * as its save act (`applyAct()`) and asks before a changed row is closed (`changed()`). A row with a date-and-time field
+   * names the time zone once above its first field, as the form does: the page under the dialog is inert, so the form's own
+   * line is out of reach while the row is edited.
    */
   interface Props {
     /** The table. */
@@ -118,6 +122,9 @@
     root: parent.root,
     messages: parent.messages,
     readonly: false,
+    get zoneNote() {
+      return zoned ? zoneId : undefined;
+    },
     holdDraft: parent.holdDraft,
     headingLevel: parent.headingLevel + 1,
     showMissing: parent.showMissing,
@@ -152,6 +159,10 @@
   }
 
   let fields = $derived(item.kind === 'section' ? childNodes(item, parent.root) : [item]);
+  /** The id of the row's own line that names the time zone. */
+  const zoneId = uniqueId('row-zone');
+  /** Whether the row holds a date-and-time control, so that the editor names the time zone. */
+  let zoned = $derived(holdsDateTime(fields, parent.root));
   let fieldsElement: HTMLElement | undefined = $state();
   /** The id of the apply act, so that the editor finds its own act and not that of a row editor stacked in its fields. */
   const applyId = uniqueId('row-editor-apply');
@@ -203,6 +214,9 @@
 
 <div class="editor">
   <div class="editor__fields" bind:this={fieldsElement}>
+    {#if zoned}
+      <ZoneNote id={zoneId} />
+    {/if}
     {#each fields as field (field.pointer)}
       <SchemaField node={field} />
     {/each}

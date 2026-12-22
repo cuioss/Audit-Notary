@@ -254,7 +254,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     );
     // The switches are the rows of the list above: a row for Supplier assessment switches it on, before anything is saved.
     const categories = tableOf(page, 'categories');
-    await categories.getByRole('button', { name: 'Add row' }).click();
+    await categories.getByRole('button', { name: 'Add category' }).click();
     const dialog = page.getByRole('dialog', { name: 'Categories: new row' });
     await dialog
       .getByRole('combobox', { name: 'Category' })
@@ -268,7 +268,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
       'Changed. Not saved for everyone yet.',
     );
     // A row that is removed switches the category off again, and the page has written nothing.
-    await categories.getByRole('button', { name: 'Remove row 6' }).click();
+    await categories.getByRole('button', { name: 'Remove row 6 of Categories' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Remove row' }).click();
     await expect(page.getByTestId('category-overview-supplier-assessment')).toContainText('Off');
     await expect(page.getByTestId('configuration-save-state')).toHaveText(
@@ -289,7 +289,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await loginToConfiguration(page);
     const table = tableOf(page, 'repositories');
     // Edit the first row: cancelling changes nothing, applying does.
-    await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
+    await table.getByRole('button', { name: 'Edit row 1 of Repositories', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Repositories: row 1' });
     await expect(editor.getByRole('textbox', { name: /^Alias/ })).toHaveValue('samm-assessments');
     await editor.getByRole('textbox', { name: /^Retention/ }).fill('P12Y');
@@ -299,7 +299,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(table.getByRole('row').nth(1)).not.toContainText('12 years');
     await expect(page.getByTestId('configuration-save')).toBeDisabled();
-    await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
+    await table.getByRole('button', { name: 'Edit row 1 of Repositories', exact: true }).click();
     await page
       .getByRole('dialog')
       .getByRole('textbox', { name: /^Retention/ })
@@ -311,7 +311,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     );
     await expect(page.getByTestId('configuration-save')).toBeEnabled();
     // Add a repository.
-    await table.getByRole('button', { name: 'Add row' }).click();
+    await table.getByRole('button', { name: 'Add repository' }).click();
     const added = page.getByRole('dialog', { name: 'Repositories: new row' });
     await added.getByRole('textbox', { name: /^Alias/ }).fill('audit-evidence');
     await added
@@ -325,9 +325,9 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     expect(await rowsOf(table)).toBe(REPOSITORIES.length + 1);
     await expect(table.getByRole('row').nth(14)).toContainText('audit-evidence');
     // Move the new row up and remove the one it passes, after the question.
-    await table.getByRole('button', { name: 'Move up, row 14' }).click();
+    await table.getByRole('button', { name: 'Move up, row 14 of Repositories' }).click();
     await expect(table.getByRole('row').nth(13)).toContainText('audit-evidence');
-    await table.getByRole('button', { name: 'Remove row 14' }).click();
+    await table.getByRole('button', { name: 'Remove row 14 of Repositories' }).click();
     await expect(page.getByRole('dialog')).toContainText('Remove row 14 of Repositories?');
     await page.getByRole('dialog').getByRole('button', { name: 'Remove row' }).click();
     expect(await rowsOf(table)).toBe(REPOSITORIES.length);
@@ -342,7 +342,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await useScenario(request, 'config-admin');
     await loginToConfiguration(page);
     const rights = tableOf(page, 'rights');
-    await rights.getByRole('button', { name: 'Edit row 2' }).click();
+    await rights.getByRole('button', { name: 'Edit row 2 of Access' }).click();
     const row = page.getByRole('dialog', { name: 'Access: row 2' });
     await expect(row.getByRole('textbox', { name: /^Group/ })).toHaveValue('threat-modelers');
     await expect(row.getByRole('textbox', { name: /^Repository/ })).toHaveValue('threat-models');
@@ -353,7 +353,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     expect(await rowsOf(actions.getByRole('table'))).toBe(3);
     await expectNoSeriousViolations(page, 'configuration: a right');
     // The second dialog opens over the first; both stay in the document, and Escape closes the inner one only.
-    await actions.getByRole('button', { name: 'Add row' }).click();
+    await actions.getByRole('button', { name: 'Add right' }).click();
     const inner = page.getByRole('dialog', { name: 'Rights: new row' });
     await expect(inner).toBeVisible();
     await expect(page.locator('dialog[open]')).toHaveCount(2);
@@ -362,7 +362,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expect(page.locator('dialog[open]')).toHaveCount(1);
     await expect(row).toBeVisible();
     // Choose an action, add it to the list: the row's list grows, the outer dialog is still open.
-    await actions.getByRole('button', { name: 'Add row' }).click();
+    await actions.getByRole('button', { name: 'Add right' }).click();
     await page
       .getByRole('dialog', { name: 'Rights: new row' })
       .getByRole('combobox', { name: 'Rights' })
@@ -381,9 +381,9 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(rights.getByRole('row').nth(2)).not.toContainText('Administer the catalogs');
     // Again, applying: the cell of the table lists the actions on one line, and the form is changed.
-    await rights.getByRole('button', { name: 'Edit row 2' }).click();
+    await rights.getByRole('button', { name: 'Edit row 2 of Access' }).click();
     const again = page.getByRole('dialog', { name: 'Access: row 2' });
-    await again.getByTestId('table--actions').getByRole('button', { name: 'Add row' }).click();
+    await again.getByTestId('table--actions').getByRole('button', { name: 'Add right' }).click();
     await page
       .getByRole('dialog', { name: 'Rights: new row' })
       .getByRole('combobox', { name: 'Rights' })
@@ -394,7 +394,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
       .click();
     await again
       .getByTestId('table--actions')
-      .getByRole('button', { name: 'Remove row 1', exact: true })
+      .getByRole('button', { name: 'Remove row 1 of Rights', exact: true })
       .click();
     await page
       .getByRole('dialog', { name: /Remove row 1 of Rights\?/ })
@@ -436,7 +436,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await useScenario(request, 'config-admin');
     await loginToConfiguration(page);
     const table = tableOf(page, 'repositories');
-    await table.getByRole('button', { name: 'Add row' }).click();
+    await table.getByRole('button', { name: 'Add repository' }).click();
     const added = page.getByRole('dialog', { name: 'Repositories: new row' });
     await added.getByRole('textbox', { name: /^Alias/ }).fill('x'.repeat(200));
     // A browser error shows once its field is left: leave it before the click, so the grown dialog does not move the button.
@@ -481,7 +481,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
       });
     });
     const table = tableOf(page, 'repositories');
-    await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
+    await table.getByRole('button', { name: 'Edit row 1 of Repositories', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Repositories: row 1' });
     await expect(editor.getByRole('button', { name: 'Apply changes' })).toHaveAttribute(
       'aria-keyshortcuts',
@@ -507,7 +507,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await useScenario(request, 'config-admin');
     await loginToConfiguration(page);
     const table = tableOf(page, 'repositories');
-    await table.getByRole('button', { name: 'Edit row 1', exact: true }).click();
+    await table.getByRole('button', { name: 'Edit row 1 of Repositories', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Repositories: row 1' });
     const retention = editor.getByRole('textbox', { name: /^Retention/ });
     await retention.fill('P12Y');
@@ -1044,10 +1044,16 @@ test.describe('the violations of a save (UC-OPS-6, AUN-CONF-1)', () => {
     // Each is a way to its place, in the same words: a row leads to the first act of the row, a field to the field.
     await lines.nth(0).getByRole('button').click();
     await expect(
-      tableOf(page, 'repositories').getByRole('button', { name: 'Edit row 4', exact: true }),
+      tableOf(page, 'repositories').getByRole('button', {
+        name: 'Edit row 4 of Repositories',
+        exact: true,
+      }),
     ).toBeFocused();
     await expect(
-      tableOf(page, 'repositories').getByRole('button', { name: 'Edit row 4', exact: true }),
+      tableOf(page, 'repositories').getByRole('button', {
+        name: 'Edit row 4 of Repositories',
+        exact: true,
+      }),
     ).toBeInViewport();
     await lines.nth(5).getByRole('button').press('Enter');
     await expect(setting(page, '/web/session/idle-timeout').getByRole('textbox')).toBeFocused();
@@ -1103,7 +1109,7 @@ test.describe('the violations of a save (UC-OPS-6, AUN-CONF-1)', () => {
     await typeMaxAge(page);
     await saveAnswered(page, 422);
     await tableOf(page, 'repositories')
-      .getByRole('button', { name: 'Edit row 7', exact: true })
+      .getByRole('button', { name: 'Edit row 7 of Repositories', exact: true })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Repositories: row 7' });
     await expect(dialog).toContainText(

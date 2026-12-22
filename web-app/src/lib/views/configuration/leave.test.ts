@@ -120,7 +120,9 @@ describe('leaving the editor', () => {
       const first = screen
         .getByTestId('table--repositories')
         .querySelector<HTMLElement>('tr[data-row="0"]') as HTMLElement;
-      await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1' }));
+      await fireEvent.click(
+        within(first).getByRole('button', { name: 'Edit row 1 of Repositories' }),
+      );
       const dialog = await waitFor(() => {
         expect(rowEditors()).toHaveLength(1);
         return rowEditors()[0];

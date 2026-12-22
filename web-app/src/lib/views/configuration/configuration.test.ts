@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // file of the installed version itself.
 // @ts-expect-error -- the file is plain JavaScript that SvelteKit ships without a declaration of its own
 import { get_router_options } from '../../../../node_modules/@sveltejs/kit/src/runtime/client/utils.js';
+import { loadMessages } from '../../../test/catalogue-fixture';
 import { apiClient } from '../../api/client';
 import type { ConfigurationSaved, DefinitionRow, JsonObject } from '../../api/types';
 import { PENDING_KEY } from '../../configuration/pending';
@@ -99,11 +100,15 @@ async function dialogNamed(name: string): Promise<HTMLElement> {
   return dialog;
 }
 
-/** @returns the act that adds a row to a table of the form, looked for in the table's place for it */
-function addRowAct(table: HTMLElement): HTMLElement {
+/**
+ * @param table the table
+ * @param name the words of its act of adding, which name what the table holds
+ * @returns the act that adds a row to a table of the form, looked for in the table's place for it
+ */
+function addRowAct(table: HTMLElement, name: string): HTMLElement {
   const place = table.querySelector<HTMLElement>('.table__add');
   if (!place) throw new Error('The table draws no act of adding.');
-  return within(place).getByRole('button', { name: 'Add row' });
+  return within(place).getByRole('button', { name });
 }
 
 /**
@@ -160,7 +165,9 @@ const FOLDED_SECTIONS: Array<[string, string]> = [
  */
 function foldOf(title: string): HTMLElement {
   const toggle = [
-    ...screen.getByTestId('configuration-form').querySelectorAll<HTMLElement>('.disclosure__toggle'),
+    ...screen
+      .getByTestId('configuration-form')
+      .querySelectorAll<HTMLElement>('.disclosure__toggle'),
   ].find((candidate) => candidate.textContent?.trim() === title);
   if (!toggle) throw new Error(`The form folds no section titled ${title}.`);
   return toggle;
@@ -346,7 +353,7 @@ describe('reading the configuration', () => {
 
   it('edits the actions of a right as a table of one column inside the row, and adds a right that can be completed', async () => {
     const kit = await open();
-    await fireEvent.click(addRowAct(screen.getByTestId('table--rights')));
+    await fireEvent.click(addRowAct(screen.getByTestId('table--rights'), 'Add access entry'));
     const dialog = await dialogNamed('Access: new row');
     await fireEvent.input(rowField(dialog, '/group', /^Group/), {
       target: { value: 'auditors' },
@@ -355,7 +362,7 @@ describe('reading the configuration', () => {
       target: { value: 'samm-assessments' },
     });
     const actions = within(dialog).getByTestId('table--actions');
-    await fireEvent.click(addRowAct(actions));
+    await fireEvent.click(addRowAct(actions, 'Add right'));
     const inner = await dialogNamed('Rights: new row');
     // The row of a list of one column is its one field, at the row itself.
     const rights = rowField(inner, '', /^Rights/);
@@ -390,7 +397,7 @@ describe('reading the configuration', () => {
     const first = screen
       .getByTestId('table--categories')
       .querySelector<HTMLElement>('tr[data-row="0"]') as HTMLElement;
-    await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(within(first).getByRole('button', { name: 'Edit row 1 of Categories' }));
     const dialog = await dialogNamed('Categories: row 1');
     const ids = [
       ...within(dialog)
@@ -436,7 +443,7 @@ describe('reading the configuration', () => {
     },
   );
 
-  it('shows a listed category marked off as off, a listed one without the mark as on and an unlisted one as off', async () => {
+  it('shows a category by the mark of its entry, and one without an entry as neither on nor off', async () => {
     await useProfile('config-admin', 'en');
     const definitions = [
       { id: 'samm', kinds: [{ id: 'scope', requires: [] }] },
@@ -459,8 +466,32 @@ describe('reading the configuration', () => {
     expect(state('samm')).toHaveTextContent(/^On$/);
     expect(state('threat-models')).toHaveTextContent(/^Off$/);
     expect(state('isms')).toHaveTextContent(/^On$/);
-    expect(state('incident-reports')).toHaveTextContent(/^Off$/);
+    // A missing entry is no switch (configuration.adoc, the setting `categories`): the overview names it, in a box.
+    expect(state('incident-reports')).toHaveTextContent(/^No entry$/);
+    expect(state('incident-reports')?.querySelector('.reason')).not.toBeNull();
+    expect(state('incident-reports')?.querySelector('.status')).toBeNull();
   });
+
+  it.each([
+    ['en', 'Switched off', /not listed/i],
+    ['de', 'Ausgeschaltet', /nicht aufgeführt/i],
+  ] as const)(
+    'says in %s that a category is switched off by its mark, in the lede and in the help of the list',
+    async (lang, mark, unlisted) => {
+      await open('config-admin', undefined, lang);
+      const lede = screen.getByTestId('category-overview').querySelector('.glance__lede');
+      const help = loadMessages(lang)['category.configuration.audit-notary.field.categories.help'];
+      // The mark is named by the label the form gives it.
+      expect(loadMessages(lang)['category.configuration.audit-notary.field.categories.off']).toBe(
+        mark,
+      );
+      for (const text of [lede?.textContent ?? '', help]) {
+        expect(text).toContain(mark);
+        expect(text).not.toMatch(unlisted);
+      }
+      expect(screen.getByText(help)).toBeInTheDocument();
+    },
+  );
 
   it('is read in German, with the words of the domain and no name of a right', async () => {
     await open('config-admin', undefined, 'de');
@@ -730,7 +761,7 @@ describe('saving', () => {
     await fireEvent.click(entries[0]);
     expect(
       within(screen.getByTestId('table--repositories')).getByRole('button', {
-        name: 'Edit row 4',
+        name: 'Edit row 4 of Repositories',
       }),
     ).toHaveFocus();
     // A violation of a field leads to the field.
@@ -1045,7 +1076,9 @@ describe('the first configuration of an installation that has none', () => {
     const stepUp = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
     const kit = await open('new-installation');
     await fireEvent.click(
-      within(screen.getByTestId('table--repositories')).getByRole('button', { name: 'Add row' }),
+      within(screen.getByTestId('table--repositories')).getByRole('button', {
+        name: 'Add repository',
+      }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Repositories: new row' });
     await fireEvent.input(within(dialog).getByLabelText(/^Alias/), {
@@ -1112,7 +1145,9 @@ describe('the first configuration of an installation that has none', () => {
     const stepUp = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
     await open('new-installation#first-configuration-invalid');
     await fireEvent.click(
-      within(screen.getByTestId('table--repositories')).getByRole('button', { name: 'Add row' }),
+      within(screen.getByTestId('table--repositories')).getByRole('button', {
+        name: 'Add repository',
+      }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Repositories: new row' });
     await fireEvent.input(within(dialog).getByLabelText(/^Alias/), { target: { value: 'a' } });

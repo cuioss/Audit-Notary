@@ -1144,21 +1144,46 @@ describe('the report', () => {
     expect(screen.getAllByTestId('report-section')[0]).toHaveAttribute('lang', 'fr');
   });
 
-  it('keeps the note of a section that cannot be rendered in the interface language, and the source in the report one', async () => {
+  it('says once for the preview that sections are not formatted, outside the sections and their language, and keeps each source in the report one', async () => {
     await open('workshop#content-language-de', STUFFING, {}, 'en');
     vi.spyOn(apiClient, 'renderAsciiDoc').mockRejectedValue(new Error('renderer down'));
     await fireEvent.click(screen.getByTestId('report-toggle'));
     const preview = await screen.findByTestId('report-preview');
-    await vi.waitFor(() =>
-      expect(preview.querySelectorAll('.asciidoc__source').length).toBeGreaterThan(0),
+    const sections = await vi.waitFor(() => {
+      const drawn = within(preview).getAllByTestId('report-section');
+      expect(drawn.length).toBeGreaterThan(5);
+      // Every section stands as its source: the renderer answers none of them.
+      expect(preview.querySelectorAll('pre.asciidoc__source')).toHaveLength(drawn.length);
+      return drawn;
+    });
+    // One note for the whole preview, however many sections stand as source.
+    const notes = within(preview).getAllByText(
+      'Not formatted: the text is shown as it was written.',
     );
-    const section = within(preview).getAllByTestId('report-section')[0];
-    expect(section).toHaveAttribute('lang', 'de');
-    const note = section.querySelector('.asciidoc__note');
-    expect(note).toHaveAttribute('lang', 'en');
-    const source = section.querySelector('pre.asciidoc__source');
-    expect(source).not.toHaveAttribute('lang');
-    expect(source?.closest('[lang]')).toBe(section);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toBe(within(preview).getByTestId('report-not-rendered'));
+    // The note is the interface's: it stands in no section, so it does not take the report's language.
+    expect(notes[0].closest('[data-testid="report-section"]')).toBeNull();
+    expect(notes[0].closest('[lang="de"]')).toBeNull();
+    expect(notes[0].compareDocumentPosition(sections[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    for (const section of sections) {
+      expect(section).toHaveAttribute('lang', 'de');
+      expect(section.querySelector('.asciidoc__note')).toBeNull();
+      const source = section.querySelector('pre.asciidoc__source');
+      expect(source).not.toHaveAttribute('lang');
+      expect(source?.closest('[lang]')).toBe(section);
+    }
+  });
+
+  it('says nothing about formatting while every section of the preview is rendered', async () => {
+    await open('workshop', STUFFING);
+    await fireEvent.click(screen.getByTestId('report-toggle'));
+    const preview = await screen.findByTestId('report-preview');
+    await vi.waitFor(() =>
+      expect(preview.querySelectorAll('.asciidoc__rendered').length).toBeGreaterThan(5),
+    );
+    expect(within(preview).queryByTestId('report-not-rendered')).toBeNull();
+    expect(preview.querySelector('pre.asciidoc__source')).toBeNull();
   });
 
   it('says that the report of a released incident is the one the release committed, and is no download', async () => {

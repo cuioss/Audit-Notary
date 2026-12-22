@@ -976,7 +976,7 @@ test.describe('retire an entry (UC-CAT-1)', () => {
     await login(page, newEntryAddress('service'));
     await expect(page.getByTestId('entry-ledger')).toContainText('Retired');
     // The dependencies are picked from services and external parties, grouped, without the retired ones.
-    await field(page, '/dependsOn').getByRole('button', { name: 'Add row' }).click();
+    await field(page, '/dependsOn').getByRole('button', { name: 'Add dependency' }).click();
     const editor = page.getByRole('dialog');
     const picker = await openCatalogPicker(editor);
     await expect(picker).toContainText('Payment API');

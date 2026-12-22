@@ -479,6 +479,98 @@ describe('SchemaForm: editing the kinds', () => {
   });
 });
 
+describe('SchemaForm: the time zone of the date-and-time fields is said once (AUN-WEB-4, Values)', () => {
+  const ZONE = 'A date with a time is shown and entered in the time zone Europe/Berlin.';
+  const instant = { type: 'string', format: 'date-time' } as const;
+  /** Two date-and-time fields, one of them in a section, a date, and a table whose row holds a date and time. */
+  const TIMES: JsonSchema = {
+    type: 'object',
+    properties: {
+      title: { type: 'string' },
+      aware: instant,
+      day: { type: 'string', format: 'date' },
+      window: { type: 'object', properties: { from: instant, note: { type: 'string' } } },
+      steps: {
+        type: 'array',
+        items: { type: 'object', properties: { what: { type: 'string' }, at: instant } },
+      },
+    },
+  };
+
+  /** @returns the form of a schema with the web app's texts */
+  function draw(schema: JsonSchema, props: Record<string, unknown> = {}) {
+    useMessages('en');
+    return render(SchemaForm, { schema, category: 'times', kind: 'times', value: {}, ...props });
+  }
+
+  /** @returns the ids a control names as its description */
+  function describedBy(control: HTMLElement): string[] {
+    return (control.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+  }
+
+  it('says the sentence once, above the first field, and every date-and-time field refers to it', () => {
+    const { container } = draw(TIMES);
+    const notes = screen.getAllByText(ZONE);
+    expect(notes).toHaveLength(1);
+    const note = notes[0];
+    expect(note.id).not.toBe('');
+    // Above the first field: the first thing in the fields of the form.
+    expect(container.querySelector('.schema-form__fields')?.firstElementChild).toBe(note);
+    expect(describedBy(screen.getByLabelText('aware'))).toContain(note.id);
+    expect(describedBy(screen.getByLabelText('from'))).toContain(note.id);
+    // A date is not converted, and a text field has nothing to do with the zone.
+    expect(describedBy(screen.getByLabelText('day'))).not.toContain(note.id);
+    expect(describedBy(screen.getByLabelText('title'))).not.toContain(note.id);
+  });
+
+  it('says nothing in a form without a date-and-time field, in one that is read, and for one the server owns', () => {
+    const { unmount } = draw({
+      type: 'object',
+      properties: { title: { type: 'string' }, day: { type: 'string', format: 'date' } },
+    });
+    expect(screen.queryByText(ZONE)).toBeNull();
+    unmount();
+
+    const read = draw(TIMES, { readonly: true, value: { aware: '2027-03-27T09:00:00Z' } });
+    expect(screen.queryByText(ZONE)).toBeNull();
+    read.unmount();
+
+    draw(
+      { type: 'object', properties: { stamped: { ...instant, readOnly: true } } },
+      { value: { stamped: '2027-03-27T09:00:00Z' } },
+    );
+    expect(screen.queryByText(ZONE)).toBeNull();
+  });
+
+  it('says it once in the row editor of a row with a date and time, whose field refers to that line', async () => {
+    draw({ type: 'object', properties: { steps: TIMES.properties!.steps } });
+    // The page holds no date-and-time control: the field stands in the row editor.
+    expect(screen.queryByText(ZONE)).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Add row: steps' }));
+    const dialog = await screen.findByRole('dialog', { name: 'steps: new row' });
+    const notes = screen.getAllByText(ZONE);
+    expect(notes).toHaveLength(1);
+    expect(dialog).toContainElement(notes[0]);
+    expect(dialog.querySelector('.editor__fields')?.firstElementChild).toBe(notes[0]);
+    expect(describedBy(screen.getByLabelText('at'))).toContain(notes[0].id);
+  });
+
+  it('keeps a line of its own for the row editor over a form that has one', async () => {
+    draw(TIMES);
+    await fireEvent.click(screen.getByRole('button', { name: 'Add row: steps' }));
+    const dialog = await screen.findByRole('dialog', { name: 'steps: new row' });
+    const notes = screen.getAllByText(ZONE);
+    expect(notes).toHaveLength(2);
+    const [ofForm, ofRow] = notes;
+    expect(dialog).not.toContainElement(ofForm);
+    expect(dialog).toContainElement(ofRow);
+    expect(ofRow.id).not.toBe(ofForm.id);
+    expect(describedBy(screen.getByLabelText('at'))).toContain(ofRow.id);
+    expect(describedBy(screen.getByLabelText('at'))).not.toContain(ofForm.id);
+    expect(describedBy(screen.getByLabelText('aware'))).toContain(ofForm.id);
+  });
+});
+
 describe('SchemaForm: the state it reports', () => {
   it('lists the empty mandatory fields and no error for them', async () => {
     const { onchange } = await open('test-note');
@@ -649,7 +741,7 @@ describe('SchemaForm: the texts of a draft', () => {
 
   it('gives the row editor of a table the same texts', async () => {
     await open('test-note', { actions: [{ what: 'Rotate the keys' }] }, { messages: TYPED });
-    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit row 1 of To do' }));
     expect(screen.getByLabelText(/^Task/)).toBeInTheDocument();
   });
 });

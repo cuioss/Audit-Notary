@@ -200,22 +200,36 @@
   }
 
   .triage__column {
-    flex: 0 0 var(--column-width, 100%);
+    flex: 0 0 calc(var(--column-width, 100%) + var(--ring-room, 0px));
     min-inline-size: 0;
-    max-inline-size: var(--column-width, 100%);
+    max-inline-size: calc(var(--column-width, 100%) + var(--ring-room, 0px));
   }
 
-  /* A list column lies on the desk; it stays in view while the sheet beside it scrolls. */
+  /*
+   * A list column lies on the desk; it stays in view while the sheet beside it scrolls. It scrolls by itself, so it clips
+   * what stands past its edges on both axes: with `overflow-y: auto`, a visible `overflow-x` computes to `auto` ("visible
+   * and clip values of overflow compute to auto and hidden (respectively) if one of overflow-x or overflow-y is neither
+   * visible nor clip", CSS Overflow Module Level 3, https://www.w3.org/TR/css-overflow-3/#overflow-properties). The focus
+   * ring of a row is drawn 4 px around its control (`--focus-ring`, and the outline of forced colours with its offset), so
+   * the column keeps that room on both sides. At the start the room (`--ring-room`) is taken back by a margin and added to
+   * the width, so the rows keep the line of the page and the columns beside keep their place.
+   */
   .triage__column--list {
+    --ring-room: var(--space-1);
+
     position: sticky;
     inset-block-start: calc(var(--top-bar-height) + var(--space-5));
     max-block-size: calc(100dvh - var(--top-bar-height) - var(--space-10));
     overflow-y: auto;
-    padding-inline-end: var(--space-3);
+    margin-inline-start: calc(-1 * var(--ring-room));
+    padding-inline: var(--ring-room) var(--space-3);
     scrollbar-gutter: stable;
   }
 
+  /* A second list column has the room of its own padding, after the hairline that parts it from the first. */
   .triage__column--list + .triage__column--list {
+    --ring-room: 0px;
+
     padding-inline-start: var(--space-3);
     border-inline-start: 1px solid var(--color-border);
   }

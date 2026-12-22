@@ -3,12 +3,20 @@
  * declared here with its scope, its keys and the catalogue key of its label; the acts and the rules come from the
  * assessment of doc/concepts/visual-design.adoc, Keyboard. A component never tests `event.key` against a shortcut itself:
  * it mounts a scope with `shortcutScope` (or `shortcutAttachment`) and hands in what each binding does.
+ *
+ * Of overlapping scopes the topmost handles a key, with one exception: a key that completes a sequence belongs to the
+ * scope that waits on that sequence, also when a scope above it binds the same key. G then 1 pressed in a sheet whose
+ * digits answer is handled by the global scope, which holds the sequence, although the sheet scope is above it; the sheet
+ * does not take the 1 as a single stroke (`shortcutScope`, `completesSequence`).
  */
 import { writable, type Readable } from 'svelte/store';
 import type { Attachment } from 'svelte/attachments';
 import { focusAfter } from '../focus';
 
-/** Where a binding holds: the whole shell, one lens, one sheet, one dialog. Of overlapping scopes the topmost acts. */
+/**
+ * Where a binding holds: the whole shell, one lens, one sheet, one dialog. Of overlapping scopes the topmost acts, except
+ * for the key that completes a sequence a lower scope waits on (the header of this file).
+ */
 export type Scope = 'global' | 'lens' | 'sheet' | 'dialog';
 
 /** The scopes from the bottom to the top: an open dialog over a sheet over a lens over the shell. */

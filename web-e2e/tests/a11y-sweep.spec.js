@@ -315,7 +315,7 @@ const DIALOGS = [
     (page) =>
       page
         .getByTestId('table--repositories')
-        .getByRole('button', { name: 'Edit row 1', exact: true }),
+        .getByRole('button', { name: 'Edit row 1 of Repositories', exact: true }),
     undefined,
   ],
 ];
@@ -373,7 +373,7 @@ const PERSON_PICKERS = [
     async (page) => {
       await page
         .getByTestId('table--actions')
-        .getByRole('button', { name: /^(Add row|Zeile hinzufügen)$/ })
+        .getByRole('button', { name: /^(Add action|Maßnahme hinzufügen)$/ })
         .click();
       return page.getByRole('dialog').getByRole('combobox');
     },

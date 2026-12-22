@@ -164,7 +164,9 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
   it('lists the entries of every catalog under its name, and stores the reference with its prefix', async () => {
     const { onchange } = await openService({ dependsOn: [] });
     await fireEvent.click(
-      within(screen.getByTestId('table--dependsOn')).getByRole('button', { name: 'Add row' }),
+      within(screen.getByTestId('table--dependsOn')).getByRole('button', {
+        name: 'Add dependency',
+      }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Depends on: new row' });
     const input = catalogField('Depends on', dialog);
@@ -222,7 +224,7 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
     });
     const tables = screen.getAllByTestId('table--dependsOn');
     await fireEvent.click(
-      within(tables[tables.length - 1]).getByRole('button', { name: 'Add row' }),
+      within(tables[tables.length - 1]).getByRole('button', { name: 'Add dependency' }),
     );
     const dialogs = await screen.findAllByRole('dialog', { name: 'Depends on: new row' });
     const dialog = dialogs[dialogs.length - 1];

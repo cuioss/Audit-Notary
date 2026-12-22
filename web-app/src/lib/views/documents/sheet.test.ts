@@ -567,7 +567,7 @@ describe('leaving the sheet (UA-029)', () => {
   it('asks while the row editor holds a row that is not applied yet, and not once the editor is cancelled', async () => {
     await open('workshop', N3);
     const actions = screen.getByTestId('table--actions');
-    await fireEvent.click(within(actions).getByRole('button', { name: 'Add row' }));
+    await fireEvent.click(within(actions).getByRole('button', { name: 'Add action' }));
     const dialog = await screen.findByRole('dialog', { name: 'Actions: new row' });
     await fireEvent.input(within(dialog).getByLabelText(/^What/), {
       target: { value: 'Restore on a second host' },

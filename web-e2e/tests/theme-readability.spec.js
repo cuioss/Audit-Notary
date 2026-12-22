@@ -1604,7 +1604,7 @@ const WIZARD_STATES = [
     async (page) => {
       await page.getByTestId('step-back').click();
       await expect(page.getByRole('table', { name: 'Trust zones' })).toBeVisible();
-      await addRow(page);
+      await addRow(page, 'Add trust zone');
     },
   ],
   [
@@ -3837,7 +3837,7 @@ const CONFIGURATION_STATES = [
     async (page) => {
       await page
         .getByTestId('table--repositories')
-        .getByRole('button', { name: 'Edit row 1', exact: true })
+        .getByRole('button', { name: 'Edit row 1 of Repositories', exact: true })
         .click();
       await expect(page.locator('dialog[open]')).toBeVisible();
     },

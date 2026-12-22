@@ -274,7 +274,7 @@ test.describe('at 390 px', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToDocuments(page, noteAddress(NOTES.N2));
-    await page.getByTestId('table--actions').getByRole('button', { name: 'Add row' }).click();
+    await page.getByTestId('table--actions').getByRole('button', { name: 'Add action' }).click();
     await expect(page.getByRole('dialog')).toBeInViewport();
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'document row editor (phone)');
@@ -1514,7 +1514,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('recipe-stepper-count')).toHaveText('Step 2 of 5');
     await expectTarget(page.getByTestId('step-back'));
     await expectTarget(page.getByTestId('step-next'));
-    await expectTarget(page.getByRole('button', { name: 'Add row' }));
+    await expectTarget(page.getByRole('button', { name: 'Add trust zone' }));
     await expectNoSideways(page);
   });
 
@@ -1526,7 +1526,7 @@ test.describe('at 390 px', () => {
     await loginToWizard(page, 'stride');
     await fillName(page);
     await goOn(page, 'Trust zones');
-    await addRow(page);
+    await addRow(page, 'Add trust zone');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeInViewport();
     await expectTarget(dialog.getByRole('textbox', { name: /^Id/ }));
@@ -1539,8 +1539,8 @@ test.describe('at 390 px', () => {
     await addZone(page);
     // The table of the rows is a list of stacked rows with its acts as targets.
     await expectStacked(page.getByRole('table', { name: 'Trust zones' }));
-    await expectTarget(page.getByRole('button', { name: 'Edit row 1' }));
-    await expectTarget(page.getByRole('button', { name: 'Remove row 1' }));
+    await expectTarget(page.getByRole('button', { name: 'Edit row 1 of Trust zones' }));
+    await expectTarget(page.getByRole('button', { name: 'Remove row 1 of Trust zones' }));
     await goOn(page, 'Components');
     await goOn(page, 'Data flows');
     await goOn(page, 'Threats (STRIDE)');
@@ -2561,7 +2561,12 @@ test.describe('at 390 px', () => {
     await loginToConfiguration(page);
     await expectNoSideways(page);
     await expectInsideScreen(page.getByTestId('configuration-sheet'));
-    for (const key of ['repositories', 'rights', 'categories']) {
+    // Each list with the words of its add act, which name what it adds.
+    for (const [key, add] of [
+      ['repositories', 'Add repository'],
+      ['rights', 'Add access entry'],
+      ['categories', 'Add category'],
+    ]) {
       const table = tableOf(page, key);
       await table.scrollIntoViewIfNeeded();
       await expectInsideScreen(table);
@@ -2574,7 +2579,7 @@ test.describe('at 390 px', () => {
         await expectTarget(button);
         await expectInsideScreen(button);
       }
-      await expectTarget(table.getByRole('button', { name: 'Add row' }));
+      await expectTarget(table.getByRole('button', { name: add }));
     }
     // The heading of a folded section is a target of the phone size and stays inside the screen, folded and open.
     for (const section of FOLDED_SECTIONS) {
@@ -2610,10 +2615,10 @@ test.describe('at 390 px', () => {
     await loginToConfiguration(page);
     await addRepository(page, 'audit-evidence');
     await tableOf(page, 'repositories')
-      .getByRole('button', { name: 'Edit row 14', exact: true })
+      .getByRole('button', { name: 'Edit row 14 of Repositories', exact: true })
       .scrollIntoViewIfNeeded();
     await tableOf(page, 'repositories')
-      .getByRole('button', { name: 'Edit row 14', exact: true })
+      .getByRole('button', { name: 'Edit row 14 of Repositories', exact: true })
       .click();
     const row = page.locator('dialog[open]');
     await expectDialogFits(row);
@@ -2624,9 +2629,11 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'configuration: a repository (phone)');
     await row.getByRole('button', { name: 'Cancel' }).last().click();
     await tableOf(page, 'rights')
-      .getByRole('button', { name: 'Edit row 2', exact: true })
+      .getByRole('button', { name: 'Edit row 2 of Access', exact: true })
       .scrollIntoViewIfNeeded();
-    await tableOf(page, 'rights').getByRole('button', { name: 'Edit row 2', exact: true }).click();
+    await tableOf(page, 'rights')
+      .getByRole('button', { name: 'Edit row 2 of Access', exact: true })
+      .click();
     const outer = page.getByRole('dialog', { name: 'Access: row 2' });
     await expectInsideScreen(outer);
     await expectNoSeriousViolations(page, 'configuration: a right (phone)');
@@ -2638,8 +2645,8 @@ test.describe('at 390 px', () => {
     for (const button of await rowActs.all()) {
       await expectTarget(button);
     }
-    await expectTarget(actions.getByRole('button', { name: 'Add row' }));
-    await actions.getByRole('button', { name: 'Add row' }).click();
+    await expectTarget(actions.getByRole('button', { name: 'Add right' }));
+    await actions.getByRole('button', { name: 'Add right' }).click();
     const inner = page.getByRole('dialog', { name: 'Rights: new row' });
     await expectDialogFits(inner);
     await expectTarget(inner.getByRole('combobox'));

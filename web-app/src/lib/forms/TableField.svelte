@@ -8,7 +8,7 @@
   import ReadValue from './ReadValue.svelte';
   import RowEditor from './RowEditor.svelte';
   import { childPointer, getAt, jsonEqual, tableColumns, type FieldNode } from './schema';
-  import { labelOf } from './texts';
+  import { addLabelOf, labelOf } from './texts';
 
   /**
    * An array as a `DataTable` with a row editor (AUN-WEB-4, Choosing the Component, rule 13): a row can be added, edited,
@@ -16,6 +16,10 @@
    * that cancelling changes nothing. The save key applies the row, and a changed row asks before it is closed; the
    * question before a row is removed takes no save act. The table shows the first four scalar properties of a row, or the one column of a
    * scalar item. Read, it is the table alone.
+   *
+   * A form can hold several tables, so every act names its table: the add act by the table's own words (`….add` of its
+   * texts, "Add recipient"), or by the pattern with its label where it has none ("Add row: Recipients"), and the acts of a
+   * row by the row and the label ("Edit row 2 of Recipients").
    */
   interface Props {
     /** The array. */
@@ -44,14 +48,14 @@
   let columns = $derived(
     columnNodes.map((column): TableColumn => ({
       key: column.pointer === '' ? '(item)' : column.name,
-      label: labelOf(
-        form.messages ?? $messagesStore,
-        form.category,
-        form.kind,
-        column.path,
-        column.name,
-      ),
+      label: labelOf(words, form.category, form.kind, column.path, column.name),
     })),
+  );
+  let words = $derived(form.messages ?? $messagesStore);
+  /** The words of the add act: the table's own, or the pattern with its label. */
+  let addLabel = $derived(
+    addLabelOf(words, form.category, form.kind, node.path) ??
+      $t('form.table.add-titled', { table: label }),
   );
   let minItems = $derived(typeof node.schema.minItems === 'number' ? node.schema.minItems : 0);
   let maxItems = $derived(typeof node.schema.maxItems === 'number' ? node.schema.maxItems : null);
@@ -141,6 +145,8 @@
       empty={$t('form.table.empty')}
       flagged={(row) => form.hasErrorWithin(childPointer(node.pointer, row))}
       {addDisabledReason}
+      {addLabel}
+      rowName={(row) => $t('form.table.row-named', { number: row + 1, table: label })}
       {canRemove}
       note={!reading && minItems > 0 && !canRemove
         ? $t('form.table.min', { count: minItems })

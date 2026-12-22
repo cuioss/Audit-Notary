@@ -1,9 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { openingByPage } from '../focus';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../shell/announcer.svelte';
 import { textSnippet } from '../test/snippets';
+import { declarationsOf } from '../test/styles';
 import ColumnHead from '../components/ColumnHead.svelte';
 import ColumnHeadUnderTemplate from '../test/ColumnHeadUnderTemplate.svelte';
 import DashboardPage from './DashboardPage.svelte';
@@ -186,5 +189,53 @@ describe('TriagePage', () => {
   it('draws nothing for an empty chain', () => {
     render(TriagePage, props([]));
     expect(screen.getByTestId('triage')).toHaveAttribute('data-columns', '0');
+  });
+});
+
+describe('the focus ring of a row in the first list column (UA-110)', () => {
+  const FILE = 'templates/TriagePage.svelte';
+  const tokens = fs.readFileSync(path.resolve(__dirname, '../../styles/tokens.css'), 'utf8');
+
+  /** @returns the length of a token of `tokens.css` in px, read from its `rem` value */
+  function px(token: string): number {
+    // eslint-disable-next-line security/detect-non-literal-regexp -- a token name of this test
+    const rem = new RegExp(`${token}:\\s*([0-9.]+)rem`).exec(tokens);
+    if (!rem) throw new Error(`${token} is no rem length of tokens.css`);
+    return Number(rem[1]) * 16;
+  }
+
+  /** @returns how far the focus ring reaches past its control, in px: the widest spread of `--focus-ring` */
+  function ringReach(): number {
+    const ring = /--focus-ring:\s*([^;]+);/.exec(tokens);
+    if (!ring) throw new Error('tokens.css has no --focus-ring');
+    return Math.max(...[...ring[1].matchAll(/0 0 0 (\d+)px/g)].map((spread) => Number(spread[1])));
+  }
+
+  it('keeps room at the start of the column for the ring, which the scrolling column would clip', () => {
+    const list = declarationsOf(FILE, '.triage__column--list')!;
+    // The column scrolls, so it clips on both axes: the room is its own padding.
+    expect(list['overflow-y']).toBe('auto');
+    const room = /^var\((--space-\d+)\)$/.exec(list['--ring-room']);
+    expect(room).not.toBeNull();
+    expect(px(room![1])).toBeGreaterThanOrEqual(ringReach());
+    expect(list['padding-inline']).toBe('var(--ring-room) var(--space-3)');
+  });
+
+  it('takes the room back by a margin and adds it to the width, so the rows and the other columns keep their place', () => {
+    const list = declarationsOf(FILE, '.triage__column--list')!;
+    expect(list['margin-inline-start']).toBe('calc(-1 * var(--ring-room))');
+    const column = declarationsOf(FILE, '.triage__column')!;
+    expect(column.flex).toBe('0 0 calc(var(--column-width, 100%) + var(--ring-room, 0px))');
+    expect(column['max-inline-size']).toBe(
+      'calc(var(--column-width, 100%) + var(--ring-room, 0px))',
+    );
+  });
+
+  it('leaves a second list column as it was: the room of its own padding after the hairline', () => {
+    const second = declarationsOf(FILE, '.triage__column--list + .triage__column--list')!;
+    expect(second['--ring-room']).toBe('0px');
+    expect(
+      px(/^var\((--space-\d+)\)$/.exec(second['padding-inline-start'])![1]),
+    ).toBeGreaterThanOrEqual(ringReach());
   });
 });

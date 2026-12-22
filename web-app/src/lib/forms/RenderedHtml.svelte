@@ -23,6 +23,9 @@
 
 <style>
   .asciidoc__rendered {
+    /* The number of columns of a table, which each table sets for itself (`SafeNodes`); one where it is not known. */
+    --columns: 1;
+
     font-family: var(--font-serif);
     font-size: var(--text-md);
     line-height: var(--line-height-md);
@@ -114,37 +117,63 @@
 
   /*
    * A table has the look of the kit's tables: the full width of the record, rows divided by hairlines, no boxes; the
-   * head row in the small muted type of a column head. It never scrolls the page sideways: the cells are set a step
-   * smaller than the running text, and a word too long for its column is hyphenated where the language allows and broken
-   * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. A cell keeps at least seven
-   * characters of width and a small gap after it, so a short word is not broken letter by letter; in a record narrower than
-   * 20 rem it keeps five (the last rule). No scrolling box is drawn: it would need a focus of its own to be reached by
-   * keyboard, which the rendering's elements cannot carry.
+   * head row in the small muted type of a column head. It never scrolls the page sideways, and no scrolling box is drawn:
+   * it would need a focus of its own to be reached by keyboard, which the rendering's elements cannot carry.
+   *
+   * A cell keeps room for a short word, so a header such as "Reference" and a word in capitals such as "MISSED" are not
+   * broken inside: `--cell-word` times the size of the cell's type. It is measured, not counted in `ch` (the width of the
+   * digit zero; capitals are wider): in the serif of the record "Reference" is 4.77 times the size at 14 px and 4.93 times
+   * at 10 px (the face is drawn wider at small sizes), a bold "MISSED" 3.85 to 3.97 times, and "Reference" in the sans of
+   * a column head 4.88 times. A longer word is hyphenated where the language allows and broken where it must (the
+   * `overflow-wrap` of the rendering). `--cell-gap` is the room after a cell, in the same measure.
+   *
+   * The floors of all columns must fit the record, so the type of a table follows the width it has: the table knows the
+   * number of its columns (`--columns`, set by `SafeNodes`) and takes the size at which that many floors and the gaps
+   * between them fill the width of the record (`100cqi`: the `sheet` container, `Sheet.svelte`; outside a sheet the
+   * unit is the window's, and the type is the largest), never above the type of a table (`--text-base`) and never below
+   * the smallest step of the scale (`--text-3xs`). Four columns keep the largest type in a record of 301 px or more; five
+   * take about 12 px in a record of 332 px (a window of 390 px) and the smallest type below 270 px. Where even the
+   * smallest type leaves the floors no room, a floor is the column's even share of the record and no more, so the table
+   * still ends at the edge of the record: five columns in the 262 px of a window of 320 px (a page zoomed to 400 %) keep
+   * 52 px each, which holds "Recipient" and "MISSED" in every column and "Reference" in the last, which has no gap.
    */
   .asciidoc__rendered :global(table) {
+    --cell-word: 5;
+    --cell-gap: 0.5;
+
     inline-size: 100%;
     border-collapse: collapse;
+    font-size: clamp(
+      var(--text-3xs),
+      calc(100cqi / (var(--columns) * (var(--cell-word) + var(--cell-gap)) - var(--cell-gap))),
+      var(--text-base)
+    );
+    /* The line height of the table's type (20 px at 14 px), as a number, so that it follows the size. */
+    line-height: 1.43;
   }
 
   .asciidoc__rendered :global(th),
   .asciidoc__rendered :global(td) {
-    /* The minimum counts the padding: seven characters of text and the gap after them. */
-    min-inline-size: calc(7ch + var(--space-2));
+    /* The minimum counts the padding: the room of a short word and the gap after it, or the column's share. */
+    min-inline-size: min(
+      calc((var(--cell-word) + var(--cell-gap)) * 1em),
+      calc(100cqi / var(--columns))
+    );
     padding-block: var(--space-2);
-    padding-inline: 0 var(--space-2);
+    padding-inline: 0 calc(var(--cell-gap) * 1em);
     border-block-end: 1px solid var(--color-border);
     text-align: start;
     vertical-align: top;
-    font-size: var(--text-base);
-    line-height: var(--line-height-base);
+    font-size: 1em;
+    line-height: inherit;
     font-weight: var(--weight-regular);
     hyphens: auto;
   }
 
+  /* A column head is set no larger than the cells below it. */
   .asciidoc__rendered :global(thead th) {
     font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    line-height: var(--line-height-xs);
+    font-size: min(var(--text-xs), 1em);
     font-weight: var(--weight-medium);
     color: var(--color-text-muted);
   }
@@ -152,22 +181,7 @@
   /* The last column needs no room after it. */
   .asciidoc__rendered :global(th:last-child),
   .asciidoc__rendered :global(td:last-child) {
+    min-inline-size: min(calc(var(--cell-word) * 1em), calc(100cqi / var(--columns)));
     padding-inline-end: 0;
-  }
-
-  /*
-   * In a record narrower than 20 rem (320 px) the floor above is more than five columns can share, and the table has no
-   * scrolling box to take the rest, so it would stand past the edge of the record. Measured at a cell of 14 px, seven
-   * characters and the gap are 60 px, so five columns need 299 px; a phone of 320 px leaves the record 262 px, one of 360
-   * px 302 px and one of 390 px 332 px. Below 20 rem the floor is five characters and the gap, 45 px, so five columns need
-   * 225 px: a word of up to five characters stays whole, a longer one is hyphenated where the language allows and broken
-   * where it must. The record is asked, not the window (the `sheet` container, `Sheet.svelte`); outside a sheet the
-   * rule does not apply and the floor above holds.
-   */
-  @container sheet (max-width: 20rem) {
-    .asciidoc__rendered :global(th),
-    .asciidoc__rendered :global(td) {
-      min-inline-size: calc(5ch + var(--space-2));
-    }
   }
 </style>

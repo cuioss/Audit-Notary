@@ -21,10 +21,29 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
     return { onchange, input: screen.getByLabelText('Aware at') as HTMLInputElement };
   }
 
-  it('names the time zone of the browser in the hint', () => {
+  const ZONE = 'A date with a time is shown and entered in the time zone Europe/Berlin.';
+
+  it('names the time zone of the browser in its own hint where no form names it', () => {
     const { input } = renderField();
-    expect(screen.getByText('Date and time in the time zone Europe/Berlin.')).toBeTruthy();
-    expect(input.getAttribute('aria-describedby')).toBeTruthy();
+    const hint = screen.getByText(ZONE);
+    expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(hint.id);
+  });
+
+  it('refers to the line of its form and does not repeat the sentence', () => {
+    render(DateTimeField, {
+      label: 'Aware at',
+      format: 'date-time',
+      value: '2027-03-27T09:00:00Z',
+      hint: 'When the team first knew.',
+      zoneNote: 'the-form-zone',
+      onchange: vi.fn(),
+    });
+    const input = screen.getByLabelText('Aware at');
+    expect(screen.queryByText(ZONE)).toBeNull();
+    // Its own help first, then the line of the form.
+    const own = screen.getByText('When the team first knew.');
+    const described = input.getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(described.slice(0, 2)).toEqual([own.id, 'the-form-zone']);
   });
 
   it('refuses a time the clocks skip with a field error, and stores nothing', async () => {
@@ -187,5 +206,18 @@ describe('DateTimeField (AUN-WEB-4, Values)', () => {
       onchange: vi.fn(),
     });
     expect(screen.queryByText(/time zone/)).toBeNull();
+  });
+
+  it('refers to no line of the zone for a date alone, which is not converted', () => {
+    render(DateTimeField, {
+      label: 'Review by',
+      format: 'date',
+      value: '2027-03-28',
+      zoneNote: 'the-form-zone',
+      onchange: vi.fn(),
+    });
+    expect(screen.getByLabelText('Review by').getAttribute('aria-describedby') ?? '').not.toContain(
+      'the-form-zone',
+    );
   });
 });
