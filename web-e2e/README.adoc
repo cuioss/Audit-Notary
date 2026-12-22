@@ -258,14 +258,14 @@ limits) and the shared steps; the first test of `directory.spec.js` compares the
 
 |`tests/helpers/samm.js`
 |The addresses and paths of the SAMM completion, the static fixtures (the fixed ids of the creates, the pinned models,
-the evidence links and the targets of Payments, the released assessment and its tag), the shared steps and `patchRead`,
+the evidence links and the targets of Payments, the released assessment and its version), the shared steps and `patchRead`,
 which changes the answer of one read where the mock has no state for it; the first test of `samm-completion.spec.js`
 compares the fixtures with the mock
 
 |`tests/helpers/reports.js`
 |The addresses and paths of the lens Reports, the static fixtures (the figures of the dashboard, the scopes of the trend in
 the order of their series colours, the pair of the comparison, the threat models and their sort orders, the register of
-risks now and as of a day or a tag, the refused values), and the shared steps: the rows of a table as text, the colour a
+risks now and as of a day or a version, the refused values), and the shared steps: the rows of a table as text, the colour a
 token resolves to, and the check that no text of a chart is smaller than a given size at the width it is drawn; the first
 test of `reports.spec.js` compares the fixtures with the mock
 
@@ -417,7 +417,7 @@ pickers and the reasons for not comparing, the dumbbell with its table, the prac
 `MODEL_VERSIONS_DIFFER` naming both assessments and versions, the missing assessment, an unknown scope, a scope with fewer
 than two assessments), the threat evaluation (the rows, a box only for the reviews that need the person, the sort control,
 the services without a model, `403` in `release`, `no-threat-models`), the risk register (as of now with the reviews that
-are overdue or due soon, as of a day and of a tag with the commit read and the links `?at=v<n>`, no flag as of a day,
+are overdue or due soon, as of a day and of a version with the commit read and the links `?at=v<n>`, no flag as of a day,
 `FUTURE`, `PATTERN` and `UNKNOWN_TAG` beside the field with the value kept, a value the page refuses without a request, the
 `503` with the way back, the empty register), no request that changes anything, and English and German
 
@@ -472,7 +472,7 @@ case
 `incident-year-missing` states: the facts, the diff grouped by stage and then by field (the title as the group `data`, the
 sign-off of a stage as its own row), the checks, the act that reads only "Release" or "Freigeben" with no mechanism on any
 control, the deadlines still open that are listed before the person confirms and never block (a patched read, see
-`withOpenDeadlines`), the release with its seal, its tag and the stopped clock, the identity provider and the password before
+`withOpenDeadlines`), the release with its seal, its version and the stopped clock, the identity provider and the password before
 a release, `CHANGED_SINCE_REVIEW` with the record read again, `DOCUMENT_RELEASED` meanwhile, `STAGES_OPEN` with a link to
 each stage, the Git server down, no approve right, an incident released already, a draft, an unknown incident and a read that
 fails; the form of a new incident (the title as the one mandatory field and the reason of the act, the create that lands on

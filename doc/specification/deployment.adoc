@@ -151,4 +151,4 @@ agent
 |===
 
 Scripts in `scripts/`: `start-sample.sh`, `stop-sample.sh`, `check-sample.sh` (logs in as a test user, writes a SAMM
-draft, saves it, releases it with step-up, and verifies the release tag in Gitea).
+draft, saves it, releases it with step-up, and verifies the Git tag of the release in Gitea).

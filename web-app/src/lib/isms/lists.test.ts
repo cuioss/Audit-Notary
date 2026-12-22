@@ -1,7 +1,43 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { ApiError } from '../api/errors';
+import type { DocumentList, DocumentSummary } from '../api/types';
+import { emptyTagFilter } from '../catalogs/tags';
 import { IsmsLists } from './lists.svelte';
+import { DOCUMENTS_REPOSITORY } from './model';
+
+/**
+ * @param id the id of the document
+ * @param tags its tags
+ * @returns a row of the list of the ISMS documents
+ */
+function row(id: string, tags: string[] = []): DocumentSummary {
+  return {
+    id,
+    kind: 'policy',
+    title: id,
+    state: 'draft',
+    version: 1,
+    updatedAt: '2026-11-24T10:05:00Z',
+    updatedBy: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
+    release: null,
+    requested: false,
+    address: `/isms/documents/${id}`,
+    tags,
+  };
+}
+
+/**
+ * @param documents the rows
+ * @param truncated whether the server holds more
+ * @returns the answer of `GET /api/v1/documents/isms-core`
+ */
+function answer(documents: DocumentSummary[], truncated: boolean): DocumentList {
+  return { repository: DOCUMENTS_REPOSITORY, documents, truncated };
+}
+
+/** The filter all of `company:gip`. */
+const GIP = { ...emptyTagFilter(), all: ['company:gip'] };
 
 /** The two lists of the lens ISMS: what a failed read leaves behind (rest-api.adoc, Decided Provisionally, point 98). */
 afterEach(() => vi.restoreAllMocks());
@@ -26,5 +62,155 @@ describe('the register as the lens reads it', () => {
     vi.spyOn(apiClient, 'listDocuments').mockRejectedValueOnce(new ApiError('NETWORK', 0, [], {}));
     await lists.readDocuments();
     expect(lists.documentsFailure).toBe('error.read.network');
+  });
+});
+
+describe('the tag filter of the documents (AUN-WEB-12)', () => {
+  it('asks the server nothing while the list is complete: the column filters it in the browser', async () => {
+    const lists = new IsmsLists();
+    const read = vi
+      .spyOn(apiClient, 'listDocuments')
+      .mockResolvedValue(answer([row('a', ['company:gip']), row('b')], false));
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    expect(lists.documentsTagFilter).toEqual(GIP);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(lists.filteredDocuments).toBeNull();
+    expect(lists.filteringDocuments).toBe(false);
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+
+  it('reads the documents with the filter while the list is cut, keeping the full list beside them', async () => {
+    const lists = new IsmsLists();
+    let answerFiltered: (value: DocumentList) => void = () => {};
+    const read = vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) =>
+      filter
+        ? new Promise((resolve) => (answerFiltered = resolve))
+        : Promise.resolve(answer([row('b'), row('c')], true)),
+    );
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    expect(read).toHaveBeenLastCalledWith(DOCUMENTS_REPOSITORY, GIP);
+    // While the read is out, the list shown stays and the count waits.
+    expect(lists.filteringDocuments).toBe(true);
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['b', 'c']);
+
+    answerFiltered(answer([row('a', ['company:gip'])], false));
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsListed).toEqual({ list: [row('a', ['company:gip'])], truncated: false });
+    // The first column still counts every document read.
+    expect(lists.documents?.list.map((entry) => entry.id)).toEqual(['b', 'c']);
+    expect(lists.documentsTagErrors).toEqual({});
+
+    // Without the filter the full list is listed again, and nothing is asked.
+    lists.documentsTagFilter = emptyTagFilter();
+    expect(lists.filteredDocuments).toBeNull();
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['b', 'c']);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('places a refused tag at its field and keeps the documents shown, never an empty list', async () => {
+    const lists = new IsmsLists();
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) =>
+      filter
+        ? Promise.reject(
+            new ApiError('VALIDATION', 422, [
+              { pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' },
+            ]),
+          )
+        : Promise.resolve(answer([row('b')], true)),
+    );
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsTagErrors).toEqual({ all: 'form.error.reference-not-found' });
+    expect(lists.documentsFailure).toBeNull();
+    expect(lists.filteredDocuments).toBeNull();
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['b']);
+  });
+
+  it('says a failure of the read with the filter as a failure of the documents', async () => {
+    const lists = new IsmsLists();
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) =>
+      filter
+        ? Promise.reject(new ApiError('GIT_UNAVAILABLE', 503))
+        : Promise.resolve(answer([row('b')], true)),
+    );
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsFailure).toBe('error.read.git-unavailable');
+    expect(lists.documentsTagErrors).toEqual({});
+  });
+
+  it('clears the failure of a read with the filter once a later one succeeds, or the filter is removed', async () => {
+    const lists = new IsmsLists();
+    let failing = true;
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) => {
+      if (!filter) return Promise.resolve(answer([row('b')], true));
+      return failing
+        ? Promise.reject(new ApiError('GIT_UNAVAILABLE', 503))
+        : Promise.resolve(answer([row('a', ['company:gip'])], false));
+    });
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.documentsFailure).toBe('error.read.git-unavailable'));
+
+    failing = false;
+    lists.documentsTagFilter = { ...GIP, all: ['company:gip', 'topic:retention'] };
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsFailure).toBeNull();
+
+    failing = true;
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.documentsFailure).toBe('error.read.git-unavailable'));
+    lists.documentsTagFilter = emptyTagFilter();
+    expect(lists.documentsFailure).toBeNull();
+  });
+
+  it('keeps the failure to read the full list when a read with the filter succeeds', async () => {
+    const lists = new IsmsLists();
+    const read = vi.spyOn(apiClient, 'listDocuments');
+    read.mockResolvedValueOnce(answer([row('b')], true));
+    await lists.readDocuments();
+    read.mockRejectedValueOnce(new ApiError('NETWORK', 0, [], {}));
+    await lists.readDocuments();
+    expect(lists.documentsFailure).toBe('error.read.network');
+    read.mockResolvedValueOnce(answer([row('a', ['company:gip'])], false));
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(lists.documentsFailure).toBe('error.read.network');
+  });
+
+  it('drops the answer of a filter the person has already changed', async () => {
+    const lists = new IsmsLists();
+    const pending: ((value: DocumentList) => void)[] = [];
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) =>
+      filter
+        ? new Promise((resolve) => pending.push(resolve))
+        : Promise.resolve(answer([row('b')], true)),
+    );
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    lists.documentsTagFilter = { ...emptyTagFilter(), any: ['topic:retention'] };
+    pending[1](answer([row('r', ['topic:retention'])], false));
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    pending[0](answer([row('a', ['company:gip'])], false));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['r']);
+  });
+
+  it('reads the filter again when the documents are read again while it is set', async () => {
+    const lists = new IsmsLists();
+    const read = vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) =>
+      Promise.resolve(filter ? answer([row('a', ['company:gip'])], false) : answer([row('b')], true)),
+    );
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    await lists.readDocuments();
+    await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
+    expect(read.mock.calls.filter(([, filter]) => filter !== undefined)).toHaveLength(2);
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['a']);
   });
 });

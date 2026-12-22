@@ -21,7 +21,7 @@ product.
 
 |Versioning, change history |commits, diff
 |Review and approval |release in the application with step-up, signed release commit, protected `main`
-|Protection against unauthorised change |repository rights, protected branches and tags
+|Protection against unauthorised change |repository rights, protected branches and Git tags
 |Availability and retention |the Git server and its backup
 |===
 
@@ -50,7 +50,7 @@ All of these are library mechanisms; the ISMS category uses them and adds no mec
 * *Running numbers* (R-042) under concurrent creation: a ULID identifies a new entry until its first save, which
   assigns the readable number that then names the entry file
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc[Schema-Driven Documents]).
-* *Reporting dates*: "the risk register as of the audit on 1 March" is a tag or the commit of that date; the index
+* *Reporting dates*: "the risk register as of the audit on 1 March" is a version (its Git tag) or the commit of that date; the index
   is built from it.
 * *Deadlines and reminders* are computed from the index; notifications are runtime state of the application, not
   persistence.
@@ -59,7 +59,7 @@ All of these are library mechanisms; the ISMS category uses them and adds no mec
 
 A gap between a SAMM score and its target may become a risk in the register, with a reference to the released
 assessment. Once controls are kept, a released assessment becomes evidence for the secure-development controls of
-ISO/IEC 27001:2022, among them A.8.25, by a reference to its tag. Both domains run on one engine.
+ISO/IEC 27001:2022, among them A.8.25, by a reference to its released version. Both domains run on one engine.
 
 === Limits
 
@@ -99,7 +99,7 @@ compendia and standards and preinstalls it on the server (verinice.veo page)
 |veo: microservices with Keycloak, PostgreSQL and RabbitMQ on premise, or verinice.cloud operated by SerNet
 
 |Versioning, diff, reporting dates
-|Every change is a commit, any two states compare as a diff, a reporting date is a tag or a commit
+|Every change is a commit, any two states compare as a diff, a reporting date is a version or a commit
 |veo keeps every change of an object as a version: the History sidebar shows and restores earlier versions
 (https://github.com/SerNet/verinice-veo-web-documentation/blob/main/docs/en/manual/objects.md[veo manual, Objects]),
 and the veo-history service returns all revisions of a resource and the one current at a point in time
@@ -136,18 +136,18 @@ complete ISMS. Core and extension are listed in xref:audit-notary-overview.adoc#
 
 . Verify the verinice statements (approval, licence of veo, catalogue coverage) with a demo instance.
 . Deferred: the registers of controls, suppliers, nonconformities and non-application assets, the statement of
-  applicability, and audit tags that mark a reporting date.
+  applicability, and Git tags that mark an audit or a reporting date.
 
 Decided provisionally with the Reports lens (UC-ISMS-3), recorded in
 xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
 
 . The risk register as of a date is a report of the lens *Reports* (`/reports/risk-register?as-of=`): a calendar date (UTC)
-  or a tag name, released entries only, each as a summary (number, title, rating, treatment, owning team, version, release
+  or the name of a version, released entries only, each as a summary (number, title, rating, treatment, owning team, version, release
   time, review date, origin) that opens the entry as it was then. The fields of a risk are fixed with the ISMS lens.
-. The application creates no reporting tag; the picker lists the tags that exist.
+. The application creates no Git tag for a reporting date; the picker lists the versions that exist.
 
 Register: points 1 to 15 of xref:../specification/rest-api.adoc#_decided_reports[Decided provisionally with the Reports lens]. For the owner: whether the register as of
-a date lists the draft entries too, or the entry itself in place of its summary (9); whether the web app creates reporting tags and
+a date lists the draft entries too, or the entry itself in place of its summary (9); whether the web app creates Git tags for a reporting date and
 whether the register of two dates is compared (10, 11).
 
 Decided provisionally with the ISMS lens (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in

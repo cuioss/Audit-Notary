@@ -172,7 +172,7 @@ built from typed result objects that carry no credential field.
 |Ids, titles, states
 
 |`read_document`
-|`repository`, `id`, optional `revision` (tag or commit)
+|`repository`, `id`, optional `revision` (Git tag or commit)
 |YAML data and fragments
 
 |`search`

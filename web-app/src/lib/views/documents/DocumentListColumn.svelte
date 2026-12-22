@@ -1,31 +1,45 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
   import Disclosure from '../../components/Disclosure.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Link from '../../components/Link.svelte';
+  import Notice from '../../components/Notice.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import TagChips from '../../components/TagChips.svelte';
+  import TagFilter from '../../components/TagFilter.svelte';
   import TextField from '../../components/TextField.svelte';
   import type { Category, DocumentSummary, ValueDescriptor } from '../../api/types';
+  import {
+    emptyTagFilter,
+    loadTagCatalogs,
+    tagFilterSet,
+    tagsMatch,
+    type TagCatalog,
+    type TagFilterField,
+    type TagFilterState,
+  } from '../../catalogs/tags';
   import { descriptorOptions, statesOf } from '../../choices/choices';
   import { servedStates } from '../../choices/served.svelte';
   import { actionsOn, categoryName, kindName } from '../../documents/categories';
   import { formatDate } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
-  import { announce } from '../../shell/announcer.svelte';
+  import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { session } from '../../stores/app';
   import { stateTone } from '../samm/workflow';
 
   /**
-   * The documents of a category as a list column (UC-DOC-1): title, state, version and the last change, newest first.
-   * The state and the title filter the list in the browser (the list holds at most 500 documents, so a filter is complete
-   * while it is not `truncated`). A document with a pending release request carries a box, because someone is waiting
-   * for it; the action *New* creates a document of a document type of the category. Once the person stops changing a
-   * filter, the announcer says politely how many documents match, or that none does.
+   * The documents of a category as a list column (UC-DOC-1): title, state, version, the last change and the tags as
+   * chips, newest first. The state, the title and the tags (all of, any of, none of) filter the list in the browser (the
+   * list holds at most 500 documents, so a filter is complete while it is not `truncated`; while it is, the holder of the
+   * tag filter reads the list again with it). A refused tag is said at the filter and in a notice, never as an empty list.
+   * A document with a pending release request carries a box, because someone is waiting for it; the action *New* creates
+   * a document of a document type of the category. Once the person stops changing a filter, the announcer says politely
+   * how many documents match, or that none does.
    */
   interface Props {
     /** The category. */
@@ -38,9 +52,42 @@
     selected: string | null;
     /** Whether the list is the page's object, with no document beside it: it has room, and its filters stand open. */
     object?: boolean;
+    /** The tag filter, bindable: its holder reads the list again with it while the list is cut at its limit. */
+    tagFilter?: TagFilterState;
+    /** The server's refusals of the tag filter, by field; the list is not shown while the filter is refused. */
+    tagErrors?: Partial<Record<TagFilterField, string>>;
+    /** Whether the list is being read again for the tag filter: its count is said once the answer is in. */
+    reading?: boolean;
   }
 
-  let { category, documents, truncated = false, selected, object = false }: Props = $props();
+  let {
+    category,
+    documents,
+    truncated = false,
+    selected,
+    object = false,
+    tagFilter = $bindable(emptyTagFilter()),
+    tagErrors = {},
+    reading = false,
+  }: Props = $props();
+
+  /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  onMount(() => {
+    let live = true;
+    loadTagCatalogs().then(
+      (catalogs) => {
+        if (live) tagCatalogs = catalogs;
+      },
+      () => {
+        if (live) tagCatalogs = [];
+      },
+    );
+    return () => {
+      live = false;
+    };
+  });
+  let refused = $derived(Object.keys(tagErrors).length > 0);
 
   /**
    * The states the filter offers: the workflow states the server serves for the document types of the category, in the
@@ -76,25 +123,30 @@
     (documents ?? []).filter(
       (entry) =>
         (stateFilter === '' || entry.state === stateFilter) &&
-        entry.title.toLowerCase().includes(title.trim().toLowerCase()),
+        entry.title.toLowerCase().includes(title.trim().toLowerCase()) &&
+        tagsMatch(entry.tags, tagFilter),
     ),
   );
 
-  /** How long the filters rest before the count is said: a word typed letter by letter is said once, at its end. */
-  const FILTER_ANNOUNCE_DELAY_MS = 500;
-  let filterTimer: ReturnType<typeof setTimeout> | undefined;
-  onDestroy(() => clearTimeout(filterTimer));
-
-  /** The person changed a filter: once the filters rest, the count of the documents that match is said, or that none does. */
-  function filterChanged() {
-    clearTimeout(filterTimer);
-    filterTimer = setTimeout(() => {
-      announce(
-        shown.length === 0
+  /** Once the filters rest, the count of the documents that match is said, or that none does. */
+  const announcer = filterAnnouncer(
+    () =>
+      refused
+        ? $t('documents.list.filter.tags.refused')
+        : shown.length === 0
           ? $t('documents.list.none-match.announce')
           : $t('documents.list.matches', { count: shown.length }),
-      );
-    }, FILTER_ANNOUNCE_DELAY_MS);
+    () => reading,
+  );
+  onDestroy(() => announcer.stop());
+  // A count held back while the list was read again for the tag filter is said once the answer is in.
+  $effect(() => {
+    if (!reading) untrack(() => announcer.settled());
+  });
+
+  /** The person changed a filter. */
+  function filterChanged() {
+    announcer.changed();
   }
 </script>
 
@@ -146,7 +198,8 @@
 
   {#if documents === null}
     <p class="column__loading">{$t('common.loading')}</p>
-  {:else if documents.length === 0}
+  {:else if documents.length === 0 && !tagFilterSet(tagFilter) && !refused}
+    <!-- A list read again for a tag filter may come back empty: that is no empty category, and the filter stays. -->
     <EmptyState
       icon="state.na"
       title={$t('documents.list.empty.title')}
@@ -172,9 +225,23 @@
           oninput={filterChanged}
           testId="filter-title"
         />
+        {#if tagCatalogs && tagCatalogs.length > 0}
+          <TagFilter
+            catalogs={tagCatalogs}
+            bind:filter={tagFilter}
+            errors={tagErrors}
+            onchange={filterChanged}
+            testId="filter-tags"
+          />
+        {/if}
       </div>
     </Disclosure>
-    {#if shown.length === 0}
+    {#if refused}
+      <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
+      <div class="column__refused" data-testid="filter-tags-refused">
+        <Notice tone="danger" title={$t('documents.list.filter.tags.refused')} />
+      </div>
+    {:else if shown.length === 0}
       <EmptyState
         icon="state.na"
         title={$t('documents.list.none-match.title')}
@@ -207,12 +274,20 @@
                   })}
                 </span>
               </span>
+              {#if tagCatalogs}
+                <TagChips
+                  catalogs={tagCatalogs}
+                  tags={entry.tags ?? []}
+                  label={$t('documents.list.tags')}
+                  testId="document-{entry.id}"
+                />
+              {/if}
             </RowLink>
           </li>
         {/each}
       </ul>
     {/if}
-    {#if truncated}
+    {#if truncated && !refused}
       <p class="column__note">{$t('documents.list.truncated', { count: documents.length })}</p>
     {/if}
   {/if}
@@ -236,6 +311,10 @@
     gap: var(--space-3);
     padding-block-end: var(--space-3);
     max-inline-size: 20rem;
+  }
+
+  .column__refused {
+    padding-block: var(--space-3);
   }
 
   .column__list {

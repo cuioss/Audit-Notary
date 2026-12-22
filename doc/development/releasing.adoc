@@ -18,7 +18,7 @@ the reusable workflows; pass only the secrets a reusable workflow declares, an u
 
 Merging a change of `release.current-version` in `.github/project.yml` *is* a release: the central
 guard in `reusable-maven-release.yml` publishes to Maven Central whenever that value differs from the
-merge commit's first parent and no tag for it exists. Maven Central releases cannot be withdrawn.
+merge commit's first parent and no Git tag for it exists. Maven Central releases cannot be withdrawn.
 Every other `project.yml` edit reaches the release workflow too and is refused by the guard.
 
 * `current-version: 0.1.0` is declared together with `0.1.0-SNAPSHOT` in the POM. Do not touch it in an ordinary PR.

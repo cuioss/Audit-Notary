@@ -1,49 +1,60 @@
 <script lang="ts">
-  import Combobox, {
-    type ComboboxHeld,
-    type ComboboxOption,
-  } from '../../components/Combobox.svelte';
-  import type { CatalogEntry } from '../../api/types';
-  import { catalogTitle, entryName, localText } from '../../catalogs/catalogs';
+  import Combobox, { type ComboboxHeld, type ComboboxOption } from './Combobox.svelte';
+  import type { CatalogEntry } from '../api/types';
+  import { catalogTitle, entryName, localText } from '../catalogs/catalogs';
   import {
     TAG_FILTER_FIELDS,
-    tagCatalogOf,
     tagDescriptor,
+    tagEntry,
     type TagCatalog,
-    type TagFilter,
     type TagFilterField,
-  } from '../../directory/directory';
-  import { currentLocale, t } from '../../i18n';
+    type TagFilterState,
+  } from '../catalogs/tags';
+  import { currentLocale, t } from '../i18n';
 
   /**
-   * The tag filter of the persons table (rest-api.adoc, The Tag Filter, PROVISIONAL): three comboboxes that hold several
-   * tags each, *all of*, *any of* and *none of*, combined with "and". Each offers the tags of every tag catalog that
-   * applies to persons, grouped by catalog in declared order, each tag with its descriptor; a retired tag is offered as
-   * well, since a filter accepts it, and is marked. Nothing is asked from here: the holder of the filter asks the server
-   * and hands the refusals back by field.
+   * A tag filter of a list (rest-api.adoc, The Tag Filter, PROVISIONAL): three comboboxes that hold several tags each,
+   * *all of*, *any of* and *none of*, combined with "and". Each offers the tags of every tag catalog it is given, grouped by
+   * catalog in declared order, each tag with its descriptor; a retired tag is offered as well, since a filter accepts it
+   * and a row may still hold it, and is marked. There is no limit to how many tags a field holds. Nothing is asked from
+   * here: the holder of the filter filters its rows or asks the server, and hands the refusals back by field.
    */
   interface Props {
-    /** The tag catalogs that apply to persons, with their entries. */
-    catalogs: TagCatalog[];
+    /** The tag catalogs whose tags the list carries, with their entries. */
+    catalogs: readonly TagCatalog[];
     /** The filter, bindable. */
-    filter: TagFilter;
+    filter: TagFilterState;
     /** The catalogue key of the error of a field, by field. */
     errors?: Partial<Record<TagFilterField, string>>;
+    /** The catalogue key of the legend of the group; the documents' by default. */
+    legend?: string;
+    /** The catalogue key of the label of each field; the documents' by default. */
+    labels?: Record<TagFilterField, string>;
+    /** Called after the person changed the filter, with the filter after the change. */
+    onchange?: (filter: TagFilterState) => void;
     /** A test id prefix; the field is `<testId>-all`, `-any` or `-none`. */
     testId: string;
   }
 
-  let { catalogs, filter = $bindable(), errors = {}, testId }: Props = $props();
+  /** The labels of the fields of a filter of documents. */
+  const DOCUMENT_LABELS: Record<TagFilterField, string> = {
+    all: 'documents.list.filter.tags.all',
+    any: 'documents.list.filter.tags.any',
+    none: 'documents.list.filter.tags.none',
+  };
+
+  let {
+    catalogs,
+    filter = $bindable(),
+    errors = {},
+    legend = 'documents.list.filter.tags',
+    labels = DOCUMENT_LABELS,
+    onchange,
+    testId,
+  }: Props = $props();
 
   /** The text typed in each field. */
   let typed = $state<Record<TagFilterField, string>>({ all: '', any: '', none: '' });
-
-  /** The catalogue key of the label of each field. */
-  const LABELS: Record<TagFilterField, string> = {
-    all: 'directory.persons.filter.all',
-    any: 'directory.persons.filter.any',
-    none: 'directory.persons.filter.none-of',
-  };
 
   /**
    * @param entry an entry of a tag catalog
@@ -92,11 +103,8 @@
    */
   function describeHeld(field: TagFilterField): ComboboxHeld[] {
     return filter[field].map((tag) => {
-      const id = tag.slice(tag.indexOf(':') + 1);
-      const entry = catalogs
-        .find((candidate) => candidate.catalog.id === tagCatalogOf(tag))
-        ?.entries.find((candidate) => candidate.id === id);
-      if (!entry) return { value: tag, label: id };
+      const entry = tagEntry(tag, catalogs);
+      if (!entry) return { value: tag, label: tag.slice(tag.indexOf(':') + 1) };
       return {
         value: tag,
         label: nameOf(entry),
@@ -112,16 +120,17 @@
    */
   function setField(field: TagFilterField, values: string[]) {
     filter = { ...filter, [field]: values };
+    onchange?.(filter);
   }
 </script>
 
 <fieldset class="filter" data-testid={testId}>
-  <legend class="filter__legend">{$t('directory.persons.filter.title')}</legend>
+  <legend class="filter__legend">{$t(legend)}</legend>
   <div class="filter__fields">
     {#each TAG_FILTER_FIELDS as field (field)}
       {@const error = errors[field]}
       <Combobox
-        label={$t(LABELS[field])}
+        label={$t(labels[field])}
         options={optionsOf(field)}
         multiple
         values={filter[field]}

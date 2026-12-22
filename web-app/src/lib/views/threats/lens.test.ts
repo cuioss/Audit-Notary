@@ -1,4 +1,11 @@
-import { isInaccessible, render, screen, waitFor, within } from '@testing-library/svelte';
+import {
+  fireEvent,
+  isInaccessible,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -257,6 +264,61 @@ describe('a service', () => {
       'A threat model of Report scheduler, step by step.',
     );
     expect(screen.queryByText('Not built yet')).toBeNull();
+  });
+
+  describe('the tags of its models (AUN-WEB-12)', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    /** @returns the models listed, in their order */
+    const listed = (): string[] =>
+      within(screen.getByTestId('model-list'))
+        .getAllByRole('link')
+        .map((row) => (row.getAttribute('data-testid') ?? '').replace(/^model-/, ''));
+
+    /** Types into a field of the tag filter and chooses the tag of that name. */
+    async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
+      await fireEvent.input(await screen.findByTestId(`filter-tags-${field}`), {
+        target: { value: typed },
+      });
+      await fireEvent.click(await screen.findByRole('option', { name: option }));
+    }
+
+    it('shows the tags of a model as chips in the order of the catalog', async () => {
+      await open('workshop', 'threat-models.service', { service: 'payment-api' });
+      await screen.findByTestId('model-checkout-flow-tag-topic:supplier');
+      const chips = within(screen.getByTestId('model-checkout-flow')).getByRole('list', {
+        name: 'Tags',
+      });
+      expect(
+        [...chips.querySelectorAll(':scope > li')].map((item) =>
+          item.querySelector('.label__text')?.textContent?.trim(),
+        ),
+      ).toEqual(['Retention', 'Suppliers']);
+    });
+
+    it('filters the models by the three lists of the tag filter and says the count', async () => {
+      await open('workshop', 'threat-models.service', { service: 'payment-api' });
+      await screen.findByTestId('model-list');
+      // The payment API has one model, the checkout flow, tagged with suppliers and retention.
+      expect(listed()).toEqual(['checkout-flow']);
+      expect(await screen.findByRole('group', { name: 'Filter by tags' })).toBeInTheDocument();
+      await choose('all', 'supp', /Suppliers/);
+      expect(listed()).toEqual(['checkout-flow']);
+      await waitFor(() => expect(announcements.polite).toEqual(['One document matches.']), {
+        timeout: 2000,
+      });
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove Suppliers' }));
+      await choose('none', 'key', /Key management/);
+      expect(listed()).toEqual(['checkout-flow']);
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove Key management' }));
+      await choose('none', 'supp', /Suppliers/);
+      expect(screen.getByTestId('model-none-match')).toHaveTextContent('No document matches.');
+      expect(screen.queryByTestId('model-list')).toBeNull();
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove Suppliers' }));
+      await choose('any', 'key', /Key management/);
+      expect(screen.getByTestId('model-none-match')).toBeInTheDocument();
+    });
   });
 
   it('keeps the list semantics of the styled list of recipes (UA-105)', async () => {

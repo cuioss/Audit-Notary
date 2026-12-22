@@ -38,7 +38,7 @@ output; the year of an audit or a review is a field, not a part of the path.
 
 Path in `isms-register`: `risks/R-<n>.yaml`. The register is a numbered collection: its entries live on one
 collection branch (`refs/heads/risks`), with no branch per entry. The readable number is assigned on the first save
-by the library's running-number mechanism; it names the entry file, a release tag of the entry and the link target
+by the library's running-number mechanism; it names the entry file, the Git tag of each release of the entry and the link target
 (`isms-register:risk/R-042`).
 
 The value sets of the module stay `enum`s of its schemas, fixed by the module: the rating of a risk (`low` to
@@ -52,13 +52,13 @@ state offers the workflow states of the document type `risk`, in the order of it
 [#AUN-ISMS-3]
 == AUN-ISMS-3: Reporting Dates
 
-* The application must show the risk register as of a given tag or date.
+* The application must show the risk register as of a given version or date.
 
 Register entries reach `main` only by release: the library's release of a numbered entry merges that entry's path
 from the collection branch into `main` (path-level merge). The as-of view reads `main` and therefore shows released
-entries only. `GET /api/v1/isms/risks?as-of=<tag|date>` is answered from an index the library builds for the given tag
-or commit without changing the current index; a tag selects the tagged commit, a date the last commit on `main` at or
-before the end of that day (UTC).
+entries only. `GET /api/v1/isms/risks?as-of=<tag|date>` is answered from an index the library builds for the given
+version or commit without changing the current index; a version selects the commit of its Git tag, a date the last
+commit on `main` at or before the end of that day (UTC).
 
 [#AUN-ISMS-4]
 == AUN-ISMS-4: Operational Data by Reference
@@ -119,8 +119,9 @@ modules stays valid.
 Decided provisionally with the Reports lens (UC-ISMS-3), recorded with the bodies in
 xref:rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
 
-. *Reporting dates* (AUN-ISMS-3): `as-of` is a calendar date (UTC) or a tag name; the answer names the commit it read
-  and lists the tags of the register; a date after today, a name that is no tag and a value of neither form are refused with
+. *Reporting dates* (AUN-ISMS-3): `as-of` is a calendar date (UTC) or the name of a version; the answer names the
+  commit it read and lists the versions of the register; a date after today, a name that is no version and a value of
+  neither form are refused with
   `422` (`FUTURE`, `UNKNOWN_TAG`, `PATTERN`). The entries are summaries of the released entries as they were then.
 . *The shape of an entry in the list* (AUN-ISMS-2): number, title, rating (`low` to `critical`), treatment (`mitigate`,
   `accept`, `transfer`, `avoid`), owning team, version, release time, review date and origin; the schema of a risk belongs to
@@ -135,7 +136,7 @@ xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner m
   diff `from=<revision>&to=<revision>`.
 . *Risks* (AUN-ISMS-2): the id of a risk is its running number `R-<n>`, assigned by the server at the first save, which needs
   only the title; the register as it is worked on is `GET /api/v1/isms/register`; a risk is released more than once, with the
-  tags `risks/R-<n>/v<n>`.
+  Git tags `risks/R-<n>/v<n>`.
 . *Origin* (AUN-SAMM-6, AUN-TM-4): a risk made from a gap or a threat carries the reference as its read-only `origin`; the
   transfer is recorded in the threat model (`transferred`) when the risk is first saved.
 . *Reviews* (AUN-ISMS-2): the review date is a field of the entry, not computed; the Due lens lists the reviews of released

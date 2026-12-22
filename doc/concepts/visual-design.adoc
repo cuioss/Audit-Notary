@@ -38,7 +38,7 @@ document is the same sheet with its values typeset, so reading and writing share
 
 To the right runs the *register margin*, divided from the record by the double rule of a ledger's margin. It holds
 what the record does not: who works on it, the signed history (every save is a signed commit, so every line names who
-did what and when), the release and its tag. Its top, the *status*, holds what must stay in reach — the save state and
+did what and when), the release and its version. Its top, the *status*, holds what must stay in reach — the save state and
 "Save for everyone" — and on a narrow sheet it stands as a band above the record, while the rest of the margin follows
 the record. The sheet measures its own width, never the viewport: in a column it is as narrow as the column.
 
@@ -227,10 +227,10 @@ require one.
 * Until the two files are loaded the page is set in fallback faces matched to their metrics (`size-adjust` and the ascent and
   descent overrides in `base.css`, measured from the files), so the text does not jump when the file swaps in.
 
-* Monospace only for what a person compares or copies: release tags, pseudonyms; and for the text of a file that is edited as text,
+* Monospace only for what a person compares or copies: versions, pseudonyms; and for the text of a file that is edited as text,
   where the columns carry the meaning (the files of a category's definition, a `TextArea` set as `code`). An identifier
   (`Chip`) is never broken inside a part (each part is a span of its own with `white-space: nowrap`, so not even after a
-  hyphen): it moves to a line of its own, and an identifier of several parts (the release tag `policies/<id>/v3`) may wrap
+  hyphen): it moves to a line of its own, and an identifier of several parts (the version `policies/<id>/v3`) may wrap
   after a slash between its parts (`<wbr>`, which adds no character to a copy). The variant `breakable` lets a long
   identifier break at any character (`overflow-wrap: anywhere`), for a narrow column that has no other room (a blob id in a
   stacked row).
@@ -326,7 +326,13 @@ have no save act: a danger act is never bound to the key.
 The documents of the categories without a lens of their own are one more chain of columns: category, documents, document
 (`TriagePage`, xref:../specification/rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents
 Lens]). The list column holds title, state, version and the last change of each document, with a box only for a pending
-release request; the sheet is the form of the category's schema, read and written in the layout of the record. Three
+release request, and the tags of each document as chips under them (`TagChips`, _The Catalogs Lens_). The filters stand
+in one disclosure above the list, open where the list is the page's object and there is room, folded on a phone: the
+state, the title and, where a tag catalog applies to documents, the tag filter (`TagFilter`) with its three fields. A tag
+the server refuses is said at its field and in a danger notice that stands in place of the list, so the list of an
+earlier filter is never shown under it. The lists of the other lenses that hold documents (the ISMS documents and risks,
+the threat models of a service, the incidents of a year) carry the same chips and the same filter. The command palette
+adds one field under its text, *Search by tag*, whose chosen tag narrows the documents found. The sheet is the form of the category's schema, read and written in the layout of the record. Three
 things are the lens's own. The steps of the workflow stand above the form as one bar: the one primary act is *Save for
 everyone* while something waits to be saved, and the step otherwise, because a step acts on the saved document; with
 unsaved changes the bar asks to save first. A conflict is one panel above the form that lists every field someone else
@@ -369,16 +375,19 @@ Catalogs lens says so beside the name (*Colour not shown*, *Icon not shown*), ev
 draw. Every picker and every reading of a catalog reference uses the same label, and the options of a picker come in the
 catalog's declared order.
 
-*A tag* is shown with the same label, as a chip: the icon, the name, the colour as the swatch drawn through the tokens
-above, and the description as the tooltip of the name. A retired tag that a person still holds keeps its name and says
-*Retired* with a dot, never a box, because nobody has to act. The chips of a person stand in the order of the tag
-catalogs, then of the entries in each catalog. A tag field is a `Combobox`, one per tag catalog that applies to persons,
-labelled by the catalog's name with its description as the hint: a catalog of cardinality `many` holds several tags as
-chips in the field, a catalog of `one` holds one. Its options are the tags that are not retired, each with its icon,
-colour and description; a held retired tag keeps its mark and stays until it is removed. The tag filter of the persons
-table is three such fields that each hold several tags, *Has all of*, *Has any of* and *Has none of*, combined with
-"and"; it offers the retired tags as well, marked, since a filter may name one. A tag the server does not know is a
-refusal at its field, never an empty table.
+*A tag* is shown with the same label, as a chip (`TagChips`, one component for the persons and the documents): the icon,
+the name, the colour as the swatch drawn through the tokens above, and the description as the tooltip of the name. A
+retired tag that a person or a document still holds keeps its name and says *Retired* with a dot, never a box, because
+nobody has to act. The chips of a row stand in the order of the tag catalogs, then of the entries in each catalog. A tag
+chip is never the monospace `Chip`, which stays for identifiers. A tag field is a `Combobox`, one per tag catalog that
+applies to persons, labelled by the catalog's name with its description as the hint, and on a document one per
+`gdr-tag` field of its schema (`TagField`), labelled as every field of the form is: a catalog of cardinality `many` holds several tags as chips in the field, a catalog of `one` holds
+one. Its options are the tags that are not retired, each with its icon, colour and description; a held retired tag keeps
+its mark and stays until it is removed, and a held tag the catalog does not list keeps the mark *Not found*. The tag
+filter (`TagFilter`, one component for the persons and the documents) is three such fields that each hold several tags,
+combined with "and": *Has all of*, *Has any of* and *Has none of* over the persons table, *Tagged with all of*, *Tagged with
+any of* and *Tagged with none of* over a list of documents. It offers the retired tags as well, marked, since a filter may
+name one. A tag the server does not know is a refusal at its field, never an empty table.
 
 *A read-only catalog* (one the category fixes, or one a module's configuration tailors) is read in the lens like an entry
 without the right. *New* stays and says why it cannot be taken, and in the sheet *Save* and *Retire* stay and say why as
@@ -434,7 +443,7 @@ The lens *Reports* is the launcher template (`DashboardPage`): the dashboard `/r
 the desk, divided by hairlines, never cards and never a sheet in a sheet. The top bar's breadcrumb is the way back; no page
 draws a second one. The dashboard says each register in figures set in the serif (a number above its term), the ones that
 need the person in the colour of their state and always with the term in words, then the report's link. A report holds no
-act that writes; its controls only choose what is read (a scope, two assessments, an order, a day or a tag).
+act that writes; its controls only choose what is read (a scope, two assessments, an order, a day or a version).
 
 *Two charts are added to the closed vocabulary.* `SeriesChart` draws several lines on one fixed scale from 0 to 3: the
 scopes of the trend (the series 1 to 5 in the order of the scope list) or the five business functions of one scope (the
@@ -450,8 +459,8 @@ practice and its streams stand in a disclosure under their business function.
 
 *The threat evaluation* is one table component (`ThreatEvaluationTable`), used by the report and by the lens *Threat
 models*: a review that is overdue or due within 30 days is a box (`ReasonBadge`) with its words, one in date or never released
-a dot. *The risk register as of a day or tag* takes a day or the name of a tag in one field with the tags of the register
-beside it; what the server refuses is said beside the field and the value stays in it.
+a dot. *The risk register as of a day or version* takes a day or the name of a version in one field with the versions of the
+register beside it; what the server refuses is said beside the field and the value stays in it.
 
 == The Threat Models
 
@@ -657,6 +666,11 @@ refusal, the count of what a search found or that it found nothing. A state in b
 * the person picker announces the end state of a search only: the count of the persons offered for the typed text or the
   chosen team, or the sentence that nobody matches, once the answer is known (not while the typing goes on or the server is
   still asked), once for the same words; once the search is cleared, the next outcome is said again, even in the same words;
+
+* the filters of a list (`filterAnnouncer`, `web-app/src/lib/shell/filterAnnouncer.ts`) say politely how many rows match, or
+  that none does, once the person has stopped changing them for 500 ms; a title typed letter by letter is said once, at its
+  end. While a list is read again for its tag filter nothing is said, and the count is said once the answer is in, never a
+  count of the list the filter has already left;
 
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
