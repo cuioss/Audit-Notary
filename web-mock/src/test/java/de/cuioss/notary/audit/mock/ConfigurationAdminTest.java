@@ -299,12 +299,16 @@ class ConfigurationAdminTest {
                 .map(entry -> entry.path("id").asText()).toList();
     }
 
-    /** The reads of the configuration among the data files: every {@code admin-configuration*.json} that holds a value of its own. */
+    /**
+     * The reads of the configuration among the data files: every {@code admin-configuration*.json} that holds a value of
+     * its own. The value of an empty installation is the empty object and is no such read. The list of categories is not
+     * asked for here: a read whose value has lost it is still found, so that the check of its entries reports it.
+     */
     static List<String> readsWithAValue() {
         try (var files = Files.list(Path.of("src/main/resources/scenarios/data"))) {
             return files.map(file -> file.getFileName().toString())
                     .filter(name -> name.startsWith("admin-configuration") && name.endsWith(".json"))
-                    .filter(name -> data(name).path("value").has("categories")).sorted().toList();
+                    .filter(name -> !data(name).path("value").isEmpty()).sorted().toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -490,7 +494,9 @@ class ConfigurationAdminTest {
                     () -> assertTrue(reads.contains("admin-configuration.json"), reads::toString),
                     () -> assertTrue(reads.containsAll(List.of("admin-configuration-first.json", "admin-configuration-saved.json",
                             "admin-configuration-rejected.json", "admin-configuration-pending.json")), reads::toString),
-                    () -> assertFalse(reads.contains("admin-configuration-empty.json"), "an empty installation has no list yet"));
+                    () -> assertFalse(reads.contains("admin-configuration-empty.json"), "an empty installation has no list yet"),
+                    () -> assertFalse(reads.stream().anyMatch(name -> name.contains("-diff-") || name.contains("-history")
+                            || name.endsWith("-schema.json")), "a diff, a history and the schema hold no value"));
         }
 
         @ParameterizedTest(name = "{0}")

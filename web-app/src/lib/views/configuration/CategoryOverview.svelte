@@ -14,8 +14,9 @@
    * made knowing what depends on it. The switches themselves are the rows of the list of categories in the form above; this
    * reads them and writes nothing. A category is switched by its row: a row marked `"off": true` is off (rest-api.adoc, the
    * category write schema) and a row without that mark is on. A category without a row is neither: a missing entry is no
-   * switch, and the validation refuses a configuration without an entry for a category (doc/specification/configuration.adoc,
-   * the setting `categories` and AUN-CONF-1). The overview says so in a box, since the row is the person's to add.
+   * switch, and the specification asks the validation to refuse a configuration without an entry for a category
+   * (doc/specification/configuration.adoc, the setting `categories` and AUN-CONF-1); neither the server nor the mock checks
+   * it yet. The overview says so in a box, since the row is the person's to add.
    */
   interface Props {
     /** Every category of the installation. */

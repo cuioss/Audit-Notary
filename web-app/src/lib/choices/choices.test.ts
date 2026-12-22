@@ -236,12 +236,10 @@ describe('a value handed back', () => {
 describe('the served labels of the fields of a form', () => {
   it('reads the descriptors of a field by its path under the root of the form', () => {
     const labels = fieldLabels(ISMS_LABELS, 'risk');
-    expect(labels(['rating']).map((entry) => entry.id)).toEqual([
-      'low',
-      'medium',
-      'high',
-      'critical',
-    ]);
+    const served = ISMS_LABELS.labels['risk.rating'];
+    expect(served.length).toBeGreaterThan(0);
+    expect(labels(['rating'])).toEqual(served);
+    expect(labels(['no-such-field'])).toEqual([]);
     // A root of two parts, as the model of a threat model and a stage of an incident have one.
     const nested = fieldLabels({ labels: { 'a.b.c.d': [descriptor('x', 'Ex')] } }, 'a.b');
     expect(nested(['c', 'd'])).toEqual([descriptor('x', 'Ex')]);
