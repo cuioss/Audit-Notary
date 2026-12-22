@@ -8,7 +8,7 @@ Read at commit `5d94cb17`.
 1. **Reuse:** the shared *document logic* is reused well; the *page frames* around it are copied.
 2. **The proof:** a copied incident category does not work for the purpose the spec gives it.
 3. **Fix:** a small module registry, plus a generic sheet that modules add pieces to. No view picker in config.
-4. **Shared library with pm-web-app:** not worth it. Only ~650 lines are really identical. Keep copying, and record each copy.
+4. **Shared library with pm-web-app:** decided: a technical base, `ui-base`, as a module of the new repository `cui-workflow`; its own repository later.
 5. **You decide:** A–E at the end. Each takes a one-word answer.
 
 ---
@@ -131,14 +131,24 @@ The copy loses exactly what it was copied for. Yet another concept (`staged-docu
                    + 55 neutral tokens + 18 SVGs + 1 font   ≈ 650 lines (of 64,000)
 ```
 
-What stands against extracting a package:
+**Decided by the owner (2026-12-22): extract, in two steps.**
 
-- **Different organisations and licences:** cuioss (FSL) and plan-marshall (proprietary).
-- **Different component styles:** most of pm-web-app's basic controls use the old Svelte style; Audit Notary uses runes only.
-- **The colours differ in every brand and semantic token.** A shared colour set would undo the "Register" design.
-- **Cost:** it is a new repository and a new dependency for both apps.
+```
+ now     cui-workflow (repository)
+           ├── workflow-core, workflow-api   the engine and its REST API
+           ├── workflow-ui                   viewer and editor: the base's first users
+           └── ui-base                       19 general controls · mechanisms · token names
+ later   ui-base moves to a repository of its own, unchanged
+```
 
-**Advice: align.** Keep copying on purpose, and record each copy's source and commit, as two files already do.
+- **Not the 650 identical lines.** Each control is written once, in runes, with both apps' needs in its interface.
+- **The old Svelte style in pm** is an improvement due anyway, done once in the base.
+- **The Register stays.** The base reads token *names*; every colour, the serif and the seal stay Audit Notary's.
+- **Organisation and licence** are no obstacle: both repositories are the owner's own. The package's owner is cuioss.
+- **Each app keeps its own kit** and replaces a control by the base's one at a time.
+- **Still open:** how the two packages are published.
+
+The details are in `workflow/` (07, 02B, 03B, 04B, 05U).
 
 ---
 
@@ -173,6 +183,6 @@ Effect on the staged plans:
 |---|---|---|---|
 | **A** | Generic view draws declared stages and deadlines, so a copied incident category keeps them? | yes / no | **yes** |
 | **B** | A view picker in `kinds.yaml`? | no / yes | **no** (yes reverses (h)) |
-| **C** | Shared UI library with pm-web-app? | none / align / extract | **align** |
+| **C** | Shared UI library with pm-web-app? | none / align / extract | **decided: extract**, as a module of `cui-workflow` first, its own repository later |
 | **D** | Module reports leave *Reports* when the module is off? | yes / no | **yes** |
-| **E** | If C = extract: who owns the package? | cuioss / plan-marshall / new org | not needed while C = align |
+| **E** | If C = extract: who owns the package? | cuioss / plan-marshall / new org | **decided: cuioss** |

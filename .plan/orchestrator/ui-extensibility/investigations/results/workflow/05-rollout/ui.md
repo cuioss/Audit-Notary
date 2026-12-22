@@ -6,7 +6,7 @@ apps. The Java module's rollout is 05C; the evidence is 07.
 ## 1. The repository gains three modules
 
 ```
- workflow-core (repository; the name is not decided, 05C §2)
+ cui-workflow (the repository, 05C §2)
  ├── workflow-core/      Java · Maven Central          the engine (02C)
  │     └── describe      structure, catalogue, validation as records (04C §7)
  ├── workflow-api/       Java · Maven Central          the REST API: a Jakarta REST interface and its records (04U §6)
@@ -105,7 +105,7 @@ Nothing in this set schedules it for a control that is runes already.
 
 | | Java module | The two packages |
 |---|---|---|
-| Decided | Apache-2.0 on Maven Central (Q14) | the licence is no obstacle (owner, 2026-12-22) |
+| Decided | Apache-2.0 on Maven Central (Q14) | the licence is no obstacle: both donor repositories are the owner's own (owner, 2026-12-22) |
 | Open | — | the registry, and the names |
 
 The two web apps consume no package of each other today, and neither `package.json` has `exports` or

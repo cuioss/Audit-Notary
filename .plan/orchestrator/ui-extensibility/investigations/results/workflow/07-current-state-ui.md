@@ -155,8 +155,8 @@ the focus ring, layers), and every brand and semantic colour different.
    rewrite to runes in any case; A's have other interfaces and lack five of the nineteen. Writing each control once
    for the base, in runes and with both hosts' needs in its interface, gives pm its modernised control and Audit
    Notary a second user of it. Until a host has adopted a control, it has two kits side by side.
-6. **RESULT-INV-01 advised against a shared UI library**, for four reasons. Two are gone (licence and organisation:
-   the owner, 2026-12-22; the repository exists anyway). Two remain and shape the design: the different control
-   interfaces, and the different looks.
+6. **RESULT-INV-01 first advised against a shared UI library**, for four reasons, and now records the owner's
+   decision to extract the base (its §9, decision C). Licence and organisation are no obstacle, and the repository
+   exists anyway. The different control interfaces and the different looks remain and shape the design.
 7. **The server side is half generic.** `WorkflowStructure` moves to the core nearly unchanged. The catalogue has to
    be derived from a dialect, with pm's roles and declarations as the dialect's own blocks.
