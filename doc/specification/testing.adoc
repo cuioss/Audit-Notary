@@ -184,7 +184,7 @@ and `targets-conflict`), answers `DOCUMENT_RELEASED` to every write of a release
 `degraded` answers them `503 GIT_UNAVAILABLE`, and `empty` has no scope and one pinned model and runs the first-user chain
 `scope-created` and `assessment-created`; the lens *Reports*: `workshop`, `read-only`, `degraded` and `local` answer the dashboard
 summary (`GET /api/v1/reports/summary`), the trend of every scope, the threat evaluation, the risk register as of a date
-(`GET /api/v1/isms/risks?as-of=`: two tags, a date or a tag, `422` for `FUTURE`, `PATTERN` and `UNKNOWN_TAG`) and the comparison
+(`GET /api/v1/isms/risks?as-of=`: two versions, a date or a version, `422` for `FUTURE`, `PATTERN` and `UNKNOWN_TAG`) and the comparison
 pair `2025-q4` to `2026-q2`, with the fixed today 2026-11-26; `workshop` carries the states `trend-mixed-models`,
 `no-threat-models`, `risk-register-git-unavailable` (the register as of a past commit answers `503 GIT_UNAVAILABLE`) and
 `risk-register-empty`; `release` answers the summary without the section `threatModels` and the threat evaluation
@@ -250,7 +250,7 @@ checks it in every scenario whose login starts a session and in every state of i
 login starts none, and a state without a session, are counted in the reported population, not walked. Each gap without a
 risk and each transferable threat that an answer offers must answer its draft (`GET /api/v1/isms/risks/draft?origin=`)
 with `200`, `403 FORBIDDEN` or one of the documented `409 ORIGIN_*` refusals, and the links of the gaps, of an `ORIGIN_HAS_RISK` refusal, of the Due list, of the risk register
-as of a day or a tag, of the threat evaluation and of a transferred threat must answer the read their view makes with `200`
+as of a day or a version, of the threat evaluation and of a transferred threat must answer the read their view makes with `200`
 or `403 FORBIDDEN`. A link it does not map to a read is counted in its reported population, not checked; the class Javadoc
 lists every link class with its outcome. A `404` or `422` that the user meets after following a link the mock itself
 offered is therefore a defect of the scenario, not of the view. The draft request has no server-side integration test
@@ -314,8 +314,8 @@ Tests:
 * A boot of the native image with an invalid configuration must fail
   (xref:configuration.adoc#AUN-CONF-1[Configuration, AUN-CONF-1]).
 
-The first test class, `NativeGitRoundTripIT`, runs fetch, save, release and push against Gitea and verifies tag and
-signature. It runs in its own failsafe execution `native-round-trip`, declared before the execution of the remaining
+The first test class, `NativeGitRoundTripIT`, runs fetch, save, release and push against Gitea and verifies the Git
+tag and the signature. It runs in its own failsafe execution `native-round-trip`, declared before the execution of the remaining
 suites, with both its `integration-test` and its `verify` goal bound to the `integration-test` phase. Maven runs
 several executions bound to one phase in the order they are declared in the POM, a parent's declarations before the
 child's

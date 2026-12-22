@@ -260,7 +260,7 @@ Because stages are generic, need the workflow and change what a release checks, 
   or stay an Audit Notary layer. The library is the proposal: the release check of
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]
   has to know them either way.
-. Decide whether completing a stage may also release a checkpoint (a tag of the document at that moment), for example
+. Decide whether completing a stage may also release a checkpoint (a version of the document at that moment, with its Git tag), for example
   the triage decision as evidence of when the classification was made. Without it the signed commit of the completion
   is the evidence.
 . Decide whether completing a stage needs a right of its own (for example only `role:dpo` completes the data

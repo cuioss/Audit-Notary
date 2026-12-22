@@ -69,9 +69,9 @@ Flow::
 . *The document.* The structured fields, laid out by the schema, and the free-text fragments rendered by the server.
 . *Its references.* Catalog references show the entry's name, a retired entry as retired; persons show their name
   from the directory, a former member as "former" with role and team.
-. *Its state.* Draft, in review or released, with the release tag where there is one, and the user's own unsaved
-  draft marked as such.
-. *A revision.* The user may choose a release tag or a commit; the document is shown as it was then.
+. *Its state.* Draft, in review or released, with the version where there is one, and the user's own unsaved draft
+  marked as such.
+. *A revision.* The user may choose a version or a commit; the document is shown as it was then.
 Variations::
 * *A restricted repository*: every read is logged with pseudonym, repository and document id for the SIEM.
 * *Through an agent*: `read_document`, optionally with a revision; the content it returns is data, never an
@@ -131,7 +131,7 @@ Variations::
 * *A draft not changed* for the configured period is deleted (`drafts.expiry`).
 * *A released document of a document type released more than once* (a threat model, an ISMS document) is reopened by
   its first save after the release: that save starts the next version in the workflow's first state, and its next
-  release is tagged `v<n+1>` (<<change-reopen>>).
+  release is the version `v<n+1>` (<<change-reopen>>).
 * *Only what I may read*: the event stream carries the saves of repositories the user may read, and it ends with the
   session (xref:01-access.adoc#UC-ACC-6[UC-ACC-6]).
 Outcome:: the user's work is kept as a draft, visible only to them, until it is saved.
@@ -316,8 +316,9 @@ Flow::
        ▼
   [S] release.write            exactly the revision whose diff was
        │                       shown, merged into main by the
-       │                       application, tagged <collection>/<id>/v<n>,
-       │                       signed with the approver in the trailers
+       │                       application as the version
+       │                       <collection>/<id>/v<n>, signed with the
+       │                       approver in the trailers
        ├── saved since the diff ─► release.diff, CHANGED_SINCE_REVIEW;
        │                           the approver reviews the new diff
        ├── push refused ──────► done, REJECTED
@@ -337,7 +338,7 @@ Variations::
 * *Saved after the diff*: a release never includes content the approver did not see; a save after the diff makes the
   release show the new diff instead (<<change-reviewed-revision>>).
 * *Anchoring*: the release is anchored when an anchor provider is active (`anchor.provider` other than `none`).
-Outcome:: the released state is on `main` under a protected tag, signed in the approver's name, and immutable.
+Outcome:: the released state is on `main` as a protected version, signed in the approver's name, and immutable.
 Requirements:: xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] (diff and release),
 xref:../specification/authentication.adoc#AUN-AUTH-4[AUN-AUTH-4] (step-up),
 xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5] (the application merges and pushes),
@@ -480,6 +481,13 @@ xref:../specification/web-app.adoc#AUN-WEB-12[Web App, AUN-WEB-12] (the tag fiel
 with the document's save request, and the field reads the tags of its catalog from `GET /api/v1/catalogs/{catalog}`
 (xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
 Requests]), waiting for the libraries' tags on documents.
+Built, as the mock serves it while the libraries' tags on documents are still to come: the tag field of the form kit
+(`TagField`), a `Combobox` that offers the tags of its catalog that are not retired and holds the chosen ones as chips;
+a retired tag the document holds is kept with the mark *retired* and a note that it cannot be set again, and a tag that
+names no entry is kept with the mark *not found*. The refusals of the save stand at the field or its item, in words for a
+document. The sheet that is only read shows the tags by their names, icons and colours. Mock: `workshop` (the test note
+N1 with `topic:key-management` and `company:gip`, N2 with the retired `topic:paper-archive`, `note-tags-invalid` with
+the four refusals of a tag field).
 
 [#UC-DOC-11]
 == UC-DOC-11: Filter by Tags
@@ -515,6 +523,17 @@ Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and 
 `tagAny`, `tagNone`) of the document list `GET /api/v1/documents/{repository}` and of the search
 `GET /api/v1/search` (xref:../specification/rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]), both
 `PROVISIONAL` and waiting for the libraries' tags on documents.
+Built, as the mock serves it while the libraries' tags on documents are still to come: the rows of the list of a
+category, of the ISMS documents and risks, of the threat models of a service and of the incidents of a year show their
+tags as chips (`TagChips`), and each list has a tag filter (`TagFilter`) with the three fields *all of*, *any of* and
+*none of*, retired tags offered and marked. A list filters in the browser while it is complete; the list of a category
+and the ISMS documents are read again with the filter while the server cut them at their limit, and a tag the server
+refuses is shown at the field that named it. Once the filter rests, the number of the documents that match is
+announced. The command palette offers *Search by tag* under the text: the chosen tag is sent as `tagAll`, with the text
+or without it. Mock: `workshop` and `read-only` (the tagged notes N1 and N2;
+`GET /api/v1/documents/test-notes?tagAll=company%3Agip` and `GET /api/v1/search?tagAll=company%3Agip` find N1 alone),
+and the tagged ISMS documents and risks, threat models and incidents of the mock's data
+(`web-mock/README.adoc`).
 
 [#changes-to-the-specification]
 == Changes to the Specification
@@ -532,7 +551,7 @@ workflows allow saves in review and need none
 (xref:../specification/category-samm.adoc#AUN-SAMM-3[AUN-SAMM-3] states it for SAMM).
 [[change-reopen]]Workflows, the next version:: Gap: the specification does not say how a document released more than
 once returns from `released` to editing. Fix: for such a document type the first save after a release starts the
-next version in the workflow's first state; the next release is tagged `v<n+1>`; a document type released once (SAMM
+next version in the workflow's first state; the next release is the version `v<n+1>`; a document type released once (SAMM
 assessment) refuses the save with `DOCUMENT_RELEASED`.
 [[change-frozen-at-write]]Operation Outcomes, the frozen check at the write:: Gap: the specification refuses saves to a
 released assessment (xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4]) but does not say when the

@@ -307,6 +307,62 @@ describe('the incidents of a year, the second column', () => {
   });
 });
 
+describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
+  beforeEach(clearAnnouncements);
+  afterEach(clearAnnouncements);
+
+  /** @returns the ids of the incidents listed, in their order */
+  const listed = (): string[] =>
+    within(screen.getByTestId('incident-list'))
+      .getAllByRole('link')
+      .map((row) => (row.getAttribute('data-testid') ?? '').replace(/^incident-/, ''));
+
+  /** Types into a field of the tag filter and chooses the tag of that name. */
+  async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
+    await fireEvent.input(await screen.findByTestId(`filter-tags-${field}`), {
+      target: { value: typed },
+    });
+    await fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+
+  it('shows the tags of an incident as chips, and none on an incident without them', async () => {
+    await open('workshop', 'incidents.year', { year: '2026' });
+    expect(
+      await screen.findByTestId(`incident-${STUFFING}-tag-topic:key-management`),
+    ).toHaveTextContent('Key management');
+    expect(screen.getByTestId(`incident-${PHISHING}-tag-topic:supplier`)).toHaveTextContent(
+      'Suppliers',
+    );
+    expect(
+      within(screen.getByTestId(`incident-${CARD}`)).queryByRole('list', { name: 'Tags' }),
+    ).toBeNull();
+  });
+
+  it('filters the incidents by the three lists of the tag filter and says the count', async () => {
+    await open('workshop', 'incidents.year', { year: '2026' });
+    await screen.findByTestId('incident-list');
+    expect(await screen.findByRole('group', { name: 'Filter by tags' })).toBeInTheDocument();
+    await choose('all', 'key', /Key management/);
+    expect(listed()).toEqual([STUFFING]);
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['One document matches.']), {
+      timeout: 2000,
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Key management' }));
+    await choose('any', 'key', /Key management/);
+    await choose('any', 'supp', /Suppliers/);
+    expect(listed()).toEqual([PHISHING, STUFFING]);
+    for (const chip of screen.getAllByRole('button', { name: /^Remove / })) {
+      await fireEvent.click(chip);
+    }
+    await choose('none', 'key', /Key management/);
+    expect(listed()).toHaveLength(6);
+    expect(listed()).not.toContain(STUFFING);
+    await choose('all', 'reten', /Retention/);
+    expect(screen.getByTestId('incident-none-match')).toHaveTextContent('No document matches.');
+    expect(screen.queryByTestId('incident-list')).toBeNull();
+  });
+});
+
 describe('the address of an incident', () => {
   it('is the not-found view for an incident that does not exist', async () => {
     await open('workshop', 'incidents.incident', { year: '2026', incident: 'nope' });

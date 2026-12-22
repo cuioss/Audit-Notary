@@ -129,7 +129,7 @@ numbers.
 . *Extension*: a lean "ISMS as code" for development organisations: policies and the risk register, with risks from
   SAMM gaps, threat models and incident reports.
 . *Reference, no delivery*: where an organisation runs an ISMS product, the product refers to a released SAMM
-  assessment by its release tag; Audit Notary delivers nothing into it.
+  assessment by its released version; Audit Notary delivers nothing into it.
 
 The comparison with verinice is in xref:category-isms.adoc#_comparison_with_verinice[ISMS, Comparison with verinice].
 

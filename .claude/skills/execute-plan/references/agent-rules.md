@@ -23,7 +23,7 @@ Repo: <absolute path of the repository>. Read AGENTS.md, CLAUDE.md and .claude/s
 - Never `pkill` by name; stop only the processes you started, by PID. Never use port 5173.
 - Verification commands:
   - `(cd web-app && npm run lint && npm run check && npm run format:check && npx vitest run --coverage)` (80% thresholds;
-    on a loaded machine heavy files may time out: re-run them alone and say so)
+    re-run a test that times out alone, and report the result with the load average)
   - `./mvnw -pl web-app,web-mock test -Dskip.npm -Dskip.installnodenpm` (never `-pl web-mock` alone), and
     `./mvnw clean verify` before reporting done
   - e2e: `.claude/skills/execute-plan/scripts/e2e.sh tests/<spec>.js` (one worker, fresh ports, cached headless chromium

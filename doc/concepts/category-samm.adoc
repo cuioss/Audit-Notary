@@ -23,7 +23,7 @@ Git therefore fits:
 
 * the model is already YAML in Git;
 * an assessment as YAML diffs well;
-* release maps to a merge and a tag;
+* release maps to a merge and a Git tag;
 * history, rights, reviews and backups come from the existing infrastructure.
 
 Drafts, the working branch per assessment, saving and release are mechanisms of the library's
@@ -71,9 +71,9 @@ that practice file; the form shows the differing questions with both values, and
 
 == Release, Comparison and Targets
 
-* *Release* merges the assessment branch into `main` and creates the library's release tag `<collection>/<id>/v<n>`,
-  here `assessments/<ulid>/v1`: an assessment is released once, so `n` is always 1. Protected branches and tags of the
-  Git server make it immutable. The application merges the release itself; the signed release commit names the
+* *Release* merges the assessment branch into `main` and creates the library's Git tag of the version
+  `<collection>/<id>/v<n>`, here `assessments/<ulid>/v1`: an assessment is released once, so `n` is always 1. Protected
+  branches and Git tags of the Git server make it immutable. The application merges the release itself; the signed release commit names the
   releasing user, who confirms the release with step-up (see xref:authentication-and-identity.adoc#_step_up[Step-Up]).
 
 * *Scores* are computed as the OWASP SAMM toolbox computes them, so they stay comparable with toolbox results and the
@@ -86,7 +86,7 @@ that practice file; the form shows the differing questions with both values, and
   whole security practice or business function out, and counts it as not performed, as the 2023 post advises for work
   an organisation chooses not to do (<<_tailoring>>).
 
-* *Comparison* reads two released tags of the same model version from the in-memory index and shows the score
+* *Comparison* reads two released versions of the same model version from the in-memory index and shows the score
   difference per practice and stream. Dashboards and trends over hundreds of assessments come from the same index.
 
 * *Targets* in `targets.yaml` name the target maturity per practice. A gap between the released score and the target
@@ -274,10 +274,10 @@ per pull request:
   (xref:category-threat-models.adoc[Threat Models]).
 
 * Once the ISMS keeps controls, a released assessment can serve as evidence for the secure-development controls of
-  https://www.iso.org/standard/27001[ISO/IEC 27001:2022], among them A.8.25, by a reference to its tag
+  https://www.iso.org/standard/27001[ISO/IEC 27001:2022], among them A.8.25, by a reference to its released version
   (xref:category-isms.adoc#_the_bridge_to_samm[ISMS, the bridge to SAMM]).
 
-* An ISMS product, verinice for example, refers to a released assessment by its release tag; the application delivers
+* An ISMS product, verinice for example, refers to a released assessment by its released version; the application delivers
   nothing into it (xref:audit-notary-overview.adoc#_positioning[Overview, Positioning]).
 
 == Open Questions

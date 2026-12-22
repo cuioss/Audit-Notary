@@ -76,8 +76,8 @@ Language of the Report].
 |Generated; never edited
 |===
 
-The `<ulid>` of an incident names its directory, the working branch `refs/heads/incidents/<ulid>`, the release tag
-and the link target; a readable label is the `title`. Times: `occurred-at` when the incident began, if known
+The `<ulid>` of an incident names its directory, the working branch `refs/heads/incidents/<ulid>`, the Git tag of
+its release and the link target; a readable label is the `title`. Times: `occurred-at` when the incident began, if known
 (optional); `detected-at` when it was detected; `aware-at` when
 the organisation became aware of it, the start of the GDPR and NIS2 deadlines (GDPR Art. 33(1), NIS2 Art. 23(4);
 sources in <<AUN-IR-2>>).

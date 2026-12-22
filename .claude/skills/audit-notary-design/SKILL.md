@@ -73,12 +73,15 @@ Decided against a lens; do not raise these again:
 1. Name the document and its moment: whose record is it, who fills it in, who signs it, what is at stake. The design
    follows from the subject (a workshop, a release, an incident under a deadline), never from a template.
 2. Find the existing piece. `web-app/src/lib/forms/` is the form kit (`SchemaForm`, `DateTimeField`, `DataTable`,
-   `CatalogPicker`, `PersonPicker`, `AsciiDocField`, `DocumentRefField`); its tests sit beside it and read the mock's
+   `CatalogPicker`, `PersonPicker`, `AsciiDocField`, `DocumentRefField`, `TagField`); its tests sit beside it and read the mock's
    `workshop` profile. `web-app/src/lib/components/` is a closed vocabulary: extend a component before adding
    one, and add one only with its test in `components.test.ts` or a test file beside it. A value found by typing is a
    `Combobox` (`Combobox.svelte`, its test `Combobox.test.ts` beside it): the held value as a chip, a listbox popup with
    groups, the initials in an avatar and a detail line; the caller hands in the options and says the end states, and
-   `PersonPicker` is built on it. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
+   `PersonPicker`, `TagField` and the tag filter are built on it. The tags of a row are `TagChips` and the tag filter of a
+   list is `TagFilter` (*all of*, *any of*, *none of*), one pair for the persons and every list of documents, tested in
+   `components.test.ts`; a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
+   a list of its own. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
    `components.test.ts`; the rules are §3 Tooltips): it wraps its trigger and hands it the id for `aria-describedby`, or,
    without a wrapped trigger, explains an `anchor` it does not hold with an `open` the caller controls (a lobe of
    `MaturitySeal` inside its SVG); a text that only repeats the trigger's name takes `repeatsName`.
@@ -145,8 +148,9 @@ which the lint does not check.)
   of scores, the daybook's numerals.
 - Inter is for everything around the record: controls, labels, meta.
 - No labels in capitals, no `A · B · C` meta strings (use a `<dl>` of terms), no arrow appended to a link text.
-- Monospace (`Chip`) only for what is compared or copied: tags, pseudonyms, blob ids; and the text of a file that is edited as
-  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition). A `Chip` is
+- Monospace (`Chip`) only for what is compared or copied: versions, pseudonyms, blob ids; and the text of a file that is edited as
+  text, where the columns carry the meaning (a `TextArea` with `code`: the files of a category's definition). A tag of a tag
+  catalog is never a `Chip`: it is drawn by `TagChips` with its display descriptor. A `Chip` is
   never broken inside a part (each part is a span with `white-space: nowrap`); it may wrap after a slash between parts
   (`<wbr>`, the copied text stays the same), and `breakable` lets it break anywhere (`overflow-wrap: anywhere`) where a
   narrow column leaves no other room.
@@ -434,13 +438,15 @@ the frame of a disabled act with its reason.
 (cd web-app && npm run lint && npm run check && npx vitest run --coverage)  # 80 % thresholds
 (cd web-e2e && npm run test:sweeps)                                         # the sweeps: axe on every view, both themes
 ./mvnw verify -Pe2e-sweeps -pl web-e2e -am                                  # the same through Maven
-./mvnw verify -Pe2e -pl web-e2e -am                                         # the functional suite
+(cd web-e2e && npx playwright test tests/<spec>.spec.js)                    # the functional specs your change touches
 ./mvnw clean verify                                                         # everything, as CI runs it
 ```
 
 Give a run its own base ports when anything else may use the default ones (`-Daudit-notary.e2e.webPort` and
 `-Daudit-notary.e2e.mockPort`, see `web-e2e/README.adoc`). A bare `npx playwright test` runs every project in one
-process, the sweeps included, for about an hour; use the targets above. The sweeps also run in CI after every merge on
+process, the sweeps included, for about an hour; name the specs. The full functional suite
+(`./mvnw verify -Pe2e -pl web-e2e -am`) is left to CI (`web-e2e/README.adoc`), unless the runbook you follow builds it as
+a gate (`/land-spec`). The sweeps also run in CI after every merge on
 `main` that touches the web code (`.github/workflows/e2e-sweeps.yml`); it gates nothing, but a finding turns the run red,
 and the latest findings are handled by the project skill `/e2e-sweep-findings`.
 

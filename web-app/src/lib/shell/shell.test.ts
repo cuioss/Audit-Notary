@@ -22,7 +22,9 @@ import {
   enterAnnouncementScope,
   leaveAnnouncementScope,
   READ_WINDOW_MS,
+  retract,
 } from './announcer.svelte';
+import { FILTER_ANNOUNCE_DELAY_MS, filterAnnouncer } from './filterAnnouncer';
 import BottomBar from './BottomBar.svelte';
 import CommandPalette from './CommandPalette.svelte';
 import LiveRegions from './LiveRegions.svelte';
@@ -561,6 +563,51 @@ describe('the announcer', () => {
       expect(announcements.polite).toEqual([]);
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
       expect(announcements.polite).toEqual(['Saved for everyone at 09:52']);
+    } finally {
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('takes back a sentence that still waits for its pause, and only that one', () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      announce('9 people match.');
+      announce('Saved for you at 09:51');
+      retract('9 people match.');
+      retract('Never announced');
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Saved for you at 09:51']);
+      // A sentence that is already written is being read: it stays.
+      retract('Saved for you at 09:51');
+      expect(announcements.polite).toEqual(['Saved for you at 09:51']);
+      announce('Nobody matches.');
+      retract('Nobody matches.');
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual([]);
+    } finally {
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('says no count of a list that is gone before the announcer has written it', () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      const count = filterAnnouncer(() => '3 documents match.');
+      count.changed();
+      vi.advanceTimersByTime(FILTER_ANNOUNCE_DELAY_MS);
+      // The count is with the announcer, in its pause: the list goes now.
+      count.stop();
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual([]);
+
+      const rested = filterAnnouncer(() => '2 documents match.');
+      rested.changed();
+      vi.advanceTimersByTime(FILTER_ANNOUNCE_DELAY_MS + ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['2 documents match.']);
     } finally {
       clearAnnouncements();
       vi.useRealTimers();

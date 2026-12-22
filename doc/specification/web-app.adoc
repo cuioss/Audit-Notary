@@ -209,6 +209,8 @@ that catalog; `PROVISIONAL`: an array of catalog ids (`["service", "external"]`)
 |`x-free-text: true` |Hint `form.hint.no-personal-notes` shown with the field (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]) |`SPECIFIED`
 |`format: gdr-link` without `x-catalog` (a reference to a document,
 xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`DocumentRefField` |`PROVISIONAL`
+|`format: gdr-tag`: a `string` with `x-catalog: <catalog>` naming its tag catalog, or an `array` of such strings |The
+tag field (`TagField`, <<AUN-WEB-12>>): a `Combobox` with the held tags as chips |`PROVISIONAL`
 |`string` with `format: date` |`DateTimeField` in its date-only mode |`PROVISIONAL`
 |`x-free-text: true` on a `string` |`Field` as a text area |`PROVISIONAL`
 |`integer`, `number` |`Field` (number) |`PROVISIONAL`
@@ -380,6 +382,10 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 |`DocumentRefField`
 |The reference `<alias>:<kind>/<id>` with an optional `#<fragment>`
 
+|Tag field
+|The tag reference `<catalog>:<id>` (`company:gip`), or an array of them for a list of tags; removing the last tag
+removes the property from the value
+
 |`DataTable`
 |An array
 |===
@@ -425,8 +431,9 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   transition that needs them, and the server names them in `MANDATORY_FIELDS_MISSING`.
 
 * *`format`* is an annotation for the library: its validator asserts no format (GDR-FORMS-2). The browser asserts
-  `date-time`, `date` and the shape of `gdr-link` (`<alias>:<kind>/<id>[#<fragment>]` or `<catalog>:<id>`, the parts
-  not empty, no white space), so a format error of the browser can stand where the server finds none. It is shown as
+  `date-time`, `date`, the shape of `gdr-link` (`<alias>:<kind>/<id>[#<fragment>]` or `<catalog>:<id>`, the parts
+  not empty, no white space) and the shape of `gdr-tag` (`<catalog>:<id>`, neither part empty, no white space), so a
+  format error of the browser can stand where the server finds none. It is shown as
   an error of the field and never stops a draft or a save.
 
 * *The server's verdict wins.* A refusal `422 VALIDATION` carries `errors`, a list of `{"pointer", "code"}`
@@ -442,11 +449,13 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
 
 * *The codes* the form has a text for (PROVISIONAL): `REFERENCE_NOT_FOUND` (specified,
   xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]), `PSEUDONYM_UNKNOWN` (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]),
-  and the keyword of the failing constraint in capitals (`TYPE`, `ENUM`, `CONST`, `MIN_LENGTH`, `MAX_LENGTH`,
-  `PATTERN`, `MINIMUM`, `MAXIMUM`, `EXCLUSIVE_MINIMUM`, `EXCLUSIVE_MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`,
-  `UNIQUE_ITEMS`, `FORMAT`). The text is the catalogue's `form.error.<code in lower case, with hyphens>`; another code
-  reads `form.error.invalid`. The library composes its messages from the failing keyword and the constraint and names
-  no value (GDR-FORMS-2).
+  `TAG_RETIRED` and `TAG_NOT_APPLICABLE` (a tag field, <<AUN-WEB-12>>), and the keyword of the failing constraint in
+  capitals (`TYPE`, `ENUM`, `CONST`, `MIN_LENGTH`, `MAX_LENGTH`, `PATTERN`, `MINIMUM`, `MAXIMUM`, `EXCLUSIVE_MINIMUM`,
+  `EXCLUSIVE_MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`, `FORMAT`). The text is the catalogue's
+  `form.error.<code in lower case, with hyphens>`; another code reads `form.error.invalid`. At a tag field the text is
+  `form.tag.error.<code>` where the catalogue has one (`TAG_RETIRED`, `TAG_NOT_APPLICABLE`, worded for a document), and
+  `form.error.<code>` otherwise; the `form.error.tag-*` texts name a person and are the ones the person directory shows.
+  The library composes its messages from the failing keyword and the constraint and names no value (GDR-FORMS-2).
 
 [#_the_pickers]
 === The Pickers
@@ -516,7 +525,8 @@ The same `SchemaForm` renders a document that is read, a revision and a document
 every component shows its value as text and not as a control. A `DateTimeField` shows the localised date and time; a
 `Select` the text of the option; a `Toggle` yes or no (a boolean that is absent is an empty value and shows the dash);
 a `CatalogPicker`, a `PersonPicker` and a `DocumentRefField` the
-name, the person or the title with their marks and the link; a `DataTable` the table without the row editor; an
+name, the person or the title with their marks and the link; a tag field each held tag by its entry's name, icon and
+colour, a retired one with its mark; a `DataTable` the table without the row editor; an
 `AsciiDocField` the rendered source (the same request), and the source as preformatted text, with a note that it is not
 rendered, when the renderer is unavailable or the source exceeds the preview limit, so that what is read is never
 lost; an empty value a dash. The marks *retired*, *not yet bound*,
@@ -884,20 +894,59 @@ axe audit of the help.
 |Item |Value
 
 |Tag field
-|`PROVISIONAL`. A `Combobox` over the tag catalog named by the schema (`x-catalog` with `format: gdr-tag`), the held tags
-shown as chips beside it; it stores the references `<catalog>:<id>` (`GDR-FORMS-10`,
+|`PROVISIONAL`. `src/lib/forms/TagField.svelte`, rule 2 of <<_choosing_the_component>>: a `Combobox` over the tag catalog
+named by the schema (`x-catalog` with `format: gdr-tag`), the held tags shown as chips beside it; it stores the
+references `<catalog>:<id>` (`GDR-FORMS-10`,
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
-The server checks each tag on save like a reference and refuses more tags than the `cardinality` allows.
+The typed text matches a part of an entry's name, upper and lower case alike. A held retired tag keeps the mark
+*retired* and a note says it cannot be set again; a held tag that names no entry of the catalog is shown as its
+reference with the mark *not found*. A catalog whose tags do not apply to documents, or that has no tag to offer, offers
+nothing and says so. The server checks each tag on save like a reference and refuses more tags than the `cardinality`
+allows; its refusals are shown at the field or its item (<<_validation>>).
+
+|Tag chips
+|`src/lib/components/TagChips.svelte`, shared by the persons and the document lists: the tags of a row, each by the display
+descriptor of its entry (the name in the user's language, the icon before it, the colour as a swatch beside it, the
+description as the tooltip), in the declared order of the catalogs and of their entries. A retired tag keeps its name
+and the mark *retired*; a reference the catalogs do not list is shown as the reference, or by its id in the person
+directory. The chips are never the monospace `Chip`, which stays for identifiers.
 
 |Tag filter
-|`PROVISIONAL`. A filter of the list with three tag lists (*all of*, *any of*, *none of*), each holding several tags and
-offering retired ones too; the cardinality limit of the tag field does not apply to them. It is sent with the list or
-search request. An unknown tag is refused by the server and shown as an error of the filter, never answered with an
-empty list.
+|`PROVISIONAL`. `src/lib/components/TagFilter.svelte`, shared by the persons and the document lists: three
+`Combobox` fields (*all of*, *any of*, *none of*) combined with "and", each holding several tags, offering the tags of
+every applicable catalog grouped by catalog in declared order, retired ones included and marked; the cardinality limit of
+the tag field does not apply to them. The filter is sent as `tagAll`, `tagAny` and `tagNone`
+(xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]). A tag the server refuses is shown as an error of
+the field that named it (the pointer `/tagAll/<n>` names the n-th tag of *all of*), never answered with an empty list.
+Once the filter has rested for 500 ms the count of the rows that match is announced politely; while the list is read
+again for the filter nothing is said, and the count follows the answer (`src/lib/shell/filterAnnouncer.ts`).
+
+|Where it filters
+|The list of a document category (the lens *Documents*) and the documents of the ISMS filter in the browser while their
+list is complete, and are read again with the filter while the server cut the list at its limit (`truncated`). The
+risks of the register, the threat models of a service and the incidents of a year filter the rows they have read. The
+persons are read again for every change of the filter and narrowed at once meanwhile.
+
+|Search by tag
+|The command palette offers a field *Search by tag* under the text, from every tag catalog of the documents, retired
+tags included and marked. The chosen tag is sent as `tagAll` with the text or without it; the text never matches a tag,
+and a refused tag is shown at the field.
 
 |Requests
 |The rows of xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] for the
-catalogs and the person tags, and the tag filter of the document lists and of the search.
+catalogs and the person tags; the rows `GET /api/v1/documents/{repository}` and `GET /api/v1/search` of
+xref:rest-api.adoc#_requests[REST API Register, Requests], _Documents and release_, for the tags of the rows and the tag
+filter of the document lists and of the search; the save of a document
+(`POST /api/v1/documents/{repository}/{id}/save`) for the refusals of a tag field.
+
+|Tests
+|`src/lib/catalogs/tags.test.ts` (which catalogs tag what, the tags a field and a filter offer, how a held tag is shown);
+`src/lib/forms/tags.test.ts` (the tag field, its refusals and its marks); `src/lib/components/components.test.ts`
+(`TagChips`, `TagFilter`); the lens tests of the documents, the ISMS, the threat models and the incidents
+(`lens.test.ts`) and `src/lib/isms/lists.test.ts` (chips, the filter in the browser and against the server);
+`src/lib/shell/search.test.ts` (the search by tag); `web-e2e/tests/documents.spec.js` (tagging a test note, the filter
+of the list, the search by tag, the refusals of a tag at the field) and `web-e2e/tests/isms.spec.js` (the chips and the
+filter of the ISMS documents and risks).
 |===
 
 [#AUN-WEB-13]

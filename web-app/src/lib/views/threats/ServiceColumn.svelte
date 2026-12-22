@@ -1,11 +1,23 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
+  import Disclosure from '../../components/Disclosure.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
+  import TagChips from '../../components/TagChips.svelte';
+  import TagFilter from '../../components/TagFilter.svelte';
   import type { ThreatModelService } from '../../api/types';
+  import {
+    emptyTagFilter,
+    loadTagCatalogs,
+    tagFilterSet,
+    tagsMatch,
+    type TagCatalog,
+    type TagFilterState,
+  } from '../../catalogs/tags';
   import { valueLabel } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
@@ -16,12 +28,14 @@
     protectionNeedLabels,
     statusTone,
   } from '../../reports/reports';
+  import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { modelAddress, newAddress, serviceAddress } from '../../threats/model';
 
   /**
-   * A service of the lens Threat models (UC-TM-1, UC-TM-2): its threat models with the state of each and its review, the
-   * review interval its protection needs give, the recipes the person has started and the way to a new model. A service
-   * that is retired keeps its models readable and gets no new one.
+   * A service of the lens Threat models (UC-TM-1, UC-TM-2): its threat models with the state of each, its review and its
+   * tags as chips, the review interval its protection needs give, the recipes the person has started and the way to a new
+   * model. The models are filtered by their tags (all of, any of, none of) in the browser, and the count that matches is
+   * announced once the filter rests. A service that is retired keeps its models readable and gets no new one.
    */
   interface Props {
     /** The service page, or `null` while it is read. */
@@ -37,6 +51,33 @@
   let months = $derived(service ? intervalMonths(service.service.reviewInterval) : null);
   /** The words of a protection need, as the directory serves them. */
   const directoryLabels = servedLabels('directory');
+
+  /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
+  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  onMount(() => {
+    let live = true;
+    loadTagCatalogs().then(
+      (catalogs) => {
+        if (live) tagCatalogs = catalogs;
+      },
+      () => {
+        if (live) tagCatalogs = [];
+      },
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  let tagFilter = $state<TagFilterState>(emptyTagFilter());
+  let shown = $derived((service?.models ?? []).filter((entry) => tagsMatch(entry.tags, tagFilter)));
+
+  const announcer = filterAnnouncer(() =>
+    shown.length === 0
+      ? $t('documents.list.none-match.announce')
+      : $t('documents.list.matches', { count: shown.length }),
+  );
+  onDestroy(() => announcer.stop());
 </script>
 
 {#if service === null}
@@ -72,11 +113,30 @@
       />
     </div>
   {/if}
+  {#if service.models.length > 0 && tagCatalogs && tagCatalogs.length > 0}
+    <div class="column__filters">
+      <Disclosure testId="model-filters">
+        {#snippet summary()}{$t('documents.list.filter')}{/snippet}
+        <div class="column__filter">
+          <TagFilter
+            catalogs={tagCatalogs}
+            bind:filter={tagFilter}
+            onchange={() => announcer.changed()}
+            testId="filter-tags"
+          />
+        </div>
+      </Disclosure>
+    </div>
+  {/if}
   {#if service.models.length === 0}
     <p class="column__empty" data-testid="service-no-models">{$t('threats.service.no-models')}</p>
+  {:else if shown.length === 0 && tagFilterSet(tagFilter)}
+    <p class="column__empty" data-testid="model-none-match">
+      {$t('documents.list.none-match.announce')}
+    </p>
   {:else}
     <ul class="column__list" role="list" data-testid="model-list">
-      {#each service.models as entry (entry.model)}
+      {#each shown as entry (entry.model)}
         <li>
           <RowLink
             href={linkTarget(entry.address) ?? modelAddress(service.service.id, entry.model)}
@@ -118,6 +178,14 @@
               <span class="row__meta">
                 {$t('threats.review.due-on', { date: formatDate(entry.reviewDue, $currentLocale) })}
               </span>
+            {/if}
+            {#if tagCatalogs}
+              <TagChips
+                catalogs={tagCatalogs}
+                tags={entry.tags ?? []}
+                label={$t('documents.list.tags')}
+                testId="model-{entry.model}"
+              />
             {/if}
           </RowLink>
         </li>
@@ -165,6 +233,15 @@
   .column__empty {
     padding: var(--space-4);
     color: var(--color-text-muted);
+  }
+
+  .column__filters {
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .column__filter {
+    padding-block-end: var(--space-3);
+    max-inline-size: 20rem;
   }
 
   .column__notice {

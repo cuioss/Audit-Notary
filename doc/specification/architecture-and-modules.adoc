@@ -20,7 +20,7 @@ referenced here, never restated:
 |===
 |Behaviour |Owner
 
-|Drafts, saving, compare-and-swap, release by merge and tag, in-memory index, post-commit listeners, commit
+|Drafts, saving, compare-and-swap, release by merge and Git tag, in-memory index, post-commit listeners, commit
 signature, identity trailers, signature check, anchoring with the own timestamp
 |https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store` specification]
 

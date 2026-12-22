@@ -177,14 +177,18 @@ export async function loginToRelease(page, document) {
 
 /**
  * @param page the page
- * @returns the test ids of the rows of the list of documents, in the order shown
+ * @returns the ids of the documents of the rows of the list, in the order shown; the tag chips of a row
+ * (`document-<id>-tag-<reference>`) are no rows
  */
 export async function listedIds(page) {
   return page
     .getByTestId('document-list')
     .locator('[data-testid^="document-"]')
     .evaluateAll((rows) =>
-      rows.map((row) => row.getAttribute('data-testid').replace('document-', '')),
+      rows
+        .map((row) => row.getAttribute('data-testid'))
+        .filter((id) => /^document-[0-9A-Z]{26}$/.test(id))
+        .map((id) => id.replace('document-', '')),
     );
 }
 

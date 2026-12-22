@@ -103,6 +103,24 @@ export function announce(text: Announcement, options: { assertive?: boolean } = 
   queue(region, parts);
 }
 
+/**
+ * Takes back a sentence that was accepted and is not yet written, such as the count of a list that is gone before the
+ * pause ends. What other producers announced is kept; a sentence that is already written stays, as it is being read.
+ *
+ * @param text the sentence that was announced
+ * @param options `assertive` when it was announced as an interruption
+ */
+export function retract(text: string, options: { assertive?: boolean } = {}): void {
+  const region: Region = options.assertive ? 'assertive' : 'polite';
+  const index = pending[region].indexOf(text);
+  if (index < 0) return;
+  pending[region].splice(index, 1);
+  if (pending[region].length === 0) {
+    clearTimeout(timers[region]);
+    timers[region] = undefined;
+  }
+}
+
 /** @returns a pair of empty regions for a scope of its own, such as a modal dialog */
 export function createAnnouncementRegions(): AnnouncementRegions {
   const regions: AnnouncementRegions = $state({ polite: [], assertive: [] });
