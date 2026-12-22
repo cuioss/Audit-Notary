@@ -399,6 +399,105 @@ Not captured: Firefox and WebKit (not installed, as above); the release view and
 two sides of a conflict and the row of a hit in the command palette, which print the same words and are covered by
 unit tests; the recipe wizard of a new threat model; a state under forced colours.
 
+[#one-tag-piece]
+== The Tags of Persons and Documents, Captured
+
+A third change made the tags of persons and of documents one piece: one filter with one set of words, one set of
+refusal texts, the German word _Tag_ for both, and a tag read as the label of its entry where two versions are compared.
+Each view it touches was captured and read as _How It Was Read_ says.
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Date of the run
+|2026-12-22
+
+|State
+|The branch of the change, `fix/41-close-the-web-app-3`, before its merge; the merge squashes its commits
+
+|Population
+|The persons table, alone and with one tag held in the filter; the own entry with its tags; the list of the test notes,
+the incidents of a year, the threat models of a service and the risk register, each with its filters open; the lists of
+the incidents, the risks and the test notes beside an open object, where the list column is at its narrowest, the
+incidents also with one tag held; the release view of an incident with a tag in its triage; a tag catalog in the
+Catalogs lens
+
+|Widths
+|1440, 1024 and 390 px; the lists beside an open object at 1440 px only, because below it the list does not stand beside
+the object
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium only
+
+|Captures
+|136: 12 of each of the ten states at every width, 4 of each of the four states beside an open object, and the triage of
+the release view once more as a cut of its own
+|===
+
+None of the captures showed sideways overflow of the page or the wrong language. The script and the captures are not
+committed; they stood under `.plan/temp/` of the main checkout.
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What was found
+
+|The tag chips of a persons table and of a document list
+|Seen, fine
+|A row of the persons table and a row of a document list draw a tag the same way: the icon of its entry, the name in
+the language of the interface, the dot of its colour, and the word _Retired_ (_Stillgelegt_) beside a retired one. In
+the workshop data all 11 tags of the persons and all 5 of the test notes carry icon and dot. At 390 px a row of the
+persons table stands as a block and each tag takes a line.
+
+|The words of the tag filter
+|Seen, fine
+|The persons table and every list of documents head the filter _Filter by tags_ (_Nach Tags filtern_) and name its
+fields _Tagged with all of_, _Tagged with any of_ and _Tagged with none of_ (_Mit allen diesen Tags_, _Mit einem dieser
+Tags_, _Ohne diese Tags_). Before the change the persons table said _Has all of_, _Has any of_ and _Has none of_.
+
+|The tag filter in a narrow list column
+|Seen, fixed
+|Beside an open incident the list column leaves the filter 173 px. Its three fields asked 14rem each and ran 23 px past
+the column; they now stand one under the other wherever a field would get less than 14rem
+(`web-app/src/lib/components/TagFilter.svelte`, and the same grid in `TagsEditor.svelte`). In a field that narrow the
+open button of a `Combobox` dropped under the input and the empty field was two lines high; the input now asks no more
+than the field leaves beside the button (`web-app/src/lib/components/Combobox.svelte`), and the three fields measure
+36 px each. With a tag held, the chip takes the first line and the input and the button share the second.
+
+|A tag in the changes of a release
+|Seen, fixed
+|The triage of the incident's release view printed the tag as its reference (`topic:key-management`) under the property
+name `tags`. It now reads _Tags_ and draws the entry as a chip does: the icon, _Key management_
+(_Schlüsselverwaltung_) and the dot of its colour, on the tint of an added value. The label was missing from the
+messages of the incident's triage and of the threat model, so their forms named the field `tags` as well.
+
+|The tags of the own entry in German
+|Seen, fine
+|The section is headed _Tags_; before the change it said _Kennzeichnungen_. The two fields carry the names of their
+catalogs (_Unternehmen_, _Fähigkeiten_) and stand side by side from 1024 px, one under the other at 390 px.
+
+|What a tag catalog tags, in German
+|Seen, fine
+|The block of the catalog says _Tags für_ and then _Personen und Dokumente_; it said _Kennzeichnet_ before. At 390 px
+the list of the entries is shown first and the block is not on the screen.
+|===
+
+Seen and left as it is, because the change does not touch it: at 390 px the focus ring of the heading of a list column
+(_Unternehmen_ in the Catalogs lens) runs over the lines above and below it; the information on data processing of the
+own entry is English in the German interface, a text the mock serves.
+
+Not captured: Firefox and WebKit (not installed, as above); the comparison of two versions of an ISMS document and the
+release views of a generic document and of a threat model, which draw a tag through the same component and are covered
+by unit tests (`web-app/src/lib/views/isms/compare.test.ts`, `web-app/src/lib/views/documents/release.test.ts`); the
+field _Search by tag_ of the command palette; the refusal of a filter that names an unknown tag; a tag listed twice,
+which no screen shows any more; a state under forced colours.
+
 == Findings Handed On
 
 Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's
