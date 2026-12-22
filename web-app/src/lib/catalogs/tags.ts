@@ -8,7 +8,15 @@
  */
 import { apiClient, type ApiClient } from '../api/client';
 import type { FieldError } from '../api/errors';
-import type { CatalogEntry, CatalogTag, DeclaredCatalog, TagFilterState } from '../api/types';
+import {
+  TAG_FILTER_FIELDS,
+  TAG_FILTER_PARAMETERS,
+  type CatalogEntry,
+  type CatalogTag,
+  type DeclaredCatalog,
+  type TagFilterField,
+  type TagFilterState,
+} from '../api/types';
 import { errorKey } from '../forms/fieldErrors';
 import {
   catalogTitle,
@@ -131,17 +139,10 @@ export async function loadTagCatalogs(
   return catalogs.map((catalog, index) => ({ catalog, entries: lists[index].entries }));
 }
 
-/** The three fields of a tag filter: the field names, as the filter state holds them. */
-export const TAG_FILTER_FIELDS = ['all', 'any', 'none'] as const;
-
-/** A field of a tag filter. */
-export type TagFilterField = (typeof TAG_FILTER_FIELDS)[number];
-
-// The one shape of a tag filter is the client's (`api/types.ts`); it is named here as well, where its helpers live.
-export type { TagFilterState };
-
-/** The query parameter of each field of a tag filter. */
-const TAG_FILTER_PARAMETERS = { all: 'tagAll', any: 'tagAny', none: 'tagNone' } as const;
+// The one shape of a tag filter and the list of its fields are the client's (`api/types.ts`): the shape is derived from
+// the list. Both are named here as well, where their helpers live.
+export { TAG_FILTER_FIELDS };
+export type { TagFilterField, TagFilterState };
 
 /** @returns a tag filter that keeps every row */
 export function emptyTagFilter(): TagFilterState {

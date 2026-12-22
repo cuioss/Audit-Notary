@@ -101,7 +101,7 @@ public final class MockEngine implements AutoCloseable {
     /** The member that holds the rows of a document list, and what a tag catalog's {@code appliesTo} names. */
     private static final String DOCUMENTS = "documents";
     /** The member and the query parameter that name a state: of a document, or of the scenario. */
-    private static final String STATE = "state";
+    private static final String STATE_FIELD = "state";
     private static final String STATUS_ROUTE = GET + " " + API + "status";
     private static final String LOGIN_ROUTE = GET + " " + LOGIN_PATH;
     private static final String CALLBACK_ROUTE = GET + " " + CALLBACK_PATH;
@@ -654,11 +654,11 @@ public final class MockEngine implements AutoCloseable {
             return referencesNotFound(unknown);
         }
         String kind = request.queryParameter("kind").filter(value -> !value.isEmpty()).orElse(null);
-        String documentState = request.queryParameter(STATE).filter(value -> !value.isEmpty()).orElse(null);
+        String documentState = request.queryParameter(STATE_FIELD).filter(value -> !value.isEmpty()).orElse(null);
         ArrayNode rows = JsonNodeFactory.instance.arrayNode();
         data.path(DOCUMENTS).forEach(row -> {
             if ((kind == null || kind.equals(row.path("kind").asText()))
-                    && (documentState == null || documentState.equals(row.path(STATE).asText()))
+                    && (documentState == null || documentState.equals(row.path(STATE_FIELD).asText()))
                     && filter.keeps(row.path("tags"))) {
                 rows.add(row);
             }
@@ -936,7 +936,7 @@ public final class MockEngine implements AutoCloseable {
                 if (found.isEmpty()) {
                     String reference = scenario.name() + "#" + target;
                     LOGGER.warn(WebMockLogMessages.WARN.UNKNOWN_REFERENCE, reference);
-                    return json(404, object().put(OUTCOME, "MOCK_UNKNOWN_STATE").put(STATE, target));
+                    return json(404, object().put(OUTCOME, "MOCK_UNKNOWN_STATE").put(STATE_FIELD, target));
                 }
                 publishStatus(found.get());
                 enter(found.get(), 0);
@@ -1012,7 +1012,7 @@ public final class MockEngine implements AutoCloseable {
     }
 
     private ObjectNode stateBody() {
-        ObjectNode body = object().put(SCENARIO_FIELD, scenario.name()).put(STATE, state.id())
+        ObjectNode body = object().put(SCENARIO_FIELD, scenario.name()).put(STATE_FIELD, state.id())
                 .put("description", state.description())
                 .put("first_login_required", scenario.firstLoginRequired(state))
                 .put("directory_confirmation_due", scenario.directoryConfirmationDue(state))

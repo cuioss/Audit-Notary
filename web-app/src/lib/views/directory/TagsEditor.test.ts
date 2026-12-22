@@ -14,7 +14,10 @@ const CATALOGS: TagCatalog[] = [
       tailoredIn: null,
       tag: { appliesTo: ['persons'], cardinality: 'one' },
     },
-    entries: [{ id: 'gip', name: 'GIP' }],
+    entries: [
+      { id: 'gip', name: 'GIP' },
+      { id: 'google', name: 'Google' },
+    ],
   },
   {
     catalog: {
@@ -43,15 +46,25 @@ describe('the tags editor of a person entry', () => {
     expect(screen.getAllByRole('button', { name: 'Remove Threat modelling' })).toHaveLength(1);
   });
 
-  it('shows a tag of a catalog of one tag that is listed twice as the one tag it is', () => {
+  it('shows a tag of a catalog of one tag that is listed twice as the one tag it is, and a choice replaces it', async () => {
+    let held = ['company:gip', 'company:gip'];
     render(TagsEditor, {
       catalogs: CATALOGS,
-      tags: ['company:gip', 'company:gip'],
+      get tags() {
+        return held;
+      },
+      set tags(next: string[]) {
+        held = next;
+      },
       testId: 'tags',
     });
-    // One tag of a catalog of cardinality `one`: the field holds one value, not a list with a refusal to clear.
-    expect(screen.getByTestId('tags-company')).not.toHaveAttribute('aria-multiselectable');
     expect(screen.getAllByRole('button', { name: 'Remove GIP' })).toHaveLength(1);
+    // A catalog of cardinality `one` holds one value: another choice takes the place of the tag, it is not added to it.
+    await fireEvent.input(screen.getByTestId('tags-company'), { target: { value: 'goo' } });
+    await fireEvent.click(await screen.findByRole('option', { name: /Google/ }));
+    expect(held).toEqual(['company:google']);
+    expect(screen.queryByRole('button', { name: 'Remove GIP' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Remove Google' })).toHaveLength(1);
   });
 
   it('keeps the list without a repeat once the person changes a field', async () => {

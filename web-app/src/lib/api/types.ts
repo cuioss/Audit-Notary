@@ -2106,11 +2106,20 @@ export interface ConfigurationSaved {
  * and the persons: the tags a row must all carry (`tagAll`), the tags of which it must carry at least one (`tagAny`)
  * and the tags it must carry none of (`tagNone`), the three combined with "and". An empty list narrows nothing.
  */
-export interface TagFilterState {
-  all: string[];
-  any: string[];
-  none: string[];
-}
+export type TagFilterState = Record<TagFilterField, string[]>;
+
+/** The three fields of a tag filter: the field names, as the filter state holds them. */
+export const TAG_FILTER_FIELDS = ['all', 'any', 'none'] as const;
+
+/** A field of a tag filter. */
+export type TagFilterField = (typeof TAG_FILTER_FIELDS)[number];
+
+/** The query parameter of each field of a tag filter, which is also the first step of the pointer of a refusal. */
+export const TAG_FILTER_PARAMETERS: Record<TagFilterField, string> = {
+  all: 'tagAll',
+  any: 'tagAny',
+  none: 'tagNone',
+};
 
 /** The tags of a row: the tag references of its `gdr-tag` fields, in the order the document holds them. */
 export interface TaggedRow {

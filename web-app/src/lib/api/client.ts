@@ -99,6 +99,7 @@ import type {
   Transitioned,
   JsonObject,
 } from './types';
+import { TAG_FILTER_FIELDS, TAG_FILTER_PARAMETERS } from './types';
 
 /**
  * @param segment one path segment from an address or a document
@@ -113,15 +114,10 @@ const seg = (segment: string): string => encodeURIComponent(segment);
  */
 function tagParameters(filter: TagFilterState | undefined): string[] {
   if (filter === undefined) return [];
-  const parameters: [string, string[]][] = [
-    ['tagAll', filter.all],
-    ['tagAny', filter.any],
-    ['tagNone', filter.none],
-  ];
-  return parameters.flatMap(([name, references]) =>
-    references
+  return TAG_FILTER_FIELDS.flatMap((field) =>
+    filter[field]
       .filter((reference) => reference !== '')
-      .map((reference) => `${name}=${encodeURIComponent(reference)}`),
+      .map((reference) => `${TAG_FILTER_PARAMETERS[field]}=${encodeURIComponent(reference)}`),
   );
 }
 

@@ -496,7 +496,8 @@ Not captured: Firefox and WebKit (not installed, as above); the comparison of tw
 release views of a generic document and of a threat model, which draw a tag through the same component and are covered
 by unit tests (`web-app/src/lib/views/isms/compare.test.ts`, `web-app/src/lib/views/documents/release.test.ts`); the
 field _Search by tag_ of the command palette; the refusal of a filter that names an unknown tag; a tag listed twice,
-which no screen shows any more; a state under forced colours.
+which the chips of a row, of a field and of a filter show once (a form that is read still shows the record as it is
+held); a state under forced colours.
 
 == Findings Handed On
 
