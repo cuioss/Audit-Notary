@@ -1,54 +1,76 @@
 # 05 Client: pm-workflow (pm-mcp-core)
 
-**Goal:** pm-workflow keeps its behaviour and its units unchanged, and runs on `workflow-core`.
+**Goal:** pm-workflow keeps its behaviour and its units unchanged, and runs on `workflow-core`. It is the only module
+of pm that changes (08, B2 and B3).
 
 ## 1. What changes
 
 ```
  before                                  after
- pm-workflow ──► pm-core                 pm-workflow ──► workflow-core ◄── pm-core (status record, SPI types)
- pm-provider-* ──► pm-core (SPI)         pm-workflow ──► pm-core           ◄── pm-provider-* (primitives)
-                                         pm keeps: plan step kinds, plan rules, plan status extension, plan domain
+ pm-workflow ──► pm-core                 pm-workflow ──► workflow-core
+ pm-provider-* ──► pm-core (SPI)         pm-workflow ──► pm-core            (unchanged)
+ pm-runtime    ──► pm-core               pm-provider-*, pm-runtime ──► pm-core   (unchanged; they never see the core)
 ```
 
 | Area | Change |
 |---|---|
-| `ast`, `dsl` | move to the core. pm registers its step kinds and reserved words through `StepKind` |
-| `verify` | the generic rules move. pm keeps, as its `RuleSet`: leaf tasks, gate producers, the abort terminals, operator vs model links (Rule 10) and the compiled invariants (INV-GEN, INV-INIT, INV-AXIS) |
-| `engine` | the interpreter, call stack and guards move. pm keeps: `LoopBackBudget`, `Remediation*`, `ModelWait`, `WaitSelection`, the plan composition types, and its use of `InputValidator` and `ProgressAwakeClock` |
-| guards | `in_worktree`, `has_open_findings` and `all_tasks_completed` are grammar keywords today (`01-grammar.adoc:213-216`). They become pm's registered `GuardAtom`s; `predicate:` stays the core's |
-| `hypermedia` | stays. On top of the core's `offer`, it keeps omitting acts whose guard does not hold and raising `GUARD_INDETERMINATE` (PM-WF-3) |
-| `WorkflowStatus` | splits into the core status and pm's `StatusExtension` (loop-backs, policy counters, waivers, CI waits, commit caps, …). `status.json` is unchanged on disk |
-| `diagram` | unit forms move. The plan-instance form stays in pm, on the core renderer |
-| pm-core `spi`, `id` | these move to the core: `Primitive`, `OutcomeClass`, `AwaitedEvent`, `WorkflowClock`, `PrimitiveRegistry`, `CommandSettlement`, `WorkflowExecutionContext`, `CommandId`, `CorrelationId`. pm-core's store (`WorkflowStatusCodec`, `PendingEntryRecord`) and the 5 primitives of pm-provider-git then depend on the core |
-| `module-structure.adoc` | two statements are rewritten (lines 667-668): "pm-workflow on pm-core only" and "providers contribute primitives through the SPI in pm-core" |
+| `ast`, `dsl` | the graph model, the lexer, the parser and the printer come from the core. pm keeps, as the **plan dialect**, its words and its clauses (both listed in 08 §4), and with them `UnitFrontmatterReader`'s key checks, `InstanceHeaderReader` and `UnitLimits` |
+| state kinds | the three plan state bodies (`JobStep`, `ModelJob`, `QuestionWait`) become step kinds under their four keywords `job`, `job llm` (with `consult` as its clause), `composite_job` and `question`; their events are in 08 §4 |
+| guards | `in_worktree`, `has_open_findings` and `all_tasks_completed` are grammar keywords today (`01-grammar.adoc:213-216`). They become pm's guard atoms with a keyword alias, so no unit changes; `predicate:` stays the core's |
+| `verify` | the generic checks come from the core (08 §3.4). pm keeps, as its rule set: Rules 4, 8, 10, 13 and 14, the step-completion part of Rule 9, the plan checks inside Rules 1, 2, 3, 6, 11 and 12, and the compiled invariants (`InvariantId`: INV-GEN, -INIT, -REFINE, -OUTLINE, -PLAN, -EXEC, -FIN, -ADJ, -REPLAN, -AXIS, -GIT, -REM) |
+| `engine` | the interpreter, the call stack and the guard evaluation come from the core. pm keeps: `LoopBackBudget`, `Remediation*`, `ModelWait`, `WaitSelection`, `WaitSlices`, the merge section, pause and phase derivation, the plan composition, the entity addressing, the pending condition, its ids and its clock |
+| primitives | each registered pm `Primitive` is wrapped as a core action by an adapter in pm-workflow. `Primitive`, `PrimitiveRegistry` and the other SPI types stay in pm-core, with their reflection |
+| `WorkflowStatus` | stays in pm-core, unchanged. An adapter in pm-workflow maps it to the core's `Instance` and back, and keeps the per-frame data the core does not hold (`commandId`, `correlationId`, `pushedAt`, `argSources`). `status.json` is unchanged on disk |
+| `diagram` | the Mermaid and terminal renderers and the layout graph come from the core. pm keeps the plan-instance forms, the grouping by phase, the AsciiDoc tables of the State Catalogue and the layout as JSON |
+| `hypermedia` | stays (`AnswerFact`, `Answers`). Link omission (PM-WF-3) is specified and not built. `guard_indeterminate` is built in `GuardEvaluator` and wired to nothing: no link guard is evaluated at run time. When pm builds them, it builds them on the core's `offer` |
+| `unit`, `input` | stay: the loaders become pm's unit source |
+| `plan-marshall-documentation/doc/specification/module-structure.adoc` | a third repository. To rewrite: line 164 (the pm-workflow row), 667 ("pm-workflow on pm-core only"), 789 (why pm-workflow is separate), 798 ("the hypermedia state engine … cannot be separated from the interpreter"), and the Artifact Flow section (Q14). Lines 292, 665, 668 and 669 stay true under B3 |
+| pm-mcp-core | `CLAUDE.md:152-178` (dependency rules), the enforcer messages of the root `pom.xml:259-303` with their fixtures under `src/guard-controls`, `BuildGuardsIT`; the specification `doc/specification/workflow-dsl/` and the developer guides split along the core's boundary |
 
 ## 2. What must not change
 
-- **Every default unit** in `plan-marshall-mcp` parses, verifies and runs the same. The state-catalogue and diagram
-  drift tests stay green with byte-identical output.
+- **Every unit parses, verifies, prints and runs the same.** The measure is what exists at HEAD: the 18 plan units
+  under `pm-workflow/src/test/resources/unit-fixtures/defaults/`, the 113 refused and 9 passing verifier fixtures, the
+  35 malformed and 7 valid DSL fixtures, and the golden files of `WorkflowDiagramGeneratorTest`, byte-identical. The
+  default units and the drift tests of `plan-marshall-mcp` are specified and not present yet; once they exist, they
+  join the measure.
 - **`status.json`** keeps its format. A running plan resumes across the upgrade.
+- **pm-core, pm-runtime and the providers** change no line.
 - **pm-workflow still depends on none of these:** Quarkus, CDI, MCP libraries, JGit, a provider module. The core adds
   no such dependency.
 
 ## 3. Steps
 
 ```
- 1 cut inside pm-mcp-core: move the generic code into packages with no pm-core import
-   (a refactor with all tests green, no new module)
- 2 extract those packages into workflow-core (git-document-repository, 04 §4); first release
- 3 pm-workflow, pm-core and the providers depend on the release; the moved code is deleted
- 4 module-structure.adoc and the developer guides are updated
+ 1 proof of cut inside pm-mcp-core: introduce the seams of 08 in place (dialect, step kinds, clauses, checks,
+   the interpreter behind the adapter), in packages that import nothing of pm; all tests green; no new module
+ 2 those packages become workflow-core in its own repository (04 §2), under the Apache-2.0 header, with a neutral
+   test dialect and the conformance kit. Before it: pm's Artifact Flow specification is rewritten (Q14)
+ 3 pm-workflow depends on the core; the moved code is deleted
+ 4 the remaining specifications and the developer guides are split along the core's boundary and updated
 ```
 
-**Step 1 is where the work is.** In the engine, 25 files import pm-core's store, 18 its SPI and 6 `workflow.plan`.
-Some also import `InternalFaultException` and `ProgressAwakeClock`. Step 1 proves the cut on its own.
+**Step 1 is where the work is, and it is the gate for the library and for Audit Notary (04 §4).** What it meets:
+
+| Today | Size of the seam |
+|---|---|
+| `StateBehavior` is referenced in 33 main files of 8 packages outside `ast`, and pattern-matched in 31 of them (`case` arms: `WorkflowValidator` 36, `WorkflowEngine` 27, `StateTransitions` 21, `InstancePruner` 16, `UnitGraph` 11) | the step-kind contract is cut through all of them |
+| `WorkflowValidator`: one class of 3,248 lines behind one `verify` entry point, with 48 `check…` methods | split into checks first |
+| `WorkflowEngine`: 2,423 lines; it alone imports 6 types of `workflow.plan`, `InternalFaultException`, `ProgressAwakeClock` and `InputValidator` | the interpreter is separated first |
+| the engine package imports 25 types of pm-core's store (12 of its 26 files) and 18 of its SPI (8 files; 15 top-level types) | they end behind the adapter |
+| `ast` imports `CommandId`, `CorrelationId`, `OutcomeClass`; `dsl` imports `LimitProperties`, `EffectiveConfigKey`, `QuestionRecord`, `InputValidator`, Jackson | the model gets its own outcome class; the rest becomes dialect |
+| four package cycles: `verify` ⇄ `engine`, `verify` ⇄ `plan`, `diagram` ⇄ `plan`, `engine` ⇄ `plan`; further edges out of the donor packages: `verify` → `finalize`, `verify` → `setup`, `dsl` → `input` | removed |
+| reflection in the donor: the generic parts of Rules 1 and 2 read record components and enum constants (`WorkflowValidator.java:1056`, `:987`), and so does `WorkflowParser.java:936` | replaced by declared parameters and outcomes (08, B7) |
+| throwing paths: `IllegalArgumentException`, `IllegalStateException`, `InternalFaultException`, `UnverifiedUnitException`, `UnsupportedOperationException` | expected refusals become values (08, B6) |
 
 ## 4. Risks
 
 | Risk | Handling |
 |---|---|
-| `StepKind` cannot carry pm's states: `StateBehavior` is closed and switched on in `advance` | prove it in step 1 with every pm unit before extracting |
-| pm's needs move a core that others depend on | the core changes only through its releases; pm pins the version |
-| the library's rules: results instead of exceptions, CuiLogger | the engine's throwing paths become refusals in step 1 |
-| the native image of `pm-mcpd` | the core ships its reachability metadata (04 §3); pm's native e2e covers it |
+| a step kind cannot carry pm's states without the core learning what a job is | proof obligation P1 (08 §11); it decides whether the extraction goes on (Q18) |
+| the split of the validator changes a verdict | P2: the fixtures are the measure |
+| the status adapter cannot keep `status.json` byte-identical | P3 |
+| running epics of pm (`pm-mcp-core-architecture`, `pm-mcp-core-closure`) write into `pm-workflow` and `core/store` | step 1 is scheduled by pm's orchestrator, in slices that declare their surface per class (its standing rule R19) |
+| pm's needs move a core that others depend on | the core changes only through its releases; the clients pin a version and run the conformance kit |
+| the native image of `pm-mcpd` | the core has no reflection; pm keeps registering its own records |
+| publishing the engine as open source reverses pm's artifact flow | decided (Q14); the Artifact Flow specification is rewritten before step 2 (§3) |

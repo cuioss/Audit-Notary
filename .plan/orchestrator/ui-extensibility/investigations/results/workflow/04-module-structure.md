@@ -1,89 +1,112 @@
-# 04 Module structure: `workflow-core`
+# 04 Home, build and release of `workflow-core`
 
-## 1. What the core is
+What the module contains and where its boundaries run is 08. This page says where it lives, what it depends on, under
+which licence it is published and in which order the repositories move.
 
-`workflow-core` is the generic half of pm-workflow, plus the pm-core types that half needs. It holds no plan code, no
-store, no Git and no documents.
+## 1. Dependencies
 
 ```
- pm-workflow today (88.6k lines)                      workflow-core
- ───────────────────────────────                      ──────────────────────────────────────────
- ast        2.2k ─── generic ────────────────────────► ast       the tree
- dsl        3.7k ─── generic; plan words via SPI ────► dsl       lexer, parser, printer, refusals
- verify    11.0k ─── Rules 1–3, 5–7, 9, 11–14 ───────► verify    generic rules; client rule sets
-                 ─── Rules 4, 8, 10, invariants ─► stay in pm
- engine     6.0k ─── interpreter, call stack, guards ► runtime   advance, offer, guards
-                 ─── budgets, remediation, model waits, plan composition ─► stay in pm
- diagram    3.2k ─── unit forms ─────────────────────► diagram   Mermaid, AsciiDoc, terminal, instance
- hypermedia 0.3k ─── stays in pm (answer rows)
- pm-core spi, id ─── Primitive, OutcomeClass, AwaitedEvent, WorkflowClock, PrimitiveRegistry, … ─► spi
- pm-core store   ─── WorkflowStatus: core part ──────► status    unit@version, state, call stack, args
-                 ─── plan part (loop-backs, waivers, CI waits, …) ─► stays in pm as an extension
+ workflow-core ──► JDK 25, jspecify, cui-java-tools (CuiLogger)       lombok provided
+                   no Jackson, no YAML, no JGit, no Quarkus, no CDI, no reflection
+ persisting the status is the client's:  pm → status.json (its codec);  git-forms → a YAML file (its reader)
 ```
 
-The sizes are pm's package sizes. The extraction's first step (05 §3) measures how much of each package moves.
+- **Java 25** is the baseline of pm-mcp-core and of the library.
+- **Jackson** is used today in three classes of the donor packages (`EngineStep`, `DiagramFormWriter`,
+  `InstanceHeaderReader`); they stay in pm (08 §9).
+- **cui-java-tools** is there for `CuiLogger`, which the library demands of every module that logs (GDR-GEN-4). The
+  need follows from that rule: no class of the five donor packages logs through it today. pm already receives it
+  through pm-core.
+- **Native images:** the core uses no reflection (08, B7). Each client registers its own records, and each client's
+  native test covers the core inside its binary.
 
-## 2. Packages and SPIs
+## 2. Home (Q2)
 
-| Package | Holds | SPI a client implements |
+```
+ today:  pm-mcp-core ──(pm-provider-git → git-core, 0.1.0-SNAPSHOT)──► git-document-repository
+```
+
+| Home | Repository edges afterwards | What it costs |
 |---|---|---|
-| `ast` | units, states, acts, guards, calls | — |
-| `dsl` | parser, printer, refusal values | `StepKind`: a client's state kinds, from parsing through `advance` (pm: `job llm`, `composite_job`, `consult`, `question`) |
-| `verify` | the generic rules | `RuleSet`: pm's plan rules; Audit Notary's C-profile |
-| `runtime` | `advance`, `offer`, events, call stack, three-valued guards with reasons | `Primitive`, `PrimitiveRegistry`, `GuardAtom` (with `GuardContext`), `UnitSource` (resolves a call target), `WorkflowClock` |
-| `status` | the core status record | `StatusExtension`: pm's plan fields; none for documents |
-| `diagram` | unit and instance renderings | — |
+| **H1 git-document-repository**, a new module | pm-mcp-core → library (as today); Audit Notary → library (as today) | no new edge. Against it: the library's written scope and five of its rules (below); the engine's release cadence becomes the library's |
+| H2 pm-mcp-core | library → pm-mcp-core → library | **ruled out**: a cycle between repositories; the library's ADR-0004 rejects "the foundation inside the client's repository" |
+| **H3 a repository of its own** | pm-mcp-core → core; library → core; Audit Notary → core | a third repository and release train. For it: its own cadence, its own name, no library rule to amend |
 
-The core changes beyond the move are listed in 03 §2 and 03 §9.
+**What H1 would have had to change in the library:**
 
-**`StepKind` is the hard SPI.** Today `StateBehavior` is a closed set, switched on exhaustively in `advance`
-(`WorkflowEngine.java:557-565, 625-645`).
-
-## 3. Dependencies
-
-```
- workflow-core ──► JDK, jspecify            (lombok provided)
-                   no Jackson, no YAML, no JGit, no Quarkus, no CDI
- persisting the status is the client's:  pm → status.json (Jackson);  git-forms → status.yaml (its YAML reader)
-```
-
-- **Reflection:** `PrimitiveRegistry` reads record components through reflection (`PrimitiveRegistry.java:12,130`).
-  The core ships the reachability metadata for its own records.
-- **Native tests:** each client's native test covers the core inside its binary (Audit Notary, `pm-mcpd`).
-
-## 4. Home (Q2)
-
-```
- today:  pm-mcp-core ──(pm-provider-git → git-core)──► git-document-repository
-```
-
-pm-mcp-core already depends on the library (`pm-providers/pm-provider-git/pom.xml`, `de.cuioss:git-core`).
-
-| Home | Repository edges afterwards | Verdict |
+| Library rule | Says | Under H1 |
 |---|---|---|
-| **H1 git-document-repository**, module `workflow-core` | pm-mcp-core → gdr (as today); Audit Notary → gdr (as today) | **recommended**: no new edge; Apache-2.0 |
-| H2 pm-mcp-core | gdr → pm-mcp-core → gdr | **ruled out**: a cycle between repositories |
-| H3 a repository of its own | pm-mcp-core → core; gdr → core | possible; a third release train for no gain |
+| GDR-GEN-1 | the build consists of the six `git-*` modules, released together under one version | a seventh module; the core cannot be released without releasing every module |
+| GDR-GEN-2 | every module is the JPMS module `de.cuioss.git.document.<suffix>` | a Git-free module under a `git.document` name, or an exception |
+| the enforcer rule `module-layering` | checks edges by the pattern `de.cuioss:git-*` (`pom.xml:110-118`) | an artifact `workflow-core` is outside the pattern, so edges onto it go unchecked until the rule changes |
+| GDR-GEN-5 | every module tests against the fixtures of `git-testing` | does not fit a Git-free module |
+| the library's `doc/concepts/module-structure.adoc:86, 157-158` | the modules "extend JGit" or are "aspects of the document store"; the foundation "carries no client's domain term" | the scope statement changes |
 
-**Under H1:**
-- **Name:** the module is `workflow-core`. It knows no Git, so it takes no `git-` prefix.
-- **Package:** `de.cuioss.workflow`, a proposal.
-- **Licence:** the code moved out of pm-mcp-core (`LicenseRef-Proprietary`) is relicensed by its owner to Apache-2.0.
-- **Library rules apply:** CuiLogger, results instead of exceptions, no raw `RuntimeException` (owner, 2026-12-07).
-  pm's engine throws on a refused event (`WorkflowEngine.java:618-621`); the core returns a refusal instead.
+**Decided: H3 (Q2).** The core is no part of a document store, and H1 bends five library rules to host it. pm and
+the library, the two clients that adapt it, move at different cadences: that is the case the library's ADR-0004 names
+for revisiting its one-repository decision ("when a module needs its own release cadence, or the contracts of a client
+and the store diverge"). H3's price is a third release train.
 
-## 5. Release chain
+**The module:**
+- **Artifact:** `de.cuioss:workflow-core`. The group `de.cuioss` is the only one pm's snapshot route admits
+  (`.mvn/rrf/groupId-sonatype-snapshots.txt`).
+- **Package:** `de.cuioss.workflow`.
+- **One artifact** (08 §7); the conformance kit is its test jar.
+- **The repository** is new, under `cuioss`; its name is not decided.
+- **Rules of the cuioss libraries apply:** results with a closed outcome list and a detail, no raw
+  `RuntimeException`, `CuiLogger` with a `LogRecord` holder, `@NullMarked` per package, Javadoc on every public type,
+  JUnit 5 with `cui-test-generator`, the module documents (`README.adoc`, design, usage, extending, log messages).
+
+## 3. Licence and artifact flow (Q14)
+
+- **The donor code is proprietary.** pm-mcp-core is `LicenseRef-Proprietary`, on every file header. Its
+  specification says every artifact goes to the `plan-marshall` GitHub Packages registry "and to no other place", and
+  of pm-mcp-clients and pm-mcp-core that "neither repository is ever released"
+  (`plan-marshall-documentation/doc/specification/module-structure.adoc:93, 97`, Artifact Flow).
+- **The core must be Apache-2.0 on Maven Central.** The library is Apache-2.0, and Audit Notary (FSL-1.1-ALv2)
+  releases to Maven Central, so everything it depends on must be there.
+- **Decided (Q14): the extraction publishes** the DSL, the generic verifier and the interpreter as open source. They
+  are the generic half of pm-workflow, which pm's specification calls "the largest body of logic" (the same page,
+  `:789`). The moved files get the Apache-2.0 header, and pm's artifact-flow specification changes (05 §1).
+
+## 4. Order
 
 ```
- 1 git-document-repository: workflow-core          first release of the library to Maven Central
- 2 pm-mcp-core: pm-workflow on workflow-core        consumes that release
- 3 git-document-repository: git-forms on the core   same repository
- 4 Audit Notary: server on git-forms                releases to Maven Central
+ 0  owner decisions: Q1, Q2, Q14, A1–A3 (08 §11)                         taken on 2026-12-22
+ 1  proof of cut inside pm-mcp-core (05 §3): the gate for everything below
+ 2  workflow-core: the repository, the module, its tests, the conformance kit; snapshots
+ 3a pm-workflow on the core          3b git-forms on the core (06 §5)        independent of each other
+ 4  first release of workflow-core to Maven Central
+ 5  first release of the library to Maven Central (all modules, GDR-GEN-1)
+ 6  Audit Notary: the server on git-forms (07 §6, AN-WF-3); its release needs 4 and 5
 ```
 
-- **The library has no release yet** (version `0.1.0-SNAPSHOT`, no tags). Step 1 is therefore its first.
-- **Steps 2 and 3 are independent.**
+The same order by repository. A column is a step; `══` is work on snapshots, `R` a release to Maven Central:
+
+```
+                   1               2               3                    4     5     6
+ pm-mcp-core       ══ proof ══╗                    ══ 3a: on the core
+                      of cut  ║ gate
+ workflow-core                ╠══► ══ repository,  ══ fixes from 3a, 3b R
+                              ║       kit, snapshots
+ library                      ╠══► record Q13      ══ 3b: git-forms ═════════ R
+                              ║    (06 §5, step 0)    (06 §5, steps 1–6)
+ Audit Notary                 ╚══► ══ AN-WF-1 documentation; AN-WF-2 mock, web app ════ AN-WF-3 server ══► release
+                                   (07 §6; they need the proof and no artifact)     (on snapshots)       (after 4, 5)
+```
+
+- **Step 1 gates the rest.** Until P1 to P4 (08 §11) are shown, the library and Audit Notary have nothing to build
+  on. If the proof fails, the decision "one core" returns to the owner (Q18).
+- **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 07 §6) wait for step 1 only: they use no
+  artifact of the core or of the library.
+- **Snapshots carry steps 2, 3 and 6.** pm-mcp-core consumes `git-core` as `0.1.0-SNAPSHOT` today, and Audit Notary
+  compiles against snapshots of `git-core` and `git-store` (01 §1), so no client waits for a release to build.
+  Audit Notary's own release to Maven Central does: it needs steps 4 and 5.
+- **Neither the library nor the core has a release yet** (the library: version `0.1.0-SNAPSHOT`, no tags). A release
+  to Maven Central cannot be withdrawn; both first releases are deliberate dispatches.
 - **Breaking changes:** before 1.0 the core may break its API, as the library may (owner, 2026-12-08). The clients pin
-  a version.
-- **Owner approval:** every new dependency edge needs the owner's approval (AGENTS.md): pm-workflow, pm-core and the pm
-  providers → `workflow-core`; Audit Notary → `git-forms` and `workflow-core`.
+  a version; the conformance kit (08 §10) tells a client before it upgrades.
+- **Running work in pm.** Two epics of pm-mcp-core keep writing into `pm-workflow` and `core/store`; step 1 competes
+  with them for the same files and is scheduled by pm's orchestrator.
+- **Owner approval:** every new dependency edge needs it, and none is given yet (README, Left open): pm-workflow →
+  `workflow-core`; git-forms → `workflow-core`; Audit Notary → `git-forms` and `workflow-core`.
