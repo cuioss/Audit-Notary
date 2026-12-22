@@ -62,7 +62,8 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 ## Queue annotations
 
 - **PLAN-08** tags on documents (WS-05) shipped on 2026-12-22 as #202, #207 and #210; analysed in landings/PLAN-08.md. Its plan-marshall lifecycle is still open (see Watches).
-- **PLAN-40** (documents and `land-pr.sh`, 5 deliverables) and **PLAN-41** (web app, mock and tests, 6 deliverables, the sweeps last) are the final plans, both after PLAN-08. The decisions on them are in Decisions, 2026-12-21 and 2026-12-22.
+- **PLAN-40** (documents and `land-pr.sh`, 5 deliverables) shipped on 2026-12-22 as #212, `53096a99`; analysed in landings/PLAN-40.md.
+- **PLAN-41** (web app, mock and tests, 6 deliverables, the sweeps last) is worked on in `.plan/local/worktrees/41-close-the-web-app`; by its progress file it lands in three or four parts: deliverables 2 and 3, then 5 and 1, then 4, then 6. A landing is analysed when all parts are merged.
 - **PLAN-40, PLAN-41 and PLAN-22 run with `/land-spec` on Fable** (lane `runbook`; Decisions, 2026-12-22). The emitted command is the one in each spec's Hand-Off Command, not `/plan-marshall-runbook-lane`. At a launch, stamp `plan_marshall_plan_id` with the sender id (`rb-<NN>-<slug>`), so that a message reaches the run's mailbox. PLAN-40 and PLAN-41 share one file (`screenshot-critique.adoc`) and may run side by side.
 - **PLAN-22** no change history in the documents (WS-11), 5 deliverables, stays the last plan: it depends on every other plan and sweeps the whole of `doc/`. The owner's choices are settled in the spec (four exceptions, the ADR status word alone, no CI check). (history.md:3068-3068) Residue handed to it by PLAN-23: `rest-api.adoc` "as before", "had left", "is now written down". (history.md:3069-3069)
 - **Implementation plans that are not staged.** Those of the configurable content (PLAN-03) and of the administration views (PLAN-17) go to the successor epic `configurable-content-implementation`; those of the SAMM tailoring (PLAN-16) are cut once the owner has reviewed the concept and answered the open points 173, 176, 177 and 178 and the questions 172 and 176/177. (history.md:3044-3044, history.md:3059-3062, history.md:3058-3058)
@@ -739,44 +740,38 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 - 2026-12-22 — **`handle-open`, item 33 (operator answer "1").** `.claude/skills/execute-plan/scripts/land-pr.sh` refuses a pull request that `coderabbit` has not reviewed at least once; a review of an earlier head counts, as in `AGENTS.md:106-112`. The label `skip-bot-review` is accepted, and an explicit flag overrides the refusal. Read at `origin/main` `f4280d80`: the script checks failing or pending checks, unresolved threads and the file count only, a check in the state "skipping" passes, and the rules of `main` require `build / conclusion` and no approving review. Refused: a warning only, a review of the latest head, and leaving the script as it is. Follow-up named: a deliverable of PLAN-40, which first establishes how a CodeRabbit review without findings shows at GitHub, so that a clean review is not refused (not checked here).
 - 2026-12-22 — **The decided follow-ups are appended; both final plans stay unsplit.** PLAN-40 carries 5 deliverables (4: items 5, 8 and 13(a); 5: item 33) and is documents plus one script; PLAN-41 carries 6 (5: item 5 in the app and the mock; 6: the sweeps, last). PLAN-41 reaches the size at which a split is considered and stays whole: the operator asked for one or two final plans, its deliverables share the message files, the forms and the end-to-end tests, and the sweeps have to run after all the others. The 100-file limit of its pull request holds, stacked by layer when it is exceeded.
 - 2026-12-22 — **The next plans run on Fable with `/land-spec` until further notice (operator word: "for the next plans until further notice we change to run at fable with .claude/skills/land-spec/SKILL.md as actual command").** PLAN-40, PLAN-41 and PLAN-22 are adapted and on the lane `runbook`, the lane whose worktree, sender id and landing file `/land-spec` takes from `runbook_lane resolve`; the queue has no lane of its own for it. What the skill changes for a spec: there is no outline phase, so the owner's choices are settled in the spec; the run merges without asking and never dismisses a Sonar finding; a plan above 100 files is cut into parts that merge one after the other, not stacked; it reads the spec from `main`, so the ledger is landed before a launch. Effort `high` is the orchestrator's choice. The owner's answers of the same day: "Tag" for persons too; an add label that names the thing, with the table's title as the fallback; the zone sentence once above the first field; four exceptions to the history rule, the ADR status word alone, no CI check. Nothing was emitted: all three depend on PLAN-08, whose parts 2 and 3 are not merged.
+- 2026-12-22 — **PLAN-08 and PLAN-40 landed and analysed; nothing emitted (operator word "analyze landed"; PLAN-08 from GitHub and its plan directory, PLAN-40 by inbox scan, message `rb-40-close-the-specification-001.md`).** PLAN-08: #202 `5f36d774`, #207 `34752f55`, #210 `98f40152`; one major (a tag as raw reference in the release diff), eight Sonar findings merged open, 25 CodeRabbit body findings that `review-gate` does not count. PLAN-40: #212 `53096a99`, merged with Sonar `unknown` on the operator's choice; two majors, both in documentation (one README sentence, the error handler of Quarkus). One read-only `execution-context-level-3` leaf per landing; every major re-read. `next`: PLAN-41 is already worked on, PLAN-22 is blocked on it.
 
 ## Open Defects
 
 - **A missing `categories` entry is refused, and the app and one page still say it is off** (PLAN-17): `rest-api.adoc:5971`, the lede and help text in both languages, the comments of `CategoryOverview.svelte`, its test, and the mock's applied value (`meeting-minutes` and `supplier-assessment` missing). (history.md:3752-3754)
   - [decided: handle-open 2026-12-22, operator "1" — a missing entry is refused; Decisions, item 5]
-  - [keep: open_item — carried by PLAN-40 deliverable 4 and PLAN-41 deliverable 5; closes when both ship]
+  - [keep: open_item — PLAN-40 corrected `rest-api.adoc` (landings/PLAN-40.md) and missed `web-mock/README.adoc:2506` ("`enabled` is whether the configuration lists it"), which PLAN-41's prepared patch does not touch either; carried by PLAN-41 deliverable 5; closes when PLAN-41 ships and the README line is gone]
 - **PLAN-06's served labels do not reach the generated forms and the row state words** (`SchemaField.svelte:126`, `forms/texts.ts:60-68`, `DocumentListColumn.svelte:194`). INV-01 F1/F2 (not staged) move the state helpers and the stage panels and change no served label: no conflict with PLAN-41 deliverable 1. (history.md:3756-3758)
   - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 1]
   - [keep: open_item — carried by PLAN-41 deliverable 1; closes when PLAN-41 ships]
-- **The place of the catalog declarations** (PLAN-21): `catalogs/<catalog>/` in the configuration area stays; two clarifications are owed. (history.md:3760-3762)
-  - [decided: handle-open 2026-12-22, operator "1"; Decisions, item 8]
-  - [keep: open_item — carried by PLAN-40 deliverable 4; closes when PLAN-40 ships]
-- **The warnings and the owner have no carrier in the register or the web spec** (PLAN-21), with the one-line fixes of its landing. (history.md:3764-3766)
-  - [decided: handle-open 2026-12-21 — folded into PLAN-40 deliverable 1]
-  - [keep: open_item — carried by PLAN-40 deliverable 1; closes when PLAN-40 ships]
 - **PLAN-07's screenshot critiques were not done**: the catalog picker (options with name, icon, colour, description, a held retired entry), the profile, the persons table and the person picker. The captures are one `/audit-notary-design` session of the operator after PLAN-08 lands, together with the Catalogs lens (see Watches). (history.md:3768-3770)
-  - [decided: handle-open 2026-12-21 — the captures are the operator's; the two stale sentences go to PLAN-40 deliverable 2]
-  - [keep: open_item — hand-over: the operator's capture session; the stale sentences close with PLAN-40 deliverable 2]
-- **The statements about the profile catalog lists are wrong** (PLAN-07): `testing.adoc:145-150` and `rest-api.adoc:312-316` against the scenario files that serve `company` and `skill`. (history.md:3771-3773)
-  - [decided: handle-open 2026-12-21 — folded into PLAN-40 deliverable 2]
-  - [keep: open_item — carried by PLAN-40 deliverable 2; closes when PLAN-40 ships]
+  - [decided: handle-open 2026-12-21 — the captures are the operator's; PLAN-40 corrected the two stale sentences and listed the five pickers and tag views as not seen]
+  - [keep: open_item — hand-over: the operator's capture session]
 - **What is left of the duplication of PLAN-07 and PLAN-08**: the name `TagFilter` for two shapes (`api/types.ts:2108`, `directory/directory.ts:36`), `personTagCatalogs` and `filterTagOptions` used by their tests only, two families of refusal texts, the persons' own predicate in the mock, "Kennzeichnung" for persons and "einen Tag" in `messages_de.properties:488`. PLAN-08's part 3 already made one `TagFilter.svelte`, one `TagChips.svelte` and one `tagDescriptor`. (landings/PLAN-08.md, L3-9; history.md:3774-3776)
   - [decided: handle-open 2026-12-21, operator "1" — unified by PLAN-41 deliverable 4]
   - [keep: open_item — carried by PLAN-41 deliverable 4; closes when PLAN-41 ships]
 - **The release diff and the ISMS version comparison print a tag as its raw reference** (PLAN-08, major): `DiffValue.svelte:161-182` knows a scalar, a table and a section, and `tag` is none of them (`forms/schema.ts:34`), so an approver reads `topic:key-management`. With it two minors of the same code: one failed read of the tag catalogs removes *Search by tag* until the app is loaded again (`CommandPalette.svelte:99-107`), and a tag listed twice in a row breaks the list (`TagChips.svelte:36`). (landings/PLAN-08.md, L3-1 to L3-3)
-  - [open: 2026-12-22 — offered to the operator for PLAN-41 deliverable 4, which that run has not started]
+  - [keep: open_item — offered to the operator for PLAN-41 deliverable 4, which that run has not started]
 - **Eight Sonar findings came to `main` with PLAN-08**: 7 with #202 (3 blocker `java:S1845` in the mock's `TagFilter.java`, 2 critical in `MockEngine.java:671,673`, 1 critical in `forms/schema.ts:296`, 1 major in `api/client.ts:369`) and 1 major with #207 (`IncidentsTest.java:584`). The spec asked for `0` or the operator's selection of each key; none is recorded. (landings/PLAN-08.md)
-  - [open: 2026-12-22 — the operator's choice: fix in PLAN-41, or accept]
+  - [keep: open_item — the operator's choice: fix in PLAN-41, or accept]
 - **`review-gate` does not count the findings of CodeRabbit's new review layout.** It answers 0 for #202, #207 and #210, and 25 findings in their review bodies have no reply; the sections are "Architecture Findings" and "Additional comments", which its parser does not know. Every `0` it gives is unproven until it is fixed; read the review bodies at each landing. The fix belongs to plan-marshall. (landings/PLAN-08.md)
-  - [open: 2026-12-22 — a lesson for plan-marshall on the operator's word]
+  - [keep: open_item — a lesson for plan-marshall on the operator's word]
+- **The measures against logging a query string miss Quarkus's error handler** (PLAN-40, major): for an unhandled exception it logs the request's address with the query (`QuarkusErrorHandler.java:174-178`, 3.40.1), and `data-protection.adoc:250-264` does not name it. No personal data is logged today, because the persons endpoint is not built. (landings/PLAN-40.md, L3-1)
+  - [keep: open_item — the sentence needs a place on the operator's word; the handler goes with the server, in the successor epic]
 
-Closed: 6 entries relocated earlier, each named in history.md:3744-3776.
+Closed: 6 entries relocated earlier, each named in history.md:3744-3776; closed with PLAN-40 on 2026-12-22 (landings/PLAN-40.md): the place of the catalog declarations, the carrier of the warnings and the owner, the profile catalog lists.
 
 ## Watches
 
 - **PLAN-07's points toward the library and the register**: (a) the persons filter stays in GET query parameters and no query string is logged; (b) "PLAN-18" for "PLAN-19" in the person tags rows; (c) owed to the library: a version precondition on `PUT /me`, a request that changes the tags of an existing entry, whether an unbound entry's tags carry over at the first-login binding, that a held retired tag is accepted on save, the pointers `/tags/n` and `/persons/r/tags/n` with `MAX_ITEMS`. (history.md:3780-3782)
   - [decided: handle-open 2026-12-22, operator "1" on (a); Decisions, item 13(a). (a) goes to PLAN-40 deliverable 4, (b) to PLAN-40 deliverable 2, (c) to the library]
-  - [keep: open_item — (a) and (b) close when PLAN-40 ships; (c) armed until the library's PLAN-19 lands (re-check each point)]
+  - [keep: open_item — (a) and (b) closed with PLAN-40, landings/PLAN-40.md; (c) armed until the library's PLAN-19 lands (re-check each point)]
 - **The library's tag, catalog-listing and person-search contract** (R1 to R5, all taken, none implemented; its PLAN-18, PLAN-19 and PLAN-20): the REST rows stay `PROVISIONAL` until the library lands them. The keyword name `x-catalog` is the library owner's; the places that change with another name are listed in the range. (history.md:3784-3800)
   - [decided: handle-open 2026-12-21 — handed over to the library]
   - [keep: open_item — hand-over: the library; listed as an open dependency at the close]
@@ -807,15 +802,9 @@ Closed: 6 entries relocated earlier, each named in history.md:3744-3776.
 - **The zone sentence repeats on every non-`date` field** (`DateTimeField.svelte:72`; from the critique of `quality-improvements`); once per form is the owner's design choice at PLAN-41's outline. The checks the critique did not see are listed in the range. (history.md:3890-3895)
   - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 2]
   - [keep: open_item — carried by PLAN-41 deliverable 2; closes when PLAN-41 ships]
-- **`land-pr.sh` does not check that `coderabbit` has reviewed.** The documentation minors M-1 to M-6 of the closed epic stay unplanned. (history.md:3896-3901)
-  - [decided: handle-open 2026-12-22, operator "1"; Decisions, item 33]
-  - [keep: open_item — carried by PLAN-40 deliverable 5; closes when PLAN-40 ships]
 - **Three comments in shell scripts state unsourced behavior** (`start-menu.sh:74-76`, `dev-server.sh:30-33`, `:104-107`). The refusal of a foreign PID stays as the design. (history.md:3902-3907)
   - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 3]
   - [keep: open_item — carried by PLAN-41 deliverable 3; closes when PLAN-41 ships]
-- **The forced-colours sentence contradicts itself** (`visual-design.adoc:935-940`). That no sweep runs under forced colours is accepted. (history.md:3908-3914)
-  - [decided: handle-open 2026-12-21 — folded into PLAN-40 deliverable 1]
-  - [keep: open_item — carried by PLAN-40 deliverable 1; closes when PLAN-40 ships]
 - **The Catalogs lens has no screenshot critique** (PLAN-05): the list columns, the read-only catalog reference, a retired entry chosen in a picker. (history.md:3917-3921)
   - [decided: handle-open 2026-12-21 — the same operator capture session as PLAN-07's critiques]
   - [keep: open_item — hand-over: the operator's capture session]
@@ -824,17 +813,16 @@ Closed: 6 entries relocated earlier, each named in history.md:3744-3776.
   - [keep: open_item — armed until the successor epic exists with its staged plans (the operator words the `init` and `decompose`)]
 - **PLAN-17's minors**: (a) attribution cells and one change-history phrase, PLAN-22's sweep; (b) `ConfigurationAdminTest` against the model variants, with the validation of `content-language` above; (c) the unsaid `categories`/`rail` boundary and the overtaken-save rule in five places, and (e) Implementation Order item 4 with four plans in one line, PLAN-40 deliverable 3; (d) a mock limit, accepted. (history.md:3927-3929)
   - [decided: handle-open 2026-12-21 — folded]
-  - [keep: open_item — carried by PLAN-40 deliverable 3 and PLAN-22; (b) waits for the successor epic]
-- **PLAN-24's minors**: whether the incident report still shows stored values in the preview as built (`category-incident-reports.adoc:20-45`), with the names of recipients that the list leaves out. (history.md:3930-3932)
-  - [decided: handle-open 2026-12-21 — folded into PLAN-40 deliverable 3]
-  - [keep: open_item — carried by PLAN-40 deliverable 3; closes when PLAN-40 ships]
+  - [keep: open_item — (c) and (e) closed with PLAN-40, landings/PLAN-40.md; (a) carried by PLAN-22; (b) waits for the successor epic]
 - **PLAN-08's plan-marshall lifecycle is open**: `tags-on-documents` stands in `6-finalize`; its worktree, the local branches and the plan's archive are owed, and closing it may still send a landing or lessons to this inbox, for an archived row. (landings/PLAN-08.md)
-  - [open: 2026-12-22 — waits for the operator's choice on closing it; retire when the worktree is gone]
+  - [keep: open_item — waits for the operator's choice on closing it; retire when the worktree is gone]
 - **PLAN-08 has no screenshot critique**: the tag field, a list with chips and an open filter are neither seen nor listed in `screenshot-critique.adoc`. They join the operator's capture session. (landings/PLAN-08.md, L1-2)
   - [keep: open_item — hand-over: the operator's capture session]
 - **Two pages lag behind PLAN-08**: AUN-WEB-12 asks the search for a filter of three lists and the palette takes one tag (`web-app.adoc:883` against the row *Search by tag*), and `choices-and-catalogs.adoc:456-467` announces the rewording to "version" as future. (landings/PLAN-08.md, L1-1, L2-1)
-  - [open: 2026-12-22 — a place on the operator's word]
+  - [keep: open_item — a place on the operator's word]
+- **`/land-spec` stops at a change without sources**: CI skips the Sonar build, the count is `unknown`, and the run asks the operator before the merge (PLAN-40). PLAN-22 is documentation only and will stop there too. (landings/PLAN-40.md)
+  - [keep: open_item — the operator's answer at PLAN-22's merge, or a rule in the skill]
 
-Closed: 8 entries relocated earlier, each named in history.md:3778-3933.
+Closed: 8 entries relocated earlier, each named in history.md:3778-3933; closed with PLAN-40 on 2026-12-22 (landings/PLAN-40.md): the check in `land-pr.sh` (the documentation minors M-1 to M-6 of the closed epic stay unplanned, history.md:3896-3901), the forced-colours sentence, PLAN-24's minors.
 
 <!-- condensed: history.md -->
