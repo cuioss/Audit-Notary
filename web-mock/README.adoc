@@ -1076,8 +1076,8 @@ declared order, `team`, `role`, `service`, `system`, `external`, `external-party
 `data-class`, `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`, each with its
 descriptor (name and description in English and German, icon, colour). Three are tag catalogs: `company` applies to
 persons and documents (one tag each, `cardinality` `one`), `skill` to persons only and `topic` to documents only (any
-number each, `many`). The entries of `topic` are routed only in the three profiles of the lens below; elsewhere the
-list names it and a read of its entries is `404 MOCK_NO_ROUTE`.
+number each, `many`). The entries of `topic` are routed in the three profiles of the lens below and, for the form preview
+of the editor, as a list in `category-admin`; elsewhere the list names it and a read of its entries is `404 MOCK_NO_ROUTE`.
 `external-party-type` is the organisation catalog of the kinds of an external party (`supplier`, `provider`, `other`),
 which the field `kind` of an entry of `external` references. The four module catalogs of the incident reports are
 read-only: their source is the category `incident-reports` and they are tailored in its configuration (`tailoredIn`), so
@@ -2475,8 +2475,9 @@ The rights of a profile are static: the session of `new-installation` does not c
 save that changes the rights of the session changes nothing a test can read. A configuration administrator would be permitted
 every request of a category administrator in the real server (AUN-CONF-5); `config-admin` reads the categories but writes none, and
 `category-admin` reads no configuration (`403 FORBIDDEN`).
-`category-admin` answers the two reads the form preview of the editor makes for a reference field (the catalog `service` and the
-directory of persons), so that *Service* and *Owner* show their lists.
+`category-admin` answers the reads the form preview of the editor makes for a reference field and a tag field (the catalogs
+`service`, `company` and `topic` and the directory of persons), so that *Service*, *Owner* and the two tag fields of the note
+show their lists.
 
 *The seven categories* (the order of the list; the id is the address segment; `enabled` is whether the configuration lists it):
 

@@ -191,6 +191,14 @@
       "status": 200,
       "body_file": "catalogs-service.json"
     },
+    "GET /api/v1/catalogs/company": {
+      "status": 200,
+      "body_file": "catalogs-company.json"
+    },
+    "GET /api/v1/catalogs/topic": {
+      "status": 200,
+      "body_file": "catalogs-topic.json"
+    },
     "GET /api/v1/directory/persons": {
       "handler": "directory-persons",
       "data_file": "directory-persons.json"
