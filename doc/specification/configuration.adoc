@@ -105,7 +105,7 @@ keeps them in the catalog's file beside the entries, and for a catalog of one fi
 
 One point is open for the library. It resolves the `schema` path of a catalog relative to the root of the directory's
 repository
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_catalogs[Directory and Catalogs, Catalogs]),
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#catalogs[Directory and Catalogs, Catalogs]),
 which does not fit when the configuration area, which holds the schema, and the catalogs lie in different
 repositories.
 
@@ -312,7 +312,7 @@ configuration area included, default `PT5M` (<<AUN-CONF-2>>)
 |`anchor`
 |no
 |Anchoring of releases and checkpoints
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/evidence-and-companion-stores.adoc#_the_anchor[Evidence and Companion Stores, The Anchor]):
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/evidence-and-companion-stores.adoc#the-anchor[Evidence and Companion Stores, The Anchor]):
 `provider` (`signed`, the default, `rfc3161`, or `none`, which switches anchoring off), `checkpoint-interval`
 (ISO 8601 duration, default `P1D`), `timestamp.url` (required with the provider `rfc3161`). The keys, the allowed
 signers and the trust of the timestamp authority are service-level settings

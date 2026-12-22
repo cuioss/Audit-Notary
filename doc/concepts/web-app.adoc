@@ -514,7 +514,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   `directoryConfirmationDue` in the session, an empty Due list (171); the kept edits across the identity provider's redirect are
   temporary (172).
 
-Decided, and so no point of the list above: the add act of a table carries a label per table that names the thing it adds, for example
+The add act of a table carries a label per table that names the thing it adds, for example
 *Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
 
 For the owner (completion, points 162 to 172): dropping the German-light

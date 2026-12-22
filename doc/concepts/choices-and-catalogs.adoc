@@ -371,7 +371,7 @@ A catalog and each of its entries are shown by a display descriptor, and so is e
   icon as at most 64 characters of `[a-z0-9-]`
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]),
   "a name the application maps to its own icon set"
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_display_attributes[library
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#display-attributes[library
   concept, Directory and Catalogs, Display Attributes]), so an icon of the set is written with `-` for its `.` (`state-lock` for `state.lock`). A name outside the set draws no
   icon, and the Catalogs lens marks it.
 * *`color`*, a name from the closed set below.

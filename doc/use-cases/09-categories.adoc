@@ -106,7 +106,7 @@ answers for the category and agrees its changes with its users. It is not a righ
 
 The editor's unactivated changes are drafts of the configuration area, kept on the volume and never pushed,
 like the drafts of every repository
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#two-levels-of-saving[Storage
 Engine, Two Levels of Saving]).
 
 [#display-block]
@@ -488,7 +488,7 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
   end date (<<UC-KND-4>>, Variations).
 . *Template engine and schema dialect.* The editor checks templates and schemas with the engine and dialect the
   library has not chosen yet
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
   Documents, Open Questions]).
 . *Switching in the application.* Whether a category administrator may switch categories and document types on and
   off in the application, instead of the operator in the configuration (<<UC-KND-5>>). Decided in

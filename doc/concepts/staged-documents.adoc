@@ -246,7 +246,7 @@ it has to accept parts excluded from that check
 |Conditions on fields
 |Missing: the same extension of the deadline rules that
 xref:../specification/category-incident-reports.adoc#AUN-IR-2[AUN-IR-2] already needs
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven Documents, Open Questions])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven Documents, Open Questions])
 |===
 
 Because stages are generic, need the workflow and change what a release checks, they belong in the library's

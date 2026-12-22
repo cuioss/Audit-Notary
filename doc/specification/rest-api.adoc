@@ -4741,7 +4741,7 @@ change that moves the paths of AUN-IR-2 into the parts, which the concept announ
 |===
 
 The grammar is the one AUN-IR-2 describes, PROVISIONAL because the library does not offer it yet (the open question of
-https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven
+https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
 Documents, Open Questions]); the mock reads the rules as data and holds them in the generator, not in code of a view:
 
 [source,yaml]
@@ -6744,13 +6744,13 @@ head moved meanwhile answers `409 OVERTAKEN` as well. The event is `configuratio
 * *The repository entries* are `repositories` of the same value; there is no request of their own.
 
 * *`categories` and `rail`* are sections of `value` like every other: the read answers them and the save writes them,
-  because the request reads, validates and writes `audit-notary.yaml` as a whole. The request is not where the web app
-  edits them: the configuration page shows neither section and sends both back as it read them
-  (xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]), and the switches of the content elements and the rail are set in the
-  administration views, through the requests of <<_content_requests>>. A value that changes `categories` or `rail` is
-  not refused for it: the caller holds `administer-configuration`, which permits every change
-  (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), and the check of `head` above refuses a save whose `head` a view
-  has replaced by a save of its own, so that neither writer replaces the other's change. The category list of
+  because the request reads, validates and writes `audit-notary.yaml` as a whole. The switches of the content elements
+  and the rail are set in the administration views, through the requests of <<_content_requests>>
+  (xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]). This request accepts a change of the two sections as well: the caller
+  holds `administer-configuration`, which permits every change (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), and
+  the value is validated as a whole. Neither writer replaces the other's change: the check of `head` above refuses a
+  save whose `head` a view has replaced by a save of its own, and the save of a view is refused the same way
+  (<<_the_head_of_main_for_a_view>>). The category list of
   <<_category_list>> tells the form what exists and what a document type needs.
 
 [#_configuration_codes]
@@ -6899,7 +6899,7 @@ their forms (xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]), both PROVISIONAL:
   Pointer into it, or `null` for a file that is neither YAML nor JSON (a `messages_*.properties`), `code` one of the
   codes of severity `warning`, and `detail` holds the members that the table of the codes names for it. A business
   function of SAMM whose security practices are all switched off is
-  `{"file": "modules/samm.yaml", "pointer": "/settings/tailoring/0/functions/2", "code": "FUNCTION_EMPTY", "detail":
+  `{"file": "modules/samm.yaml", "pointer": "/settings/tailoring/0/functions/3", "code": "FUNCTION_EMPTY", "detail":
   {"version": "v2.2.0", "function": "verification"}}`.
   The overview lists the warnings of every file of the configuration area. The view of a content element lists those
   of the element's own files: `modules/<id>.yaml` for a module, the files under `categories/<id>/` for a document
@@ -7039,9 +7039,9 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 The files of the mock must agree with each other and with the earlier steps:
 
 * *The categories* are the four of the modules and three document categories. The list of `categories` of the *applied* configuration
-  decides `enabled`: a category is enabled when it is listed and not marked `"off": true`. `samm`, `threat-models`,
-  `incident-reports`, `isms` and `test-note` are listed and none is marked off, `meeting-minutes` and `supplier-assessment` are
-  not listed. `documents` is the count of the lists of the earlier steps (SAMM scopes 4 and assessments 6,
+  decides `enabled`: a category is enabled when its entry is not marked `"off": true`. `samm`, `threat-models`,
+  `incident-reports`, `isms` and `test-note` have an entry that is not marked off; `meeting-minutes` and `supplier-assessment` are
+  `enabled: false`. `documents` is the count of the lists of the earlier steps (SAMM scopes 4 and assessments 6,
   threat models 6, incidents 9, ISMS documents 3, 1, 2 and 2 and risks 8, test notes 9, minutes 2).
 
 * *The repositories* of a document type are `repositories` of the configuration (`isms-incidents-<year>` stands for the years that
@@ -9356,7 +9356,7 @@ whether the rule that a mechanism is never a label covers a field label and the 
 *Überprüfung* are wanted (167); whether the configuration page should become tabs or a split page, beyond its folded sections (168); whether a web address in
 a cell should break after the slashes (169); and the implementation gap of the application's shell requests (171).
 
-Decided, and so no point of the list above: the add act of a table carries a label per table that names the thing it adds, for example
+The add act of a table carries a label per table that names the thing it adds, for example
 *Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
 
 [#_decided_tailoring]

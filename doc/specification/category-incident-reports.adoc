@@ -148,7 +148,7 @@ severity under `triage` and the root causes under `review`, while the path table
 
 Each row is one entry of `deadlines` in `workflow.yaml`. The rules go beyond the three deadline forms of
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]; extending them is an open question of
-https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven Documents, Open Questions]. `when` names a field that must be `true` or present, or
+https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven Documents, Open Questions]. `when` names a field that must be `true` or present, or
 compares two times; the due time is a date field plus a period, and a deadline whose date field is still empty is
 `OPEN`; the deadline is `MET` when one of its `met-by` fields holds `sent-at` ≤ due, `MISSED` after due otherwise,
 `OPEN` before; a `met-by` entry with `while-unresolved` counts only when `resolved-at` is absent or later than the due

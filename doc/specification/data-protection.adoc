@@ -47,7 +47,7 @@ consequence of each choice:
   the repository exists (<<AUN-DP-3>>). The configuration page and the erasure dialog say so.
 * *More repositories.* A content element or a document type placed in a repository of its own draws a confidentiality
   or retention boundary at the level of Git, since the Git server grants read access per repository, never per path
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_per_confidentiality_and_retention_class[Data
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]).
 
 The default classes and retention periods are defaults; an organisation sets its own with its data protection officer.
@@ -255,9 +255,15 @@ that no list of addresses has to be kept:
   application does not set it (https://quarkus.io/guides/http-reference#configuring-http-access-logs[Quarkus, HTTP Reference, Configuring HTTP Access Logs]).
 
 * A deployment that switches the access log on must set `quarkus.http.access-log.pattern` to a pattern that names the
-  path by `%R` (`%{REQUEST_PATH}`) and uses none of `%r`, `%U` and `%q`. The default pattern `common` is
+  path by `%R` (`%{REQUEST_PATH}`) and uses no attribute that writes the request line, the request URL, the query
+  string or a query parameter: none of `%r` (`%{REQUEST_LINE}`), `%U` (`%{REQUEST_URL}`), `%q` (`%{QUERY_STRING}`),
+  `%{BARE_QUERY_STRING}` and `%{q,<name>}`, in these forms and in the forms of the original request (`%<r`, `%<U`,
+  `%<q`, `%{<q,<name>}` and their long forms), and none of the named patterns `common`, `combined` and `long`, which
+  all write `%r`. The default pattern `common` is
   `%h %l %u %t "%r" %s %b`, `%r` is the first line of the request and `%q` the query string (same section of the
-  Quarkus reference). `%r` and `%U` write the URI of the request, and `%R` its path
+  Quarkus reference; the other forms are read from
+  https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/QueryStringAttribute.java[`QueryStringAttribute`] and
+  https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/QueryParameterAttribute.java[`QueryParameterAttribute`]). `%r` and `%U` write the URI of the request, and `%R` its path
   (https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/RequestLineAttribute.java[`RequestLineAttribute`],
   https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/RequestURLAttribute.java[`RequestURLAttribute`] and
   https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/RequestPathAttribute.java[`RequestPathAttribute`] of the Quarkus extension `vertx-http`); the URI is the

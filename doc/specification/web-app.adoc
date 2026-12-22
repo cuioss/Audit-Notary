@@ -934,8 +934,7 @@ catalogs and the person tags, and the tag filter of the document lists and of th
 
 * `/settings/configuration` must no longer hold the switches of the content elements or the rail; it keeps the
   installation's own settings and the history of the whole configuration, and links the overview where the switches
-  stood. Its save must send the sections `categories` and `rail` as it read them
-  (xref:rest-api.adoc#_configuration_save[REST API Register, Saving the Configuration]).
+  stood.
 
 The design, the wireframes and the reasons are in
 xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views].

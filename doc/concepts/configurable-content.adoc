@@ -1018,10 +1018,11 @@ This list proposes; the orchestrator stages.
   generic parser, `canonical-addresses.json` reduced to the fixed lenses and the generic rule, and `checkReturn` and
   `ReturnAddresses` on the same parser. The links stored in documents change later, with the topology epic (decision (ai)).
 
-. *The overview of content.* First the mock's answers and the `PROVISIONAL` requests of the overview, then the screen
-  `/settings/content` (<<_the_overview_of_content>>) with its switches and the rail's groups and order, and the move of
-  the switches and of `rail` out of the form of `/settings/configuration`, with the list below that form
-  (<<_the_boundary>>).
+. *The requests of the overview of content.* The mock's answers and the `PROVISIONAL` requests of the overview.
+
+. *The overview of content.* The screen `/settings/content` (<<_the_overview_of_content>>) with its switches and the
+  rail's groups and order, and the move of the switches and of `rail` out of the form of `/settings/configuration`,
+  with the list below that form (<<_the_boundary>>).
 
 . *The requests of an element's view.* The mock's answers and the `PROVISIONAL` requests of the view of one content
   element.
@@ -1033,9 +1034,11 @@ This list proposes; the orchestrator stages.
 
 . *SAMM's view.* SAMM's view in that frame, with its tailoring section (<<_samms_configuration_view>>).
 
-. *The document category's view.* First the mock's answers for a document category, then its view with the display
-  descriptor, the switches of the category and of its document types and the link to the editor of the definitions,
-  and the read-only switches for a user who holds only `administer-categories` (_Rights in the Views_ above).
+. *The requests of a document category's view.* The mock's answers for a document category.
+
+. *The document category's view.* The view with the display descriptor, the switches of the category and of its
+  document types and the link to the editor of the definitions, and the read-only switches for a user who holds only
+  `administer-categories` (_Rights in the Views_ above).
 
 [#_open_questions]
 == Open Questions

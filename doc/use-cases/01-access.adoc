@@ -281,7 +281,7 @@ Variations::
 * *Through an agent*: a tool call of such a user answers `FIRST_LOGIN_REQUIRED`.
 Outcome:: the user has a person entry under a pseudonym, which every commit of the user names in its trailers.
 Open points:: confirming and undoing a binding (the library's
-https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_open_questions[Directory
+https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#open-questions[Directory
 and Catalogs, Open Questions]).
 Decided provisionally for the web app: the candidates come back as `409 BINDING_CANDIDATES` and a pseudonym that is no
 candidate as `409 NOT_BINDABLE` (xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]).

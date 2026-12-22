@@ -60,18 +60,18 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   documents, and `persons` with the person entries, `erasures.yaml` and the inbox; the catalogs stay in `content`; an
   installation adds repositories through the registry; and it may keep the person entries in the repository of its
   documents, which is then not rotated (GDR-GEN-7;
-  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_of_an_installation[Data
+  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-of-an-installation[Data
   Protection, Repositories of an Installation]).
 * A rotation replaces the history of `persons` with one signed root commit holding its current files, leaves
   `content` untouched, and is a manual task of the operator until a later plan of the libraries builds it (GDR-GEN-8).
 * A link is `<alias>:<kind>/<id>` or `<catalog>:<id>`
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8];
-  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_links[Schema-Driven
+  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#links[Schema-Driven
   Documents, Links]), and a kind names one repository of the registry
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]).
 * Read rights are per repository: the Git servers the library compared grant no read restriction per path, the
   application enforces rights per repository, and the Git server sees only the technical user
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_per_confidentiality_and_retention_class[Data
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]).
 * The allowed signers come from configuration, never from a repository, and hold no path
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
@@ -126,7 +126,7 @@ placement:
   overrides its element's, for example the ISMS risks in a stricter repository.
 * *`persons` names a repository only.* The library keeps its own layout there, `persons/<pseudonym>.yaml` and
   `erasures.yaml`, and takes no path for it
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_the_person_directory[Data
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#the-person-directory[Data
   Protection, The Person Directory]). The entry replaces `directory.persons.repository`.
 * *Overlapping paths are refused.* The validation refuses two entries of one repository whose paths are equal or one
   inside the other, and an entry whose path holds the files of `persons`.
@@ -201,7 +201,7 @@ pseudonym.
 |Tags set on a person
 |`persons`
 |Together with a team, a tag such as the company a person works for narrows who someone is
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_what_has_to_be_done_right[Data
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#what-has-to-be-done-right[Data
 Protection, What Has to Be Done Right]); it is part of the person entry.
 
 |The inbox

@@ -1002,7 +1002,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 . The field label *Password* names the mechanism where the person types it (166); the German *Recht* and *Prüfung* are used as the
   catalogue has them (167).
 
-Decided, and so no point of the list above: the add act of a table carries a label per table that names the thing it adds, for example
+The add act of a table carries a label per table that names the thing it adds, for example
 *Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
 
 For the owner: the questions of the points named above, and whether the accessibility sweep may drop the German-light pass (165).

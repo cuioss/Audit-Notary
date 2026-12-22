@@ -155,7 +155,7 @@ The person directory is a library interface (https://github.com/cuioss/git-docum
 Catalogs]); the application supplies the flow and the form. The first login below applies to the default directory
 (`git`); with a directory for the organisation's own source the person already exists there, and there is no form.
 
-The library flow (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_first_login[Directory and Catalogs, First Login])
+The library flow (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#first-login[Directory and Catalogs, First Login])
 applies unchanged; the application adds three things:
 
 * *A gate.* Until the entry is saved, no other view opens and every other request is refused

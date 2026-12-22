@@ -74,7 +74,7 @@ the web app and the application applies without a restart
 Secrets (the Git credential of the technical user, the TLS key, the OIDC client credential) are mounted files or Vault
 references; the commit-signing key
 and the anchor key are best kept in a KMS
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/identity-and-signing.adoc#_what_has_to_be_done_right[Identity and Signing]). The full list is
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/identity-and-signing.adoc#what-has-to-be-done-right[Identity and Signing]). The full list is
 in xref:../specification/deployment.adoc#_secrets[Deployment,
 Secrets].
 
@@ -95,7 +95,7 @@ The integration tests use the same topology with additional variants.
 
 . The Git server's backup covers every saved state. Drafts are never pushed; they stay on the volume: back the volume
   up as well, otherwise losing it loses them
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage Engine, Two Levels of Saving]).
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#two-levels-of-saving[Storage Engine, Two Levels of Saving]).
 . When the application lists a repository whose retention period has ended, delete the remote repository on the Git
   server, and let backups expire with the same period: deleting the repository in the application reaches neither.
 . After an erasure, rotate `persons` when it is a repository of its own, and delete the old repository with its clones

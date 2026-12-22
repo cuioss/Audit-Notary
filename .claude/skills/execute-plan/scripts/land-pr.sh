@@ -6,11 +6,15 @@
 # usage: land-pr.sh [--dry-run] [--without-bot-review] <pr> [repo]
 #   --dry-run             run every guard, print the result and merge nothing
 #   --without-bot-review  land without a CodeRabbit review; the output names the override
+# The options may stand before or after <pr> and [repo]; an unknown option or a third argument is refused.
 #
 # The CodeRabbit guard accepts, in this order: the flag --without-bot-review, the label skip-bot-review, a review by
 # coderabbitai[bot] on any head of the pull request, and a comment by coderabbitai[bot] with its verdict of a review
 # without findings ("No actionable comments were generated in the recent review"), which is how such a review shows at
-# GitHub: it leaves no review object. A read that fails refuses: it never counts as reviewed.
+# GitHub: it leaves no review object (read on the merged pull requests #159, #125 and #93 of cuioss/Audit-Notary; a
+# skipped or rate-limited pull request such as #208 has neither a review nor that sentence). A reply of CodeRabbit in a
+# review thread is a review object with an empty body and does not count. A read that fails refuses: it never counts as
+# reviewed, and the same holds for the read of the checks and of the number of files.
 set -uo pipefail
 
 USAGE="usage: land-pr.sh [--dry-run] [--without-bot-review] <pr> [repo]"
@@ -20,17 +24,27 @@ CLEAN_VERDICT="No actionable comments were generated in the recent review"
 
 dry_run=0
 without_bot_review=0
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --dry-run) dry_run=1; shift ;;
-    --without-bot-review) without_bot_review=1; shift ;;
-    --) shift; break ;;
-    -*) echo "unknown option: $1"; echo "$USAGE"; exit 2 ;;
-    *) break ;;
+PR=""
+REPO=""
+positionals=0
+for argument in "$@"; do
+  case "$argument" in
+    --dry-run) dry_run=1 ;;
+    --without-bot-review) without_bot_review=1 ;;
+    -*) echo "unknown option: $argument"; echo "$USAGE"; exit 2 ;;
+    *)
+      positionals=$((positionals + 1))
+      case "$positionals" in
+        1) PR="$argument" ;;
+        2) REPO="$argument" ;;
+        *) echo "unexpected argument: $argument"; echo "$USAGE"; exit 2 ;;
+      esac ;;
   esac
 done
-PR="${1:?$USAGE}"
-REPO="${2:-cuioss/Audit-Notary}"
+case "$PR" in
+  ''|*[!0-9]*) echo "the pull request must be a number: '$PR'"; echo "$USAGE"; exit 2 ;;
+esac
+REPO="${REPO:-cuioss/Audit-Notary}"
 OWNER="${REPO%%/*}"; NAME="${REPO##*/}"
 
 # Counts the non-empty lines of its input.
@@ -49,7 +63,7 @@ bot_review_guard() {
     echo "bot review: not required, the pull request carries the label $BOT_LABEL"; return 0
   fi
   if ! reviews=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate \
-      --jq ".[] | select(.user.login == \"$BOT_LOGIN\") | .commit_id" 2>/dev/null); then
+      --jq ".[] | select(.user.login == \"$BOT_LOGIN\") | select((.body // \"\") != \"\") | .commit_id" 2>/dev/null); then
     echo "REFUSED: the reviews could not be read, so a CodeRabbit review is not established"; return 1
   fi
   if [ "$(echo "$reviews" | count_lines)" -gt 0 ]; then
@@ -69,9 +83,17 @@ bot_review_guard() {
   return 1
 }
 
-failing=$(gh pr checks "$PR" --repo "$REPO" 2>&1 | grep -E "fail|pending" | grep -v "^hint" || true)
+# gh pr checks exits 0 only when every check passed or was skipped, so every other exit refuses: a failing or pending
+# check, and a read that failed.
+checks=$(gh pr checks "$PR" --repo "$REPO" 2>&1)
+checks_exit=$?
+failing=$(echo "$checks" | grep -E "fail|pending" | grep -v "^hint" || true)
 if [ -n "$failing" ]; then
   echo "REFUSED: checks are not green:"; echo "$failing"; exit 1
+fi
+if [ "$checks_exit" -ne 0 ]; then
+  echo "REFUSED: the checks are not green or could not be read (gh pr checks exited with $checks_exit):"
+  echo "$checks" | grep -v "^hint" | head -20; exit 1
 fi
 
 unresolved=$(gh api graphql -f query="{repository(owner:\"$OWNER\",name:\"$NAME\"){pullRequest(number:$PR){reviewThreads(first:100){nodes{isResolved}}}}}" \
