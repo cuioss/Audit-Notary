@@ -78,18 +78,35 @@ and the store diverge"). H3's price is a third release train.
  3a pm-workflow on the core          3b git-forms on the core (06 §5)        independent of each other
  4  first release of workflow-core to Maven Central
  5  first release of the library to Maven Central (all modules, GDR-GEN-1)
- 6  Audit Notary: the server on git-forms (07 §6)
+ 6  Audit Notary: the server on git-forms (07 §6, AN-WF-3); its release needs 4 and 5
+```
+
+The same order by repository. A column is a step; `══` is work on snapshots, `R` a release to Maven Central:
+
+```
+                   1               2               3                    4     5     6
+ pm-mcp-core       ══ proof ══╗                    ══ 3a: on the core
+                      of cut  ║ gate
+ workflow-core                ╠══► ══ repository,  ══ fixes from 3a, 3b R
+                              ║       kit, snapshots
+ library                      ╠══► record Q13      ══ 3b: git-forms ═════════ R
+                              ║    (06 §5, step 0)    (06 §5, steps 1–6)
+ Audit Notary                 ╚══► ══ AN-WF-1 documentation; AN-WF-2 mock, web app ════ AN-WF-3 server ══► release
+                                   (07 §6; they need the proof and no artifact)     (on snapshots)       (after 4, 5)
 ```
 
 - **Step 1 gates the rest.** Until P1 to P4 (08 §11) are shown, the library and Audit Notary have nothing to build
   on. If the proof fails, the decision "one core" returns to the owner (Q18).
-- **Snapshots carry steps 2 to 3.** pm-mcp-core consumes `git-core` as `0.1.0-SNAPSHOT` today, so neither client waits
-  for a release. Audit Notary's release to Maven Central does: it needs steps 4 and 5.
+- **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 07 §6) wait for step 1 only: they use no
+  artifact of the core or of the library.
+- **Snapshots carry steps 2, 3 and 6.** pm-mcp-core consumes `git-core` as `0.1.0-SNAPSHOT` today, and Audit Notary
+  compiles against snapshots of `git-core` and `git-store` (01 §1), so no client waits for a release to build.
+  Audit Notary's own release to Maven Central does: it needs steps 4 and 5.
 - **Neither the library nor the core has a release yet** (the library: version `0.1.0-SNAPSHOT`, no tags). A release
   to Maven Central cannot be withdrawn; both first releases are deliberate dispatches.
 - **Breaking changes:** before 1.0 the core may break its API, as the library may (owner, 2026-12-08). The clients pin
   a version; the conformance kit (08 §10) tells a client before it upgrades.
 - **Running work in pm.** Two epics of pm-mcp-core keep writing into `pm-workflow` and `core/store`; step 1 competes
   with them for the same files and is scheduled by pm's orchestrator.
-- **Owner approval:** every new dependency edge needs it: pm-workflow → `workflow-core`; git-forms →
-  `workflow-core`; Audit Notary → `git-forms` and `workflow-core`.
+- **Owner approval:** every new dependency edge needs it, and none is given yet (README, Left open): pm-workflow →
+  `workflow-core`; git-forms → `workflow-core`; Audit Notary → `git-forms` and `workflow-core`.

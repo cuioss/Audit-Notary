@@ -59,7 +59,8 @@ approvals must hold for every writer and be verifiable from the repository alone
 rule (`handover-audit-notary.md`, WS-06). The unit carries the library's words: it finalizes, it never releases.
 
 ```
- document.review   (git-forms; one argument: approvals = 0 | 1 | 2)
+ document.review   (git-forms; callable; one argument: approvals = 0 | 1 | 2)
+                   one entry, review, which starts at asked; two exits, finalized and withdrawn
 
  state asked
    act        params   right     guard                                                        then             writes / attributes
@@ -87,7 +88,9 @@ rule (`handover-audit-notary.md`, WS-06). The unit carries the library's words: 
 - **Every type can go back to draft.** `withdraw` is part of the review unit, so W4 ("back to editing") exists for
   every document type and no longer has to be declared. Approvals of an unchanged revision survive a withdraw and a
   new submit, because they belong to the revision.
-- **Finalize is no verdict.** With `four-eyes`, a non-editor who wants to release approves first and finalizes then.
+- **Finalize is no verdict, and it asks no independence.** With `four-eyes`, a non-editor who wants to release
+  approves first and finalizes then. An editor who holds `approve` may finalize once the approvals of others are
+  there. A releaser who must be neither editor nor reviewer is deferred (Q16).
 - **A `changes` verdict** keeps the document in review (Q8). `review.enough` fails while the current revision carries a
   `changes`. Only a content save lifts it: it creates a new revision, and with it a new count.
 - **A reviewer who saves becomes an editor** of the version and can no longer approve it. A document needs as many
@@ -182,13 +185,15 @@ files, not history. Everything that may call out, or that needs history, therefo
   resume is an operation of git-forms outside the unit (git-forms `design.adoc`, "Resuming an Incomplete Finalize"):
   the status is in the state the act's route leads to, the version is not complete, so git-forms runs the access check
   and the identity verification again and finalizes the saved state, with no `advance`. The offer shows the act for as
-  long as its finalize is incomplete.
+  long as its finalize is incomplete. Whether a MANY type may be saved, and so reopened, in that interval is not
+  designed (README, Left open).
 - **When a version is complete** stays the library's rule per key: for a per-document key a version points at a commit
   with the branch tip in its history; for a numbered key the trailer `Source-Commit` decides. The rule has to ignore
   commits that touch instance files only (§7).
 - **A numbered collection shares one branch.** A save of another entry between an act's save and its finalize moves
   the tip, and the pin refuses (`CONFLICT`). That case ends in the resume as well.
-- **A collection of the kind `MAIN` has no versions**, so its document types get no unit with a finalize.
+- **A collection of the kind `MAIN` has no versions**, so a document type in one cannot have a unit of the profile:
+  it has no unit and no workflow.
 - **An act that changes no content** (a verdict, a withdraw) writes instance files only, and none of the actor's
   unsaved content draft. Today a save without a draft change calls no step (`SaveStep.java:43-44`): 06 §3.
 - **The only event is the act.** No document state waits for time: deadlines stay computed.
@@ -208,9 +213,15 @@ tell:
 
 | Refusal | When |
 |---|---|
-| `STALE_STATE` | the document state at the tip is not the one the request names (WF-X7) |
+| the access check's DENIED | the actor lacks the act's right; checked before the write (library PLAN-15) |
+| the access check's UNAVAILABLE | the access check cannot tell; the act was offered as `unknown` |
+| `STALE_STATE` | the document state at the tip is not the one the request names (WF-X7). git-forms checks it and hands the core the resting state, so the core's own `STALE_STATE` (08 §3.3) cannot occur for a unit of the profile |
 | `CHANGED_SINCE_REVIEW` | the revision at the tip is not the one the request names (library PLAN-16, re-based on the digest) |
 | `DOCUMENT_FROZEN` | a content write to a ONCE document after its finalize (library PLAN-16 deliverable 1; §7) |
+| `REJECTED` | the last attempt of the save was rejected by the remote (`save.max-attempts`) |
+
+The core's remaining refusals (08 §3.3) reach the caller as they are: `UNKNOWN_ACT`, `PARAMETERS` and `NO_MIGRATION`
+(§9). `GUARD_NOT_HELD` arrives as the atom's refusal of the table above.
 
 "Cannot tell" has one source for documents: the access check answering UNAVAILABLE. The act is offered as `unknown`
 and is refused if picked.
@@ -248,7 +259,8 @@ and is refused if picked.
   check that library PLAN-16 runs in CI beside `VerifySignatures` compares it with the `Actor` trailers of the
   version's commits.
 - **Review record** (`gdr/reviews/<ulid>.yaml`, §7): `{ by, at, verdict: approve | changes, note, revision }`. A verdict
-  answering a review task closes that task in the same commit (WF-T8).
+  answering a review task closes that task in the same commit (WF-T8). The records of a MANY type stay in the
+  directory across its versions; how those of an earlier version are told apart is not designed (README, Left open).
 - **Counted:** the `approve` records of the current revision, one per person.
 - **Who may review:** a holder of `approve` who is no editor. An editor is refused the verdict (`SAME_PERSON`), so every
   recorded verdict is independent, an asked-for one included (WF-R2). A review task assigned to someone only narrows
@@ -290,11 +302,14 @@ done:    { by: p-19c2, at: …, outcome: confirmed, note: … }
 | action | a person with `edit`: for a row of `response` or `review`, a stage, a follow-up | marked done | — | `edit` |
 | finalize-request (Audit Notary: release request) | an agent (`request_release`); the assignee is the agent's user (AUN-MCP-6) | by the finalize, or cancelled | — | — |
 
+- **Creating a task needs `edit`**; doing one needs the right in the table. An agent creates a task in its user's
+  name, as it saves in its user's name (§5): `created.by` is the user, who can therefore cancel it.
 - **Task writes are not acts of the unit.** Creating, doing and cancelling a task are writes of git-forms, each one
   commit that touches instance files only. The three states are fixed in code. Two task types are closed by an act
   instead: a review task by its verdict, a finalize request by the finalize.
 - **A review task waits for the review.** It can be created in any state. It can be answered only while the document
-  is in review, because the verdict acts exist only there.
+  is in review, because the verdict acts exist only there. What happens to one that is still open when the document
+  is finalized is not designed (README, Left open).
 - **The record belongs to the library (Q4).** git-forms owns it, so that `doc.stages-complete` can read verifications.
   Audit Notary gives each type its meaning, its catalogue texts and its UI.
 - **A role alone names no one.** A membership is a team and a role, so an assignee is a person or that pair. The
@@ -355,6 +370,18 @@ editors: [p-7f3a]
 
   Such writes are not finalized as a further version (Q7).
 
+```
+ ONCE type, after the finalize               C = a content commit, i = an instance-only commit (a task write)
+
+   main    ────────────────●  v1                         a reader of main sees v1 and nothing after it
+                           ▲ merge
+   branch  ── C ── C ── C ─┴── i ── i ── i               content writes: refused (DOCUMENT_FROZEN)
+                                                         the completeness rule skips every i: v1 stays complete
+
+ MANY type: the same branch, and the first content save after v1 reopens it;
+            the next finalize merges C and i alike into v2
+```
+
 ## 8. Stages and deadlines (Q3)
 
 - **They stay library concepts beside the state machine.** Stages run side by side and apply by condition, and the
@@ -362,8 +389,8 @@ editors: [p-7f3a]
   the unit. They keep the `right` and the `verify-identity` that the stage operations `complete` and `reopen` declare
   (GDR-FORMS-7, library PLAN-15).
 - **Today they are the keys `stages` and `deadlines` of the workflow file** (`Workflow.java:99`; `staged-documents.adoc:85`;
-  AUN-IR-2). The unit replaces that file's `states` and `transitions`. The two keys move, unchanged, to one new YAML
-  file that `kinds.yaml` references. The state names a stage gate or a deadline uses are checked against the unit, as
+  AUN-IR-2). The unit replaces that file's `states` and `transitions`. The two keys move to one new YAML file
+  that `kinds.yaml` references, unchanged but for the stage's `verify` below. The state names a stage gate or a deadline uses are checked against the unit, as
   they are checked inside one file today. GDR-FORMS-5 and GDR-FORMS-6 change with it.
 - **The completion marker moves to the instance directory.** Today completing a stage writes the key `completion` into
   the stage's part (`Stages.java:55`), which is a content file. Left there, completing or reopening a stage would
@@ -374,6 +401,15 @@ editors: [p-7f3a]
   the person who completed the stage. `rejected` leaves the stage completed and unverified; the way on is to reopen
   the stage and complete it again, which creates a new task. Reopening a stage cancels its open verification task.
   Which stage is verified, and by whom, is Q17.
+
+  ```
+   a stage that declares verify
+
+     open ──complete──► completed, not verified ──task done: confirmed──► completed and verified
+       ▲                 │  ▲                     (by another person)      = counts for doc.stages-complete
+       │                 │  └── task done: rejected (the stage stays as it is; reopen is the way on)
+       └─────reopen──────┘      (cancels the open verification task; the next complete creates a new one)
+  ```
 - **Deadlines** stay computed. The statuses OPEN, MET and MISSED are library PLAN-16 deliverable 5. "Since the state
   was entered" reads the history of the status file, as it reads the history of the document file today; that read
   happens outside the step.

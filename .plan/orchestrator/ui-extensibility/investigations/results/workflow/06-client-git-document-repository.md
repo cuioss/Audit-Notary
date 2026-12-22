@@ -2,7 +2,8 @@
 
 **Goal:**
 - `git-forms` runs every document workflow on the core and ships the unit `document.review` with its guard atoms (Q11).
-- The instance files (status, review records, tasks) sit in a reserved directory of the document (03 §7).
+- The instance files (status, stage completions, review records, tasks) sit in a reserved directory of the document
+  (03 §7).
 - `git-core` and `git-store` do not depend on the core (08, B2). The library does not host the core (Q2).
 
 Everything git-forms ships carries the library's words (02, Vocabulary): the exit `finalized`, the act attribute
@@ -23,23 +24,42 @@ Everything git-forms ships carries the library's words (02, Vocabulary): the exi
 
 ## 2. What changes in `git-forms`
 
+A row with `—` under *Today* is new. The four tables follow the reading order of 03: §2 and §3, §4, §5 to §8.
+
+**The definition: what a workflow is written in.**
+
 | Today | Afterwards |
 |---|---|
 | `Workflow.java` (698): a YAML parser for the keys `states`, `transitions`, `stages`, `deadlines`; a built-in default workflow | the core reads the unit, which replaces `states` and `transitions`. `stages` and `deadlines` move to a file of their own (03 §8) |
 | the built-in default workflow: `draft`, `review`, `approved`, `superseded` with six transitions | a shipped unit with the same states and transitions. It does not call `document.review` and is not a unit of Audit Notary's document profile |
-| `DocumentTransitions` (870) and the machinery behind it: `TransitionRunner`, `TransitionContext`, `TransitionCall`, `TransitionSave`, `TransitionOutcomes`, `TransitionStep` (692), `StateMerge` | one act = one `advance` inside the per-attempt step (03 §4). What `TransitionStep` does besides the state change stays: validation, links, person fields, stage checks, generated output, the running number |
 | `Mechanism` (`intermediate-save`, `save`, `finalize`) | pure actions (`doc.save`, `doc.submit`, `doc.finalize`, `doc.withdraw`, `review.approve`, `review.changes`); finalize is the act attribute `finalize`, applied by the writer after the save |
 | `verify-identity` per transition (a `finalize` transition requires it by default) and per stage operation `complete` and `reopen` | for a transition, the act attribute `step-up`; for a stage operation unchanged, in the stages file. `IdentityVerifier` runs before the write, as today |
 | no rights: the library "never interprets a right" (library PLAN-15, following ADR-0009) | the act attribute `right`, a token the library hands to the application's access check before the write and never interprets (PLAN-15 proposes `AccessCheck` with GRANTED, DENIED, UNAVAILABLE). PLAN-15 also stages a `right` on the stage operations, which stays, and a state-level `right` for saves, which the act `save` replaces |
+| — | the unit `document.review` and the atoms `doc.*`, `review.*` (03 §3, §4) |
+
+**The act: how a transition runs.**
+
+| Today | Afterwards |
+|---|---|
+| `DocumentTransitions` (870) and the machinery behind it: `TransitionRunner`, `TransitionContext`, `TransitionCall`, `TransitionSave`, `TransitionOutcomes`, `TransitionStep` (692), `StateMerge` | one act = one `advance` inside the per-attempt step (03 §4). What `TransitionStep` does besides the state change stays: validation, links, person fields, stage checks, generated output, the running number |
+| — | the offer: for each act `{id, to, right, stepUp, finalize, granted, reason}` (library PLAN-15 deliverable 3, extended by `reason`) |
+| the resume of an incomplete finalize: the transition performed again, found by name; completeness by ancestry (per-document key) or by `Source-Commit` (numbered key) | stays an operation outside the unit, for the act `finalize`; the completeness rule ignores commits that touch instance files only (03 §4, §7) |
+| `DOCUMENT_FROZEN`, reopen on save, the reviewed revision with `CHANGED_SINCE_REVIEW`, `distinct-from` / `editors`, `SAME_PERSON` (all staged, PLAN-16); the finalize pin (built) | frozen is a unit that has ended: git-forms then refuses every write except to the instance directory (03 §7); reopen is the act `save` of a MANY type; the reviewed revision is the content digest, not a commit id (03 §4); `distinct-from` and `editors` are the atom `review.independent`; the pin is used as it is. PLAN-16's check in CI beside `VerifySignatures` stays, reading the review records and the editors |
+
+**The instance: where the state lives.**
+
+| Today | Afterwards |
+|---|---|
 | the field `state` of `document.yaml`, or of the entry file of a numbered kind | the status file in the reserved directory. The content files hold no state; `document.yaml` keeps the library's reserved key `gdr` for what is not state (`kind`, `files`: library PLAN-14, PLAN-11) |
 | — | review records and tasks: the records, their writers and their finders (03 §5, §6). A finder is `find(<query record>)` of a `Finder<T, Q>` (ADR-0010) |
-| — | the unit `document.review` and the atoms `doc.*`, `review.*` (03 §3, §4) |
-| — | the offer: for each act `{id, to, right, stepUp, finalize, granted, reason}` (library PLAN-15 deliverable 3, extended by `reason`) |
-| `Stages`, `StageChecks`, `Deadlines` | stay; the completion marker moves from the stage's part (`Stages.COMPLETION`) to the instance directory, and stage `verify` is added (03 §8); "since the state was entered" reads the history of the status file |
 | — | the editors of a version in the status, written by `doc.save`, because the step sees no history (03 §5) |
-| the resume of an incomplete finalize: the transition performed again, found by name; completeness by ancestry (per-document key) or by `Source-Commit` (numbered key) | stays an operation outside the unit, for the act `finalize`; the completeness rule ignores commits that touch instance files only (03 §4, §7) |
+| `Stages`, `StageChecks`, `Deadlines` | stay; the completion marker moves from the stage's part (`Stages.COMPLETION`) to the instance directory, and stage `verify` is added (03 §8); "since the state was entered" reads the history of the status file |
 | the index (`Stages.contributor()`, `Deadlines.contributor()`; GDR-FORMS-11, to be built by PLAN-20) | the entry carries the document state (03 §7), not the state of a called unit; open tasks with assignee and due date join it. GDR-NFR-1 bounds the index: 500 documents with 90 fields each in less than 16 MB of heap |
-| `DOCUMENT_FROZEN`, reopen on save, the reviewed revision with `CHANGED_SINCE_REVIEW`, `distinct-from` / `editors`, `SAME_PERSON` (all staged, PLAN-16); the finalize pin (built) | frozen is a unit that has ended: git-forms then refuses every write except to the instance directory (03 §7); reopen is the act `save` of a MANY type; the reviewed revision is the content digest, not a commit id (03 §4); `distinct-from` and `editors` are the atom `review.independent`; the pin is used as it is. PLAN-16's check in CI beside `VerifySignatures` stays, reading the review records and the editors |
+
+**The public API.**
+
+| Today | Afterwards |
+|---|---|
 | public API: `Workflow`, `Transition`, `Mechanism`, `DocumentTransitions.Definition.of(kind, schema, workflow, template)`, `FormsOutcome` | changes or goes. `git-directory` uses none of it; Audit Notary uses nothing of git-forms yet |
 
 ## 3. What changes in `git-store`
@@ -59,12 +79,14 @@ stays a commit id: the commit the act's save made), the entry's path set (one di
 
 ## 4. Requirements, decisions and plans in the library
 
-The owner has confirmed every row (Q13). None is recorded in the library yet: ADR-0014 is `Accepted`, and its latest
-owner record is the confirmation of D17 to D24 on 2026-12-16. The library's orchestrator records them (§5, step 7).
+The owner has confirmed every row (Q13) but the first: the new dependency of GDR-GEN-1 still needs the owner's
+approval (04 §4). None is recorded in the library yet: ADR-0014 is `Accepted`, and its latest owner record is the
+confirmation of D17 to D24 on 2026-12-16. The library's orchestrator records them before the work starts (§5,
+step 0).
 
 | Item | Change |
 |---|---|
-| GDR-GEN-1 (a third-party dependency is declared in the module's design and approved by the owner) | `git-forms` declares `de.cuioss:workflow-core`; `git-directory` receives it transitively. `git-core` and `git-store` stay without it |
+| GDR-GEN-1 (its closing rule: a third-party dependency is declared in the module's design and approved by the owner; its list of six modules stays, 04 §2) | `git-forms` declares `de.cuioss:workflow-core`; `git-directory` receives it transitively. `git-core` and `git-store` stay without it |
 | GDR-STORE-3 ("an explicit save must apply the draft's changes"), GDR-STORE-13 (the reserved trailers) | amended for the two store changes of §3 |
 | GDR-FORMS-5 (workflow, stages), -6 (deadlines), -7 (`verify-identity`) | rewritten: the format is the core's; stages and deadlines have a file of their own; a stage's completion is no longer "derived from the data"; step-up is an act attribute |
 | GDR-FORMS-11 (the index entry), GDR-FORMS-3 and -9 with ADR-0008 (the layout, the entry file) | amended: the entry's state is the document state and it gains tasks; the reserved directory |
@@ -78,12 +100,14 @@ owner record is the confirmation of D17 to D24 on 2026-12-16. The library's orch
 | PLAN-15 (format with `notify:` parsing, `x-` keys and the reserved id prefix `gdr-`; `right` and `AccessCheck`; the query of transitions; the trailers; an ADR "Workflow features are defined by the application") | re-scoped onto the core: the format deliverable goes, and `notify:` with it; `right` is an act attribute, kept on stage operations and dropped at state level; the query is the offer; the trailers stay; the ADR is written against the core. Staged, position 5 |
 | PLAN-16 (frozen, reopen on save, the reviewed revision, `distinct-from`, deadline `offset` and `met-by` with OPEN, MET, MISSED) | re-scoped as §2 says. Deliverable 1 gains the exemption of the instance directory; deliverable 3 compares the content digest; the deadline deliverable is unchanged. Staged, position 6 |
 | PLAN-09 (`git-messaging`), PLAN-10 (deliverable 2: the inbox store; deliverable 3: workflow tasks computed in the inbox from `notify`), PLAN-20 (the index entry and `DocumentQuery`), PLAN-19 (`PersonQuery` for role holders), PLAN-14 (the inspection listing prints the state) | re-scoped or amended where they read the state, compute tasks or carry a task's message |
-| PLAN-24 (logical aliases and path links) | not touched by where the state lives; its link grammar for "a thing inside a document" must know the reserved directory's name |
+| PLAN-24 (logical aliases and path links) | amended in one point: its link grammar for "a thing inside a document" must know the reserved directory's name. Where the state lives does not touch it |
 | `handover-audit-notary.md` (ledger of the library's epic) | its workflow rows are replaced by this set. Its other items stay: two repositories per installation, the `find` queries, tags and display attributes, deadline messages, the renames |
 
 ## 5. Steps
 
 ```
+ 0 the decisions of §4 are recorded: the requirements and ADR-0014 amended; PLAN-09, -10, -11, -14, -15, -16, -19,
+   -20, -24 re-scoped (Q13). No code
  1 workflow-core is available as a snapshot (04 §4, after the proof of cut)
  2 PLAN-11 deliverable 4 and the reserved directory; git-store: the step-only save and the trailers
  3 git-forms: the document dialect, the status file and advance in the step, for the shipped default unit,
@@ -92,8 +116,10 @@ owner record is the confirmation of D17 to D24 on 2026-12-16. The library's orch
  5 review records, document.review, the revision digest, the editors in the status, the finalize and its resume
  6 tasks: records, writers, finders, the index; the stage completion file and stage verify; the frozen rule with
    its exemption
- 7 requirements, ADR-0014 and the concepts rewritten; PLAN-09, -10, -11, -14, -15, -16, -19, -20, -24 re-scoped
 ```
+
+Each step rewrites the concept pages it changes (`messaging.adoc`, `schema-driven-documents.adoc`,
+`storage-engine.adoc`). Step 0 waits for nothing but the proof of cut; steps 2 to 6 follow in order.
 
 ## 6. Risks
 

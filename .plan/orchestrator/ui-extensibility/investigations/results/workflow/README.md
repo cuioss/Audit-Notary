@@ -33,7 +33,11 @@ before anything else moves (04 §4). It also publishes proprietary code as open 
 
 ## The picture
 
-The core, its clients and what each supplies are drawn in 08 §2.
+| Drawn | Where |
+|---|---|
+| the core, its clients and what each supplies | 08 §2 |
+| one act, from the request to the commit | 03 §4 |
+| the order in which the repositories move | 04 §4 |
 
 ## The documents
 
@@ -48,7 +52,8 @@ The core, its clients and what each supplies are drawn in 08 §2.
 | 06 | [client-git-document-repository.md](06-client-git-document-repository.md) | What changes in the library |
 | 07 | [client-audit-notary.md](07-client-audit-notary.md) | What changes in Audit Notary |
 
-Read in order 02 → 03 → 08 → 04; the client documents stand alone.
+Read in order 02 → 03 → 08 → 04. 01 is the evidence the others cite, and each client document (05 to 07) stands
+alone.
 
 ## The owner's decisions on the questions
 
@@ -80,14 +85,22 @@ Decided on 2026-12-22. The pages cite a decision by its number.
 
 - **Unproven by design:** the proof obligations P1 to P4 of 08 §11. No reading of the code can show them; the proof of
   cut does (04 §4).
-- **Not decided:** the initial review variant of each document type, which 07 §2 proposes; the name of the core's
-  repository (04 §2).
+- **Not decided:**
+  - the initial review variant of each document type, which 07 §2 proposes;
+  - the name of the core's repository (04 §2);
+  - the name of the reserved instance directory, set together with library PLAN-11 (03 §7; working name `gdr/`);
+  - the owner's approval of the new dependency edges, `workflow-core` in git-forms included. Q13 does not cover it
+    (04 §4, 06 §4).
 - **Not designed:**
   - who checks the open documents before a library or an Audit Notary release that changes a shipped or built unit
     (03 §9);
   - the shape of the module setting for stage verification (07 §2);
   - the name of the fourth agent scope and the wording of AUN-MCP-4 with it (07 §3);
-  - where the result guard on a call's routes lives (08 §3.1, P1).
+  - where the result guard on a call's routes lives (08 §3.1, P1);
+  - what happens to an open review task when the document is finalized without its verdict (03 §6);
+  - how the review records of an earlier version of a MANY type are told from those of the current one (03 §5,
+    07 §3);
+  - whether a MANY type may be saved, and so reopened, while its finalize is incomplete (03 §4).
 - **Not verified at a remote tip:** the line references into `plan-marshall-documentation` and `plan-marshall-mcp` were
   read at the local checkouts (`0914074`, `87d378c`).
 

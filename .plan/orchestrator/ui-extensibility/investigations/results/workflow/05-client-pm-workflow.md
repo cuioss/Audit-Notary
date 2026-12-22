@@ -14,8 +14,8 @@ of pm that changes (08, B2 and B3).
 
 | Area | Change |
 |---|---|
-| `ast`, `dsl` | the graph model, the lexer, the parser and the printer come from the core. pm keeps, as the **plan dialect** (08 §4): its words (scopes, unit types, link relations, frontmatter keys), its clauses (`declare`, `decide`, `instance`, `result`, `derived_from`, `skill`, `facts`, `fills`, `completes … as`, `depends_on_config`), `UnitFrontmatterReader`'s key checks, `InstanceHeaderReader`, `UnitLimits` |
-| state kinds | `job`, `job llm` (with `consult` as its clause), `composite_job` and `question` become step kinds with their events (job settled, tasks settled, question resolved, time elapsed) |
+| `ast`, `dsl` | the graph model, the lexer, the parser and the printer come from the core. pm keeps, as the **plan dialect**, its words and its clauses (both listed in 08 §4), and with them `UnitFrontmatterReader`'s key checks, `InstanceHeaderReader` and `UnitLimits` |
+| state kinds | the three plan state bodies (`JobStep`, `ModelJob`, `QuestionWait`) become step kinds under their four keywords `job`, `job llm` (with `consult` as its clause), `composite_job` and `question`; their events are in 08 §4 |
 | guards | `in_worktree`, `has_open_findings` and `all_tasks_completed` are grammar keywords today (`01-grammar.adoc:213-216`). They become pm's guard atoms with a keyword alias, so no unit changes; `predicate:` stays the core's |
 | `verify` | the generic checks come from the core (08 §3.4). pm keeps, as its rule set: Rules 4, 8, 10, 13 and 14, the step-completion part of Rule 9, the plan checks inside Rules 1, 2, 3, 6, 11 and 12, and the compiled invariants (`InvariantId`: INV-GEN, -INIT, -REFINE, -OUTLINE, -PLAN, -EXEC, -FIN, -ADJ, -REPLAN, -AXIS, -GIT, -REM) |
 | `engine` | the interpreter, the call stack and the guard evaluation come from the core. pm keeps: `LoopBackBudget`, `Remediation*`, `ModelWait`, `WaitSelection`, `WaitSlices`, the merge section, pause and phase derivation, the plan composition, the entity addressing, the pending condition, its ids and its clock |
@@ -45,9 +45,9 @@ of pm that changes (08, B2 and B3).
  1 proof of cut inside pm-mcp-core: introduce the seams of 08 in place (dialect, step kinds, clauses, checks,
    the interpreter behind the adapter), in packages that import nothing of pm; all tests green; no new module
  2 those packages become workflow-core in its own repository (04 §2), under the Apache-2.0 header, with a neutral
-   test dialect and the conformance kit
+   test dialect and the conformance kit. Before it: pm's Artifact Flow specification is rewritten (Q14)
  3 pm-workflow depends on the core; the moved code is deleted
- 4 the specifications and the developer guides are split and updated
+ 4 the remaining specifications and the developer guides are split along the core's boundary and updated
 ```
 
 **Step 1 is where the work is, and it is the gate for the library and for Audit Notary (04 §4).** What it meets:
@@ -73,4 +73,4 @@ of pm that changes (08, B2 and B3).
 | running epics of pm (`pm-mcp-core-architecture`, `pm-mcp-core-closure`) write into `pm-workflow` and `core/store` | step 1 is scheduled by pm's orchestrator, in slices that declare their surface per class (its standing rule R19) |
 | pm's needs move a core that others depend on | the core changes only through its releases; the clients pin a version and run the conformance kit |
 | the native image of `pm-mcpd` | the core has no reflection; pm keeps registering its own records |
-| publishing the engine as open source reverses pm's artifact flow | decided (Q14); the specification is rewritten before step 2 |
+| publishing the engine as open source reverses pm's artifact flow | decided (Q14); the Artifact Flow specification is rewritten before step 2 (§3) |

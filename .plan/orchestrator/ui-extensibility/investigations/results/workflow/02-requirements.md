@@ -53,7 +53,7 @@ The client a requirement lands in is in brackets: **[core]**, **[forms]** (git-f
 | WF-X4 | The server offers every act of the current state with its right, step-up, release marker, grant and reason; clients render only those. The guard is checked again when the act runs. **[core][forms][AN]** | `rest-api.adoc`, Decided Lifecycle 6 |
 | WF-X5 | The web app and the MCP server get the same outcome for the same act. **[AN]** | AUN-GEN-2 |
 | WF-X6 | An act declares whether it needs step-up; the installation's `step-up.enabled` applies. **[forms][AN]** | AUN-AUTH-4 |
-| WF-X7 | An act names the state it was offered in; an act offered in another state is refused. **[core]** | pm (`OperatorAct.stateId`) |
+| WF-X7 | An act names the state it was offered in; an act offered in another state is refused. **[core][forms]** | pm (`OperatorAct.stateId`) |
 
 ## 4. Review
 
@@ -128,12 +128,12 @@ The client a requirement lands in is in brackets: **[core]**, **[forms]** (git-f
 | WF-I1, -I3 | 03 §7 |
 | WF-I2 | 03 §4; 06 §3 |
 | WF-I4 | 03 §5, §8 |
-| WF-I5 | 03 §6, §7, §8 |
+| WF-I5 | 03 §5 (the exception), §6, §7, §8 |
 | WF-X1 | 03 §4; 08 B4, B5 |
 | WF-X2 | 08 §3.3, §4 |
-| WF-X7 | 03 §4; 08 §3.3 |
 | WF-X3, -X4, -X6 | 03 §4; 08 §3.3 (`offer`); 07 §3, §4 |
 | WF-X5 | 07 §3 |
+| WF-X7 | 03 §4 (the document state, checked by git-forms); 08 §3.3 (the resting state, checked by the core) |
 | WF-R1 | 03 §3; 07 §2 |
 | WF-R2 to -R6 | 03 §4, §5 |
 | WF-V1 | 03 §8 |

@@ -118,6 +118,21 @@ sealed interface Step<E> {
 }
 ```
 
+```
+ advance(instance, event, invocation)
+
+   normalise ──► event fits the ──► guard held? ──► run the action ──► route the outcome
+      │          resting state?        │                 │                    │
+      │ no target      │ no            │ no, cannot tell │ no outcome         ▼
+      ▼                ▼               ▼                 ▼             chain through auto, call and
+   Refused          Refused         Refused           Unsettled        terminal-return states
+   NO_MIGRATION     STALE_STATE     GUARD_NOT_HELD    (nothing            │               │
+                    UNKNOWN_ACT     GUARD_UNDECIDED    changed)           ▼               ▼
+                    PARAMETERS                                         Resting         Ended
+                                                                       (awaits an      (a terminal with
+                                                                        event)          no frame left)
+```
+
 | Function | Does |
 |---|---|
 | `start` | binds the arguments, enters the entry state, chains to the first resting state |
@@ -173,7 +188,7 @@ is no second way in: no static registry, no service loader, no annotation.
 
 | Part of a dialect | Is | pm's | git-forms' |
 |---|---|---|---|
-| **Words** | the closed vocabularies of the grammar | scopes, six unit types, nine link relations, the frontmatter keys, reserved words, the slot-bound input types, `schema[…]`, `id:<entity>` | scope `document` (terminal optional), type `document`, the relation `next` |
+| **Words** | the closed vocabularies of the grammar | scopes, six unit types, nine link relations, the frontmatter keys, reserved words, the slot-bound input types, `schema[…]`, `id:<entity>` | scope `document` (terminal optional, not callable) and a callable scope for `document.review`; type `document`; the relation `next` |
 | **Clauses** | extra keywords at five places (header, state, act, route, guard). The core parses a clause into `Clause(keyword, tokens, location)`, lets the dialect check it, keeps it in the model, prints it back, and never reads it | `declare`, `decide`, `instance`, `result`, `derived_from`; `skill`, `facts`, `fills`; `completes … as`; `depends_on_config` | on an act: `with right=…`, `with step-up`, `with finalize` |
 | **Step kinds** | a state body of the client's: its keyword, how it parses and prints, the events it awaits, what entering it does, how an event becomes an outcome, its outcome set for the verifier, its shape in a diagram | `job`, `job llm`, `composite_job`, `question` with the events job settled, tasks settled, question resolved, time elapsed | none |
 | **Guard atoms** | id, an optional keyword alias, the reason keys it may give, `evaluate(subject, args, instance)` | `in_worktree`, `has_open_findings`, `all_tasks_completed`, its predicates | `doc.*`, `review.*` (03 §4) |
@@ -252,7 +267,7 @@ packages hold 26,031 lines, but they are not generic as they stand:
 
 | Finding in pm at `c7ae01734` | Consequence |
 |---|---|
-| `ast` holds plan types (`Phase`, `InstanceHeader`, `DecisionDeclaration`, `ValueDeclaration`, `StepCompletion`, `UnitType`, `UnitOrigin`, `WorkflowScope`, three plan state bodies, three guard keywords) | they become dialect words, clauses and step kinds |
+| `ast` holds plan types (`Phase`, `InstanceHeader`, `DecisionDeclaration`, `ValueDeclaration`, `StepCompletion`, `UnitType`, `UnitOrigin`, `WorkflowScope`, the three plan state bodies `JobStep`, `ModelJob` and `QuestionWait` of `StateBehavior`, three guard keywords) | they become dialect words, clauses and step kinds |
 | `StateBehavior` is matched across the module (05 §3) | the step-kind seam has to cover parser, printer, verifier graph, runtime, diagram and loaders |
 | seven of the validator's rules mix generic and plan checks (§3.4) | it is split into checks before anything moves |
 | `WorkflowEngine` interleaves interpreter, pause, phase derivation, plan composition, metrics and slots | the interpreter is separated first |
@@ -274,7 +289,7 @@ three-valued guard evaluation, the fuzzer, the Mermaid and terminal renderers, t
 | The dependency list is closed: JDK, jspecify, cui-java-tools; lombok provided | the core's build (enforcer) | B1 |
 | Package arrows of §7; no cycle | ArchUnit in the core | §7 |
 | No `java.lang.reflect`, no `Instant.now()`, no `Random`, no `System` clock, no static mutable field | ArchUnit in the core | B4, B5, B7 |
-| No client noun in a type, method or constant name: plan, phase, job, model, role, question, task, review, document, release, finalize, git, right, step-up | a term-absence test in the core | B8 |
+| No client noun in a type, method or constant name: plan, phase, job, model, role, question, task, review, document, release, finalize, git, right, step-up. Package names are not checked, so `.model` (§7) stands | a term-absence test in the core | B8 |
 | Round trip: `print(parse(text)) = text` for every fixture, with a neutral test dialect that uses every extension point | the core's tests | §4 |
 | `advance` twice with equal arguments gives equal results; `offer` and `normalise` never change their input | property tests in the core | B4 |
 | A **conformance kit**: a test jar with which a client runs its own units through parser, printer, verifier and runtime | published by the core; used by pm-workflow and git-forms | a core release that breaks a client's dialect |
@@ -298,4 +313,4 @@ runs inside pm-mcp-core before any module is created.
 | A1 | B3: pm-core keeps its SPI and status, and pm-workflow adapts. The alternative moves the SPI types and the status's core part into the core; pm-core, the providers and the status codec then depend on it | accepted: pm-workflow adapts. One changed module in pm instead of four, and no plan concept in the core |
 | A2 | One extension surface with opaque clauses (§4), which generalises pm's grammar without changing one pm unit | accepted |
 | A3 | The core gets `offer`, guard reasons, the re-check, unit and version in the status, and migration at run time: new behaviour that pm receives but need not use | accepted; pm's hypermedia may adopt `offer` when it starts rendering operator links |
-| A4 | Home, licence and artifact flow | a repository of its own, Apache-2.0 on Maven Central (04; Q2, Q14) |
+| A4 | Home, licence and artifact flow: no decision of its own, listed for completeness | Q2 and Q14: a repository of its own, Apache-2.0 on Maven Central (04) |

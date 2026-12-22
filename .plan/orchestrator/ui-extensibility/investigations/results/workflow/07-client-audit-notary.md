@@ -63,12 +63,12 @@ uses it.
 | Request | Change |
 |---|---|
 | document read, `transitions[]` | each act gains `granted` (`yes` / `no` / `unknown`) and `reason`; the verdict acts appear as acts (`<prefix>.approve`, `<prefix>.changes`), and so does `<prefix>.withdraw`. The ids keep today's prefixes (03 §4) |
-| `POST /api/v1/documents/{repository}/{id}/transitions/{act}` | carries the document state the act was offered in and `params` (the note); a verdict also carries the revision shown (03 §4). New refusals: `SAME_PERSON`, `REVIEW_MISSING`, `CHANGES_REQUESTED`, `CHANGED_SINCE_REVIEW`, and a stale-state refusal |
-| `POST /api/v1/releases/{repository}/{id}` | **stays the release request.** It performs the act `finalize` of the review unit and gains `REVIEW_MISSING` and `CHANGES_REQUESTED`. New: its body carries the revision the releaser saw. Today it names none and the mock answers `CHANGED_SINCE_REVIEW` by its state (`rest-api.adoc:656`, Decided Lifecycle 14); this is the field the scenario `change-reviewed-revision` waits for. Repeated after a failed finalize, it resumes it (03 §4) |
+| `POST /api/v1/documents/{repository}/{id}/transitions/{act}` | carries the document state the act was offered in and `params` (the note); a verdict also carries the revision shown (03 §4). New refusals: `SAME_PERSON`, `REVIEW_MISSING`, `CHANGES_REQUESTED`, `CHANGED_SINCE_REVIEW` and `STALE_STATE` |
+| `POST /api/v1/releases/{repository}/{id}` | **stays the release request.** It performs the act `finalize` of the review unit and gains `REVIEW_MISSING` and `CHANGES_REQUESTED`. New: its body carries the revision the releaser saw; the document state it was offered in is always `in-review`. Today it names none and the mock answers `CHANGED_SINCE_REVIEW` by its state (`rest-api.adoc:656`, Decided Lifecycle 14); this is the field the scenario `change-reviewed-revision` waits for. Repeated after a failed finalize, it resumes it (03 §4) |
 | `GET …/{document}/reviews` | new: the review records of the current version |
 | `GET …/{document}/tasks`, `POST …/{document}/tasks` | new: list; create a review, verification or action task. An agent creates a review task only. A release request is created by an agent only (AUN-GEN-2, Decided Lifecycle 13: "a release request is no web request") |
 | `POST …/{document}/tasks/{task}/done`, `…/cancel` | new; a review task is done through its verdict act, not here |
-| `POST …/stages/{stage}/complete` | creates the verification task where the stage declares `verify` |
+| `POST …/stages/{stage}/complete`, `…/reopen` | where the stage declares `verify`: complete creates the verification task, reopen cancels the open one (03 §8) |
 | `GET /api/v1/due` | gains the kind `task`: own tasks and role tasks, overdue first. `DueItem.lens` is a closed set and grows with it. The kind `review` keeps its two meanings today (in review; periodic review due) |
 | release requests (UC-DOC-8) | stored as tasks, assigned to the agent's user (AUN-MCP-6). This answers open question 4 of `mcp-server.adoc`, and AUN-GEN-3's "pending release requests: from the index" |
 | `GET /api/v1/admin/categories/{category}` | already returns the definition files; the workflow text becomes the unit text, and the generated diagram joins it |
@@ -128,7 +128,8 @@ Loads the documentation skills first (`AGENTS.md`). PLAN-22's rule binds every p
 ```
  AN-WF-1 documentation (§5)             docs only
  AN-WF-2 mock, then web app (§3, §4)    after AN-WF-1; two pull requests
- AN-WF-3 server (§3)                    after the library's steps 1–6 (06 §5) and its release (04 §4)
+ AN-WF-3 server (§3)                    after the library's steps 1–6 (06 §5), on its snapshots;
+                                        Audit Notary's release waits for the library's (04 §4, steps 4 and 5)
 ```
 
 - **Before AN-WF-1:** the proof of cut (04 §4, step 1). Documentation of a design whose core is unproven is written
