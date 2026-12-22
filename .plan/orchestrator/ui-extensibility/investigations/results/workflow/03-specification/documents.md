@@ -92,10 +92,16 @@ rule (`handover-audit-notary.md`, WS-06). The unit carries the library's words: 
   approves first and finalizes then. An editor who holds `approve` may finalize once the approvals of others are
   there. A releaser who must be neither editor nor reviewer is deferred (Q16).
 - **A `changes` verdict** keeps the document in review (Q8). `review.enough` fails while the current revision carries a
-  `changes`. Only a content save lifts it: it creates a new revision, and with it a new count.
+  `changes`. Only a content save lifts it: it creates a new revision, and with it a new count. The reviewer who
+  asked for changes need not be the one who approves the new revision (owner, 2026-12-22; 06 R10).
 - **A reviewer who saves becomes an editor** of the version and can no longer approve it. A document needs as many
   persons with `approve` who have not saved as its variant asks approvals; with fewer it stays in review until the
-  variant is changed. No way out is built (owner, 2026-12-22).
+  variant is changed. No way out is built, and no signal for this case either (owner, 2026-12-22; 06 R9): whether
+  a document needs the approval of another person is decided by the setup, through the variant, and by nothing at
+  run time. A team that cannot supply independent approvers sets `alone`.
+- **A verdict asks no step-up** (owner, 2026-12-22; 06 R11). Only `finalize` carries the attribute. The attribute
+  exists per act, so an installation that needs a re-authenticated approval can get it later as a further argument
+  of the unit; none is built now.
 - **The rights are tokens.** The unit names `edit` and `approve` as each act's right. The library passes the token to
   the application's access check and never interprets it (§4). This amends library PLAN-15, in which a right is a
   string only the application writes.
@@ -125,7 +131,7 @@ every unit from those three values** with one builder and the core's printer:
 
 | | ONCE or MANY | Variant | The unit is |
 |---|---|---|---|
-| a module's document type | code | the module setting (07 §2) | built when it is read; never stored |
+| a module's document type | code | the module setting (05A §2) | built when it is read; never stored |
 | a document category's type | the form of the category editor | the same form | written to the configuration area as a `.cwf` file (WFD-D6, WFD-D9) |
 
 - **The profile rule set** is the check that a unit read from the configuration area is one the builder produces.
@@ -165,12 +171,17 @@ files, not history. Everything that may call out, or that needs history, therefo
 ```
 
 - **Creating a document is `start`.** The first save writes the status at the unit's start state. A stored document
-  without a status file has no instance; the library may break the stored format before 1.0 (06 §6).
+  without a status file has no instance; the library may break the stored format before 1.0 (05G §6).
 - **The status is re-derived on every attempt, never merged.** Two approvals at once: the second attempt re-runs on
   the tip that already holds the first, so it counts both. The attempts are bounded (`save.max-attempts`); after the
   last one the act ends `REJECTED`.
-- **The same clock value for every attempt of one act.** The invocation carries it (03C §3.3), so a re-run on the same
-  tip gives the same result.
+- **The same clock value and the same ids for every attempt of one act.** The invocation carries the instant
+  (03C §3.3). The id of a review record or of a task the act creates is fixed before the first attempt as well, and
+  reaches the action with the request: a ULID has a random part, and drawn inside the step it would name the file
+  differently on every re-run. So a re-run on the same tip gives the same result (06 §3).
+- **A document action is pure in a strict sense.** Beyond the clock and the ids it reads no static field and no
+  environment value, and its result never depends on the iteration order of an unordered collection. A test of
+  git-forms runs every act twice on the same tip and compares the results (06 §3).
 - **The state on the wire is the document state.** git-forms compares the named document state with the one at the
   tip, and hands the core the instance's own resting state. `document.review` has one resting state, so the document
   state identifies it. A called unit with several resting states would have to put its state on the wire.
@@ -195,7 +206,7 @@ files, not history. Everything that may call out, or that needs history, therefo
 - **A collection of the kind `MAIN` has no versions**, so a document type in one cannot have a unit of the profile:
   it has no unit and no workflow.
 - **An act that changes no content** (a verdict, a withdraw) writes instance files only, and none of the actor's
-  unsaved content draft. Today a save without a draft change calls no step (`SaveStep.java:43-44`): 06 §3.
+  unsaved content draft. Today a save without a draft change calls no step (`SaveStep.java:43-44`): 05G §3.
 - **The only event is the act.** No document state waits for time: deadlines stay computed.
 
 **Guard atoms** are registered by git-forms. Each reads only the files the step holds in memory, so each can always
@@ -252,7 +263,9 @@ and is refused if picked.
 
 - **Revision:** a digest computed over the blob ids of the document's content paths: every path except the instance
   directory (§7) and generated output such as `report.adoc`. Git has no tree id for such a subset. An act that changes
-  only instance files leaves the revision as it is (WFD-I4).
+  only instance files leaves the revision as it is (WFD-I4). Everything in the content paths counts, with no exempt
+  field: a changed title or a changed tag is a new revision, voids the approvals and makes the person an editor
+  (owner, 2026-12-22; 06 R8). What is released under a version is exactly what was approved.
 - **Editor:** a person whose save changed a content path since the last finalize. An agent's save counts as its
   user's. The step cannot read commits, so the status carries the list: the action `doc.save` adds the actor, and the
   first save after a finalize starts the list anew. The list stays checkable from the repository alone (WFD-R4): the
@@ -270,7 +283,10 @@ and is refused if picked.
   releases only. Rights are per repository today; rights per content element are Audit Notary ADR-0008 and
   RESULT-INV-03's proposal, both unbuilt.
 - **Evidence (WFD-R6).** Who submitted and who finalized are the `Actor` and act trailers of the version's commits; who
-  reviewed is in the review records.
+  reviewed is in the review records. All of them name a pseudonym. After an erasure it no longer resolves, and the
+  version then shows that a person reviewed, when and with which verdict, without the name (WFD-T7). That is a known
+  limit, not a defect (owner, 2026-12-22; 06 R12): an installation that must keep a signer's name readable does not
+  erase the signer before the record's retention ends.
 
 ## 6. Tasks
 
@@ -303,7 +319,8 @@ done:    { by: p-19c2, at: …, outcome: confirmed, note: … }
 | finalize-request (Audit Notary: release request) | an agent (`request_release`); the assignee is the agent's user (AUN-MCP-6) | by the finalize, or cancelled | — | — |
 
 - **Creating a task needs `edit`**; doing one needs the right in the table. An agent creates a task in its user's
-  name, as it saves in its user's name (§5): `created.by` is the user, who can therefore cancel it.
+  name, as it saves in its user's name (§5): `created.by` is the user, who can therefore cancel it (owner,
+  2026-12-22). That holds for a release request as for a review request.
 - **Task writes are not acts of the unit.** Creating, doing and cancelling a task are writes of git-forms, each one
   commit that touches instance files only. The three states are fixed in code. Two task types are closed by an act
   instead: a review task by its verdict, a finalize request by the finalize.
@@ -428,12 +445,21 @@ editors: [p-7f3a]
 - **No old version of a unit is ever loaded.** A unit keeps its `migrate` declarations for as long as an instance may
   still stand in the old state. pm's Rule 5 checks exactly that against a baseline of state names, for its default
   units only. For Audit Notary the baseline is the set of states the open documents stand in.
+- **A change that no map of state names can express gets a second unit** (owner, 2026-12-22; 06 R4). It is
+  published under a new unit id beside the old one. New documents start on the new unit; an open document finishes
+  on the unit its status names, and the old unit is removed once no document stands in it. The rule above holds
+  unchanged: of each unit there is still only one version. For a module's document type the builder produces both
+  graphs for that time.
 - **Literal arguments are re-read from the call site.** A frame's `args` in the status are evidence. A changed variant
   therefore holds at once for the documents already in review, and a module setting needs no unit version.
 - **A unit that changes without an activation** meets the same rule: a new version of `document.review` in a library
   release, or of the builder in an Audit Notary release, keeps its `migrate` declarations. An instance whose state has
-  no target is refused with `NO_MIGRATION` (03C §3.3) and offers no act. Who checks the open documents before such a
-  release is not designed here (README, Left open).
+  no target is refused with `NO_MIGRATION` (03C §3.3) and offers no act. Audit Notary checks for this at start
+  (owner, 2026-12-22; 06 R5): it runs `normalise` over every open document and reports each one without a target
+  in the log and in the administration view. `GET /api/v1/status` carries none of it, because it is answered
+  without a login (`rest-api.adoc:32`). It starts regardless, so that the other documents stay
+  reachable. A release that cannot map a state ships the old unit beside the new one (the second-unit rule above),
+  so the report is normally empty.
 - **What is new in the core:** applying a migration at run time, and the unit and version in the status. pm has the
   syntax and the static rule only: no engine class reads a migration, and `WorkflowValidator.java:3202-3207` is the
   only place that evaluates one.

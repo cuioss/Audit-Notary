@@ -1,7 +1,7 @@
 # 03C Specification: `workflow-core`
 
 How the requirements of 02C are met: what the new module models, what it never models, and where its boundary to
-each client runs. Where it lives and how it is released is 04. What each client changes is 03P, 06 and 07.
+each client runs. Where it lives and how it is released is 05C. What each client changes is 03P, 05G and 05A.
 
 ## 1. The one rule
 
@@ -135,7 +135,7 @@ sealed interface Step<E> {
 | `start` | binds the arguments, enters the entry state, chains to the first resting state |
 | `advance` | normalises; checks that the event fits the resting state (WFC-X5); for an act re-evaluates the guard; runs the action; routes the outcome; chains through auto, call and terminal-return states to the next resting state or the end, within the dialect's chain limit |
 | `offer` | normalises; evaluates the guard of every act of the resting state and returns each with its grant, its reason and the act itself, clauses included. It changes nothing, and its only refusal is `NO_MIGRATION` |
-| `normalise` | applies the migrations of the current units to `state` and to every frame, and re-reads literal arguments from their call sites (03D §9). A state without a target is the refusal `NO_MIGRATION`. Pure; `advance` and `offer` call it first |
+| `normalise` | applies the migrations of the current units to `state` and to every frame, and re-reads literal arguments from their call sites (03D §9). A chain of migrations (`a -> b`, `b -> c`) is followed to its end, so an instance read several versions later still arrives. A state without a target is the refusal `NO_MIGRATION`, and so is a frame whose caller state is no longer a call of that unit. Pure; `advance` and `offer` call it first |
 
 - **Events.** The core defines one: `Act(state, act, params)`. Every other event belongs to a step kind (§4).
 - **Refusals** are a closed list: `STALE_STATE`, `UNKNOWN_ACT`, `PARAMETERS`, `GUARD_NOT_HELD` (with the reason key),
@@ -180,8 +180,11 @@ same shape (rule, resource, line, column, message).
 
 ## 4. The dialect: the one extension surface
 
-A client hands the core one object, its **dialect**. Parser, printer, verifier, runtime and diagram all take it. There
-is no second way in: no static registry, no service loader, no annotation.
+A client hands the core one object, its **dialect**. Parser, printer, verifier, runtime and diagram all take it. It
+is an explicit value: the core discovers nothing and keeps no global registry, because several dialects live in one
+JVM (git-forms' own, the same with Audit Notary's rule set, the neutral test dialect) and B4 allows no state between
+calls. A client may assemble its dialect as it likes, a service loader or generated code included; reading
+annotations at run time is excluded by B7. The Java types are 04C.
 
 | Part of a dialect | Is | pm's | git-forms' |
 |---|---|---|---|
@@ -208,7 +211,7 @@ document profile to it. Audit Notary writes no dialect of its own.
 | Subject `S` | the plan's facts and status | the document at the tip: content revision, status (with the editors), review records, tasks, stage completions, the actor | — (uses git-forms) |
 | Effect `E` | none | the files to write | — |
 | Persistence | `status.json` through pm-core's codec; an adapter between `Instance` and `WorkflowStatus` | `gdr/status.yaml` through its YAML reader and writer | — |
-| Clock and ids | `WorkflowClock`, its `RandomGenerator`, in the adapter | the act's instant, fixed before the first attempt | — |
+| Clock and ids | `WorkflowClock`, its `RandomGenerator`, in the adapter | the act's instant and the ids of the records it creates, both fixed before the first attempt | — |
 | Unit source | its loaders (default, machine, project) | the document type's unit, handed in by the application; its own `document.review` | builds each type's unit (03D §3) |
 | Around the core | budgets, remediation, model waits, the pending condition, pause, phase, history, metrics | access check, identity verification, the store's save and finalize, stages, deadlines, tasks | rights, REST, MCP, wire ids, catalogue texts |
 
@@ -310,4 +313,4 @@ runs inside pm-mcp-core before any module is created.
 | A1 | B3: pm-core keeps its SPI and status, and pm-workflow adapts. The alternative moves the SPI types and the status's core part into the core; pm-core, the providers and the status codec then depend on it | accepted: pm-workflow adapts. One changed module in pm instead of four, and no plan concept in the core |
 | A2 | One extension surface with opaque clauses (§4), which generalises pm's grammar without changing one pm unit | accepted |
 | A3 | The core gets `offer`, guard reasons, the re-check, unit and version in the status, and migration at run time: new behaviour that pm receives but need not use | accepted; pm's hypermedia may adopt `offer` when it starts rendering operator links |
-| A4 | Home, licence and artifact flow: no decision of its own, listed for completeness | Q2 and Q14: a repository of its own, Apache-2.0 on Maven Central (04) |
+| A4 | Home, licence and artifact flow: no decision of its own, listed for completeness | Q2 and Q14: a repository of its own, Apache-2.0 on Maven Central (05C) |

@@ -1,7 +1,7 @@
 # 02C Requirements: `workflow-core`
 
 What the new module must do and must never do, whoever uses it. "Must" throughout. This page says *what*; the
-contracts, signatures and packages are in 03C, and the home, licence and release order in 04.
+contracts and packages are in 03C, the Java types in 04C, and the home, licence and release order in 05C.
 
 The core has two adapting clients, and each has its own requirements page: documents (02D: git-forms and Audit
 Notary) and pm-workflow (02P). A requirement is here only when it holds for both.
@@ -66,7 +66,7 @@ Notary) and pm-workflow (02P). A requirement is here only when it holds for both
 
 | ID | Requirement | Source | Needed by |
 |---|---|---|---|
-| WFC-E1 | There is one extension surface, the dialect: words, clauses, step kinds, guard atoms, actions, rule sets, an input resolver and options. No static registry, no service loader, no annotation. | owner (A2) | D, P |
+| WFC-E1 | There is one extension surface, the dialect: words, clauses, step kinds, guard atoms, actions, rule sets, an input resolver and options. A client hands the core one explicit dialect value. The core discovers nothing and holds no global state, so several dialects can exist in one JVM. How a client assembles its dialect (by hand, dependency injection, a service loader, generated code) is the client's business. | one surface: owner (A2); explicit and without global state: B4, and the dialects of 03C §4 that coexist | D, P |
 | WFC-E2 | A clause is opaque to the core: parsed, checked by the dialect, kept in the model, printed back and never read. | owner (A2) | D (`right`, `step-up`, `finalize`), P (its plan clauses) |
 | WFC-E3 | A dialect is composable: a client can add rule sets to another client's dialect. | new | D (Audit Notary adds the document profile to git-forms' dialect) |
 | WFC-E4 | The core defines its own minimal contracts. A client's existing contract is adapted, never moved into the core. | owner (A1) | P |
@@ -119,15 +119,15 @@ timers, actors and rights, reviews and tasks, jobs and models, the wire.
 | WFC-I1, -I2 | 03C §3.2 |
 | WFC-X1 to -X7 | 03C §3.3 |
 | WFC-V1, -V2 | 03C §3.4 |
-| WFC-E1 to -E3 | 03C §4 |
+| WFC-E1 to -E3 | 03C §4; 04C §4, §5 |
 | WFC-E4 | 03C §2 (what stays in pm-core), §11 (A1) |
 | WFC-L1 | 03C §3.5 |
 | B1 to B8 | 03C §10 (the checks), §8 (the fit per client) |
-| WFC-Q1, -Q2 | 04 §2, §3, §4 |
-| WFC-Q3 | 04 §1 |
-| WFC-Q4 | 04 §2 (the module); 03C §8 |
+| WFC-Q1, -Q2 | 05C §2, §3, §4 |
+| WFC-Q3 | 05C §1 |
+| WFC-Q4 | 05C §2 (the module); 03C §8 |
 | WFC-Q5 | 03C §10 |
-| WFC-Q6 | 04 §4 |
+| WFC-Q6 | 05C §4 |
 
 ## 11. Earlier identifiers
 

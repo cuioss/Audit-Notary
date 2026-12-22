@@ -1,4 +1,4 @@
-# 07 Client: Audit Notary
+# 05A Rollout: Audit Notary
 
 **Goal:**
 - Every document type that has a workflow runs on git-forms and `document.review`.
@@ -73,6 +73,7 @@ uses it.
 | release requests (UC-DOC-8) | stored as tasks, assigned to the agent's user (AUN-MCP-6). This answers open question 4 of `mcp-server.adoc`, and AUN-GEN-3's "pending release requests: from the index" |
 | `GET /api/v1/admin/categories/{category}` | already returns the definition files; the workflow text becomes the unit text, and the generated diagram joins it |
 | `GET /api/v1/admin/categories/{category}/compatibility` | gains the migration report of a draft (03D §9) |
+| the administration view (a new request under `/api/v1/admin`) | the report of the start-up check: the open documents whose state has no target in the unit of the running release (03D §9). The check blocks nothing. `GET /api/v1/status` stays as it is: it needs no login |
 | history and events | `HistoryLine.kind` is a closed set (`create`, `save`, `submit`, `release`, `complete`, `reopen`) and gains the verdicts, withdraw and task writes; the event `document-transitioned` covers a submit and a release today (`types.ts:470`) and is widened |
 | equivalence (WFD-X5) | every new request has its MCP tool or a stated reason why not, with an AUN-GEN-2 equivalence test |
 | MCP | `list_tasks`; `request_review`, which creates a review task for a person or a role under a fourth agent scope (Q10; AUN-MCP-4 fixes three today). No tool gives a verdict or completes a verification (WFD-T6) |
@@ -120,7 +121,7 @@ Loads the documentation skills first (`AGENTS.md`). PLAN-22's rule binds every p
 | `category-*.adoc` (specification and concept) | the lifecycle and the variant per type; the state leaves `document.yaml` (AUN-SAMM-4, `category-threat-models.adoc:28`); AUN-ISMS-2 ("one file per entry") against the entry directory of library PLAN-11 |
 | `doc/use-cases/02-documents.adoc` | UC-DOC-6/7/8/9 revised; new: ask for a review, give a verdict, work on a task |
 | `doc/use-cases/06-incidents.adoc`, `09-categories.adoc` | verify a stage or a claim; follow-ups after the release; UC-KND-4 with the migration check |
-| `doc/specification/data-protection.adoc`, `testing.adoc`, `web-app.adoc` | pseudonyms in tasks and review records (AUN-DP-3); the free-text hint on `title` and `note` (AUN-DP-5); the new tests; the new views |
+| `doc/specification/data-protection.adoc`, `testing.adoc`, `web-app.adoc` | pseudonyms in tasks and review records (AUN-DP-3), with the known limit that a finalized version loses a reviewer's name with the erasure (03D §5); the free-text hint on `title` and `note` (AUN-DP-5); the new tests; the new views |
 | `doc/concepts/terms.adoc`, `doc/README.adoc` | unit, act, verdict, review record, task, task type; the index |
 
 ## 6. Plans (Audit Notary side)
@@ -128,11 +129,11 @@ Loads the documentation skills first (`AGENTS.md`). PLAN-22's rule binds every p
 ```
  AN-WF-1 documentation (§5)             docs only
  AN-WF-2 mock, then web app (§3, §4)    after AN-WF-1; two pull requests
- AN-WF-3 server (§3)                    after the library's steps 1–6 (06 §5), on its snapshots;
-                                        Audit Notary's release waits for the library's (04 §4, steps 4 and 5)
+ AN-WF-3 server (§3)                    after the library's steps 1–6 (05G §5), on its snapshots;
+                                        Audit Notary's release waits for the library's (05C §4, steps 4 and 5)
 ```
 
-- **Before AN-WF-1:** the proof of cut (04 §4, step 1). Documentation of a design whose core is unproven is written
+- **Before AN-WF-1:** the proof of cut (05C §4, step 1). Documentation of a design whose core is unproven is written
   twice.
 - **Where they sit in the epic is the orchestrator's decision.** PLAN-22 is by its own definition the last plan of the
   epic `ui-extensibility`, so AN-WF-1 to -3 either run before it or belong to a successor epic. AN-WF-1 overlaps
