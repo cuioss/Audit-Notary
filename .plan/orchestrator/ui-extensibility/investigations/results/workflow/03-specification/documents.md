@@ -63,12 +63,12 @@ rule (`handover-audit-notary.md`, WS-06). The unit carries the library's words: 
                    one entry, review, which starts at asked; two exits, finalized and withdrawn
 
  state asked
-   act        params   right     guard                                                        then             writes / attributes
-   save       —        edit      —                                                            asked            content
-   approve    note?    approve   review.independent                                           asked            a review record
-   changes    note     approve   review.independent                                           asked            a review record
-   finalize   —        approve   review.enough, doc.mandatory-complete, doc.stages-complete   exit finalized   step-up, finalize
-   withdraw   —        edit      —                                                            exit withdrawn
+   act        params         right     guard                                                        then             writes / attributes
+   save       —              edit      —                                                            asked            content
+   approve    note?, task?   approve   review.independent                                           asked            a review record
+   changes    note, task?    approve   review.independent                                           asked            a review record
+   finalize   —              approve   review.enough, doc.mandatory-complete, doc.stages-complete   exit finalized   step-up, finalize
+   withdraw   —              edit      —                                                            exit withdrawn
 ```
 
 | Variant (02D §4) | Argument |
@@ -272,7 +272,10 @@ and is refused if picked.
   check that library PLAN-16 runs in CI beside `VerifySignatures` compares it with the `Actor` trailers of the
   version's commits.
 - **Review record** (`gdr/reviews/<ulid>.yaml`, §7): `{ by, at, verdict: approve | changes, note, revision }`. A verdict
-  answering a review task closes that task in the same commit (WFD-T8). The records of a MANY type stay in the
+  answering a review task names it in the parameter `task` and closes it in the same commit (WFD-T8; owner,
+  2026-12-22). A verdict without the parameter is an unasked review and closes no task. Whether the actor may
+  answer the named task is checked before the write, as for every task (§6); the step checks that it is an open
+  review task of this document. The records of a MANY type stay in the
   directory across its versions; how those of an earlier version are told apart is not designed (README, Left open).
 - **Counted:** the `approve` records of the current revision, one per person.
 - **Who may review:** a holder of `approve` who is no editor. An editor is refused the verdict (`SAME_PERSON`), so every

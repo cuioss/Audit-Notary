@@ -39,9 +39,9 @@ is 03P; what the core itself must do is 02C.
 
 | ID | Requirement | Source |
 |---|---|---|
-| WFP-12 | The cut is proven inside pm-mcp-core before any module is created: the seams in place, in packages that import nothing of pm, with every test green. The proof shows P1 to P4 (03C §11). | owner (Q18) |
+| WFP-12 | The move is made directly, without a proof beforehand: the core is built in its own repository, a problem is fixed where it shows, and a dead end is reverted. pm-workflow deletes its moved code only when its tests are green on the core, so that the revert is dropping one dependency. | owner (Q18, 2026-12-22) |
 | WFP-13 | pm's Artifact Flow specification is rewritten before the code is published as open source. | owner (Q14) |
-| WFP-14 | The proof is scheduled by pm's orchestrator, in slices that declare their surface, because two running epics write into the same files. | pm (its standing rule R19) |
+| WFP-14 | pm's part of the move is scheduled by pm's orchestrator, in slices that declare their surface, because two running epics write into the same files. | pm (its standing rule R19) |
 
 ## 5. Where each requirement is met
 

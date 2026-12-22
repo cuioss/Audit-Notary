@@ -72,41 +72,49 @@ and the store diverge"). H3's price is a third release train.
 ## 4. Order
 
 ```
- 0  owner decisions: Q1, Q2, Q14, A1–A3 (03C §11)                         taken on 2026-12-22
- 1  proof of cut inside pm-mcp-core (03P §3): the gate for everything below
- 2  workflow-core: the repository, the module, its tests, the conformance kit; snapshots
- 3a pm-workflow on the core          3b git-forms on the core (05G §5)        independent of each other
- 4  first release of workflow-core to Maven Central
- 5  first release of the library to Maven Central (all modules, GDR-GEN-1)
- 6  Audit Notary: the server on git-forms (05A §6, AN-WF-3); its release needs 4 and 5
+ 0  owner decisions: Q1, Q2, Q14, Q18, A1–A3 (03C §11)                    taken on 2026-12-22
+ 1  workflow-core: the repository, the module, its tests, the conformance kit; snapshots (03P §3, step 1)
+ 2a pm-workflow on the core          2b git-forms on the core (05G §5)        independent of each other
+ 3  first release of workflow-core to Maven Central
+ 4  first release of the library to Maven Central (all modules, GDR-GEN-1)
+ 5  Audit Notary: the server on git-forms (05A §6, AN-WF-3); its release needs 3 and 4
 ```
 
 The same order by repository. A column is a step; `══` is work on snapshots, `R` a release to Maven Central:
 
 ```
-                   1               2               3                    4     5     6
- pm-mcp-core       ══ proof ══╗                    ══ 3a: on the core
-                      of cut  ║ gate
- workflow-core                ╠══► ══ repository,  ══ fixes from 3a, 3b R
-                              ║       kit, snapshots
- library                      ╠══► record Q13      ══ 3b: git-forms ═════════ R
-                              ║    (05G §5, step 0)    (05G §5, steps 1–6)
- Audit Notary                 ╚══► ══ AN-WF-1 documentation; AN-WF-2 mock, web app ════ AN-WF-3 server ══► release
-                                   (05A §6; they need the proof and no artifact)     (on snapshots)       (after 4, 5)
+                   1                   2                         3     4     5
+ pm-mcp-core                           ══ 2a: on the core
+ workflow-core     ══ repository, ══►  ══ fixes from 2a, 2b ════ R
+                      kit, snapshots
+ library           record Q13          ══ 2b: git-forms ══════════════ R
+                   (05G §5, step 0)       (05G §5, steps 1–6)
+ Audit Notary      ══ AN-WF-1 documentation; AN-WF-2 mock, web app ══ AN-WF-3 server ══► release
+                   (05A §6; they need no artifact)                    (on snapshots)     (after 3, 4)
 ```
 
-- **Step 1 gates the rest.** Until P1 to P4 (03C §11) are shown, the library and Audit Notary have nothing to build
-  on. If the proof fails, the decision "one core" returns to the owner (Q18).
-- **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 05A §6) wait for step 1 only: they use no
+- **No proof precedes the work (owner, 2026-12-22; Q18).** The core is built at once. What only building shows
+  (P1 to P4, 03C §11) is fixed where it shows. If the move proves a dead end it is reverted: pm-workflow keeps its
+  own code until it is green on the core (03P §3), and the decision "one core" returns to the owner.
+- **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 05A §6) wait for nothing: they use no
   artifact of the core or of the library.
-- **Snapshots carry steps 2, 3 and 6.** pm-mcp-core consumes `git-core` as `0.1.0-SNAPSHOT` today, and Audit Notary
+- **Snapshots carry steps 1, 2 and 5.** pm-mcp-core consumes `git-core` as `0.1.0-SNAPSHOT` today, and Audit Notary
   compiles against snapshots of `git-core` and `git-store` (01 §1), so no client waits for a release to build.
-  Audit Notary's own release to Maven Central does: it needs steps 4 and 5.
+  Audit Notary's own release to Maven Central does: it needs steps 3 and 4.
 - **Neither the library nor the core has a release yet** (the library: version `0.1.0-SNAPSHOT`, no tags). A release
   to Maven Central cannot be withdrawn; both first releases are deliberate dispatches.
 - **Breaking changes:** before 1.0 the core may break its API, as the library may (owner, 2026-12-08). The clients pin
   a version; the conformance kit (03C §10) tells a client before it upgrades.
-- **Running work in pm.** Two epics of pm-mcp-core keep writing into `pm-workflow` and `core/store`; step 1 competes
+- **Running work in pm.** Two epics of pm-mcp-core keep writing into `pm-workflow` and `core/store`; step 2a competes
   with them for the same files and is scheduled by pm's orchestrator.
 - **Owner approval:** every new dependency edge needs it, and none is given yet (README, Left open): pm-workflow →
   `workflow-core`; git-forms → `workflow-core`; Audit Notary → `git-forms` and `workflow-core`.
+
+## 5. Further modules: the user interface
+
+The repository holds two more modules beside the Java one: `ui-base`, the technical base of the user interface,
+and `workflow-ui`, the shared viewer and editor for workflows. The owner wants workflows to be set up and adapted in
+Audit Notary as well, not only in pm, and the technical base kept as a module of its own so that it can move out
+later (2026-12-22). Their evidence is 07, their requirements 02B and 02U, and their rollout 05U.
+
+The Java module gains one package for them, `describe` (WFC-L2 to -L4; 04C §7).

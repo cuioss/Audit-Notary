@@ -108,7 +108,7 @@ step 0).
 ```
  0 the decisions of §4 are recorded: the requirements and ADR-0014 amended; PLAN-09, -10, -11, -14, -15, -16, -19,
    -20, -24 re-scoped (Q13). No code
- 1 workflow-core is available as a snapshot (05C §4, after the proof of cut)
+ 1 workflow-core is available as a snapshot (05C §4, step 1)
  2 PLAN-11 deliverable 4 and the reserved directory; git-store: the step-only save and the trailers
  3 git-forms: the document dialect, the status file and advance in the step, for the shipped default unit,
    behaviour unchanged
@@ -119,7 +119,7 @@ step 0).
 ```
 
 Each step rewrites the concept pages it changes (`messaging.adoc`, `schema-driven-documents.adoc`,
-`storage-engine.adoc`). Step 0 waits for nothing but the proof of cut; steps 2 to 6 follow in order.
+`storage-engine.adoc`). Step 0 waits for nothing; steps 2 to 6 follow in order.
 
 ## 6. Risks
 
