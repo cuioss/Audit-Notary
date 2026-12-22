@@ -52,7 +52,8 @@ and the store diverge"). H3's price is a third release train.
   (`.mvn/rrf/groupId-sonatype-snapshots.txt`).
 - **Package:** `de.cuioss.workflow`.
 - **One artifact** (03C §7); the conformance kit is its test jar.
-- **The repository** is new, under `cuioss`; its name is not decided.
+- **The repository** is new: `cuioss/cui-workflow` (owner, 2026-12-22). The name is the whole's, as the unit
+  suffix `.cwf` is; `workflow-core` is the name of its Java module.
 - **Rules of the cuioss libraries apply:** results with a closed outcome list and a detail, no raw
   `RuntimeException`, `CuiLogger` with a `LogRecord` holder, `@NullMarked` per package, Javadoc on every public type,
   JUnit 5 with `cui-test-generator`, the module documents (`README.adoc`, design, usage, extending, log messages).
