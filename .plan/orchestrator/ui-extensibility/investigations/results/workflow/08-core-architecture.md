@@ -49,12 +49,12 @@ What fails a test is a client's, and reaches the core through the dialect (§4) 
 | # | Rule | Why |
 |---|---|---|
 | B1 | The core depends on no client and on no Git, YAML, JSON, CDI or Quarkus library | WF-L4; pm's enforcer bans JGit for pm-workflow, so the core must not carry it transitively |
-| B2 | **One module per client adapts to the core**: `pm-workflow` and `git-forms`. No foundation module of a client depends on it | pm: "dependencies flow toward `pm-core`", "no provider module depends on `pm-workflow`", `pm-runtime` never (`module-structure.adoc:665-669`). Library: "the store must not know the forms" (`module-structure.adoc:20`) |
+| B2 | **One module per repository uses the core.** `pm-workflow` and `git-forms` adapt it with a dialect. Audit Notary's `audit-notary` (package `service`) uses its printer, its diagram and its check contract, and git-forms' dialect. No foundation module of a client depends on it | pm: "dependencies flow toward `pm-core`", "no provider module depends on `pm-workflow`", `pm-runtime` never (`plan-marshall-documentation/doc/specification/module-structure.adoc:665-669`). Library: "the store must not know the forms" (the library's `doc/concepts/module-structure.adoc:20`) |
 | B3 | The core defines its own minimal contracts. A client's existing contract is adapted, not moved | pm's `Primitive` carries plan concepts in its signature (`producedArtifacts`, `waivableGates`, `enqueuesJob`, `cycleMeasure`); moving it would move them |
 | B4 | The core holds no state between calls and performs no effect. It returns values | WF-X1: an act is re-run on every attempt |
 | B5 | The core draws no time and no id. What it needs comes in with the call | the same |
 | B6 | An expected refusal is a value with a closed outcome and a detail, never an exception | library GDR-GEN-3 and the rules of 2026-12-07; pm's engine throws today (`WorkflowEngine.java:617-620`, `:1115-1128`, `:643`) |
-| B7 | The core uses no reflection | native images of three clients; nothing to register |
+| B7 | The core uses no reflection | the clients' native images; nothing to register |
 | B8 | No client noun occurs in the core's code or in its public names | the library's `DomainTermAbsenceTest` pattern, extended (§10) |
 
 Under B3, `Primitive`, `OutcomeClass`, `AwaitedEvent`, `PrimitiveRegistry`, `CommandSettlement`,
@@ -67,21 +67,22 @@ primitives and `status.json` are untouched by the extraction, and the only modul
 
 | Concept | The core models | The core does not model |
 |---|---|---|
-| **Unit** | id, version, format version; entries and exits; declared inputs with types (enum, int, enum list) and whether required; start state; states; migrations | what a unit is *for*: pm's six unit types, the origin (default, machine, project), the author, the icon |
+| **Unit** | id, version, format version; entries and exits; declared inputs of the three literal types (enum, int, enum list) and whether required; start state; states; migrations | what a unit is *for*: pm's six unit types, the origin (default, machine, project), the author, the icon; pm's four slot-bound input types (`text`, `commit_message`, `path`, `list<path>`) and its `slot` declarations, which are dialect words read by the input resolver |
 | **Scope** | two traits of a unit: whether it must, may or must not have a terminal, and whether it is callable | the words `plan`, `epic`, `workspace`, `machine`, `entity`, `subworkflow`, `document`: each is a dialect word mapped to the two traits |
 | **State** | an id and exactly one body: terminal (outcome, outcome class), auto (action, routes), call (unit, entry, arguments, routes), wait (acts), or a step of a dialect's step kind (§4) | jobs, model calls, questions |
-| **Act** | relation, id, parameters (named texts with bounds), guard, action, routes | step-up, right, finalize: clauses a dialect adds (§4) |
+| **Act** | relation, form (`submit` or `noop`), id, typed parameters (text, int, enum, list; optional or required), guard, action, routes | step-up, right, finalize: clauses a dialect adds (§4); pm's parameter type `schema[…]` and its entity placeholder `id:<entity>`: dialect words |
 | **Guard** | a tree of `and`, `or`, `not` over atoms; the result held, not held (reason key), undecided (detail). Under `and`, the first not-held atom gives the reason | any atom; `in_worktree`, `has_open_findings`, `all_tasks_completed` become pm's atoms |
-| **Route** | outcome → state; every outcome of an action is routed exactly once | step completion (`completes … as …`) |
+| **Route** | outcome → state; every outcome of an action is routed exactly once | step completion (`completes … as …`). **Not allocated yet:** pm's call sites may route one outcome twice, under `guard result.<f>` and `guard not result.<f>` (`01-grammar.adoc:220-225`). That guard changes routing, so it cannot be a clause the core never reads (P1) |
 | **Outcome class** | success, skip, failure, indeterminate, unsettled | `stepped_out` and the implicit operator act `step_out`: a dialect option |
 | **Call** | callee, entry, written-out arguments; a stack of frames; a terminal pops one frame and routes by the callee's exit | how an unbound input is found (pm: slot, configuration key, default): an input resolver of the dialect |
-| **Migration** | `migrate <old> -> <new>`; the static check against a baseline of state names (pm Rule 5); **applying it to a status** | where the baseline comes from: an argument |
+| **Migration** | `migrate <old> -> <new>`; the static check against a baseline of state names (pm Rule 5, which pm applies to its default units only); **applying it to a status** | where the baseline comes from: an argument |
 
 ### 3.2 The instance
 
 ```
  Instance
-   unit     UnitRef(id, version)        the outermost unit            ← new: pm's status has neither
+   unit     UnitRef(id, version)        the outermost unit            ← new: pm's status has no unit id of its own
+                                                                        and only the plan's instanceVersion
    state    the current state: of the innermost called unit, or of the outermost unit when no frame is open
    frames   [ Frame(unit: UnitRef, entry, callerState, args) … ]      innermost last, at most the dialect's depth
 ```
@@ -102,8 +103,10 @@ primitives and `status.json` are untouched by the extraction, and the only modul
 
 Step<E>  start    (UnitRef unit, String entry, Map<String, ArgValue> args, Invocation<S> invocation);
 Step<E>  advance  (Instance instance, Event event,                         Invocation<S> invocation);
-Offer    offer    (Instance instance,                                      Invocation<S> invocation);
-Instance normalise(Instance instance);
+Offered  offer    (Instance instance,                                      Invocation<S> invocation);
+Migrated normalise(Instance instance);
+
+// Offered: an Offer, or the refusal NO_MIGRATION.  Migrated: an Instance, or the refusal NO_MIGRATION.
 
 record Invocation<S>(S subject, Instant now) { }
 
@@ -119,8 +122,8 @@ sealed interface Step<E> {
 |---|---|
 | `start` | binds the arguments, enters the entry state, chains to the first resting state |
 | `advance` | normalises; checks that the event fits the resting state (WF-X7); for an act re-evaluates the guard; runs the action; routes the outcome; chains through auto, call and terminal-return states to the next resting state or the end, within the dialect's chain limit |
-| `offer` | normalises; evaluates the guard of every act of the resting state and returns each with its grant, its reason and the act itself, clauses included. It refuses nothing and changes nothing |
-| `normalise` | applies the migrations of the current units to `state` and to every frame, and re-reads literal arguments from their call sites (03 §9). Pure; `advance` and `offer` call it first |
+| `offer` | normalises; evaluates the guard of every act of the resting state and returns each with its grant, its reason and the act itself, clauses included. It changes nothing, and its only refusal is `NO_MIGRATION` |
+| `normalise` | applies the migrations of the current units to `state` and to every frame, and re-reads literal arguments from their call sites (03 §9). A state without a target is the refusal `NO_MIGRATION`. Pure; `advance` and `offer` call it first |
 
 - **Events.** The core defines one: `Act(state, act, params)`. Every other event belongs to a step kind (§4).
 - **Refusals** are a closed list: `STALE_STATE`, `UNKNOWN_ACT`, `PARAMETERS`, `GUARD_NOT_HELD` (with the reason key),
@@ -137,20 +140,20 @@ sealed interface Step<E> {
 
 ### 3.4 Verification
 
-One verifier, a list of checks, each a small class with one rule id; pm's is one class with one method of 3,248 lines
-today. The generic checks are the graph-only parts of pm's rules:
+One verifier, a list of checks, each a small class with one rule id; pm's is one class behind one entry point today
+(05 §3). The generic checks are the graph-only parts of pm's rules:
 
 | pm rule | Generic part: in the core | Plan part: pm's rule set |
 |---|---|---|
 | 1 binding | action and atom ids resolve; an act's parameters equal the action's declared ones; inputs are declared | entity kinds, role names, question classes, configuration keys, fact kinds, job-starting outcomes |
 | 2 outcomes | every outcome routed exactly once | model-job and question outcomes, the default `lost` route |
-| 3 graph | unique ids, targets exist, reachability, an exit path where the scope's terminal trait demands one, entries and exits reached | abort terminals, reserved targets, the machine resting state |
+| 3 graph | unique ids, targets exist, reachability, an exit path where the scope's terminal trait demands one, entries and exits reached | abort terminals, reserved targets, the machine resting state, the `scope workspace` path back to the start state, reachability under every `depends_on_config` combination |
 | 5 migration | all of it | — |
 | 6 calls | entry exists, arguments fit the inputs, exit contract routed | phase fallbacks, remediation, landing variants, the unit-type table |
 | 7 call graph | acyclic, depth within the limit | — |
+| 9 | every outcome and terminal declares an outcome class | step completion, the admission of cycle measures |
 | 11 cycles | a cycle of chained states is bounded; a cycle through resting states awaits an event | the measures and events of jobs and tasks |
 | 12 relation and form | a parameterised act has the submit form | `escalate`, `consult`, `abort` |
-| 9 | every outcome and terminal declares an outcome class | step completion |
 | 4, 8, 10, 13, 14, the compiled invariants | — | all of it |
 
 A client's **rule set** is a list of further checks with their own rule ids, run in the same pass and reported in the
@@ -170,14 +173,14 @@ is no second way in: no static registry, no service loader, no annotation.
 
 | Part of a dialect | Is | pm's | git-forms' |
 |---|---|---|---|
-| **Words** | the closed vocabularies of the grammar | scopes, six unit types, nine link relations, the frontmatter keys, reserved words | scope `document` (terminal optional), type `document`, the relation `next` |
+| **Words** | the closed vocabularies of the grammar | scopes, six unit types, nine link relations, the frontmatter keys, reserved words, the slot-bound input types, `schema[…]`, `id:<entity>` | scope `document` (terminal optional), type `document`, the relation `next` |
 | **Clauses** | extra keywords at five places (header, state, act, route, guard). The core parses a clause into `Clause(keyword, tokens, location)`, lets the dialect check it, keeps it in the model, prints it back, and never reads it | `declare`, `decide`, `instance`, `result`, `derived_from`; `skill`, `facts`, `fills`; `completes … as`; `depends_on_config` | on an act: `with right=…`, `with step-up`, `with finalize` |
 | **Step kinds** | a state body of the client's: its keyword, how it parses and prints, the events it awaits, what entering it does, how an event becomes an outcome, its outcome set for the verifier, its shape in a diagram | `job`, `job llm`, `composite_job`, `question` with the events job settled, tasks settled, question resolved, time elapsed | none |
 | **Guard atoms** | id, an optional keyword alias, the reason keys it may give, `evaluate(subject, args, instance)` | `in_worktree`, `has_open_findings`, `all_tasks_completed`, its predicates | `doc.*`, `review.*` (03 §4) |
 | **Actions** | id, the declared parameters, the outcomes with their classes, `run(subject, args, params, instance) → outcome, effects`, or unsettled | an adapter over each registered pm `Primitive` | `doc.save`, `doc.submit`, `doc.finalize`, `doc.withdraw`, `review.approve`, `review.changes` |
 | **Rule sets** | further checks | plan rules and compiled invariants | its own; Audit Notary adds the document profile |
 | **Input resolver** | finds an input no call binds | slot, configuration fallback, default | none: every argument is written out |
-| **Options** | call depth, chain limit, size bounds, the implicit `step_out` | 5, 1,000, `unit-limits`, on | small, off |
+| **Options** | call depth, chain limit, size bounds, the implicit `step_out` | 5, 1,000, `unit-limits`, on | depth 1, a chain limit of a few states, its own size bounds, off |
 
 **Why clauses and not typed attributes.** pm's grammar carries plan words at every level, and git-forms needs three
 of its own on an act. One opaque mechanism serves both, keeps the round trip, and gives the core no noun to learn.
@@ -190,7 +193,7 @@ document profile to it. Audit Notary writes no dialect of its own.
 
 | | pm-workflow | git-forms | Audit Notary |
 |---|---|---|---|
-| Subject `S` | the plan's facts and status | the document at the tip: content revision, status, review records, tasks, stages, the actor, the review arguments | — (uses git-forms) |
+| Subject `S` | the plan's facts and status | the document at the tip: content revision, status (with the editors), review records, tasks, stage completions, the actor | — (uses git-forms) |
 | Effect `E` | none | the files to write | — |
 | Persistence | `status.json` through pm-core's codec; an adapter between `Instance` and `WorkflowStatus` | `gdr/status.yaml` through its YAML reader and writer | — |
 | Clock and ids | `WorkflowClock`, its `RandomGenerator`, in the adapter | the act's instant, fixed before the first attempt | — |
@@ -214,7 +217,7 @@ document profile to it. Audit Notary writes no dialect of its own.
 ## 7. Packages
 
 ```
- de.cuioss.workflow            (the package under 04's recommended home)
+ de.cuioss.workflow
    .model      the definition and the instance: records only          ◄── depends on nothing
    .spi        the dialect and its parts                              ◄── model
    .dsl        lexer, parser, printer, refusals                       ◄── model, spi
@@ -223,19 +226,18 @@ document profile to it. Audit Notary writes no dialect of its own.
    .diagram    renderings                                             ◄── model, spi
 ```
 
-- **The arrows are the only allowed ones**, and they are acyclic. pm has two cycles today: `verify` ⇄ `engine`, and
-  `verify`, `diagram` → `plan`.
+- **The arrows are the only allowed ones**, and they are acyclic. pm has four package cycles today (05 §3).
 - **`runtime` depends on `verify` in one direction**, for the verified-units type alone.
 - **Exported:** every package above. **Internal** sub-packages hold the lexer, the checks and the renderers.
 - **One artifact.** With B2 and B3 no provider and no foundation module sees the core, so a separate SPI artifact has
-  no reader.
+  no reader. The conformance kit (§10) is its test jar, not a second module.
 
 ## 8. Fit, client by client
 
 | Client | Its own rule | How the core fits it |
 |---|---|---|
-| pm-mcp-core | pm-workflow depends on pm-core and on no JGit, Quarkus, CDI, MCP or provider module (root `pom.xml:231-303`) | the core brings JDK, jspecify and cui-java-tools only; cui-java-tools already arrives through pm-core |
-| pm-mcp-core | providers never see engine internals (`module-structure.adoc:668`) | B3: providers keep pm-core's SPI and never see the core |
+| pm-mcp-core | pm-workflow depends on pm-core and on no JGit, Quarkus, CDI, MCP or provider module (root `pom.xml:228-306`) | the core brings JDK, jspecify and cui-java-tools only; cui-java-tools already arrives through pm-core |
+| pm-mcp-core | providers never see engine internals (`plan-marshall-documentation`, `module-structure.adoc:668`) | B3: providers keep pm-core's SPI and never see the core |
 | pm-mcp-core | every unit and `status.json` unchanged (05 §2) | the plan dialect reproduces today's grammar; the adapter reproduces today's status |
 | git-document-repository | results, no raw exceptions, `CuiLogger`, `@NullMarked`, records, no domain term in a foundation module | B6, B8; the core logs faults only and never a subject, an argument or a parameter value (GDR-NFR-3) |
 | git-document-repository | the store's step runs under locks, in memory, in milliseconds | B4, B5; with git-forms' pure actions an `advance` is a computation |
@@ -251,14 +253,14 @@ packages hold 26,031 lines, but they are not generic as they stand:
 | Finding in pm at `c7ae01734` | Consequence |
 |---|---|
 | `ast` holds plan types (`Phase`, `InstanceHeader`, `DecisionDeclaration`, `ValueDeclaration`, `StepCompletion`, `UnitType`, `UnitOrigin`, `WorkflowScope`, three plan state bodies, three guard keywords) | they become dialect words, clauses and step kinds |
-| `StateBehavior` is matched in 33 main files of 8 packages | the step-kind seam has to cover parser, printer, verifier graph, runtime, diagram and loaders |
-| `WorkflowValidator` is one class of 3,248 lines with one `verify()`; ten rules mix generic and plan checks | it is split into checks before anything moves |
-| `WorkflowEngine` (2,423 lines) interleaves interpreter, pause, phase derivation, plan composition, metrics and slots | the interpreter is separated first |
+| `StateBehavior` is matched across the module (05 §3) | the step-kind seam has to cover parser, printer, verifier graph, runtime, diagram and loaders |
+| seven of the validator's rules mix generic and plan checks (§3.4) | it is split into checks before anything moves |
+| `WorkflowEngine` interleaves interpreter, pause, phase derivation, plan composition, metrics and slots | the interpreter is separated first |
 | no link guard is evaluated at run time; an act carries no actor; `NotHeld` has no reason | `offer`, the re-check in `advance` and the reason are new for every client |
-| the status has no unit id and no version; no migration is applied at run time | new |
+| the status has no unit id of its own and no unit version; no migration is applied at run time | new |
 | each advance draws ids and timestamps | they move to pm's adapter (B5) |
 | Jackson in `EngineStep`, `DiagramFormWriter`, `InstanceHeaderReader` | those three stay in pm or lose their JSON |
-| `PrimitiveRegistry` reads record components by reflection | it stays in pm; the core's actions declare their parameters (B7) |
+| `PrimitiveRegistry` reads record components by reflection, and so do the validator and the parser for the generic parts of Rules 1 and 2 (05 §3) | the registry stays in pm; the core's actions declare their parameters and outcomes (B7) |
 | about 34,000 lines of tests on plan fixtures; pm-core's test generators | the core gets its own neutral test dialect and a conformance kit (§10); pm keeps its fixtures |
 | the specification (`doc/specification/workflow-dsl/`, 2,528 lines), the developer guides and the package ADRs | they split along the same line |
 
@@ -277,7 +279,7 @@ three-valued guard evaluation, the fuzzer, the Mermaid and terminal renderers, t
 | `advance` twice with equal arguments gives equal results; `offer` and `normalise` never change their input | property tests in the core | B4 |
 | A **conformance kit**: a test jar with which a client runs its own units through parser, printer, verifier and runtime | published by the core; used by pm-workflow and git-forms | a core release that breaks a client's dialect |
 | pm's 18 fixture units and golden diagrams: byte-identical through the plan dialect; `status.json` byte-identical through the adapter | pm-workflow | 05 §2 |
-| Only `pm-workflow` and `git-forms` name the core in a POM | each repository's enforcer | B2 |
+| Only `pm-workflow`, `git-forms` and `audit-notary` name the core in a POM | each repository's enforcer | B2 |
 
 ## 11. Proof obligations and decisions
 
@@ -286,14 +288,14 @@ runs inside pm-mcp-core before any module is created.
 
 | # | To be shown | If it fails |
 |---|---|---|
-| P1 | pm's three plan state bodies and its plan clauses run as step kinds and clauses, with every fixture unit unchanged | the step-kind contract grows; if it has to know jobs, the extraction is reconsidered (Q18) |
+| P1 | pm's three plan state bodies and its plan clauses run as step kinds and clauses, with every fixture unit unchanged. This includes a home for the result guard on a call's routes (§3.1) | the step-kind contract grows, or the core models a guarded route; if it has to know jobs, the extraction is reconsidered (Q18) |
 | P2 | the validator splits into checks without changing one verdict over the 113 refused and 9 passing fixtures | the mixed rules stay in pm and the core starts with fewer generic checks |
 | P3 | the adapter keeps `status.json` byte-identical with per-frame data beside the frames | `Frame` gains one opaque client value (§3.2) |
 | P4 | the interpreter runs with ids, clock, metrics and history outside it | the invocation grows; it never gains a port that acts |
 
-| # | Decision for the owner | Recommendation |
+| # | Decision | Decided (owner, 2026-12-22) |
 |---|---|---|
-| A1 | B3: pm-core keeps its SPI and status, and pm-workflow adapts. The alternative moves the SPI types and the status's core part into the core; pm-core, the providers and the status codec then depend on it | adapt: one changed module in pm instead of four, and no plan concept in the core |
-| A2 | One extension surface with opaque clauses (§4), which generalises pm's grammar without changing one pm unit | accept |
-| A3 | The core gets `offer`, guard reasons, the re-check, unit and version in the status, and migration at run time: new behaviour that pm receives but need not use | accept; pm's hypermedia may adopt `offer` when it starts rendering operator links |
-| A4 | Home, licence and artifact flow | 04 (Q2, Q14) |
+| A1 | B3: pm-core keeps its SPI and status, and pm-workflow adapts. The alternative moves the SPI types and the status's core part into the core; pm-core, the providers and the status codec then depend on it | accepted: pm-workflow adapts. One changed module in pm instead of four, and no plan concept in the core |
+| A2 | One extension surface with opaque clauses (§4), which generalises pm's grammar without changing one pm unit | accepted |
+| A3 | The core gets `offer`, guard reasons, the re-check, unit and version in the status, and migration at run time: new behaviour that pm receives but need not use | accepted; pm's hypermedia may adopt `offer` when it starts rendering operator links |
+| A4 | Home, licence and artifact flow | a repository of its own, Apache-2.0 on Maven Central (04; Q2, Q14) |

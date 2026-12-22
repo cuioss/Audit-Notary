@@ -14,8 +14,9 @@ which licence it is published and in which order the repositories move.
 - **Java 25** is the baseline of pm-mcp-core and of the library.
 - **Jackson** is used today in three classes of the donor packages (`EngineStep`, `DiagramFormWriter`,
   `InstanceHeaderReader`); they stay in pm (08 §9).
-- **cui-java-tools** is there for `CuiLogger`, which the library demands of every module that logs (GDR-GEN-4). pm
-  already receives it through pm-core.
+- **cui-java-tools** is there for `CuiLogger`, which the library demands of every module that logs (GDR-GEN-4). The
+  need follows from that rule: no class of the five donor packages logs through it today. pm already receives it
+  through pm-core.
 - **Native images:** the core uses no reflection (08, B7). Each client registers its own records, and each client's
   native test covers the core inside its binary.
 
@@ -29,29 +30,29 @@ which licence it is published and in which order the repositories move.
 |---|---|---|
 | **H1 git-document-repository**, a new module | pm-mcp-core → library (as today); Audit Notary → library (as today) | no new edge. Against it: the library's written scope and five of its rules (below); the engine's release cadence becomes the library's |
 | H2 pm-mcp-core | library → pm-mcp-core → library | **ruled out**: a cycle between repositories; the library's ADR-0004 rejects "the foundation inside the client's repository" |
-| **H3 a repository of its own** | pm-mcp-core → core; library → core | a third repository and release train. For it: its own cadence, its own name, no library rule to amend |
+| **H3 a repository of its own** | pm-mcp-core → core; library → core; Audit Notary → core | a third repository and release train. For it: its own cadence, its own name, no library rule to amend |
 
-**What H1 has to change in the library:**
+**What H1 would have had to change in the library:**
 
 | Library rule | Says | Under H1 |
 |---|---|---|
 | GDR-GEN-1 | the build consists of the six `git-*` modules, released together under one version | a seventh module; the core cannot be released without releasing every module |
 | GDR-GEN-2 | every module is the JPMS module `de.cuioss.git.document.<suffix>` | a Git-free module under a `git.document` name, or an exception |
-| the enforcer rule `module-layering` | checks edges by the pattern `de.cuioss:git-*` (`pom.xml:110-118`) | an artifact `workflow-core` is outside the pattern, so its edges go unchecked until the rule changes |
+| the enforcer rule `module-layering` | checks edges by the pattern `de.cuioss:git-*` (`pom.xml:110-118`) | an artifact `workflow-core` is outside the pattern, so edges onto it go unchecked until the rule changes |
 | GDR-GEN-5 | every module tests against the fixtures of `git-testing` | does not fit a Git-free module |
-| `module-structure.adoc:86, 157-158` | the modules "extend JGit" or are "aspects of the document store"; the foundation "carries no client's domain term" | the scope statement changes |
-| ADR-0004, "when this is revisited" | "when a module needs its own release cadence, or the contracts of a client and the store diverge" | this is that case: pm's engine changes far more often than the store |
+| the library's `doc/concepts/module-structure.adoc:86, 157-158` | the modules "extend JGit" or are "aspects of the document store"; the foundation "carries no client's domain term" | the scope statement changes |
 
-**Recommendation: H3.** The core is no part of a document store, it has two clients with different cadences, and H1
-bends five library rules to host it. H3's price is a third release train. A new repository is the owner's decision
-alone (INV-00); H1 stays possible with the amendments above.
+**Decided: H3 (Q2).** The core is no part of a document store, and H1 bends five library rules to host it. pm and
+the library, the two clients that adapt it, move at different cadences: that is the case the library's ADR-0004 names
+for revisiting its one-repository decision ("when a module needs its own release cadence, or the contracts of a client
+and the store diverge"). H3's price is a third release train.
 
-**Under either home:**
+**The module:**
 - **Artifact:** `de.cuioss:workflow-core`. The group `de.cuioss` is the only one pm's snapshot route admits
   (`.mvn/rrf/groupId-sonatype-snapshots.txt`).
-- **Package:** `de.cuioss.workflow` under H3; `de.cuioss.git.document.workflow` under H1 unless GDR-GEN-2 gains an
-  exception.
-- **One artifact** (08 §7).
+- **Package:** `de.cuioss.workflow`.
+- **One artifact** (08 §7); the conformance kit is its test jar.
+- **The repository** is new, under `cuioss`; its name is not decided.
 - **Rules of the cuioss libraries apply:** results with a closed outcome list and a detail, no raw
   `RuntimeException`, `CuiLogger` with a `LogRecord` holder, `@NullMarked` per package, Javadoc on every public type,
   JUnit 5 with `cui-test-generator`, the module documents (`README.adoc`, design, usage, extending, log messages).
@@ -60,20 +61,20 @@ alone (INV-00); H1 stays possible with the amendments above.
 
 - **The donor code is proprietary.** pm-mcp-core is `LicenseRef-Proprietary`, on every file header. Its
   specification says every artifact goes to the `plan-marshall` GitHub Packages registry "and to no other place", and
-  that pm-mcp-core "is never released" (`plan-marshall-documentation/doc/specification/module-structure.adoc`, Artifact
-  Flow).
+  of pm-mcp-clients and pm-mcp-core that "neither repository is ever released"
+  (`plan-marshall-documentation/doc/specification/module-structure.adoc:93, 97`, Artifact Flow).
 - **The core must be Apache-2.0 on Maven Central.** The library is Apache-2.0, and Audit Notary (FSL-1.1-ALv2)
   releases to Maven Central, so everything it depends on must be there.
-- **So the extraction publishes** the DSL, the generic verifier and the interpreter, which pm's specification calls
-  "the largest body of logic", as open source. That is the owner's decision as the code's owner. It is a condition of
-  the whole set, not a detail of the home.
+- **Decided (Q14): the extraction publishes** the DSL, the generic verifier and the interpreter as open source. They
+  are the generic half of pm-workflow, which pm's specification calls "the largest body of logic" (the same page,
+  `:789`). The moved files get the Apache-2.0 header, and pm's artifact-flow specification changes (05 §1).
 
 ## 4. Order
 
 ```
- 0  owner decisions: Q1, Q2, Q14, A1–A3 (08 §11)
+ 0  owner decisions: Q1, Q2, Q14, A1–A3 (08 §11)                         taken on 2026-12-22
  1  proof of cut inside pm-mcp-core (05 §3): the gate for everything below
- 2  workflow-core: the module, its tests, the conformance kit; snapshots
+ 2  workflow-core: the repository, the module, its tests, the conformance kit; snapshots
  3a pm-workflow on the core          3b git-forms on the core (06 §5)        independent of each other
  4  first release of workflow-core to Maven Central
  5  first release of the library to Maven Central (all modules, GDR-GEN-1)
@@ -86,7 +87,6 @@ alone (INV-00); H1 stays possible with the amendments above.
   for a release. Audit Notary's release to Maven Central does: it needs steps 4 and 5.
 - **Neither the library nor the core has a release yet** (the library: version `0.1.0-SNAPSHOT`, no tags). A release
   to Maven Central cannot be withdrawn; both first releases are deliberate dispatches.
-- **Under H1** steps 4 and 5 are one release, and every later change of the core is a release of the whole library.
 - **Breaking changes:** before 1.0 the core may break its API, as the library may (owner, 2026-12-08). The clients pin
   a version; the conformance kit (08 §10) tells a client before it upgrades.
 - **Running work in pm.** Two epics of pm-mcp-core keep writing into `pm-workflow` and `core/store`; step 1 competes
