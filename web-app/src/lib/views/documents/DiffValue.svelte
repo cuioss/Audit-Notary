@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { JsonSchema } from '../../api/types';
+  import type { FieldLabels } from '../../choices/choices';
   import { fieldLabel } from '../../documents/categories';
   import { nodeAtPointer } from '../../documents/diff';
   import { plainValue } from '../../documents/display';
@@ -31,13 +32,15 @@
     category: string;
     /** The document type id. */
     kind: string;
+    /** The labels the server serves for the values of the document's fields; absent where it serves none. */
+    labels?: FieldLabels;
     /** The JSON Pointer of the field, into the value of its part. */
     pointer: string;
     /** The value. */
     value: unknown;
   }
 
-  let { schema, category, kind, pointer, value }: Props = $props();
+  let { schema, category, kind, labels, pointer, value }: Props = $props();
 
   // A reading that no field edits: the context only names where the texts come from.
   const context: FormContext = {
@@ -49,6 +52,9 @@
     },
     get root() {
       return schema;
+    },
+    get labels() {
+      return labels;
     },
     readonly: true,
     headingLevel: 3,
@@ -178,7 +184,7 @@
 {:else if single}
   {@render fields(single)}
 {:else}
-  {plainValue($messagesStore, category, kind, pointer, value, $t)}
+  {plainValue({ messages: $messagesStore, category, kind, labels }, pointer, value, $t)}
 {/if}
 
 <style>

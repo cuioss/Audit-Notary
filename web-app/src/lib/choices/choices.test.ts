@@ -14,8 +14,11 @@ import {
   descriptorOptions,
   enumOptions,
   enumValues,
+  fieldLabels,
   isOffered,
   labelsOf,
+  servedLabel,
+  stateWord,
   statesOf,
   valueLabel,
 } from './choices';
@@ -227,5 +230,70 @@ describe('a value handed back', () => {
     expect(isOffered('c', options)).toBe(false);
     expect(isOffered('b', ['a', 'b'])).toBe(true);
     expect(isOffered('', [])).toBe(false);
+  });
+});
+
+describe('the served labels of the fields of a form', () => {
+  it('reads the descriptors of a field by its path under the root of the form', () => {
+    const labels = fieldLabels(ISMS_LABELS, 'risk');
+    expect(labels(['rating']).map((entry) => entry.id)).toEqual([
+      'low',
+      'medium',
+      'high',
+      'critical',
+    ]);
+    // A root of two parts, as the model of a threat model and a stage of an incident have one.
+    const nested = fieldLabels({ labels: { 'a.b.c.d': [descriptor('x', 'Ex')] } }, 'a.b');
+    expect(nested(['c', 'd'])).toEqual([descriptor('x', 'Ex')]);
+  });
+
+  it('reads none for a field without served labels and for an answer that is not read', () => {
+    expect(fieldLabels(ISMS_LABELS, 'risk')(['title'])).toEqual([]);
+    expect(fieldLabels(null, 'risk')(['rating'])).toEqual([]);
+    expect(fieldLabels(undefined, 'risk')(['rating'])).toEqual([]);
+  });
+
+  it('names a value by its served label in the user language, then in the other one', () => {
+    const served = [descriptor('high', 'High', 'Hoch'), descriptor('low', undefined, 'Niedrig')];
+    expect(servedLabel('high', served, 'de')).toBe('Hoch');
+    expect(servedLabel('high', served, 'en')).toBe('High');
+    expect(servedLabel('low', served, 'en')).toBe('Niedrig');
+  });
+
+  it('names no label for a value the server serves none for, and for a value that is no text', () => {
+    const served = [descriptor('high', 'High'), descriptor('bare')];
+    expect(servedLabel('medium', served, 'en')).toBeNull();
+    expect(servedLabel('bare', served, 'en')).toBeNull();
+    expect(servedLabel(3, served, 'en')).toBeNull();
+    expect(servedLabel(true, served, 'en')).toBeNull();
+    expect(servedLabel('high', [], 'en')).toBeNull();
+  });
+});
+
+describe('the word of a workflow state', () => {
+  const CATALOGUE = { 'workflow.draft': 'Draft', 'workflow.in-review': 'In review' };
+
+  it('is the served one, in the user language', () => {
+    const served = [descriptor('in-review', 'Under review', 'Wird geprüft')];
+    expect(stateWord('in-review', served, 'en', CATALOGUE)).toBe('Under review');
+    expect(stateWord('in-review', served, 'de', CATALOGUE)).toBe('Wird geprüft');
+  });
+
+  it('is the catalogue word where the server serves none for the state', () => {
+    expect(stateWord('draft', [], 'en', CATALOGUE)).toBe('Draft');
+    expect(stateWord('draft', [descriptor('draft')], 'en', CATALOGUE)).toBe('Draft');
+  });
+
+  it('is the plain id, never a key, for a state neither names', () => {
+    expect(stateWord('approved', [], 'en', CATALOGUE)).toBe('approved');
+    expect(stateWord('approved', [descriptor('draft', 'Draft')], 'en', CATALOGUE)).toBe('approved');
+    // A state named like a property of every object finds no word in the catalogue either.
+    expect(stateWord('constructor', [], 'en', {})).toBe('constructor');
+  });
+
+  it('reads the served words of the mock for every state of a document type', () => {
+    for (const state of statesOf(ISMS_STATES, 'risk')) {
+      expect(stateWord(state.id, statesOf(ISMS_STATES, 'risk'), 'en', {})).toBe(state.name?.en);
+    }
   });
 });

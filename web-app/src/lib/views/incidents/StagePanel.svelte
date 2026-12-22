@@ -1,7 +1,8 @@
 <script lang="ts">
   import Notice from '../../components/Notice.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import type { IncidentRead, IncidentStage, JsonSchema } from '../../api/types';
+  import type { IncidentRead, IncidentStage, JsonSchema, LabelsAnswer } from '../../api/types';
+  import { fieldLabels } from '../../choices/choices';
   import type { DocumentController } from '../../documents/controller.svelte';
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { formatDateTime } from '../../format';
@@ -35,6 +36,8 @@
     stage: IncidentStage;
     /** The schema of the document type. */
     schema: JsonSchema;
+    /** The labels the server serves for the values of the module's kept `enum`s; `null` while they are not read. */
+    labels: LabelsAnswer | null;
     /** The controller of the stage's part. */
     controller: DocumentController;
     /** The controller of the part `data`, which holds the title. */
@@ -67,6 +70,7 @@
     incident,
     stage,
     schema,
+    labels,
     controller,
     titleController,
     acts,
@@ -84,6 +88,8 @@
 
   const stageName = $derived(names[stage.id] ?? stage.id);
   const kind = $derived(partKind(stage.part));
+  /** The served labels of the fields of this stage: their keys start with the document type and the part, as `kind` does. */
+  const formLabels = $derived(fieldLabels(labels, kind));
   const formSchema = $derived(partSchema(schema, stage.part));
   const isTriage = $derived(stage.part === 'triage');
   let form: SchemaForm | undefined = $state();
@@ -167,6 +173,7 @@
     {conflicts}
     category={INCIDENT_CATEGORY}
     {kind}
+    labels={formLabels}
     locked={controller.locked}
     onresolve={(pointer, keep) => controller.resolve(pointer, keep)}
     {ondecided}
@@ -225,6 +232,7 @@
       schema={formSchema}
       category={INCIDENT_CATEGORY}
       {kind}
+      labels={formLabels}
       value={controller.value}
       readonly={controller.locked}
       {errors}

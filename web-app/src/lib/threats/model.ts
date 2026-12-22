@@ -54,6 +54,12 @@ export const OWN_EDITOR_LISTS = {
 export const MODEL_PART = 'model';
 export const DATA_PART = 'data';
 
+/**
+ * What the keys of the served labels of the model's fields start with: the document type and the part
+ * (`threat-model.model.components.type`; rest-api.adoc, `GET /api/v1/labels/{element}`).
+ */
+export const MODEL_LABELS = `${THREAT_KIND}.${MODEL_PART}`;
+
 /** The address of the evaluation of every service, the first column of the lens. */
 export const EVALUATION_ADDRESS = '/threat-models';
 

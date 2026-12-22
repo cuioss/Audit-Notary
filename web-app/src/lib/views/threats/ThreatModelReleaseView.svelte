@@ -27,6 +27,7 @@
     THREAT_REPOSITORY,
     threatStatusesOf,
   } from '../../threats/model';
+  import { fieldLabels } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
   import DiffValue from '../documents/DiffValue.svelte';
   import ReleaseFlow, {
@@ -348,6 +349,7 @@
       schema={partSchemas[part] ?? partSchemas[MODEL_PART]}
       category={THREAT_CATEGORY}
       kind={THREAT_KIND}
+      labels={fieldLabels(threatLabels.current, `${THREAT_KIND}.${part}`)}
       pointer={change.pointer}
       value={entry}
     />

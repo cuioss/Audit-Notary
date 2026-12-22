@@ -23,7 +23,7 @@
     type TagFilterField,
     type TagFilterState,
   } from '../../catalogs/tags';
-  import { descriptorOptions, statesOf } from '../../choices/choices';
+  import { descriptorOptions, stateWord, statesOf } from '../../choices/choices';
   import { servedStates } from '../../choices/served.svelte';
   import { actionsOn, categoryName, kindName } from '../../documents/categories';
   import { formatDate } from '../../format';
@@ -258,7 +258,17 @@
             >
               <span class="row__title">{entry.title}</span>
               <span class="row__line">
-                <StatusLabel tone={stateTone(entry.state)} label={$t(`workflow.${entry.state}`)} />
+                <!-- The word of the state is the one the server serves for the document's type, as the filter above
+                     offers it; never a key of the catalogue. -->
+                <StatusLabel
+                  tone={stateTone(entry.state)}
+                  label={stateWord(
+                    entry.state,
+                    statesOf(states.current, entry.kind),
+                    $currentLocale,
+                    $messagesStore,
+                  )}
+                />
                 {#if entry.requested}
                   <ReasonBadge label={$t('documents.list.requested')} />
                 {/if}

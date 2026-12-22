@@ -497,8 +497,8 @@ that still holds documents is answered like any other, so that its read-only she
 |none
 |`{"category", "kinds": [{"id", "states": [{"id", "name", "description", "icon", "color"}]}]}`: per document type of the
 category its workflow states, in the order of its workflow, each with its display descriptor from the configuration
-(`name` and `description` objects from language to text). The generic documents lens and every state filter read it
-instead of the constant `WORKFLOW_STATES` (xref:web-app.adoc#_choices_by_their_source[AUN-WEB-4, Choices by Their
+(`name` and `description` objects from language to text). The generic documents lens, the ISMS documents list and
+every state filter read it instead of the constant `WORKFLOW_STATES` (xref:web-app.adoc#_choices_by_their_source[AUN-WEB-4, Choices by Their
 Source]). The same for every user who may read one of the category's repositories. First used by PLAN-06 (choices from
 catalogs); waits for no library plan, the states being the category's own
 |`404 NOT_FOUND` for an unknown category, as for the schema; `403 FORBIDDEN`

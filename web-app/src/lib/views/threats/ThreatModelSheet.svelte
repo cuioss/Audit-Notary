@@ -28,7 +28,7 @@
   import { formatDate, formatDateTime, formatList, formatStamp } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { REGISTER_REPOSITORY } from '../../isms/model';
-  import { labelsOf, valueLabel } from '../../choices/choices';
+  import { fieldLabels, labelsOf, valueLabel } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
   import { intervalMonths, protectionNeedLabels, statusTone } from '../../reports/reports';
   import { announce } from '../../shell/announcer.svelte';
@@ -41,6 +41,7 @@
     DATA_PART,
     describeList,
     isDiagramUrl,
+    MODEL_LABELS,
     MODEL_PART,
     mitigationsOf,
     modelAddress,
@@ -131,6 +132,8 @@
   /** The words of the values the model keeps (statuses, kinds) and of a protection need, as the server serves them. */
   const threatLabels = servedLabels(THREAT_CATEGORY);
   const directoryLabels = servedLabels('directory');
+  /** The served labels of the fields the generated form of the model shows (the kind of a component). */
+  let modelLabels = $derived(fieldLabels(threatLabels.current, MODEL_LABELS));
   /** The words of a threat's status as the file holds it; a status the schema does not declare reads as `open`. */
   function statusLabel(status: string | undefined): string {
     return valueLabel(
@@ -557,6 +560,7 @@
     conflicts={shownConflicts}
     category={THREAT_CATEGORY}
     kind={THREAT_KIND}
+    labels={modelLabels}
     {locked}
     describe={(pointer, side, other) => describeList(pointer, side, $t, statusLabel, other)}
     onresolve={(pointer, keep) =>
@@ -779,6 +783,7 @@
         schema={modelFormSchema}
         category={THREAT_CATEGORY}
         kind={THREAT_KIND}
+        labels={modelLabels}
         {value}
         readonly={locked}
         errors={modelFormErrors}

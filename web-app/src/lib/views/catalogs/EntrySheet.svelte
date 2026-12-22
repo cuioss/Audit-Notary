@@ -25,6 +25,8 @@
     JsonSchema,
     ProtectionNeeds,
   } from '../../api/types';
+  import { fieldLabels } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import {
     CATALOG_CATEGORY,
     catalogHistory,
@@ -78,6 +80,12 @@
   }
 
   let { catalog, declared, schema, entry, canAdminister, onchanged, onnavigate }: Props = $props();
+
+  /**
+   * The labels of the values the application's own catalog fields keep (the lifecycle and the protection needs of a
+   * service), as the server serves them for `directory`; a catalog without such a field finds none in the answer.
+   */
+  const directoryLabels = servedLabels('directory');
 
   /** The address of the configuration, where a module tailors its catalogs. */
   const CONFIGURATION_ADDRESS = formatAddress({ route: 'settings.configuration', params: {} });
@@ -418,6 +426,7 @@
       schema={shownSchema}
       category={CATALOG_CATEGORY}
       kind={catalog}
+      labels={fieldLabels(directoryLabels.current, catalog)}
       bind:value
       {errors}
       readonly={!canEdit || saving || retiring}

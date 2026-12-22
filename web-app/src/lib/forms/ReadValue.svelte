@@ -14,7 +14,7 @@
     tagFieldOf,
     type FieldNode,
   } from './schema';
-  import { optionOf } from './texts';
+  import { optionText, type OptionSource } from './texts';
   import { isEmptyValue } from './validate';
 
   /**
@@ -36,13 +36,20 @@
 
   const form = useForm();
 
+  /** Where the text of a member of an `enum` comes from: the served labels of the form, then the catalogue. */
+  let options: OptionSource = $derived({
+    messages: form.messages ?? $messagesStore,
+    category: form.category,
+    kind: form.kind,
+    labels: form.labels,
+    locale: $currentLocale,
+  });
+
   /** @returns the text of the held member of an `enum`, or the value as it is */
-  function optionText(held: unknown): string {
+  function memberText(held: unknown): string {
     const members = enumMembers(node.schema) ?? [];
     const member = members.find((candidate) => jsonEqual(candidate, held));
-    return member === undefined
-      ? String(held)
-      : optionOf(form.messages ?? $messagesStore, form.category, form.kind, node.path, member);
+    return member === undefined ? String(held) : optionText(options, node.path, member);
   }
 
   /** @returns the number in the language the app shows */
@@ -66,9 +73,7 @@
     const item = itemNode(node, form.root);
     return formatList(
       entries.map((entry) =>
-        enumMembers(item.schema)
-          ? optionOf(form.messages ?? $messagesStore, form.category, form.kind, node.path, entry)
-          : String(entry),
+        enumMembers(item.schema) ? optionText(options, node.path, entry) : String(entry),
       ),
       $currentLocale,
     );
@@ -100,7 +105,7 @@
 {:else if node.kind === 'date'}
   <span>{formatDate(text, $currentLocale)}</span>
 {:else if node.kind === 'select'}
-  <span>{optionText(value)}</span>
+  <span>{memberText(value)}</span>
 {:else if node.kind === 'toggle'}
   <span>{value === true ? $t('form.read.yes') : $t('form.read.no')}</span>
 {:else if node.kind === 'tag'}

@@ -6,7 +6,7 @@
   import TextField from '../components/TextField.svelte';
   import Toggle from '../components/Toggle.svelte';
   import { uniqueId } from '../components/uniqueId';
-  import { messagesStore, t } from '../i18n';
+  import { currentLocale, messagesStore, t } from '../i18n';
   import AsciiDocField from './AsciiDocField.svelte';
   import CatalogPicker from './CatalogPicker.svelte';
   import { useForm } from './context';
@@ -26,7 +26,7 @@
   } from './schema';
   import TableField from './TableField.svelte';
   import TagField from './TagField.svelte';
-  import { helpOf, labelOf, optionOf } from './texts';
+  import { helpOf, labelOf, optionText } from './texts';
 
   /**
    * One property of a generated form, drawn by the component its schema calls for (AUN-WEB-4, Choosing the Component):
@@ -138,7 +138,17 @@
     const members = enumMembers(node.schema) ?? [];
     const offered = members.map((member, index) => ({
       value: String(index),
-      label: optionOf(words, form.category, form.kind, node.path, member),
+      label: optionText(
+        {
+          messages: words,
+          category: form.category,
+          kind: form.kind,
+          labels: form.labels,
+          locale: $currentLocale,
+        },
+        node.path,
+        member,
+      ),
     }));
     return heldIndex() === 'held' ? [{ value: 'held', label: String(value) }, ...offered] : offered;
   }

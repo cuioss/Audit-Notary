@@ -121,6 +121,9 @@
     kind: parent.kind,
     root: parent.root,
     messages: parent.messages,
+    get labels() {
+      return parent.labels;
+    },
     readonly: false,
     get zoneNote() {
       return zoned ? zoneId : undefined;

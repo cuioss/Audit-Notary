@@ -29,6 +29,8 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import type { DocumentDiff, JsonSchema, Revision } from '../../api/types';
+  import { fieldLabels } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { kindName } from '../../documents/categories';
   import { groupDiff } from '../../documents/diff';
   import { versionOfTag } from '../../documents/history';
@@ -81,6 +83,8 @@
 
   let documentId = $derived(lens?.document ?? params.ismsdocument);
   let doc = $state<DocumentRead | null>(null);
+  /** The labels of the values the module keeps, as the server serves them: a compared value reads as the form shows it. */
+  const labels = servedLabels(ISMS_CATEGORY);
   let revisions = $state<Revision[] | null>(null);
   let schema = $state<JsonSchema | null>(null);
   let missing = $state(false);
@@ -269,6 +273,7 @@
       {schema}
       category={ISMS_CATEGORY}
       kind={doc.kind}
+      labels={fieldLabels(labels.current, doc.kind)}
       pointer={change.pointer}
       value={side === 'before' ? change.before : change.after}
     />

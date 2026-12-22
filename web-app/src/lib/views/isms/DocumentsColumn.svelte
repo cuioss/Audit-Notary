@@ -12,6 +12,8 @@
   import TagChips from '../../components/TagChips.svelte';
   import TagFilter from '../../components/TagFilter.svelte';
   import type { DocumentSummary } from '../../api/types';
+  import { stateWord, statesOf } from '../../choices/choices';
+  import { servedStates } from '../../choices/served.svelte';
   import {
     emptyTagFilter,
     loadTagCatalogs,
@@ -70,6 +72,12 @@
     tagErrors = {},
     reading = false,
   }: Props = $props();
+
+  /**
+   * The words of the workflow states as the server serves them per document type (AUN-WEB-4, Choices by Their Source), as
+   * the sheet of a document shows them; while they are not read, the words of the catalogue.
+   */
+  const states = servedStates(ISMS_CATEGORY);
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
@@ -208,7 +216,12 @@
                 tone={stateTone(entry.state)}
                 label={entry.state === 'released' && entry.release
                   ? $t('workflow.released-as', { version: versionOfTag(entry.release.tag) })
-                  : $t(`workflow.${entry.state}`)}
+                  : stateWord(
+                      entry.state,
+                      statesOf(states.current, entry.kind),
+                      $currentLocale,
+                      $messagesStore,
+                    )}
               />
               {#if entry.requested}
                 <ReasonBadge label={$t('documents.list.requested')} />

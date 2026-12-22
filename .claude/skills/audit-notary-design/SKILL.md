@@ -256,7 +256,11 @@ AUN-WEB-10)
 - A document is edited and read through `SchemaForm`; a lens never writes a field of its own. A field the kit lacks is
   added to the kit (`schema.ts` chooses the component by the ordered rules), not to a view.
 - Texts of a field are catalogue keys `category.<category>.<kind>.field.<path>` (`.help`, `.option.<value>`) of the
-  category's messages, never the schema's `title`. A field without a key shows its property name on purpose.
+  category's messages, never the schema's `title`. A field without a key shows its property name on purpose. The value
+  of a kept `enum` of a module shows the label the server serves for it: the lens hands the form the labels of its
+  element (`labels={fieldLabels(servedLabels(<element>).current, <root of the keys>)}`), and the `.option.` key is the
+  text of a value the server serves none for. A workflow state is named by `stateWord` (`choices/choices.ts`), never by
+  `$t` of a key built from the state.
 - A mandatory field is marked with the word *required* after its label, never with a colour or an asterisk, and is no
   error before a transition (`showMissing` says it once a transition was refused). A format error is advice ("You can
   still save"); the server's verdict replaces the browser's errors. A browser error shows once the person has left the

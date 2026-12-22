@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { currentLocale, messagesStore, translate } from '../i18n';
 import { loadMessages } from '../../test/catalogue-fixture';
+import { fieldLabels } from '../choices/choices';
 import { formatList } from '../format';
 import { plainValue } from './display';
 
@@ -12,9 +13,7 @@ beforeEach(() => {
 
 const line = (value: unknown) =>
   plainValue(
-    loadMessages('en'),
-    'incident-reports',
-    'incident.notifications',
+    { messages: loadMessages('en'), category: 'incident-reports', kind: 'incident.notifications' },
     '/x',
     value,
     (key, params) => translate(key, params),
@@ -45,9 +44,11 @@ describe('the content of a list and a section', () => {
     currentLocale.set('de');
     messagesStore.set(loadMessages('de'));
     return plainValue(
-      loadMessages('de'),
-      'incident-reports',
-      'incident.notifications',
+      {
+        messages: loadMessages('de'),
+        category: 'incident-reports',
+        kind: 'incident.notifications',
+      },
       '/x',
       value,
       (key, params) => translate(key, params),
@@ -89,5 +90,40 @@ describe('the content of a list and a section', () => {
   it('joins the members of a section as the language joins a list too', () => {
     const text = german({ a: 'eins', b: 'zwei', c: 'drei' });
     expect(text).toMatch(/: zwei und .*: drei/);
+  });
+});
+
+describe('a value of a kept enum as one line', () => {
+  const SERVED = fieldLabels(
+    {
+      labels: {
+        'risk.rating': [
+          { id: 'high', name: { en: 'High (served)', de: 'Hoch (serviert)' } },
+          { id: 'low', name: { de: 'Niedrig (serviert)' } },
+        ],
+        'risk.findings.severity': [{ id: 'major', name: { en: 'Major (served)' } }],
+      },
+    },
+    'risk',
+  );
+  const words = { messages: loadMessages('en'), category: 'isms', kind: 'risk', labels: SERVED };
+  const t = (key: string, params?: Record<string, string | number>) => translate(key, params);
+
+  it('reads the served label of the value, in the user language and else in the other one', () => {
+    expect(plainValue(words, '/rating', 'high', t)).toBe('High (served)');
+    expect(plainValue(words, '/rating', 'low', t)).toBe('Niedrig (serviert)');
+    currentLocale.set('de');
+    expect(plainValue(words, '/rating', 'high', t)).toBe('Hoch (serviert)');
+  });
+
+  it('reads the text of the catalogue for a value the server serves no label for, and else the value', () => {
+    expect(plainValue(words, '/rating', 'medium', t)).toBe('Medium');
+    expect(plainValue(words, '/rating', 'unheard-of', t)).toBe('unheard-of');
+    expect(plainValue({ ...words, labels: undefined }, '/rating', 'high', t)).toBe('High');
+  });
+
+  it('reads the served label inside a row of a list, whatever the number of the row', () => {
+    expect(plainValue(words, '/findings/3/severity', 'major', t)).toBe('Major (served)');
+    expect(plainValue(words, '/findings', [{ severity: 'major' }], t)).toContain('Major (served)');
   });
 });

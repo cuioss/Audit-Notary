@@ -210,7 +210,7 @@ describe('the names of the category', () => {
 
 describe('a value as one line', () => {
   const show = (pointer: string, value: unknown) =>
-    plainValue(MESSAGES, 'test-note', 'note', pointer, value, t);
+    plainValue({ messages: MESSAGES, category: 'test-note', kind: 'note' }, pointer, value, t);
 
   it('says an empty value, a switch, a size and an option in words', () => {
     expect(show('/summary', null)).toBe('No value');

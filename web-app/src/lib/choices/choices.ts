@@ -48,6 +48,60 @@ export function labelsOf(answer: LabelsAnswer | null | undefined, field: string)
 }
 
 /**
+ * The served descriptors of the values of the fields of one form, asked by the path of a field; none for a field the
+ * server serves no labels for.
+ */
+export type FieldLabels = (path: readonly string[]) => readonly ValueDescriptor[];
+
+/**
+ * @param answer the labels of the element the form belongs to, or nothing while they are not read or could not be read
+ * @param root what the keys of the form's fields start with: the document type, with the part of the document where the
+ *     form shows one part (`risk`, `incident.triage`, `threat-model.model`), or the catalog for `directory` (`service`)
+ * @returns the descriptors of the values of a field of the form, by its path
+ */
+export function fieldLabels(answer: LabelsAnswer | null | undefined, root: string): FieldLabels {
+  return (path) => labelsOf(answer, [root, ...path].join('.'));
+}
+
+/**
+ * @param value a value of a field
+ * @param descriptors the served descriptors of the field's values
+ * @param locale the user's language
+ * @returns the served name of the value in the user's language, else in the other language; `null` for a value that is
+ *     no text or that the server names no label for
+ */
+export function servedLabel(
+  value: unknown,
+  descriptors: readonly ValueDescriptor[],
+  locale: string,
+): string | null {
+  if (typeof value !== 'string') return null;
+  return localText(descriptorOf(value, descriptors)?.name, locale);
+}
+
+/**
+ * The word of a workflow state: the served one, else the catalogue's own word for a state it knows, else the plain id.
+ * A state the catalogue has no word for is never shown as its key.
+ *
+ * @param state the id of the state
+ * @param descriptors the served states of the document type ({@link statesOf})
+ * @param locale the user's language
+ * @param messages the catalogue of the app
+ * @returns the word of the state
+ */
+export function stateWord(
+  state: string,
+  descriptors: readonly ValueDescriptor[],
+  locale: string,
+  messages: Readonly<Record<string, string>>,
+): string {
+  const served = servedLabel(state, descriptors, locale);
+  if (served !== null) return served;
+  const key = `workflow.${state}`;
+  return Object.hasOwn(messages, key) ? messages[key] : state;
+}
+
+/**
  * @param answer the states of a category, or nothing while they are not read or could not be read
  * @param kind a document type of the category
  * @returns the workflow states of the document type in the order of its workflow; none for a type the answer lacks

@@ -2,9 +2,12 @@
  * The texts of a generated form (AUN-WEB-4, Labels and Texts): no text comes from the schema. A property `/a/b` of the
  * kind `<kind>` of the category `<category>` has the label `category.<category>.<kind>.field.a.b`, an optional help
  * under `….help` and the text of an `enum` value under `….option.<value>`. A property without a key shows its name, so
- * that a missing text is visible; an option without a key shows its value. A list that is shown as a table has the words
- * of its add act under `….add` ("Add recipient"); a table without them shows the pattern with its label.
+ * that a missing text is visible. The value of an `enum` the configuration keeps shows the label the server serves for
+ * it ({@link optionText}); a value the server serves no label for shows the text of its key, and without a key the
+ * value itself. A list that is shown as a table has the words of its add act under `….add` ("Add recipient"); a table
+ * without them shows the pattern with its label.
  */
+import { servedLabel, type FieldLabels } from '../choices/choices';
 import { messageKey } from './schema';
 
 /**
@@ -67,6 +70,40 @@ export function optionOf(
 ): string {
   return (
     lookup(messages, messageKey(category, kind, path, `option.${String(member)}`)) ?? String(member)
+  );
+}
+
+/** Where the text of a member of an `enum` comes from. */
+export interface OptionSource {
+  /** The catalogue. */
+  messages: Record<string, string>;
+  /** The category id. */
+  category: string;
+  /** The kind id. */
+  kind: string;
+  /** The served labels of the form's fields; absent where the server serves none for the form. */
+  labels?: FieldLabels;
+  /** The user's language. */
+  locale: string;
+}
+
+/**
+ * The text of a member of an `enum` by its source (AUN-WEB-4, Choices by Their Source): the label the server serves for
+ * the value, in the user's language; else the text of the catalogue ({@link optionOf}); else the value itself.
+ *
+ * @param source where the texts come from
+ * @param path the property names from the root
+ * @param member the `enum` member
+ * @returns the text of the option
+ */
+export function optionText(
+  source: OptionSource,
+  path: string[],
+  member: string | number | boolean,
+): string {
+  return (
+    servedLabel(member, source.labels?.(path) ?? [], source.locale) ??
+    optionOf(source.messages, source.category, source.kind, path, member)
   );
 }
 

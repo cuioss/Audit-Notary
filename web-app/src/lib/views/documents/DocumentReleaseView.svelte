@@ -46,6 +46,8 @@
   } from '../../documents/categories';
   import { groupDiff } from '../../documents/diff';
   import { versionOfTag } from '../../documents/history';
+  import { fieldLabels } from '../../choices/choices';
+  import { servedLabels } from '../../choices/served.svelte';
   import { createFormServices, provideFormServices } from '../../forms/services';
   import { missingRequired } from '../../forms/validate';
   import { formatDate, formatDateTime } from '../../format';
@@ -89,6 +91,11 @@
   provideFormServices(createFormServices());
 
   let category = $state<Category | null>(null);
+  /**
+   * The labels the server serves for the values of a module's kept `enum`s, so that a changed value reads as the form
+   * shows it; a custom category is no element of the labels request (rest-api.adoc, `GET /api/v1/labels/{element}`).
+   */
+  const labels = servedLabels(() => (category === null || category.generic ? null : category.id));
   let doc = $state<DocumentRead | null>(null);
   let schemas = $state<CategorySchema | null>(null);
   let diff = $state<DocumentDiff | null>(null);
@@ -358,6 +365,7 @@
       {schema}
       category={doc.category}
       kind={doc.kind}
+      labels={fieldLabels(labels.current, doc.kind)}
       pointer={change.pointer}
       value={side === 'before' ? change.before : change.after}
     />

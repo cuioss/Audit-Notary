@@ -16,6 +16,8 @@
     JsonSchema,
     Revision,
   } from '../../api/types';
+  import { fieldLabels, stateWord, statesOf } from '../../choices/choices';
+  import { servedLabels, servedStates } from '../../choices/served.svelte';
   import { actionsOn, fieldLabel, kindName, transitionName } from '../../documents/categories';
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { documentHistory, versionOfTag } from '../../documents/history';
@@ -275,7 +277,7 @@
         announce(
           $t('documents.transition.done', {
             title: doc.title,
-            state: $t(`workflow.${result.state}`),
+            state: stateWord(result.state, stateWords, $currentLocale, $messagesStore),
           }),
         );
       }
@@ -321,11 +323,21 @@
     if (first) goToField(first);
   }
 
+  /**
+   * The words of the document's workflow states and the labels of the values of its kept `enum`s, as the server serves
+   * them (AUN-WEB-4, Choices by Their Source). The labels are those of a module: a custom category is no element of the
+   * labels request (rest-api.adoc, `GET /api/v1/labels/{element}`), so its form reads the texts of its messages.
+   */
+  const states = servedStates(() => category.id);
+  const labels = servedLabels(() => (category.generic ? null : category.id));
+  let stateWords = $derived(statesOf(states.current, doc.kind));
+  let formLabels = $derived(fieldLabels(labels.current, doc.kind));
+
   let version = $derived(versionOfTag(doc.release?.tag ?? ''));
   let stateLabel = $derived(
     doc.state === 'released' && doc.release
       ? $t('workflow.released-as', { version })
-      : $t(`workflow.${doc.state}`),
+      : stateWord(doc.state, stateWords, $currentLocale, $messagesStore),
   );
   let stepUpLines = $derived(
     reading || switchedOff
@@ -466,6 +478,7 @@
     conflicts={shownConflicts}
     category={category.id}
     kind={doc.kind}
+    labels={formLabels}
     locked={controller.locked}
     onresolve={(pointer, keep) => controller.resolve(pointer, keep)}
     ondecided={() => statusEl?.querySelector<HTMLElement>('button, [aria-disabled]')?.focus()}
@@ -493,6 +506,7 @@
     {schema}
     category={category.id}
     kind={doc.kind}
+    labels={formLabels}
     value={controller.value}
     readonly={controller.locked}
     errors={controller.errors}
