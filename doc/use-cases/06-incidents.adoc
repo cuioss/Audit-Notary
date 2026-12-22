@@ -98,7 +98,7 @@ Variations::
 * *Other periods* (a transposition, a trust service provider) are a change of the category's workflow, not of code.
 Outcome:: every notification duty of the incident is either met with its record or visibly missed.
 Open points:: the deadline rules go beyond the forms the library offers
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
 Documents, Open Questions]).
 Requirements:: xref:../specification/category-incident-reports.adoc#AUN-IR-2[AUN-IR-2] (deadlines as data, shown,
 missed stays visible).

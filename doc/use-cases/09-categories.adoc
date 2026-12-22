@@ -11,7 +11,7 @@ application and has code of its own, or a *document category*, which the organis
 generic documents view (xref:../concepts/configurable-content.adoc[Configurable Content]). Each has a category
 definition, and "category" below names either. Below it, a
 *document type* (`kind` in identifiers and files, the library's term,
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1])
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1])
 is one kind of document: a JSON Schema, a workflow, a template where it has generated output, and the repository it
 lives in. The ISMS category has five document types (`policy`, `isms-scope`, `audit-report`, `management-review`,
 `risk`), SAMM two (`scope`, `assessment`). A schema is one file of a document type, not a level of its own.
@@ -106,7 +106,7 @@ answers for the category and agrees its changes with its users. It is not a righ
 
 The editor's unactivated changes are drafts of the configuration area, kept on the volume and never pushed,
 like the drafts of every repository
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#two-levels-of-saving[Storage
 Engine, Two Levels of Saving]).
 
 [#display-block]
@@ -200,7 +200,7 @@ Requirements:: xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN
 configuration, the test category from resources only), xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]
 (validation, `--validate-config`), xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] (applying),
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing); library:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]
 (kinds as configuration, in a directory chosen by the application).
 Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
 Built: a category that is on is a lens of the web app or, for a document category, an entry of the lens *Documents*
@@ -425,18 +425,17 @@ Variations::
   exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
 * *The owner*: the view of a document category shows its owner, the team or role of `owner` in its `category.yaml`,
   and the view of a module the owner of its module file; a category or a module without an owner shows none
-  (<<layout>>).
+  (<<layout>>; `owner` of the view's read,
+  xref:../specification/rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]).
 * *A category administrator* opens the view of a document category as well and may change its display descriptor
   there; the switches of the category and of its document types are read-only for that right. The view shows the history
   and the differences of its `category.yaml` and of the entries of its switches, and no other part of the configuration
   (xref:../specification/rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]).
 * *A head of `main` that is not applied*: before a save the view says that the change starts from the applied
-  configuration and leaves out what the head holds (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]). A head that moves to
-  a commit that is not applied while the view is open overtakes the save, so that the view is read again and says so
-  first. A category administrator (`administer-categories` alone) cannot save while the head is not applied, because
-  that save replaces the head with the applied configuration, which lies outside `categories/`; the save is refused and
-  a configuration administrator recovers the head
-  (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
+  configuration and leaves out what the head holds (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]). When the save is
+  overtaken, and that a category administrator (`administer-categories` alone) cannot save while the head is not
+  applied, is stated in
+  xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`].
 Outcome:: exactly the configured categories and document types are in use; nothing was deleted.
 Open points:: none of its own; the switch is a change of the configuration (<<open-points>>, point 7).
 Changes:: <<change-conf-1>>, <<change-category-yaml>>.
@@ -489,7 +488,7 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
   end date (<<UC-KND-4>>, Variations).
 . *Template engine and schema dialect.* The editor checks templates and schemas with the engine and dialect the
   library has not chosen yet
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
   Documents, Open Questions]).
 . *Switching in the application.* Whether a category administrator may switch categories and document types on and
   off in the application, instead of the operator in the configuration (<<UC-KND-5>>). Decided in

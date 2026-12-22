@@ -116,7 +116,8 @@ Every script call is `python3 .plan/execute-script.py <notation> …`, from the 
 1. Build with `"verify -Ppre-commit"` (the canonical `quality-gate` of `resolve` omits the profile), review what it
    rewrote (license headers and OpenRewrite recipes, `AGENTS.md`, _Build_) and commit it, then build with `"verify"`.
    Both green at the head. When the diff touches `integration-tests` or `web-e2e`, also build their target of
-   `CLAUDE.md`, _Build Commands_.
+   `CLAUDE.md`, _Build Commands_. For `web-e2e` this is the full default target, an exception to leaving the full run to
+   CI (`web-e2e/README.adoc`): no pull-request check runs it, and this session merges on its own.
 2. Have one fresh agent, with `plan-marshall:persona-code-reviewer` loaded, check the diff against every "Done when".
    It reports and does not edit. Fix what holds.
 3. Open the pull request (`ci pr create`). The body lists each "Done when" with its evidence. Wait for the checks

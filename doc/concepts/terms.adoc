@@ -153,8 +153,9 @@ xref:../specification/configuration.adoc#_placement[Configuration, Placement])
 
 |Configuration area
 |—
-|The path that holds `audit-notary.yaml`, the document categories and the texts; its repository and path are start
-settings
+|The path that holds `audit-notary.yaml`, the module files (`modules/`), the document categories
+(`categories/<category>/`), the declarations of the organisation catalogs (`catalogs/<catalog>/`) and the texts
+(`texts/`); its repository and path are start settings
 |Start setting
 |—
 

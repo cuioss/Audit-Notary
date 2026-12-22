@@ -37,10 +37,10 @@ question of the custom categories (xref:../use-cases/09-categories.adoc#open-poi
 
 Two constraints of the library decide what cannot move into a repository: the allowed signers against which commit
 signatures and anchor signatures are verified are "taken from configuration and never from the repository"
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14],
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-18[GDR-STORE-18]),
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-18[GDR-STORE-18]),
 and every repository of the registry has its remote on the one Git server, checked against one remote policy
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-1[GDR-STORE-1]).
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-1[GDR-STORE-1]).
 
 Quarkus reads system properties (ordinal 400) and environment variables (ordinal 300) above `application.properties`
 (250), also in a native executable (`./target/myapp-runner -Dkey=value`), and finds a property by the environment
@@ -110,7 +110,8 @@ configuration cannot make itself administrator of it.
   newest one. A valid, signed configuration is applied at once and as a whole; anything else is not applied, the last
   applied configuration stays in force, and each violation of severity `error` is one `ERROR` record. A violation of
   severity `warning` is shown in the administration views and refuses nothing
-  (xref:../specification/configuration.adoc#_validation[Configuration, Validation]).
+  (xref:../specification/configuration.adoc#_validation[Configuration, Validation];
+  xref:../specification/rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]).
 * Every saved configuration records the version of the application that wrote it (`application-version`). A
   version never applies a configuration written by a newer one, even a valid one, since a key may have changed its
   meaning: after a rollback the application goes back to the newest configuration written by its own or an earlier
@@ -191,7 +192,7 @@ keeps a change of both in one commit.
 * xref:../concepts/deployment.adoc#_configuration_and_secrets[Deployment, Configuration and Secrets]
 * xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:../use-cases/09-categories.adoc[UC-KND]
 * xref:0005-Local_users_from_a_mounted_file_are_for_evaluation_and_testing_only.adoc[ADR-0005]
-* https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`
+* https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`
   specification] (GDR-STORE-1, GDR-STORE-14, GDR-STORE-18)
 * https://quarkus.io/guides/config-reference[Quarkus, Configuration Reference];
   https://download.eclipse.org/microprofile/microprofile-config-3.1/microprofile-config-spec-3.1.html[MicroProfile

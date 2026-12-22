@@ -508,13 +508,16 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 
 . The eight settings sections of the configuration page start folded behind their headings, and the three lists stay open: the page is
   about 4,300 px high at 1440 px and about 7,250 px with every section open; it is not split into tabs (168); a web address in a table cell
-  breaks anywhere, not after a slash (169). The add act of a table carries a label per table that names the thing it adds, for
-  example *Add a repository* (the owner's decision of 2026-12-20; the change of the view is a plan of its own), and every table can
-  move a row, a set included (170).
+  breaks anywhere, not after a slash (169), and every table can move a row, a set included (170).
 
 . The application's own shell requests are behind the register: no `loginProvider` and `stepUp` in the status, no
   `directoryConfirmationDue` in the session, an empty Due list (171); the kept edits across the identity provider's redirect are
   temporary (172).
+
+The add act of a table carries a label per table that names the thing it adds, for example
+*Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
+This is the design and is not built: the add act of every table of a generated form reads *Add row*
+(*Zeile hinzufügen*), because `web-app/src/lib/forms/TableField.svelte` hands `DataTable.svelte` no label.
 
 For the owner (completion, points 162 to 172): dropping the German-light
 pass of the sweep (165); whether the rule that a mechanism is never a label covers the
