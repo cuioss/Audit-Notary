@@ -85,9 +85,10 @@ leaf's reading. By reading only: no build, no test run, no browser.
 | spec Standing Constraints | screenshot critique | deviates | L1-2 |
 
 **The review gate does not see the new CodeRabbit layout.** `runbook_lane review-gate` answers
-`review_body_findings_total: 0` for all three. The bodies carry the sections "Architecture Findings" and "Inline Comments"
-with groups such as "Additional comments"; its parser (`runbook_lane.py`) knows "Nitpick comments" and "Outside diff range
-comments". The `0` recorded for earlier plans rests on the same parser. It belongs to the plan-marshall repository.
+`review_body_findings_total: 0` for all three. The groups of the new layout are titled by a badge image and a count after a
+middle dot ("Additional comments · 11"); the parser reads a count only as "(11)" or ": 11" (`runbook_lane.py:3211`, at
+plan-marshall `19597266b`), and an entry under "Architecture Findings" declares none. The `0` recorded for earlier plans
+rests on the same parser. Reported to plan-marshall as an addendum to `libraries-iteration-2-129`.
 
 ## Metrics and Anomalies
 
@@ -111,13 +112,13 @@ afterwards without a conflict (their progress files). The predicted overlap beca
 
 ## Follow-Ups
 
-Recorded; none staged or sent to a running plan without the operator's word:
+Recorded; the operator said yes to the proposals on 2026-12-22 (epic.md, Decisions):
 
-1. L3-1, L3-2, L3-3 and L3-9 fit PLAN-41 deliverable 4 (the tag piece), which that run has not started.
-2. The eight Sonar findings: three are the names in `TagFilter.java`, the class deliverable 4 touches anyway.
-3. L1-1, L2-1: two documentation corrections. L2-1 is a sentence of the kind PLAN-22 sweeps.
-4. The parser of `review-gate`: a lesson for the plan-marshall repository.
+1. L3-1, L3-2, L3-3 and L3-9 go to PLAN-41 deliverable 4 (the tag piece), handed to that session by the operator.
+2. The eight Sonar findings go to PLAN-41 the same way; three are the names in `TagFilter.java`.
+3. L1-1 and L2-1 are folded into PLAN-22, deliverables 3 and 2.
+4. The parser of `review-gate`: reported to plan-marshall's `lessons-routing` inbox on the operator's word.
 5. L1-2: joins the operator's capture session.
-6. Closing the plan-marshall plan (steps, worktree, local branches) waits for the operator.
+6. The plan-marshall plan (steps, worktree, local branches) is closed in its own session, without its remaining steps.
 
 Minors kept here only: L2-2, L3-4 to L3-8.

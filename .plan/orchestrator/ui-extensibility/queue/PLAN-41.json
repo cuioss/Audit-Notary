@@ -2,9 +2,9 @@
   "id": "PLAN-41",
   "slug": "close-the-web-app",
   "workstream": "WS-05",
-  "status": "staged",
+  "status": "running",
   "lane": "runbook",
-  "plan_marshall_plan_id": "",
+  "plan_marshall_plan_id": "41-close-the-web-app",
   "pr": "",
   "landing": "",
   "seq": 26

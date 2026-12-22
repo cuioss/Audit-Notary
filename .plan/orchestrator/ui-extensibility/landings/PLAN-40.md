@@ -95,10 +95,10 @@ change without sources, so PLAN-22, which is documentation only, will stop at th
 
 ## Follow-Ups
 
-Recorded; none staged or sent without the operator's word:
+Recorded; the operator said yes to the proposals on 2026-12-22 (epic.md, Decisions):
 
-1. L2-1 fits PLAN-41 deliverable 5 (one sentence of `web-mock/README.adoc`).
-2. L3-1: a sentence in `data-protection.adoc` and, with the server, an exception handler that logs the path; the code
+1. L2-1 goes to PLAN-41 deliverable 5 (one sentence of `web-mock/README.adoc`), handed to that session by the operator.
+2. L3-1: the sentence in `data-protection.adoc` is folded into PLAN-22 deliverable 3; with the server, an exception handler that logs the path; the code
    belongs to the successor epic beside the test that no query string is logged.
-3. The sentences on the add label go with PLAN-41 deliverable 2.
+3. The sentences on the add label: PLAN-41 took them up on its own (`f17eabf2` on its branch).
 4. L2-2, L3-3 to L3-5 stay in this record.
