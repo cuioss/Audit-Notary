@@ -379,8 +379,10 @@ A catalog and each of its entries are shown by a display descriptor, and so is e
 
 An entry that is retired is not offered and is shown when held, with the mark *retired*, as today.
 
-The descriptor of an `enum` value and of a catalog is structure in the configuration; the descriptor of an entry of an
-organisation catalog is part of the entry, and its entries are content (ADR-0007).
+The descriptor of an `enum` value and of a module catalog is structure in the configuration. Of the descriptor of an
+organisation catalog, the icon and the colour are structure in its declaration, and the name and the description stay
+with the entries (<<_where_the_catalogs_live>>). The descriptor of an entry of an organisation catalog is part of the
+entry, and its entries are content (ADR-0007).
 
 === The Colours
 
@@ -474,8 +476,10 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 * *The organisation catalogs* -- teams, roles, services, systems, external parties, the types of an external party, the
   data classes and the tag catalogs -- lie at the repository the placement map assigns, the path of its `catalogs` entry
   (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:../specification/configuration.adoc#_placement[Configuration,
-  Placement]). Each catalog's declaration, its schema, its descriptor and its `tag` block are structure in the
-  configuration; its entries are organisation data, edited with *administer catalogs* (ADR-0007).
+  Placement]). Each catalog's declaration, its schema, the icon and the colour of its descriptor and its `tag` block are
+  structure in the configuration; its entries are organisation data, edited with *administer catalogs* (ADR-0007), and
+  its name, its description and the order of its entries stay with them
+  (xref:../specification/configuration.adoc#_the_configuration_area[Configuration, The Configuration Area]).
 * *A module catalog* goes with its module's configuration; it is structure, part of the module's complete
   configuration.
 

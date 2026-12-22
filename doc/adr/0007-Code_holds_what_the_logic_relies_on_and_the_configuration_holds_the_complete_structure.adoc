@@ -217,7 +217,7 @@ again. A correction of a step is a further commit on top of the history, never a
 This rule takes precedence over ADR-0006's rule "The Application Is Its Only Writer". Checking that a signer's key is allowed only under a
 path is not a function of the library yet: its allowed signers are "taken from configuration and never from the
 repository"
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
 and hold no path. Audit Notary asked for it as the library's requirement R6, allowed signers scoped by path; the
 library has taken it into a staged plan, and its form is not decided there yet.
 
@@ -402,7 +402,7 @@ steps, which state what each step does instead of deriving it.
   xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]
 * xref:../concepts/category-samm.adoc[OWASP SAMM Assessments],
   xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]
-* https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store`
+* https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`
   specification] (GDR-STORE-14)
 * https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28];
   https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, SAMM Scoring: Percent to Target and Progress to Date

@@ -102,7 +102,7 @@ Not a diagram editor; Threat Dragon has one. The value lies in the life cycle:
 . Decide the threat model format (OTM or Threat Dragon JSON). Teams that edit in Threat Dragon need its JSON, or a
   Threat Dragon release that imports OTM (see <<_existing_tools>>).
 . How the model file fits the library's document layout, which knows YAML data and AsciiDoc fragments
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): a declared split with a JSON codec, or the
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): a declared split with a JSON codec, or the
   model stored as YAML, which OTM allows and Threat Dragon JSON does not.
 . Which recipes ship with the application, and whether a recipe is itself a schema-driven document.
 . Deferred: detection of an outdated model from the diffs of the service's repositories since the last review.

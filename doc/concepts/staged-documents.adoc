@@ -66,7 +66,7 @@ schema stays plain JSON Schema.
 
 Each stage is one top-level property of `"type": "object"` in the schema, marked with the library's `"gdr-split":
 true`, so it is stored in a file of its own
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]):
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]):
 
 ----
 <collection>/<ulid>/
@@ -135,7 +135,7 @@ extended by `any` and `all`, so that a document type has one condition language,
 
 |`complete`
 |How the stage is completed; `step-up` as for a transition
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-7[GDR-FORMS-7]),
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-7[GDR-FORMS-7]),
 default `false`
 |===
 
@@ -171,7 +171,7 @@ The rules:
 . *Completion is gated.* A stage can be completed only when every stage of its `after` is completed or not applicable,
   and when the mandatory fields of its part are filled in. These are the `required` findings of the library whose JSON
   Pointer is the part (`/triage`) or starts with it (`/triage/…`); the library already reports them per pointer
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
   The library applies the sub-schema of a property only to a property the data hold, so the mandatory fields of an
   absent part would not be reported. The check therefore treats an absent part as an empty part (`{}`): its mandatory
   fields are missing, and a stage whose part is absent cannot be completed unless its part declares no mandatory field.
@@ -193,7 +193,7 @@ The rules:
 
 The last rule gives document types *conditional mandatory fields*, which the schema alone cannot express: the library
 refuses `required` under `if`, `then` and `else`
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
 A field that is mandatory only for a data protection incident belongs to a stage whose `when` names that case.
 
 === Stages and the Workflow States
@@ -232,15 +232,15 @@ this when the specification is aligned with this concept.
 |Need |State
 
 |One file per stage
-|Present: `gdr-split` (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3])
+|Present: `gdr-split` (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3])
 
 |Mandatory fields of one stage
 |Present: the `required` findings, filtered by the part's JSON Pointer
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2])
 
 |Release without the mandatory fields of a stage that does not apply
 |Missing: the library checks `required` on the whole document at the transition out of the first state and at every
-release (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]);
+release (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]);
 it has to accept parts excluded from that check
 
 |Conditions on fields
@@ -256,9 +256,9 @@ Because stages are generic, need the workflow and change what a release checks, 
 == Open Questions
 
 . Decide whether stages become a concept of the library (`git-forms`, beside the workflow of
-  https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5])
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5])
   or stay an Audit Notary layer. The library is the proposal: the release check of
-  https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]
   has to know them either way.
 . Decide whether completing a stage may also release a checkpoint (a tag of the document at that moment), for example
   the triage decision as evidence of when the classification was made. Without it the signed commit of the completion

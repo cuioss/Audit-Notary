@@ -91,13 +91,23 @@ The application sets these values; the column shows the application's value, not
   modules/samm/models/<version>/  the language variants of a pinned SAMM model version
   categories/<category>/          the document categories, in the layout of a module's category definition
   catalogs/<catalog>/             one directory per organisation catalog: its declaration, the schema of its entries,
-                                  its display descriptor and its tag block
+                                  the icon and the colour of its display descriptor and its tag block
   texts/                          texts the application shows, such as the information text of the directory
 ----
 
 A catalog's declaration is structure in the configuration
 (xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
-Live]); its entries are content and stay at the `catalogs` entry of the placement map (<<_placement>>).
+Live]); its entries are content and stay at the `catalogs` entry of the placement map (<<_placement>>). The name and
+the description of a catalog and the order of its entries stay with the entries, not with the declaration: the library
+keeps them in the catalog's file beside the entries, and for a catalog of one file per entry in the reserved file
+`catalog.meta.yaml` of its directory
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]).
+
+One point is open for the library. It resolves the `schema` path of a catalog relative to the root of the directory's
+repository
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_catalogs[Directory and Catalogs, Catalogs]),
+which does not fit when the configuration area, which holds the schema, and the catalogs lie in different
+repositories.
 
 The configuration area may share its repository with other content elements; by default it lies beside the catalogs
 and the documents (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
@@ -138,7 +148,7 @@ record also names the commit (<<AUN-CONF-4>>)
 (xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category])
 |Each file against its meta-schema (xref:../use-cases/09-categories.adoc#UC-KND-1[UC-KND-1]). `kinds.yaml` and
 `workflow.yaml` follow the library's formats
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]);
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]);
 the dialect of `schema.json` and the template engine are not decided, the library owns them
 (xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 6). No version field of its own: the
 version of a document type's definition is the configuration commit in which its files were applied, and each saved
@@ -150,9 +160,10 @@ document is to record it; the library does not record it yet
 |`administer-categories`, `administer-configuration`
 
 |The catalog declarations: `catalogs/<catalog>/`
-|The declaration, the schema of the entries, the display descriptor and the `tag` block of each organisation catalog
-(xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
-Live]); the file format of a declaration is not decided, the library owns it
+|The declaration, the schema of the entries, the icon and the colour of the display descriptor and the `tag` block of
+each organisation catalog (xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and
+Tags, Where the Catalogs Live]); the name, the description and the order stay with the entries
+(<<_the_configuration_area>>); the file format of a declaration is not decided, the library owns it
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]
 to
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]).
@@ -286,12 +297,12 @@ to and may only be `pwd`, `acr` is not set, and step-up is a renewed password ch
 |`save`
 |no
 |`max-attempts`: the number of attempts of a save, or of a push of notes, when the lease is refused or the push is
-rejected (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-3[GDR-STORE-3])
+rejected (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-3[GDR-STORE-3])
 
 |`drafts`
 |no
 |`expiry`: ISO 8601 period after which a draft not changed is deleted
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-7[GDR-STORE-7])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-7[GDR-STORE-7])
 
 |`fetch`
 |no
@@ -330,7 +341,7 @@ not invalid: the key is stale, and the next migration step or save leaves it as 
 state. A value that depends on the deployment is a service-level setting, so the file has no placeholders;
 `${` in a string value is a violation, so that a placeholder never passes as a literal value.
 
-The library settings of https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#store-configuration[`git-store`, Configuration] come
+The library settings of https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-20[`git-store`, Configuration] come
 from these keys: `repositories`, `save.max-attempts`, `drafts.expiry`, `fetch.interval`, `anchor.provider`,
 `anchor.checkpoint-interval` and `directory.persons.provider` under the same names; from the service level
 `signing.allowed-signers` under the same name, the library's `signing.key-source` and `signing.key` from
@@ -339,9 +350,9 @@ from these keys: `repositories`, `save.max-attempts`, `drafts.expiry`, `fetch.in
 `audit-notary.anchor.signed-allowed-signers`, and its `timestamp.url`, `timestamp.trust` and `timestamp.credentials`
 from `anchor.timestamp.url` and the service-level `audit-notary.anchor.timestamp.trust` and
 `audit-notary.anchor.timestamp.credentials-ref`
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-timestamp.adoc#GDR-TSA-1[GDR-TSA-1]).
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-timestamp.adoc#GDR-TSA-1[GDR-TSA-1]).
 The `step-up` keys are those of
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-7[`git-forms`, GDR-FORMS-7]. Where the application's default
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-7[`git-forms`, GDR-FORMS-7]. Where the application's default
 differs from the library's (`anchor.provider`, `fetch.interval`, `directory.confirmation-interval`), the
 application's applies; the library keys not listed here (`anchor.releases`, `anchor.retry-interval`,
 `anchor.signed.max-clock-skew`) are not configurable and keep their library defaults.
@@ -428,7 +439,8 @@ the declared order
 
 An owner is not a right. A right says who may change a file (`administer-configuration`, `administer-categories`,
 `administer-catalogs`); the owner says who answers for it and agrees its changes with its users, and the administration
-views show it. A `category.yaml` names its owner in the same way
+views show it (`owner` of their reads, xref:rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings
+and the Owner]). A `category.yaml` names its owner in the same way
 (xref:../use-cases/09-categories.adoc#layout[UC-KND, Layout of a Category]). The commit trailers name only the
 pseudonym of the person who saved, never the owner.
 
@@ -487,7 +499,9 @@ Every rule runs on every configuration before it is applied or saved, and offlin
 Every rule has a severity
 (xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]). A violation of severity
 `error` refuses the save or the apply and produces one `ERROR` record; a violation of severity `warning` produces one
-`WARN` record, is shown in the administration views and refuses nothing. `--validate-config` exits with code `1` for
+`WARN` record, is shown in the administration views (`warnings` of their reads,
+xref:rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]) and refuses nothing.
+`--validate-config` exits with code `1` for
 an `error` only; a `warning` is printed and leaves the exit code at `0`. Four rules are warnings: a message key of a
 category definition that nothing uses (`UNUSED_MESSAGE`); an icon name outside
 the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml`; a German text equal to the English one,
@@ -684,18 +698,18 @@ bootstrap reads `audit-notary.config.dir` (<<_bootstrap_state>>)
 |yes
 |The commit-signing key (SSH format), and the path of a mounted file in Git's `allowed_signers` format with the
 public commit-signing keys and their validity periods; never read from a repository
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
 
 |`audit-notary.anchor.signed-key-ref`, `audit-notary.anchor.signed-allowed-signers`
 |with the anchor provider `signed`
 |The anchor key of the own timestamp, which must differ from the commit-signing key, and the path of a mounted file in
 the `allowed_signers` format with the public anchor keys, holding no commit-signing key; never read from a repository
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-18[GDR-STORE-18])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-18[GDR-STORE-18])
 
 |`audit-notary.anchor.timestamp.trust`, `audit-notary.anchor.timestamp.credentials-ref`
 |`trust` with the anchor provider `rfc3161`
 |The trust of the timestamp authority and its credentials
-(https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-timestamp.adoc#GDR-TSA-1[GDR-TSA-1])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-timestamp.adoc#GDR-TSA-1[GDR-TSA-1])
 |===
 
 The TLS certificate and key are the `quarkus.http.ssl.certificate.*` paths of `application.properties`.
@@ -735,7 +749,8 @@ of AUN-AUTH-6; it is no violation.
   of these days (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An unsigned or invalid configuration must not be applied: the last applied one stays in force, and each violation
   of severity `error` is one `ERROR` record naming the commit. A violation of severity `warning` does not make a
-  configuration invalid: it is one `WARN` record and is shown in the administration views (<<_validation>>).
+  configuration invalid: it is one `WARN` record and is shown in the administration views (<<_validation>>;
+  xref:rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]).
 * A configuration whose `application-version` is newer than the running application's must not be applied, even
   when it is valid: the application applies the newest commit of `main` that was written by its own or an earlier
   version, is signed and is valid, and logs one `WARN` record naming the skipped version and the applied commit.
@@ -923,29 +938,15 @@ library reports the offending commit is its answer to R6; if it differs, this se
   `categories` entry of the new category with `off: true`, its `placement` entry with the default path, and the
   addition of the new document type to `exclude-kinds`. `administer-categories` can therefore never switch a category
   on, move data or change any other entry of the file.
-* A save that is overtaken by another change must be refused, not merged, and offered again on the new state. For the
-  editor of the configuration page, which writes `audit-notary.yaml` as a whole, the file and the area are the same. A
-  view of a content element writes its own files, and its save is overtaken when one of those files has changed since the
-  commit the view read
-  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of
-  the Content Elements]). The activation of a document category above is the one exception: it is overtaken by a change of
-  the category's own files only, and a change of `audit-notary.yaml` by someone else does not overtake it
-  (xref:rest-api.adoc#_category_activation[REST API Register, The Activation]). Every save, whichever file it writes, validates the whole resulting configuration, which is a
-  requirement of its own. A save while the repository is frozen is refused (<<_frozen_repository>>).
-* A save of a view of a content element must also be refused as overtaken when the head of `main` is now a commit other
-  than the one the view read and its status is not applied, even if no file of the view changed since the commit the view
-  read: the view warned of the head it read, not of this one. A retry against the head the view read, which stays
-  unapplied, is not refused by this rule. The same holds for every other head when the head the view read was not applied itself: the
-  view then shows the value of an older applied commit, which may differ from the applied head now. A head that moved
-  with the status applied and changed no file of the view does not overtake the save only when the head the view read
-  was applied. The save also carries the status of the head the view read. When that commit was rejected or skipped, the
-  save must be refused as overtaken once its status is no longer the one the view read, also when the head is still that
-  commit: after a restart on the application's own version it is applied, so the value of the view is no longer the
-  content in force. An applied commit that another applied commit replaced as the head has become superseded, which is
-  the normal course and does not refuse the save by itself. A save of a view by a caller who holds `administer-categories` and not `administer-configuration` must be
-  refused while the head is not applied, because it replaces the head with a commit of the applied configuration, which
-  is a change outside `categories/`; a configuration administrator recovers the head
-  (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
+* A save that is overtaken by another change must be refused, not merged, and offered again on the new state. When a
+  save is overtaken is stated once, in the register: for the editor of the configuration page, which writes
+  `audit-notary.yaml` as a whole, in xref:rest-api.adoc#_configuration_save[REST API Register, Saving the
+  Configuration]; for the view of a content element, which writes its own files, in
+  xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`], with the refusal of a caller
+  who holds `administer-categories` alone while the head is not applied; and for the activation of a document category
+  above in xref:rest-api.adoc#_category_activation[REST API Register, The Activation]. Every save, whichever file it
+  writes, validates the whole resulting configuration, which is a requirement of its own. A save while the repository
+  is frozen is refused (<<_frozen_repository>>).
 * When the head of `main` was written by a newer version, the editor must show it, and a save must say before it is
   made that it starts from the applied configuration and leaves out the changes of the newer version, which stay in
   the history. The view of a content element says the same before its save, for a head that is rejected or was written

@@ -370,6 +370,10 @@ part relies on is code and is not written
 |`labels`
 |The display descriptors of the values the module's logic turns on, per field (`<document type>.<path of the field>`), in
 the declared order
+
+|`owner`
+|Optional: who answers for the module's configuration, a team or a role, as a catalog reference `team:<id>` or
+`role:<id>` (xref:../specification/configuration.adoc#_module_files[Configuration, Module Files])
 |===
 
 A display descriptor is written as PLAN-02 writes it: `name` and `description` per language, `icon` as a name of the
@@ -930,18 +934,13 @@ Every view saves as the configuration page does
 (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]): one act, *Save for everyone*, with the identity
 confirmed last; the whole resulting configuration is validated before it is saved; a valid change is one commit, signed
 and carrying the author's pseudonym in its trailers, also when it writes more than one file; step-up is asked when it is
-enabled; and a save overtaken by another change is refused, not merged, and offered again on the new state. A save is
-overtaken when a file that the view writes has changed since the commit the view read, and also when the head is now a
-commit that is not applied, even if no file of the view changed: the person was shown the head the view read, and a save
-on top of another head that is not applied would leave out its changes without a warning of it. The same holds for every
-other head when the head the view read was not applied itself, because the view then shows the value of an older applied
-commit, which may differ from the applied head now. A head that moved with the status applied and changed no file of the
-view does not overtake the save only when the head the view read was applied. The overview writes
-`audit-notary.yaml`, a module's view its `modules/<id>.yaml`, and a document category's view its `category.yaml` and, for
-its switches, `audit-notary.yaml`. The activation of a document category is the one exception: a change of the
-category's own files overtakes it, a change of `audit-notary.yaml` by someone else does not
-(xref:../specification/rest-api.adoc#_category_activation[REST API Register, The Activation]). A change to another file
-does not overtake the save, and the whole resulting configuration is validated in every case, whichever file changed
+enabled; and a save overtaken by another change is refused, not merged, and offered again on the new state. The
+overview writes `audit-notary.yaml`, a module's view its `modules/<id>.yaml`, and a document category's view its
+`category.yaml` and, for its switches, `audit-notary.yaml`. When the save of a view is overtaken is stated once, in
+xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]; the activation
+of a document category has a rule of its own
+(xref:../specification/rest-api.adoc#_category_activation[REST API Register, The Activation]). The whole resulting
+configuration is validated in every case, whichever file changed
 (xref:../specification/rest-api.adoc#_content_requests[REST API Register, The
 Administration Views of the Content Elements]). A violation is named with its place in the view that caused it.
 
@@ -954,7 +953,8 @@ placement map with the notice that an erased person's entry stays in the history
 `persons` (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008,
 The Placement Map]; the owner's decision (y)), and the rest of the file. It keeps the history of the whole configuration
 area as well. It no longer holds the switches of the content elements or `rail`; where they stood, it links the
-overview.
+overview. Its request carries both sections, because it writes the file as a whole
+(xref:../specification/rest-api.adoc#_configuration_save[REST API Register, Saving the Configuration]).
 
 image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the configuration page at /settings/configuration after the move: folded sections for the repositories, the rights, step-up, the content language, the placement map with its erasure notice and the other settings, and a marker that the switches and the rail are set under Settings, Content, with a link there; in the margin the act Save for everyone, the file audit-notary.yaml and the history of the whole configuration",align=center]
 
@@ -966,10 +966,8 @@ image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the 
 * *A document category's view* also opens for `administer-categories`, and the settings page lists the document
   categories for a user who holds only that right. With that right its display descriptor is editable, since it lies under `categories/`; the switches of the category and of its document types are read-only and
   say that a configuration administrator sets them, because they are entries of `audit-notary.yaml` the right does not
-  permit. While the head of `main` is not applied (rejected, or written by a newer version), a save of that view by a
-  caller with `administer-categories` alone is refused, because it would replace the head with a commit of the applied
-  configuration, which is a change outside `categories/`; the recovery of the head is left to a configuration
-  administrator
+  permit. While the head of `main` is not applied, a save of that view by a caller with `administer-categories` alone
+  is refused, and a configuration administrator recovers the head
   (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 
 * *The rights the views respect are the rights per content element* (the owner's decision (y), _Rights_ above): a view
@@ -981,7 +979,9 @@ The icon of a descriptor is a name of the closed icon set of the web app, `ICON_
 `web-app/src/lib/icons/uiIcons.ts`, written with `-` for its `.` (`lens-samm` for `lens.samm`). A name outside the set is
 a warning of the validation of the configuration (`ICON_UNKNOWN`,
 xref:../specification/configuration.adoc#_validation[Configuration, Validation]) and refuses nothing: the configuration
-is applied, and the administration views show the warning. The rail draws such an entry without an icon, as the web
+is applied, and the administration views show the warning
+(xref:../specification/rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]). The
+rail draws such an entry without an icon, as the web
 app's `Icon` draws nothing for a name the set does not deliver; the entry keeps its name and its tooltip, which also name
 it while the rail is collapsed. Adding an icon to the set is a code change.
 
@@ -1023,10 +1023,15 @@ This list proposes; the orchestrator stages.
   the switches and of `rail` out of the form of `/settings/configuration`, with the list below that form
   (<<_the_boundary>>).
 
-. *The frame and the module views*, staged by size so that each plan stays under 100 files. First the mock's answers
-  and the `PROVISIONAL` requests of one element's view, then the frame of `/settings/content/<element>` with the generic
-  module view (display, parts, settings, catalogs) for the threat models, the incident reports and the ISMS, then SAMM's
-  view with its tailoring section (<<_samms_configuration_view>>).
+. *The requests of an element's view.* The mock's answers and the `PROVISIONAL` requests of the view of one content
+  element.
+
+. *The frame of an element's view.* The frame of `/settings/content/<element>`: its header, its history and its save.
+
+. *The generic module view.* The view of a module in that frame (display, parts, settings, catalogs), for the threat
+  models, the incident reports and the ISMS.
+
+. *SAMM's view.* SAMM's view in that frame, with its tailoring section (<<_samms_configuration_view>>).
 
 . *The document category's view.* First the mock's answers for a document category, then its view with the display
   descriptor, the switches of the category and of its document types and the link to the editor of the definitions,

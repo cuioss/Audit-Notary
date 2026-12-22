@@ -38,13 +38,19 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
   written; only the generated parts follow the language.
 * A value of an `enum` of the schema must be shown with its label in the content language, and an entry of a catalog
   with its name in that language; the labels of the `enum`s and the entries of the module catalogs are structure in the
-  configuration (<<_configuration>>). Until they are in the configuration, the report shows the stored values: the state
-  (`draft`, `in-review`, `released`), the ids of the classification (`security-incident`, `personal-data-breach`), the
-  risk to the persons affected (`unlikely`, `risk`, `high-risk`), the levels of the protection needs (`normal`, `high`,
-  `very-high`), and the references into the module catalogs (`incident-severity:high`, `response-action:containment`,
-  `notification-channel:reporting-portal`, `root-cause-category:process`), into the catalog of external parties
-  (`external:bsi-bbk-reporting-office`), to roles (`role:developer`, `role:service-owner`, `role:security-champion`), to
-  services (`service:notification-service`) and to risks of the register (`isms-register:risk/R-021`).
+  configuration (<<_configuration>>). Until they are in the configuration, the report shows no label and no name of a
+  module catalog entry, in either language. It shows as stored the state (`draft`, `in-review`, `released`), the ids of
+  the classification (`security-incident`, `personal-data-breach`), the risk to the persons affected (`unlikely`,
+  `risk`, `high-risk`) and the levels of the protection needs (`normal`, `high`, `very-high`). Of a reference into a
+  module catalog it shows the id of the entry without the catalog (`high` for `incident-severity:high`, `containment`
+  for `response-action:containment`, `reporting-portal` for `notification-channel:reporting-portal`, `process` for
+  `root-cause-category:process`). It shows the references to roles (`role:developer`, `role:service-owner`), to
+  services (`service:identity-provider`) and to risks of the register (`isms-register:risk/R-021`) as stored, an
+  affected service with its title before the reference. The recipient of a notice is the one exception: the report
+  shows the name of the entry of the catalog of external parties, not the reference
+  (`external:bsi-bbk-reporting-office`). The statement was checked against the report previews of the mock, in English
+  and German (`incident-*-report.json` and `incident-*-report-de.json` under
+  `web-mock/src/main/resources/scenarios/data/`).
 * A released report must keep the names it was generated with: the release records the names of the catalog entries the
   report shows, as it records the protection needs and the titles of the services
   (xref:rest-api.adoc#_decided_incidents[REST API Register, Decided with the Incident Reports]), so that the CI check

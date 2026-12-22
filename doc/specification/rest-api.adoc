@@ -261,7 +261,7 @@ references (`team:payments`); `confirmedAt` is a date; `confirmationDue` is `tru
 `directory.confirmation-interval` (<<_decided_directory>>, point 13). The own entry carries `tags` (PROVISIONAL), the
 list of tag references (`<catalog>:<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`.
 The mock serves the member `tags` since PLAN-07 (tags on persons) and answers the request in every profile with a
-signed-in user; the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
+signed-in user; the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
 |none
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
 xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
@@ -273,7 +273,7 @@ xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
 to five memberships, the references with their prefix. Both forms are accepted; a user who has an entry sends the
 second. The own entry's body may carry `tags` (PROVISIONAL), the whole list of tag references, from tag catalogs whose
 `appliesTo` names `persons`; absent leaves the tags unchanged. The mock serves the member and the four tag refusals
-since PLAN-07 (tags on persons); the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
+since PLAN-07 (tags on persons); the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
 |`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation
 |`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, `/memberships/0/team` or `/tags/0`), and for a tag
 `TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons) or
@@ -311,8 +311,9 @@ entries of `team` carry the member `parent` as well (PROVISIONAL): the team refe
 string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes. The
 mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all fourteen declared catalogs, and
 in `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release` for the other lists they route
-(`service` in `category-admin`; `company` and `skill` in `local`; `incident-severity`, `response-action`,
-`root-cause-category` and `external-party-type` in each of the six). `degraded`, `empty`, `first-login`, `local` and
+(`service`, `company` and `topic` in `category-admin`; `company` and `skill` in `degraded`, `empty`, `local` and
+`release`; `incident-severity`, `response-action`, `root-cause-category` and `external-party-type` in each of the
+six). `degraded`, `empty`, `first-login`, `local` and
 `release` answer the lists of `team` and `role` in the plain shape, entries of `{id, name}` only, and `empty` answers
 `service`, `system` and `external` as empty lists without a descriptor. Checked against the profile files `degraded.json`, `empty.json`, `first-login.json`, `local.json`, `release.json` and
 `category-admin.json` under `web-mock/src/main/resources/scenarios/` (<<_declared_catalogs>>)
@@ -330,8 +331,8 @@ read; the web app holds no list of catalogs of its own and reads this one once p
 catalog the category fixes and for a module catalog the installation tailors in a configuration view; `tailoredIn` names the module whose configuration view edits a tailorable module catalog,
 otherwise `null`; `tag` is the `tag` block of a tag catalog, `{"appliesTo", "cardinality"}` with `appliesTo` a list of
 `persons` and `documents` and `cardinality` `one` or `many`, otherwise `null`. Ordered by the catalogs' declared order. First used by PLAN-05 (declared catalogs);
-waits for the libraries' PLAN-19 of `libraries-iteration-2` (descriptor) and PLAN-18 of `libraries-iteration-2` (the
-`tag` block). The exact body is in <<_declared_catalogs>>
+waits for the libraries' PLAN-19 of `libraries-iteration-2` (the descriptor and the `tag` block). The exact body is in
+<<_declared_catalogs>>
 |`403 FORBIDDEN` for a user without a mapped right
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
 |`PROVISIONAL`, answered by the mock and read by the web app
@@ -411,7 +412,7 @@ list `GET /api/v1/directory/persons`
 `/persons` (`TOO_MANY`), and for a tag `/persons/0/tags/0` with the four tag codes of `PUT /api/v1/directory/me`:
 `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`; a person directory that is not `git` answers
 `409 MANAGED_BY_SOURCE`; `REJECTED`; `GIT_UNAVAILABLE`. The mock serves the member `tags` and its refusal since PLAN-07
-(tags on persons); the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
+(tags on persons); the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
 |xref:directory.adoc#AUN-DIR-8[AUN-DIR-8], xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
 |`SPECIFIED`; body and answer `PROVISIONAL`, the members `initials` and `tags` and the tag codes included
 
@@ -442,8 +443,11 @@ a complete answer: with `truncated` `true` the answer is incomplete, and the cli
 does not present its local filter as the full set of matches. The server filters by `q` and `team`. The exact body is
 in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list. Every entry carries `tags`
 (PROVISIONAL), the tag references set on the person, and the tag filter of <<_the_tag_filter>> (`tagAll`, `tagAny`,
-`tagNone`) narrows the list further, together with `q` and `team`. The mock serves the member and the filter since
-PLAN-07 (tags on persons); the server waits for the libraries' PLAN-18 of `libraries-iteration-2`
+`tagNone`) narrows the list further, together with `q` and `team`. The query string of the request, the typed name in
+`q` and the tags alike, is never logged, by the application or by a reverse proxy in front of it
+(xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]). The mock serves the
+member and the filter since
+PLAN-07 (tags on persons); the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
 xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
 filter (pointer `/tagAll/0`), never an empty list
@@ -458,11 +462,11 @@ member `tags` and the tag filter included; answered by the mock and read by the 
 `unbound` or `former`. A former member, an erased person, has `name: null`, the memberships recorded at the
 erasure and `erasedOn`, the date of the erasure; the other states have `erasedOn: null`. A bound or unbound person
 carries `tags` (PROVISIONAL), the same as its row of the list; a former member has none, because the erasure dropped
-them. The mock serves the member since PLAN-07 (tags on persons); the server waits for the libraries' PLAN-18 of
+them. The mock serves the member since PLAN-07 (tags on persons); the server waits for the libraries' PLAN-19 of
 `libraries-iteration-2`
 |`404 NOT_FOUND` for a pseudonym that resolves to no entry and to no erasure; `403 FORBIDDEN` as above
 |xref:data-protection.adoc#AUN-DP-3[AUN-DP-3], xref:data-protection.adoc#AUN-DP-5[AUN-DP-5],
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]
 |`PROVISIONAL`, the member `tags` included; answered by the mock and read by the web app
 
 6+h|Forms
@@ -558,7 +562,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 "requested", "address"}], "truncated"}`: the documents of the repository, newest change first, at most 500; `truncated`
 is `true` when more matched. A client filters by kind and state itself, which is complete only while `truncated` is
 `false`; with `true` it asks again with the query and the server filters. The exact body is in
-<<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the libraries' PLAN-18 of
+<<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the libraries' PLAN-20 of
 `libraries-iteration-2`: every row gains `tags`, the tag references of its `gdr-tag` fields, and the tag filter of
 <<_the_tag_filter>> narrows the list. A client filters by tags itself as by kind and state while `truncated` is
 `false`, and sends the tag filter with `true`; `state` takes the ids of `GET /api/v1/categories/{category}/states`
@@ -575,7 +579,7 @@ xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 documents of every category whose title or id contains the text, upper and lower case alike, ordered by title, at most
 20, only from repositories the user may read. Served from the index, also while the Git server is unreachable. The
 exact body is in <<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the
-libraries' PLAN-18 of `libraries-iteration-2`: every result gains `tags`, the tag filter of <<_the_tag_filter>> narrows
+libraries' PLAN-20 of `libraries-iteration-2`: every result gains `tags`, the tag filter of <<_the_tag_filter>> narrows
 the results, and with a tag filter `q` may be absent; `q` never matches a tag
 |`422 VALIDATION` with the pointer `/q` and the code `REQUIRED` (missing, without a tag filter), `MIN_LENGTH` (fewer than
 2 characters after trimming) or `MAX_LENGTH` (more than 200); `REFERENCE_NOT_FOUND` for an unknown tag of the filter
@@ -1270,7 +1274,9 @@ members of the status are not
 |`{"categories": [{"id", "origin", "enabled", "kinds": [{"id", "repository", "enabled", "requires", "documents"}], "active",
 "draft"}]}`: every category of the installation, the modules' category definitions and the document categories, switched
 on and off, the modules' first. `origin` is the code's identifier: `delivered` for a module's category definition, `custom`
-for a document category; `enabled` is whether `categories` of the configuration lists it and does not mark it `"off": true`; a
+for a document category; `enabled` is `false` when the category's entry in `categories` of the configuration carries
+`"off": true`, and `true` otherwise (a copy that was never activated is no category of the configuration and is
+`false` too, <<_category_list>>); a
 document type is `enabled` when its category is and `exclude-kinds` leaves it in; `requires` the ids of the document types it needs; `documents` the number
 of its documents; `active` the last activation of a document category `{"commit", "at", "by"}` (`null` for a module's
 category definition and for a copy that was never activated); `draft` the caller's own unactivated change `{"at"}` or `null`. The exact body is in
@@ -1400,11 +1406,12 @@ method, path, bodies and the codes `PROVISIONAL`
 
 |`GET /api/v1/admin/configuration/content`
 |none
-|The overview of the content elements: `{"base", "head", "elements": [{"element", "source", "display", "state", "address"}],
-"rail"}`: `base` the commit read, `head` the head of `main` with its status as the configuration read reports it, one entry
-per module of the registry and per document category, `source` `module` or `category`, `display` its display descriptor,
-`state` `on` or `off`, `address` its configuration view; `rail` the groups and the order of the rail as `audit-notary.yaml`
-holds them (<<_content_requests>>)
+|The overview of the content elements: `{"base", "head", "warnings", "elements": [{"element", "source", "display", "state",
+"owner", "address"}], "rail"}`: `base` the commit read, `head` the head of `main` with its status as the configuration read
+reports it, `warnings` the warnings of the applied configuration, one entry per module of the registry and per document
+category, `source` `module` or `category`, `display` its display descriptor, `state` `on` or `off`, `owner` the owner its
+file names or `null`, `address` its configuration view; `rail` the groups and the order of the rail as `audit-notary.yaml`
+holds them (<<_content_requests>>, <<_warnings_and_owner_of_a_view>>)
 |`403 FORBIDDEN` without `administer-configuration`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5],
 xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
@@ -1416,20 +1423,21 @@ xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]
 password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the change saved as one signed
 commit, a module switched on for the first time with its complete module file, and applied (<<_content_requests>>)
-|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the overview did not show, for
-any other head when `base` was not applied, and when `base` was not applied and its `status` is no longer `baseStatus`
-(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation, codes in <<_configuration_codes>>;
-`409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
+|`409 OVERTAKEN` with `base` and `head`, by the rules of <<_the_head_of_main_for_a_view>>; `422 VALIDATION` with one
+error per violation, codes in <<_configuration_codes>>; `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`;
+`403 FORBIDDEN`; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]
 |`PROVISIONAL`
 
 |`GET /api/v1/admin/configuration/content/{element}`
 |none
-|The configuration view of one content element: `{"element", "source", "base", "head", "files", "value", "schema",
-"readOnly"}`: `base` the commit the view read, which a save carries, `head` the head of `main` with its status as the
-configuration read reports it, `files` the files the view writes, `value` what the view edits in the shape of its form (a
-module's display, parts, settings and catalogs; a document category's display and switches), `schema` the schema of that
-form, `readOnly` the JSON Pointers of the members the caller may not change (<<_content_requests>>)
+|The configuration view of one content element: `{"element", "source", "base", "head", "files", "owner", "warnings",
+"value", "schema", "readOnly"}`: `base` the commit the view read, which a save carries, `head` the head of `main` with its
+status as the configuration read reports it, `files` the files the view writes, `owner` the owner the element's file names
+or `null`, `warnings` the warnings of the applied configuration in the element's files, `value` what the view edits in the
+shape of its form (a module's display, parts, settings and catalogs; a document category's display and switches), `schema`
+the schema of that form, `readOnly` the JSON Pointers of the members the caller may not change (<<_content_requests>>,
+<<_warnings_and_owner_of_a_view>>)
 |`404 NOT_FOUND` for an element that is neither a module of the registry nor a document category; `403 FORBIDDEN`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8],
 xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
@@ -1440,12 +1448,10 @@ xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5]
 view read, `value` the whole value of the view; with step-up by password `"password"`
 |`200 {"outcome": "SAVED", "commit", "at"}`: the whole resulting configuration validated, the files of the view saved as
 one signed commit and applied (<<_content_requests>>)
-|`409 OVERTAKEN` with `base` and `head`, also for a head that is not applied and that the view did not show, for any
-other head when `base` was not applied, and when `base` was not applied and its `status` is no longer `baseStatus`
-(<<_the_head_of_main_for_a_view>>); `422 VALIDATION` with one error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`;
-`INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also for a change of a member listed in `readOnly` and, with
-`reason` `HEAD_NOT_APPLIED` and `head`, for a caller with `administer-categories` alone while the head is not applied
-(<<_the_head_of_main_for_a_view>>); `REJECTED`; `GIT_UNAVAILABLE`
+|`409 OVERTAKEN` with `base` and `head`, by the rules of <<_the_head_of_main_for_a_view>>; `422 VALIDATION` with one
+error per violation; `409 NO_CHANGES`; `STEP_UP_REQUIRED`; `INVALID_CREDENTIALS`; `404 NOT_FOUND`; `403 FORBIDDEN`, also
+for a change of a member listed in `readOnly` and, with `reason` `HEAD_NOT_APPLIED` and `head`, by the third of those
+rules; `REJECTED`; `GIT_UNAVAILABLE`
 |xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13], xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5],
 xref:../use-cases/04-samm.adoc#UC-SAMM-8[UC-SAMM-8]
 |`PROVISIONAL`
@@ -2533,7 +2539,7 @@ sheet that someone saved, created or retired an entry; the web app reads the lis
 === Declared Catalogs and Their Display
 
 PROVISIONAL, first used by PLAN-05 (declared catalogs); the descriptor waits for the libraries' PLAN-19 of
-`libraries-iteration-2` and the requirement of 2026-12-08, the `tag` block for their PLAN-18
+`libraries-iteration-2` and the requirement of 2026-12-08, the `tag` block for the same plan
 (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4],
 xref:../concepts/choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags]).
 `GET /api/v1/catalogs`, cut to four catalogs:
@@ -2579,7 +2585,9 @@ entries come in id order; the web app reads both shapes. The mock answers the de
 serves a catalog list serves `GET /api/v1/catalogs` with fourteen catalogs in declared order (`team`, `role`, `service`,
 `system`, `external`, `external-party-type`, `company`, `skill`, `topic`, `data-class`, `incident-severity`,
 `response-action`, `notification-channel`, `root-cause-category`), and the profiles `workshop`, `read-only` and
-`catalog-admin` serve the entries of all fourteen (web-mock `README.adoc`). Three of them are tag catalogs: `company`
+`catalog-admin` serve the entries of all fourteen (web-mock `README.adoc`; checked against `workshop.json`,
+`read-only.json`, `catalog-admin.json` and `data/catalogs-declared.json` under
+`web-mock/src/main/resources/scenarios/`). Three of them are tag catalogs: `company`
 applies to persons and documents with one tag each, `skill` to persons only with several tags each, the second holding
 the retired entry `trainee`, and `topic` to documents only with several tags each. The four module catalogs of the
 incident reports have
@@ -2589,8 +2597,9 @@ has `"source": "application"` and `"readOnly": false`.
 [#_the_tag_filter]
 === The Tag Filter
 
-PROVISIONAL, first used by PLAN-07 (persons) and PLAN-08 (document lists and search), waiting for the libraries' PLAN-18
-of `libraries-iteration-2` (xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]). The persons request, the document lists and the
+PROVISIONAL, first used by PLAN-07 (persons) and PLAN-08 (document lists and search), waiting for the libraries' PLAN-19
+(the persons) and PLAN-20 (the document lists and the search) of `libraries-iteration-2`
+(xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]). The persons request, the document lists and the
 search take three optional query parameters, each repeated once per tag and each value a tag reference
 (`<catalog>:<id>`, URL-encoded):
 
@@ -2617,7 +2626,9 @@ documents the mock declares (`company` and `topic`),
 `GET /api/v1/search?tagAny=topic%3Aretention&tagAny=topic%3Akey-management`.
 
 The tags a person holds never appear in an address: the filter names tags, not a person's tags, and the person rows
-carry them in the body only (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]).
+carry them in the body only (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]). The query string of a request, the filter
+included, is never logged (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a
+request]).
 
 
 [#_samm_requests]
@@ -5999,8 +6010,11 @@ still holds two documents; `supplier-assessment` is off). The list is shortened 
 The repository of the incident reports is the one the placement map names (the example shows the mock's, the pattern
 `isms-incidents-<year>`, one repository per year). `documents` is the
 number of the document type's documents in every repository the type uses, whoever asks; the number of a category that
-holds documents the user may not read is not personal data. A category is `enabled: false` when the configuration does not list it
-and when it lists it with `"off": true`; the list shows both the same. A category that is `enabled: false` and holds documents is the
+holds documents the user may not read is not personal data. `enabled: false` means an entry with `"off": true`: every module
+and every document category of the configuration has an entry in `categories`, and a configuration without one is refused
+(xref:configuration.adoc#_validation[Configuration, Validation]). The one category of the list without an entry is the caller's copy that
+was never activated: it is a draft and no category of the configuration, and it is `enabled: false` with `"active": null`
+(<<_category_create>>). A category that is `enabled: false` and holds documents is the
 case of <<_the_generic_documents_lens>>: its documents stay readable.
 
 [#_category_definition]
@@ -6247,7 +6261,7 @@ answers `200`
 The draft is saved as one commit of the repository holding the configuration area, signed with the commit-signing key and carrying the
 administrator's pseudonym in its trailers (AUN-AUTH-3), and applied at once without a restart (AUN-CONF-4): the new forms and
 saves of the category use the new schema, no document is rewritten, and the activation is one audit record with the pseudonym,
-the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it: listed by `categories` and not marked `"off": true`. A document type that the draft
+the category and the files changed (AUN-GEN-5). `enabled` is whether the category is on after it: its entry in `categories` does not carry `"off": true`. A document type that the draft
 adds to a category that is *on* is added to its `exclude-kinds` in the same commit, so that it stays off until a configuration
 administrator switches it on (UC-KND-4): `excludedKinds` names them. The category itself stays as the configuration has it;
 a new category stays off.
@@ -6727,9 +6741,17 @@ head moved meanwhile answers `409 OVERTAKEN` as well. The event is `configuratio
   applied configuration and leaves out the changes of the newer version, which stay in the history (AUN-CONF-5). The server needs
   no confirmation member for it (<<_decided_categories>>, point 116); the save is on top of the head too.
 
-* *The repository entries* are `repositories` of the same value; there is no request of their own. The switches of the
-  content elements and the rail are set in the administration views, through the requests of <<_content_requests>>. The
-  category list of <<_category_list>> tells the form what exists and what a document type needs.
+* *The repository entries* are `repositories` of the same value; there is no request of their own.
+
+* *`categories` and `rail`* are sections of `value` like every other: the read answers them and the save writes them,
+  because the request reads, validates and writes `audit-notary.yaml` as a whole. The request is not where the web app
+  edits them: the configuration page shows neither section and sends both back as it read them
+  (xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]), and the switches of the content elements and the rail are set in the
+  administration views, through the requests of <<_content_requests>>. A value that changes `categories` or `rail` is
+  not refused for it: the caller holds `administer-configuration`, which permits every change
+  (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), and the check of `head` above refuses a save whose `head` a view
+  has replaced by a save of its own, so that neither writer replaces the other's change. The category list of
+  <<_category_list>> tells the form what exists and what a document type needs.
 
 [#_configuration_codes]
 ==== The Codes of a Violation
@@ -6821,7 +6843,8 @@ languages (`detail.key`)
 |===
 
 A violation of severity `error` refuses the save or the apply; a violation of severity `warning` is shown in the
-administration views and refuses nothing (xref:configuration.adoc#_validation[AUN-CONF-1, Validation]).
+administration views, which read it as `warnings` (<<_warnings_and_owner_of_a_view>>), and refuses nothing
+(xref:configuration.adoc#_validation[AUN-CONF-1, Validation]).
 
 A configuration without `FILE_NOT_FOUND` names an information text that exists; whether the text meets GDPR Art. 13
 (link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU) 2016/679], as
@@ -6843,11 +6866,9 @@ They are not members of `GET` and `PUT /api/v1/admin/configuration`, for two rea
 
 * *An overtaken save is detected per file.* Each view writes its own files: the overview `audit-notary.yaml`, a module's
   view `modules/<id>.yaml`, a document category's view its
-  `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and is refused
-  with `409 OVERTAKEN` when one of the files it writes changed since that commit, or when the head now is a commit
-  whose status is not `APPLIED`, or a different commit than `base` while `base` was not applied, or when `base` was not applied
-  and its status is no longer the `baseStatus` the write carries (<<_the_head_of_main_for_a_view>>); the answer names the new
-  head, and the web
+  `category.yaml` and, for its switches, `audit-notary.yaml`. A write carries the commit it read as `base` and the
+  status of the head it read as `baseStatus`. When it is refused with `409 OVERTAKEN` is stated once, in the rules of
+  <<_the_head_of_main_for_a_view>>; the answer names the new head, and the web
   app reads the view again and offers the person's value on the new state, as AUN-CONF-5 says of the configuration.
 
 Every write saves as the configuration does (<<_configuration_save>>): the *whole resulting configuration* is validated, the
@@ -6867,6 +6888,29 @@ view of a module answer `403 FORBIDDEN` without `administer-configuration`.
 The history of a view is the history of the configuration (<<_configuration_history>>) for the files the view writes; the
 view names those files (`files` of the read) and reads the history and the differences with `element`
 (<<_history_of_a_view>>).
+
+[#_warnings_and_owner_of_a_view]
+*The warnings and the owner.* The read of the overview and of a view carries the two things the views show beside
+their forms (xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]), both PROVISIONAL:
+
+* `warnings` is the list of the violations of severity `warning` that the validation of the *applied* configuration
+  named (<<_configuration_codes>>; xref:configuration.adoc#_validation[AUN-CONF-1, Validation]), each
+  `{"file", "pointer", "code", "detail"}`: `file` is the path of the file in the configuration area, `pointer` a JSON
+  Pointer into it, or `null` for a file that is neither YAML nor JSON (a `messages_*.properties`), `code` one of the
+  codes of severity `warning`, and `detail` holds the members that the table of the codes names for it. A business
+  function of SAMM whose security practices are all switched off is
+  `{"file": "modules/samm.yaml", "pointer": "/settings/tailoring/0/functions/2", "code": "FUNCTION_EMPTY", "detail":
+  {"version": "v2.2.0", "function": "verification"}}`.
+  The overview lists the warnings of every file of the configuration area. The view of a content element lists those
+  of the element's own files: `modules/<id>.yaml` for a module, the files under `categories/<id>/` for a document
+  category. A configuration without a warning answers `[]`. The list is not `violations` of `head`, which holds the
+  errors of a head that was rejected and is `[]` for an applied one.
+
+* `owner` is who answers for the content element: the catalog reference `team:<id>` or `role:<id>` that `owner` of its
+  file names (`modules/<id>.yaml` for a module, `category.yaml` for a document category;
+  xref:configuration.adoc#_module_files[Configuration, Module Files]), or `null` for an element whose file names none.
+  It is no member of `value`: the views show it and do not edit it, and a save of a view leaves `owner` of the file as
+  it is.
 
 [#_the_head_of_main_for_a_view]
 *The head of `main`.* The read of the overview and of a view carries `head` as the configuration read does
@@ -9294,10 +9338,8 @@ them. The owner may decide for tabs, or for a shorter form for the first save on
 wherever the column ends, so that a table never outgrows the form; a break after each slash (`<wbr>`) would read better and is not
 built. The first column, which names the row, breaks at its hyphens. The owner may want the breaks after the slashes.
 
-. *Every table names its add act.* Decided by the owner on 2026-12-20: the add act of a table carries a label per table that names
-the thing it adds, for example *Add a repository*, not one label for every table. The change of the view is staged as a plan of its
-own; until it is built, the add act reads *Add row* (*Zeile hinzufügen*). Every table can move a row up or down, a set (the rights of
-a group, the actions of a right) included.
+. *Every table can move a row.* A row moves up or down in every table, a set (the rights of a group, the actions of a right)
+included.
 
 . *The web app tolerates a server that is behind the register.* The application's own `GET /api/v1/status` has no `loginProvider` and
 no `stepUp` (the web app reads a status without them as `oidc` and, with it, as `mfa`, point 2 of the access points), its session has
@@ -9313,6 +9355,9 @@ default end-to-end run, may drop the German-light pass (165);
 whether the rule that a mechanism is never a label covers a field label and the texts of a dialog (166); whether *Berechtigung* and
 *Überprüfung* are wanted (167); whether the configuration page should become tabs or a split page, beyond its folded sections (168); whether a web address in
 a cell should break after the slashes (169); and the implementation gap of the application's shell requests (171).
+
+Decided, and so no point of the list above: the add act of a table carries a label per table that names the thing it adds, for example
+*Add a repository*, and a table without a text of its own shows the pattern with its title (*Add row: Recipients*).
 
 [#_decided_tailoring]
 *Decided provisionally* with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring],
