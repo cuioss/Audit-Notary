@@ -3,10 +3,11 @@
 epic: ui-extensibility
 workstream: WS-11
 
-> Staged plan spec — one shippable unit of work, ready for `/plan-marshall` hand-off.
+> Staged plan spec — one shippable unit of work, ready for `/land-spec` hand-off (`.claude/skills/land-spec/SKILL.md`).
 > Lives at `plans/PLAN-40-close-the-specification.md` and is queued as one row file, `queue/PLAN-40.json`.
 > The orchestrator EMITS the command below; it never launches the plan inline.
 > This spec is SELF-SUFFICIENT: the emitted command is a one-line pointer and carries no brief.
+> There is no outline phase and no owner gate in the run: every owner's choice is settled under "Owner's Choices".
 
 ## Objective
 
@@ -18,8 +19,7 @@ and move it into one or two final plans that prepare the closing. This plan is t
 the code and tests half. Both run before PLAN-22, which sweeps every page for history and is the last plan of the epic.
 
 It is documents, except deliverable 5, which changes one script of a project skill and that skill's page. Each other deliverable corrects or adds a statement in the page that owns it and in the pages that
-correspond to it, in the same commit. A choice inside a deliverable is asked of the owner at this plan's outline and never
-decided in the spec. A page states the current design: no sentence says what changed, when or by whom.
+correspond to it, in the same commit. The owner's choices are settled below. A page states the current design: no sentence says what changed, when or by whom.
 
 ## Deliverables
 
@@ -83,13 +83,17 @@ decided in the spec. A page states the current design: no sentence says what cha
   stays only where it is the library's or the wire's word.
 - Every statement about an external product, standard or law cites the source it was checked against; a statement about
   the mock names the scenario files it was checked against.
-- A page that corresponds to a changed one is changed in the same commit; a choice inside a deliverable is asked of the owner
-  at the outline and never decided in the spec.
-- At most 100 files in the pull request (this plan changes about 15); builds through the registered build server.
+- A page that corresponds to a changed one is changed in the same commit.
+- One pull request (this plan changes about 15 files, far below the limit of 100). Builds as `/land-spec` states, _Builds_.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on, and the merge condition is the one
   `AGENTS.md` states at the time of the pull request.
-- **Sonar:** an open finding is either fixed in a pushed commit or DISMISSED ONLY ON THE OPERATOR'S SELECTION; the gate reads
-  the open-finding count at the head: `unknown` for a failed read, never `0`.
+- **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
+  owner. The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+
+## Owner's Choices
+
+No choice is open. Deliverable 3 (c) is decided by reading the report preview as built, not by the owner. Where a page can
+state a rule in two ways and the spec names none, the run decides and names the decision in its landing.
 
 ## Done when
 
@@ -100,7 +104,7 @@ decided in the spec. A page states the current design: no sentence says what cha
 - `doc/development/screenshot-critique.adoc` contains no sentence that says a capture is taken before a pull request is created, and has a row for each of the profile, the persons table and the person picker.
 - The overtaken-save rule is stated at one page and the others refer to it; the Implementation Order of `configurable-content.adoc` has one plan per item.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0`; a failed read is `unknown` and is not `0`.
 - No page says that a category without an entry in `categories` is off or `enabled: false`; one page states where the name, description and order of a catalog live and names the `schema` path as an open point for the library; AUN-DP-5 states that no query string of a request is logged, by the application or by a proxy in front of it, with the Quarkus documentation cited, and the persons rows of `rest-api.adoc` and `directory.adoc` refer to it.
 - `land-pr.sh` refuses a pull request without a CodeRabbit review before it enqueues anything, accepts one with a review of an earlier head, one whose review had no findings and one with the label `skip-bot-review`, and refuses when the read fails; each case is shown in the pull request by a run that merges nothing, and the skill describes the check and the override flag.
 
@@ -117,7 +121,7 @@ decided in the spec. A page states the current design: no sentence says what cha
   - verdict: corroborated | checked_at: e3abcc8e0c52777297c138ce35bb86d9f33436a6 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: The files this claim names are unchanged between 07261135, where it was read, and e3abcc8e (git diff --name-only)
 - HYPOTHESIS: the library's PLAN-19 holds the field `tags` of a person entry and the person search, and PLAN-18 the concept
   (verify-at-outline against `git-document-repository` `.plan/orchestrator/libraries-iteration-2/queue-view.md`).
-  - verdict: unverifiable | checked_at: e3abcc8e0c52777297c138ce35bb86d9f33436a6 | by: ui-extensibility/handle-open | rescoped: n/a | evidence: Still an instruction to verify at the outline or by a render; the declared documents, web-app, web-mock and web-e2e files are unchanged between 07261135 and e3abcc8e
+  - verdict: corroborated | checked_at: 5f36d774cdf767975b207f5c4f66eab6e301acef | by: ui-extensibility/analyze | rescoped: n/a | evidence: The library's staged PLAN-19 carries the person search (deliverable 2) and the field tags of a person entry (deliverable 4); its shipped PLAN-18 is the concept, ADR and requirements only (libraries-iteration-2, plans/PLAN-19-person-search-and-labels.md and plans/archive/PLAN-18-labels-concept.md)
 
 ## Expected Surface
 
@@ -144,8 +148,10 @@ decided in the spec. A page states the current design: no sentence says what cha
 
 ## Hand-Off Command
 
+The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+
 ```text
-/plan-marshall task="implement .plan/orchestrator/ui-extensibility/plans/PLAN-40-close-the-specification.md"
+/land-spec .plan/orchestrator/ui-extensibility/plans/PLAN-40-close-the-specification.md effort=high
 ```
 
 ## Write-Boundary

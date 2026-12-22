@@ -3,10 +3,11 @@
 epic: ui-extensibility
 workstream: WS-11
 
-> Staged plan spec — one shippable unit of work, ready for `/plan-marshall` hand-off.
+> Staged plan spec — one shippable unit of work, ready for `/land-spec` hand-off (`.claude/skills/land-spec/SKILL.md`).
 > Lives at `plans/PLAN-22-no-change-history.md` and is queued as one row file, `queue/PLAN-22.json`.
 > The orchestrator EMITS the command below; it never launches the plan inline.
 > This spec is SELF-SUFFICIENT: the emitted command is a one-line pointer and carries no brief.
+> There is no outline phase and no owner gate in the run: every owner's choice is settled under "Owner's Choices".
 
 ## Objective
 
@@ -20,16 +21,15 @@ This plan is the final plan of the epic: it runs after every other plan of the e
 pages those plans write, and a sweep before them would be undone by them. It is documents only. It removes what the
 epic's own work left in the pages (dated attributions of an owner decision, the letters of the epic's decisions, the ids of
 its plans, "corrected", "amended", "no longer", "since", "first version"), restates the sentence as the current rule, and
-checks the corresponding pages. A choice inside a deliverable (which page keeps a dated record, whether a check runs in CI)
-is asked of the owner at this plan's outline and never decided in the spec.
+checks the corresponding pages. The owner's choices (which page keeps a dated record, whether a check runs in CI)
+are settled below.
 
 ## Deliverables
 
 1. **The ADRs state the current rule only.** Every record in `doc/adr/` (ADR-0001 to the last) says what is decided and why
    it holds today: the "Corrected" paragraph, the sentence about amending another record, the letters and dates of the
    owner's decisions, the ids of the epic's plans and every "was", "no longer" and "first version" are removed or restated
-   as the rule; the status line keeps what the ADR convention needs and is settled at the outline (the status word, and
-   whether a date stays as a field). Each rule an ADR restates is checked against the pages that state it. The items (7) and
+   as the rule; the status line keeps the status word alone (Owner's Choices, 2). Each rule an ADR restates is checked against the pages that state it. The items (7) and
    (8) of PLAN-17's deliverable 7 have already done this for ADR-0007, ADR-0009 and the concept page of
    `configurable-content.adoc`; this deliverable verifies them and covers the rest.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
@@ -58,8 +58,7 @@ is asked of the owner at this plan's outline and never decided in the spec.
    section of `doc/development/README.adoc` (what is history, what is not, the list of the pages that keep a dated fact and
    why), and the search that finds a violation is one recipe in that section (the patterns: a date in prose, a plan id, a
    decision letter, `since`, `no longer`, `corrected`, `amended`, `formerly`, `first version`) whose result is exactly the
-   listed exceptions. Whether the recipe also runs as a CI check is asked of the owner at the outline: no CI job is added by
-   the spec.
+   listed exceptions. The recipe is documentation: no CI job is added (Owner's Choices, 3).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 
@@ -73,22 +72,27 @@ is asked of the owner at this plan's outline and never decided in the spec.
 - **What is not history.** A citation of an external source with the date it was read at stays (`AGENTS.md`: every statement
   about an external product, standard or law cites the source it was checked against), and so does a date that is data
   (a sample value, a release date a page is about). A statement that a thing is not built yet stays: it is the state, not a
-  history. The candidate exceptions are asked of the owner at the outline: the list of retired words in `terms.adoc`, the
-  earlier names in `brand.adoc` (`AGENTS.md` lets them appear only there), `doc/development/releasing.adoc`,
-  `doc/development/screenshot-critique.adoc` (a dated record of captures) and the status line of an ADR.
+  history. The pages that keep a dated or historical fact are the four of Owner's Choices, 1.
 - Every sentence removed is restated as the rule that holds, or dropped when the page already states it; no requirement,
   rule or fact is lost with the history. A page that corresponds to a changed one is changed in the same commit.
 - The names of the kinds of content are those of `doc/concepts/terms.adoc`; none of its retired words appears.
-- A choice inside a deliverable is asked of the owner at the outline and never decided in the spec.
-- At most 100 files in the pull request (the plan changes about 70); the split by deliverable is the fallback. Builds through
-  the registered build server.
+- One pull request (the plan changes about 70 files; the limit is 100). When the count passes the limit, the cut is by
+  deliverable, one part after the other. Builds as `/land-spec` states, _Builds_.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on, and the merge condition is the one
   `AGENTS.md` states at the time of the pull request.
-- **Sonar:** an open finding is either fixed in a pushed commit or DISMISSED ONLY ON THE OPERATOR'S SELECTION.
-  - The question tool names each key, and the progress record records `operator-selected: {issue-key}: {reason}`.
-  - The dismissal is sent through
-    `plan-marshall:workflow-integration-sonar:sonar_rest transition --issue-key {key} --transition {falsepositive|wontfix}`.
-  - The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+- **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
+  owner. The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+
+## Owner's Choices
+
+Settled by the owner on 2026-12-22; the run does not ask again.
+
+1. **The exceptions.** Four places keep a dated or historical fact: the list of retired words in `doc/concepts/terms.adoc`, the
+   earlier names in `doc/concepts/brand.adoc`, `doc/development/releasing.adoc`, and the record of captures in
+   `doc/development/screenshot-critique.adoc`. A further one the run finds necessary is a question to the owner.
+2. **The status line of an ADR** holds the status word alone, without a date and without the account of the decision. A condition
+   that is still open (ADR-0002) is stated in the record as the current state.
+3. **No CI check.** The search is a recipe in `doc/development/README.adoc`.
 
 ## Done when
 
@@ -103,7 +107,7 @@ is asked of the owner at this plan's outline and never decided in the spec.
 - No requirement identifier was renumbered, and no rule, requirement or fact was lost: the pull request lists, per page, the
   rules that were restated.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0` or every key is operator-selected; a failed read is `unknown`.
+- The Sonar open-finding read at the head is `0`; a failed read is `unknown` and is not `0`.
 
 ## Claim Labels
 
@@ -117,14 +121,14 @@ is asked of the owner at this plan's outline and never decided in the spec.
   Some of the plan ids are the library's or Token Sheriff's and not this epic's: each is judged. Re-grounded 2026-12-21
   at `b2c73c84` (cleanup): the plan-id pattern finds 54 lines in 13 files (`rest-api.adoc` 17, ADR-0007 10,
   `configurable-content.adoc` 5, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); the decision-letter
-  count was not re-measured, the outline counts it again. At `07261135` (cleanup, after PLAN-07): 57 lines in 14 files.
+  count was not re-measured, the run counts it again before the first edit. At `07261135` (cleanup, after PLAN-07): 57 lines in 14 files.
   - verdict: contradicted | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: yes | evidence: git grep -E 'PLAN-[0-9]+' over *.adoc and README.md at 07261135 finds 57 lines in 14 files, not 64 in 15; the decision-letter count was not re-measured
 - OBSERVED: a date of the form `YYYY-MM-DD` appears on 471 lines in 38 files; most are not history (sample data, citations,
   the status line of an ADR), so the count is the population to judge, not the work — read at `cf0f4575`. Re-grounded
   2026-12-21 at `b2c73c84` (cleanup): 482 lines in 39 files of `*.adoc` and `README.md`. At `07261135` (cleanup, after PLAN-07): 488 lines in 39 files.
   - verdict: contradicted | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: yes | evidence: A YYYY-MM-DD date appears on 488 lines in 39 files of *.adoc and README.md at 07261135, not 471 in 38; the count is the population to judge, not the work
 - HYPOTHESIS: the other plans of the epic add more of the same to the pages they write (PLAN-16, PLAN-19, PLAN-06, PLAN-07,
-  PLAN-08, PLAN-17, PLAN-21); the sweep is therefore sequenced after all of them and counts again at its outline.
+  PLAN-08, PLAN-17, PLAN-21); the sweep is therefore sequenced after all of them and counts again before its first edit.
   - verdict: unverifiable | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: A forecast; PLAN-06, PLAN-07 and PLAN-21 have landed and added plan-named or dated text to the pages the sweep covers (rest-api.adoc, screenshot-critique.adoc, configuration.adoc); PLAN-08 is running; the sweep recounts at its outline
 
 ## Expected Surface
@@ -137,7 +141,7 @@ is asked of the owner at this plan's outline and never decided in the spec.
 - OBSERVED: `doc/specification/`
 - OBSERVED: `doc/use-cases/`
 - OBSERVED: `doc/development/`
-- HYPOTHESIS: the module `README.adoc` files of the modules that exist at the outline (verify-at-outline)
+- HYPOTHESIS: the module `README.adoc` files of the modules that exist when the run starts (verify-at-outline)
 
 ## Dependencies and Sequencing
 
@@ -147,8 +151,10 @@ is asked of the owner at this plan's outline and never decided in the spec.
 
 ## Hand-Off Command
 
+The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+
 ```text
-/plan-marshall task="implement .plan/orchestrator/ui-extensibility/plans/PLAN-22-no-change-history.md"
+/land-spec .plan/orchestrator/ui-extensibility/plans/PLAN-22-no-change-history.md effort=high
 ```
 
 ## Write-Boundary
