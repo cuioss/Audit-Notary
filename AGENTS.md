@@ -104,7 +104,8 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
    - Not 100% sure: ask the user first.
    - Every comment gets a reply and is resolved.
 6. Do not enable auto-merge by hand. Do not merge unless the user says so. The exception is a plan-marshall run
-   (`final_merge_without_asking` is `true` in `.plan/marshal.json`, the owner's decision): it hands the pull request to
+   (`final_merge_without_asking` is `true` in `.plan/marshal.json`, the owner's decision) and a `/land-spec` run, which
+   the user starts to implement one staged orchestrator spec (`.claude/skills/land-spec/SKILL.md`): it hands the pull request to
    the merge queue once the checks pass and the required reviewer (`coderabbit`) has reviewed. The plan hands the pull
    request over only when `coderabbit` has reviewed the pull request at least once, read at the provider, and no review
    thread is unresolved; when it has not (its rate limit, for example), the plan stops and reports, and the operator

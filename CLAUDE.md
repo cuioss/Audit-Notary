@@ -8,6 +8,9 @@ Claude Code specifics, in addition to the shared guidance above.
   release; do not improvise the steps.
 - Use the project skill `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`) to check and fix the
   findings of the latest accessibility and theming sweep run on `main`, also as a step of a release.
+- `/land-spec <spec> effort=<level>` (`.claude/skills/land-spec/SKILL.md`) implements one staged orchestrator spec
+  in a single session and lands it; started by the user only. A written multi-step plan for the web app, landed in
+  several pull requests, is `/execute-plan` (`.claude/skills/execute-plan/SKILL.md`).
 - Plan before changing the module structure or adding a module: the order and the decisions are in
   `doc/specification/architecture-and-modules.adoc` and `doc/adr/`, and the open questions are at the end of each
   concept.
