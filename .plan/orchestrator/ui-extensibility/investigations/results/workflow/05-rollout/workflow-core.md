@@ -1,4 +1,4 @@
-# 04 Home, build and release of `workflow-core`
+# 05C Rollout: home, build and release of `workflow-core`
 
 What the module must do is 02C, and what it contains and where its boundaries run is 03C. This page says where it lives, what it depends on, under
 which licence it is published and in which order the repositories move.
@@ -75,10 +75,10 @@ and the store diverge"). H3's price is a third release train.
  0  owner decisions: Q1, Q2, Q14, A1–A3 (03C §11)                         taken on 2026-12-22
  1  proof of cut inside pm-mcp-core (03P §3): the gate for everything below
  2  workflow-core: the repository, the module, its tests, the conformance kit; snapshots
- 3a pm-workflow on the core          3b git-forms on the core (06 §5)        independent of each other
+ 3a pm-workflow on the core          3b git-forms on the core (05G §5)        independent of each other
  4  first release of workflow-core to Maven Central
  5  first release of the library to Maven Central (all modules, GDR-GEN-1)
- 6  Audit Notary: the server on git-forms (07 §6, AN-WF-3); its release needs 4 and 5
+ 6  Audit Notary: the server on git-forms (05A §6, AN-WF-3); its release needs 4 and 5
 ```
 
 The same order by repository. A column is a step; `══` is work on snapshots, `R` a release to Maven Central:
@@ -90,14 +90,14 @@ The same order by repository. A column is a step; `══` is work on snapshots,
  workflow-core                ╠══► ══ repository,  ══ fixes from 3a, 3b R
                               ║       kit, snapshots
  library                      ╠══► record Q13      ══ 3b: git-forms ═════════ R
-                              ║    (06 §5, step 0)    (06 §5, steps 1–6)
+                              ║    (05G §5, step 0)    (05G §5, steps 1–6)
  Audit Notary                 ╚══► ══ AN-WF-1 documentation; AN-WF-2 mock, web app ════ AN-WF-3 server ══► release
-                                   (07 §6; they need the proof and no artifact)     (on snapshots)       (after 4, 5)
+                                   (05A §6; they need the proof and no artifact)     (on snapshots)       (after 4, 5)
 ```
 
 - **Step 1 gates the rest.** Until P1 to P4 (03C §11) are shown, the library and Audit Notary have nothing to build
   on. If the proof fails, the decision "one core" returns to the owner (Q18).
-- **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 07 §6) wait for step 1 only: they use no
+- **Audit Notary's documentation, mock and web app** (AN-WF-1 and AN-WF-2, 05A §6) wait for step 1 only: they use no
   artifact of the core or of the library.
 - **Snapshots carry steps 2, 3 and 6.** pm-mcp-core consumes `git-core` as `0.1.0-SNAPSHOT` today, and Audit Notary
   compiles against snapshots of `git-core` and `git-store` (01 §1), so no client waits for a release to build.

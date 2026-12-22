@@ -109,6 +109,7 @@ The format, its parser and its generic rules are the core's (WFC-D1 to WFC-D7).
 | Tasks for what is not a document: W10, W12, W13 stay unmodelled; a task always belongs to one document | a hand-over that must be recorded |
 | Time-triggered acts: no workflow found needs one; deadlines stay computed | a state that must be left by time |
 | A variant in which the releaser must be neither editor nor reviewer; a variant with approvals by named roles in order | a document type that needs it (Q16) |
+| Step-up on a verdict (`approve`, `changes`): only the finalize asks it | an installation that must re-authenticate an approval (06 R11) |
 | A unit of a document category that departs from the document profile, and with it a text field for units in the category editor | a document category that needs another graph (Q5) |
 | An agent assigning a verification or an action task | a case that needs it |
 | Synchronisation with a ticket system | — |
@@ -117,26 +118,26 @@ The format, its parser and its generic rules are the core's (WFC-D1 to WFC-D7).
 
 | Requirements | Met in |
 |---|---|
-| WFD-D8 | 03D §9; 07 §3 |
-| WFD-D6 | 03D §3; 07 §2 |
+| WFD-D8 | 03D §9; 05A §3 |
+| WFD-D6 | 03D §3; 05A §2 |
 | WFD-D7 | 03C §5 (the unit source) |
 | WFD-D9 | 03D §3 |
 | WFD-I1, -I3 | 03D §7 |
-| WFD-I2 | 03D §4; 06 §3 |
+| WFD-I2 | 03D §4; 05G §3 |
 | WFD-I4 | 03D §5, §8 |
 | WFD-I5 | 03D §5 (the exception), §6, §7, §8 |
 | WFD-X1 | 03D §4 |
-| WFD-X3, -X4, -X6 | 03D §4; 07 §3, §4 |
-| WFD-X5 | 07 §3 |
+| WFD-X3, -X4, -X6 | 03D §4; 05A §3, §4 |
+| WFD-X5 | 05A §3 |
 | WFD-X7 | 03D §4 |
-| WFD-R1 | 03D §3; 07 §2 |
+| WFD-R1 | 03D §3; 05A §2 |
 | WFD-R2 to -R6 | 03D §4, §5 |
 | WFD-V1 | 03D §8 |
 | WFD-V2 | 03D §6, §8 |
 | WFD-V3 | 03D §7 |
 | WFD-T1 to -T4, -T8 | 03D §6 |
-| WFD-T5 | 07 §3 |
-| WFD-T6 | 03D §6; 07 §3 |
-| WFD-T7 | 06 §6; 07 §5 |
-| WFD-L1 | 07 §3, §4 |
-| WFD-L2 | 03D §3; 07 §4 |
+| WFD-T5 | 05A §3 |
+| WFD-T6 | 03D §6; 05A §3 |
+| WFD-T7 | 05G §6; 05A §5 |
+| WFD-L1 | 05A §3, §4 |
+| WFD-L2 | 03D §3; 05A §4 |

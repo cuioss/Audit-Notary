@@ -1,4 +1,4 @@
-# 06 Client: git-document-repository
+# 05G Rollout: git-document-repository
 
 **Goal:**
 - `git-forms` runs every document workflow on the core and ships the unit `document.review` with its guard atoms (Q11).
@@ -80,13 +80,13 @@ stays a commit id: the commit the act's save made), the entry's path set (one di
 ## 4. Requirements, decisions and plans in the library
 
 The owner has confirmed every row (Q13) but the first: the new dependency of GDR-GEN-1 still needs the owner's
-approval (04 §4). None is recorded in the library yet: ADR-0014 is `Accepted`, and its latest owner record is the
+approval (05C §4). None is recorded in the library yet: ADR-0014 is `Accepted`, and its latest owner record is the
 confirmation of D17 to D24 on 2026-12-16. The library's orchestrator records them before the work starts (§5,
 step 0).
 
 | Item | Change |
 |---|---|
-| GDR-GEN-1 (its closing rule: a third-party dependency is declared in the module's design and approved by the owner; its list of six modules stays, 04 §2) | `git-forms` declares `de.cuioss:workflow-core`; `git-directory` receives it transitively. `git-core` and `git-store` stay without it |
+| GDR-GEN-1 (its closing rule: a third-party dependency is declared in the module's design and approved by the owner; its list of six modules stays, 05C §2) | `git-forms` declares `de.cuioss:workflow-core`; `git-directory` receives it transitively. `git-core` and `git-store` stay without it |
 | GDR-STORE-3 ("an explicit save must apply the draft's changes"), GDR-STORE-13 (the reserved trailers) | amended for the two store changes of §3 |
 | GDR-FORMS-5 (workflow, stages), -6 (deadlines), -7 (`verify-identity`) | rewritten: the format is the core's; stages and deadlines have a file of their own; a stage's completion is no longer "derived from the data"; step-up is an act attribute |
 | GDR-FORMS-11 (the index entry), GDR-FORMS-3 and -9 with ADR-0008 (the layout, the entry file) | amended: the entry's state is the document state and it gains tasks; the reserved directory |
@@ -108,7 +108,7 @@ step 0).
 ```
  0 the decisions of §4 are recorded: the requirements and ADR-0014 amended; PLAN-09, -10, -11, -14, -15, -16, -19,
    -20, -24 re-scoped (Q13). No code
- 1 workflow-core is available as a snapshot (04 §4, after the proof of cut)
+ 1 workflow-core is available as a snapshot (05C §4, after the proof of cut)
  2 PLAN-11 deliverable 4 and the reserved directory; git-store: the step-only save and the trailers
  3 git-forms: the document dialect, the status file and advance in the step, for the shipped default unit,
    behaviour unchanged
@@ -126,7 +126,7 @@ Each step rewrites the concept pages it changes (`messaging.adoc`, `schema-drive
 | Risk | Handling |
 |---|---|
 | stored documents carry their state in `document.yaml` | the library may break the stored format before 1.0 without migration (owner, 2026-12-08); Audit Notary has no production data |
-| an action with side effects re-run on a new tip | actions are pure; only the writer acts |
+| an action with side effects re-run on a new tip | actions are pure in the strict sense of 03D §4, and a test runs every act twice; only the writer acts |
 | a guard that calls out inside the step, against the step's contract ("calling no remote service") | the access check and the identity verification run before the write; every atom reads the files of the step's view only, and the editors come from the status, not from the history (03D §4, §5) |
 | a save and a finalize are not atomic; in a numbered collection a save of another entry in between makes the pin refuse | the status stands behind the act and the version is not complete: resumed like today's incomplete finalize (03D §4) |
 | a task write after a finalize moves the branch past the version | the completeness rule ignores instance-only commits; for a ONCE type such a write reaches neither `main` nor a version (03D §7, Q7) |

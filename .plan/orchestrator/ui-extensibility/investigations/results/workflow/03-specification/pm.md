@@ -48,13 +48,13 @@ The requirements are 02P §1 and §2. This section gives their measure.
 ```
  1 proof of cut inside pm-mcp-core: introduce the seams of 03C in place (dialect, step kinds, clauses, checks,
    the interpreter behind the adapter), in packages that import nothing of pm; all tests green; no new module
- 2 those packages become workflow-core in its own repository (04 §2), under the Apache-2.0 header, with a neutral
+ 2 those packages become workflow-core in its own repository (05C §2), under the Apache-2.0 header, with a neutral
    test dialect and the conformance kit. Before it: pm's Artifact Flow specification is rewritten (Q14)
  3 pm-workflow depends on the core; the moved code is deleted
  4 the remaining specifications and the developer guides are split along the core's boundary and updated
 ```
 
-**Step 1 is where the work is, and it is the gate for the library and for Audit Notary (04 §4).** What it meets:
+**Step 1 is where the work is, and it is the gate for the library and for Audit Notary (05C §4).** What it meets:
 
 | Today | Size of the seam |
 |---|---|

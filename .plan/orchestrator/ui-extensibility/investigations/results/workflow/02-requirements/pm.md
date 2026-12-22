@@ -54,5 +54,5 @@ is 03P; what the core itself must do is 02C.
 | WFP-9, -10 | 03P §1; 03C §4 |
 | WFP-11 | 03C §11 (A3) |
 | WFP-12 | 03P §3; 03C §11 |
-| WFP-13 | 03P §3; 04 §3 |
-| WFP-14 | 03P §4; 04 §4 |
+| WFP-13 | 03P §3; 05C §3 |
+| WFP-14 | 03P §4; 05C §4 |
