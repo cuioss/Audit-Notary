@@ -93,12 +93,14 @@ Rules for the cycle:
   (Europe/Berlin), pinned by `pinClock`.
 - Dialog content is always in the DOM: a test that types into a step-up dialog must first wait for `dialog[open]`
   (`vi.waitFor` / `toBeVisible`), never type first.
-- **Known load flakes** (pass alone, fail on a loaded machine): the heaviest unit tests (`configuration.test.ts`,
-  `editors.test.ts`, sometimes `persons.test.ts`) can reach the 15 s `testTimeout` of `web-app/vite.config.ts` under
-  `--coverage` or Maven when the load average is high; e2e: `access.spec`, `samm-completion`, `documents-release` search
-  focus, `theme-readability`/signed-out timeouts, `samm.spec` event stream, a SIGABRT of the phone-project worker. Re-run
-  the failing test **alone**, report it as a flake with the evidence, never inflate a timeout to hide it. Use
-  `--maxWorkers=4` for vitest on a loaded machine.
+- **Known load flakes** (pass alone, fail on a loaded machine), all of them e2e: `access.spec`, `samm-completion`,
+  `documents-release` search focus, `theme-readability`/signed-out timeouts, `samm.spec` event stream, a SIGABRT of the
+  phone-project worker. Re-run the failing test **alone**, report it as a flake with the evidence, never inflate a
+  timeout to hide it.
+- **A unit test that times out is a finding first**, not a known flake: the recorded runs stay far below the 15 s
+  `testTimeout` of `web-app/vite.config.ts` (`doc/development/README.adoc`, _The slowest Vitest files_). Re-run it alone;
+  call it a load artefact only when it passes there, and report the load average with it. Use `--maxWorkers=4` for vitest
+  on a loaded machine.
 - **The full e2e run is left to CI** (`web-e2e/README.adoc`): `e2e-sweeps.yml` runs it after every merge on `main` that
   changes the web code, without gating. Read its result, the default target included, before the next step builds on the
   merged one.
