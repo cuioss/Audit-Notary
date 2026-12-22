@@ -209,7 +209,8 @@ class IsmsStatesTest {
                 () -> assertEquals(read.path("history").get(0).path("by"), row.path("updatedBy")),
                 () -> assertEquals(read.path("release").isNull() ? null : read.path("release").path("tag").asText(),
                         row.path("release").isNull() ? null : row.path("release").path("tag").asText()),
-                () -> assertEquals("/isms/risks/" + id.toLowerCase(), row.path("address").asText()));
+                () -> assertEquals("/isms/risks/" + id.toLowerCase(), row.path("address").asText()),
+                () -> assertEquals(value.path("tags"), row.path("tags")));
     }
 
     /** The register list of a state: the rows of the base except the ones that the state replaces or appends, ordered by number. */
@@ -317,6 +318,14 @@ class IsmsStatesTest {
             assertListOfState("isms-register-released.json", Map.of("R-018", data("risk-r-018-released.json")), Set.of());
             assertListOfState("isms-register-released.json", Map.of("R-018", data("risk-r-018-released-changed.json")), Set.of());
             assertListOfState("isms-register-released-reopened.json", Map.of("R-018", data("risk-r-018-reopened.json")), Set.of());
+            for (String file : List.of("isms-register.json", "isms-register-created.json", "isms-register-gap.json",
+                    "isms-register-threat.json", "isms-register-taken.json", "isms-register-completed.json",
+                    "isms-register-submitted.json", "isms-register-reopened.json", "isms-register-released.json",
+                    "isms-register-released-reopened.json")) {
+                var r004 = list(data(file).path("risks")).stream().filter(row -> "R-004".equals(row.path("id").asText()))
+                        .findFirst().orElseThrow();
+                assertFalse(r004.path("tags").isEmpty(), file + ": R-004 carries its tags");
+            }
             var empty = data("isms-register-empty-created.json");
             assertAll(
                     () -> assertEquals(1, empty.path("risks").size()),

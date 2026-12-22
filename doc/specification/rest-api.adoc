@@ -3563,6 +3563,7 @@ xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]; the bounds are PROVISIONAL, <<_decided_t
           "owner":       { "type": "string", "format": "gdr-link", "x-catalog": "role" },
           "last-review": { "type": "string", "format": "date" },
           "recipe":      { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "readOnly": true },
+          "tags":        { "type": "array", "items": { "type": "string", "format": "gdr-tag", "x-catalog": "topic" } },
           "model": {
             "type": "object",
             "gdr-split": true,
@@ -4116,6 +4117,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "uniqueItems": true,
                 "items": {"type": "string", "enum": ["security-incident", "personal-data-breach"]}
               },
+              "tags": {"type": "array", "items": {"type": "string", "format": "gdr-tag", "x-catalog": "topic"}},
               "severity": {"type": "string", "format": "gdr-link", "x-catalog": "incident-severity"},
               "occurred-at": {"type": "string", "format": "date-time"},
               "detected-at": {"type": "string", "format": "date-time"},

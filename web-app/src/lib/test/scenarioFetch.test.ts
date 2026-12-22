@@ -600,6 +600,46 @@ describe('scenarioFetch', () => {
       ]);
     });
 
+    describe('finds the tagged documents of the workshop across their repositories by a topic tag, like the mock', () => {
+      const SUPPLIER = [
+        'isms-core/01JZB1C3E5G7J9M1P3R5T7W9Y2',
+        'threat-models/payment-api-checkout-flow',
+        'isms-incidents-2026/01JZA2B4D6F8H0K2N4Q6S8V0X2',
+      ];
+      const KEY_MANAGEMENT = [
+        'isms-register/R-004',
+        'isms-incidents-2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J',
+        'threat-models/identity-provider-login-flow',
+        'test-notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
+      ];
+      const located = async (query: string) => {
+        const answer = await scenarioFetch('workshop').fetch(`/api/v1/search?${query}`);
+        expect(answer.status, query).toBe(200);
+        return ((await answer.json()) as { results: { repository: string; id: string }[] }).results.map(
+          (hit) => `${hit.repository}/${hit.id}`,
+        );
+      };
+
+      it('keeps every tag of tagAll', async () => {
+        expect(await located('tagAll=topic%3Asupplier')).toEqual(SUPPLIER);
+        expect(await located('tagAll=topic%3Akey-management')).toEqual(KEY_MANAGEMENT);
+        expect(await located('tagAll=topic%3Asupplier&tagAll=topic%3Aretention')).toEqual([
+          'threat-models/payment-api-checkout-flow',
+        ]);
+      });
+
+      it.each([
+        ['topic%3Asupplier', SUPPLIER],
+        ['topic%3Akey-management', KEY_MANAGEMENT],
+      ])('drops each document of %s by tagNone, while its id alone finds it', async (tag, documents) => {
+        for (const document of documents) {
+          const id = document.slice(document.indexOf('/') + 1);
+          expect(await located(`q=${id}`), document).toEqual([document]);
+          expect(await located(`q=${id}&tagNone=${tag}`), document).toEqual([]);
+        }
+      });
+    });
+
     it('decodes a percent-encoded query key as the mock does: the origin of a risk with : / and #', async () => {
       const scenario = scenarioFetch('workshop');
       const draft = async (origin: string) =>

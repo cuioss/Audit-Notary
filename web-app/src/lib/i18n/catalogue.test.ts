@@ -147,12 +147,17 @@ describe('the message catalogue', () => {
   });
 
   it('names no mechanism in a German text: nothing says commit, token, MFA or step-up', () => {
-    // Git's words (a signed entry of the history, a mark) and the ways of confirming are never the words of the screen;
-    // "Tag" is also the German word for a day, so a release is "markiert" and its mark a "Marke", never "getaggt".
+    // Git's words (a signed entry of the history, a tag) and the ways of confirming are never the words of the screen.
+    // "Tag" names a tag of a tag catalog (and is the German word for a day); a Git version is a "Version", never
+    // "getaggt" and never a "Marke": no "Marke" or "Freigabemarke" comes back.
     const leaks = Object.entries(de)
       .filter(([, text]) => /\b(?:Commits?|getaggt|Token|MFA|Step-up|SHA)\b/.test(text))
       .map(([key]) => key);
     expect(leaks).toEqual([]);
+    const marks = Object.entries(de)
+      .filter(([, text]) => /[Mm]arken?\b/.test(text))
+      .map(([key]) => key);
+    expect(marks).toEqual([]);
   });
 
   it('writes the German with typographic quotes and a closed ellipsis', () => {

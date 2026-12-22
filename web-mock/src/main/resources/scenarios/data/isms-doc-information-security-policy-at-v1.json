@@ -24,7 +24,10 @@
         "applies-to": [
           "team:payments"
         ],
-        "review-due": "2026-03-10"
+        "review-due": "2026-03-10",
+        "tags": [
+          "topic:supplier"
+        ]
       }
     }
   },

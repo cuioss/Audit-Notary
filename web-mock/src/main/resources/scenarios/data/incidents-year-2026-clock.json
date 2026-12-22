@@ -105,7 +105,10 @@
         "pseudonym": "p-4c1a9e",
         "name": "Alex Example"
       },
-      "release": null
+      "release": null,
+      "tags": [
+        "topic:supplier"
+      ]
     },
     {
       "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K",
@@ -211,7 +214,10 @@
         "pseudonym": "p-4c1a9e",
         "name": "Alex Example"
       },
-      "release": null
+      "release": null,
+      "tags": [
+        "topic:key-management"
+      ]
     },
     {
       "id": "01JZ8M3N5P7R9T1V3X5Z7B9D1F",

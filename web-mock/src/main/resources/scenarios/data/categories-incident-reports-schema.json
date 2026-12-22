@@ -39,6 +39,14 @@
                   ]
                 }
               },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "gdr-tag",
+                  "x-catalog": "topic"
+                }
+              },
               "severity": {
                 "type": "string",
                 "format": "gdr-link",

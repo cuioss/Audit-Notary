@@ -41,7 +41,7 @@ import {
 /**
  * The lens Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3, rest-api.adoc, Reports Requests): the dashboard, the trend of the SAMM
  * scores of every scope and of one scope by business function, the comparison of two assessments, the threat evaluation
- * and the risk register as of a day or a tag. They run against the profiles `workshop`, `release`, `empty`, `degraded` and
+ * and the risk register as of a day or a version. They run against the profiles `workshop`, `release`, `empty`, `degraded` and
  * `read-only` of the mock and its states `trend-mixed-models`, `no-threat-models`, `risk-register-git-unavailable`,
  * `risk-register-empty` and `model-versions-differ` (web-mock/README.adoc, Reports).
  *
@@ -1308,7 +1308,7 @@ test.describe('the risk register', () => {
     );
     // The tags of the register are offered to choose from.
     expect(await page.getByTestId('risk-tag').locator('option').allTextContents()).toEqual([
-      'No tag chosen',
+      'No version chosen',
       ...TAGS.map((tag) => tag.option),
     ]);
   });
@@ -1373,7 +1373,7 @@ test.describe('the risk register', () => {
     await page.getByTestId('risk-show').click();
     await expect(page).toHaveURL(risksAddress(TAGS[0].tag));
     await expect(page.getByTestId('risk-result')).toContainText(
-      `The released risks at the tag ${TAGS[0].tag}, which marks Jun 18, 2026.`,
+      `The released risks at the version ${TAGS[0].tag}, which marks Jun 18, 2026.`,
     );
     await expect(page.getByTestId('risk-result')).toContainText(TAGS[0].commit);
     await expect(page.getByTestId('risk-tag')).toHaveValue(TAGS[0].tag);
@@ -1410,8 +1410,8 @@ test.describe('the risk register', () => {
     await loginToReports(page, RISKS_ADDRESS, 'risk-register-view');
     const refused = {
       FUTURE: 'This day has not come yet. Choose today or an earlier day.',
-      PATTERN: 'Use a day such as 2026-03-01 or the name of a tag.',
-      UNKNOWN_TAG: 'No tag of the register has this name.',
+      PATTERN: 'Use a day such as 2026-03-01 or the name of a version.',
+      UNKNOWN_TAG: 'No version of the register has this name.',
     };
     for (const [code, value] of Object.entries(REFUSED_AS_OF)) {
       await page.getByTestId('risk-asof').fill(value);
@@ -1444,7 +1444,7 @@ test.describe('the risk register', () => {
     await page.getByTestId('risk-asof').fill('not a day!');
     await page.getByTestId('risk-show').click();
     await expect(page.getByTestId('risk-asof-form')).toContainText(
-      'Use a day such as 2026-03-01 or the name of a tag.',
+      'Use a day such as 2026-03-01 or the name of a version.',
     );
     await expect(page).toHaveURL(RISKS_ADDRESS);
     expect(await requested(request, RISKS_PATH)).toEqual([]);
@@ -1492,7 +1492,7 @@ test.describe('the risk register', () => {
     // There is no tag at all: a tag name is refused as unknown.
     await page.goto(risksAddress('audit-2026-03'));
     await expect(page.getByTestId('risk-asof-form')).toContainText(
-      'No tag of the register has this name.',
+      'No version of the register has this name.',
     );
   });
 
@@ -1509,7 +1509,7 @@ test.describe('the risk register', () => {
     await expect(page.getByTestId('risk-table')).toHaveCount(0);
   });
 
-  test('is read in German: the day, the tag, the refusal and the flags of the reviews', async ({
+  test('is read in German: the day, the version, the refusal and the flags of the reviews', async ({
     page,
     request,
   }) => {
@@ -1522,11 +1522,11 @@ test.describe('the risk register', () => {
     await expect(page.getByTestId('risk-review-r-012')).toHaveText('In 19 Tagen fällig');
     await page.goto(risksAddress('audit-2026-03'));
     await expect(page.getByTestId('risk-result')).toContainText(
-      'Die freigegebenen Risiken bei der Marke audit-2026-03 vom 27.02.2026.',
+      'Die freigegebenen Risiken bei der Version audit-2026-03 vom 27.02.2026.',
     );
     await page.goto(risksAddress('2027-01-01'));
     await expect(page.getByTestId('risk-asof-form')).toContainText(
-      'Dieser Tag ist noch nicht gekommen. Wählen Sie heute oder einen früheren Tag.',
+      'Dieses Datum liegt noch in der Zukunft. Wählen Sie heute oder ein früheres Datum.',
     );
     await expect(page.getByTestId('risk-asof')).toHaveValue('2027-01-01');
   });

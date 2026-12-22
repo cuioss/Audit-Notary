@@ -151,7 +151,11 @@
       "kind": "threat-model",
       "title": "Payment API, checkout flow",
       "state": "released",
-      "address": "/threat-models/payment-api/checkout-flow"
+      "address": "/threat-models/payment-api/checkout-flow",
+      "tags": [
+        "topic:supplier",
+        "topic:retention"
+      ]
     },
     {
       "repository": "threat-models",
@@ -160,7 +164,10 @@
       "kind": "threat-model",
       "title": "Identity Provider, login flow",
       "state": "released",
-      "address": "/threat-models/identity-provider/login-flow"
+      "address": "/threat-models/identity-provider/login-flow",
+      "tags": [
+        "topic:key-management"
+      ]
     },
     {
       "repository": "threat-models",
@@ -214,7 +221,10 @@
       "kind": "incident",
       "title": "Credential stuffing against the login form",
       "state": "draft",
-      "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J"
+      "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
+      "tags": [
+        "topic:key-management"
+      ]
     },
     {
       "repository": "isms-incidents-2026",
@@ -223,7 +233,10 @@
       "kind": "incident",
       "title": "Phishing mail with a forged payment link",
       "state": "draft",
-      "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2"
+      "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2",
+      "tags": [
+        "topic:supplier"
+      ]
     },
     {
       "repository": "isms-incidents-2026",
@@ -295,7 +308,10 @@
       "kind": "policy",
       "title": "Information security policy",
       "state": "released",
-      "address": "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2"
+      "address": "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
+      "tags": [
+        "topic:supplier"
+      ]
     },
     {
       "repository": "isms-core",
@@ -367,7 +383,10 @@
       "kind": "risk",
       "title": "Build agents run unpatched images",
       "state": "released",
-      "address": "/isms/risks/r-004"
+      "address": "/isms/risks/r-004",
+      "tags": [
+        "topic:key-management"
+      ]
     },
     {
       "repository": "isms-register",

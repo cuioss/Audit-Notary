@@ -38,7 +38,10 @@
         "transferred": 0
       },
       "requested": false,
-      "updatedAt": "2026-04-15T10:00:00Z"
+      "updatedAt": "2026-04-15T10:00:00Z",
+      "tags": [
+        "topic:key-management"
+      ]
     }
   ],
   "drafts": []

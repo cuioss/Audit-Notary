@@ -29,7 +29,10 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2"
+      "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2",
+      "tags": [
+        "topic:supplier"
+      ]
     },
     {
       "id": "01JZ6Q8S0V2X4B6D8F0H2K4M6P",
@@ -59,7 +62,10 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J"
+      "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
+      "tags": [
+        "topic:key-management"
+      ]
     },
     {
       "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K",

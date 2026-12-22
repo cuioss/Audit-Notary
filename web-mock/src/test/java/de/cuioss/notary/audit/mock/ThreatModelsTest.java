@@ -506,7 +506,20 @@ class ThreatModelsTest {
                                     .path("threats"), "id")),
                     () -> assertEquals(8, data("threat-model-" + CHECKOUT + "-at-v2.json").path("threats").path("total").asInt()),
                     () -> assertEquals(modelFile(CHECKOUT).path("parts").path("model").path("blob"),
-                            data("threat-model-" + CHECKOUT + "-at-v3.json").path("parts").path("model").path("blob")));
+                            data("threat-model-" + CHECKOUT + "-at-v3.json").path("parts").path("model").path("blob")),
+                    () -> assertEquals(tagsOf(modelFile(CHECKOUT)), tagsOf(data("threat-model-" + CHECKOUT + "-at-v3.json")),
+                            "the release v3 carries the tags of the current read"),
+                    () -> assertFalse(tagsOf(modelFile(CHECKOUT)).isEmpty(), "the checkout flow carries its tags"));
+        }
+
+        private static JsonNode tagsOf(JsonNode read) {
+            return read.path("parts").path("data").path("value").path("tags");
+        }
+
+        private static void assertTopicTags(String label, JsonNode tags) {
+            Set<String> topics = new HashSet<>();
+            data("catalog-topic-entries.json").path("entries").forEach(entry -> topics.add("topic:" + entry.path("id").asText()));
+            tags.forEach(tag -> assertTrue(topics.contains(tag.asText()), label + " " + tag.asText()));
         }
 
         @Test
@@ -547,7 +560,9 @@ class ThreatModelsTest {
                         () -> assertFalse(shown.path("requested").asBoolean()),
                         () -> assertEquals(modelFile(entry.getFirst()).path("history").get(0).path("at"), shown.path("updatedAt")),
                         () -> assertEquals(evaluated.path("protectionNeed"), page.path("service").path("protectionNeed")),
-                        () -> assertEquals(evaluated.path("reviewInterval"), page.path("service").path("reviewInterval")));
+                        () -> assertEquals(evaluated.path("reviewInterval"), page.path("service").path("reviewInterval")),
+                        () -> assertEquals(tagsOf(modelFile(entry.getFirst())), shown.path("tags")),
+                        () -> assertTopicTags(entry.getFirst(), shown.path("tags")));
             }
             for (var service : List.of("report-scheduler", "notification-gateway", "ledger")) {
                 assertEquals(0, data("threat-model-service-" + service + ".json").path("models").size());
@@ -562,11 +577,17 @@ class ThreatModelsTest {
             assertEquals(List.of(NOTIFICATIONS, "customer-db-storage", CHECKOUT, "identity-provider-login-flow",
                     "customer-portal-portal", "reporting-report-generation"), column(documents, "id"));
             String previous = "9";
+            int tagged = 0;
             for (var item : documents) {
-                assertListed(item, modelFile(item.path("id").asText()));
+                var read = modelFile(item.path("id").asText());
+                assertListed(item, read);
+                assertEquals(tagsOf(read), item.path("tags"), item.path("id").asText());
+                assertTopicTags(item.path("id").asText(), item.path("tags"));
+                tagged += item.path("tags").isEmpty() ? 0 : 1;
                 assertTrue(item.path("updatedAt").asText().compareTo(previous) <= 0);
                 previous = item.path("updatedAt").asText();
             }
+            assertEquals(2, tagged, "the checkout flow and the login flow carry tags");
             assertEquals(7, data("threat-models-index-created.json").path("documents").size());
         }
 
@@ -733,7 +754,9 @@ class ThreatModelsTest {
                     () -> assertEquals("threat-model", kind.path("id").asText()),
                     () -> assertEquals("threat-models", kind.path("repository").asText()),
                     () -> assertTrue(properties.path("model").path("gdr-split").asBoolean()),
-                    () -> assertEquals(List.of("service", "owner", "last-review", "recipe", "model"), fieldNames(properties)),
+                    () -> assertEquals(List.of("service", "owner", "last-review", "recipe", "tags", "model"), fieldNames(properties)),
+                    () -> assertEquals("gdr-tag", properties.path("tags").path("items").path("format").asText()),
+                    () -> assertEquals("topic", properties.path("tags").path("items").path("x-catalog").asText()),
                     () -> assertEquals(List.of("service", "owner", "last-review", "model"), requiredOf(kind.path("schema"))));
         }
 

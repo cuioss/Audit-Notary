@@ -440,6 +440,15 @@ final class IncidentFixtures {
                 () -> assertEquals(write.by().path("pseudonym"), row.path("updatedBy").path("pseudonym")),
                 () -> assertEquals(write.by().path("name"), row.path("updatedBy").path("name")),
                 () -> assertEquals(read.path("release").isNull() ? null : read.path("release").path("tag").asText(),
-                        text(row.path("release").path("tag"))));
+                        text(row.path("release").path("tag"))),
+                () -> assertEquals(triage.path("tags"), row.path("tags")),
+                () -> assertTopicTags(row.path("tags")));
+    }
+
+    /** Every tag of an incident is an entry of the catalog {@code topic}, written {@code topic:<entry>}. */
+    static void assertTopicTags(JsonNode tags) {
+        var topics = entryIds("topic");
+        tags.forEach(tag -> assertTrue(tag.asText().startsWith("topic:") && topics.contains(tag.asText().substring("topic:".length())),
+                "not a topic entry: " + tag.asText()));
     }
 }

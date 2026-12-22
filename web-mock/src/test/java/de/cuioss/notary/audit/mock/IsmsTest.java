@@ -376,7 +376,10 @@ class IsmsTest {
                         assertEquals(text(value.path("origin")), row.path("origin").isNull() ? null : row.path("origin").path("ref").asText(), id);
                         assertEquals(read.path("history").get(0).path("at"), row.path("updatedAt"), id);
                         assertEquals(read.path("history").get(0).path("by"), row.path("updatedBy"), id);
+                        assertEquals(value.path("tags"), row.path("tags"), id);
+                        assertEquals(value.path("tags"), generic1.path("tags"), id);
                     }),
+                    () -> assertFalse(rowOf("R-004").path("tags").isEmpty(), "R-004 carries its tags"),
                     () -> now.forEach(summary -> {
                         // the as-of list of now is the last release: the register has it as it is, except for the entry in review
                         var row = rowOf(summary.path("id").asText());
@@ -479,7 +482,11 @@ class IsmsTest {
                                 row.path("release").isNull() ? null : row.path("release").path("tag").asText());
                         assertFalse(row.path("requested").asBoolean());
                         assertEquals(read.path("parts").path("data").path("value").path("title"), read.path("title"));
+                        assertEquals(read.path("parts").path("data").path("value").path("tags"), row.path("tags"),
+                                row.path("id").asText());
                     }),
+                    () -> assertEquals(1, list(list.path("documents")).stream().filter(row -> !row.path("tags").isEmpty()).count(),
+                            "the policy is the one tagged document"),
                     () -> assertEquals(1, list(list.path("documents")).stream().filter(row -> "draft".equals(row.path("state").asText())).count()),
                     () -> assertNull(text(list(list.path("documents")).stream()
                             .filter(row -> "draft".equals(row.path("state").asText())).findFirst().orElseThrow().path("release").path("tag"))));

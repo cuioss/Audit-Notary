@@ -232,7 +232,7 @@ test.describe('the review of an incident before it is released (UC-IR-3, AUN-WEB
 });
 
 test.describe('the release (UC-IR-3, AUN-WEB-6)', () => {
-  test('signs and tags the incident: the seal, the tag, one request, and the sheet of the incident is released', async ({
+  test('signs the incident and records it as a version: the seal, the version, one request, and the sheet of the incident is released', async ({
     page,
     request,
   }) => {
@@ -507,8 +507,10 @@ test.describe('where the release is not offered (UC-IR-3)', () => {
     await loginToRelease(page, CREDENTIAL_STUFFING);
     await expect(page.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByText('Submit the document for review first.')).toBeVisible();
-    // The check that the tag is made is not offered where nothing can be released.
-    await expect(page.getByText('The release is signed in your name and tagged.')).toHaveCount(0);
+    // The check that the version is recorded is not offered where nothing can be released.
+    await expect(
+      page.getByText('The release is signed in your name and recorded as a version.'),
+    ).toHaveCount(0);
     expect(changes(await acts(request))).toEqual([]);
   });
 
