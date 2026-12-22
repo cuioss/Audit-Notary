@@ -244,8 +244,8 @@ change. Each fixed view was captured again and read as _How It Was Read_ says.
 |Date of the run
 |2026-12-22
 
-|Commit
-|`fd26cfd1533acff2e9951f14da7a7e7ac12582d8`, the branch of the change before this record was added
+|State
+|The branch of the change, `fix/41-close-the-web-app`, before its merge; the merge squashes its commits
 
 |Population
 |The views the change touches: the note of the test category with its table of actions, the response stage of an
