@@ -1,8 +1,8 @@
 /**
  * The served labels of a profile with every name marked, so that a test can tell the label the server serves for a value
- * from the text the catalogue holds for the same value: the two are the same words in the mock.
+ * from the text the catalogue holds for the same value: for most values the mock serves the words of the catalogue.
  */
-import type { LabelsAnswer } from '../api/types';
+import type { CategoryStates, LabelsAnswer } from '../api/types';
 import { scenarioFetch } from './scenarioFetch';
 
 /** What a marked name ends with. */
@@ -28,4 +28,26 @@ export async function markedLabels(element: string, profile = 'workshop'): Promi
     ]),
   );
   return { ...answer, labels };
+}
+
+/**
+ * @param category a category whose document types have workflow states
+ * @param profile the profile whose answer to take
+ * @returns the answer of `GET /api/v1/categories/{category}/states` with {@link SERVED_MARK} after every name
+ */
+export async function markedStates(category: string, profile = 'workshop'): Promise<CategoryStates> {
+  const response = await scenarioFetch(profile).fetch(`/api/v1/categories/${category}/states`);
+  const answer = (await response.json()) as CategoryStates;
+  return {
+    ...answer,
+    kinds: answer.kinds.map((kind) => ({
+      ...kind,
+      states: kind.states.map((state) => ({
+        ...state,
+        name: Object.fromEntries(
+          Object.entries(state.name ?? {}).map(([lang, text]) => [lang, text + SERVED_MARK]),
+        ),
+      })),
+    })),
+  };
 }

@@ -247,7 +247,7 @@ class CategoryAdminTest {
                 var kinds = KINDS.get(id);
                 assertAll(id,
                         () -> assertEquals(DELIVERED.contains(id) ? "delivered" : "custom", row.path("origin").asText()),
-                        () -> assertEquals(on.contains(id), row.path("enabled").asBoolean(), "enabled is what the configuration lists"),
+                        () -> assertEquals(on.contains(id), row.path("enabled").asBoolean(), "enabled is false when the entry of the configuration is marked off"),
                         () -> assertEquals(kinds.stream().map(k -> k.getFirst()).toList(),
                                 list(row.path("kinds")).stream().map(k -> k.path("id").asText()).toList()),
                         () -> assertEquals(kinds.stream().map(k -> k.get(1)).toList(),

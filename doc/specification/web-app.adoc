@@ -323,7 +323,10 @@ names for it (xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and T
 ISMS documents list, and of the sheet of such a document
 |The states of the listed document type as the server serves them, in the type's order; never a fixed list of states.
 A row and a sheet name a state by its served word; a state the server serves no word for reads as the application's
-own word for it (`workflow.<state>`), and a state without one as its id, never as a key
+own word for it (`workflow.<state>`), and a state without one as its id, never as a key. This holds for the
+documents of a category, the ISMS documents, the risks, the incidents and the threat models; SAMM, for which the
+server serves no states, names a state by the application's word. The sheet of a released document and its row in
+the lists of the modules say the version in its place (*Released as v3*), a sentence of the application
 
 |A catalog (`x-catalog`)
 |`CatalogPicker`; a tag field (<<AUN-WEB-12>>)
@@ -336,8 +339,8 @@ icon, colour) in the catalog's declared order; stores the reference
 member
 |===
 
-The generated form reads the descriptor of an `enum` value from `GET /api/v1/labels/{element}` under the key of its
-field (xref:rest-api.adoc[REST API]), and so do the places that print the same value without a form: the read-only
+The generated form reads the name of an `enum` value from its descriptor in `GET /api/v1/labels/{element}`, under the
+key of its field (xref:rest-api.adoc[REST API]), and so do the places that print the same value without a form: the read-only
 form, the two sides of a conflict, a changed value of the release view and of the comparison of two releases. A value
 the server serves no label for shows the text of its message key, and without a key the value itself
 (<<_labels_and_texts>>); the form of a custom category, which is no element of that request, always reads its messages.

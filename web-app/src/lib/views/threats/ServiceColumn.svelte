@@ -18,10 +18,10 @@
     type TagCatalog,
     type TagFilterState,
   } from '../../catalogs/tags';
-  import { valueLabel } from '../../choices/choices';
-  import { servedLabels } from '../../choices/served.svelte';
+  import { stateWord, statesOf, valueLabel } from '../../choices/choices';
+  import { servedLabels, servedStates } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
-  import { currentLocale, t } from '../../i18n';
+  import { currentLocale, messagesStore, t } from '../../i18n';
   import {
     intervalMonths,
     linkTarget,
@@ -29,7 +29,13 @@
     statusTone,
   } from '../../reports/reports';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
-  import { modelAddress, newAddress, serviceAddress } from '../../threats/model';
+  import {
+    modelAddress,
+    newAddress,
+    serviceAddress,
+    THREAT_CATEGORY,
+    THREAT_KIND,
+  } from '../../threats/model';
 
   /**
    * A service of the lens Threat models (UC-TM-1, UC-TM-2): its threat models with the state of each, its review and its
@@ -51,6 +57,9 @@
   let months = $derived(service ? intervalMonths(service.service.reviewInterval) : null);
   /** The words of a protection need, as the directory serves them. */
   const directoryLabels = servedLabels('directory');
+  /** The words of the workflow states of a threat model, as the server serves them. */
+  const states = servedStates(THREAT_CATEGORY);
+  let stateWords = $derived(statesOf(states.current, THREAT_KIND));
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
@@ -147,7 +156,7 @@
             <!-- One tag per row (the tag grammar): the review status is the mark, the workflow state a line of meta text. -->
             <span class="row__meta" data-testid="model-state-{entry.model}">
               {entry.version === null
-                ? $t(`workflow.${entry.state}`)
+                ? stateWord(entry.state, stateWords, $currentLocale, $messagesStore)
                 : $t('workflow.released-as', { version: `v${entry.version}` })}
             </span>
             <span class="row__line">

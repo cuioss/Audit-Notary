@@ -28,13 +28,14 @@
     enumOptions,
     enumValues,
     labelsOf,
+    stateWord,
     statesOf,
     valueLabel,
   } from '../../choices/choices';
   import { Served, servedLabels, servedStates } from '../../choices/served.svelte';
   import { versionOfTag } from '../../documents/history';
   import { formatDate } from '../../format';
-  import { currentLocale, t } from '../../i18n';
+  import { currentLocale, messagesStore, t } from '../../i18n';
   import { ISMS_CATEGORY, REGISTER_ADDRESS, reviewOf } from '../../isms/model';
   import {
     NO_FILTER,
@@ -353,7 +354,13 @@
                     date: formatDate(risk.release.at, $currentLocale),
                   })}
                 {:else}
-                  {$t(`isms.risk.row.${risk.state}`, {
+                  {$t('isms.risk.row.open', {
+                    state: stateWord(
+                      risk.state,
+                      statesOf(states.current, RISK_KIND),
+                      $currentLocale,
+                      $messagesStore,
+                    ),
                     version: risk.version,
                     date: formatDate(risk.updatedAt, $currentLocale),
                     name: risk.updatedBy.name,

@@ -18,17 +18,19 @@
     type TagCatalog,
     type TagFilterState,
   } from '../../catalogs/tags';
-  import { catalogLabel } from '../../choices/choices';
+  import { catalogLabel, stateWord, statesOf } from '../../choices/choices';
+  import { servedStates } from '../../choices/served.svelte';
   import { parseCatalogRef } from '../../forms/lookup.svelte';
   import { useFormServices } from '../../forms/services';
   import { formatDate } from '../../format';
   import {
     INCIDENT_CATEGORY,
+    INCIDENT_KIND,
     incidentAddress,
     newAddress,
     yearAddress,
   } from '../../incidents/model';
-  import { currentLocale, t } from '../../i18n';
+  import { currentLocale, messagesStore, t } from '../../i18n';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { stateTone } from '../samm/workflow';
 
@@ -58,6 +60,9 @@
   }
 
   const services = useFormServices();
+  /** The words of the workflow states of an incident, as the server serves them. */
+  const states = servedStates(INCIDENT_CATEGORY);
+  let stateWords = $derived(statesOf(states.current, INCIDENT_KIND));
   /** The entries of the catalog of the severities (`incident-severity`), retired ones included, once they are read. */
   let severities = $state.raw<CatalogEntry[]>([]);
   /** The catalog the severities of the rows refer into; `null` while no row holds one. */
@@ -170,7 +175,7 @@
                 tone={stateTone(row.state)}
                 label={row.release
                   ? $t('workflow.released-as', { version: `v${row.version}` })
-                  : $t(`workflow.${row.state}`)}
+                  : stateWord(row.state, stateWords, $currentLocale, $messagesStore)}
               />
               {#if severityOf(row)}
                 <span class="row__meta">

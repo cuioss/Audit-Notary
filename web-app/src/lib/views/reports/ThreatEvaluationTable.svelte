@@ -6,11 +6,11 @@
   import Select from '../../components/Select.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { ThreatEvaluation } from '../../api/types';
-  import { labelsOf, valueLabel } from '../../choices/choices';
-  import { servedLabels } from '../../choices/served.svelte';
+  import { labelsOf, stateWord, statesOf, valueLabel } from '../../choices/choices';
+  import { servedLabels, servedStates } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
-  import { currentLocale, t } from '../../i18n';
-  import { newAddress } from '../../threats/model';
+  import { currentLocale, messagesStore, t } from '../../i18n';
+  import { newAddress, THREAT_CATEGORY, THREAT_KIND } from '../../threats/model';
   import {
     intervalMonths,
     linkTarget,
@@ -62,6 +62,9 @@
   let services = $derived(evaluation.models.length + evaluation.withoutModel.length > 0);
   /** The words of a protection need and of the lifecycle of a service, as the directory serves them. */
   const directoryLabels = servedLabels('directory');
+  /** The words of the workflow states of a threat model, as the server serves them. */
+  const states = servedStates(THREAT_CATEGORY);
+  let stateWords = $derived(statesOf(states.current, THREAT_KIND));
   let needLabels = $derived(protectionNeedLabels(directoryLabels.current));
   let lifecycleLabels = $derived(labelsOf(directoryLabels.current, 'service.lifecycle'));
 </script>
@@ -127,7 +130,7 @@
               <span class="meta">{$t('reports.threat.model', { model: model.model })}</span>
               <span class="meta">
                 {model.version === null
-                  ? $t(`workflow.${model.state}`)
+                  ? stateWord(model.state, stateWords, $currentLocale, $messagesStore)
                   : $t('reports.threat.release', { version: model.version })}
               </span>
             </th>

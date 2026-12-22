@@ -14,7 +14,8 @@
   import { apiClient } from '../../api/client';
   import type { DocumentTransition, IncidentRead, JsonSchema, Revision } from '../../api/types';
   import { stepUpMethodOf } from '../../access/access';
-  import { servedLabels } from '../../choices/served.svelte';
+  import { stateWord, statesOf } from '../../choices/choices';
+  import { servedLabels, servedStates } from '../../choices/served.svelte';
   import { actionsOn, kindName, transitionName } from '../../documents/categories';
   import { DocumentController, type DocumentSnapshot } from '../../documents/controller.svelte';
   import { versionOfTag } from '../../documents/history';
@@ -127,6 +128,9 @@
   // the identity provider the changes of every part are kept as their draft before the app leaves.
   /** The labels of the values the module keeps (the categories of an incident, the risk of the assessment), as served. */
   const incidentLabels = servedLabels(INCIDENT_CATEGORY);
+  /** The words of the workflow states of an incident, as the server serves them. */
+  const incidentStates = servedStates(INCIDENT_CATEGORY);
+  let stateWords = $derived(statesOf(incidentStates.current, INCIDENT_KIND));
 
   const stepUp = new StepUpHandler(apiClient, undefined, async () => {
     // No part takes an edit from the moment its draft is read until the app has left, so every accepted edit is in a draft
@@ -274,7 +278,7 @@
   let stateLabel = $derived(
     incident.state === 'released' && incident.release
       ? $t('workflow.released-as', { version })
-      : $t(`workflow.${incident.state}`),
+      : stateWord(incident.state, stateWords, $currentLocale, $messagesStore),
   );
   let stepUpLines = $derived(
     reading
@@ -353,7 +357,7 @@
         announce(
           $t('documents.transition.done', {
             title: incident.title,
-            state: $t(`workflow.${result.state}`),
+            state: stateWord(result.state, stateWords, $currentLocale, $messagesStore),
           }),
         );
       }

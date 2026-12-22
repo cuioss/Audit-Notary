@@ -55,7 +55,7 @@ export const COMMITS = [
     at: 'Nov 20, 2026, 10:05 AM',
     by: 'Sam Okafor',
     state: 'Replaced',
-    changes: '2',
+    changes: '3',
   },
   {
     commit: '7c3a9d1',

@@ -10,6 +10,7 @@ vi.mock('$app/navigation', () => ({
 import { apiClient } from '../api/client';
 import type { LabelsAnswer } from '../api/types';
 import { status } from '../stores/app';
+import { scenarioFetch } from '../test/scenarioFetch';
 import { SERVED_MARK, markedLabels } from '../test/servedLabels';
 import CatalogsView from './catalogs/CatalogsView.svelte';
 import { resetKit, useProfile } from './documents/testkit';
@@ -19,6 +20,7 @@ import IsmsRiskReleaseView from './isms/IsmsRiskReleaseView.svelte';
 import IsmsView from './isms/IsmsView.svelte';
 import RiskCompareView from './isms/RiskCompareView.svelte';
 import RisksView from './isms/RisksView.svelte';
+import ThreatModelReleaseView from './threats/ThreatModelReleaseView.svelte';
 import ThreatModelsView from './threats/ThreatModelsView.svelte';
 
 /**
@@ -196,5 +198,54 @@ describe('the served labels in the forms of the lenses', () => {
     });
     await screen.findByTestId('release-record');
     await showsOne('release-record', names(answer, 'incident.triage.categories'));
+  });
+
+  it('names the kind of a changed component in the release view of a threat model', async () => {
+    const profile = 'workshop#threat-model-in-review';
+    const address = '/api/v1/documents/threat-models/payment-api-checkout-flow/diff';
+    const answer = await markedLabels('threat-models');
+    const [before, after] = answer.labels['threat-model.model.components.type'];
+    const diff = (await (await scenarioFetch(profile).fetch(address)).json()) as {
+      sections: { part: string; changes: { pointer: string; before: unknown; after: unknown }[] }[];
+    };
+    diff.sections
+      .find((section) => section.part === 'model')!
+      .changes.push({ pointer: '/components/0/type', before: before.id, after: after.id });
+    await useProfile(profile, 'en', {
+      'GET /api/v1/labels/threat-models': answer,
+      [`GET ${address}`]: diff,
+    });
+    status.set(await apiClient.getStatus());
+    render(ThreatModelReleaseView, { params: { service: 'payment-api', model: 'checkout-flow' } });
+    const record = await screen.findByTestId('release-record');
+    await vi.waitFor(() => expect(record).toHaveTextContent(after.name?.en ?? SERVED_MARK));
+    expect(record).toHaveTextContent(before.name?.en ?? SERVED_MARK);
+    expect(after.name?.en?.endsWith(SERVED_MARK)).toBe(true);
+  });
+
+  it('names the kind of a component in the step of a recipe that asks for the components', async () => {
+    const profile = 'workshop#recipe-draft-saved';
+    const address = '/api/v1/threat-models/report-scheduler/drafts/quick-start';
+    const answer = await markedLabels('threat-models');
+    const kind = answer.labels['threat-model.model.components.type'][0];
+    const saved = (await (await scenarioFetch(profile).fetch(address)).json()) as {
+      draft: { parts: { model: { fields: Record<string, unknown> } } };
+    };
+    saved.draft.parts.model.fields['/components'] = [
+      { id: 'scheduler', name: 'Scheduler', type: kind.id },
+    ];
+    await useProfile(profile, 'en', {
+      'GET /api/v1/labels/threat-models': answer,
+      [`GET ${address}`]: saved,
+    });
+    render(ThreatModelsView, {
+      route: 'threat-models.new',
+      params: { service: 'report-scheduler' },
+      query: { recipe: 'quick-start' },
+      onnavigate: vi.fn(),
+    });
+    const step = await screen.findByTestId('recipe-step');
+    await vi.waitFor(() => expect(step).toHaveTextContent(kind.name?.en ?? SERVED_MARK));
+    expect(kind.name?.en?.endsWith(SERVED_MARK)).toBe(true);
   });
 });
