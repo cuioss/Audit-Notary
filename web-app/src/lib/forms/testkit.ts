@@ -5,7 +5,7 @@
  */
 import { vi } from 'vitest';
 import { ApiClient } from '../api/client';
-import type { CategorySchema, JsonSchema } from '../api/types';
+import type { CatalogTag, CategorySchema, JsonSchema } from '../api/types';
 import { messagesStore } from '../i18n';
 import { mockMessages, scenarioFetch, type ScenarioFetch } from '../test/scenarioFetch';
 import type { JsonObject } from './schema';
@@ -40,6 +40,27 @@ export function useProfile(profile = 'workshop'): Kit {
   vi.stubGlobal('fetch', recording);
   const client = new ApiClient(() => {});
   return { scenario, client, services: createFormServices(client), requests };
+}
+
+/**
+ * The services of a kit with the tag blocks of some catalogs replaced, for a tag field whose catalog tags no documents
+ * or holds one tag per document; every other catalog keeps the block the profile declares.
+ *
+ * @param services the services of the kit
+ * @param blocks the tag block per catalog id, `null` for a catalog that tags nothing
+ * @returns the services
+ */
+export function withTagBlocks(
+  services: FormServices,
+  blocks: Record<string, CatalogTag | null>,
+): FormServices {
+  return {
+    ...services,
+    tagBlock: (catalog) =>
+      Object.hasOwn(blocks, catalog)
+        ? Promise.resolve({ state: 'found', value: blocks[catalog] })
+        : (services.tagBlock?.(catalog) ?? Promise.resolve({ state: 'found', value: null })),
+  };
 }
 
 /**

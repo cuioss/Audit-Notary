@@ -63,6 +63,7 @@ const DYNAMIC_PREFIXES: { prefix: string; site: string }[] = [
   { prefix: 'incidents.span.', site: 'lib/incidents/model.ts' },
   { prefix: 'login-problem.reason.', site: 'lib/views/access/LoginProblemView.svelte' },
   { prefix: 'form.error.', site: 'lib/forms/fieldErrors.ts' },
+  { prefix: 'form.tag.error.', site: 'lib/forms/fieldErrors.ts' },
   { prefix: 'samm.scope.lede.', site: 'lib/views/samm/ScopeSheet.svelte' },
   { prefix: 'samm.open.', site: 'lib/views/samm/ScopeListColumn.svelte' },
   { prefix: 'error.read.', site: 'lib/api/errors.ts' },

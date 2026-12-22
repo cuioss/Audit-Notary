@@ -553,6 +553,53 @@ describe('scenarioFetch', () => {
       expect((await (await search('?q=ZZZZ')).json()).results).toEqual([]);
     });
 
+    type SearchContext = Parameters<NonNullable<ReturnType<typeof HANDLERS.get>>>[0];
+    /** Calls the search handler alone over a tiny index and no catalog, as `SearchDocumentsHandlerTest` does. */
+    const searchTiny = async (query: string) => {
+      const context: SearchContext = {
+        method: 'GET',
+        bodyText: '',
+        url: new URL(`http://localhost/api/v1/search${query}`),
+        data: {
+          entries: [{ repository: 'docs', id: 'n-1', title: 'Retention', tags: ['topic:retention'] }],
+        },
+        captures: {},
+        rights: [{ repository: 'docs', actions: ['read'] }],
+        answers: { read: () => undefined, paths: () => [] },
+      };
+      const handler = HANDLERS.get('search-documents');
+      if (handler === undefined) throw new Error('no handler search-documents');
+      const answer = handler(context);
+      return { status: answer.status, body: await answer.json() };
+    };
+
+    it('takes a tag filter in place of q, counts an empty tag value as absent and refuses a tag no catalog declares, like the mock', async () => {
+      expect(await searchTiny('?tagAll=')).toEqual({
+        status: 422,
+        body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code: 'REQUIRED' }] },
+      });
+      expect(
+        await searchTiny('?tagAll=topic%3Aretention&tagAll=&tagNone=company%3Agip'),
+      ).toEqual({
+        status: 422,
+        body: {
+          outcome: 'VALIDATION',
+          errors: [
+            { pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' },
+            { pointer: '/tagNone/0', code: 'REFERENCE_NOT_FOUND' },
+          ],
+        },
+      });
+      // an unknown tag is named by its position in the request, the empty value before it counted
+      expect((await searchTiny('?tagAll=&tagAll=topic%3Anope')).body.errors).toEqual([
+        { pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' },
+      ]);
+      // a q that is given keeps its rules beside a tag filter
+      expect((await searchTiny('?q=a&tagAll=topic%3Aretention')).body.errors).toEqual([
+        { pointer: '/q', code: 'MIN_LENGTH' },
+      ]);
+    });
+
     it('decodes a percent-encoded query key as the mock does: the origin of a risk with : / and #', async () => {
       const scenario = scenarioFetch('workshop');
       const draft = async (origin: string) =>
@@ -576,6 +623,67 @@ describe('scenarioFetch', () => {
       expect(scenario.state()).toBe('note-submitted');
       const read = await scenario.fetch('/api/v1/documents/test-notes/01JZ8Z0H2K4N6Q8S0V2X4A6C8E');
       expect((await read.json()).state).toBe('in-review');
+    });
+  });
+
+  describe('the document list handler of the mock (document-list)', () => {
+    const N1 = '01JZ8Q4Y5N6V7X8B9C0D1E2F3G';
+    const RETENTION = '01JZ8R7A9C1E3G5J7M9P1S3V5X';
+    const list = async (reference: string, query: string) => {
+      const answer = await scenarioFetch(reference).fetch(`/api/v1/documents/test-notes${query}`);
+      return { status: answer.status, body: await answer.json() };
+    };
+    const ids = async (query: string) => {
+      const { status, body } = await list('workshop', query);
+      expect(status, query).toBe(200);
+      return (body as { documents: { id: string }[] }).documents.map((row) => row.id);
+    };
+
+    it('answers the data file as written without a query, and the filtered answer of the fixture for tagAll', async () => {
+      expect((await list('workshop', '')).body).toEqual(
+        bodyOf({ body_file: 'documents-test-notes.json' }),
+      );
+      expect((await list('workshop', '?tagAll=company%3Agip')).body).toEqual(
+        bodyOf({ body_file: 'documents-test-notes-tagged-gip.json' }),
+      );
+      expect((await list('read-only', '?tagAll=company%3Agip')).body).toEqual(
+        bodyOf({ body_file: 'documents-test-notes-tagged-gip.json' }),
+      );
+    });
+
+    it('keeps every tag of tagAll, one of tagAny and none of tagNone, combined with and', async () => {
+      expect(await ids('?tagAll=topic%3Aretention&tagAll=company%3Agoogle')).toEqual([RETENTION]);
+      expect(await ids('?tagAll=topic%3Aretention&tagAll=company%3Agip')).toEqual([]);
+      expect(await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle')).toEqual([RETENTION, N1]);
+      const untagged = await ids('?tagNone=company%3Agip&tagNone=company%3Agoogle');
+      expect(untagged).toHaveLength(7);
+      expect(untagged).not.toContain(N1);
+      expect(untagged).not.toContain(RETENTION);
+      expect(await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle&tagNone=topic%3Aretention')).toEqual(
+        [N1],
+      );
+    });
+
+    it('accepts a retired tag, keeps kind and state, and counts an empty value as absent', async () => {
+      expect(await ids('?tagAll=topic%3Apaper-archive')).toEqual([RETENTION]);
+      expect(await ids('?state=released&tagAny=company%3Agip')).toEqual([N1]);
+      expect(await ids('?state=draft&tagAny=company%3Agip')).toEqual([]);
+      expect(await ids('?kind=minutes')).toEqual([]);
+      expect(await ids('?kind=&state=&tagAll=&tagAny=&tagNone=')).toHaveLength(9);
+      expect(await ids('?tagAll=&tagAll=company%3Agip')).toEqual([N1]);
+    });
+
+    it('refuses an unknown tag and a tag of a catalog that does not apply to documents, at the pointer of each value', async () => {
+      expect(await list('workshop', '?tagAll=company%3Agip&tagAll=topic%3Anope&tagNone=team%3Aplatform')).toEqual({
+        status: 422,
+        body: {
+          outcome: 'VALIDATION',
+          errors: [
+            { pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' },
+            { pointer: '/tagNone/0', code: 'REFERENCE_NOT_FOUND' },
+          ],
+        },
+      });
     });
   });
 

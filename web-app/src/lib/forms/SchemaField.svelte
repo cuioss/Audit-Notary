@@ -12,12 +12,20 @@
   import { useForm } from './context';
   import DateTimeField from './DateTimeField.svelte';
   import DocumentRefField from './DocumentRefField.svelte';
-  import { errorKey } from './fieldErrors';
+  import { errorKey, tagFieldErrorKey } from './fieldErrors';
   import PersonPicker from './PersonPicker.svelte';
   import ReadValue from './ReadValue.svelte';
   import SchemaField from './SchemaField.svelte';
-  import { catalogsOf, childNodes, enumMembers, jsonEqual, type FieldNode } from './schema';
+  import {
+    catalogsOf,
+    childNodes,
+    enumMembers,
+    jsonEqual,
+    tagFieldOf,
+    type FieldNode,
+  } from './schema';
   import TableField from './TableField.svelte';
+  import TagField from './TagField.svelte';
   import { helpOf, labelOf, optionOf } from './texts';
 
   /**
@@ -53,13 +61,20 @@
     [
       ...form
         .errorsAt(node.pointer)
-        .map((code) => $t(errorKey(code), form.detailAt?.(node.pointer, code))),
+        .map((code) =>
+          $t(
+            node.kind === 'tag' ? tagFieldErrorKey(code) : errorKey(code),
+            form.detailAt?.(node.pointer, code),
+          ),
+        ),
       form.isMissing(node.pointer) ? $t('form.error.missing') : null,
     ]
       .filter((text): text is string => !!text)
       .join(' ') || null,
   );
   let reading = $derived(form.readonly || inheritedReadOnly || node.readOnly);
+  /** The tag catalog of a tag field and whether it holds a list (rule 2); `null` for every other field. */
+  let tagField = $derived(node.kind === 'tag' ? tagFieldOf(node.schema, form.root) : null);
   /**
    * A field the server owns (`readOnly`) that holds nothing, in a form that is edited, has neither a value to read nor one to
    * type: it is not drawn, so a form never says "No value" for what the person cannot give (the origin of a risk made from
@@ -307,6 +322,17 @@
           />
         {/snippet}
       </FieldFrame>
+    {:else if node.kind === 'tag' && tagField}
+      <TagField
+        {label}
+        catalog={tagField.catalog}
+        list={tagField.list}
+        {value}
+        hint={hints}
+        {mark}
+        {error}
+        onchange={(next) => form.change(node.pointer, next)}
+      />
     {:else if node.kind === 'catalog'}
       <CatalogPicker
         {label}

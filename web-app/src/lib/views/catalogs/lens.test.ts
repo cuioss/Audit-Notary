@@ -35,6 +35,7 @@ const DECLARED = [
   'external-party-type',
   'company',
   'skill',
+  'topic',
   'data-class',
   'incident-severity',
   'response-action',

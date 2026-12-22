@@ -300,7 +300,7 @@ the plan, because UC-ACC-6 needs it); `preview-hostile` makes the renderer answe
 (_Fixture Categories_) and the document lifecycle of the test category (_Document Lifecycle_) for the repository
 `test-notes` (rights `read`, `edit` and `approve`): ten notes in every state, their revisions, the search, create, draft,
 save, submit and release, and three more items in the Due list (a review, a review with a release request, a
-release request). The thirteen declared catalogs, their schemas and entries and the person directory are readable; the user does not
+release request). The fourteen declared catalogs, their schemas and entries and the person directory are readable; the user does not
 hold `administer-catalogs`, so every catalog and directory write answers `403 FORBIDDEN`; the own entry, with its tags, is read and saved
 (_Directory and Catalogs_). `confirmation-due`: the session says `directoryConfirmationDue: true` and the own entry is
 older than the interval, confirming it or saving it moves to `confirmation-done`; `entry-invalid` refuses saving the own
@@ -341,7 +341,7 @@ the requests decides)
 |The right `read` only (also on `test-notes`), with the SAMM data and the form kit requests of `workshop` (the two
 preview states included) and the reads of the document lifecycle (list, notes, revisions, diffs, search; the search index
 holds the SAMM assessments too); the writes of the own entry (`PUT /api/v1/directory/me`, `POST …/confirmation`) answer
-`FORBIDDEN`, and so does every write on `test-notes` (draft, save, submit, release, create). It reads the thirteen declared catalogs
+`FORBIDDEN`, and so does every write on `test-notes` (draft, save, submit, release, create). It reads the fourteen declared catalogs
 and the person directory as `workshop` does (_Directory and Catalogs_); every catalog and directory write answers
 `403 FORBIDDEN` (`requires`, no right `administer-catalogs`). It reads the pinned models and the four trends of the SAMM
 lens; creating a scope, creating an assessment and saving the targets answer `403 FORBIDDEN` (`requires`, no right `edit`
@@ -653,12 +653,23 @@ the contribution of `web-app` when its resources are newer than the last build).
   file, a file that is no JSON, or `body` and `body_file` together fail the load.
 
 * A route (not a link) may instead name a built-in engine answer, `"handler": "render-asciidoc"`,
-  `"handler": "search-documents"`, `"handler": "catalog-entry"`, `"handler": "directory-persons"` or
-  `"handler": "risk-draft"`; it then carries no `body`, `body_file` or `status`, and an unknown handler name fails the
-  load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_ and _ISMS_). The handlers
-  `search-documents`, `catalog-entry` and `directory-persons` need a `data_file`, the data file of their index, catalog
-  or person list, read like a `body_file`; no other handler has one: `risk-draft` reads the other answers of the
-  scenario.
+  `"handler": "search-documents"`, `"handler": "document-list"`, `"handler": "catalog-entry"`,
+  `"handler": "directory-persons"` or `"handler": "risk-draft"`; it then carries no `body`, `body_file` or `status`, and
+  an unknown handler name fails the load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_ and
+  _ISMS_). The handlers `search-documents`, `document-list`, `catalog-entry` and `directory-persons` need a `data_file`,
+  the data file of their index, document list, catalog or person list, read like a `body_file`; no other handler has
+  one: `risk-draft` reads the other answers of the scenario.
+
+* The handlers `document-list` and `search-documents` share the tag filter of `doc/specification/rest-api.adoc` (_The
+  Tag Filter_): `tagAll`, `tagAny` and `tagNone`, each repeated once per tag and combined with "and"; an empty value
+  counts as absent, a row or an entry without `tags` carries none. The tags a filter may name are the entries, retired
+  ones included, of the declared catalogs whose `tag.appliesTo` names `documents`, read from the answers of
+  `GET /api/v1/catalogs` and `GET /api/v1/catalogs/<catalog>` of the current state; any other value answers
+  `422 VALIDATION` with `REFERENCE_NOT_FOUND` at its pointer (`/tagAll/0`). `document-list` answers
+  `GET /api/v1/documents/<repository>` over a data file `{"repository", "documents": [...], "truncated"}`: `kind` and
+  `state` keep the rows of that kind and state, the tag filter the rows whose `tags` pass it, and without a query the
+  answer is the file. `search-documents` takes the tag filter beside `q`, which may then be absent; `q` never matches a
+  tag.
 
 * The handler `directory-persons` answers
   `GET /api/v1/directory/persons?q=<text>&team=<id>&tagAll=<tag>&tagAny=<tag>&tagNone=<tag>` as the row of
@@ -802,15 +813,16 @@ revisions, the category lists of the states `category-*` and the search index wi
 of the schemas and the samples of the unit tests)
 
 |`catalogs-declared.json`
-|The answer of `GET /api/v1/catalogs`: the thirteen declared catalogs in their order, each with its descriptor, `readOnly`,
+|The answer of `GET /api/v1/catalogs`: the fourteen declared catalogs in their order, each with its descriptor, `readOnly`,
 `source`, `tailoredIn` and `tag`: the library's `team` and `role`, the organisation catalogs `service`, `system`, `external`,
-`external-party-type`, `company`, `skill` and `data-class`, and the four module catalogs of the incident reports
+`external-party-type`, `company`, `skill`, `topic` and `data-class`, and the four module catalogs of the incident reports
 (`incident-severity`, `response-action`, `notification-channel`, `root-cause-category`), which are read-only there and
-name `incident-reports` in `tailoredIn`. `company` and `skill` are the tag catalogs: both apply to `persons`, `company`
-with `cardinality` `one`, `skill` with `many` (_Directory and Catalogs_)
+name `incident-reports` in `tailoredIn`. `company`, `skill` and `topic` are the tag catalogs: `company` applies to
+`persons` and `documents` with `cardinality` `one`, `skill` to `persons` and `topic` to `documents`, both with `many`
+(_Directory and Catalogs_)
 
 |`catalogs-<catalog>.json`, `catalogs-service-created.json`, `catalogs-service-retired.json`
-|The entry lists of the thirteen catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
+|The entry lists of the fourteen catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
 per entry `name` in English and German, `description`, `color`, `icon`, `retired`) (_Directory and Catalogs_) and the two
 lists of the states `service-created` and `service-retired`; the list of `service` holds the eight entries of the table
 without `notification-gateway`; in the list of `team`, `legacy-billing` carries `parent` `team:payments`
@@ -901,8 +913,8 @@ as one-column tables, a `$ref`, plain data) and `form-validation` (kind `validat
 `categories-<category>-schema.json`. `unknown-category` answers `404 NOT_FOUND`; any other category `404 MOCK_NO_ROUTE`
 
 |`GET /api/v1/catalogs/<catalog>`
-|`catalogs-<catalog>.json` for each of the thirteen declared catalogs (_Directory and Catalogs_): `ledger`, `legacy-billing`,
-`release-manager`, `legacy-erp`, `old-sms-gateway` and `trainee` are `"retired": true`
+|`catalogs-<catalog>.json` for each of the fourteen declared catalogs (_Directory and Catalogs_): `ledger`, `legacy-billing`,
+`release-manager`, `legacy-erp`, `old-sms-gateway`, `trainee` and `paper-archive` are `"retired": true`
 
 |`GET /api/v1/directory/persons`
 |`directory-persons.json`: five persons, each with `initials` and `tags`, `p-7d52e8` is `unbound`, `truncated: false`. `workshop`,
@@ -1059,11 +1071,13 @@ The requests of UC-ACC-4, UC-ACC-5 and UC-CAT-1 to UC-CAT-5 (`doc/specification/
 Requests_; everything PROVISIONAL unless the register says otherwise).
 
 *The declared catalogs.* `GET /api/v1/catalogs` answers `catalogs-declared.json` in `workshop`, `read-only`,
-`catalog-admin`, `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release`: thirteen catalogs in their
-declared order, `team`, `role`, `service`, `system`, `external`, `external-party-type`, `company`, `skill`, `data-class`,
-`incident-severity`, `response-action`, `notification-channel` and `root-cause-category`, each with its descriptor (name
-and description in English and German, icon, colour). `company` and `skill` are the tag catalogs: both apply to
-persons, `company` with one tag each (`cardinality` `one`), `skill` with any number (`many`).
+`catalog-admin`, `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release`: fourteen catalogs in their
+declared order, `team`, `role`, `service`, `system`, `external`, `external-party-type`, `company`, `skill`, `topic`,
+`data-class`, `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`, each with its
+descriptor (name and description in English and German, icon, colour). Three are tag catalogs: `company` applies to
+persons and documents (one tag each, `cardinality` `one`), `skill` to persons only and `topic` to documents only (any
+number each, `many`). The entries of `topic` are routed in the three profiles of the lens below and, for the form preview
+of the editor, as a list in `category-admin`; elsewhere the list names it and a read of its entries is `404 MOCK_NO_ROUTE`.
 `external-party-type` is the organisation catalog of the kinds of an external party (`supplier`, `provider`, `other`),
 which the field `kind` of an entry of `external` references. The four module catalogs of the incident reports are
 read-only: their source is the category `incident-reports` and they are tailored in its configuration (`tailoredIn`), so
@@ -1082,7 +1096,7 @@ engine answers during the first login (`FIRST_LOGIN_ALLOWED` in `MockEngine`), s
 `403 FIRST_LOGIN_REQUIRED`. The welcome form does not need the list; it reads `GET /api/v1/catalogs/team` and
 `GET /api/v1/catalogs/role` directly, which the gate lets through.
 
-*The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all thirteen: the lists, the schemas
+*The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all fourteen: the lists, the schemas
 and the entry reads, the person directory and the own entry. The lists are the same set in the three profiles. Every list
 is in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and per entry `name` in English and German,
 `description`, `color`, `icon`, `retired`). `empty` serves the five catalogs of the directory only, inline and in the shape
@@ -1121,6 +1135,9 @@ classes of a service are references to the catalog `data-class` (`data-class:per
 |`threat-modelling`: Threat modelling, `secure-coding`: Secure coding, `incident-response`: Incident response,
 `trainee`*: Trainee
 
+|`topic`
+|`key-management`: Key management, `retention`: Retention, `supplier`: Suppliers, `paper-archive`*: Paper archive
+
 |`data-class`
 |`personal`: Personal data, `payment`: Payment data, `credentials`: Credentials, `financial`*: Financial records
 
@@ -1143,7 +1160,7 @@ it answers `403 FORBIDDEN`. In `catalog-admin` and `empty`:
 
 * `POST /api/v1/catalogs/<catalog>` answers `201 CREATED` with a fixed id: `notification-gateway` (`service`), `platform`
 (`team`), `auditor` (`role`), `mobile-apps` (`system`), `audit-firm` (`external`), `microsoft` (`company`), `forensics`
-(`skill`), and in `catalog-admin` also `health` (`data-class`); the address is
+(`skill`), and in `catalog-admin` also `logging` (`topic`) and `health` (`data-class`); the address is
 `/catalogs/<catalog>/<id>`. *Limit of the fixed ids:* only `notification-gateway` is in the data (and, in `catalog-admin`,
 read after the create); a read of the others is `404`, and a second create answers `201` again unless a state says otherwise.
 
@@ -1151,8 +1168,8 @@ read after the create); a read of the others is `404`, and a second create answe
 `catalog-admin` `ready` the exact link `POST /api/v1/catalogs/service/customer-portal/retirement` moves to `service-retired`.
 
 * In `catalog-admin` every write of the read-only `notification-channel` (create, save, retirement) answers
-`409 {"outcome": "READ_ONLY", "tailoredIn": "incident-reports"}`; in the state `git-unavailable` the writes of `company`
-and `data-class` answer `503 GIT_UNAVAILABLE` like those of the other catalogs.
+`409 {"outcome": "READ_ONLY", "tailoredIn": "incident-reports"}`; in the state `git-unavailable` the writes of `company`,
+`skill`, `topic` and `data-class` answer `503 GIT_UNAVAILABLE` like those of the other catalogs.
 
 * `POST /api/v1/catalogs/import/backstage/preview` answers `PREVIEW`, `POST /api/v1/catalogs/import/backstage` answers
 `IMPORTED`: 3 created, 2 updated, 4 unchanged and five items left out with every reason of the register.
@@ -2458,8 +2475,9 @@ The rights of a profile are static: the session of `new-installation` does not c
 save that changes the rights of the session changes nothing a test can read. A configuration administrator would be permitted
 every request of a category administrator in the real server (AUN-CONF-5); `config-admin` reads the categories but writes none, and
 `category-admin` reads no configuration (`403 FORBIDDEN`).
-`category-admin` answers the two reads the form preview of the editor makes for a reference field (the catalog `service` and the
-directory of persons), so that *Service* and *Owner* show their lists.
+`category-admin` answers the reads the form preview of the editor makes for a reference field and a tag field (the catalogs
+`service`, `company` and `topic` and the directory of persons), so that *Service*, *Owner* and the two tag fields of the note
+show their lists.
 
 *The seven categories* (the order of the list; the id is the address segment; `enabled` is whether the configuration lists it):
 
@@ -2874,12 +2892,23 @@ the next version); `POST …/<id>/transitions/test-note.submit` answers `TRANSIT
 (tag `v2`); `POST /api/v1/documents/test-notes` answers `201 CREATED` with N10. In `read-only` every one of those writes
 answers `403 FORBIDDEN`. The other profiles answer `GET /api/v1/categories` with `{"categories": []}`.
 
+*The tagged notes.* The schema of `test-note` has the tag fields `tags` (catalog `topic`, several) and `company` (catalog
+`company`, one). N1 carries `topic:key-management` and `company:gip`, from its only release `v1` on (the read `?at=v1`
+carries them too); N2 carries `topic:retention`, the retired `topic:paper-archive` and `company:google`. The other notes
+carry no tag, so a filter drops their rows. The rows of N1 and N2 in every list of the test notes and their entries in
+every search index carry the same references as `tags`. The list of the test notes is the handler `document-list` in
+`workshop` (the base and the states that change the list) and in `read-only`, so
+`GET /api/v1/documents/test-notes?tagAll=company%3Agip` answers the list with N1 alone (`documents-test-notes-tagged-gip.json`
+holds that answer).
+
 *The handler `search-documents`* answers `GET /api/v1/search?q=` from the index `documents-index.json` (the notes N1 to N9
-and the six SAMM assessments). In this order: `422 VALIDATION` with `/q` and `REQUIRED` without `q`, `MIN_LENGTH` for fewer than
-two characters after trimming, `MAX_LENGTH` for more than 200; otherwise `200 {"query", "results", "truncated"}` with
-the entries whose repository the rights of the scenario grant `read` on (not a session) and whose `title` or `id` contains
-the trimmed text, upper and lower case alike, ordered by title (case-insensitive), at most 20, `truncated` when more
-matched. The mock logs no `q` beyond its request line.
+and the six SAMM assessments). In this order: `422 VALIDATION` with `/q` and `REQUIRED` without `q` and without a tag
+filter, `MIN_LENGTH` for fewer than two characters after trimming, `MAX_LENGTH` for more than 200, `REFERENCE_NOT_FOUND` for
+a tag of the filter that documents cannot carry; otherwise `200 {"query", "results", "truncated"}` with the entries whose
+repository the rights of the scenario grant `read` on (not a session), whose `title` or `id` contains the trimmed text,
+upper and lower case alike, and whose `tags` pass the tag filter, ordered by title (case-insensitive), at most 20,
+`truncated` when more matched; `GET /api/v1/search?tagAll=company%3Agip` finds N1 alone. The mock logs no `q` beyond its
+request line.
 
 *The flow of N9* (the links of `ready`): `POST /api/v1/documents/test-notes/<N9>/transitions/test-note.submit` answers
 `TRANSITIONED` and moves to `note-submitted`; `POST /api/v1/releases/test-notes/<N9>` then answers `RELEASED` (tag `v1`) and
@@ -2913,6 +2942,10 @@ the next save answers `SAVED` with blob `5d1e9a1`
 
 |`note-invalid`
 |A save and a draft of N2 and a create answer `422 VALIDATION` with three errors that name `part: "data"`
+
+|`note-tags-invalid`
+|A save and a draft of N2 and a create answer `422 VALIDATION` with the four refusals of a tag field: `/tags/0`
+`REFERENCE_NOT_FOUND`, `/tags/1` `TAG_NOT_APPLICABLE`, `/tags/2` `TAG_RETIRED` and `/tags` `MAX_ITEMS`
 
 |`note-released-meanwhile`
 |A save of N2 answers `409 DOCUMENT_RELEASED` with the tag

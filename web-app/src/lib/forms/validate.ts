@@ -5,8 +5,9 @@
  * mandatory fields from `required`. It does not check `additionalProperties`, `patternProperties`, `oneOf`, `anyOf`,
  * `not`, `if`, `dependentRequired` or any other keyword: only the server does.
  *
- * `format` is an annotation for the library, which asserts none; the browser asserts `date-time`, `date` and the shape
- * of `gdr-link`, so its `FORMAT` error can stand where the server finds none. It is advice and never stops a save.
+ * `format` is an annotation for the library, which asserts none; the browser asserts `date-time`, `date` and the shapes
+ * of `gdr-link` and `gdr-tag`, so its `FORMAT` error can stand where the server finds none. It is advice and never stops a
+ * save.
  */
 import type { FieldError } from '../api/errors';
 import {
@@ -45,7 +46,12 @@ export const BROWSER_CODES = [
 export type BrowserCode = (typeof BROWSER_CODES)[number];
 
 /** The codes of the server that the form has a text for besides the keywords (AUN-DP-2, AUN-DP-5). */
-export const SERVER_CODES = ['REFERENCE_NOT_FOUND', 'PSEUDONYM_UNKNOWN'] as const;
+export const SERVER_CODES = [
+  'REFERENCE_NOT_FOUND',
+  'PSEUDONYM_UNKNOWN',
+  'TAG_NOT_APPLICABLE',
+  'TAG_RETIRED',
+] as const;
 
 /** The days of each month in a year that is no leap year. */
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -121,6 +127,16 @@ export function isGdrLink(value: string): boolean {
 }
 
 /**
+ * @param value a text
+ * @returns whether it has the shape of a tag (AUN-WEB-12): `<catalog>:<id>`, neither part empty, no white space
+ */
+export function isGdrTag(value: string): boolean {
+  if (/\s/.test(value)) return false;
+  const colon = value.indexOf(':');
+  return colon > 0 && colon < value.length - 1;
+}
+
+/**
  * @param text a text
  * @returns its length in characters as JSON Schema counts them: code points, not UTF-16 units
  */
@@ -185,7 +201,8 @@ function checkString(schema: JsonSchema, value: string): BrowserCode[] {
   const failsFormat =
     (format === 'date-time' && !isDateTime(value)) ||
     (format === 'date' && !isDate(value)) ||
-    (format === 'gdr-link' && !isGdrLink(value));
+    (format === 'gdr-link' && !isGdrLink(value)) ||
+    (format === 'gdr-tag' && !isGdrTag(value));
   if (failsFormat) codes.push('FORMAT');
   return codes;
 }

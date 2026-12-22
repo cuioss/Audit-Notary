@@ -2092,6 +2092,38 @@ export interface ConfigurationSaved {
   applicationVersion: string;
 }
 
+/*
+ * Tags on documents (rest-api.adoc, The Tag Filter; PROVISIONAL, first used by PLAN-08 and waiting for the libraries'
+ * PLAN-18 and PLAN-20 of `libraries-iteration-2`).
+ *
+ * A tag is a catalog reference (`topic:retention`, `company:gip`) of a catalog whose `tag.appliesTo` names documents. The
+ * rows of the document lists, the search, the threat models of a service, the incidents of a year and the risk register
+ * carry the tags of their `gdr-tag` fields as `tags`; a row without a tag may leave the member out, which reads as none.
+ */
+
+/**
+ * A tag filter of the document list and the search: the tags a document must carry (`tagAll`), of which it must carry
+ * one (`tagAny`) and which it must not carry (`tagNone`), combined with "and". A missing or empty list narrows nothing.
+ */
+export interface TagFilter {
+  all?: string[];
+  any?: string[];
+  none?: string[];
+}
+
+/** The tags of a row: the tag references of its `gdr-tag` fields, in the order the document holds them. */
+export interface TaggedRow {
+  tags?: string[];
+}
+
+/* eslint-disable @typescript-eslint/no-empty-object-type -- each declaration merges `tags` into the row it names. */
+export interface DocumentSummary extends TaggedRow {}
+export interface SearchResult extends TaggedRow {}
+export interface ThreatModelSummary extends TaggedRow {}
+export interface IncidentRow extends TaggedRow {}
+export interface RegisterRisk extends TaggedRow {}
+/* eslint-enable @typescript-eslint/no-empty-object-type */
+
 /** `POST /api/v1/repositories/{alias}/deletion` (PROVISIONAL, rest-api.adoc, Expired Repositories). */
 export interface RepositoryDeleted {
   outcome: 'DELETED';

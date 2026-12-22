@@ -58,6 +58,58 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     expect(read('Service').value).toHaveTextContent('team:payment-api');
   });
 
+  it('shows the tags of a tag field as a list, each by the name, icon and colour of its entry', async () => {
+    const { container } = await open(
+      'test-note',
+      {
+        ...CLEAN_NOTE,
+        tags: ['topic:retention', 'topic:paper-archive'],
+        company: 'company:google',
+      },
+      { readonly: true },
+    );
+    expect(container.querySelector('input, select, textarea')).toBeNull();
+    const tags = read('Tags').value;
+    const items = within(tags).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(await within(items[0]).findByText('Retention')).toBeInTheDocument();
+    expect(within(items[1]).getByText('Paper archive')).toBeInTheDocument();
+    // The descriptor of the entry: its colour as a swatch beside the name, hidden from assistive technology.
+    expect(items[0].querySelector('.label__swatch[aria-hidden="true"]')).not.toBeNull();
+    // A retired tag keeps its name and says so.
+    expect(within(items[1]).getByText('Retired')).toBeInTheDocument();
+    expect(within(items[0]).queryByText('Retired')).toBeNull();
+    // One tag reads as a list of one.
+    const company = read('Company').value;
+    expect(within(company).getAllByRole('listitem')).toHaveLength(1);
+    expect(await within(company).findByText('Google')).toBeInTheDocument();
+  });
+
+  it('shows a tag held twice as often as it is held', async () => {
+    await open(
+      'test-note',
+      { ...CLEAN_NOTE, tags: ['topic:retention', 'topic:retention'] },
+      { readonly: true },
+    );
+    const items = within(read('Tags').value).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(await within(items[1]).findByText('Retention')).toBeInTheDocument();
+  });
+
+  it('shows a tag that names no entry of its catalog as the reference, marked not found', async () => {
+    await open(
+      'test-note',
+      { ...CLEAN_NOTE, tags: ['topic:gone', 'company:gip'] },
+      { readonly: true },
+    );
+    const tags = read('Tags').value;
+    expect(await within(tags).findAllByText('Not found')).toHaveLength(2);
+    expect(tags).toHaveTextContent('topic:gone');
+    // A reference into another catalog is not taken for the entry of the same id.
+    expect(tags).toHaveTextContent('company:gip');
+    expect(within(tags).queryByText('GIP')).toBeNull();
+  });
+
   it('shows a boolean that is absent as a dash, and an explicit false as No', async () => {
     await open('test-note', { ...CLEAN_NOTE, pinned: false }, { readonly: true });
     expect(read('Pinned').value).toHaveTextContent('No');

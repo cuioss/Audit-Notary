@@ -87,6 +87,7 @@ import type {
   IncidentYears,
   StageActed,
   StageRequest,
+  TagFilter,
   ThreatEvaluation,
   ThreatModelCreate,
   ThreatModelCreated,
@@ -104,6 +105,25 @@ import type {
  * @returns it encoded for a request path
  */
 const seg = (segment: string): string => encodeURIComponent(segment);
+
+/**
+ * @param filter a tag filter, or none
+ * @returns its query parameters, `tagAll`, `tagAny` and `tagNone` in that order, one parameter per tag, URL-encoded;
+ * an empty reference is left out, as the server counts it absent
+ */
+function tagParameters(filter: TagFilter | undefined): string[] {
+  if (filter === undefined) return [];
+  const parameters: [string, string[] | undefined][] = [
+    ['tagAll', filter.all],
+    ['tagAny', filter.any],
+    ['tagNone', filter.none],
+  ];
+  return parameters.flatMap(([name, references]) =>
+    (references ?? [])
+      .filter((reference) => reference !== '')
+      .map((reference) => `${name}=${encodeURIComponent(reference)}`),
+  );
+}
 
 /** The connection states of the event stream, which the live indicator shows. */
 export type StreamState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
@@ -333,25 +353,40 @@ export class ApiClient {
   }
 
   /**
-   * The documents of one repository, newest change first, at most 500. PROVISIONAL.
+   * The documents of one repository, newest change first, at most 500. PROVISIONAL (rest-api.adoc, The Tag Filter).
    *
    * @param repository the repository alias of a document type
-   * @returns the documents, and whether more exist than the list holds
+   * @param filter the tags the documents must carry (`tagAll`), of which they must carry one (`tagAny`) and which they
+   * must not carry (`tagNone`); none narrows nothing
+   * @returns the documents that pass the filter, and whether more exist than the list holds
+   * @throws ApiError `VALIDATION` with `REFERENCE_NOT_FOUND` at `/tagAll/<n>`, `/tagAny/<n>` or `/tagNone/<n>` for a
+   * tag documents cannot carry
    */
-  listDocuments(repository: string): Promise<DocumentList> {
-    return this.request<DocumentList>('GET', `/api/v1/documents/${seg(repository)}`);
+  listDocuments(repository: string, filter?: TagFilter): Promise<DocumentList> {
+    const query = tagParameters(filter).join('&');
+    return this.request<DocumentList>(
+      'GET',
+      `/api/v1/documents/${seg(repository)}${query === '' ? '' : `?${query}`}`,
+    );
   }
 
   /**
    * Searches the titles and ids of the documents of every repository the user may read, from the index (so it works
-   * while the Git server is unreachable). PROVISIONAL.
+   * while the Git server is unreachable), narrowed by a tag filter. PROVISIONAL (rest-api.adoc, The Tag Filter).
    *
-   * @param query at least two characters after trimming, at most 200
+   * @param query at least two characters after trimming, at most 200; an empty text is left out of the request when a
+   * tag filter is present, so the search finds by the tags alone
+   * @param filter the tags the hits must carry, of which they must carry one and which they must not carry; the text
+   * never matches a tag
    * @returns at most 20 hits
-   * @throws ApiError `VALIDATION` with `MIN_LENGTH` or `MAX_LENGTH` at `/q`
+   * @throws ApiError `VALIDATION` with `REQUIRED`, `MIN_LENGTH` or `MAX_LENGTH` at `/q`, or `REFERENCE_NOT_FOUND` at the
+   * pointer of a tag documents cannot carry
    */
-  search(query: string): Promise<SearchResults> {
-    return this.request<SearchResults>('GET', `/api/v1/search?q=${encodeURIComponent(query)}`);
+  search(query: string, filter?: TagFilter): Promise<SearchResults> {
+    const tags = tagParameters(filter);
+    const parameters =
+      query === '' && tags.length > 0 ? tags : [`q=${encodeURIComponent(query)}`, ...tags];
+    return this.request<SearchResults>('GET', `/api/v1/search?${parameters.join('&')}`);
   }
 
   /**

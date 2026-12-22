@@ -97,6 +97,17 @@ export function errorKeyOf(code: string): string {
 }
 
 /**
+ * @param code the code of a refusal at a tag field
+ * @returns the catalogue key of its text at a tag field of a document: `form.tag.error.<code>` where the catalogue words
+ * the refusal for the document (`TAG_NOT_APPLICABLE`, `TAG_RETIRED`; the texts of `form.error.*` name a person, which
+ * the directory shows), otherwise the key of {@link errorKey}
+ */
+export function tagFieldErrorKey(code: string): string {
+  const key = `form.tag.error.${code.toLowerCase().replaceAll('_', '-')}`;
+  return hasMessage(key) ? key : errorKey(code);
+}
+
+/**
  * @param code the code of an error
  * @returns the catalogue key of its text, or `form.error.invalid` when the catalogue has none
  */

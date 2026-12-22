@@ -29,7 +29,12 @@
       },
       "release": null,
       "requested": true,
-      "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X"
+      "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
+      "tags": [
+        "topic:retention",
+        "topic:paper-archive",
+        "company:google"
+      ]
     },
     {
       "id": "01JZ8T5C7E9G1J3M5P7R9V1X3Z",
@@ -95,7 +100,11 @@
         "at": "2026-11-24T10:05:00Z"
       },
       "requested": false,
-      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G"
+      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+      "tags": [
+        "topic:key-management",
+        "company:gip"
+      ]
     },
     {
       "id": "01JZ8W1E3G5J7M9P1R3T5X7Z9B",

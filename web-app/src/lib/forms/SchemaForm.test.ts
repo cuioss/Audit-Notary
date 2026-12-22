@@ -72,6 +72,8 @@ describe('SchemaForm: labels, marks and hints', () => {
       '/pinned',
       '/service',
       '/owner',
+      '/tags',
+      '/company',
       '/related',
       '/summary',
       '/body',

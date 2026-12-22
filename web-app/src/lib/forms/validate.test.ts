@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { mockMessages } from '../test/scenarioFetch';
 import { instantToLocalInput, localInputToInstant } from './dateTime';
+import { errorKeyOf } from './fieldErrors';
 import { BROKEN_VALIDATION, CLEAN_NOTE, MARKED_NOTE, schemaOf, useProfile } from './testkit';
 import {
   isDate,
   isDateTime,
   isEmptyValue,
   isGdrLink,
+  isGdrTag,
   missingRequired,
+  SERVER_CODES,
   validate,
   validateWith,
 } from './validate';
@@ -150,6 +154,74 @@ describe('the format advice', () => {
       'plain',
     ]) {
       expect(isGdrLink(bad), bad).toBe(false);
+    }
+  });
+
+  it('asserts the shape of a tag: a catalog and an id, neither empty, no white space', () => {
+    for (const good of ['topic:retention', 'company:gip', 'a:b', 'topic:a:b']) {
+      expect(isGdrTag(good), good).toBe(true);
+    }
+    for (const bad of [
+      'retention',
+      ':retention',
+      'topic:',
+      ':',
+      '',
+      'topic: retention',
+      'top ic:a',
+      'a:b\n',
+    ]) {
+      expect(isGdrTag(bad), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('gives a tag of the wrong shape the FORMAT advice, at the tag and at each tag of a list', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        company: { type: 'string', format: 'gdr-tag', 'x-catalog': 'company' },
+        tags: {
+          type: 'array',
+          items: { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' },
+        },
+      },
+    };
+    expect(validate(schema, { company: 'company:gip', tags: ['topic:retention'] })).toEqual([]);
+    expect(
+      validate(schema, { company: 'gip', tags: ['topic:retention', 'no tag', 'topic:'] }),
+    ).toEqual([
+      { pointer: '/company', code: 'FORMAT' },
+      { pointer: '/tags/1', code: 'FORMAT' },
+      { pointer: '/tags/2', code: 'FORMAT' },
+    ]);
+  });
+
+  it('leaves to the server whether a tag names an entry, is retired or applies', async () => {
+    const schema = await schemaOf(useProfile(), 'test-note');
+    expect(
+      validate(schema, {
+        ...CLEAN_NOTE,
+        tags: ['topic:unknown', 'topic:paper-archive'],
+        company: 'company:nobody',
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe('the codes of the server that the form has a text for', () => {
+  it('names the refusals of a tag besides those of a reference and a person', () => {
+    expect(SERVER_CODES).toEqual([
+      'REFERENCE_NOT_FOUND',
+      'PSEUDONYM_UNKNOWN',
+      'TAG_NOT_APPLICABLE',
+      'TAG_RETIRED',
+    ]);
+    // Each has its own text, in both languages: no code falls back to the general one.
+    for (const lang of ['en', 'de'] as const) {
+      const words = mockMessages(lang);
+      for (const code of [...SERVER_CODES, 'MAX_ITEMS']) {
+        expect(Object.hasOwn(words, errorKeyOf(code)), `${lang} ${code}`).toBe(true);
+      }
     }
   });
 });

@@ -17,6 +17,7 @@ import {
   rootNode,
   setAt,
   tableColumns,
+  tagFieldOf,
   toPointer,
   type FieldKind,
   type FieldNode,
@@ -55,6 +56,9 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
       '/pinned': 'toggle',
       '/service': 'catalog',
       '/owner': 'person',
+      // Rule 2: a list of tags and one tag are each one tag field, not a table and not the catalog picker.
+      '/tags': 'tag',
+      '/company': 'tag',
       '/related': 'docref',
       '/summary': 'text',
       '/body': 'asciidoc',
@@ -334,7 +338,8 @@ describe('isScalarKind', () => {
       'text',
       'number',
     ];
-    const others: FieldKind[] = ['section', 'table', 'plain'];
+    // The tag field holds one tag or a list of them, so it is no scalar kind.
+    const others: FieldKind[] = ['tag', 'section', 'table', 'plain'];
     expect(scalars.every((kind) => isScalarKind(kind))).toBe(true);
     expect(others.some((kind) => isScalarKind(kind))).toBe(false);
   });
@@ -361,5 +366,60 @@ describe('catalogsOf (x-catalog as a catalog or an array of them, PROVISIONAL)',
       chooseKind({ type: 'array', items: { type: 'string', 'x-catalog': ['a', 'b'] } }, root),
     ).toBe('table');
     expect(chooseKind({ type: 'number', 'x-catalog': ['a'] }, root)).toBe('number');
+  });
+});
+
+describe('rule 2, the tag field (format gdr-tag with x-catalog, PROVISIONAL)', () => {
+  const ONE_TAG = { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' };
+
+  it('chooses the tag field for one tag, before the catalog picker of rule 3', () => {
+    const root = {};
+    expect(chooseKind(ONE_TAG, root)).toBe('tag');
+    // The same string without the format is the catalog picker: the format is what makes it a tag.
+    expect(chooseKind({ type: 'string', 'x-catalog': 'topic' }, root)).toBe('catalog');
+    expect(tagFieldOf(ONE_TAG, root)).toEqual({ catalog: 'topic', list: false });
+  });
+
+  it('chooses one tag field for a list of tags, before the table of rule 13, in a row as well', () => {
+    const root = {};
+    const list = { type: 'array', items: ONE_TAG };
+    expect(chooseKind(list, root)).toBe('tag');
+    expect(chooseKind(list, root, { inRow: true })).toBe('tag');
+    // The same list without the format is a table of the catalog picker.
+    expect(
+      chooseKind({ type: 'array', items: { type: 'string', 'x-catalog': 'topic' } }, root),
+    ).toBe('table');
+    expect(tagFieldOf(list, root)).toEqual({ catalog: 'topic', list: true });
+  });
+
+  it('follows a $ref to the item of a list of tags', () => {
+    const root: JsonSchema = { $defs: { tag: ONE_TAG } };
+    const list = { type: 'array', items: { $ref: '#/$defs/tag' } };
+    expect(chooseKind(list, root)).toBe('tag');
+    expect(tagFieldOf(list, root)).toEqual({ catalog: 'topic', list: true });
+  });
+
+  it('lets a gdr-tag without one tag catalog fall through to the rules after it', () => {
+    const root = {};
+    const bare = { type: 'string', format: 'gdr-tag' };
+    expect(chooseKind(bare, root)).toBe('text');
+    expect(chooseKind({ ...bare, 'x-catalog': '' }, root)).toBe('text');
+    // Several catalogs are no tag field: the catalog picker over several catalogs takes them.
+    expect(chooseKind({ ...bare, 'x-catalog': ['topic', 'company'] }, root)).toBe('catalog');
+    expect(chooseKind({ type: 'array', items: bare }, root)).toBe('table');
+    expect(chooseKind({ type: 'integer', format: 'gdr-tag', 'x-catalog': 'topic' }, root)).toBe(
+      'number',
+    );
+    expect(tagFieldOf(bare, root)).toBeNull();
+    expect(tagFieldOf({ type: 'array', items: bare }, root)).toBeNull();
+    expect(tagFieldOf({ type: 'array' }, root)).toBeNull();
+  });
+
+  it('gives a tag field no child pointers: an error at one tag stands at the field', async () => {
+    const kit = useProfile();
+    const schema = await schemaOf(kit, 'test-note');
+    const pointers = fieldPointers(schema, { tags: ['topic:retention', 'topic:supplier'] });
+    expect(pointers).toContain('/tags');
+    expect(pointers).not.toContain('/tags/0');
   });
 });

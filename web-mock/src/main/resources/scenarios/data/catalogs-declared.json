@@ -133,7 +133,8 @@
       "tailoredIn": null,
       "tag": {
         "appliesTo": [
-          "persons"
+          "persons",
+          "documents"
         ],
         "cardinality": "one"
       }
@@ -158,6 +159,30 @@
       "tag": {
         "appliesTo": [
           "persons"
+        ],
+        "cardinality": "many"
+      }
+    },
+    {
+      "id": "topic",
+      "descriptor": {
+        "name": {
+          "en": "Topics",
+          "de": "Themen"
+        },
+        "description": {
+          "en": "The topics a document is about, several per document",
+          "de": "Die Themen, um die es in einem Dokument geht, mehrere je Dokument"
+        },
+        "icon": "lens-catalogs",
+        "color": "orange"
+      },
+      "readOnly": false,
+      "source": "application",
+      "tailoredIn": null,
+      "tag": {
+        "appliesTo": [
+          "documents"
         ],
         "cardinality": "many"
       }

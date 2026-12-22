@@ -558,6 +558,18 @@
       "handler": "catalog-entry",
       "data_file": "catalog-skill-entries.json"
     },
+    "GET /api/v1/catalogs/topic": {
+      "status": 200,
+      "body_file": "catalogs-topic.json"
+    },
+    "GET /api/v1/catalogs/topic/schema": {
+      "status": 200,
+      "body_file": "catalog-schema-topic.json"
+    },
+    "GET /api/v1/catalogs/topic/{id}": {
+      "handler": "catalog-entry",
+      "data_file": "catalog-topic-entries.json"
+    },
     "GET /api/v1/catalogs/data-class": {
       "status": 200,
       "body_file": "catalogs-data-class.json"
@@ -615,7 +627,8 @@
       "body_file": "categories-test-note.json"
     },
     "GET /api/v1/documents/test-notes": {
-      "body_file": "documents-test-notes.json"
+      "handler": "document-list",
+      "data_file": "documents-test-notes.json"
     },
     "GET /api/v1/documents/test-notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G": {
       "body_file": "document-test-note-n1.json"

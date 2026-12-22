@@ -1,0 +1,28 @@
+{
+  "repository": "test-notes",
+  "documents": [
+    {
+      "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+      "kind": "note",
+      "title": "Key rotation, decision of 24 November",
+      "state": "released",
+      "version": 1,
+      "updatedAt": "2026-11-24T10:05:00Z",
+      "updatedBy": {
+        "pseudonym": "p-7d2e58",
+        "name": "Noor Haddad"
+      },
+      "release": {
+        "tag": "notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/v1",
+        "at": "2026-11-24T10:05:00Z"
+      },
+      "requested": false,
+      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+      "tags": [
+        "topic:key-management",
+        "company:gip"
+      ]
+    }
+  ],
+  "truncated": false
+}

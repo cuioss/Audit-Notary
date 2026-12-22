@@ -713,14 +713,114 @@ function riskDraftAnswer(context: HandlerContext): Response {
   });
 }
 
+/** The parameters of the tag filter, in the order the mock reports their pointers (`TagFilter`). */
+const TAG_PARAMETERS = ['tagAll', 'tagAny', 'tagNone'] as const;
+
+/**
+ * The tag filter of a request: the values of each parameter, in the order sent, as the mock's `TagFilter`. An empty value
+ * stays at its place, so that a pointer names the position in the request; it counts as absent for matching.
+ */
+type TagFilterValues = Record<(typeof TAG_PARAMETERS)[number], string[]>;
+
+/**
+ * @param url the request URL
+ * @returns the tag filter it names; each parameter may be repeated once per tag
+ */
+function tagFilterOf(url: URL): TagFilterValues {
+  return Object.fromEntries(
+    TAG_PARAMETERS.map((name) => [name, url.searchParams.getAll(name)]),
+  ) as TagFilterValues;
+}
+
+/**
+ * @param values the values of one tag parameter
+ * @returns the ones that name a tag: an empty value counts as absent
+ */
+function named(values: string[]): string[] {
+  return values.filter((value) => value !== '');
+}
+
+/**
+ * @param filter a tag filter
+ * @returns whether it names no tag at all, as the mock's `TagFilter.isEmpty`
+ */
+function isEmptyFilter(filter: TagFilterValues): boolean {
+  return TAG_PARAMETERS.every((name) => named(filter[name]).length === 0);
+}
+
+/**
+ * Whether a row or an entry that carries these tags passes the filter, as the mock's `TagFilter.keeps`: every tag of
+ * `tagAll`, at least one of `tagAny` (or no `tagAny`) and none of `tagNone`.
+ *
+ * @param filter the tag filter
+ * @param tags the member `tags` of the row or entry; a missing member carries no tag
+ * @returns whether it is kept
+ */
+function keeps(filter: TagFilterValues, tags: unknown): boolean {
+  const carried = new Set(Array.isArray(tags) ? tags.map((tag) => asText(tag)) : []);
+  const any = named(filter.tagAny);
+  return (
+    named(filter.tagAll).every((tag) => carried.has(tag)) &&
+    (any.length === 0 || any.some((tag) => carried.has(tag))) &&
+    !named(filter.tagNone).some((tag) => carried.has(tag))
+  );
+}
+
+/**
+ * The tag references documents may carry and a filter may name, as the mock's `documentTags`: every entry, retired ones
+ * included, of each declared catalog whose `tag.appliesTo` names `documents`, as `<catalog>:<id>`, read from the
+ * answers of the current state and the scenario.
+ *
+ * @param answers the answers
+ * @returns the references
+ */
+function documentTags(answers: Answers): Set<string> {
+  const known = new Set<string>();
+  for (const catalog of asList(asObject(answers.read('/api/v1/catalogs')).catalogs)) {
+    const appliesTo = asObject(catalog.tag).appliesTo;
+    if (!Array.isArray(appliesTo) || !appliesTo.includes('documents')) continue;
+    const id = asText(catalog.id);
+    for (const entry of asList(asObject(answers.read(`/api/v1/catalogs/${id}`)).entries)) {
+      known.add(`${id}:${asText(entry.id)}`);
+    }
+  }
+  return known;
+}
+
+/**
+ * The refusal of a tag filter that names tags documents cannot carry, as the mock's `referencesNotFound`: one
+ * `REFERENCE_NOT_FOUND` per such value at its pointer (`/tagAll/0`, the position in the request; an empty value is
+ * skipped), in the order of the parameters; a retired tag is
+ * known. A filter that names no tag reads no catalog.
+ *
+ * @param filter the tag filter
+ * @param answers the answers
+ * @returns the `422 VALIDATION` answer, or `undefined` when every value is known
+ */
+function unknownTags(filter: TagFilterValues, answers: Answers): Response | undefined {
+  if (isEmptyFilter(filter)) return undefined;
+  const known = documentTags(answers);
+  const errors = TAG_PARAMETERS.flatMap((name) =>
+    filter[name].flatMap((reference, index) =>
+      reference === '' || known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
+    ),
+  );
+  return errors.length > 0
+    ? answer({ status: 422, body: { outcome: 'VALIDATION', errors } })
+    : undefined;
+}
+
 /** The most hits of the search, as the mock's. */
 const SEARCH_LIMIT = 20;
 
 /**
- * The answer of `GET /api/v1/search?q=` by the rules of the mock's `search-documents` handler (rest-api.adoc, The
- * Document Lifecycle Requests): no `q` is `422 REQUIRED`, fewer than two characters after trimming `MIN_LENGTH`, more
- * than 200 `MAX_LENGTH`; else the entries of the index of the repositories the rights grant `read` on whose title or id
- * contains the text, in any case, by title, at most 20.
+ * The answer of `GET /api/v1/search?q=&tagAll=&tagAny=&tagNone=` by the rules of the mock's `search-documents` handler
+ * (`MockEngine.searchDocuments`; rest-api.adoc, The Document Lifecycle Requests and The Tag Filter): no `q` and no tag
+ * filter is `422 REQUIRED`; a `q` of fewer than two characters after trimming is `MIN_LENGTH`, one of more than 200
+ * `MAX_LENGTH`; a tag that is in no catalog that applies to documents is `422 VALIDATION` with `REFERENCE_NOT_FOUND` at
+ * the pointer of each such value; else the entries of the index of the repositories the rights grant `read` on whose
+ * title or id contains the text, in any case, and whose tags pass the filter, by title, at most 20. With a tag filter
+ * `q` may be left out, and the text never matches a tag.
  *
  * @param context the request
  * @returns the answer
@@ -731,26 +831,31 @@ function searchAnswer(context: HandlerContext): Response {
       status: 422,
       body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code }] },
     });
+  const filter = tagFilterOf(context.url);
   const parameter = context.url.searchParams.get('q');
-  if (parameter === null) return refuse('REQUIRED');
-  const text = parameter.trim();
-  if (text.length < 2) return refuse('MIN_LENGTH');
+  if (parameter === null && isEmptyFilter(filter)) return refuse('REQUIRED');
+  const text = parameter === null ? '' : parameter.trim();
+  if (parameter !== null && text.length < 2) return refuse('MIN_LENGTH');
   if (text.length > 200) return refuse('MAX_LENGTH');
+  const refused = unknownTags(filter, context.answers);
+  if (refused !== undefined) return refused;
   const needle = text.toLowerCase();
   const readable = new Set(
     context.rights
       .filter((right) => right.actions.includes('read'))
       .map((right) => right.repository),
   );
-  const index = (context.data as { entries?: Record<string, string>[] }).entries ?? [];
+  const index = asList(asObject(context.data).entries);
   const hits = index
     .filter(
       (entry) =>
-        readable.has(entry.repository) &&
-        (entry.title.toLowerCase().includes(needle) || entry.id.toLowerCase().includes(needle)),
+        readable.has(asText(entry.repository)) &&
+        (asText(entry.title).toLowerCase().includes(needle) ||
+          asText(entry.id).toLowerCase().includes(needle)) &&
+        keeps(filter, entry.tags),
     )
     .sort((a, b) => {
-      const [first, second] = [a.title.toLowerCase(), b.title.toLowerCase()];
+      const [first, second] = [asText(a.title).toLowerCase(), asText(b.title).toLowerCase()];
       return first < second ? -1 : first > second ? 1 : 0;
     });
   return answer({
@@ -965,12 +1070,44 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
 }
 
 /**
+ * The answer of `GET /api/v1/documents/{repository}?kind=&state=&tagAll=&tagAny=&tagNone=` by the rules of the mock's
+ * `document-list` handler (`MockEngine.documentList`; rest-api.adoc, The Tag Filter), over the list body of its data
+ * file: `kind` and `state` keep the rows of that kind and state; `tagAll` keeps the rows that carry every tag named,
+ * `tagAny` those that carry at least one, `tagNone` those that carry none, combined with and; each tag parameter may be
+ * repeated, and an empty value counts as absent. A tag that is in no catalog that applies to documents answers
+ * `422 VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of each such value (`/tagAll/0`); a retired tag is known.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function documentListAnswer(context: HandlerContext): Response {
+  const filter = tagFilterOf(context.url);
+  const refused = unknownTags(filter, context.answers);
+  if (refused !== undefined) return refused;
+  const present = (name: string): string | null => {
+    const value = context.url.searchParams.get(name) ?? '';
+    return value === '' ? null : value;
+  };
+  const kind = present('kind');
+  const state = present('state');
+  const data = asObject(context.data);
+  const documents = asList(data.documents).filter(
+    (row) =>
+      (kind === null || kind === asText(row.kind)) &&
+      (state === null || state === asText(row.state)) &&
+      keeps(filter, row.tags),
+  );
+  return answer({ body: { ...data, documents } });
+}
+
+/**
  * The built-in handlers of the mock's engine, each name with its own answer. The names are those of the `web-mock`
  * `Handler` enum; `scenarioFetch.test.ts` fails when the two differ.
  */
 export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response> = new Map([
   ['render-asciidoc', (context: HandlerContext) => renderAnswer(context.bodyText)],
   ['search-documents', searchAnswer],
+  ['document-list', documentListAnswer],
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
   ['risk-draft', riskDraftAnswer],

@@ -309,7 +309,7 @@ entries of `team` carry the member `parent` as well (PROVISIONAL): the team refe
 (<<_form_kit_requests>>). There is no cut-off. The descriptor waits for the libraries' PLAN-19 of
 `libraries-iteration-2` and the requirement of 2026-12-08: until the library delivers it, `name` is the plain name as a
 string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes. The
-mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all thirteen declared catalogs, and
+mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all fourteen declared catalogs, and
 in `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release` for the other lists they route
 (`service` in `category-admin`; `company` and `skill` in `local`; `incident-severity`, `response-action`,
 `root-cause-category` and `external-party-type` in each of the six). `degraded`, `empty`, `first-login`, `local` and
@@ -560,7 +560,8 @@ is `true` when more matched. A client filters by kind and state itself, which is
 `false`; with `true` it asks again with the query and the server filters. The exact body is in
 <<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the libraries' PLAN-18 of
 `libraries-iteration-2`: every row gains `tags`, the tag references of its `gdr-tag` fields, and the tag filter of
-<<_the_tag_filter>> narrows the list; `state` takes the ids of `GET /api/v1/categories/{category}/states`
+<<_the_tag_filter>> narrows the list. A client filters by tags itself as by kind and state while `truncated` is
+`false`, and sends the tag filter with `true`; `state` takes the ids of `GET /api/v1/categories/{category}/states`
 |`403 FORBIDDEN` for a repository the user may not read; `404 NOT_FOUND` for an unknown alias; `422 VALIDATION` with
 `REFERENCE_NOT_FOUND` for an unknown tag of the filter. Served from the last fetched state while the Git server is
 unreachable
@@ -574,8 +575,8 @@ xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 documents of every category whose title or id contains the text, upper and lower case alike, ordered by title, at most
 20, only from repositories the user may read. Served from the index, also while the Git server is unreachable. The
 exact body is in <<_document_lifecycle_requests>>. First used by PLAN-08 (tags on documents) and waiting for the
-libraries' PLAN-18 of `libraries-iteration-2`: the tag filter of <<_the_tag_filter>> narrows the results, and with a tag
-filter `q` may be absent
+libraries' PLAN-18 of `libraries-iteration-2`: every result gains `tags`, the tag filter of <<_the_tag_filter>> narrows
+the results, and with a tag filter `q` may be absent; `q` never matches a tag
 |`422 VALIDATION` with the pointer `/q` and the code `REQUIRED` (missing, without a tag filter), `MIN_LENGTH` (fewer than
 2 characters after trimming) or `MAX_LENGTH` (more than 200); `REFERENCE_NOT_FOUND` for an unknown tag of the filter
 |xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`search`),
@@ -587,8 +588,8 @@ xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 `fields` as in the save, without `blob`
 |`201 {"outcome": "CREATED", "id", "repository", "address", "state", "version", "at", "parts"}`: the server assigns the
 id (a ULID) and writes the first commit; `parts` holds the new blob ids
-|`VALIDATION` per field (`part` and `pointer` as in the save); `FORBIDDEN` without `edit`; `REJECTED`;
-`GIT_UNAVAILABLE`; `404 NOT_FOUND` for an unknown `kind`
+|`VALIDATION` per field (`part` and `pointer` as in the save), among them the four refusals of a `gdr-tag` field as in
+the save; `FORBIDDEN` without `edit`; `REJECTED`; `GIT_UNAVAILABLE`; `404 NOT_FOUND` for an unknown `kind`
 |xref:../use-cases/02-documents.adoc#UC-DOC-3[UC-DOC-3], xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5]
 |`PROVISIONAL`
 
@@ -638,7 +639,11 @@ NOT_FOUND` for a revision that does not exist
 released more than once also answers `"state": "draft"` and the new `"version"`
 |`CONFLICT` per part with the fields that differ, own and other value, and who saved them; `VALIDATION`, among them
 `REFERENCE_NOT_FOUND`; `DOCUMENT_RELEASED`; `REJECTED`; `GIT_UNAVAILABLE`; `STEP_UP_REQUIRED`. The bodies are in
-<<_document_lifecycle_requests>>
+<<_document_lifecycle_requests>>. A `gdr-tag` field is refused at the pointer of the field or of its item with
+`REFERENCE_NOT_FOUND` (a tag that is in no catalog), `TAG_NOT_APPLICABLE` (a tag of a catalog whose `appliesTo` does not
+name documents), `MAX_ITEMS` (more tags of one catalog than its cardinality) or `TAG_RETIRED` (a retired tag newly set;
+one the document already carries stays); PROVISIONAL, first used by PLAN-08 (tags on documents) and waiting for the
+libraries' PLAN-20 of `libraries-iteration-2`
 |xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5], xref:architecture-and-modules.adoc#operation-outcomes[AUN-GEN, Operation Outcomes]
 |`SPECIFIED`; body and answer `PROVISIONAL`
 
@@ -841,7 +846,9 @@ xref:category-samm.adoc#AUN-SAMM-7[AUN-SAMM-7]
 "drafts": [{"recipe", "title", "step", "at"}]}`: the threat models of the service (none is a service without a model), the
 review intervals of the kind and the person's own unfinished recipe drafts, each with the title of its recipe in the
 language of the request. The first column of the lens is the answer of
-`GET /api/v1/reports/threat-evaluation`, which this request does not repeat. The exact body is in <<_threat_model_service>>
+`GET /api/v1/reports/threat-evaluation`, which this request does not repeat. The exact body is in <<_threat_model_service>>.
+First used by PLAN-08 (tags on documents) and waiting for the libraries' PLAN-20 of `libraries-iteration-2`: every model
+gains `tags`, the tag references of its `gdr-tag` fields
 |`404 NOT_FOUND` for a service that is in no catalog; `403 FORBIDDEN` without `read` on `threat-models`. Served from the
 last fetched state while the Git server is unreachable
 |xref:category-threat-models.adoc#AUN-TM-4[AUN-TM-4], xref:../use-cases/05-threat-models.adoc#UC-TM-4[UC-TM-4]
@@ -979,7 +986,9 @@ is not configured), no year is marked `current`, which the page says (UC-OPS-2).
 "title", "address", "state", "version", "frozen", "severity", "categories", "personalDataAffected", "nis2Significant",
 "awareAt", "resolvedAt", "stages": [{"id", "status"}], "deadlines": {"open", "met", "missed", "next"}, "requested",
 "updatedAt", "updatedBy", "release"}], "truncated"}`, newest awareness first, at most 500. The stage statuses and the
-deadline figures are the index of the use case (<<_incident_list>>)
+deadline figures are the index of the use case (<<_incident_list>>). First used by PLAN-08 (tags on documents) and
+waiting for the libraries' PLAN-20 of `libraries-iteration-2`: every incident gains `tags`, the tag references of its
+`gdr-tag` fields
 |`404 NOT_FOUND` for a year that is not in the list of the years (no incident of the year that the user may read, and neither
 the current year nor the year before it); `403 FORBIDDEN` is `404` (AUN-DP-2, PROVISIONAL)
 |xref:category-incident-reports.adoc#AUN-IR-2[AUN-IR-2], xref:../use-cases/06-incidents.adoc#UC-IR-2[UC-IR-2],
@@ -1124,7 +1133,8 @@ commit that is not indexed yet
 |The risk register as it is worked on, the first column of the lens *ISMS*: every entry in every state, ordered by the running
 number: `{"today", "risks": [{"id", "entry", "title", "state", "version", "rating", "treatment", "owner", "reviewDue",
 "reviewStatus", "origin", "requested", "updatedAt", "updatedBy", "release", "address"}], "truncated"}`, at most 500. The exact
-body is in <<_isms_register>>
+body is in <<_isms_register>>. First used by PLAN-08 (tags on documents) and waiting for the libraries' PLAN-20 of
+`libraries-iteration-2`: every entry gains `tags`, the tag references of its `gdr-tag` fields
 |`403 FORBIDDEN` without `read` on `isms-register`. Served from the last fetched state while the Git server is unreachable
 |xref:category-isms.adoc#AUN-ISMS-2[AUN-ISMS-2], xref:../use-cases/07-isms.adoc#UC-ISMS-2[UC-ISMS-2]
 |`PROVISIONAL`; the register as of a date stays the row above
@@ -2025,6 +2035,18 @@ value of the part named by `part`, so it is the pointer of the form (<<_decided_
     { "part": "data", "pointer": "/actions/1/what", "code": "MAX_LENGTH" } ] }
 ----
 
+The refusals of a `gdr-tag` field (PROVISIONAL, waiting for the libraries' PLAN-20 of `libraries-iteration-2`) take the
+same shape, at the pointer of the tag or of the field: the mock's state `note-tags-invalid` answers
+
+[source,json]
+----
+{ "outcome": "VALIDATION", "errors": [
+    { "part": "data", "pointer": "/tags/0", "code": "REFERENCE_NOT_FOUND" },
+    { "part": "data", "pointer": "/tags/1", "code": "TAG_NOT_APPLICABLE" },
+    { "part": "data", "pointer": "/tags/2", "code": "TAG_RETIRED" },
+    { "part": "data", "pointer": "/tags", "code": "MAX_ITEMS" } ] }
+----
+
 *A conflict*, `409`, per part with the blob id now current (the blob of the next save) and per field the own and the
 other value, pointers into the value of the part:
 
@@ -2554,11 +2576,13 @@ marks the catalog.
 
 Until the library delivers the descriptor, `name` is the plain name as a string, the other members are absent and the
 entries come in id order; the web app reads both shapes. The mock answers the descriptor shape: every profile that
-serves a catalog list serves `GET /api/v1/catalogs` with thirteen catalogs in declared order (`team`, `role`, `service`,
-`system`, `external`, `external-party-type`, `company`, `skill`, `data-class`, `incident-severity`, `response-action`,
-`notification-channel`, `root-cause-category`), and the profiles `workshop`, `read-only` and `catalog-admin` serve the
-entries of all thirteen (web-mock `README.adoc`). Two of them are tag catalogs that apply to persons: `company` with
-`cardinality` `one` and `skill` with `cardinality` `many`, the second holding the retired entry `trainee`. The four module catalogs of the incident reports have
+serves a catalog list serves `GET /api/v1/catalogs` with fourteen catalogs in declared order (`team`, `role`, `service`,
+`system`, `external`, `external-party-type`, `company`, `skill`, `topic`, `data-class`, `incident-severity`,
+`response-action`, `notification-channel`, `root-cause-category`), and the profiles `workshop`, `read-only` and
+`catalog-admin` serve the entries of all fourteen (web-mock `README.adoc`). Three of them are tag catalogs: `company`
+applies to persons and documents with one tag each, `skill` to persons only with several tags each, the second holding
+the retired entry `trainee`, and `topic` to documents only with several tags each. The four module catalogs of the
+incident reports have
 `"source": "category:incident-reports"`, `"readOnly": true` and `"tailoredIn": "incident-reports"`; `external-party-type`
 has `"source": "application"` and `"readOnly": false`.
 
@@ -2587,7 +2611,10 @@ search take three optional query parameters, each repeated once per tag and each
 The three are combined with "and"; an empty value counts as absent. A tag that is in no tag catalog, or in one whose
 `appliesTo` does not name what the list holds, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of
 the value (`/tagAny/1`), never an empty list. A retired tag is accepted in a filter. For example
-`GET /api/v1/directory/persons?tagAll=skill%3Athreat-modelling&tagNone=skill%3Atrainee`.
+`GET /api/v1/directory/persons?tagAll=skill%3Athreat-modelling&tagNone=skill%3Atrainee`, or, with the tag catalogs of
+documents the mock declares (`company` and `topic`),
+`GET /api/v1/documents/test-notes?tagAll=company%3Agip&tagNone=topic%3Apaper-archive` and
+`GET /api/v1/search?tagAny=topic%3Aretention&tagAny=topic%3Akey-management`.
 
 The tags a person holds never appear in an address: the filter names tags, not a person's tags, and the person rows
 carry them in the body only (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]).
@@ -5210,6 +5237,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
             "items": {"type": "string", "format": "gdr-link"}
           },
           "review-due": {"type": "string", "format": "date"},
+          "tags": {"type": "array", "items": {"type": "string", "format": "gdr-tag", "x-catalog": "topic"}},
           "related": {
             "type": "array",
             "maxItems": 50,
@@ -5372,6 +5400,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
             "items": {"type": "string", "minLength": 1, "maxLength": 64}
           },
           "origin": {"type": "string", "format": "gdr-link", "readOnly": true},
+          "tags": {"type": "array", "items": {"type": "string", "format": "gdr-tag", "x-catalog": "topic"}},
           "related": {
             "type": "array",
             "maxItems": 50,

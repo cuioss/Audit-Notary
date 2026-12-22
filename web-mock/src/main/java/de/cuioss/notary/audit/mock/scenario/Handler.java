@@ -26,9 +26,20 @@ public enum Handler {
 
     /**
      * {@code GET /api/v1/search}: the search of documents over the {@code data_file} of the route, restricted to the
-     * repositories the scenario's rights grant {@code read} on.
+     * repositories the scenario's rights grant {@code read} on; {@code q} and the tag filter narrow it, and with a tag
+     * filter {@code q} may be absent.
      */
     SEARCH_DOCUMENTS("search-documents", true),
+
+    /**
+     * {@code GET /api/v1/documents/{repository}?kind=&state=&tagAll=&tagAny=&tagNone=}: the document list over the
+     * {@code data_file} of the route, which holds the list body {@code {"repository", "documents": [...],
+     * "truncated"}}. {@code kind} and {@code state} keep the rows of that kind and state, the tag filter the rows whose
+     * {@code tags} pass it; without a query the answer is the file. A tag that is in no tag catalog, or in one whose
+     * {@code appliesTo} does not name documents, answers {@code 422 VALIDATION} with {@code REFERENCE_NOT_FOUND} at
+     * the pointer of the value ({@code /tagAll/0}).
+     */
+    DOCUMENT_LIST("document-list", true),
 
     /**
      * The entry requests of one catalog over the {@code data_file} of the route, which holds
