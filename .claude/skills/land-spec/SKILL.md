@@ -29,7 +29,9 @@ Pause and ask the user only for a real problem:
 - a "Done when" you cannot meet as written;
 - a rule that would have to bend;
 - a decision that is the user's: a new dependency, a version or release setting the spec does not approve, dismissing a
-  Sonar finding;
+  Sonar finding. A spec that asks to change `release.current-version` or `release.next-version` is always such a
+  problem, approved or not: that change is a release and goes through the release runbook only (`AGENTS.md`,
+  _Releases_);
 - a required review you cannot obtain;
 - a failure you cannot fix.
 
@@ -55,10 +57,14 @@ Every script call is `python3 .plan/execute-script.py <notation> …`, from the 
 1. Read `<spec>` fully. Ignore its Hand-Off Command; translate "verify-at-outline" to "before you build on it". Count
    the files its surface and citations touch: a reviewer refuses a pull request above 100 files, so when the estimate
    passes it, plan the split now (code, tests and every document with new text first; the files whose only change is a
-   version or a citation second). A split runs like this:
+   version or a citation second). When the first part alone still passes the limit, cut it further into parts that
+   each build and pass the gates on their own (for example code with its tests, then documents). A split runs like
+   this:
    - Do the whole work on the first branch. Then one commit returns the files of the second part to the state of
      `main`; keep their list and their diff in the progress directory.
-   - The first pull request passes every gate and merges. Its body says which "Done when" waits for the second.
+   - The first pull request passes every gate and merges. Its body says which "Done when" waits for the second. For
+     its review (_Gates_ 2), a "Done when" that waits counts as met by the plan of the next part; the review of the
+     last part checks every "Done when" of the spec.
    - The second part is a new branch from `origin/main` in the same worktree, with the same body slot: apply the kept
      diff, pass every gate, merge.
    - The landing is filed once, after the last part. _After the merge_ prunes every branch of the plan.
@@ -160,8 +166,8 @@ Every script call is `python3 .plan/execute-script.py <notation> …`, from the 
    that the state reads `merged` with a merge commit. If the queue drops it, find out why, fix it, pass the gates
    again and enqueue again.
 7. A pull request that touches `.github/project.yml` starts the Release workflow on merge: read its run afterwards
-   (`gh run list --workflow release`, `gh run view`), confirm the `release / guard` job succeeded and no tag exists, and
-   record it. Never change `release.current-version` or `release.next-version`.
+   (`gh run list --workflow release`, `gh run view`), confirm the `release / guard` job succeeded and the merge created no tag
+   (`git ls-remote --tags origin` before and after it shows the same tags), and record it. Never change `release.current-version` or `release.next-version`.
 
 ## After the merge
 
