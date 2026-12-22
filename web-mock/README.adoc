@@ -1100,9 +1100,10 @@ engine answers during the first login (`FIRST_LOGIN_ALLOWED` in `MockEngine`), s
 *The lens.* `workshop`, `read-only` and `catalog-admin` carry the lens *Catalogs* over all fourteen: the lists, the schemas
 and the entry reads, the person directory and the own entry. The lists are the same set in the three profiles. Every list
 is in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and per entry `name` in English and German,
-`description`, `color`, `icon`, `retired`). `empty` serves the five catalogs of the directory only, inline and in the shape
+`description`, `color`, `icon`, `retired`). `empty` serves the five catalogs of the directory inline and in the shape
 before the descriptor (`{id, name}`): it lists the four teams and the four roles, no `service`, `system` or `external`
-entry and no person.
+entry and no person. Beside them it serves the lists of `company`, `skill`, `incident-severity`, `response-action`,
+`root-cause-category` and `external-party-type` in the shape with the descriptor (`empty.json`).
 
 *The entries.* `*` is retired. The first four teams and the first four roles keep their order, the new ones come after.
 

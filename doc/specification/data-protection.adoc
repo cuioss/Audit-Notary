@@ -47,7 +47,7 @@ consequence of each choice:
   the repository exists (<<AUN-DP-3>>). The configuration page and the erasure dialog say so.
 * *More repositories.* A content element or a document type placed in a repository of its own draws a confidentiality
   or retention boundary at the level of Git, since the Git server grants read access per repository, never per path
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_per_confidentiality_and_retention_class[Data
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]).
 
 The default classes and retention periods are defaults; an organisation sets its own with its data protection officer.
@@ -230,6 +230,10 @@ configuration administrator removes it.
 * Fields marked free text in a schema must show a hint that personal details and interview notes do not belong there
   but in the ticket system.
 
+* The application must never log the query string of a request, the typed name in `q` of the persons list and the tags
+  of a filter alike: an address in a log line is the path of the request. An administrator must configure a reverse
+  proxy in front of the application the same way.
+
 A schema field with `"x-person": true` holds a pseudonym (`p-…`); validation refuses a value that is no known
 pseudonym. There is no encrypted field type. Fields with `"x-free-text": true` show the hint text
 `form.hint.no-personal-notes`.
@@ -238,6 +242,37 @@ A tag set on a person is personal data in the same sense: it is held only with t
 `persons` (<<AUN-DP-1>>), never copied into a document, a log line or an address the server logs, and dropped by the
 erasure (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]). A tag on a document is no personal data; it names an entry of a tag
 catalog, not a person.
+
+[#_no_query_string_in_a_log]
+The persons list takes the typed text and its filter as query parameters (`q`, `team`, `tagAll`, `tagAny`, `tagNone`;
+xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]), so the query string of such a request holds a
+name someone typed and the tags asked for. The rule on the query string covers every request, not this one alone, so
+that no list of addresses has to be kept:
+
+* The log lines the application writes itself name the path of a request and never its query string.
+
+* The HTTP access log of Quarkus stays off: `quarkus.http.access-log.enabled` is `false` by default, and the
+  application does not set it (https://quarkus.io/guides/http-reference#configuring-http-access-logs[Quarkus, HTTP Reference, Configuring HTTP Access Logs]).
+
+* A deployment that switches the access log on must set `quarkus.http.access-log.pattern` to a pattern that names the
+  path by `%R` (`%{REQUEST_PATH}`) and uses no attribute that writes the request line, the request URL, the query
+  string or a query parameter: none of `%r` (`%{REQUEST_LINE}`), `%U` (`%{REQUEST_URL}`), `%q` (`%{QUERY_STRING}`),
+  `%{BARE_QUERY_STRING}` and `%{q,<name>}`, in these forms and in the forms of the original request (`%<r`, `%<U`,
+  `%<q`, `%{<q,<name>}` and their long forms), and none of the named patterns `common`, `combined` and `long`, which
+  all write `%r`. The default pattern `common` is
+  `%h %l %u %t "%r" %s %b`, `%r` is the first line of the request and `%q` the query string (same section of the
+  Quarkus reference; the other forms are read from
+  https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/QueryStringAttribute.java[`QueryStringAttribute`] and
+  https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/QueryParameterAttribute.java[`QueryParameterAttribute`]). `%r` and `%U` write the URI of the request, and `%R` its path
+  (https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/RequestLineAttribute.java[`RequestLineAttribute`],
+  https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/RequestURLAttribute.java[`RequestURLAttribute`] and
+  https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/attribute/RequestPathAttribute.java[`RequestPathAttribute`] of the Quarkus extension `vertx-http`); the URI is the
+  one passed in the HTTP request, of which the query string is a part, and the path is its path part
+  (https://vertx.io/docs/vertx-core/java/#_request_uri[Vert.x Core, Request URI] and
+  https://vertx.io/docs/vertx-core/java/#_request_path[Request path]).
+
+* A reverse proxy in front of the application logs the path without the query string as well; how that is set is the
+  matter of the proxy's own documentation.
 
 [#AUN-DP-6]
 == AUN-DP-6: Read-Access Events

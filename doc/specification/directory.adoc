@@ -10,8 +10,8 @@ The person directory as the application configures it, the first login, the cata
 application adds to the library's catalogs. Reasoning:
 xref:../concepts/authentication-and-identity.adoc#_first_login[Authentication and Identity, First Login] and
 xref:../concepts/service-catalog.adoc[Service Catalog]. Library contract:
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-19[GDR-STORE-19: Person Directory Interface] and
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-2[GDR-DIR-2: Person Directory in Git].
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-19[GDR-STORE-19: Person Directory Interface] and
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-2[GDR-DIR-2: Person Directory in Git].
 
 [#AUN-DIR-1]
 == AUN-DIR-1: Person Directory
@@ -219,7 +219,7 @@ Entities]):
 
 * With the default person directory, a user with the right `administer-catalogs` must be able to save unbound person
   entries before the persons log in
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-7[GDR-DIR-7]).
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-7[GDR-DIR-7]).
 * An unbound entry must be selectable wherever a person is picked, and must be marked as not yet bound.
 
 `POST /api/v1/directory/persons` (right `administer-catalogs`) takes a list of entries with name and at least one
@@ -236,7 +236,9 @@ answer lists their pseudonyms. Binding happens only at the person's first login 
 * A tag must be checked on save against its catalog and the catalog's `cardinality`; a retired tag must never be newly
   set, and a person who holds one keeps it.
 * The erasure of a person must drop the person's tags; the erasure record keeps none of them.
-* A person's tags must never appear in a log line or in an address the server logs; no right may derive from a tag.
+* A person's tags must never appear in a log line or in an address the server logs; no right may derive from a tag. The
+  filter of the persons list is sent in the query string of its request, which the application never logs
+  (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]).
 
 Where the tags are held is stated by <<AUN-DIR-1>> and xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]: with the person
 entry, in the repository of `persons`. The reasoning is in

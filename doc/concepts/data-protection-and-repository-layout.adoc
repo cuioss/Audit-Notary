@@ -65,7 +65,7 @@ consequence of each choice:
 * *A further repository* draws a boundary that the application cannot draw. Rights inside the application are granted
   per content element and enforced on every reading path, but the Git servers grant read access per repository only,
   never per path, so whoever reads a repository directly reads every element placed in it
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_repositories_per_confidentiality_and_retention_class[Data
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]). A strictly confidential risk register, or
   incident reports with a retention period, belong in a repository of their own. Two rules hold for every repository:
 ** *One retention period per repository*, declared on the repository and nowhere else. A repository is deleted as a
@@ -101,7 +101,7 @@ None of this is built yet: the application and the mock still use six repositori
 
 Drafts of every repository, confidential ones included, are never pushed: they stay in the application's local
 repositories on the persistent volume, which the operator backs up
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#_two_levels_of_saving[Storage Engine, Two Levels of Saving];
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage-engine.adoc#two-levels-of-saving[Storage Engine, Two Levels of Saving];
 xref:deployment.adoc#_operating_duties[Deployment, Operating Duties]).
 
 References name the content element, never the repository: `<element>/<type>/<id>`, nested only where one thing
@@ -145,12 +145,12 @@ the person directory, which stores a pseudonym.
 == The Person Directory
 
 Audit Notary uses the library's person directory
-(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#_the_person_directory[Data Protection, The Person Directory]). By default
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#the-person-directory[Data Protection, The Person Directory]). By default
 each person enters name, team and role at the first login, or binds an entry an administrator prefilled with the same
 team and role, and the entry is saved under its pseudonym in `persons`, with the login only as a hash. The catalogs
 the entry refers to hold no personal data and lie with the other content. A binding rests on the person's own statement of team and role: whoever logs in
 first with a matching team and role can bind an entry meant for someone else; confirmation and undoing of a binding
-are open questions of https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_open_questions[Directory and Catalogs]. Where
+are open questions of https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#open-questions[Directory and Catalogs]. Where
 persons and groups are maintained centrally (for example LDAP), a provider for
 that source replaces it: no name enters Git, and the organisation keeps and erases the personal data there
 (xref:../specification/directory.adoc#AUN-DIR-1[Directory, AUN-DIR-1]).
@@ -194,7 +194,7 @@ The application cannot settle these; they are agreed per organisation before go-
 . The retention periods of the repositories (incident reports above all).
 . The legal basis and the information text of the directory (legitimate interest or employee data protection; why
   § 26(1) sentence 1 BDSG is disputed is set out in
-  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#_open_questions[Directory and Catalogs, Open Questions]).
+  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#open-questions[Directory and Catalogs, Open Questions]).
 . Where the read-access log lives: who read a confidential risk is logged to the organisation's existing logging or
   SIEM (A.8.15 of https://www.iso.org/standard/27001[ISO/IEC 27001:2022]), not stored in Git.
 

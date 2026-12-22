@@ -115,6 +115,7 @@ gh pr create --repo cuioss/Audit-Notary --head feature/<name> --base main \
 .claude/skills/execute-plan/scripts/wait-pr.sh <pr>        # re-run until it prints a final result
 # the PR agent handles every comment (below), then:
 .claude/skills/execute-plan/scripts/land-pr.sh <pr>        # checks, enqueues, polls MERGED, pulls main
+.claude/skills/execute-plan/scripts/land-pr.sh --dry-run <pr>   # the same guards, merges nothing
 ```
 
 - A GitHub `504` on `gh pr create` or `gh pr view --json …` is transient: check `gh pr list --head <branch>` before
@@ -129,6 +130,20 @@ gh pr create --repo cuioss/Audit-Notary --head feature/<name> --base main \
 - **Merge only through the queue**: `gh pr merge <n> --squash` enqueues ("the merge strategy is set by the merge
   queue" is the normal answer); then poll `gh pr view <n> --json state` until `MERGED` (`isInMergeQueue` is not a valid
   field). Never enable auto-merge, never merge with an unresolved thread or a red check. The land script refuses both.
+- **No merge without a CodeRabbit review.** The land script refuses a pull request that CodeRabbit has not reviewed at
+  least once, read at GitHub before it enqueues (`AGENTS.md`, _Git Workflow_ 6). It counts as reviewed:
+  - a review by `coderabbitai[bot]` on any head of the pull request: a review of an earlier head counts, and the
+    script waits for no re-review of a later push. A reply of CodeRabbit in a review thread is no review;
+  - a review without findings, which leaves no review object at GitHub: CodeRabbit's comment then says "No
+    actionable comments were generated in the recent review", and the script reads that sentence (seen on the merged
+    pull requests #159, #125 and #93).
+
+  A CodeRabbit that was rate limited or that skipped the pull request has not reviewed it, and a read of the labels,
+  the reviews or the comments that fails refuses as well: it never counts as reviewed. A read of the checks or of the
+  number of files that fails refuses the same way. Two things land without a
+  review, each only when the operator says so: the label `skip-bot-review` on the pull request, and the flag
+  `land-pr.sh --without-bot-review <pr>`, which the output names in a line that starts with `OVERRIDE:`. After a
+  refusal, wait for the review or request it once (`@coderabbitai review`), then run the script again.
 - After the merge: `git checkout main && git pull`, and look at `gh run list --branch main` (the workflows of the
   merge commit).
 - A PR that touches `.github/project.yml` starts the Release workflow on merge and is not part of a plan.

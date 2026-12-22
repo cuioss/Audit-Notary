@@ -22,17 +22,17 @@ referenced here, never restated:
 
 |Drafts, saving, compare-and-swap, release by merge and Git tag, in-memory index, post-commit listeners, commit
 signature, identity trailers, signature check, anchoring with the own timestamp
-|https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc[`git-store` specification]
+|https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store` specification]
 
 |Schemas, templates, workflows, step-up check, deterministic serialisation, running numbers, generated output
-|https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc[`git-forms` specification]
+|https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc[`git-forms` specification]
 
 |Person directory: pseudonyms, person entries in Git by default, erasure; catalogs and stable ids
-|https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-19[GDR-STORE-19],
-https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc[`git-directory` specification]
+|https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-19[GDR-STORE-19],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc[`git-directory` specification]
 
 |Repositories, remote policy, transport
-|https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-core.adoc[`git-core` specification]
+|https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc[`git-core` specification]
 
 |OIDC confidential client, step-up (RFC 9470), logout, token validation
 |Token Sheriff (link:https://github.com/cuioss/TokenSheriff/tree/main/doc/client[client],
@@ -100,7 +100,7 @@ xref:rest-api.adoc[REST API Register] says.
 == AUN-GEN-1: Modules and Document Categories
 
 * Every document type of a module or of a document category must be defined as a kind of documents of the library
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]),
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]),
   with a JSON Schema, an AsciiDoc template where the document type has generated output, and a workflow.
 * A document category is defined entirely as structure (<<AUN-GEN-7>>). Adding one must require no Java source change:
   a test category supplied as resources only must pass create, save, release and generated output in the integration
@@ -214,7 +214,7 @@ workflows
 Commit signing, anchoring and the person directory belong to the libraries; `service` configures them from the
 service-level settings and `audit-notary.yaml`, and reads, applies and saves the configuration area through the
 same libraries as every other repository. Its only adapters are the key source behind `kms:` references, a provider of the library's
-`SigningKeySource` (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-store.adoc#GDR-STORE-12[GDR-STORE-12]), and the resolution of
+`SigningKeySource` (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-12[GDR-STORE-12]), and the resolution of
 `vault:` references. Outbound calls go to the Git server, the identity provider, the KMS or Vault and, with the anchor
 provider `rfc3161`, the timestamp authority; there is no other.
 
@@ -350,8 +350,9 @@ created with the code. Metrics: `quarkus-micrometer-registry-prometheus` at `/q/
 `audit_notary_`. The names of the drift signals are a design detail of this page:
 `audit_notary_configuration_commits_behind`, `audit_notary_configuration_commits_rejected_total` and
 `audit_notary_configuration_commits_skipped_total`, `audit_notary_repositories_frozen`, and
-`audit_notary_documents_failing_schema` with the labels `kind` and `overdue`, which is `true` for a document that still
-fails after the end date of its recorded exception. The interval of the re-check is designed with the implementation.
+`audit_notary_documents_failing_schema` with the labels `category`, `document_type` and `overdue`; `category` and
+`document_type` are the ids of the document category and of its document type, and `overdue` is `true` for a document
+that still fails after the end date of its recorded exception. The interval of the re-check is designed with the implementation.
 
 [#AUN-GEN-6]
 == AUN-GEN-6: Unreachable Git Server

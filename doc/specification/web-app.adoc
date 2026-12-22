@@ -477,9 +477,9 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   (xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests]). A person entry that no login has bound yet
   (a prefilled entry, xref:directory.adoc#AUN-DIR-8[AUN-DIR-8]) is offered and shown with the mark *not yet bound*; it
   resolves like a bound one and may be referenced
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-7[GDR-DIR-7]).
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-7[GDR-DIR-7]).
   An erased person resolves to a former member
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/specification/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]):
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]):
   the field shows the mark *former* with the team and the role the entry held, never a name, and the picker does
   not offer such a person. A pseudonym that does not resolve is shown as *unknown person*.
 
@@ -965,18 +965,15 @@ filter of the ISMS documents and risks).
   (xref:rest-api.adoc#_history_of_a_view[REST API Register, The History of a View]), say before a save that the head of
   `main` is not the applied configuration when it is not, and save as the
   configuration page does (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]): the whole resulting configuration validated,
-  one signed commit, step-up when it is enabled, and a save refused and offered again on the new state when a file the
-  view writes has changed since the commit the view read
-  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of
-  the Content Elements]). The overview, a module's view and a document category's view each write their own files, so a
-  change to another file does not overtake the save. A save is overtaken as well when the head of `main` is now a commit
-  that is not applied and is not the head the view read, even if no file of the view changed (a retry against the same
-  head that stays unapplied is not overtaken by this rule), or a different commit than the head the view read when that
-  head was not applied. The save carries the status of the head the view read and, when that head was not applied, is
-  overtaken as well once its status has changed, also while the head is still the commit the view read; an applied head
-  that has become superseded by another applied commit does not overtake the save by itself. A save of a document category's view by a
-  caller with `administer-categories` alone must be refused while the head is not applied
-  (xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
+  one signed commit, step-up when it is enabled, and an overtaken save refused and offered again on the new state. The
+  overview, a module's view and a document category's view each write their own files
+  (xref:rest-api.adoc#_content_requests[REST API Register, The Administration Views of the Content Elements]). When
+  the save of a view is overtaken, and when a caller with `administer-categories` alone is refused, is stated once, in
+  xref:rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`].
+
+* The overview must show every warning of the applied configuration and the owner of each content element, and the
+  view of a content element the warnings of its own files and its owner, a team or a role, when its file names one
+  (xref:rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]).
 
 * The overview, its switches and every module's view must open only for `administer-configuration`. A document
   category's view must open for `administer-categories` as well; with that right alone its display descriptor is

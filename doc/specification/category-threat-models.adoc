@@ -57,7 +57,7 @@ of the three effective protection needs (confidentiality, integrity, availabilit
 deadline rules of https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6] cannot express this yet: none
 selects a period by a value of a referenced catalog entry or counts from a date field. The rule the library needs is
 an open question of
-https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#_open_questions[Schema-Driven Documents, Open Questions].
+https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven Documents, Open Questions].
 
 [#AUN-TM-4]
 == AUN-TM-4: Links and Evaluation

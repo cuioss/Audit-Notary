@@ -182,29 +182,52 @@ _Record a notice_ says it six times.
 |An accepted limit.
 |===
 
-== The Catalog Picker With Its Descriptors
+== The Pickers and the Person Tags
 
-PLAN-07 moved `CatalogPicker` (`web-app/src/lib/forms/CatalogPicker.svelte`) from the native select to the `Combobox`.
-Each offered entry now shows its name in the language of the interface, its icon, its colour and its description; a held
-retired entry stands as a chip with its icon and colour and keeps the mark _retired_ below the field. The capture of
-this picker is owed to the critique of the plan, which runs before the pull request is created:
+This record holds no capture of the five parts below. The run it records (_What Was Looked At_) captured the rows of
+`web-e2e/tests/helpers/sweep-views.js` at its commit, and none of them showed these parts: no row opened the list of a
+picker, and the rows `settings.profile` and `catalogs.persons` showed no tag. Each row states what is not seen, what a
+capture has to show and the check that settles it. A capture is taken by a run of the screenshot-critique loop of the
+project skill `/audit-notary-design`; this page records one only when such a run has taken it.
 
 [cols="1,1,4"]
 |===
-|Point |Answer |What is to be captured
+|Point |Answer |What is not seen
 
 |The open list of a catalog picker
 |Not seen
-|The capture is taken before the pull request is created. The list of a field of one catalog
-(the field _Service_ of the profile `workshop`, the subject of a new SAMM scope) and the grouped list of a field of
-several catalogs (_Depends on_ of the service catalog): each option with its name, its icon, its colour swatch and its
-description as the second line. At 1440, 1024 and 390 px, light and dark, English and German.
+|`CatalogPicker` (`web-app/src/lib/forms/CatalogPicker.svelte`) is a `Combobox`. Not seen: the list of a field of one
+catalog (the owner team of the service _Payment API_, profile `catalog-admin`) and the grouped list of a field of
+several catalogs (_Depends on_ of the service catalog), each option with its name in the language of the interface,
+its icon, its colour swatch and its description as the second line, at 1440, 1024 and 390 px, light and dark, English
+and German. To settle: a capture run over the sweep row `catalogs.entry with the catalog picker of the owner team open`,
+which opens the list of the owner team, and over a row that opens the grouped list, which `sweep-views.js` does not
+have.
 
 |A held retired entry
 |Not seen
-|The capture is taken before the pull request is created. A field that holds a retired entry (the service _Ledger_ of
-the profile `workshop`): the chip with the entry's name, its icon and its colour, and the mark _retired_ below the field. At
-the same widths, themes and languages.
+|A field that holds a retired entry (the service _Ledger_ of the profile `workshop`): the chip with the entry's name,
+its icon and its colour, and the mark _retired_ below the field, at the same widths, themes and languages. To settle: a
+capture of that field in the same run.
+
+|The profile
+|Not seen
+|The own entry at `/settings/profile` (`web-app/src/lib/views/directory/ProfileView.svelte`) with the tags of the
+person: one field per tag catalog that applies to persons, the held tags as chips. To settle: a capture run over the
+sweep row `settings.profile with its tags`.
+
+|The persons table
+|Not seen
+|The table at `/directory/persons` (`web-app/src/lib/views/directory/PersonsView.svelte`): the tags of a person as chips
+in its row, and the tag filter above the table, empty and with a tag chosen. To settle: a capture run over the sweep
+rows `catalogs.persons with tags and the filter` and `catalogs.persons filtered by a tag`.
+
+|The person picker
+|Not seen
+|The open list of `PersonPicker` (`web-app/src/lib/forms/PersonPicker.svelte`): the teams and, beside them, the tags of
+the tag catalogs that apply to persons, one group per catalog, each tag with its icon, its colour and its description,
+and the list narrowed by a chosen tag. No row of `sweep-views.js` opens the list of a person picker. To settle: a sweep
+row that opens it, and a capture run over that row.
 |===
 
 == Findings Handed On

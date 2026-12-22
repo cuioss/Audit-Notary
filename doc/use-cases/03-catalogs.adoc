@@ -251,7 +251,8 @@ Flow::
                                where it is held
 ----
 Variations::
-* *The catalog itself*: its declaration, schema, descriptor and `tag` block are structure in the configuration; the
+* *The catalog itself*: its declaration, schema, `tag` block and the icon and the colour of its descriptor are
+  structure in the configuration, and its name, its description and the order of its entries stay with the entries; the
   catalog administrator maintains its entries only
   (xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
   Live]).
